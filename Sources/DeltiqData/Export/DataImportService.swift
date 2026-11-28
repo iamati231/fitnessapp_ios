@@ -1182,9 +1182,14 @@ public enum DataImportService {
         var skipped  = 0
 
         for row in reader.rows() {
+            // Bugfix (Audit): row.int("amount_ml") parste jede Zahl, auch 0
+            // oder negativ — analog zum bereits gefixten quantity>0-Guard in
+            // importMealItems. Ohne denselben Guard hier konnte ein Import
+            // eine negative Trinkmenge uebernehmen, die die Tagessumme in
+            // WaterTrackerView/DashboardView stillschweigend verfaelscht.
             guard let date = row.date("date_utc"),
-                  let ml = row.int("amount_ml") else {
-                errors.append(.init(line: row.lineNumber, reason: "missing date_utc or amount_ml"))
+                  let ml = row.int("amount_ml"), ml > 0 else {
+                errors.append(.init(line: row.lineNumber, reason: "missing date_utc or invalid amount_ml"))
                 continue
             }
             let key = "\(Int(date.timeIntervalSince1970))|\(ml)"
