@@ -2283,5 +2283,27 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             "aus einer verworfenen Zeile darf kein PersonalRecordEntry entstehen"
         )
     }
+
+    func testImportRejectsNegativeExerciseLogValues() async throws {
+        let source = try makeContainer()
+        let log = ExerciseLog(
+            date: Date(timeIntervalSince1970: 1_750_000_000), setIndex: 0,
+            weight: -80, reps: -5, rir: 0
+        )
+        source.mainContext.insert(log)
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        XCTAssertEqual(result.errorRows, 1, "negative Log-Werte muessen als Row-Error verworfen werden")
+        XCTAssertEqual(
+            try target.mainContext.fetchCount(FetchDescriptor<ExerciseLog>()), 0,
+            "aus einer verworfenen Zeile darf kein ExerciseLog entstehen"
+        )
+    }
 }
 #endif
