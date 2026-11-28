@@ -223,6 +223,69 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<UserBodyProfile>()), 1)
     }
 
+    /// Audit-Fund (Modul Export/Import/Backup): `importWorkouts`/`importPRs`/
+    /// `importMealItems` behandelten eine unaufloesbare `day_id`/`session_id`/
+    /// `meal_id`-Referenz STILL (kein RowError), waehrend `importPlanExercises`/
+    /// `importLogs` fuer dieselbe Art FK bereits eine Hinweiszeile in errors.csv
+    /// schreiben — inkonsistent. Fix: alle drei schreiben jetzt denselben
+    /// "not found — importing as orphan"-Hinweis, OHNE den Import der Zeile
+    /// selbst abzulehnen (Orphan-Toleranz bleibt, nur sichtbar statt still).
+    func testOrphanDayIDInWorkoutsCSVIsLoggedNotSilent() async throws {
+        let source = try makeContainer()
+        let plan = TrainingPlan(name: "Orphan-Test-Plan", programType: "custom", isActive: true)
+        source.mainContext.insert(plan)
+        let day = TrainingDay(name: "Push", weekday: 2, type: .push, plan: plan)
+        source.mainContext.insert(day)
+        let session = WorkoutSession(
+            startTime: Date(timeIntervalSince1970: 1_750_000_000),
+            endTime: Date(timeIntervalSince1970: 1_750_003_600),
+            durationMinutes: 60, isCompleted: true, day: day
+        )
+        source.mainContext.insert(session)
+        try source.mainContext.save()
+
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        // ZIP entpacken, die in workouts.csv exportierte day_id durch eine
+        // garantiert unbekannte ersetzen (simuliert ein Teil-Backup, dessen
+        // plan_days.csv diesen Tag nicht mehr enthaelt).
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("orphan-day-id-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let zipURL = tmpDir.appendingPathComponent("export.zip")
+        try bundle.data.write(to: zipURL)
+        let extractedDir = tmpDir.appendingPathComponent("extracted", isDirectory: true)
+        try FileManager.default.createDirectory(at: extractedDir, withIntermediateDirectories: true)
+        try FileManager.default.unzipItem(at: zipURL, to: extractedDir)
+
+        let workoutsURL = extractedDir.appendingPathComponent("workouts.csv")
+        let workoutsText = try String(contentsOf: workoutsURL, encoding: .utf8)
+        let realDayID = try CSVReader(workoutsText).rows().first?["day_id"] ?? ""
+        XCTAssertFalse(realDayID.isEmpty, "Export muss eine echte day_id enthalten")
+        let corrupted = workoutsText.replacingOccurrences(of: realDayID, with: "00000000-0000-0000-0000-000000000000")
+        try corrupted.write(to: workoutsURL, atomically: true, encoding: .utf8)
+
+        try FileManager.default.removeItem(at: zipURL)
+        try FileManager.default.zipItem(at: extractedDir, to: zipURL, shouldKeepParent: false)
+        let modifiedZipData = try Data(contentsOf: zipURL)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: modifiedZipData,
+            context: target.mainContext,
+            strategy: .appendOnly
+        )
+
+        XCTAssertEqual(try target.mainContext.fetchCount(FetchDescriptor<WorkoutSession>()), 1,
+                       "Orphan-Import bleibt erlaubt — die Session wird trotzdem angelegt")
+        XCTAssertGreaterThan(result.errorRows, 0, "Unbekannte day_id muss jetzt als Fehlerzeile sichtbar sein")
+        let errorsText = result.errorsCSV.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        XCTAssertTrue(errorsText.contains("day_id"), "errors.csv muss den day_id-Hinweis enthalten")
+        XCTAssertTrue(errorsText.contains("not found"), "errors.csv muss den Orphan-Hinweis enthalten")
+    }
+
     /// Modul-6-Audit: der Non-Empty-Check in `extractAndValidate` prüfte
     /// bisher nur die Byte-Länge dreier fest gewählter "Anker"-CSVs (`> 50`)
     /// statt einer echten Zeilenzahl — allein die Kopfzeile von `profile.csv`

@@ -1605,7 +1605,12 @@ public enum DataImportService {
             s.contentSnapshotCapturedAt = row.date("content_snapshot_captured_at_utc")
             // Gear/Day-Backref via idMap (lookup nur, kein Fehler wenn nicht da).
             if let gear = idMap[row["gear_id"]] as? Gear { s.gear = gear }
-            if let day = idMap[row["day_id"]] as? TrainingDay { s.day = day }
+            let dayID = row["day_id"]
+            let day = idMap[dayID] as? TrainingDay
+            if !dayID.isEmpty && day == nil {
+                errors.append(.init(line: row.lineNumber, reason: "day_id \(dayID) not found — importing as orphan"))
+            }
+            s.day = day
 
             context.insert(s)
             dupIndex[key] = s
@@ -1932,7 +1937,11 @@ public enum DataImportService {
         var skipped  = 0
 
         for row in reader.rows() {
-            let meal = idMap[row["meal_id"]] as? MealEntry
+            let mealID = row["meal_id"]
+            let meal = idMap[mealID] as? MealEntry
+            if !mealID.isEmpty && meal == nil {
+                errors.append(.init(line: row.lineNumber, reason: "meal_id \(mealID) not found — importing as orphan"))
+            }
             // Bugfix (Audit): row.double("quantity") parst jede Zahl, auch
             // 0 oder negativ — der Live-Logging-Pfad
             // (NutritionCalculations.nutrients(for:quantity:unit:)) verlangt
@@ -2022,7 +2031,11 @@ public enum DataImportService {
                 skipped += 1
                 continue
             }
-            let session = idMap[row["session_id"]] as? WorkoutSession
+            let sessionID = row["session_id"]
+            let session = idMap[sessionID] as? WorkoutSession
+            if !sessionID.isEmpty && session == nil {
+                errors.append(.init(line: row.lineNumber, reason: "session_id \(sessionID) not found — importing as orphan"))
+            }
             // Settings-Epic Phase 6 (EXLIB-07/09): wie bei exercise_template_id
             // auf Exercise/ExerciseLog — leer bei WOD-Zeitformat-PRs und bei
             // Backups von vor dieser Phase.
