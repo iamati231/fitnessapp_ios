@@ -32362,6 +32362,29 @@
         }
       }
     },
+    "import.preview.unparsableWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Dateien konnten nicht gelesen werden und fehlen oben in der Liste:"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These files could not be read and are missing from the list above:"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosyalar okunamadı ve yukarıdaki listede eksik:"
+          }
+        }
+      }
+    },
     "import.preview.comparison": {
       "extractionState": "manual",
       "localizations": {

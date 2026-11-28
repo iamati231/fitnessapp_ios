@@ -3,6 +3,7 @@ import XCTest
 import SwiftData
 @testable import DeltiqData
 import DeltiqCore
+import ZIPFoundation
 
 /// DEL-199: End-to-End-Roundtrip für die Datenportabilität —
 /// Seed → Export (ZIP) → Import in einen FRISCHEN Container → Assert.
@@ -1064,6 +1065,40 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertThrowsError(
             try DataImportService.preview(zipData: Data("kein zip".utf8))
         )
+    }
+
+    /// Audit-Fund: eine nicht-UTF8-lesbare CSV-Datei im Backup wurde bisher
+    /// identisch zu einer echten Leerdatei behandelt (0 Zeilen, stillschweigend
+    /// aus `nonEmptyFiles` gefiltert) — der Nutzer sah vor einem destruktiven
+    /// Replace-Import nie, dass eine Datei eigentlich Inhalt hatte, aber nicht
+    /// lesbar war. Muss stattdessen in `unparsableFiles` auftauchen.
+    func testPreviewFlagsUnparsableFileInsteadOfReportingZeroRows() throws {
+        let metaData = try JSONSerialization.data(withJSONObject: [
+            "formatVersion": "1.0.0",
+            "exportedAt": "2026-11-28T00:00:00Z",
+            "appVersion": "1.0",
+        ])
+        let validCSV = Data("id,name\n1,Test\n".utf8)
+        // Ungueltige UTF-8-Bytefolge (einzelnes Fortsetzungs-Byte ohne
+        // fuehrendes Byte) — String(data:encoding:.utf8) liefert dafuer nil.
+        let corruptCSV = Data([0xC3, 0x28, 0xA0, 0xA1])
+
+        let archive = try Archive(accessMode: .create)
+        for (name, data) in [("meta.json", metaData), ("gear.csv", validCSV), ("settings.csv", corruptCSV)] {
+            try archive.addEntry(
+                with: name, type: .file,
+                uncompressedSize: Int64(data.count), compressionMethod: .deflate,
+                provider: { position, size in data.subdata(in: Int(position)..<min(Int(position) + size, data.count)) }
+            )
+        }
+        guard let zipData = archive.data else { return XCTFail("Test-ZIP konnte nicht gebaut werden") }
+
+        let preview = try DataImportService.preview(zipData: zipData)
+
+        XCTAssertEqual(preview.unparsableFiles, ["settings.csv"])
+        XCTAssertNil(preview.rowCountsByFile["settings.csv"], "eine nicht-lesbare Datei darf nicht als 0-Zeilen gezaehlt werden")
+        XCTAssertFalse(preview.nonEmptyFiles.contains { $0.name == "settings.csv" })
+        XCTAssertEqual(preview.rowCountsByFile["gear.csv"], 1, "eine echte, lesbare Datei bleibt unberuehrt")
     }
 
     // MARK: - Bugfix (Audit): "alles ausblenden" im Roundtrip
