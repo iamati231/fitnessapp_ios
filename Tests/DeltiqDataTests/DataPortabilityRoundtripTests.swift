@@ -1856,6 +1856,49 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertNil(imported.exertionFeedback, "darf nach dem Roundtrip nicht faelschlich auf .appropriate o.ae. erraten werden")
     }
 
+    /// Audit-Fund: `complaintsNote` ist Freitext, aber der Dedup-Key nutzte
+    /// denselben "-"-Platzhalter wie fuer uebersprungene (nil) Antworten — eine
+    /// woertliche Notiz "-" kollidierte dadurch mit einem Check-in, das die
+    /// Frage komplett uebersprungen hat. Zwei inhaltlich unterschiedliche
+    /// Check-ins mit identischem Zeitstempel/identischen uebrigen Antworten
+    /// muessen beide erhalten bleiben, nicht eines als Duplikat uebersprungen.
+    func testPeriodicCheckInLiteralDashNoteDoesNotCollideWithSkippedNote() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+        let withDashNote = PeriodicCheckIn(
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            frequencyFeedback: .asPlanned,
+            durationFeedback: nil,
+            hadComplaints: true,
+            complaintsNote: "-",
+            goalStillCurrent: nil,
+            exertionFeedback: .tooHard
+        )
+        let withSkippedNote = PeriodicCheckIn(
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            frequencyFeedback: .asPlanned,
+            durationFeedback: nil,
+            hadComplaints: true,
+            complaintsNote: nil,
+            goalStillCurrent: nil,
+            exertionFeedback: .tooHard
+        )
+        ctx.insert(withDashNote)
+        ctx.insert(withSkippedNote)
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        let imported = try target.mainContext.fetch(FetchDescriptor<PeriodicCheckIn>())
+        XCTAssertEqual(imported.count, 2, "woertliches '-' als Notiz darf nicht mit einer uebersprungenen Notiz (nil) kollidieren")
+        XCTAssertTrue(imported.contains { $0.complaintsNote == "-" })
+        XCTAssertTrue(imported.contains { $0.complaintsNote == nil })
+    }
+
     /// Daten-/Exportkompatibilitäts-Checkpoint für das gesamte P6-Paket:
     /// P6.1 (`TrainingPlan.activatedAt`), P6.2 (liest nur, schreibt nichts
     /// Eigenes) und P6.3 (`PeriodicCheckIn`) wurden bisher nur isoliert in
