@@ -46,4 +46,42 @@ final class DataImportSettingsAtomicityTests: XCTestCase {
                 + "overwritten with the backup's values while the SwiftData side stays on the old state"
         )
     }
+
+    /// Audit-Fund: `importSettings` war die einzige von 16 Import-Funktionen
+    /// ohne Fehler-Kanal (`(Int, Int)` statt `(Int, Int, [RowError])`) - ein
+    /// komplett unparsebares settings.csv lieferte kommentarlos `(0, 0)`
+    /// zurueck, ununterscheidbar von "Backup enthielt bewusst keine
+    /// Settings". `private`, keine DI-Seam -> Quelltext-Pruefung wie oben.
+    func testImportSettingsHasErrorChannelAndReportsUnreadableFile() throws {
+        let source = try source
+        guard let signatureRange = source.range(of: "private static func importSettings(csv: Data) -> ") else {
+            return XCTFail("importSettings signature not found")
+        }
+        let signatureTail = source[signatureRange.upperBound..<source.index(signatureRange.upperBound, offsetBy: 40)]
+        XCTAssertTrue(
+            signatureTail.hasPrefix("(Int, Int, [RowError])"),
+            "importSettings must return an errors array like every other importer, not just (Int, Int)"
+        )
+
+        guard let bodyEnd = source.range(of: "\n    }", range: signatureRange.upperBound..<source.endIndex) else {
+            return XCTFail("end of importSettings body not found")
+        }
+        let body = source[signatureRange.upperBound..<bodyEnd.lowerBound]
+        XCTAssertFalse(
+            body.contains("return (0, 0)"),
+            "an unreadable settings.csv must report a RowError, not silently return (0, 0) like a legitimately empty file"
+        )
+
+        guard let tickRange = source.range(of: "try await tick(\"settings.csv\") {") else {
+            return XCTFail("settings.csv tick not found")
+        }
+        guard let tickBodyEnd = source.range(of: "\n        }", range: tickRange.upperBound..<source.endIndex) else {
+            return XCTFail("end of settings.csv tick not found")
+        }
+        let tickBody = source[tickRange.upperBound..<tickBodyEnd.lowerBound]
+        XCTAssertTrue(
+            tickBody.contains("errorBuffer.append(file: \"settings.csv\""),
+            "the settings.csv tick must forward its errors into errorBuffer like every other file"
+        )
+    }
 }
