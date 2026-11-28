@@ -1117,8 +1117,8 @@ public enum DataImportService {
                   // ungerundeten Wert enthalten — beim Import runden statt
                   // die Verunreinigung weiterzutragen (fliesst auch in den
                   // Dedup-Key ein, der bleibt dadurch konsistent).
-                  let weight = row.double("weight_kg")?.rounded(toDecimals: 2) else {
-                errors.append(.init(line: row.lineNumber, reason: "missing date_utc or weight_kg"))
+                  let weight = row.double("weight_kg")?.rounded(toDecimals: 2), weight > 0 else {
+                errors.append(.init(line: row.lineNumber, reason: "missing date_utc or invalid weight_kg"))
                 continue
             }
             let key = Self.measurementKey(date: date, weightKg: weight)
