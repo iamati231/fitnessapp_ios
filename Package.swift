@@ -119,7 +119,10 @@ let package = Package(
             // empty on Windows where SwiftData isn't available; on Codemagic-Mac the
             // tests actually run against an in-memory ModelContainer.
             name: "DeltiqDataTests",
-            dependencies: ["DeltiqData", "DeltiqCore"],
+            dependencies: [
+                "DeltiqData", "DeltiqCore",
+                .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+            ],
             path: "Tests/DeltiqDataTests"
         ),
         .testTarget(

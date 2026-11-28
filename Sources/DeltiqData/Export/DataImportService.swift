@@ -103,19 +103,27 @@ public struct DataImportPreview: Sendable {
     /// Enthaelt das Backup einen aktiven Trainingsplan? Der Punkt, an dem sich
     /// ein Import am sichtbarsten auf den Alltag auswirkt.
     public let containsActivePlan: Bool
+    /// Audit-Fund: Dateien, die nicht als UTF-8/CSV lesbar waren. Diese
+    /// durften bisher NICHT als "0 Zeilen" (= echte Leerdatei) erscheinen,
+    /// weil der Nutzer sonst faelschlich glaubt, die Vorschau haette alles
+    /// korrekt erfasst, waehrend eine kaputte Datei stillschweigend aus
+    /// `nonEmptyFiles` herausfiel.
+    public let unparsableFiles: [String]
 
     public init(
         formatVersion: String,
         exportedAt: String,
         appVersion: String,
         rowCountsByFile: [String: Int],
-        containsActivePlan: Bool
+        containsActivePlan: Bool,
+        unparsableFiles: [String] = []
     ) {
         self.formatVersion = formatVersion
         self.exportedAt = exportedAt
         self.appVersion = appVersion
         self.rowCountsByFile = rowCountsByFile
         self.containsActivePlan = containsActivePlan
+        self.unparsableFiles = unparsableFiles
     }
 
     public var totalRows: Int { rowCountsByFile.values.reduce(0, +) }
@@ -218,10 +226,11 @@ public enum DataImportService {
         let (files, meta) = try extractAndValidate(zipData: zipData)
 
         var rowCounts: [String: Int] = [:]
+        var unparsableFiles: [String] = []
         for (name, data) in files where name.hasSuffix(".csv") {
             guard let text = String(data: data, encoding: .utf8),
                   let reader = try? CSVReader(text) else {
-                rowCounts[name] = 0
+                unparsableFiles.append(name)
                 continue
             }
             rowCounts[name] = reader.rows().count
@@ -241,7 +250,8 @@ public enum DataImportService {
             exportedAt: meta.exportedAt,
             appVersion: meta.appVersion,
             rowCountsByFile: rowCounts,
-            containsActivePlan: containsActivePlan
+            containsActivePlan: containsActivePlan,
+            unparsableFiles: unparsableFiles.sorted()
         )
     }
 
