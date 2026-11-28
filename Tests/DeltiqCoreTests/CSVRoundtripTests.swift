@@ -115,6 +115,15 @@ final class CSVRoundtripTests: XCTestCase {
         XCTAssertEqual(reader.rows()[0].double("w"), 82.5)
     }
 
+    /// Bugfix (Audit): `decimal` muss truncaten, nie runden — sonst
+    /// ueberschreibt ein Export/Import-Roundtrip einen Wert kosmetisch nach
+    /// oben, entgegen der projektweiten Truncate-Konvention (siehe
+    /// `Double.truncated(to:)`).
+    func testDecimalTruncatesInsteadOfRounding() {
+        XCTAssertEqual(CSVWriter.decimal(23.995, fractionDigits: 2), "23.99")
+        XCTAssertEqual(CSVWriter.decimal(15.869, fractionDigits: 2), "15.86")
+    }
+
     func testBoolAccessor() throws {
         let reader = try CSVReader("a,b,c,d\r\ntrue,false,1,banana\r\n")
         let row = reader.rows()[0]
