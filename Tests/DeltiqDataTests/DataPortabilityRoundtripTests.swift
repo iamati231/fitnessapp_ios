@@ -2428,6 +2428,32 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         )
     }
 
+    // MARK: - Audit: implausible measurement weight
+
+    /// Bugfix (Audit): weight_kg parste jede Zahl, auch 0 oder negativ — der
+    /// manuelle Eingabepfad (BodyDataEditorView) erzwingt `weight > 0`. Muss
+    /// als Row-Error verworfen werden.
+    func testImportRejectsNonPositiveMeasurementWeight() async throws {
+        let source = try makeContainer()
+        let measurement = BodyMeasurement(
+            date: Date(timeIntervalSince1970: 1_750_000_000), ageYearsAtMeasurement: 30, weightKg: -5
+        )
+        source.mainContext.insert(measurement)
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        XCTAssertEqual(result.errorRows, 1, "negatives weight_kg muss als Row-Error verworfen werden")
+        XCTAssertEqual(
+            try target.mainContext.fetchCount(FetchDescriptor<BodyMeasurement>()), 0,
+            "aus einer verworfenen Zeile darf kein BodyMeasurement entstehen"
+        )
+    }
+
     /// Bugfix (Audit): amount_ml parste jede Zahl, auch 0 oder negativ —
     /// analog zum bereits gefixten quantity>0-Guard bei MealItem. Muss als
     /// Row-Error verworfen werden.
