@@ -118,8 +118,15 @@ let package = Package(
             // All test bodies are #if canImport(SwiftData)-gated so the file compiles
             // empty on Windows where SwiftData isn't available; on Codemagic-Mac the
             // tests actually run against an in-memory ModelContainer.
+            // ZIPFoundation: DataPortabilityRoundtripTests needs it directly to
+            // surgically corrupt one CSV inside an otherwise-valid export ZIP
+            // (simulating a damaged backup) — DeltiqData's own dependency on it
+            // isn't visible here without an explicit import.
             name: "DeltiqDataTests",
-            dependencies: ["DeltiqData", "DeltiqCore"],
+            dependencies: [
+                "DeltiqData", "DeltiqCore",
+                .product(name: "ZIPFoundation", package: "ZIPFoundation")
+            ],
             path: "Tests/DeltiqDataTests"
         ),
         .testTarget(

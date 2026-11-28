@@ -1932,7 +1932,18 @@ public enum DataImportService {
         var skipped  = 0
 
         for row in reader.rows() {
-            let meal = idMap[row["meal_id"]] as? MealEntry
+            let mealID = row["meal_id"]
+            let meal = idMap[mealID] as? MealEntry
+            // Bugfix (Audit): eine meals.csv-Zeile, die importMeals wegen
+            // ungueltigem date_utc verwarf, wird dort NIE in idMap
+            // registriert — ohne diesen Hinweis landete das Item hier
+            // stillschweigend mit meal: nil (orphan, aber ohne jede Spur in
+            // errors.csv). Gleiches Muster wie plan_id/day_id/session_id
+            // oben: Hinweis loggen, Item trotzdem importieren (Daten nicht
+            // verlieren).
+            if !mealID.isEmpty && meal == nil {
+                errors.append(.init(line: row.lineNumber, reason: "meal_id \(mealID) not found — importing as orphan"))
+            }
             // Bugfix (Audit): row.double("quantity") parst jede Zahl, auch
             // 0 oder negativ — der Live-Logging-Pfad
             // (NutritionCalculations.nutrients(for:quantity:unit:)) verlangt
