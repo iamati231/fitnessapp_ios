@@ -1965,7 +1965,9 @@ final class DataPortabilityRoundtripTests: XCTestCase {
     /// Audit-Fund: `PeriodicCheckIn`/`MealEntry`/`MealItem` fehlten in dieser
     /// Liste — "App zuruecksetzen" liess Check-ins und den kompletten
     /// Ernaehrungs-Log unberuehrt zurueck, obwohl die UI Vollstaendigkeit
-    /// verspricht.
+    /// verspricht. Ebenso `DailyMealPlan`/`PlannedMealAssignment` (Modul
+    /// Export/Import/Backup): echte Nutzerdaten (Essensplaene), keine
+    /// Seed-Daten — blieben nach Reset/Replace-Import als Datenleiche zurueck.
     func testUserDataWipeDeletesOnlyTheSharedScope() throws {
         let container = try makeContainer()
         let ctx = container.mainContext
@@ -1981,6 +1983,11 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             catalogID: nil, nameSnapshot: "Testgericht", quantity: 1, unit: .piece,
             nutrients: NutrientValues(kcal: 500, proteinG: 30, carbsG: 40, fatG: 15), meal: meal
         ))
+        let plan = DailyMealPlan(date: Date(timeIntervalSince1970: 1_750_000_000))
+        let assignment = PlannedMealAssignment(recipeID: "test-recipe", mealType: .lunch)
+        ctx.insert(assignment)
+        plan.assignments = [assignment]
+        ctx.insert(plan)
         try ctx.save()
 
         try UserDataWipe.deleteSharedUserData(in: ctx)
@@ -1999,6 +2006,8 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<PeriodicCheckIn>()), 0)
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<MealEntry>()), 0)
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<MealItem>()), 0)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<DailyMealPlan>()), 0, "Audit-Fund: DailyMealPlan fehlte in deleteSharedUserData")
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<PlannedMealAssignment>()), 0, "Audit-Fund: PlannedMealAssignment fehlte in deleteSharedUserData")
         // Der eigentliche Punkt des Tests: beide Templates ueberleben.
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<ExerciseTemplate>()), 2)
     }
