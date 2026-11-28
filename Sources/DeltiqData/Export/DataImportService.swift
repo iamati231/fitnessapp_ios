@@ -684,7 +684,7 @@ public enum DataImportService {
     private static func importProfile(csv: Data, context: ModelContext) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         // DEL-191: Profil ist ein Singleton — "append" macht keinen Sinn,
         // ein Restore SOLL die Profil-Präferenzen (Dashboard-Layout, Ziele,
@@ -853,7 +853,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         let existing = try context.fetch(FetchDescriptor<Gear>())
         var existingIndex: [String: Gear] = [:]
@@ -910,7 +910,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         // Dedup-Index: alle ExerciseTemplates (system + custom) — wenn der
         // User eine eigene Übung "Squat Variante" hat und das ZIP auch eine
@@ -990,7 +990,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         var errors: [RowError] = []
         var imported = 0
