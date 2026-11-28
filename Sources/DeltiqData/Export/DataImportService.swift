@@ -716,18 +716,31 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "birth_date out of plausible range"))
                 continue
             }
-            let profileEnum = BodyFormulaProfile(rawValue: row["profile"]) ?? .male
-            let envEnum = EnvironmentType(rawValue: row["environment"]) ?? .gym
+            // Bugfix (Audit): dieselbe Plausibilitaetsgrenze wie Onboarding/
+            // BodyDataEditorView (100...250 cm) — ein kaputter/manipulierter
+            // Wert durfte sonst unveraendert in heightCm landen und BMI/BMR/
+            // FFMI/Koerperfett-% auf absurde Groessenordnungen verzerren.
+            guard (100...250).contains(height) else {
+                errors.append(.init(line: row.lineNumber, reason: "height_cm out of plausible range"))
+                continue
+            }
+            guard let profileEnum = BodyFormulaProfile(rawValue: row["profile"]),
+                  let envEnum = EnvironmentType(rawValue: row["environment"]) else {
+                errors.append(.init(line: row.lineNumber, reason: "invalid profile or environment"))
+                continue
+            }
+            // Bugfix (Audit): ein negativer/nicht-endlicher Wert wurde bisher
+            // klaglos uebernommen und erschien als Goal-Linie unterhalb der
+            // Chart-Achse (derselbe Bug, den BodyDataEditorView fuer den
+            // manuellen Editier-Pfad im "Modul-6-Audit" bereits gefixt hat) —
+            // hier als "kein Ziel gesetzt" statt als kaputter Wert behandelt.
+            let goalWeight = row.double("goal_weight_kg").flatMap { $0.isFinite && $0 > 0 ? $0.rounded(toDecimals: 2) : nil }
 
             let p = target ?? UserBodyProfile(
                 birthDate: birthDate,
                 heightCm: height,
                 profile: profileEnum,
-                // Fix "70,050003"-Bug: aeltere Exports koennen noch einen
-                // ungerundeten Wert enthalten (vor diesem Fix wurde nirgends
-                // gerundet) — beim Import auf 2 Nachkommastellen runden statt
-                // die Verunreinigung weiterzutragen.
-                goalWeightKg: row.double("goal_weight_kg")?.rounded(toDecimals: 2),
+                goalWeightKg: goalWeight,
                 environment: envEnum
             )
             // Bei einem existierenden Profil die Kern-Felder explizit
@@ -736,7 +749,7 @@ public enum DataImportService {
                 p.birthDate = birthDate
                 p.heightCm = height
                 p.profile = profileEnum
-                p.goalWeightKg = row.double("goal_weight_kg")?.rounded(toDecimals: 2)
+                p.goalWeightKg = goalWeight
                 p.environment = envEnum
             }
             p.firstName = row.optionalString("first_name")
@@ -951,8 +964,11 @@ public enum DataImportService {
                 skipped += 1
                 continue
             }
-            let difficulty = DifficultyLevel(rawValue: row["difficulty_level"]) ?? .intermediate
-            let recovery = ExerciseRecoveryClass(rawValue: row["recovery_class"]) ?? .medium
+            guard let difficulty = DifficultyLevel(rawValue: row["difficulty_level"]),
+                  let recovery = ExerciseRecoveryClass(rawValue: row["recovery_class"]) else {
+                errors.append(.init(line: row.lineNumber, reason: "invalid difficulty_level or recovery_class"))
+                continue
+            }
             let t = ExerciseTemplate(
                 id: templateIDString.flatMap(UUID.init(uuidString:)) ?? UUID(),
                 name: name,
@@ -1019,11 +1035,10 @@ public enum DataImportService {
         for row in reader.rows() {
             let exportID = row["id"]
             let name = row.optionalString("name") ?? ""
-            guard !name.isEmpty else {
-                errors.append(.init(line: row.lineNumber, reason: "missing name"))
+            guard !name.isEmpty, let env = EnvironmentType(rawValue: row["target_environment"]) else {
+                errors.append(.init(line: row.lineNumber, reason: "missing name or invalid target_environment"))
                 continue
             }
-            let env = EnvironmentType(rawValue: row["target_environment"]) ?? .gym
 
             let plan = TrainingPlan(
                 name: name,
