@@ -170,12 +170,13 @@ public enum DataExportService {
         // Whitelist-basiert aus UserDefaults, siehe SettingsPortability.
         files.append(("settings.csv",         buildSettings()))
 
-        let totalRows = (profiles.count + measurements.count + waters.count)
-            + (checkIns.count + meals.count + mealItems.count)
-            + (dailyMealPlans.count + plannedMealAssignments.count)
-            + (plans.count + days.count + exercises.count)
-            + (sessions.count + logs.count + prs.count)
-            + (gears.count + customExercises.count + customFoodCatalogEntries.count)
+        let totalsPart1 = profiles.count + measurements.count + waters.count
+        let totalsPart2 = checkIns.count + meals.count + mealItems.count
+        let totalsPart3 = dailyMealPlans.count + plannedMealAssignments.count
+        let totalsPart4 = plans.count + days.count + exercises.count
+        let totalsPart5 = sessions.count + logs.count + prs.count
+        let totalsPart6 = gears.count + customExercises.count + customFoodCatalogEntries.count
+        let totalRows = totalsPart1 + totalsPart2 + totalsPart3 + totalsPart4 + totalsPart5 + totalsPart6
 
         return FilesSnapshot(files: files, totalRows: totalRows)
     }
