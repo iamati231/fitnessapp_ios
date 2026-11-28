@@ -1389,9 +1389,11 @@ public enum DataImportService {
                 pieceWeightGrams: row.double("piece_weight_grams"),
                 densityGramsPerMl: row.double("density_grams_per_ml")
             )
-            // Additive Spalte: ein Backup von vor OFF-01 hat sie nicht, dann
-            // gilt "alle bekannt" (der Default des Konstruktors).
-            entry.knownNutrientMaskRaw = mask
+            // `entry.knownNutrientMaskRaw` NICHT nachtraeglich mit dem rohen
+            // `mask` ueberschreiben: der Init oben hat sie bereits korrekt aus
+            // kcal/protein/carbs/fat (nil = unknown) berechnet - das erfasst
+            // zusaetzlich zur Spalten-Maske auch eine Demotion durch einen
+            // ungueltigen/negativen Rohwert (siehe NutrientsImport.value).
             // Stabile ID aus dem Backup wiederherstellen (der Init oben
             // generiert per Default eine frische) — sonst loest
             // `meal_items.catalog_id` nach einem Restore ins Leere.
