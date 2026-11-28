@@ -1965,13 +1965,18 @@ public enum DataImportService {
                 continue
             }
             let catalogID = row.optionalString("catalog_id")
-            let unitRaw = row["unit"]
-            let dupKey = key(mealDate: meal?.date, catalogID: catalogID, name: name, quantity: quantity, unit: unitRaw)
+            // Bugfix (Audit): Key muss mit dem NORMALISIERTEN Unit-Wert
+            // gebildet werden (wie `i.unitRaw` bei bestehenden Eintraegen,
+            // das immer `FoodUnit.rawValue` ist) — sonst erzeugt ein
+            // nicht-kanonischer Rohwert (altes Locale-Kuerzel, Tippfehler)
+            // beim Reimport desselben Backups einen anderen Key als beim
+            // ersten Import und die Dublette wird nicht erkannt.
+            let unit = FoodUnit(rawValue: row["unit"]) ?? .gram
+            let dupKey = key(mealDate: meal?.date, catalogID: catalogID, name: name, quantity: quantity, unit: unit.rawValue)
             if dupSet.contains(dupKey) {
                 skipped += 1
                 continue
             }
-            let unit = FoodUnit(rawValue: unitRaw) ?? .gram
             // OFF-01: `known_nutrients` (additiv, Default "alle bekannt") +
             // die Wertespalten — fehlt die Spalte, bleibt es bei "bekannt",
             // was fuer jedes Backup von vor OFF-01 korrekt ist.
