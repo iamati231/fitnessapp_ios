@@ -3,6 +3,7 @@ import XCTest
 import SwiftData
 @testable import DeltiqData
 import DeltiqCore
+import ZIPFoundation
 
 /// DEL-199: End-to-End-Roundtrip für die Datenportabilität —
 /// Seed → Export (ZIP) → Import in einen FRISCHEN Container → Assert.
@@ -1064,6 +1065,34 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertThrowsError(
             try DataImportService.preview(zipData: Data("kein zip".utf8))
         )
+    }
+
+    /// Audit-Fund: ein valides ZIP mit einem vorhandenen, aber strukturell
+    /// kaputten meta.json (truncated/kein valides JSON) warf vorher eine
+    /// rohe `DecodingError` statt eines `ImportError`-Falls — die UI zeigte
+    /// dadurch unlokalisierten Systemtext. Muss jetzt `.corruptStructure`
+    /// werfen.
+    func testPreviewThrowsCorruptStructureForBrokenMetaJSON() throws {
+        let archive = try Archive(accessMode: .create)
+        let brokenMeta = Data("{ das ist kein valides JSON".utf8)
+        try archive.addEntry(
+            with: "meta.json",
+            type: .file,
+            uncompressedSize: Int64(brokenMeta.count),
+            provider: { position, size in
+                brokenMeta.subdata(in: Int(position)..<Int(position) + size)
+            }
+        )
+        guard let zipData = archive.data else {
+            return XCTFail("Test-ZIP konnte nicht erzeugt werden")
+        }
+
+        XCTAssertThrowsError(try DataImportService.preview(zipData: zipData)) { error in
+            guard let importError = error as? DataImportService.ImportError,
+                  case .corruptStructure = importError else {
+                return XCTFail("erwartet .corruptStructure, bekam \(error)")
+            }
+        }
     }
 
     // MARK: - Bugfix (Audit): "alles ausblenden" im Roundtrip
