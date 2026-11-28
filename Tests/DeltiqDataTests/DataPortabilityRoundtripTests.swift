@@ -224,6 +224,69 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<UserBodyProfile>()), 1)
     }
 
+    /// Audit-Fund (Modul Export/Import/Backup): `importWorkouts`/`importPRs`/
+    /// `importMealItems` behandelten eine unaufloesbare `day_id`/`session_id`/
+    /// `meal_id`-Referenz STILL (kein RowError), waehrend `importPlanExercises`/
+    /// `importLogs` fuer dieselbe Art FK bereits eine Hinweiszeile in errors.csv
+    /// schreiben — inkonsistent. Fix: alle drei schreiben jetzt denselben
+    /// "not found — importing as orphan"-Hinweis, OHNE den Import der Zeile
+    /// selbst abzulehnen (Orphan-Toleranz bleibt, nur sichtbar statt still).
+    func testOrphanDayIDInWorkoutsCSVIsLoggedNotSilent() async throws {
+        let source = try makeContainer()
+        let plan = TrainingPlan(name: "Orphan-Test-Plan", programType: "custom", isActive: true)
+        source.mainContext.insert(plan)
+        let day = TrainingDay(name: "Push", weekday: 2, type: .push, plan: plan)
+        source.mainContext.insert(day)
+        let session = WorkoutSession(
+            startTime: Date(timeIntervalSince1970: 1_750_000_000),
+            endTime: Date(timeIntervalSince1970: 1_750_003_600),
+            durationMinutes: 60, isCompleted: true, day: day
+        )
+        source.mainContext.insert(session)
+        try source.mainContext.save()
+
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        // ZIP entpacken, die in workouts.csv exportierte day_id durch eine
+        // garantiert unbekannte ersetzen (simuliert ein Teil-Backup, dessen
+        // plan_days.csv diesen Tag nicht mehr enthaelt).
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("orphan-day-id-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let zipURL = tmpDir.appendingPathComponent("export.zip")
+        try bundle.data.write(to: zipURL)
+        let extractedDir = tmpDir.appendingPathComponent("extracted", isDirectory: true)
+        try FileManager.default.createDirectory(at: extractedDir, withIntermediateDirectories: true)
+        try FileManager.default.unzipItem(at: zipURL, to: extractedDir)
+
+        let workoutsURL = extractedDir.appendingPathComponent("workouts.csv")
+        let workoutsText = try String(contentsOf: workoutsURL, encoding: .utf8)
+        let realDayID = try CSVReader(workoutsText).rows().first?["day_id"] ?? ""
+        XCTAssertFalse(realDayID.isEmpty, "Export muss eine echte day_id enthalten")
+        let corrupted = workoutsText.replacingOccurrences(of: realDayID, with: "00000000-0000-0000-0000-000000000000")
+        try corrupted.write(to: workoutsURL, atomically: true, encoding: .utf8)
+
+        try FileManager.default.removeItem(at: zipURL)
+        try FileManager.default.zipItem(at: extractedDir, to: zipURL, shouldKeepParent: false)
+        let modifiedZipData = try Data(contentsOf: zipURL)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: modifiedZipData,
+            context: target.mainContext,
+            strategy: .appendOnly
+        )
+
+        XCTAssertEqual(try target.mainContext.fetchCount(FetchDescriptor<WorkoutSession>()), 1,
+                       "Orphan-Import bleibt erlaubt — die Session wird trotzdem angelegt")
+        XCTAssertGreaterThan(result.errorRows, 0, "Unbekannte day_id muss jetzt als Fehlerzeile sichtbar sein")
+        let errorsText = result.errorsCSV.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        XCTAssertTrue(errorsText.contains("day_id"), "errors.csv muss den day_id-Hinweis enthalten")
+        XCTAssertTrue(errorsText.contains("not found"), "errors.csv muss den Orphan-Hinweis enthalten")
+    }
+
     /// Modul-6-Audit: der Non-Empty-Check in `extractAndValidate` prüfte
     /// bisher nur die Byte-Länge dreier fest gewählter "Anker"-CSVs (`> 50`)
     /// statt einer echten Zeilenzahl — allein die Kopfzeile von `profile.csv`
@@ -1065,6 +1128,34 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertThrowsError(
             try DataImportService.preview(zipData: Data("kein zip".utf8))
         )
+    }
+
+    /// Audit-Fund: ein valides ZIP mit einem vorhandenen, aber strukturell
+    /// kaputten meta.json (truncated/kein valides JSON) warf vorher eine
+    /// rohe `DecodingError` statt eines `ImportError`-Falls — die UI zeigte
+    /// dadurch unlokalisierten Systemtext. Muss jetzt `.corruptStructure`
+    /// werfen.
+    func testPreviewThrowsCorruptStructureForBrokenMetaJSON() throws {
+        let archive = try Archive(accessMode: .create)
+        let brokenMeta = Data("{ das ist kein valides JSON".utf8)
+        try archive.addEntry(
+            with: "meta.json",
+            type: .file,
+            uncompressedSize: Int64(brokenMeta.count),
+            provider: { position, size in
+                brokenMeta.subdata(in: Int(position)..<Int(position) + size)
+            }
+        )
+        guard let zipData = archive.data else {
+            return XCTFail("Test-ZIP konnte nicht erzeugt werden")
+        }
+
+        XCTAssertThrowsError(try DataImportService.preview(zipData: zipData)) { error in
+            guard let importError = error as? DataImportService.ImportError,
+                  case .corruptStructure = importError else {
+                return XCTFail("erwartet .corruptStructure, bekam \(error)")
+            }
+        }
     }
 
     // MARK: - Bugfix (Audit): "alles ausblenden" im Roundtrip
@@ -1925,6 +2016,49 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertNil(imported.exertionFeedback, "darf nach dem Roundtrip nicht faelschlich auf .appropriate o.ae. erraten werden")
     }
 
+    /// Audit-Fund: `complaintsNote` ist Freitext, aber der Dedup-Key nutzte
+    /// denselben "-"-Platzhalter wie fuer uebersprungene (nil) Antworten — eine
+    /// woertliche Notiz "-" kollidierte dadurch mit einem Check-in, das die
+    /// Frage komplett uebersprungen hat. Zwei inhaltlich unterschiedliche
+    /// Check-ins mit identischem Zeitstempel/identischen uebrigen Antworten
+    /// muessen beide erhalten bleiben, nicht eines als Duplikat uebersprungen.
+    func testPeriodicCheckInLiteralDashNoteDoesNotCollideWithSkippedNote() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+        let withDashNote = PeriodicCheckIn(
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            frequencyFeedback: .asPlanned,
+            durationFeedback: nil,
+            hadComplaints: true,
+            complaintsNote: "-",
+            goalStillCurrent: nil,
+            exertionFeedback: .tooHard
+        )
+        let withSkippedNote = PeriodicCheckIn(
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            frequencyFeedback: .asPlanned,
+            durationFeedback: nil,
+            hadComplaints: true,
+            complaintsNote: nil,
+            goalStillCurrent: nil,
+            exertionFeedback: .tooHard
+        )
+        ctx.insert(withDashNote)
+        ctx.insert(withSkippedNote)
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        let imported = try target.mainContext.fetch(FetchDescriptor<PeriodicCheckIn>())
+        XCTAssertEqual(imported.count, 2, "woertliches '-' als Notiz darf nicht mit einer uebersprungenen Notiz (nil) kollidieren")
+        XCTAssertTrue(imported.contains { $0.complaintsNote == "-" })
+        XCTAssertTrue(imported.contains { $0.complaintsNote == nil })
+    }
+
     /// Daten-/Exportkompatibilitäts-Checkpoint für das gesamte P6-Paket:
     /// P6.1 (`TrainingPlan.activatedAt`), P6.2 (liest nur, schreibt nichts
     /// Eigenes) und P6.3 (`PeriodicCheckIn`) wurden bisher nur isoliert in
@@ -2034,7 +2168,9 @@ final class DataPortabilityRoundtripTests: XCTestCase {
     /// Audit-Fund: `PeriodicCheckIn`/`MealEntry`/`MealItem` fehlten in dieser
     /// Liste — "App zuruecksetzen" liess Check-ins und den kompletten
     /// Ernaehrungs-Log unberuehrt zurueck, obwohl die UI Vollstaendigkeit
-    /// verspricht.
+    /// verspricht. Ebenso `DailyMealPlan`/`PlannedMealAssignment` (Modul
+    /// Export/Import/Backup): echte Nutzerdaten (Essensplaene), keine
+    /// Seed-Daten — blieben nach Reset/Replace-Import als Datenleiche zurueck.
     func testUserDataWipeDeletesOnlyTheSharedScope() throws {
         let container = try makeContainer()
         let ctx = container.mainContext
@@ -2050,6 +2186,11 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             catalogID: nil, nameSnapshot: "Testgericht", quantity: 1, unit: .piece,
             nutrients: NutrientValues(kcal: 500, proteinG: 30, carbsG: 40, fatG: 15), meal: meal
         ))
+        let plan = DailyMealPlan(date: Date(timeIntervalSince1970: 1_750_000_000))
+        let assignment = PlannedMealAssignment(recipeID: "test-recipe", mealType: .lunch)
+        ctx.insert(assignment)
+        plan.assignments = [assignment]
+        ctx.insert(plan)
         try ctx.save()
 
         try UserDataWipe.deleteSharedUserData(in: ctx)
@@ -2068,6 +2209,8 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<PeriodicCheckIn>()), 0)
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<MealEntry>()), 0)
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<MealItem>()), 0)
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<DailyMealPlan>()), 0, "Audit-Fund: DailyMealPlan fehlte in deleteSharedUserData")
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<PlannedMealAssignment>()), 0, "Audit-Fund: PlannedMealAssignment fehlte in deleteSharedUserData")
         // Der eigentliche Punkt des Tests: beide Templates ueberleben.
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<ExerciseTemplate>()), 2)
     }
@@ -2350,6 +2493,29 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(
             try target.mainContext.fetchCount(FetchDescriptor<PersonalRecordEntry>()), 0,
             "aus einer verworfenen Zeile darf kein PersonalRecordEntry entstehen"
+        )
+    }
+
+    /// Bugfix (Audit): amount_ml parste jede Zahl, auch 0 oder negativ —
+    /// analog zum bereits gefixten quantity>0-Guard bei MealItem. Muss als
+    /// Row-Error verworfen werden.
+    func testImportRejectsNonPositiveWaterAmount() async throws {
+        let source = try makeContainer()
+        source.mainContext.insert(WaterEntry(
+            date: Date(timeIntervalSince1970: 1_750_000_000), amountMl: -2000
+        ))
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        XCTAssertEqual(result.errorRows, 1, "negative amount_ml muss als Row-Error verworfen werden")
+        XCTAssertEqual(
+            try target.mainContext.fetchCount(FetchDescriptor<WaterEntry>()), 0,
+            "aus einer verworfenen Zeile darf kein WaterEntry entstehen"
         )
     }
 }
