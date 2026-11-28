@@ -288,7 +288,9 @@ public enum DataImportService {
             let resourceValues = try? fileURL.resourceValues(forKeys: [.isRegularFileKey])
             guard resourceValues?.isRegularFile == true else { continue }
 
-            let data = try Data(contentsOf: fileURL)
+            guard let data = try? Data(contentsOf: fileURL) else {
+                throw ImportError.corruptStructure
+            }
             files[key] = data
         }
 
@@ -296,7 +298,9 @@ public enum DataImportService {
         guard let metaData = files["meta.json"], !metaData.isEmpty else {
             throw ImportError.missingMeta
         }
-        let meta = try JSONDecoder().decode(MetaPayload.self, from: metaData)
+        guard let meta = try? JSONDecoder().decode(MetaPayload.self, from: metaData) else {
+            throw ImportError.corruptStructure
+        }
         try Self.validateFormatVersion(meta.formatVersion)
 
         // 3) Non-Empty-Check. Mindestens EINE CSV-Tabelle im ZIP muss
@@ -631,6 +635,10 @@ public enum DataImportService {
         case zipNotReadable
         case missingMeta
         case unsupportedFormatVersion(String)
+        /// meta.json ist vorhanden, aber nicht decodierbar (truncated/falsch
+        /// typisiert), oder eine entpackte Datei ist nicht lesbar — beides
+        /// strukturelle Archiv-Schaeden jenseits von "meta.json fehlt ganz".
+        case corruptStructure
 
         // Bugfix (Audit): hartcodierte deutsche Strings ersetzt. `DeltiqData`
         // hat kein Resource-Bundle (siehe Package.swift) und kann nicht
@@ -648,6 +656,8 @@ public enum DataImportService {
                 return "The archive does not contain a meta.json — wrong format?"
             case .unsupportedFormatVersion(let v):
                 return "Format version \(v) is not supported by this app version."
+            case .corruptStructure:
+                return "The archive's contents are corrupted and could not be read."
             }
         }
     }

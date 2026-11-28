@@ -50,6 +50,7 @@ final class DataImportErrorLocalizationTests: XCTestCase {
             "settings.dataImport.error.zipNotReadable",
             "settings.dataImport.error.missingMeta",
             "settings.dataImport.error.unsupportedFormatVersion",
+            "settings.dataImport.error.corruptStructure",
         ] {
             XCTAssertTrue(source.contains("String(localized: \"\(key)\", bundle: .module)"),
                           "missing localized mapping for \(key)")
