@@ -16,6 +16,8 @@
 //   - personal_records.csv — PersonalRecordEntry (mit session_id FK)
 //   - gear.csv            — Gear
 //   - custom_exercises.csv — ExerciseTemplate where isCustom == true
+//   - daily_meal_plans.csv — DailyMealPlan
+//   - planned_meal_assignments.csv — PlannedMealAssignment (mit plan_id FK)
 //   - meta.json           — formatVersion + exportedAt + appVersion
 //
 // **ID-Strategie**: SwiftData PersistentIdentifier ist nicht stable über
@@ -131,6 +133,8 @@ public enum DataExportService {
         let checkIns    = try context.fetch(FetchDescriptor<PeriodicCheckIn>())
         let meals       = try context.fetch(FetchDescriptor<MealEntry>())
         let mealItems   = try context.fetch(FetchDescriptor<MealItem>())
+        let dailyMealPlans = try context.fetch(FetchDescriptor<DailyMealPlan>())
+        let plannedMealAssignments = try context.fetch(FetchDescriptor<PlannedMealAssignment>())
         // Online-Food-Lookup: nur online importierte/manuell angelegte
         // Katalogeintraege exportieren, niemals die ~100 geseedeten (die
         // kommen beim Import ohnehin wieder aus FoodCatalogSeeder).
@@ -151,6 +155,8 @@ public enum DataExportService {
         files.append(("periodic_checkins.csv", buildPeriodicCheckIns(checkIns, id: id)))
         files.append(("meals.csv",            buildMeals(meals, id: id)))
         files.append(("meal_items.csv",       buildMealItems(mealItems, id: id)))
+        files.append(("daily_meal_plans.csv", buildDailyMealPlans(dailyMealPlans, id: id)))
+        files.append(("planned_meal_assignments.csv", buildPlannedMealAssignments(plannedMealAssignments, id: id)))
         files.append(("custom_food_catalog.csv", buildCustomFoodCatalog(customFoodCatalogEntries)))
         files.append(("plans.csv",            buildPlans(plans, id: id)))
         files.append(("plan_days.csv",        buildDays(days, id: id)))
@@ -164,11 +170,13 @@ public enum DataExportService {
         // Whitelist-basiert aus UserDefaults, siehe SettingsPortability.
         files.append(("settings.csv",         buildSettings()))
 
-        let totalRows = profiles.count + measurements.count + waters.count
-            + checkIns.count + meals.count + mealItems.count
-            + plans.count + days.count + exercises.count
-            + sessions.count + logs.count + prs.count
-            + gears.count + customExercises.count + customFoodCatalogEntries.count
+        let totalsPart1 = profiles.count + measurements.count + waters.count
+        let totalsPart2 = checkIns.count + meals.count + mealItems.count
+        let totalsPart3 = dailyMealPlans.count + plannedMealAssignments.count
+        let totalsPart4 = plans.count + days.count + exercises.count
+        let totalsPart5 = sessions.count + logs.count + prs.count
+        let totalsPart6 = gears.count + customExercises.count + customFoodCatalogEntries.count
+        let totalRows = totalsPart1 + totalsPart2 + totalsPart3 + totalsPart4 + totalsPart5 + totalsPart6
 
         return FilesSnapshot(files: files, totalRows: totalRows)
     }
@@ -501,6 +509,39 @@ public enum DataExportService {
                 CSVWriter.decimal(i.carbsGSnapshot),
                 CSVWriter.decimal(i.fatGSnapshot),
                 String(i.knownNutrientMaskRaw)
+            ])
+        }
+        return w.data()
+    }
+
+    private static func buildDailyMealPlans(
+        _ items: [DailyMealPlan],
+        id: (AnyObject) -> String
+    ) -> Data {
+        var w = CSVWriter(headers: ["id", "date_utc", "generator_warning", "is_manually_adjusted"])
+        for p in items {
+            w.appendRow([
+                id(p),
+                CSVWriter.iso8601(p.date),
+                p.generatorWarning ?? "",
+                CSVWriter.bool(p.isManuallyAdjusted)
+            ])
+        }
+        return w.data()
+    }
+
+    private static func buildPlannedMealAssignments(
+        _ items: [PlannedMealAssignment],
+        id: (AnyObject) -> String
+    ) -> Data {
+        var w = CSVWriter(headers: ["id", "plan_id", "recipe_id", "meal_type", "portion_multiplier"])
+        for a in items {
+            w.appendRow([
+                id(a),
+                a.plan.map { id($0) } ?? "",
+                a.recipeID,
+                a.mealTypeRaw,
+                CSVWriter.decimal(a.portionMultiplier)
             ])
         }
         return w.data()

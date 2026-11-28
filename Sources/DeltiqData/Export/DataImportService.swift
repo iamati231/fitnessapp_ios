@@ -288,7 +288,9 @@ public enum DataImportService {
             let resourceValues = try? fileURL.resourceValues(forKeys: [.isRegularFileKey])
             guard resourceValues?.isRegularFile == true else { continue }
 
-            let data = try Data(contentsOf: fileURL)
+            guard let data = try? Data(contentsOf: fileURL) else {
+                throw ImportError.corruptStructure
+            }
             files[key] = data
         }
 
@@ -296,7 +298,9 @@ public enum DataImportService {
         guard let metaData = files["meta.json"], !metaData.isEmpty else {
             throw ImportError.missingMeta
         }
-        let meta = try JSONDecoder().decode(MetaPayload.self, from: metaData)
+        guard let meta = try? JSONDecoder().decode(MetaPayload.self, from: metaData) else {
+            throw ImportError.corruptStructure
+        }
         try Self.validateFormatVersion(meta.formatVersion)
 
         // 3) Non-Empty-Check. Mindestens EINE CSV-Tabelle im ZIP muss
@@ -352,6 +356,18 @@ public enum DataImportService {
         strategy: DataImportStrategy,
         progressHandler: (@Sendable (ImportProgress) -> Void)?
     ) async throws -> DataImportResult {
+
+        // Audit-Fund: die "ein einziges save() committet Wipe+Merge atomisch"
+        // Garantie unten gilt nur, wenn SwiftData zwischendurch nicht von
+        // selbst autosaved — `context` ist der geteilte App-weite
+        // mainContext (siehe DataImportView/BackupListView), dessen
+        // `autosaveEnabled` standardmaessig `true` ist. Waehrend des
+        // gesamten Wipe+Merge-Fensters (mehrsekuendig, 16 `Task.yield()`-
+        // Punkte) deaktivieren, damit kein Zwischenstand vor dem finalen
+        // `context.save()` committet werden kann.
+        let wasAutosaveEnabled = context.autosaveEnabled
+        context.autosaveEnabled = false
+        defer { context.autosaveEnabled = wasAutosaveEnabled }
 
         // 4) ERST JETZT — nach voll-validiertem ZIP — dürfen wir die
         //    bestehenden Daten anfassen.
@@ -559,8 +575,9 @@ public enum DataImportService {
                 // DEL-209: App-Einstellungen (Reminder, kg/lbs, Theme, ...).
                 // Whitelist-gefiltert in SettingsPortability — unbekannte
                 // Keys landen im skipped-Counter, nie in UserDefaults.
-                let (ok, dup) = importSettings(csv: csv)
+                let (ok, dup, errs) = importSettings(csv: csv)
                 imported["settings.csv"] = ok; skipped["settings.csv"] = dup
+                errorBuffer.append(file: "settings.csv", errors: errs)
             }
         }
 
@@ -631,6 +648,10 @@ public enum DataImportService {
         case zipNotReadable
         case missingMeta
         case unsupportedFormatVersion(String)
+        /// meta.json ist vorhanden, aber nicht decodierbar (truncated/falsch
+        /// typisiert), oder eine entpackte Datei ist nicht lesbar — beides
+        /// strukturelle Archiv-Schaeden jenseits von "meta.json fehlt ganz".
+        case corruptStructure
 
         // Bugfix (Audit): hartcodierte deutsche Strings ersetzt. `DeltiqData`
         // hat kein Resource-Bundle (siehe Package.swift) und kann nicht
@@ -648,6 +669,8 @@ public enum DataImportService {
                 return "The archive does not contain a meta.json — wrong format?"
             case .unsupportedFormatVersion(let v):
                 return "Format version \(v) is not supported by this app version."
+            case .corruptStructure:
+                return "The archive's contents are corrupted and could not be read."
             }
         }
     }
@@ -684,7 +707,7 @@ public enum DataImportService {
     private static func importProfile(csv: Data, context: ModelContext) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         // DEL-191: Profil ist ein Singleton — "append" macht keinen Sinn,
         // ein Restore SOLL die Profil-Präferenzen (Dashboard-Layout, Ziele,
@@ -716,18 +739,31 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "birth_date out of plausible range"))
                 continue
             }
-            let profileEnum = BodyFormulaProfile(rawValue: row["profile"]) ?? .male
-            let envEnum = EnvironmentType(rawValue: row["environment"]) ?? .gym
+            // Bugfix (Audit): dieselbe Plausibilitaetsgrenze wie Onboarding/
+            // BodyDataEditorView (100...250 cm) — ein kaputter/manipulierter
+            // Wert durfte sonst unveraendert in heightCm landen und BMI/BMR/
+            // FFMI/Koerperfett-% auf absurde Groessenordnungen verzerren.
+            guard (100...250).contains(height) else {
+                errors.append(.init(line: row.lineNumber, reason: "height_cm out of plausible range"))
+                continue
+            }
+            guard let profileEnum = BodyFormulaProfile(rawValue: row["profile"]),
+                  let envEnum = EnvironmentType(rawValue: row["environment"]) else {
+                errors.append(.init(line: row.lineNumber, reason: "invalid profile or environment"))
+                continue
+            }
+            // Bugfix (Audit): ein negativer/nicht-endlicher Wert wurde bisher
+            // klaglos uebernommen und erschien als Goal-Linie unterhalb der
+            // Chart-Achse (derselbe Bug, den BodyDataEditorView fuer den
+            // manuellen Editier-Pfad im "Modul-6-Audit" bereits gefixt hat) —
+            // hier als "kein Ziel gesetzt" statt als kaputter Wert behandelt.
+            let goalWeight = row.double("goal_weight_kg").flatMap { $0.isFinite && $0 > 0 ? $0.rounded(toDecimals: 2) : nil }
 
             let p = target ?? UserBodyProfile(
                 birthDate: birthDate,
                 heightCm: height,
                 profile: profileEnum,
-                // Fix "70,050003"-Bug: aeltere Exports koennen noch einen
-                // ungerundeten Wert enthalten (vor diesem Fix wurde nirgends
-                // gerundet) — beim Import auf 2 Nachkommastellen runden statt
-                // die Verunreinigung weiterzutragen.
-                goalWeightKg: row.double("goal_weight_kg")?.rounded(toDecimals: 2),
+                goalWeightKg: goalWeight,
                 environment: envEnum
             )
             // Bei einem existierenden Profil die Kern-Felder explizit
@@ -736,7 +772,7 @@ public enum DataImportService {
                 p.birthDate = birthDate
                 p.heightCm = height
                 p.profile = profileEnum
-                p.goalWeightKg = row.double("goal_weight_kg")?.rounded(toDecimals: 2)
+                p.goalWeightKg = goalWeight
                 p.environment = envEnum
             }
             p.firstName = row.optionalString("first_name")
@@ -832,16 +868,18 @@ public enum DataImportService {
 
     /// Wendet die Whitelist-Settings aus settings.csv an. Kein FK, kein
     /// SwiftData — reine UserDefaults-Anwendung. (applied, skipped).
-    private static func importSettings(csv: Data) -> (Int, Int) {
+    private static func importSettings(csv: Data) -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
-        guard let reader = try? CSVReader(text) else { return (0, 0) }
+        guard let reader = try? CSVReader(text) else {
+            return (0, 0, [RowError(line: 0, reason: "settings.csv konnte nicht gelesen werden (Encoding/Parse-Fehler)")])
+        }
         let rows = reader.rows().compactMap { row -> (key: String, value: String)? in
             let key = row["key"]
             guard !key.isEmpty else { return nil }
             return (key, row["value"])
         }
         let result = SettingsPortability.apply(rows)
-        return (result.applied, result.skipped)
+        return (result.applied, result.skipped, [])
     }
 
     // MARK: - Pass 1: Gear
@@ -853,7 +891,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         let existing = try context.fetch(FetchDescriptor<Gear>())
         var existingIndex: [String: Gear] = [:]
@@ -910,7 +948,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         // Dedup-Index: alle ExerciseTemplates (system + custom) — wenn der
         // User eine eigene Übung "Squat Variante" hat und das ZIP auch eine
@@ -951,8 +989,11 @@ public enum DataImportService {
                 skipped += 1
                 continue
             }
-            let difficulty = DifficultyLevel(rawValue: row["difficulty_level"]) ?? .intermediate
-            let recovery = ExerciseRecoveryClass(rawValue: row["recovery_class"]) ?? .medium
+            guard let difficulty = DifficultyLevel(rawValue: row["difficulty_level"]),
+                  let recovery = ExerciseRecoveryClass(rawValue: row["recovery_class"]) else {
+                errors.append(.init(line: row.lineNumber, reason: "invalid difficulty_level or recovery_class"))
+                continue
+            }
             let t = ExerciseTemplate(
                 id: templateIDString.flatMap(UUID.init(uuidString:)) ?? UUID(),
                 name: name,
@@ -990,7 +1031,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         var errors: [RowError] = []
         var imported = 0
@@ -1019,11 +1060,10 @@ public enum DataImportService {
         for row in reader.rows() {
             let exportID = row["id"]
             let name = row.optionalString("name") ?? ""
-            guard !name.isEmpty else {
-                errors.append(.init(line: row.lineNumber, reason: "missing name"))
+            guard !name.isEmpty, let env = EnvironmentType(rawValue: row["target_environment"]) else {
+                errors.append(.init(line: row.lineNumber, reason: "missing name or invalid target_environment"))
                 continue
             }
-            let env = EnvironmentType(rawValue: row["target_environment"]) ?? .gym
 
             let plan = TrainingPlan(
                 name: name,
@@ -1182,9 +1222,14 @@ public enum DataImportService {
         var skipped  = 0
 
         for row in reader.rows() {
+            // Bugfix (Audit): row.int("amount_ml") parste jede Zahl, auch 0
+            // oder negativ — analog zum bereits gefixten quantity>0-Guard in
+            // importMealItems. Ohne denselben Guard hier konnte ein Import
+            // eine negative Trinkmenge uebernehmen, die die Tagessumme in
+            // WaterTrackerView/DashboardView stillschweigend verfaelscht.
             guard let date = row.date("date_utc"),
-                  let ml = row.int("amount_ml") else {
-                errors.append(.init(line: row.lineNumber, reason: "missing date_utc or amount_ml"))
+                  let ml = row.int("amount_ml"), ml > 0 else {
+                errors.append(.init(line: row.lineNumber, reason: "missing date_utc or invalid amount_ml"))
                 continue
             }
             let key = "\(Int(date.timeIntervalSince1970))|\(ml)"
@@ -1236,9 +1281,13 @@ public enum DataImportService {
 
         let existing = try context.fetch(FetchDescriptor<PeriodicCheckIn>())
         func key(for c: PeriodicCheckIn) -> String {
-            "\(Int(c.date.timeIntervalSince1970))|\(c.frequencyFeedbackRaw.map(String.init) ?? "-")|"
+            // complaintsNote ist Freitext: "-" als Nil-Sentinel kollidiert mit einer
+            // woertlichen Nutzereingabe "-", ein enthaltenes "|" wuerde zudem die
+            // nachfolgenden Feldgrenzen verschieben - deshalb delimiter-frei kodiert.
+            let noteKey = c.complaintsNote.map { "N" + Data($0.utf8).base64EncodedString() } ?? "X"
+            return "\(Int(c.date.timeIntervalSince1970))|\(c.frequencyFeedbackRaw.map(String.init) ?? "-")|"
                 + "\(c.durationFeedbackRaw.map(String.init) ?? "-")|\(c.hadComplaints.map(String.init) ?? "-")|"
-                + "\(c.complaintsNote ?? "-")|\(c.goalStillCurrent.map(String.init) ?? "-")|"
+                + "\(noteKey)|\(c.goalStillCurrent.map(String.init) ?? "-")|"
                 + "\(c.exertionFeedbackRaw.map(String.init) ?? "-")"
         }
         var dupSet = Set(existing.map(key(for:)))
@@ -1389,9 +1438,11 @@ public enum DataImportService {
                 pieceWeightGrams: row.double("piece_weight_grams"),
                 densityGramsPerMl: row.double("density_grams_per_ml")
             )
-            // Additive Spalte: ein Backup von vor OFF-01 hat sie nicht, dann
-            // gilt "alle bekannt" (der Default des Konstruktors).
-            entry.knownNutrientMaskRaw = mask
+            // `entry.knownNutrientMaskRaw` NICHT nachtraeglich mit dem rohen
+            // `mask` ueberschreiben: der Init oben hat sie bereits korrekt aus
+            // kcal/protein/carbs/fat (nil = unknown) berechnet - das erfasst
+            // zusaetzlich zur Spalten-Maske auch eine Demotion durch einen
+            // ungueltigen/negativen Rohwert (siehe NutrientsImport.value).
             // Stabile ID aus dem Backup wiederherstellen (der Init oben
             // generiert per Default eine frische) — sonst loest
             // `meal_items.catalog_id` nach einem Restore ins Leere.
@@ -1605,7 +1656,12 @@ public enum DataImportService {
             s.contentSnapshotCapturedAt = row.date("content_snapshot_captured_at_utc")
             // Gear/Day-Backref via idMap (lookup nur, kein Fehler wenn nicht da).
             if let gear = idMap[row["gear_id"]] as? Gear { s.gear = gear }
-            if let day = idMap[row["day_id"]] as? TrainingDay { s.day = day }
+            let dayID = row["day_id"]
+            let day = idMap[dayID] as? TrainingDay
+            if !dayID.isEmpty && day == nil {
+                errors.append(.init(line: row.lineNumber, reason: "day_id \(dayID) not found — importing as orphan"))
+            }
+            s.day = day
 
             context.insert(s)
             dupIndex[key] = s
@@ -1932,7 +1988,11 @@ public enum DataImportService {
         var skipped  = 0
 
         for row in reader.rows() {
-            let meal = idMap[row["meal_id"]] as? MealEntry
+            let mealID = row["meal_id"]
+            let meal = idMap[mealID] as? MealEntry
+            if !mealID.isEmpty && meal == nil {
+                errors.append(.init(line: row.lineNumber, reason: "meal_id \(mealID) not found — importing as orphan"))
+            }
             // Bugfix (Audit): row.double("quantity") parst jede Zahl, auch
             // 0 oder negativ — der Live-Logging-Pfad
             // (NutritionCalculations.nutrients(for:quantity:unit:)) verlangt
@@ -1945,13 +2005,18 @@ public enum DataImportService {
                 continue
             }
             let catalogID = row.optionalString("catalog_id")
-            let unitRaw = row["unit"]
-            let dupKey = key(mealDate: meal?.date, catalogID: catalogID, name: name, quantity: quantity, unit: unitRaw)
+            // Bugfix (Audit): Key muss mit dem NORMALISIERTEN Unit-Wert
+            // gebildet werden (wie `i.unitRaw` bei bestehenden Eintraegen,
+            // das immer `FoodUnit.rawValue` ist) — sonst erzeugt ein
+            // nicht-kanonischer Rohwert (altes Locale-Kuerzel, Tippfehler)
+            // beim Reimport desselben Backups einen anderen Key als beim
+            // ersten Import und die Dublette wird nicht erkannt.
+            let unit = FoodUnit(rawValue: row["unit"]) ?? .gram
+            let dupKey = key(mealDate: meal?.date, catalogID: catalogID, name: name, quantity: quantity, unit: unit.rawValue)
             if dupSet.contains(dupKey) {
                 skipped += 1
                 continue
             }
-            let unit = FoodUnit(rawValue: unitRaw) ?? .gram
             // OFF-01: `known_nutrients` (additiv, Default "alle bekannt") +
             // die Wertespalten — fehlt die Spalte, bleibt es bei "bekannt",
             // was fuer jedes Backup von vor OFF-01 korrekt ist.
@@ -2022,7 +2087,11 @@ public enum DataImportService {
                 skipped += 1
                 continue
             }
-            let session = idMap[row["session_id"]] as? WorkoutSession
+            let sessionID = row["session_id"]
+            let session = idMap[sessionID] as? WorkoutSession
+            if !sessionID.isEmpty && session == nil {
+                errors.append(.init(line: row.lineNumber, reason: "session_id \(sessionID) not found — importing as orphan"))
+            }
             // Settings-Epic Phase 6 (EXLIB-07/09): wie bei exercise_template_id
             // auf Exercise/ExerciseLog — leer bei WOD-Zeitformat-PRs und bei
             // Backups von vor dieser Phase.
