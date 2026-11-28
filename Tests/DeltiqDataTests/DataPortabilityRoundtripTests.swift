@@ -2283,5 +2283,28 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             "aus einer verworfenen Zeile darf kein PersonalRecordEntry entstehen"
         )
     }
+
+    /// Bugfix (Audit): amount_ml parste jede Zahl, auch 0 oder negativ —
+    /// analog zum bereits gefixten quantity>0-Guard bei MealItem. Muss als
+    /// Row-Error verworfen werden.
+    func testImportRejectsNonPositiveWaterAmount() async throws {
+        let source = try makeContainer()
+        source.mainContext.insert(WaterEntry(
+            date: Date(timeIntervalSince1970: 1_750_000_000), amountMl: -2000
+        ))
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        XCTAssertEqual(result.errorRows, 1, "negative amount_ml muss als Row-Error verworfen werden")
+        XCTAssertEqual(
+            try target.mainContext.fetchCount(FetchDescriptor<WaterEntry>()), 0,
+            "aus einer verworfenen Zeile darf kein WaterEntry entstehen"
+        )
+    }
 }
 #endif
