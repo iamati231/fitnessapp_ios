@@ -601,6 +601,19 @@ public struct DataImportView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
+                if !preview.unparsableFiles.isEmpty {
+                    Label {
+                        Text("import.preview.unparsableWarning", bundle: .module)
+                            + Text(verbatim: " ")
+                            + Text(preview.unparsableFiles.map(fileLabel).joined(separator: ", "))
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Color.Deltiq.error)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+
                 Divider()
                 Label {
                     Text("import.preview.restorePointNote", bundle: .module)
