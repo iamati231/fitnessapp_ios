@@ -1900,18 +1900,35 @@ public enum DataImportService {
 
             let exercise = idMap[row["exercise_id"]] as? Exercise
 
+            // Bugfix (Audit): alle Zahlenfelder parsten jede Zahl, auch
+            // negative — ein Satz kann nie negatives Gewicht/Wdh./RPE/RIR/
+            // Distanz/Dauer haben. Ohne diesen Guard landete ein korrupter
+            // Wert unveraendert in SetRow.previousLogHint (zeigt weight/reps
+            // direkt an, z.B. "-80.0 kg × -5"), analog zum importPRs-Fix oben.
+            let weight = row.double("weight_kg") ?? 0
+            let reps = row.int("reps") ?? 0
+            let rpe = row.double("rpe") ?? 0
+            let rir = row.double("rir").map(Float.init) ?? 0
+            let distanceKm = row.double("distance_km")
+            let durationSeconds = row.int("duration_seconds")
+            guard weight >= 0, reps >= 0, rpe >= 0, rir >= 0,
+                  (distanceKm ?? 0) >= 0, (durationSeconds ?? 0) >= 0 else {
+                errors.append(.init(line: row.lineNumber, reason: "negative weight_kg/reps/rpe/rir/distance_km/duration_seconds"))
+                continue
+            }
+
             let log = ExerciseLog(
                 date: date,
                 setIndex: setIndex,
-                weight: row.double("weight_kg") ?? 0,
-                reps: row.int("reps") ?? 0,
-                rpe: row.double("rpe") ?? 0,
-                rir: row.double("rir").map(Float.init) ?? 0,
+                weight: weight,
+                reps: reps,
+                rpe: rpe,
+                rir: rir,
                 comment: row.optionalString("comment"),
                 exercise: exercise,
                 session: session,
-                distanceKm: row.double("distance_km"),
-                durationSeconds: row.int("duration_seconds")
+                distanceKm: distanceKm,
+                durationSeconds: durationSeconds
             )
             // Snapshot-Felder explizit überschreiben — der Init zieht sie aus
             // der Live-Exercise, aber wir importieren die HISTORISCHE Wahrheit
