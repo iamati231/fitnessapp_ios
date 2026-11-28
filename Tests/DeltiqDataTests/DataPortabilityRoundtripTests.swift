@@ -1309,6 +1309,74 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(freeEntry.unit, .piece)
     }
 
+    /// Audit-Fund (Modul Export/Import/Backup): `importMeals` registriert
+    /// laut eigenem Funktionskommentar JEDE Zeile (neu ODER Duplikat) in
+    /// `idMap`, damit `importMealItems` (Pass 2) den `meal_id`-FK aufloesen
+    /// kann — tut das aber NICHT, wenn `date_utc` fehlt/ungueltig ist (die
+    /// Zeile wird nur als RowError vermerkt, ohne idMap-Eintrag). Ein
+    /// darauf verweisendes MealItem landete dadurch stillschweigend mit
+    /// `meal: nil` in der DB, ohne jede Zeile in errors.csv. Fix: gleiches
+    /// orphan-Hinweis-Muster wie bei plan_id/day_id/session_id (loggen,
+    /// aber trotzdem importieren statt Daten unsichtbar zu verlieren).
+    ///
+    /// Simuliert ein beschaedigtes Backup, indem aus einem echten Export
+    /// gezielt nur der `date_utc`-Wert in meals.csv zerstoert wird — der
+    /// Rest der ZIP (meta.json, meal_items.csv, Header) bleibt echt/valide.
+    func testMealItemWithOrphanedMealIDIsImportedWithOrphanHintInsteadOfSilentNilMeal() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+
+        let mealDate = Date(timeIntervalSince1970: 1_750_100_000)
+        let meal = MealEntry(date: mealDate, mealType: .lunch)
+        ctx.insert(meal)
+        ctx.insert(MealItem(
+            catalogID: nil, nameSnapshot: "Verwaistes Item", quantity: 1, unit: .piece,
+            nutrients: NutrientValues(kcal: 100, proteinG: 5, carbsG: 10, fatG: 2), meal: meal
+        ))
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let zipURL = tmp.appendingPathComponent("in.zip")
+        try bundle.data.write(to: zipURL)
+        let extractedDir = tmp.appendingPathComponent("extracted", isDirectory: true)
+        try FileManager.default.createDirectory(at: extractedDir, withIntermediateDirectories: true)
+        try FileManager.default.unzipItem(at: zipURL, to: extractedDir)
+
+        // Nur den date_utc-Wert zerstoeren — per exaktem String-Ersetzen
+        // statt CSV-Spalten-Annahmen, damit der Test gegen Format-Details
+        // (Quoting, Zeilenenden) robust bleibt.
+        let mealsCSVURL = extractedDir.appendingPathComponent("meals.csv")
+        let originalText = try String(contentsOf: mealsCSVURL, encoding: .utf8)
+        let isoDate = CSVWriter.iso8601(mealDate)
+        let corruptedText = originalText.replacingOccurrences(of: isoDate, with: "NICHT_EIN_DATUM")
+        XCTAssertNotEqual(corruptedText, originalText, "Sanity: date_utc muss tatsaechlich getroffen worden sein")
+        try corruptedText.write(to: mealsCSVURL, atomically: true, encoding: .utf8)
+
+        let corruptedZipURL = tmp.appendingPathComponent("out.zip")
+        try FileManager.default.zipItem(at: extractedDir, to: corruptedZipURL, shouldKeepParent: false)
+        let corruptedZipData = try Data(contentsOf: corruptedZipURL)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: corruptedZipData, context: target.mainContext, strategy: .appendOnly
+        )
+
+        let tctx = target.mainContext
+        XCTAssertEqual(try tctx.fetchCount(FetchDescriptor<MealEntry>()), 0, "die kaputte meals.csv-Zeile wird verworfen")
+        XCTAssertEqual(try tctx.fetchCount(FetchDescriptor<MealItem>()), 1, "das Item wird trotzdem importiert (orphan statt verloren)")
+
+        let item = try XCTUnwrap(try tctx.fetch(FetchDescriptor<MealItem>()).first)
+        XCTAssertNil(item.meal, "meal_id war unaufloesbar -> Item bleibt orphan")
+
+        let errorsText = try XCTUnwrap(result.errorsCSV.flatMap { String(data: $0, encoding: .utf8) })
+        XCTAssertTrue(errorsText.contains("not found"), "ein Hinweis auf die unaufloesbare meal_id muss in errors.csv stehen, nicht nur auf das verworfene Datum")
+    }
+
     /// OFF-01 (docs/AUDIT_2026-10-23_DELTIQ.md): Unbekannte Naehrwerte
     /// ueberleben einen Export/Import-Roundtrip als unbekannt — sie werden
     /// NICHT zu 0. Frueher hätte `?? 0` beim Import aus jedem fehlenden Wert
@@ -2489,6 +2557,28 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(
             try target.mainContext.fetchCount(FetchDescriptor<WorkoutSession>()), 0,
             "aus einer verworfenen Zeile darf keine WorkoutSession entstehen"
+        )
+    }
+
+    func testImportRejectsNegativeExerciseLogValues() async throws {
+        let source = try makeContainer()
+        let log = ExerciseLog(
+            date: Date(timeIntervalSince1970: 1_750_000_000), setIndex: 0,
+            weight: -80, reps: -5, rir: 0
+        )
+        source.mainContext.insert(log)
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        XCTAssertEqual(result.errorRows, 1, "negative Log-Werte muessen als Row-Error verworfen werden")
+        XCTAssertEqual(
+            try target.mainContext.fetchCount(FetchDescriptor<ExerciseLog>()), 0,
+            "aus einer verworfenen Zeile darf kein ExerciseLog entstehen"
         )
     }
 
