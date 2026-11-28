@@ -353,6 +353,18 @@ public enum DataImportService {
         progressHandler: (@Sendable (ImportProgress) -> Void)?
     ) async throws -> DataImportResult {
 
+        // Audit-Fund: die "ein einziges save() committet Wipe+Merge atomisch"
+        // Garantie unten gilt nur, wenn SwiftData zwischendurch nicht von
+        // selbst autosaved — `context` ist der geteilte App-weite
+        // mainContext (siehe DataImportView/BackupListView), dessen
+        // `autosaveEnabled` standardmaessig `true` ist. Waehrend des
+        // gesamten Wipe+Merge-Fensters (mehrsekuendig, 16 `Task.yield()`-
+        // Punkte) deaktivieren, damit kein Zwischenstand vor dem finalen
+        // `context.save()` committet werden kann.
+        let wasAutosaveEnabled = context.autosaveEnabled
+        context.autosaveEnabled = false
+        defer { context.autosaveEnabled = wasAutosaveEnabled }
+
         // 4) ERST JETZT — nach voll-validiertem ZIP — dürfen wir die
         //    bestehenden Daten anfassen.
         //
