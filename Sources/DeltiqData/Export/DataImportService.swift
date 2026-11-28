@@ -1236,9 +1236,13 @@ public enum DataImportService {
 
         let existing = try context.fetch(FetchDescriptor<PeriodicCheckIn>())
         func key(for c: PeriodicCheckIn) -> String {
-            "\(Int(c.date.timeIntervalSince1970))|\(c.frequencyFeedbackRaw.map(String.init) ?? "-")|"
+            // complaintsNote ist Freitext: "-" als Nil-Sentinel kollidiert mit einer
+            // woertlichen Nutzereingabe "-", ein enthaltenes "|" wuerde zudem die
+            // nachfolgenden Feldgrenzen verschieben - deshalb delimiter-frei kodiert.
+            let noteKey = c.complaintsNote.map { "N" + Data($0.utf8).base64EncodedString() } ?? "X"
+            return "\(Int(c.date.timeIntervalSince1970))|\(c.frequencyFeedbackRaw.map(String.init) ?? "-")|"
                 + "\(c.durationFeedbackRaw.map(String.init) ?? "-")|\(c.hadComplaints.map(String.init) ?? "-")|"
-                + "\(c.complaintsNote ?? "-")|\(c.goalStillCurrent.map(String.init) ?? "-")|"
+                + "\(noteKey)|\(c.goalStillCurrent.map(String.init) ?? "-")|"
                 + "\(c.exertionFeedbackRaw.map(String.init) ?? "-")"
         }
         var dupSet = Set(existing.map(key(for:)))
