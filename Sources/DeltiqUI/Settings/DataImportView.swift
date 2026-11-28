@@ -52,6 +52,8 @@ extension Error {
                 format: String(localized: "settings.dataImport.error.unsupportedFormatVersion", bundle: .module),
                 version
             )
+        case .corruptStructure:
+            return String(localized: "settings.dataImport.error.corruptStructure", bundle: .module)
         }
     }
 }
