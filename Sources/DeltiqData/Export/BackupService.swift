@@ -219,7 +219,12 @@ public enum BackupService {
         // werden. Application Support ist persistent; das Ausschliessen vom
         // Geraete-Backup waere kontraproduktiv, deshalb bewusst NICHT gesetzt.
 
-        try pruneOldGenerations(keeping: maxGenerations)
+        // Die neue Generation liegt ab hier bereits sicher auf der Platte.
+        // Aufraeumen ist best-effort (siehe pruneOldGenerations) — ein
+        // Fehlschlag hier (z.B. ein transienter Lesefehler beim Auflisten
+        // alter Generationen) darf ein bereits erfolgreiches Backup nicht
+        // nachtraeglich als fehlgeschlagen melden.
+        try? pruneOldGenerations(keeping: maxGenerations)
 
         return Generation(
             url: url,

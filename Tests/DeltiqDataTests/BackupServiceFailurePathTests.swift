@@ -134,5 +134,44 @@ final class BackupServiceFailurePathTests: XCTestCase {
             )
         }
     }
+
+    /// Qualitaetsaudit (Modul Export/Import/Backup): `store()` schrieb die
+    /// Generation bereits erfolgreich auf die Platte (Zeile ~215), bevor es
+    /// `pruneOldGenerations` aufruft (Zeile ~222). Schlaegt NUR das
+    /// anschliessende Aufraeumen fehl (z.B. ein transienter Lesefehler beim
+    /// Verzeichnis-Listing in `listGenerations`), darf das ein bereits
+    /// erfolgreiches Backup nicht nachtraeglich als Fehlschlag melden - das
+    /// Housekeeping muss `try?`, nicht `try` sein. Ein echter Fehlschlag des
+    /// Prune-Schritts laesst sich in der Sandbox nicht zuverlaessig behavioral
+    /// erzwingen (Permissions greifen hier oft nicht, siehe Kommentar oben bei
+    /// `testListGenerationsDistinguishesEmptyFromRealLoadError`), deshalb
+    /// Source-Inspection analog zu anderen schwer isolierbaren Fehlerpfaden
+    /// in dieser Codebase.
+    func testStoreTreatsPruneFailureAsBestEffort() throws {
+        let sourceURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // this file
+            .deletingLastPathComponent() // DeltiqDataTests
+            .deletingLastPathComponent() // Tests
+            .appendingPathComponent("Sources/DeltiqData/Export/BackupService.swift")
+        let source = try String(contentsOf: sourceURL, encoding: .utf8)
+
+        guard let storeRange = source.range(of: "public static func store(") else {
+            return XCTFail("store() nicht gefunden")
+        }
+        guard let returnRange = source.range(of: "return Generation(", range: storeRange.upperBound..<source.endIndex) else {
+            return XCTFail("Ende von store() nicht gefunden")
+        }
+        let body = source[storeRange.upperBound..<returnRange.lowerBound]
+
+        XCTAssertTrue(
+            body.contains("try? pruneOldGenerations(keeping:"),
+            "store() muss pruneOldGenerations per try? aufrufen, sonst macht ein Housekeeping-Fehlschlag "
+                + "ein bereits erfolgreich geschriebenes Backup faelschlich zum Fehlschlag"
+        )
+        XCTAssertFalse(
+            body.contains("try pruneOldGenerations(keeping:"),
+            "store() darf pruneOldGenerations nicht mehr mit einem bare try aufrufen"
+        )
+    }
 }
 #endif

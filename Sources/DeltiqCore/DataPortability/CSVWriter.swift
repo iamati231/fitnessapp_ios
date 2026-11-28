@@ -106,8 +106,16 @@ extension CSVWriter {
     /// the field delimiter and German Excel locale settings cause endless
     /// pain). Trailing zeros after the requested fractions are kept for
     /// columnar alignment in spreadsheet preview.
+    ///
+    /// Bugfix (Audit): truncates (via `Double.truncated(to:)`) before
+    /// formatting instead of letting `%f` round — matches the project-wide
+    /// "never cosmetically round up a calculated metric" convention that
+    /// every UI display site already follows for these same fields (bmi,
+    /// body-fat %, ffmi, ...). Without this, a roundtrip through export/
+    /// import could silently ratchet a value up by 0.01 vs. what the user
+    /// has ever actually been shown.
     public static func decimal(_ value: Double, fractionDigits: Int = 2) -> String {
-        String(format: "%.\(fractionDigits)f", value)
+        String(format: "%.\(fractionDigits)f", value.truncated(to: fractionDigits))
     }
 
     /// Optional variant — empty cell if the value is nil.
