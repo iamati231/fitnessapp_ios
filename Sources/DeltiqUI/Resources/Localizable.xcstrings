@@ -75001,6 +75001,29 @@
         }
       }
     },
+    "settings.dataImport.error.corruptStructure": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Inhalt des Archivs ist beschädigt und konnte nicht gelesen werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive's contents are corrupted and could not be read."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivin içeriği bozuk ve okunamadı."
+          }
+        }
+      }
+    },
     "settings.dataImport.error.unsupportedFormatVersion": {
       "extractionState": "manual",
       "localizations": {
