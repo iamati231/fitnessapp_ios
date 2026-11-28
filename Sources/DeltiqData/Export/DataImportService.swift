@@ -571,8 +571,9 @@ public enum DataImportService {
                 // DEL-209: App-Einstellungen (Reminder, kg/lbs, Theme, ...).
                 // Whitelist-gefiltert in SettingsPortability — unbekannte
                 // Keys landen im skipped-Counter, nie in UserDefaults.
-                let (ok, dup) = importSettings(csv: csv)
+                let (ok, dup, errs) = importSettings(csv: csv)
                 imported["settings.csv"] = ok; skipped["settings.csv"] = dup
+                errorBuffer.append(file: "settings.csv", errors: errs)
             }
         }
 
@@ -844,16 +845,18 @@ public enum DataImportService {
 
     /// Wendet die Whitelist-Settings aus settings.csv an. Kein FK, kein
     /// SwiftData — reine UserDefaults-Anwendung. (applied, skipped).
-    private static func importSettings(csv: Data) -> (Int, Int) {
+    private static func importSettings(csv: Data) -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
-        guard let reader = try? CSVReader(text) else { return (0, 0) }
+        guard let reader = try? CSVReader(text) else {
+            return (0, 0, [RowError(line: 0, reason: "settings.csv konnte nicht gelesen werden (Encoding/Parse-Fehler)")])
+        }
         let rows = reader.rows().compactMap { row -> (key: String, value: String)? in
             let key = row["key"]
             guard !key.isEmpty else { return nil }
             return (key, row["value"])
         }
         let result = SettingsPortability.apply(rows)
-        return (result.applied, result.skipped)
+        return (result.applied, result.skipped, [])
     }
 
     // MARK: - Pass 1: Gear
