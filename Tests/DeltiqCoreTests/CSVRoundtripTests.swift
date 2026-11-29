@@ -49,6 +49,32 @@ final class CSVRoundtripTests: XCTestCase {
         XCTAssertEqual(rows[1]["name"], "sagt \"hi\"")
     }
 
+    /// Bugfix (Audit): `lineNumber` darf nicht einfach `idx + 2` sein — eine
+    /// in Anführungszeichen eingebettete echte Zeilenumbruch verschiebt jede
+    /// NACHFOLGENDE Zeile um die Anzahl zusätzlicher physischer Zeilen, nicht
+    /// nur um 1. Row 0 ("a,b") steht physisch auf Zeile 2-3 (2 Zeilen wegen
+    /// des eingebetteten `\n` im Note-Feld), Row 1 muss also auf Zeile 4
+    /// stehen, nicht auf der von `idx + 2` fälschlich berechneten Zeile 3.
+    func testLineNumberAccountsForEmbeddedNewlineInEarlierRow() throws {
+        var w = CSVWriter(headers: ["name", "note"])
+        w.appendRow(["a,b", "Zeile1\nZeile2"])
+        w.appendRow(["sagt \"hi\"", "tab\there"])
+        let reader = try CSVReader(String(data: w.data(), encoding: .utf8)!)
+        let rows = reader.rows()
+        XCTAssertEqual(rows[0].lineNumber, 2)
+        XCTAssertEqual(rows[1].lineNumber, 4, "Zeile nach einem mehrzeiligen Feld muss die echte physische Zeile zeigen")
+    }
+
+    func testLineNumberIsUnaffectedWhenNoFieldHasEmbeddedNewlines() throws {
+        var w = CSVWriter(headers: ["a", "b"])
+        w.appendRow(["1", "2"])
+        w.appendRow(["3", "4"])
+        w.appendRow(["5", "6"])
+        let reader = try CSVReader(String(data: w.data(), encoding: .utf8)!)
+        let rows = reader.rows()
+        XCTAssertEqual(rows.map(\.lineNumber), [2, 3, 4])
+    }
+
     func testUmlautsEmojiAndTurkishCharacters() throws {
         var w = CSVWriter(headers: ["text"])
         w.appendRow(["Kreuzheben — über 100 kg 💪 ağırlık çalışması"])
