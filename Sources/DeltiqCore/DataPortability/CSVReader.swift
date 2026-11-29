@@ -47,7 +47,8 @@ public struct CSVRow: Sendable {
 public struct CSVReader {
 
     public let headers: [String]
-    private let body: [[String]]   // raw rows after header
+    private let body: [(fields: [String], lineCount: Int)]   // raw rows after header
+    private let firstDataLine: Int
 
     /// Throws `CSVReadError.empty` when the input has no data.
     public init(_ text: String) throws {
@@ -55,18 +56,29 @@ public struct CSVReader {
         guard let first = records.first else {
             throw CSVReadError.empty
         }
-        self.headers = first
+        self.headers = first.fields
         self.body = Array(records.dropFirst())
+        // Header row is line 1; first data row starts right after however
+        // many physical lines the header itself consumed (normally 1).
+        self.firstDataLine = 1 + first.lineCount
     }
 
     /// All non-header rows, in source order. Each row is keyed by the
     /// header. Rows with fewer fields than the header get padded with
     /// empty strings; surplus fields are truncated (mirrors the exporter
     /// behaviour for symmetry).
+    ///
+    /// Bugfix (Audit): `lineNumber` used to be `idx + 2` — correct only
+    /// when every record occupies exactly one physical line. A quoted
+    /// field may legally contain an embedded newline (see `parse`'s
+    /// `lineCount` tracking), so every row AFTER such a record needs its
+    /// line number shifted by however many extra physical lines that
+    /// record consumed, not just its own position in `body`.
     public func rows() -> [CSVRow] {
         let count = headers.count
-        return body.enumerated().map { (idx, raw) in
-            var fields = raw
+        var currentLine = firstDataLine
+        return body.map { entry in
+            var fields = entry.fields
             if fields.count < count {
                 fields.append(contentsOf: Array(repeating: "", count: count - fields.count))
             } else if fields.count > count {
@@ -76,8 +88,9 @@ public struct CSVReader {
             for (h, v) in zip(headers, fields) {
                 map[h] = v
             }
-            // Header row is line 1; first data row starts at 2.
-            return CSVRow(lineNumber: idx + 2, fields: map)
+            let lineNumber = currentLine
+            currentLine += entry.lineCount
+            return CSVRow(lineNumber: lineNumber, fields: map)
         }
     }
 
@@ -99,11 +112,15 @@ public struct CSVReader {
     /// Unicode-Scalar-Iteration (`text.unicodeScalars`) liefert jeden
     /// Code-Point einzeln (CR = U+000D, LF = U+000A bleiben getrennt),
     /// genau wie das CSV-Spec es vorsieht.
-    static func parse(_ text: String) -> [[String]] {
-        var records: [[String]] = []
+    static func parse(_ text: String) -> [(fields: [String], lineCount: Int)] {
+        var records: [(fields: [String], lineCount: Int)] = []
         var currentRecord: [String] = []
         var currentField = ""
         var inQuotes = false
+        // Physical lines the record-in-progress has spanned so far. A quoted
+        // field may legally contain a real newline (RFC 4180) — each one
+        // bumps this so the NEXT record's line number doesn't undercount.
+        var linesInCurrentRecord = 1
 
         // Scalars in ein Array, damit wir Lookahead via Index machen können.
         let scalars = Array(text.unicodeScalars)
@@ -131,6 +148,14 @@ public struct CSVReader {
                         continue
                     }
                 } else {
+                    // Count an embedded newline as ONE line break even for a
+                    // \r\n pair (both scalars are still appended below, so the
+                    // field's original bytes are untouched).
+                    if s == lf {
+                        linesInCurrentRecord += 1
+                    } else if s == cr, !(i + 1 < scalars.count && scalars[i + 1] == lf) {
+                        linesInCurrentRecord += 1
+                    }
                     currentField.unicodeScalars.append(s)
                     i += 1
                     continue
@@ -150,13 +175,15 @@ public struct CSVReader {
                 }
                 currentRecord.append(currentField)
                 currentField = ""
-                records.append(currentRecord)
+                records.append((currentRecord, linesInCurrentRecord))
                 currentRecord = []
+                linesInCurrentRecord = 1
             case lf:
                 currentRecord.append(currentField)
                 currentField = ""
-                records.append(currentRecord)
+                records.append((currentRecord, linesInCurrentRecord))
                 currentRecord = []
+                linesInCurrentRecord = 1
             default:
                 currentField.unicodeScalars.append(s)
             }
@@ -165,10 +192,10 @@ public struct CSVReader {
         // Tail: dangling field/record without trailing newline
         if !currentField.isEmpty || !currentRecord.isEmpty {
             currentRecord.append(currentField)
-            records.append(currentRecord)
+            records.append((currentRecord, linesInCurrentRecord))
         }
         // Drop trailing empty records (a stray blank line at EOF is common)
-        while let last = records.last, last.count == 1 && last[0].isEmpty {
+        while let last = records.last, last.fields.count == 1 && last.fields[0].isEmpty {
             records.removeLast()
         }
         return records
