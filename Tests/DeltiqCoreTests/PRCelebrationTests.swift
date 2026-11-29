@@ -173,4 +173,20 @@ final class PRCelebrationTests: XCTestCase {
         XCTAssertFalse(cel.title.contains("🏆"))
         XCTAssertFalse(cel.activityLine.contains("🏆"))
     }
+
+    // MARK: Bugfix (Audit) — Int(Double) must not trap on non-finite record values
+
+    func testNonFiniteValuesDoNotCrashForAnyKind() {
+        let allKinds: [PersonalRecord.Kind] = [
+            .estimated1RM, .heaviestWeight, .bestSet, .maxReps, .maxHoldSeconds,
+            .longestDistance, .fastestPace, .mostRounds, .fastestTime,
+        ]
+        for kind in allKinds {
+            for value in [Double.infinity, -Double.infinity, Double.nan] {
+                let pr = record(kind, weight: value, previous: value, new: value)
+                XCTAssertNotNil(PRCelebration.make(from: [pr]),
+                                "\(kind) with \(value) must not crash")
+            }
+        }
+    }
 }

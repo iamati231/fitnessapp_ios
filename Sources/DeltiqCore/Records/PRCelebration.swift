@@ -58,7 +58,7 @@ public enum PRCelebration {
                 return "\(trophyPrefix)\(PaceCalculator.formatPace(headline.newValue)) \(exercise)"
             // Zeitformate (README 2.9)
             case .mostRounds:
-                return "\(trophyPrefix)\(Int(headline.newValue)) Runden \(exercise)"
+                return "\(trophyPrefix)\(safeInt(headline.newValue)) Runden \(exercise)"
             case .fastestTime:
                 return "\(trophyPrefix)\(formatDuration(headline.newValue)) \(exercise)"
             }
@@ -118,9 +118,9 @@ public enum PRCelebration {
         case .bestSet:
             return "\(record.exerciseName) — \(formatNumber(record.weightKg)) kg × \(record.reps) (\(formatNumber(record.newValue)) kg-Vol)"
         case .maxReps:
-            return "\(record.exerciseName) — \(record.reps) Wdh (vorher \(Int(record.previousValue.rounded())))"
+            return "\(record.exerciseName) — \(record.reps) Wdh (vorher \(safeInt(record.previousValue.rounded())))"
         case .maxHoldSeconds:
-            return "\(record.exerciseName) — \(record.reps) Sek (vorher \(Int(record.previousValue.rounded())) Sek)"
+            return "\(record.exerciseName) — \(record.reps) Sek (vorher \(safeInt(record.previousValue.rounded())) Sek)"
         case .longestDistance:
             return "\(record.exerciseName) — \(formatNumber(record.newValue)) km (vorher \(formatNumber(record.previousValue)) km)"
         case .fastestPace:
@@ -129,9 +129,9 @@ public enum PRCelebration {
             // Bugfix (Teil-Wiederholungen entfernt): siehe PRHistoryView.swift
             // fuer die Begruendung des reps > 0-Gates.
             guard record.reps > 0 else {
-                return "\(record.exerciseName) — \(Int(record.newValue)) Runden (vorher \(Int(record.previousValue)) Runden)"
+                return "\(record.exerciseName) — \(safeInt(record.newValue)) Runden (vorher \(safeInt(record.previousValue)) Runden)"
             }
-            return "\(record.exerciseName) — \(Int(record.newValue)) Runden + \(record.reps) Wdh (vorher \(Int(record.previousValue)) Runden)"
+            return "\(record.exerciseName) — \(safeInt(record.newValue)) Runden + \(record.reps) Wdh (vorher \(safeInt(record.previousValue)) Runden)"
         case .fastestTime:
             return "\(record.exerciseName) — \(formatDuration(record.newValue)) (vorher \(formatDuration(record.previousValue)))"
         }
@@ -154,7 +154,7 @@ public enum PRCelebration {
     /// `PaceCalculator.formatDuration`, statt einen dritten eigenen
     /// mm:ss-Formatter zu schreiben.
     private static func formatDuration(_ totalSeconds: Double) -> String {
-        PaceCalculator.formatDuration(Int(totalSeconds.rounded()))
+        PaceCalculator.formatDuration(safeInt(totalSeconds.rounded()))
     }
 
     /// Truncate exercise names so the Dynamic Island doesn't overflow. ~14 chars
@@ -165,8 +165,8 @@ public enum PRCelebration {
     }
 
     private static func formatNumber(_ value: Double) -> String {
-        if value == value.rounded() {
-            return "\(Int(value))"
+        if value.isFinite, value == value.rounded() {
+            return "\(safeInt(value))"
         }
         // 2 decimal places, German locale (comma) for consistency with the rest of the UI.
         let formatter = NumberFormatter()
@@ -174,5 +174,18 @@ public enum PRCelebration {
         formatter.minimumFractionDigits = 2
         formatter.maximumFractionDigits = 2
         return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+
+    /// Bugfix (Audit): `Int(Double)` traps on non-finite values (and on a
+    /// finite-but-out-of-Int-range magnitude) — this file converts record
+    /// values (`PersonalRecord.newValue`/`.previousValue`/`.weightKg`) that
+    /// have no upstream finiteness guarantee (`PersonalRecord`/`LiftAttempt`
+    /// do plain field assignment). Mirrors the `isFinite` guard in
+    /// `Float.formattedRIR` (DoubleFormatting.swift). `0` is a safe,
+    /// non-crashing fallback for a count/number display — this path is not
+    /// reachable with today's real data, only a defensive guard.
+    private static func safeInt(_ value: Double) -> Int {
+        guard value.isFinite, abs(value) < Double(Int.max) else { return 0 }
+        return Int(value)
     }
 }
