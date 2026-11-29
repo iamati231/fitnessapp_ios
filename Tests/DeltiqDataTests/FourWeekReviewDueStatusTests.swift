@@ -324,5 +324,79 @@ final class FourWeekReviewDueStatusTests: XCTestCase {
         // erfundenes Fälligkeitssignal.
         XCTAssertFalse(FourWeekReviewDueStatus.isAnyDue(among: [plan], now: d(2024, 2, 1), calendar: utc))
     }
+
+    // MARK: - Audit-Fix: Save-Fehlschlag darf nie als Erfolg gemeldet werden
+
+    private struct TestSaveError: Error {}
+
+    override func tearDown() {
+        FourWeekReviewDueStatus.saveOverrideForTesting = nil
+        super.tearDown()
+    }
+
+    func testCompleteCurrentBlockReturnsFalseAndRevertsFieldsWhenSaveFails() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Plan", programType: "custom", isActive: true)
+        plan.activatedAt = d(2024, 1, 1)
+        context.insert(plan)
+        try context.save()
+
+        let blockStart = FourWeekReviewDueStatus.currentBlockStart(for: plan, calendar: utc)
+        let originalHistoryJSON = plan.blockReviewHistoryJSON
+        let originalCompletedAt = plan.reviewCompletedAt
+        let originalDecision = plan.reviewDecision
+
+        FourWeekReviewDueStatus.saveOverrideForTesting = { _ in throw TestSaveError() }
+        let didComplete = FourWeekReviewDueStatus.completeCurrentBlock(
+            for: plan, expectedBlockStart: blockStart, decision: .keptAsIs,
+            shownReview: stubReview(), now: d(2024, 2, 1), calendar: utc, in: context
+        )
+
+        XCTAssertFalse(didComplete, "ein fehlgeschlagener Save darf nie als Erfolg gemeldet werden")
+        XCTAssertEqual(plan.blockReviewHistoryJSON, originalHistoryJSON, "Idempotenz-Garantie: false = nichts geaendert")
+        XCTAssertEqual(plan.reviewCompletedAt, originalCompletedAt)
+        XCTAssertEqual(plan.reviewDecision, originalDecision)
+
+        // Nach Beheben des Fehlers muss ein normaler Abschluss weiterhin moeglich sein.
+        FourWeekReviewDueStatus.saveOverrideForTesting = nil
+        XCTAssertTrue(FourWeekReviewDueStatus.completeCurrentBlock(
+            for: plan, expectedBlockStart: blockStart, decision: .keptAsIs,
+            shownReview: stubReview(), now: d(2024, 2, 1), calendar: utc, in: context
+        ))
+    }
+
+    func testEstablishObservationAnchorsIfNeededReturnsFalseAndRevertsWhenSaveFails() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Altbestand", programType: "custom", isActive: true)
+        plan.activatedAt = nil
+        context.insert(plan)
+        try context.save()
+
+        FourWeekReviewDueStatus.saveOverrideForTesting = { _ in throw TestSaveError() }
+        let didEstablish = FourWeekReviewDueStatus.establishObservationAnchorsIfNeeded(in: context, now: d(2024, 1, 1))
+
+        XCTAssertFalse(didEstablish)
+        XCTAssertNil(plan.reviewObservationStartedAt, "darf bei fehlgeschlagenem Save nicht live im Context haengen bleiben")
+
+        FourWeekReviewDueStatus.saveOverrideForTesting = nil
+        XCTAssertTrue(FourWeekReviewDueStatus.establishObservationAnchorsIfNeeded(in: context, now: d(2024, 1, 1)))
+        XCTAssertEqual(plan.reviewObservationStartedAt, d(2024, 1, 1))
+    }
+
+    func testStateDoesNotSilentlyAcceptAFailedObservationAnchorSave() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Altbestand", programType: "custom", isActive: true)
+        plan.activatedAt = nil
+        context.insert(plan)
+        try context.save()
+
+        FourWeekReviewDueStatus.saveOverrideForTesting = { _ in throw TestSaveError() }
+        _ = FourWeekReviewDueStatus.state(for: plan, in: context, now: d(2024, 1, 1), calendar: utc)
+
+        XCTAssertNil(plan.reviewObservationStartedAt, "privater Einzel-Anker-Pfad muss bei Save-Fehlschlag ebenfalls zurueckrollen")
+    }
 }
 #endif

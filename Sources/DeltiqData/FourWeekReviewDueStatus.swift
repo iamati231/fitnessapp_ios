@@ -33,6 +33,20 @@ import DeltiqCore
 @MainActor
 public enum FourWeekReviewDueStatus {
 
+    /// Testnaht fuer einen echten, deterministischen Speicherfehlschlag
+    /// (analog `PlanGeneratorInstantiator.saveOverrideForTesting`) — nur
+    /// `@testable import DeltiqData` kann das setzen, produktiver Code ruft
+    /// weiterhin den echten `context.save()` auf.
+    static var saveOverrideForTesting: ((ModelContext) throws -> Void)?
+
+    private static func save(_ context: ModelContext) throws {
+        if let saveOverrideForTesting {
+            try saveOverrideForTesting(context)
+            return
+        }
+        try context.save()
+    }
+
     // MARK: - Blockhistorie (P8 Stufe 3)
 
     /// Alle bereits abgeschlossenen Blöcke dieses Plans, chronologisch
@@ -175,12 +189,27 @@ public enum FourWeekReviewDueStatus {
               let json = String(data: data, encoding: .utf8)
         else { return false }
 
+        let originalHistoryJSON = plan.blockReviewHistoryJSON
+        let originalCompletedAt = plan.reviewCompletedAt
+        let originalDecisionRaw = plan.reviewDecisionRaw
+
         plan.blockReviewHistoryJSON = json
         // Rückwärtskompatibilität: spiegelt immer den JEWEILS LETZTEN
         // Abschluss, für jeden Code, der weiterhin nur diese Altfelder liest.
         plan.reviewCompletedAt = now
         plan.reviewDecision = decision
-        try? context.save()
+        do {
+            try save(context)
+        } catch {
+            // Audit-Fix: ohne Rollback blieb die Mutation live im ModelContext
+            // und haette ein spaeterer, unabhaengiger Save trotzdem persistiert -
+            // ein Widerspruch zur eigenen Idempotenz-Garantie ("false" = "nichts
+            // geaendert").
+            plan.blockReviewHistoryJSON = originalHistoryJSON
+            plan.reviewCompletedAt = originalCompletedAt
+            plan.reviewDecisionRaw = originalDecisionRaw
+            return false
+        }
         return true
     }
 
@@ -190,31 +219,49 @@ public enum FourWeekReviewDueStatus {
     /// einen einmaligen `.task`-Aufruf beim Erscheinen eines Screens, NIE
     /// aus einer `body`-Auswertung heraus (vermeidet eine Mutation während
     /// eine `@Query` auf `TrainingPlan` dieselbe View beobachtet).
+    @discardableResult
     public static func establishObservationAnchorsIfNeeded(
         in context: ModelContext,
         now: Date = Date()
-    ) {
+    ) -> Bool {
         let activePlans = (try? context.fetch(FetchDescriptor<TrainingPlan>(
             predicate: #Predicate { $0.isActive == true }
         ))) ?? []
-        var didChange = false
+        var changedPlans: [TrainingPlan] = []
         for plan in activePlans where plan.activatedAt == nil && plan.reviewObservationStartedAt == nil {
             plan.reviewObservationStartedAt = now
-            didChange = true
+            changedPlans.append(plan)
         }
-        if didChange {
-            try? context.save()
+        guard !changedPlans.isEmpty else { return true }
+        do {
+            try save(context)
+        } catch {
+            // Audit-Fix: analog zu `completeCurrentBlock` - ohne Rollback blieb
+            // der Beobachtungsanker live im ModelContext, obwohl der Save
+            // fehlschlug und der Aufrufer nie davon erfuhr.
+            for plan in changedPlans {
+                plan.reviewObservationStartedAt = nil
+            }
+            return false
         }
+        return true
     }
 
+    @discardableResult
     private static func establishObservationAnchorIfNeeded(
         for plan: TrainingPlan,
         now: Date,
         in context: ModelContext
-    ) {
-        guard plan.activatedAt == nil, plan.reviewObservationStartedAt == nil else { return }
+    ) -> Bool {
+        guard plan.activatedAt == nil, plan.reviewObservationStartedAt == nil else { return true }
         plan.reviewObservationStartedAt = now
-        try? context.save()
+        do {
+            try save(context)
+        } catch {
+            plan.reviewObservationStartedAt = nil
+            return false
+        }
+        return true
     }
 }
 #endif
