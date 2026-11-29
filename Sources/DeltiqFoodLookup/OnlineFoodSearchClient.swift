@@ -186,7 +186,9 @@ private struct Hit: Decodable {
     }
 
     func toCandidate() -> OnlineFoodCandidate? {
-        guard let name = productName, !name.isEmpty else { return nil }
+        guard let rawName = productName else { return nil }
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
         let joinedBrand = brands?.joined(separator: ", ")
         return OnlineFoodCandidate(
             id: code ?? UUID().uuidString,

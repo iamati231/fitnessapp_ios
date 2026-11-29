@@ -147,6 +147,20 @@ final class OnlineFoodBarcodeLookupClientTests: XCTestCase {
         }
     }
 
+    func test_lookup_withWhitespaceOnlyProductName_throwsInvalidResponse() async throws {
+        // Audit-Fix: ein nur aus Whitespace bestehender product_name ist
+        // genauso unbrauchbar wie ein fehlender — vorher liess
+        // `!name.isEmpty` das durch.
+        stub(status: 200, body: Data(#"{"code":"1","status":1,"product":{"product_name":"  "}}"#.utf8))
+
+        do {
+            _ = try await makeClient().lookup(barcode: "1")
+            XCTFail("expected invalidResponse")
+        } catch let error as OnlineFoodSearchError {
+            XCTAssertEqual(error, .invalidResponse)
+        }
+    }
+
     // MARK: Test 5: network error, invalid JSON, and rate limit map correctly
 
     func test_lookup_withNoNetwork_throwsNoNetwork() async throws {
