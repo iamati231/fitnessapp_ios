@@ -978,11 +978,11 @@ public struct ActiveWorkoutView: View {
     /// guard against typo'd 9000-second rests. Also drives the Live Activity, so
     /// the timer keeps running on the lock-screen and Dynamic Island when the user
     /// backgrounds the app.
-    /// DEL-044: harter Reset zuerst. Wenn der User einen neuen Satz speichert,
-    /// waehrend die Pause des vorigen Satzes noch laeuft (z.B. nach Skip), wird
-    /// die alte Subscription invalidiert + die existing Activity beendet,
-    /// BEVOR der neue Timer gesetzt wird. Garantiert: immer maximal ein
-    /// laufender Timer pro Workout.
+    /// DEL-044: der In-App-Timer-State wird zuerst invalidiert. Die Live-
+    /// Activity selbst managed `RestTimerActivityController.startRestTimer`
+    /// komplett selbst (reuse-oder-respawn je nach `exerciseName`, siehe
+    /// dessen DEL-112-Doku) — kein zusaetzlicher Reset hier noetig.
+    /// Garantiert: immer maximal ein laufender Timer pro Workout.
     private func startRestTimer(for exercise: Exercise, entry: TrainingDayContentSnapshot.ExerciseEntry, setIndex: Int) {
         // DEL-083: Superset-Hook. Wenn diese Uebung Teil einer Superset-Gruppe
         // ist, starten wir die Pause NUR wenn alle Partner-Uebungen den
@@ -1002,13 +1002,11 @@ public struct ActiveWorkoutView: View {
         restTimerEnd = nil
         restTimerOriginalSeconds = 0
 
-        // ── 2) Harter Reset der Live-Activity ───────────────────────────
-        // `endRestTimer`/`startRestTimer` serialisieren intern (`enqueue`),
-        // der Reset hier und der neue Start weiter unten laufen also in
-        // Aufrufreihenfolge, nicht als zwei sich ueberholende Tasks.
-        restTimerActivity.endRestTimer(reason: .skipped)
-
-        // ── 3) Validate + neuen Timer setzen ────────────────────────────
+        // ── 2) Validate + neuen Timer setzen ────────────────────────────
+        // Audit-Fix: der vorherige, hier zusaetzlich vorab gerufene Reset
+        // der Live-Activity war redundant und defeated DEL-112s Update-statt-
+        // Respawn-Pfad fuer JEDEN Fall (startRestTimer killt bzw. updated die
+        // bestehende Activity bereits selbst, je nach exerciseName-Treffer).
         // P8 Stufe-2: Pausendauer kommt aus dem eingefrorenen Snapshot-
         // Eintrag, nicht mehr aus der (ggf. extern geänderten) Live-Übung.
         let raw = entry.restSeconds

@@ -20,7 +20,11 @@ enum ReminderPreferencesApplier {
         let prefs = ReminderPreferences.load()
 
         if prefs.waterEnabled {
-            await ReminderScheduler.scheduleWaterReminders(everyHours: prefs.waterIntervalHours)
+            await ReminderScheduler.scheduleWaterReminders(
+                everyHours: prefs.waterIntervalHours,
+                title: String(localized: "onboarding.notif.water", bundle: .module),
+                body: String(localized: "onboarding.notif.water.body", bundle: .module)
+            )
         } else {
             await ReminderScheduler.cancelWaterReminders()
         }
@@ -29,7 +33,9 @@ enum ReminderPreferencesApplier {
             await ReminderScheduler.scheduleMeasurementReminder(
                 weekday: prefs.measurementWeekday,
                 hour: prefs.measurementHour,
-                minute: 0
+                minute: 0,
+                title: String(localized: "onboarding.notif.measurement", bundle: .module),
+                body: String(localized: "onboarding.notif.measurement.body", bundle: .module)
             )
         } else {
             await ReminderScheduler.cancelMeasurementReminder()

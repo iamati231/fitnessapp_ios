@@ -53,4 +53,20 @@ final class HealthKitControllerLastSyncTests: XCTestCase {
             // Any thrown error is correct here — the contract is "never silently empty".
         }
     }
+
+    /// Audit-Fund: `saveWorkout` rief `markSyncSucceeded()` bisher bei JEDEM
+    /// nicht-werfenden Ergebnis auf, auch bei `.unverified` — obwohl dessen
+    /// eigener Doc-Kommentar das explizit als "NOT a confirmed success"
+    /// deklariert. Die Entscheidungslogik selbst (`countsAsConfirmedSync`) ist
+    /// rein und braucht kein echtes HealthKit — anders als der volle
+    /// Schreibpfad (siehe Klassen-Kommentar oben) ist dieser Teil testbar.
+    func testWrittenOutcomeCountsAsConfirmedSync() {
+        XCTAssertTrue(HealthKitController.countsAsConfirmedSync(.written(distanceAttached: true)))
+        XCTAssertTrue(HealthKitController.countsAsConfirmedSync(.written(distanceAttached: false)))
+    }
+
+    func testUnverifiedOutcomeDoesNotCountAsConfirmedSync() {
+        XCTAssertFalse(HealthKitController.countsAsConfirmedSync(.unverified(distanceAttached: true)))
+        XCTAssertFalse(HealthKitController.countsAsConfirmedSync(.unverified(distanceAttached: false)))
+    }
 }
