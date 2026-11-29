@@ -65,11 +65,21 @@ public final class RestTimerActivityController {
     /// Activities aus App-Crash/Restart parallel zur neuen weiterlaufen.
     ///
     /// **DEL-112 — Update-statt-Respawn:** wenn schon eine Activity fuer
-    /// **dieselbe** `exerciseName` laeuft (auch im Linger-State nach Timer-
-    /// Ablauf), updaten wir nur den ContentState statt eine zweite Instanz
-    /// zu spawnen. Frueher loeste der End+Request-Tanz den Endless-Spinner-
-    /// Bug in der Dynamic Island aus, weil iOS in der Uebergangs-Phase die
-    /// Activity-Identitaet verlor.
+    /// **dieselbe** `exerciseName` noch NICHT beendet wurde (z.B. der User
+    /// speichert den naechsten Satz, waehrend der vorige Timer noch laeuft/
+    /// er ihn geskippt hat), updaten wir nur den ContentState statt eine
+    /// zweite Instanz zu spawnen. Frueher loeste der End+Request-Tanz den
+    /// Endless-Spinner-Bug in der Dynamic Island aus, weil iOS in der
+    /// Uebergangs-Phase die Activity-Identitaet verlor.
+    ///
+    /// Audit-Korrektur: der 8s-Linger nach `.completed` (`dismissalPolicy:
+    /// .after(...)`) zaehlt NICHT mehr als wiederverwendbar — ActivityKit
+    /// setzt `activityState` auf `.ended`, sobald `end(...)` aufgerufen wird,
+    /// unabhaengig von der Dismissal-Policy (die steuert nur, WANN das OS die
+    /// bereits beendete Activity visuell entfernt). Dieser Zweig greift also
+    /// nur, wenn der User den naechsten Satz speichert, BEVOR irgendein
+    /// `endRestTimer(...)` fuer die laufende Activity ueberhaupt aufgerufen
+    /// wurde — nicht danach, egal wie kurz der Linger noch laeuft.
     ///
     /// Uebungswechsel mid-Pause (seltener Edge-Case) loest weiterhin
     /// End+Respawn aus — dort akzeptieren wir das geringe Spinner-Restrisiko.
@@ -127,9 +137,11 @@ public final class RestTimerActivityController {
         )
 
         // DEL-112: Wiederverwendbare Activity finden — gleicher exerciseName,
-        // noch nicht im ended-State. Linger nach completed (.after) zaehlt
-        // weiterhin als wiederverwendbar — verhindert genau den Spinner-Bug
-        // wenn der naechste Set-Timer waehrend des 8s-Lingers startet.
+        // noch nicht im ended-State (d.h. fuer sie wurde noch kein `end(...)`
+        // aufgerufen). Ein Linger NACH einem bereits erfolgten `.completed`-
+        // End zaehlt NICHT mehr dazu, da `activityState` sofort auf `.ended`
+        // springt, sobald `end(...)` faellt — unabhaengig von der Dismissal-
+        // Policy (siehe Doku oben).
         let allActivities = Activity<RestTimerAttributes>.activities
         if let reusable = allActivities.first(where: {
             $0.attributes.exerciseName == exerciseName && $0.activityState != .ended
