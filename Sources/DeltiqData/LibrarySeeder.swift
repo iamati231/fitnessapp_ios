@@ -346,6 +346,14 @@ public enum LibrarySeeder {
     /// tragen. Bei einem Cold-Start nach der ersten erfolgreichen Migration
     /// laeuft die Funktion praktisch leer durch.
     ///
+    /// Bugfix (Audit): das Plan-Gate (`plan.localizationKey == nil`) liess
+    /// einen Tag fuer immer ohne Key zurueck, wenn er beim EINEN Durchlauf,
+    /// in dem sein Plan bearbeitet wurde, weder der Ruhetag-Sonderfall war
+    /// noch einen Namenstreffer in `daySpecsByName` fand — sein Plan faellt
+    /// danach aus `pending` heraus und der Tag wird nie wieder besucht. Ein
+    /// zweiter, vom Plan-Status entkoppelter Pass holt genau diese
+    /// zurueckgebliebenen Tage direkt ueber ein eigenes Tag-Level-Gate nach.
+    ///
     /// Returns: Anzahl der gesetzten Plan-Keys (Day-Updates implizit).
     @discardableResult
     public static func backfillPlanLocalizationKeysIfNeeded(in context: ModelContext) -> Int {
@@ -353,7 +361,6 @@ public enum LibrarySeeder {
             predicate: #Predicate { $0.localizationKey == nil }
         )
         let pending = (try? context.fetch(descriptor)) ?? []
-        guard !pending.isEmpty else { return 0 }
 
         // Templates per programType-ID indexieren — O(1)-Lookup fuer den
         // typischen Fall (geadoptierte System-Templates).
@@ -386,6 +393,32 @@ public enum LibrarySeeder {
                 }
             }
         }
+
+        // Zweiter Pass: Tage, deren Plan laengst einen Key traegt, aber die
+        // selbst noch keinen haben (siehe Bugfix-Hinweis oben). Ein frischer
+        // Fetch sieht bereits die obigen In-Context-Aenderungen, also tauchen
+        // soeben erst gesetzte Tage hier nicht nochmal auf.
+        let danglingDayDescriptor = FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.localizationKey == nil }
+        )
+        let danglingDays = (try? context.fetch(danglingDayDescriptor)) ?? []
+        var daySpecsByNameCache: [String: [String: DaySpec]] = [:]
+        for day in danglingDays {
+            guard let plan = day.plan, let template = templatesByID[plan.programType],
+                  plan.name == template.name else { continue }
+            if day.type == .rest && day.name == "Ruhetag" {
+                day.localizationKey = "day.restDay.title"
+                continue
+            }
+            let specsByName = daySpecsByNameCache[template.id] ?? Dictionary(
+                template.days.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first }
+            )
+            daySpecsByNameCache[template.id] = specsByName
+            if let spec = specsByName[day.name] {
+                day.localizationKey = spec.localizationKey
+            }
+        }
+
         return updated
     }
 
