@@ -1615,13 +1615,24 @@ public enum DataImportService {
             // "keine Ausdauer-Intervall-Session".
             let endurancePhase = row.optionalString("endurance_phase").flatMap(EnduranceIntervalPhase.init(rawValue:))
 
+            // Bugfix (Audit): alle vier Felder parsen jede Zahl, auch
+            // negative — analog zum PR-Guard in importPRs, siehe dort.
+            let durationMinutes = row.int("duration_minutes") ?? 0
+            let exerciseCount = row.int("exercise_count") ?? 0
+            let totalSets = row.int("total_sets") ?? 0
+            let totalVolumeKg = row.double("total_volume_kg") ?? 0
+            guard durationMinutes >= 0, exerciseCount >= 0, totalSets >= 0, totalVolumeKg >= 0 else {
+                errors.append(.init(line: row.lineNumber, reason: "negative duration_minutes/exercise_count/total_sets/total_volume_kg"))
+                continue
+            }
+
             let s = WorkoutSession(
                 startTime: start,
                 endTime: end,
-                durationMinutes: row.int("duration_minutes") ?? 0,
-                exerciseCount: row.int("exercise_count") ?? 0,
-                totalSets: row.int("total_sets") ?? 0,
-                totalVolumeKg: row.double("total_volume_kg") ?? 0,
+                durationMinutes: durationMinutes,
+                exerciseCount: exerciseCount,
+                totalSets: totalSets,
+                totalVolumeKg: totalVolumeKg,
                 notes: row.optionalString("notes"),
                 isCompleted: row.bool("is_completed") ?? true,
                 isRestDay: row.bool("is_rest_day") ?? false,
