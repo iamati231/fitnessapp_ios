@@ -142,7 +142,7 @@ public enum ProgressionApplicator {
                 // lassen — die landen aber gar nicht hier, weil weight==0
                 // ist und der Algorithmus den catastrophic-Fall durch das
                 // Rep-Limit auswertet).
-                let updated = max(0, (baseWeight ?? 0) - by)
+                let updated = max(by, (baseWeight ?? 0) - by)
                 exercise.suggestedWeight = updated
                 newWeight = updated
             case .hold:

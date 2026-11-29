@@ -210,6 +210,44 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         XCTAssertEqual(squat.suggestedWeight, 102.5)
     }
 
+    /// Bug-Fix: ein `.deload`, dessen Ergebnis unter 0 fallen wuerde, muss an
+    /// der Step-Size geflootet werden (analog zu `DeloadManager.swift`s
+    /// `max(reduced, 2.5)`) statt auf 0 — ein Arbeitsgewicht von 0 kg ist fuer
+    /// Strength-Uebungen keine sinnvolle Vorgabe.
+    func testDeloadFloorsAtStepSizeInsteadOfZeroWhenResultWouldBeNonPositive() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+
+        let plan = TrainingPlan(name: "P", programType: "custom", isActive: true)
+        context.insert(plan)
+        let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
+        context.insert(day)
+        let curl = Exercise(
+            name: "Curl", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            suggestedWeight: 2, orderIndex: 0, targetRir: 2, isCompound: false, day: day
+        )
+        context.insert(curl)
+        let session = WorkoutSession(startTime: Date(), endTime: Date(), isCompleted: true, day: day)
+        context.insert(session)
+
+        // Untere Rep-Grenze (8) klar verfehlt UND rir <= 0 -> catastrophicFail -> .deload.
+        let log = ExerciseLog(setIndex: 0, weight: 2, reps: 5, rir: 0, exercise: curl, session: session)
+        context.insert(log)
+        try context.save()
+
+        let outcomes = ProgressionApplicator.apply(to: session, in: context)
+
+        XCTAssertEqual(outcomes.count, 1)
+        guard case .deload(let by) = outcomes.first?.action else {
+            return XCTFail("catastrophisches Scheitern muss .deload ausloesen: \(outcomes)")
+        }
+        XCTAssertEqual(by, curl.progressionStep)
+        XCTAssertEqual(
+            curl.suggestedWeight, by,
+            "2 kg - 2,5 kg Step waere negativ — muss auf die Step-Size geflootet werden, nicht auf 0"
+        )
+    }
+
     /// `evaluateOnly` (WorkoutSummary-Replay) muss dieselbe Vetoregel zeigen
     /// wie `apply` — sonst wuerde die Celebration-Anzeige einen Erfolg
     /// feiern, den `apply` tatsaechlich gar nicht geschrieben hat.
