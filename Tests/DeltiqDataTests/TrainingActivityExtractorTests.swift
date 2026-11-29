@@ -167,6 +167,36 @@ final class TrainingActivityExtractorTests: XCTestCase {
         XCTAssertEqual(activities[0].strengthSetCount, 1, "die beiden nie ausgefuellten Platzhalter-Zeilen zaehlen nicht mit")
     }
 
+    /// Audit-Fix (Modul Workout-Session/Log-Persistenz): Warmup-/Cooldown-
+    /// Saetze duerfen weder die Kraft- noch die Cardio-Zahlen aufblaehen.
+    func testWarmupStrengthSetIsExcludedFromStrengthSetCount() {
+        let day = TrainingDay(name: "Legs", weekday: 2, type: .legs)
+        context.insert(day)
+        let warmup = Exercise(name: "Squat Warmup", isCardio: false, role: .warmup, day: day)
+        context.insert(warmup)
+        let working = makeStrengthExercise()
+        let session = makeSession()
+        context.insert(ExerciseLog(setIndex: 0, weight: 60, reps: 10, rir: 3, exercise: warmup, session: session))
+        context.insert(ExerciseLog(setIndex: 0, weight: 100, reps: 5, rir: 2, exercise: working, session: session))
+
+        let activities = TrainingActivityExtractor.extract(from: [session])
+        XCTAssertEqual(activities[0].strengthSetCount, 1, "nur der Arbeitssatz zaehlt, nicht der Warmup")
+        XCTAssertEqual(activities[0].strengthVolumeKg, 500)
+    }
+
+    /// Audit-Fix: ein nie ausgefuellter Cardio-Platzhalter (angelegt, aber
+    /// ohne Distanz/Dauer) darf die Session nicht faelschlich als "isRunning"
+    /// markieren.
+    func testEmptyCardioPlaceholderDoesNotMarkSessionAsRunning() {
+        let runExercise = makeRunningExercise()
+        let session = makeSession()
+        context.insert(ExerciseLog(setIndex: 0, weight: 0, reps: 0, rir: 0, exercise: runExercise, session: session))
+
+        let activities = TrainingActivityExtractor.extract(from: [session])
+        XCTAssertFalse(activities[0].isRunning, "nie ausgefuellter Cardio-Platzhalter ist kein echter Lauf")
+        XCTAssertNil(activities[0].runningDistanceKm)
+    }
+
     func testIncompleteAndRestDaySessionsAreExcluded() {
         let incomplete = WorkoutSession(startTime: Date(), isCompleted: false)
         let restDay = WorkoutSession(startTime: Date(), isCompleted: true, isRestDay: true)

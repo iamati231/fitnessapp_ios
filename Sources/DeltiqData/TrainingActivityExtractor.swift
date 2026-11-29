@@ -13,7 +13,11 @@ public enum TrainingActivityExtractor {
 
     public static func extract(from sessions: [WorkoutSession]) -> [TrainingActivity] {
         sessions.filter(\.isRealWorkout).map { session in
-            let cardioLogs = session.logs.filter(\.resolvedIsCardio)
+            // Audit-Fix: `workingSetLogs` statt `logs`/`loggedSets` - sonst
+            // flossen nie ausgefuellte Cardio-Platzhalter und Warmup-/
+            // Cooldown-Saetze (Kraft wie Cardio) mit in die Aktivitaets-Flags
+            // und -Zahlen ein (vgl. MuscleSetExtractor.extract daneben).
+            let cardioLogs = session.workingSetLogs.filter(\.resolvedIsCardio)
             let runningLogs = cardioLogs.filter { $0.resolvedEnduranceSportKind == .running }
             let cyclingLogs = cardioLogs.filter { $0.resolvedEnduranceSportKind == .cycling }
             let ambiguousLogs = cardioLogs.filter { $0.resolvedEnduranceSportKind == nil }
@@ -21,7 +25,7 @@ public enum TrainingActivityExtractor {
             let runningDistances = runningLogs.compactMap(\.distanceKm)
             let runningDurations = runningLogs.compactMap(\.durationSeconds)
 
-            let strengthSets = session.loggedSets
+            let strengthSets = session.workingSetLogs
                 .filter { !$0.resolvedIsCardio }
                 .map { SessionAggregator.LoggedSet(weightKg: $0.weight, reps: $0.reps) }
             let strengthTotals = SessionAggregator.totals(for: strengthSets)
