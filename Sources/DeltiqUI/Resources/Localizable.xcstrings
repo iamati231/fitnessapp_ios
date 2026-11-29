@@ -74340,19 +74340,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No Strength Workouts"
+            "value": "No Muscle Volume Data"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Kraft-Einheiten"
+            "value": "Keine Muskelvolumen-Daten"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kuvvet Antrenmanı Yok"
+            "value": "Kas Hacmi Verisi Yok"
           }
         }
       }
@@ -74363,19 +74363,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complete a strength workout to see your muscle volume progress."
+            "value": "Train regularly to see your muscle volume progress here."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließe ein Krafttraining ab, um deinen Muskelvolumen-Fortschritt zu sehen."
+            "value": "Trainiere regelmäßig, um deinen Muskelvolumen-Fortschritt zu sehen."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kas hacmi ilerlemenizi görmek için bir kuvvet antrenmanı tamamlayın."
+            "value": "Kas hacmi ilerlemenizi görmek için düzenli antrenman yapın."
           }
         }
       }

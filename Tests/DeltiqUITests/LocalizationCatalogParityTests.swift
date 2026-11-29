@@ -96,4 +96,29 @@ final class LocalizationCatalogParityTests: XCTestCase {
         }
         XCTAssertTrue(failures.isEmpty, "Unvollstaendige Uebersetzungen:\n" + failures.joined(separator: "\n"))
     }
+
+    /// Bugfix (Audit): "muscle.progress.emptyTitle/emptyDescription" claimten
+    /// faelschlich einen absoluten "nie trainiert"-Zustand, obwohl der
+    /// zugehoerige Gate-Check (`hasStrengthLogs`) periodengebunden ist — ein
+    /// User mit einer Trainingspause laenger als die gewaehlte Periode sah
+    /// "No Strength Workouts", obwohl er sehr wohl trainiert hat.
+    func testMuscleProgressEmptyStateCopyIsPeriodNeutral() throws {
+        let catalog = try catalogStrings()
+
+        func englishValue(for key: String) throws -> String {
+            let entry = try XCTUnwrap(catalog[key] as? [String: Any])
+            let locs = try XCTUnwrap(entry["localizations"] as? [String: Any])
+            let en = try XCTUnwrap(locs["en"] as? [String: Any])
+            let unit = try XCTUnwrap(en["stringUnit"] as? [String: Any])
+            return try XCTUnwrap(unit["value"] as? String)
+        }
+
+        let title = try englishValue(for: "muscle.progress.emptyTitle")
+        XCTAssertFalse(title.localizedCaseInsensitiveContains("workout"),
+                        "Titel darf keine absolute 'nie trainiert'-Aussage treffen, da der Gate-Check periodengebunden ist")
+
+        let description = try englishValue(for: "muscle.progress.emptyDescription")
+        XCTAssertFalse(description.localizedCaseInsensitiveContains("complete a"),
+                        "Beschreibung darf nicht implizieren, der User habe noch nie trainiert")
+    }
 }
