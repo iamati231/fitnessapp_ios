@@ -11,7 +11,10 @@ public final class PlannedMealAssignment {
     /// Stabile Rezept-ID aus `Recipe.id` (recipes.json).
     public var recipeID: String
     public var mealTypeRaw: String
-    /// Portions-Multiplikator relativ zu `Recipe.servings` (0.5..2.5).
+    /// Portions-Multiplikator relativ zu `Recipe.servings` (0.5..5.0 — Obergrenze
+    /// durch `MealPlannerView.adjustPortion`s "+"-Stepper festgelegt, der bei
+    /// 5.0 deckelt; das ist der einzige Aufrufer, der den Wert ueber 1.0 hinaus
+    /// in der Praxis veraendert).
     public var portionMultiplier: Double
 
     public var plan: DailyMealPlan?
@@ -24,7 +27,7 @@ public final class PlannedMealAssignment {
     public init(recipeID: String, mealType: MealType, portionMultiplier: Double = 1.0) {
         self.recipeID = recipeID
         self.mealTypeRaw = mealType.rawValue
-        self.portionMultiplier = min(max(portionMultiplier, 0.5), 2.5)
+        self.portionMultiplier = min(max(portionMultiplier, 0.5), 5.0)
     }
 }
 #endif
