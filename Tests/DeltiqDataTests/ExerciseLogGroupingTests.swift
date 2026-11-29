@@ -148,5 +148,36 @@ final class ExerciseLogGroupingTests: XCTestCase {
         guard case .orphaned(_, let logs) = groups[0] else { return XCTFail("muss orphaned sein") }
         XCTAssertEqual(logs.count, 1)
     }
+
+    /// Audit-Fix: zwei Alt-Orphan-Gruppen (beide ohne exerciseOrderIndexSnapshot)
+    /// liegen beim orderIndex-Sort gleichauf bei Int.max. Vor dem Fix erbte ihre
+    /// relative Reihenfolge Swifts Dictionary-Iteration (pro Prozess zufällig
+    /// geseedet) - dieser Test gruppiert mehrfach und verlangt dieselbe,
+    /// key-basierte Reihenfolge bei jedem Aufruf.
+    func testMultipleLegacyOrphanGroupsOrderDeterministically() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let session = WorkoutSession(startTime: Date(), endTime: Date(), isCompleted: true, isAdHoc: true)
+        context.insert(session)
+
+        let legacyA = ExerciseLog(setIndex: 0, weight: 0, reps: 10, rir: 2, session: session)
+        legacyA.exerciseNameSnapshot = "Zehenheben"
+        legacyA.exerciseTemplateIDSnapshot = UUID()
+        let legacyB = ExerciseLog(setIndex: 0, weight: 0, reps: 10, rir: 2, session: session)
+        legacyB.exerciseNameSnapshot = "Armcurls"
+        legacyB.exerciseTemplateIDSnapshot = UUID()
+        context.insert(legacyA)
+        context.insert(legacyB)
+        try context.save()
+
+        let expectedKeys = (0..<5).map { _ in
+            ExerciseLogGrouping.group(session.logs).compactMap { group -> String? in
+                guard case .orphaned(let key, _) = group else { return nil }
+                return key
+            }
+        }
+        XCTAssertEqual(Set(expectedKeys).count, 1, "die Reihenfolge der Int.max-Orphan-Gruppen muss bei jedem Aufruf identisch sein")
+        XCTAssertEqual(expectedKeys.first, expectedKeys.first?.sorted(), "die Reihenfolge muss deterministisch nach dem Gruppen-Key sortiert sein, nicht von der Dictionary-Iteration abhaengen")
+    }
 }
 #endif
