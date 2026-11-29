@@ -1,3 +1,4 @@
+#if canImport(SwiftUI) && canImport(UIKit)
 import XCTest
 @testable import DeltiqUI
 
@@ -81,3 +82,4 @@ final class ProgressChartAxisTickDatesCrashFixTests: XCTestCase {
         XCTAssertTrue(strengthSource.contains("AxisMarks(values: chartXAxisTickDates)"))
     }
 }
+#endif
