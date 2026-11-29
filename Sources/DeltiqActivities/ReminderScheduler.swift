@@ -27,17 +27,58 @@ public enum ReminderScheduler {
     public static let waterPayload = "water"
     public static let measurementPayload = "measurement"
 
+    // MARK: - Serialisierung (Audit-Fund #250)
+
+    /// `schedule*`/`cancel*` teilen sich pro Reminder-Art denselben System-
+    /// Zustand ueber mehrere echte `await`-Punkte (Autorisierungs-Check,
+    /// Pending-Abfrage, `center.add()`). Ohne Serialisierung kann ein
+    /// schnelles Settings-Doppel-Toggle zwei Aufrufe interleaven und einen
+    /// System-Zustand hinterlassen, der nicht mehr zum zuletzt gesetzten
+    /// Toggle passt. Dieser Actor erzwingt strikte Aufrufreihenfolge pro Art
+    /// (schedule UND cancel laufen durch dieselbe Queue) — analog zu
+    /// `RestTimerActivityController.enqueue()`, hier als Actor statt
+    /// `@MainActor`-Property, weil `ReminderScheduler` von beliebigen, nicht
+    /// zwingend MainActor-gebundenen Contexts aus aufgerufen wird.
+    actor CallQueue {
+        private var tail: Task<Void, Never>?
+
+        func run(_ operation: @escaping @Sendable () async -> Void) async {
+            let previous = tail
+            let task = Task {
+                await previous?.value
+                await operation()
+            }
+            tail = task
+            await task.value
+        }
+    }
+
+    private static let waterQueue = CallQueue()
+    private static let measurementQueue = CallQueue()
+
     // MARK: - Water reminders
 
     /// Schedules Wasser-Reminder im Bereich 08:00–20:00 alle `intervalHours`
     /// Stunden (z.B. 2 → 08:00/10:00/12:00/14:00/16:00/18:00/20:00).
     /// Wiederholend ueber `UNCalendarNotificationTrigger` mit repeats=true.
     public static func scheduleWaterReminders(everyHours intervalHours: Int) async {
+        await waterQueue.run {
+            await scheduleWaterRemindersBody(everyHours: intervalHours)
+        }
+    }
+
+    public static func cancelWaterReminders() async {
+        await waterQueue.run {
+            await cancelWaterRemindersBody()
+        }
+    }
+
+    private static func scheduleWaterRemindersBody(everyHours intervalHours: Int) async {
         #if canImport(UserNotifications)
         guard await isAuthorized() else { return }
 
         // Spam-Schutz: alle existing Wasser-Trigger erst loeschen.
-        await cancelWaterReminders()
+        await cancelWaterRemindersBody()
 
         guard intervalHours > 0 else { return }
         let center = UNUserNotificationCenter.current()
@@ -63,7 +104,7 @@ public enum ReminderScheduler {
         #endif
     }
 
-    public static func cancelWaterReminders() async {
+    private static func cancelWaterRemindersBody() async {
         #if canImport(UserNotifications)
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
@@ -83,9 +124,21 @@ public enum ReminderScheduler {
     ///   - hour:    0..23
     ///   - minute:  0..59
     public static func scheduleMeasurementReminder(weekday: Int, hour: Int, minute: Int) async {
+        await measurementQueue.run {
+            await scheduleMeasurementReminderBody(weekday: weekday, hour: hour, minute: minute)
+        }
+    }
+
+    public static func cancelMeasurementReminder() async {
+        await measurementQueue.run {
+            await cancelMeasurementReminderBody()
+        }
+    }
+
+    private static func scheduleMeasurementReminderBody(weekday: Int, hour: Int, minute: Int) async {
         #if canImport(UserNotifications)
         guard await isAuthorized() else { return }
-        await cancelMeasurementReminder()
+        await cancelMeasurementReminderBody()
 
         let center = UNUserNotificationCenter.current()
         let content = UNMutableNotificationContent()
@@ -108,7 +161,7 @@ public enum ReminderScheduler {
         #endif
     }
 
-    public static func cancelMeasurementReminder() async {
+    private static func cancelMeasurementReminderBody() async {
         #if canImport(UserNotifications)
         UNUserNotificationCenter.current()
             .removePendingNotificationRequests(withIdentifiers: ["measurement.weekly"])

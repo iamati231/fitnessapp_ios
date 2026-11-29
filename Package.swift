@@ -145,6 +145,14 @@ let package = Package(
             dependencies: ["DeltiqFoodLookup"],
             path: "Tests/DeltiqFoodLookupTests"
         ),
+        .testTarget(
+            // Audit-Fund #250: ReminderScheduler.CallQueue ist pure Swift
+            // Concurrency (kein UserNotifications/ActivityKit noetig) — laeuft
+            // echt auf Windows/Linux, nicht nur auf Codemagic-Mac.
+            name: "DeltiqActivitiesTests",
+            dependencies: ["DeltiqActivities"],
+            path: "Tests/DeltiqActivitiesTests"
+        ),
         .executableTarget(
             // WP1 step-1: creates the coaching-era SQLite stub — only the
             // UserBodyProfile entity with 15 coaching-era properties.
