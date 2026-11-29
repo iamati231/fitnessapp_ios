@@ -202,4 +202,24 @@ final class OnlineFoodBarcodeLookupClientTests: XCTestCase {
         }
         XCTAssertFalse(requestMade, "ein ungueltiger Barcode darf nie als URL-Pfad verwendet werden")
     }
+
+    /// Audit-Fund: `Character.isNumber` akzeptiert auch nicht-ASCII Unicode-
+    /// Ziffern (Fullwidth, Arabic-Indic, roemische Zahlzeichen, ...) -- der
+    /// Guard muss `.isASCII` erzwingen, um wirklich nur "0"-"9" durchzulassen.
+    func test_lookup_withFullwidthDigitBarcode_throwsInvalidResponseWithoutNetworkCall() async throws {
+        var requestMade = false
+        MockBarcodeURLProtocol.requestHandler = { request in
+            requestMade = true
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)
+            return (response, Data(#"{"status":0}"#.utf8), nil)
+        }
+
+        do {
+            _ = try await makeClient().lookup(barcode: "\u{FF13}\u{FF10}\u{FF11}\u{FF17}\u{FF16}\u{FF12}\u{FF10}")
+            XCTFail("expected invalidResponse")
+        } catch let error as OnlineFoodSearchError {
+            XCTAssertEqual(error, .invalidResponse)
+        }
+        XCTAssertFalse(requestMade, "Fullwidth-Ziffern sind keine gueltigen ASCII-Barcode-Zeichen")
+    }
 }

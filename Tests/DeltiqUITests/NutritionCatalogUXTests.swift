@@ -193,7 +193,7 @@ final class NutritionCatalogUXTests: XCTestCase {
             return
         }
         let block = try XCTUnwrap(Self.matchingBraceBlock(in: source, afterOpenBrace: range.upperBound))
-        XCTAssertTrue(block.contains("trimmed.allSatisfy(\\.isNumber)"), "nur Ziffern -- derselbe Guard wie der Produkt-Lookup-Client")
+        XCTAssertTrue(block.contains("trimmed.allSatisfy({ $0.isASCII && $0.isNumber })"), "nur ASCII-Ziffern -- derselbe Guard wie der Produkt-Lookup-Client")
         XCTAssertTrue(block.contains("onDetect(trimmed)"), "muss denselben Callback wie die Kamera nutzen, keine zweite Lookup-Implementierung")
     }
 

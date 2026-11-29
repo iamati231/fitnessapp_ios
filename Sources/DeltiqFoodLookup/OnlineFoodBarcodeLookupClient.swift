@@ -77,7 +77,10 @@ public struct OpenFoodFactsBarcodeLookupClient: OnlineFoodBarcodeLookup {
         // EAN-13/EAN-8/UPC are digits-only by construction (the scanner is
         // restricted to those symbologies) — reject anything else before it
         // ever reaches a URL path, rather than trusting scanner output.
-        guard !trimmed.isEmpty, trimmed.allSatisfy(\.isNumber) else {
+        // `.isNumber` alone accepts non-ASCII Unicode numerals (fullwidth,
+        // Arabic-Indic, Roman numerals, ...), so it must be paired with
+        // `.isASCII` to actually enforce "digits only".
+        guard !trimmed.isEmpty, trimmed.allSatisfy({ $0.isASCII && $0.isNumber }) else {
             throw OnlineFoodSearchError.invalidResponse
         }
         guard var components = URLComponents(string: "https://world.openfoodfacts.org/api/v2/product/\(trimmed).json") else {

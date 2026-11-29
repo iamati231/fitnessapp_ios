@@ -184,7 +184,9 @@ struct BarcodeScannerSheet: View {
     /// bei Erfolg derselbe `onDetect`-Callback wie ein Kamera-Treffer.
     private func submitManualBarcode() {
         let trimmed = manualBarcodeText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.allSatisfy(\.isNumber) else {
+        // `.isNumber` alone accepts non-ASCII Unicode numerals; pair with
+        // `.isASCII` (same fix as `OpenFoodFactsBarcodeLookupClient.lookup`).
+        guard !trimmed.isEmpty, trimmed.allSatisfy({ $0.isASCII && $0.isNumber }) else {
             manualBarcodeError = String(localized: "nutrition.barcode.manualInvalid", bundle: .module)
             return
         }
