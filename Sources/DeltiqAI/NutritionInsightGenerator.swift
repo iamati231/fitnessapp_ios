@@ -295,7 +295,13 @@ public struct NutritionInsightGenerator: Sendable {
         // Status label appended to a progress line when the goal was exceeded
         // (percent >= 100) — makes the fact unambiguous for the model.
         let exceeded: String
-        // Symmetric counterpart to `exceeded` — appended when goal is NOT yet reached.
+        // Symmetric counterpart to `exceeded` — appended when goal is NOT yet
+        // reached. Audit-Fix: must stay the fixed English literal "NOT_MET" in
+        // EVERY locale branch below, exactly like `exceeded` does for
+        // "EXCEEDED" — `baseInstructions` is always-English and tells the
+        // model to key off this literal bracket tag, so a translated value
+        // here would reference a tag that never actually appears in the
+        // prompt for that locale.
         let notMet: String
         // Time-of-day context labels (no times/numbers — avoids allowedNumbers clash).
         let dayContextHeading, dayMorning, dayMidday, dayAfternoon, dayEvening: String
@@ -311,7 +317,7 @@ public struct NutritionInsightGenerator: Sendable {
                     progressHeading: "Fortschritt zu den Zielen:", of: "von", goalWord: "Ziel",
                     reached: "erreicht", remaining: "verbleibend", overGoal: "über Ziel",
                     unknown: "unbekannt", notSet: "nicht gesetzt",
-                    exceeded: "EXCEEDED", notMet: "NICHT_ERREICHT",
+                    exceeded: "EXCEEDED", notMet: "NOT_MET",
                     dayContextHeading: "Tageskontext:",
                     dayMorning: "Morgen — Tag noch in Gange",
                     dayMidday: "Mittag — Tag noch in Gange",
@@ -327,7 +333,7 @@ public struct NutritionInsightGenerator: Sendable {
                     progressHeading: "Hedeflere doğru ilerleme:", of: "/", goalWord: "hedef",
                     reached: "ulaşıldı", remaining: "kaldı", overGoal: "hedef üstünde",
                     unknown: "bilinmiyor", notSet: "belirlenmedi",
-                    exceeded: "EXCEEDED", notMet: "ULAŞILMADI",
+                    exceeded: "EXCEEDED", notMet: "NOT_MET",
                     dayContextHeading: "Gün bağlamı:",
                     dayMorning: "Sabah — gün devam ediyor",
                     dayMidday: "Öğle — gün devam ediyor",
