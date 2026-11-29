@@ -59,7 +59,13 @@ public enum BodyMeasurementMigrator {
         guard !candidates.isEmpty else { return 0 }
 
         var updated = 0
-        for measurement in candidates where measurement.navyBodyFatPct == nil {
+        // Audit-Fix: `deurenbergBodyFatPct` wird in `makeDerived` IMMER gesetzt,
+        // sobald BMI verfuegbar ist - unabhaengig davon, ob es tatsaechlich in
+        // `chosenBf` (= selectedBodyFatPct ?? navyBf ?? deurenBf) eingeflossen
+        // ist. Ohne den zusaetzlichen Guard nullte dieser Pass faelschlich
+        // FFM/FFMI, die legitim aus einer expliziten Nutzerwahl stammten.
+        for measurement in candidates where measurement.navyBodyFatPct == nil
+            && measurement.selectedBodyFatPct == nil {
             measurement.deurenbergBodyFatPct = nil
             measurement.fatFreeMassKg = nil
             measurement.ffmi = nil

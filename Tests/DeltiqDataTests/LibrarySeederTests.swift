@@ -417,5 +417,29 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(exercise.primaryMuscle, .biceps)
         XCTAssertEqual(exercise.equipment, .dumbbell)
     }
+
+    // MARK: - backfillLogSnapshotsIfNeeded
+
+    /// Qualitaetsaudit (Modul Nutrition/Body/Library-Rest): der Backfill zog
+    /// `exerciseNameSnapshot` bisher nur aus `exercise.name`, nie aus
+    /// `exercise.customName` - anders als die seit PR #234 korrigierte
+    /// Haupt-Schreibstelle in `ExerciseLog.swift`. Da das Predicate auf
+    /// `exerciseNameSnapshot == nil` filtert, haette ein betroffenes Log den
+    /// falschen Namen dauerhaft festgeschrieben bekommen.
+    func testBackfillLogSnapshotUsesCustomNameOverSystemName() throws {
+        let day = TrainingDay(name: "Push", weekday: 1, type: .fullBody)
+        context.insert(day)
+        let exercise = Exercise(name: "Bankdruecken", customName: "Mein Bankdruecken-Variant", day: day)
+        context.insert(exercise)
+        let log = ExerciseLog(setIndex: 0, weight: 80, reps: 5, rir: 2, exercise: exercise)
+        context.insert(log)
+        log.exerciseNameSnapshot = nil
+        try context.save()
+
+        let updated = LibrarySeeder.backfillLogSnapshotsIfNeeded(in: context)
+
+        XCTAssertEqual(updated, 1)
+        XCTAssertEqual(log.exerciseNameSnapshot, "Mein Bankdruecken-Variant")
+    }
 }
 #endif

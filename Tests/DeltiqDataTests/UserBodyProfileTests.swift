@@ -435,5 +435,21 @@ final class UserBodyProfileTests: XCTestCase {
         }
         XCTAssertNil(profile.equipmentProfile.count(for: .kettlebell), "Nur-Koerpergewicht verwirft eine zuvor begonnene Teil-Auswahl vollstaendig")
     }
+
+    /// Audit-Fund (Modul Nutrition/Body/Library-Rest): `setEquipmentAvailability`
+    /// und der `equipmentItemCountsRaw`-Parser akzeptierten jeden `Int`
+    /// unterschiedslos, inklusive negativer Werte.
+    func testEquipmentCountNeverGoesNegative() throws {
+        let container = try makeContainer()
+        let profile = makeProfile(in: container.mainContext)
+
+        profile.setEquipmentAvailability(.available, for: .kettlebell, count: -3)
+        XCTAssertEqual(profile.equipmentProfile.count(for: .kettlebell), 0,
+                       "Negative Stueckzahl beim Schreiben muss auf 0 geklemmt werden")
+
+        profile.equipmentItemCountsRaw = ["kettlebell:-5"]
+        XCTAssertNil(profile.equipmentProfile.count(for: .kettlebell),
+                     "Ein negativer Rohwert aus Alt-/Fremddaten darf beim Lesen nicht uebernommen werden")
+    }
 }
 #endif

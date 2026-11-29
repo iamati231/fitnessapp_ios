@@ -113,5 +113,29 @@ final class HealthExportMarkerTests: XCTestCase {
         XCTAssertEqual(HealthExportMarker.markedCount(in: context), 0)
         XCTAssertEqual(HealthExportMarker.reset(in: context), 0)
     }
+
+    // MARK: - Audit-Fix: Save-Fehlschlag darf nie als Erfolg gemeldet werden
+
+    private struct TestSaveError: Error {}
+
+    override func tearDown() {
+        HealthExportMarker.saveOverrideForTesting = nil
+        super.tearDown()
+    }
+
+    func testResetRollsBackAndReturnsZeroWhenSaveFails() {
+        let session = makeSession(marked: true)
+        try? context.save()
+
+        HealthExportMarker.saveOverrideForTesting = { _ in throw TestSaveError() }
+        let resetCount = HealthExportMarker.reset(in: context)
+
+        XCTAssertEqual(resetCount, 0)
+        XCTAssertEqual(session.healthKitExportedAt, stamp, "darf bei fehlgeschlagenem Save nicht in-memory auf nil haengen bleiben")
+
+        HealthExportMarker.saveOverrideForTesting = nil
+        XCTAssertEqual(HealthExportMarker.reset(in: context), 1)
+        XCTAssertNil(session.healthKitExportedAt)
+    }
 }
 #endif
