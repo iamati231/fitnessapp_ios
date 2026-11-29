@@ -14,10 +14,12 @@ import DeltiqData
 ///     - Legacy-Daten (Plaene adopted vor DEL-123) — die zeigen weiterhin
 ///       den deutschen Snapshot bis der User den Plan re-adopted ODER
 ///       wir einen Backfill-Pass implementieren (LibrarySeeder-style).
-///   * User-renamen ueberschreiben `name`, behalten aber `localizationKey`
-///     — Plan-Display nimmt dann den Lookup-Wert. Wenn das fuer den User
-///     verwirrend ist (er hat ja explizit umbenannt), waere das ein
-///     separates Ticket: localizationKey nach User-Rename loeschen.
+///   * User-Umbenennen schreibt `customName`, niemals `name` (siehe
+///     `PlanEditorView`s Rename-Binding). `displayName` prueft `customName`
+///     zuerst und gewinnt dann unconditional vor einem gesetzten
+///     `localizationKey` (DEL-125) — das fruehere "Rename wird vom
+///     Lookup-Wert ueberdeckt"-Problem ist dadurch bereits geloest, kein
+///     offenes Ticket mehr.
 extension TrainingPlan {
     public var displayName: String {
         // DEL-125: User-Custom-Override gewinnt.
