@@ -363,13 +363,18 @@ public final class WorkoutSession {
     /// Summe der CNS-Belastung aller geloggten Saetze dieser Session.
     /// Cardio-/Time-Based-Logs fliessen mit ihrem dauerbasierten Score ein,
     /// Strength-Logs mit gewicht-/RIR-skaliertem Set-Load.
+    // Audit-Fix: `workingSetLogs` statt rohem `logs` — sonst blaehen
+    // Warmup-/Cooldown-Saetze und nie ausgefuellte Platzhalter-Zeilen
+    // die CNS-/Muskel-Last auf, auf deren Basis `isCNSOverloaded` live
+    // die `.cnsOverloaded`-Coaching-Message ausloest (dieselbe Luecke wie
+    // Modul-9-Audit #90 / #106, hier bislang uebersehen).
     public var totalSessionCNSLoad: Double {
-        logs.reduce(0.0) { $0 + $1.cnsFatigueScore }
+        workingSetLogs.reduce(0.0) { $0 + $1.cnsFatigueScore }
     }
 
     /// Summe der lokalen Muskel-Belastung aller geloggten Saetze.
     public var totalSessionMuscleDamage: Double {
-        logs.reduce(0.0) { $0 + $1.localMuscleDamageScore }
+        workingSetLogs.reduce(0.0) { $0 + $1.localMuscleDamageScore }
     }
 
     /// Kuerzer-Alias auf `totalSessionCNSLoad` — neuer Code-Sites
