@@ -100,11 +100,16 @@ public enum PersonalRecordSync {
     /// `fetchHistoricalLifts`) statt eines `#Predicate` auf dem optionalen
     /// Enum-Feld — SwiftData-Predicates auf optionalen Codable-RawValue-
     /// Enums sind unzuverlaessig.
+    ///
+    /// Bugfix (Audit): filterte vorher nur die ID der aktuellen Session raus,
+    /// nicht das Datum — analog zum bereits gefixten `fetchHistoricalLifts`
+    /// (siehe dort) zaehlte so auch eine SPAETERE Session als "Historie".
     private static func fetchHistoricalTimedAttempts(
         excluding session: WorkoutSession,
         in context: ModelContext
     ) -> [TimedWorkoutAttempt] {
         let thisID = session.persistentModelID
+        let sessionStart = session.startTime
         let descriptor = FetchDescriptor<WorkoutSession>(
             predicate: #Predicate { $0.isCompleted == true && $0.isRestDay == false },
             sortBy: [SortDescriptor(\.startTime, order: .forward)]
@@ -112,6 +117,7 @@ public enum PersonalRecordSync {
         let sessions = (try? context.fetch(descriptor)) ?? []
         return sessions.compactMap { other -> TimedWorkoutAttempt? in
             guard other.persistentModelID != thisID,
+                  other.startTime < sessionStart,
                   let format = other.timeFormatSnapshot,
                   let wodName = other.dayName
             else { return nil }

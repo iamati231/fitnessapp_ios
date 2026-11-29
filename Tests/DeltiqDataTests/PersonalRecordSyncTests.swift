@@ -432,6 +432,33 @@ final class PersonalRecordSyncTests: XCTestCase {
         XCTAssertEqual(prs.first?.date, day(2))
     }
 
+    /// Regression (Audit-Fund): `fetchHistoricalTimedAttempts` zaehlte vorher
+    /// JEDE andere abgeschlossene Zeitformat-Session als Historie, auch eine
+    /// mit SPAETEREM `startTime` — analog zum bereits gefixten
+    /// `fetchHistoricalLifts` (siehe `testForwardSaveIgnoresLaterSessionsAsHistory`).
+    /// session2 (day 2, 20 Runden) liegt bereits im Store, BEVOR
+    /// `recordTimedFormatPR` fuer die rueckdatierte session1 (day 1, 15
+    /// Runden) laeuft. Ohne den Datums-Filter wuerde session1 faelschlich
+    /// gegen session2s 20 Runden verglichen (15 < 20 → kein PR) und damit
+    /// ihre echte Verbesserung gegenueber session0s 10-Runden-Baseline
+    /// verlieren.
+    func testRecordTimedFormatPRIgnoresLaterSessionsAsHistory() throws {
+        makeTimedSession(date: day(0), roundsCompleted: 10, completedTarget: true)
+        makeTimedSession(date: day(2), roundsCompleted: 20, completedTarget: true)
+        let session1 = makeTimedSession(date: day(1), roundsCompleted: 15, completedTarget: true)
+        try context.save()
+
+        let record = PersonalRecordSync.recordTimedFormatPR(for: session1, in: context)
+        try context.save()
+
+        XCTAssertNotNil(record,
+                        "session1 (15 Runden) schlaegt session0s 10-Runden-Baseline — die " +
+                        "spaetere session2 (20 Runden) darf nicht als Historie zaehlen und das verdecken")
+        XCTAssertEqual(record?.kind, .mostRounds)
+        XCTAssertEqual(record?.newValue, 15)
+        XCTAssertEqual(record?.previousValue, 10)
+    }
+
     /// Gleiche Erwartung fuer `.forTime` — die zweite (schnellere,
     /// vollstaendig abgeschlossene) Session muss eine `fastestTime`-PR
     /// liefern, nicht nur die AMRAP-Variante.
