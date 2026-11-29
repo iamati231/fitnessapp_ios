@@ -143,7 +143,7 @@ public final class ExerciseLog {
         // DEL-051: Snapshot-Felder direkt aus der uebergebenen Live-Uebung
         // ziehen. Wenn `exercise == nil` (z.B. ad-hoc-Logs ohne Plan-
         // Verknuepfung) bleiben die Snapshots leer.
-        self.exerciseNameSnapshot       = exercise?.name
+        self.exerciseNameSnapshot       = exercise?.customName ?? exercise?.name
         self.exerciseTemplateIDSnapshot = exercise?.exerciseTemplateID
         self.exerciseIsCardioSnapshot   = exercise?.isCardio ?? false
         self.exerciseIsTimeBasedSnapshot = exercise?.isTimeBased ?? false
@@ -168,7 +168,7 @@ public final class ExerciseLog {
     /// DEL-051-Bestand vor Backfill).
     public var resolvedExerciseName: String? {
         if let snap = exerciseNameSnapshot, !snap.isEmpty { return snap }
-        return exercise?.name
+        return exercise?.customName ?? exercise?.name
     }
 
     /// Settings-Epic Phase 6 (EXLIB-07/09): stabile Vorlagen-ID, snapshot-
