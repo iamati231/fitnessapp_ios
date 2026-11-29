@@ -320,7 +320,7 @@ public enum LibrarySeeder {
         var updated = 0
         for log in pending {
             guard let exercise = log.exercise else { continue }
-            log.exerciseNameSnapshot       = exercise.name
+            log.exerciseNameSnapshot       = exercise.customName ?? exercise.name
             log.exerciseIsCardioSnapshot   = exercise.isCardio
             log.exerciseIsTimeBasedSnapshot = exercise.isTimeBased
             updated += 1
