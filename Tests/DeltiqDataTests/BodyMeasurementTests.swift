@@ -99,6 +99,35 @@ final class BodyMeasurementTests: XCTestCase {
         XCTAssertNil(alreadyWeightOnly.deurenbergBodyFatPct, "War schon korrekt nil, bleibt unveraendert")
     }
 
+    /// Audit-Fix: eine explizite Nutzerwahl (`selectedBodyFatPct`) gewinnt in
+    /// `makeDerived` laut Praezedenz (`selectedBodyFatPct ?? navyBf ?? deurenBf`)
+    /// VOR dem Deurenberg-Fallback — `deurenbergBodyFatPct` wird aber trotzdem
+    /// als Nebenwert gespeichert. Ohne den zusaetzlichen Guard nullte der
+    /// Backfill faelschlich FFM/FFMI, die legitim aus der Nutzerwahl stammten.
+    func testBackfillDoesNotNullRowsWithExplicitlySelectedBodyFatPct() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+
+        let userSelected = BodyMeasurement.makeDerived(
+            ageYears: 30, weightKg: 80, heightCm: 180, profile: .male,
+            selectedBodyFatPct: 15
+        )
+        XCTAssertNotNil(userSelected.deurenbergBodyFatPct, "Testvoraussetzung: Deurenberg-Nebenwert wird trotzdem berechnet")
+        XCTAssertNil(userSelected.navyBodyFatPct, "Testvoraussetzung: keine Umfaenge, also kein Navy-Wert")
+        XCTAssertEqual(userSelected.fatFreeMassKg, BodyCalculations.fatFreeMass(weightKg: 80, bodyFatPercentage: 15),
+                       "Testvoraussetzung: FFM stammt aus der Nutzerwahl, nicht aus Deurenberg")
+        context.insert(userSelected)
+        try context.save()
+
+        let updated = BodyMeasurementMigrator.backfillFabricatedBodyCompositionIfNeeded(in: context)
+        XCTAssertEqual(updated, 0, "Eine Zeile mit expliziter Nutzerwahl darf nicht als fabriziert gelten")
+
+        XCTAssertNotNil(userSelected.fatFreeMassKg, "FFM aus Nutzerwahl darf nicht genullt werden")
+        XCTAssertNotNil(userSelected.ffmi)
+        XCTAssertNotNil(userSelected.normalizedFfmi)
+        XCTAssertNotNil(userSelected.deurenbergBodyFatPct, "Der ungenutzte Nebenwert bleibt unangetastet")
+    }
+
     func testBackfillIsIdempotent() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
