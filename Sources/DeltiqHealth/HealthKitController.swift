@@ -350,7 +350,7 @@ public final class HealthKitController {
     /// gelandet ist. `HealthWorkoutWriter.pushLive`/`WorkoutHealthExportService.push`
     /// behandeln dieselbe Unterscheidung bereits korrekt; `saveWorkout` war die
     /// einzige Stelle, die sie ignorierte.
-    static func countsAsConfirmedSync(_ outcome: HealthWorkoutWriteOutcome) -> Bool {
+    nonisolated static func countsAsConfirmedSync(_ outcome: HealthWorkoutWriteOutcome) -> Bool {
         if case .written = outcome { return true }
         return false
     }
