@@ -1304,12 +1304,19 @@ public struct ActiveWorkoutView: View {
 
         // DEL-159: Metadaten aus dem Erstell-Sheet (Muskel/Equipment/Compound)
         // — siehe DayEditorView.addCustomExercise.
+        let loadFactors = ExerciseTemplate.customLoadFactors(isCompound: draft.isCompound)
         let template = ExerciseTemplate(
             name: trimmed,
             equipment: draft.equipment,
             primaryMuscle: draft.primaryMuscle,
             isCustom: true,
-            isSystemCompound: draft.isCompound
+            isSystemCompound: draft.isCompound,
+            systemicFatigueFactor: loadFactors.systemicFatigueFactor,
+            localMuscleDamageFactor: loadFactors.localMuscleDamageFactor,
+            cnsDemandFactor: loadFactors.cnsDemandFactor,
+            axialLoadFactor: loadFactors.axialLoadFactor,
+            technicalComplexityFactor: loadFactors.technicalComplexityFactor,
+            recoveryClass: loadFactors.recoveryClass
         )
         modelContext.insert(template)
 

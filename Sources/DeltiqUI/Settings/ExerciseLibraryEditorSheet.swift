@@ -576,12 +576,19 @@ struct ExerciseLibraryEditorSheet: View {
         } else {
             originalName = nil; originalMuscle = nil; originalEquipment = nil
             originalIsCompound = nil; originalMediaFilename = nil; originalYouTubeURL = nil
+            let loadFactors = ExerciseTemplate.customLoadFactors(isCompound: isCompound)
             let template = ExerciseTemplate(
                 name: trimmedName,
                 equipment: equipment,
                 primaryMuscle: muscle,
                 isCustom: true,
                 isSystemCompound: isCompound,
+                systemicFatigueFactor: loadFactors.systemicFatigueFactor,
+                localMuscleDamageFactor: loadFactors.localMuscleDamageFactor,
+                cnsDemandFactor: loadFactors.cnsDemandFactor,
+                axialLoadFactor: loadFactors.axialLoadFactor,
+                technicalComplexityFactor: loadFactors.technicalComplexityFactor,
+                recoveryClass: loadFactors.recoveryClass,
                 isSystemProvided: false
             )
             template.customMediaFilename = mediaFilename
