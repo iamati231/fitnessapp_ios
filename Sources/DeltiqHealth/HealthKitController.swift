@@ -329,7 +329,9 @@ public final class HealthKitController {
         guard let service else { throw HealthKitError.unavailable }
         do {
             let outcome = try await service.saveWorkout(draft)
-            markSyncSucceeded()
+            if Self.countsAsConfirmedSync(outcome) {
+                markSyncSucceeded()
+            }
             lastError = nil
             return outcome
         } catch {
@@ -339,5 +341,17 @@ public final class HealthKitController {
         #else
         throw HealthKitError.unavailable
         #endif
+    }
+
+    /// Audit-Fix: `.unverified` (siehe `HealthWorkoutWriteOutcome`-Doc) ist per
+    /// Definition NICHT "nachweislich erfolgreich" — `lastSyncDate` darf dafuer
+    /// nicht gesetzt werden, sonst zeigt Settings/Measurement faelschlich
+    /// "gerade synchronisiert", obwohl der Workout evtl. gar nicht in Health
+    /// gelandet ist. `HealthWorkoutWriter.pushLive`/`WorkoutHealthExportService.push`
+    /// behandeln dieselbe Unterscheidung bereits korrekt; `saveWorkout` war die
+    /// einzige Stelle, die sie ignorierte.
+    static func countsAsConfirmedSync(_ outcome: HealthWorkoutWriteOutcome) -> Bool {
+        if case .written = outcome { return true }
+        return false
     }
 }
