@@ -206,7 +206,7 @@ public struct StrengthProgressView: View {
                                 Text(formattedWeightKg(rm))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.primary)
-                                Text("1RM*")
+                                Text(loc("strength.progress.exercise.oneRMBadge"))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
