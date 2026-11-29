@@ -46070,6 +46070,29 @@
         }
       }
     },
+    "onboarding.notif.measurement.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trag deine wöchentlichen Messwerte ein 📏"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log your weekly measurements 📏"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftalık ölçümlerini gir 📏"
+          }
+        }
+      }
+    },
     "onboarding.notif.section": {
       "extractionState": "manual",
       "localizations": {
@@ -46112,6 +46135,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su Hatırlatıcısı"
+          }
+        }
+      }
+    },
+    "onboarding.notif.water.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit für ein Glas Wasser 💧"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time for a glass of water 💧"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir bardak su içme zamanı 💧"
           }
         }
       }
