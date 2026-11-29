@@ -2560,6 +2560,29 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         )
     }
 
+    /// Bugfix (Audit): sets/reps_min/reps_max/rest_seconds parsen jede Zahl,
+    /// auch negative. Ein negatives `sets` liess `ExerciseCard` beim Oeffnen
+    /// abstuerzen (`0..<content.sets` verletzt Swifts Range-Vorbedingung).
+    /// Muss als Row-Error verworfen werden, analog zum PR-Fix oben.
+    func testImportRejectsNegativeExerciseSets() async throws {
+        let source = try makeContainer()
+        let exercise = Exercise(name: "Kniebeuge", sets: -2)
+        source.mainContext.insert(exercise)
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        let result = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        XCTAssertEqual(result.errorRows, 1, "negative sets muss als Row-Error verworfen werden")
+        XCTAssertEqual(
+            try target.mainContext.fetchCount(FetchDescriptor<Exercise>()), 0,
+            "aus einer verworfenen Zeile darf keine Exercise entstehen"
+        )
+    }
+
     func testImportRejectsNegativeExerciseLogValues() async throws {
         let source = try makeContainer()
         let log = ExerciseLog(
