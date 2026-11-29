@@ -1729,14 +1729,27 @@ public enum DataImportService {
                 (idMap[raw] as? ExerciseTemplate)?.id ?? UUID(uuidString: raw)
             }
 
+            // Bugfix (Audit): alle vier Felder parsen jede Zahl, auch
+            // negative — ein negatives `sets` liess ExerciseCard beim
+            // Oeffnen abstuerzen (`0..<content.sets` verletzt Swifts
+            // Range-Vorbedingung), analog zum bestehenden Guard in importPRs.
+            let sets = row.int("sets") ?? 3
+            let repsMin = row.int("reps_min") ?? 8
+            let repsMax = row.int("reps_max") ?? 12
+            let restSeconds = row.int("rest_seconds") ?? 90
+            guard sets >= 0, repsMin >= 0, repsMax >= 0, restSeconds >= 0 else {
+                errors.append(.init(line: row.lineNumber, reason: "negative sets/reps_min/reps_max/rest_seconds"))
+                continue
+            }
+
             let e = Exercise(
                 name: name,
                 exerciseTemplateID: exerciseTemplateID,
                 customName: row.optionalString("custom_name"),
-                sets: row.int("sets") ?? 3,
-                repsMin: row.int("reps_min") ?? 8,
-                repsMax: row.int("reps_max") ?? 12,
-                restSeconds: row.int("rest_seconds") ?? 90,
+                sets: sets,
+                repsMin: repsMin,
+                repsMax: repsMax,
+                restSeconds: restSeconds,
                 notes: row.optionalString("notes"),
                 suggestedWeight: row.double("suggested_weight_kg"),
                 orderIndex: row.int("order_index") ?? 0,
