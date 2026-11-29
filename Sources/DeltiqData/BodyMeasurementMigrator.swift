@@ -23,12 +23,39 @@ import SwiftData
 @MainActor
 public enum BodyMeasurementMigrator {
 
+    /// Testnaht fuer einen echten, deterministischen Fetch-Fehlschlag (analog
+    /// `PlanGeneratorInstantiator.saveOverrideForTesting`) — nur `@testable
+    /// import DeltiqData` kann das setzen, produktiver Code ruft weiterhin
+    /// den echten `context.fetch(descriptor)` auf.
+    static var fetchOverrideForTesting: ((ModelContext, FetchDescriptor<BodyMeasurement>) throws -> [BodyMeasurement])?
+
+    private static func fetch(
+        _ descriptor: FetchDescriptor<BodyMeasurement>,
+        in context: ModelContext
+    ) throws -> [BodyMeasurement] {
+        if let fetchOverrideForTesting {
+            return try fetchOverrideForTesting(context, descriptor)
+        }
+        return try context.fetch(descriptor)
+    }
+
     @discardableResult
     public static func backfillFabricatedBodyCompositionIfNeeded(in context: ModelContext) -> Int {
         let descriptor = FetchDescriptor<BodyMeasurement>(
             predicate: #Predicate { $0.deurenbergBodyFatPct != nil }
         )
-        let candidates = (try? context.fetch(descriptor)) ?? []
+        let candidates: [BodyMeasurement]
+        do {
+            candidates = try fetch(descriptor, in: context)
+        } catch {
+            // Ein echter Fetch-Fehlschlag ist von "keine Kandidaten" nicht zu
+            // unterscheiden, wenn er hier still verschluckt wird — anders als
+            // bei transientem Scheitern laeuft dieser Pass dann naemlich NIE
+            // wieder (Gate ist der Datenzustand, kein Einmal-Flag). Sollte
+            // nicht vorkommen (statischer Predicate, kein externer Input).
+            assertionFailure("BodyMeasurementMigrator: Fetch fehlgeschlagen - \(error)")
+            return 0
+        }
         guard !candidates.isEmpty else { return 0 }
 
         var updated = 0
