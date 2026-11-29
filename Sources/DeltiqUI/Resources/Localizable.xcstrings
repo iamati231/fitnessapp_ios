@@ -68462,6 +68462,29 @@
         }
       }
     },
+    "strength.progress.exercise.oneRMBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1RM*"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1WH-Max.*"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 TM*"
+          }
+        }
+      }
+    },
     "strength.progress.exercise.sessions.one": {
       "extractionState": "manual",
       "localizations": {
