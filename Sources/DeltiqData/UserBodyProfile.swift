@@ -372,7 +372,7 @@ public final class UserBodyProfile {
             for pair in equipmentItemCountsRaw {
                 let parts = pair.split(separator: ":", maxSplits: 1)
                 guard parts.count == 2, let item = EquipmentItem(rawValue: String(parts[0])),
-                      let count = Int(parts[1]) else { continue }
+                      let count = Int(parts[1]), count >= 0 else { continue }
                 counts[item] = count
             }
             return UserEquipmentProfile(availability: availability, counts: counts)
@@ -442,7 +442,7 @@ public final class UserBodyProfile {
             current.availability.removeValue(forKey: item)
         }
         if let count {
-            current.counts[item] = count
+            current.counts[item] = max(count, 0)
         } else {
             current.counts.removeValue(forKey: item)
         }

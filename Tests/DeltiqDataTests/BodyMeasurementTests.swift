@@ -99,6 +99,35 @@ final class BodyMeasurementTests: XCTestCase {
         XCTAssertNil(alreadyWeightOnly.deurenbergBodyFatPct, "War schon korrekt nil, bleibt unveraendert")
     }
 
+    /// Audit-Fix: eine explizite Nutzerwahl (`selectedBodyFatPct`) gewinnt in
+    /// `makeDerived` laut Praezedenz (`selectedBodyFatPct ?? navyBf ?? deurenBf`)
+    /// VOR dem Deurenberg-Fallback — `deurenbergBodyFatPct` wird aber trotzdem
+    /// als Nebenwert gespeichert. Ohne den zusaetzlichen Guard nullte der
+    /// Backfill faelschlich FFM/FFMI, die legitim aus der Nutzerwahl stammten.
+    func testBackfillDoesNotNullRowsWithExplicitlySelectedBodyFatPct() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+
+        let userSelected = BodyMeasurement.makeDerived(
+            ageYears: 30, weightKg: 80, heightCm: 180, profile: .male,
+            selectedBodyFatPct: 15
+        )
+        XCTAssertNotNil(userSelected.deurenbergBodyFatPct, "Testvoraussetzung: Deurenberg-Nebenwert wird trotzdem berechnet")
+        XCTAssertNil(userSelected.navyBodyFatPct, "Testvoraussetzung: keine Umfaenge, also kein Navy-Wert")
+        XCTAssertEqual(userSelected.fatFreeMassKg, BodyCalculations.fatFreeMass(weightKg: 80, bodyFatPercentage: 15),
+                       "Testvoraussetzung: FFM stammt aus der Nutzerwahl, nicht aus Deurenberg")
+        context.insert(userSelected)
+        try context.save()
+
+        let updated = BodyMeasurementMigrator.backfillFabricatedBodyCompositionIfNeeded(in: context)
+        XCTAssertEqual(updated, 0, "Eine Zeile mit expliziter Nutzerwahl darf nicht als fabriziert gelten")
+
+        XCTAssertNotNil(userSelected.fatFreeMassKg, "FFM aus Nutzerwahl darf nicht genullt werden")
+        XCTAssertNotNil(userSelected.ffmi)
+        XCTAssertNotNil(userSelected.normalizedFfmi)
+        XCTAssertNotNil(userSelected.deurenbergBodyFatPct, "Der ungenutzte Nebenwert bleibt unangetastet")
+    }
+
     func testBackfillIsIdempotent() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
@@ -116,6 +145,34 @@ final class BodyMeasurementTests: XCTestCase {
         let container = try makeContainer()
         let context = ModelContext(container)
         XCTAssertEqual(BodyMeasurementMigrator.backfillFabricatedBodyCompositionIfNeeded(in: context), 0)
+    }
+
+    // MARK: - Age plausibility (Audit-Fix)
+
+    func testInitClampsNegativeAndAbsurdAge() {
+        XCTAssertEqual(BodyMeasurement(ageYearsAtMeasurement: -5, weightKg: 80).ageYearsAtMeasurement, 0)
+        XCTAssertEqual(BodyMeasurement(ageYearsAtMeasurement: 300, weightKg: 80).ageYearsAtMeasurement, 125)
+        XCTAssertEqual(BodyMeasurement(ageYearsAtMeasurement: 30, weightKg: 80).ageYearsAtMeasurement, 30,
+                       "Ein plausibles Alter bleibt unveraendert")
+    }
+
+    func testMakeDerivedClampsAgeBeforeFeedingBmrAndBodyFatFormulas() {
+        let negative = BodyMeasurement.makeDerived(ageYears: -5, weightKg: 80, heightCm: 180, profile: .male)
+        let plausible = BodyMeasurement.makeDerived(ageYears: 0, weightKg: 80, heightCm: 180, profile: .male)
+        XCTAssertEqual(negative.ageYearsAtMeasurement, 0)
+        XCTAssertEqual(negative.bmr, plausible.bmr, "Ein negatives Alter darf nicht zu einem anderen (unsinnigen) BMR fuehren als Alter 0")
+
+        let absurd = BodyMeasurement.makeDerived(ageYears: 300, weightKg: 80, heightCm: 180, profile: .male)
+        let capped = BodyMeasurement.makeDerived(ageYears: 125, weightKg: 80, heightCm: 180, profile: .male)
+        XCTAssertEqual(absurd.ageYearsAtMeasurement, 125)
+        XCTAssertEqual(absurd.bmr, capped.bmr)
+    }
+
+    func testMakeWeightOnlyClampsAgeBeforeFeedingBmr() {
+        let negative = BodyMeasurement.makeWeightOnly(ageYears: -5, weightKg: 80, heightCm: 180, profile: .male)
+        let plausible = BodyMeasurement.makeWeightOnly(ageYears: 0, weightKg: 80, heightCm: 180, profile: .male)
+        XCTAssertEqual(negative.ageYearsAtMeasurement, 0)
+        XCTAssertEqual(negative.bmr, plausible.bmr)
     }
 }
 #endif

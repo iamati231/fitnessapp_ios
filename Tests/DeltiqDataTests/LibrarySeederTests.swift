@@ -330,6 +330,29 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(plan.customName, TrainingPlan.blankPlanName)
     }
 
+    // MARK: - Bugfix (Audit): backfillPlanLocalizationKeysIfNeeded Tag-Level-Gate
+
+    /// Ein Tag kann zurueckbleiben, obwohl sein Plan laengst einen Key hat -
+    /// das urspruengliche Plan-Level-Gate (`plan.localizationKey == nil`)
+    /// wuerde ihn nie wieder besuchen, weil sein Plan nicht mehr in `pending`
+    /// auftaucht. Simuliert genau diesen Zustand direkt und bestaetigt, dass
+    /// ein erneuter Aufruf den Tag trotzdem nachzieht.
+    func testBackfillPlanLocalizationKeysCatchesDayLeftBehindByAnEarlierRun() throws {
+        let template = ProgramTemplates.all.first!
+        let daySpec = try XCTUnwrap(template.days.first { $0.type != .rest && $0.localizationKey != nil })
+        let plan = TrainingPlan(name: template.name, programType: template.id, localizationKey: template.localizationKey)
+        context.insert(plan)
+        let day = TrainingDay(name: daySpec.name, weekday: 1, type: daySpec.type, plan: plan)
+        context.insert(day)
+        try context.save()
+
+        let updated = LibrarySeeder.backfillPlanLocalizationKeysIfNeeded(in: context)
+
+        XCTAssertEqual(updated, 0, "der Plan hatte schon einen Key, zaehlt nicht als neu aktualisiert")
+        XCTAssertEqual(day.localizationKey, daySpec.localizationKey, "der zurueckgebliebene Tag muss trotzdem nachgezogen werden")
+        XCTAssertEqual(plan.localizationKey, template.localizationKey, "der bereits gesetzte Plan-Key bleibt unangetastet")
+    }
+
     // MARK: - Issue #29: Migrationsketten-Reihenfolge
 
     /// Stellt sicher, dass backfillExerciseEnduranceSportKindIfNeeded NACH
@@ -433,6 +456,30 @@ final class LibrarySeederTests: XCTestCase {
 
         XCTAssertEqual(daySpecsByName.count, 1)
         XCTAssertEqual(daySpecsByName["Oberkörper"]?.type, .push, "erstes Vorkommen gewinnt")
+    }
+
+    // MARK: - backfillLogSnapshotsIfNeeded
+
+    /// Qualitaetsaudit (Modul Nutrition/Body/Library-Rest): der Backfill zog
+    /// `exerciseNameSnapshot` bisher nur aus `exercise.name`, nie aus
+    /// `exercise.customName` - anders als die seit PR #234 korrigierte
+    /// Haupt-Schreibstelle in `ExerciseLog.swift`. Da das Predicate auf
+    /// `exerciseNameSnapshot == nil` filtert, haette ein betroffenes Log den
+    /// falschen Namen dauerhaft festgeschrieben bekommen.
+    func testBackfillLogSnapshotUsesCustomNameOverSystemName() throws {
+        let day = TrainingDay(name: "Push", weekday: 1, type: .fullBody)
+        context.insert(day)
+        let exercise = Exercise(name: "Bankdruecken", customName: "Mein Bankdruecken-Variant", day: day)
+        context.insert(exercise)
+        let log = ExerciseLog(setIndex: 0, weight: 80, reps: 5, rir: 2, exercise: exercise)
+        context.insert(log)
+        log.exerciseNameSnapshot = nil
+        try context.save()
+
+        let updated = LibrarySeeder.backfillLogSnapshotsIfNeeded(in: context)
+
+        XCTAssertEqual(updated, 1)
+        XCTAssertEqual(log.exerciseNameSnapshot, "Mein Bankdruecken-Variant")
     }
 }
 #endif

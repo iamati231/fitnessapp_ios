@@ -84,7 +84,19 @@ public enum SharedStore {
 
         if let groupURL = groupStoreURL {
             let groupStoreExisted = FileManager.default.fileExists(atPath: groupURL.path)
-            migrateDefaultStoreIfNeeded(to: groupURL)
+            guard migrateDefaultStoreIfNeeded(to: groupURL) else {
+                // Audit-Fix: Kopie der Haupt-Store-Datei ist fehlgeschlagen -
+                // `oldURL` enthaelt nachweislich echte Nutzerdaten (sonst waere
+                // die Migration bereits erfolgreich/No-Op zurueckgekehrt), aber
+                // sie liessen sich nicht an `groupURL` kopieren. Hier darf NIE
+                // ein neuer, leerer Store geoeffnet/angelegt werden - Fallback
+                // auf den unveraenderten Alt-Store (Code unten, identisch zum
+                // bestehenden Oeffnen-Fehlschlag-Pfad), als Notzustand markiert.
+                health = .fellBackAfterGroupStoreFailure(
+                    "migrateDefaultStoreIfNeeded: Kopie der Haupt-Store-Datei fehlgeschlagen"
+                )
+                return makeLegacyContainer(schema: schema)
+            }
             do {
                 let config = ModelConfiguration(schema: schema, url: groupURL)
                 let container = try ModelContainer(for: schema, configurations: config)
@@ -122,6 +134,10 @@ public enum SharedStore {
             health = .legacyStoreOnly
         }
 
+        return makeLegacyContainer(schema: schema)
+    }
+
+    private static func makeLegacyContainer(schema: Schema) -> ModelContainer {
         do {
             return try ModelContainer(for: schema)
         } catch {
@@ -131,25 +147,35 @@ public enum SharedStore {
         }
     }
 
-    /// Einmalige Kopie der Store-Dateien an den Group-Pfad. No-op, wenn der
-    /// Group-Store schon existiert oder es keinen Alt-Store gibt (frische
-    /// Installation — SwiftData legt den Store dann direkt am Group-Pfad an).
+    /// Einmalige Kopie der Store-Dateien an den Group-Pfad. No-op (`true`),
+    /// wenn der Group-Store schon existiert oder es keinen Alt-Store gibt
+    /// (frische Installation — SwiftData legt den Store dann direkt am
+    /// Group-Pfad an). `false`, wenn ein echter Alt-Store existierte, aber
+    /// die Kopie der Haupt-Datei fehlschlug — der Aufrufer darf dann NICHT
+    /// einen (leeren) Container an `groupURL` oeffnen/anlegen.
     ///
     /// Reihenfolge bewusst: erst Sidecars (-shm/-wal), die Haupt-Datei
     /// ZULETZT. Existenz der Haupt-Datei ist das "Migration fertig"-Signal —
     /// bricht die Kopie vorher ab, wird beim naechsten Start sauber neu
     /// angesetzt (stale Sidecar-Reste werden vorab entfernt).
-    private static func migrateDefaultStoreIfNeeded(to groupURL: URL) {
+    private static func migrateDefaultStoreIfNeeded(to groupURL: URL) -> Bool {
+        let oldURL = URL.applicationSupportDirectory.appendingPathComponent(storeFileName)
+        return migrateStore(from: oldURL, to: groupURL)
+    }
+
+    /// DI-Seam fuer Tests (analog zum `health`-Testzugriff oben): `from`/`to`
+    /// explizit statt hartcodiertem `applicationSupportDirectory`, damit ein
+    /// echter Kopierfehlschlag mit kontrollierten Temp-URLs reproduzierbar ist.
+    static func migrateStore(from oldURL: URL, to groupURL: URL) -> Bool {
         let fm = FileManager.default
-        guard !fm.fileExists(atPath: groupURL.path) else { return }
+        guard !fm.fileExists(atPath: groupURL.path) else { return true }
 
         try? fm.createDirectory(
             at: groupURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
 
-        let oldURL = URL.applicationSupportDirectory.appendingPathComponent(storeFileName)
-        guard fm.fileExists(atPath: oldURL.path) else { return }
+        guard fm.fileExists(atPath: oldURL.path) else { return true }
 
         for suffix in ["-shm", "-wal"] {
             let from = URL(fileURLWithPath: oldURL.path + suffix)
@@ -159,7 +185,16 @@ public enum SharedStore {
                 try? fm.copyItem(at: from, to: to)
             }
         }
-        try? fm.copyItem(at: oldURL, to: groupURL)
+        do {
+            try fm.copyItem(at: oldURL, to: groupURL)
+            return true
+        } catch {
+            // Audit-Fix: keine (partielle) Zieldatei zuruecklassen - die wuerde
+            // den `fileExists`-Gate oben beim naechsten Start faelschlich als
+            // "schon migriert" blockieren und den Fehlschlag dauerhaft maskieren.
+            try? fm.removeItem(at: groupURL)
+            return false
+        }
     }
 
     // MARK: - Widget-Seite
