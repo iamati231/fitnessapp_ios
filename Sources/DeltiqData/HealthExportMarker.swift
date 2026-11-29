@@ -14,6 +14,20 @@ import SwiftData
 /// doppelt geschrieben, was fehlt, wird neu gesendet.
 public enum HealthExportMarker {
 
+    /// Testnaht fuer einen echten, deterministischen Speicherfehlschlag
+    /// (analog `FourWeekReviewDueStatus.saveOverrideForTesting`) — nur
+    /// `@testable import DeltiqData` kann das setzen, produktiver Code ruft
+    /// weiterhin den echten `context.save()` auf.
+    static var saveOverrideForTesting: ((ModelContext) throws -> Void)?
+
+    private static func save(_ context: ModelContext) throws {
+        if let saveOverrideForTesting {
+            try saveOverrideForTesting(context)
+            return
+        }
+        try context.save()
+    }
+
     /// Sessions, die als "gesendet" gelten: abgeschlossene Trainings mit Marker.
     /// Ruhetage und aus Health importierte Sessions zaehlen nicht — sie werden nie
     /// nach Health geschrieben (`HealthWorkoutPlanner` ueberspringt sie vor dem
@@ -43,10 +57,23 @@ public enum HealthExportMarker {
     public static func reset(in context: ModelContext) -> Int {
         let sessions = markedSessions(in: context)
         guard !sessions.isEmpty else { return 0 }
+        let previousValues = sessions.map(\.healthKitExportedAt)
         for session in sessions {
             session.healthKitExportedAt = nil
         }
-        try? context.save()
+        do {
+            try save(context)
+        } catch {
+            // Audit-Fix: ein fehlgeschlagenes Save meldete bisher die volle
+            // Anzahl als Erfolg (try?) UND liess die Marker in-memory auf nil
+            // stehen - der naechste Health-Abgleich haette sie faelschlich
+            // als "schon erledigt" angezeigt, bis ein Kaltstart das wieder
+            // zuruecksetzte. Jetzt: ehrlicher Fehlschlag (0) plus Rollback.
+            for (session, previous) in zip(sessions, previousValues) {
+                session.healthKitExportedAt = previous
+            }
+            return 0
+        }
         return sessions.count
     }
 }
