@@ -24,7 +24,7 @@ public final class PlannedMealAssignment {
     public init(recipeID: String, mealType: MealType, portionMultiplier: Double = 1.0) {
         self.recipeID = recipeID
         self.mealTypeRaw = mealType.rawValue
-        self.portionMultiplier = portionMultiplier
+        self.portionMultiplier = min(max(portionMultiplier, 0.5), 2.5)
     }
 }
 #endif
