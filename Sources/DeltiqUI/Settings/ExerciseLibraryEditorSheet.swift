@@ -550,6 +550,12 @@ struct ExerciseLibraryEditorSheet: View {
         let originalIsCompound: Bool?
         let originalMediaFilename: String?
         let originalYouTubeURL: String?
+        let originalSystemicFatigueFactor: Double?
+        let originalLocalMuscleDamageFactor: Double?
+        let originalCnsDemandFactor: Double?
+        let originalAxialLoadFactor: Double?
+        let originalTechnicalComplexityFactor: Double?
+        let originalRecoveryClass: ExerciseRecoveryClass?
         // Modul-7-Audit: Name der ALTEN Mediendatei, falls sie ersetzt/entfernt
         // wird - die eigentliche Datei wird erst NACH bestaetigtem Save
         // geloescht (siehe unten), sonst waere sie bei einem fehlgeschlagenen
@@ -564,6 +570,12 @@ struct ExerciseLibraryEditorSheet: View {
             originalIsCompound = existing.isSystemCompound
             originalMediaFilename = existing.customMediaFilename
             originalYouTubeURL = existing.customYouTubeURL
+            originalSystemicFatigueFactor = existing.systemicFatigueFactor
+            originalLocalMuscleDamageFactor = existing.localMuscleDamageFactor
+            originalCnsDemandFactor = existing.cnsDemandFactor
+            originalAxialLoadFactor = existing.axialLoadFactor
+            originalTechnicalComplexityFactor = existing.technicalComplexityFactor
+            originalRecoveryClass = existing.recoveryClass
             if let old = existing.customMediaFilename, old != mediaFilename {
                 mediaFilenameToDeleteAfterSave = old
             }
@@ -573,9 +585,21 @@ struct ExerciseLibraryEditorSheet: View {
             existing.isSystemCompound = isCompound
             existing.customMediaFilename = mediaFilename
             existing.customYouTubeURL = youtubeURL
+            // Audit-Fix (Bug #5, Nebenfund zu PR #226): Edit-Pfad aktualisierte bisher
+            // nur isSystemCompound, nie die davon abgeleiteten Belastungsfaktoren.
+            let editLoadFactors = ExerciseTemplate.customLoadFactors(isCompound: isCompound)
+            existing.systemicFatigueFactor = editLoadFactors.systemicFatigueFactor
+            existing.localMuscleDamageFactor = editLoadFactors.localMuscleDamageFactor
+            existing.cnsDemandFactor = editLoadFactors.cnsDemandFactor
+            existing.axialLoadFactor = editLoadFactors.axialLoadFactor
+            existing.technicalComplexityFactor = editLoadFactors.technicalComplexityFactor
+            existing.recoveryClass = editLoadFactors.recoveryClass
         } else {
             originalName = nil; originalMuscle = nil; originalEquipment = nil
             originalIsCompound = nil; originalMediaFilename = nil; originalYouTubeURL = nil
+            originalSystemicFatigueFactor = nil; originalLocalMuscleDamageFactor = nil
+            originalCnsDemandFactor = nil; originalAxialLoadFactor = nil
+            originalTechnicalComplexityFactor = nil; originalRecoveryClass = nil
             let loadFactors = ExerciseTemplate.customLoadFactors(isCompound: isCompound)
             let template = ExerciseTemplate(
                 name: trimmedName,
@@ -608,6 +632,16 @@ struct ExerciseLibraryEditorSheet: View {
                 existing.isSystemCompound = originalIsCompound
                 existing.customMediaFilename = originalMediaFilename
                 existing.customYouTubeURL = originalYouTubeURL
+                if let originalSystemicFatigueFactor, let originalLocalMuscleDamageFactor,
+                   let originalCnsDemandFactor, let originalAxialLoadFactor,
+                   let originalTechnicalComplexityFactor, let originalRecoveryClass {
+                    existing.systemicFatigueFactor = originalSystemicFatigueFactor
+                    existing.localMuscleDamageFactor = originalLocalMuscleDamageFactor
+                    existing.cnsDemandFactor = originalCnsDemandFactor
+                    existing.axialLoadFactor = originalAxialLoadFactor
+                    existing.technicalComplexityFactor = originalTechnicalComplexityFactor
+                    existing.recoveryClass = originalRecoveryClass
+                }
             }
             saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
             isSaving = false

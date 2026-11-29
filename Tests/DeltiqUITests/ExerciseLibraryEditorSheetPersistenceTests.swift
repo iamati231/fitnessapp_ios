@@ -30,9 +30,15 @@ final class ExerciseLibraryEditorSheetPersistenceTests: XCTestCase {
         ("Muscle", "primaryMuscle"),
         ("Equipment", "equipment"),
         ("IsCompound", "isSystemCompound"),
+        ("SystemicFatigueFactor", "systemicFatigueFactor"),
+        ("LocalMuscleDamageFactor", "localMuscleDamageFactor"),
+        ("CnsDemandFactor", "cnsDemandFactor"),
+        ("AxialLoadFactor", "axialLoadFactor"),
+        ("TechnicalComplexityFactor", "technicalComplexityFactor"),
+        ("RecoveryClass", "recoveryClass"),
     ]
 
-    func testFailedSaveSnapshotsAndRestoresAllFourEditedTemplateFields() throws {
+    func testFailedSaveSnapshotsAndRestoresAllEditedTemplateFields() throws {
         let source = try editorSource
         guard let saveStart = source.range(of: "private func save() {") else {
             return XCTFail("save() not found at the expected signature")
@@ -74,6 +80,34 @@ final class ExerciseLibraryEditorSheetPersistenceTests: XCTestCase {
             source[saveStart.lowerBound...].contains("modelContext.rollback()"),
             "save() must restore fields individually, never via a blanket modelContext.rollback() that could discard unrelated pending changes"
         )
+    }
+
+    /// Audit-Fix (Bug #5, Nebenfund zu PR #226 "Custom-Uebungen erben Belastungsfaktoren
+    /// nach isCompound"): der CREATE-Pfad berechnet die 6 Belastungsfaktoren seit #226 ueber
+    /// `ExerciseTemplate.customLoadFactors(isCompound:)`, der EDIT-Pfad aktualisierte bislang
+    /// aber nur `isSystemCompound` und liess die Faktoren beim Umschalten isoliert<->compound
+    /// unveraendert stehen - `private func save()`, daher wieder Quelltext-Pruefung.
+    func testEditPathRecalculatesLoadFactorsFromIsCompoundFlag() throws {
+        let source = try editorSource
+        guard let saveStart = source.range(of: "private func save() {") else {
+            return XCTFail("save() not found at the expected signature")
+        }
+        guard let editBranchEnd = source.range(of: "} else {", range: saveStart.lowerBound..<source.endIndex) else {
+            return XCTFail("the edit-branch/create-branch boundary was not found")
+        }
+        let editBranch = source[saveStart.lowerBound..<editBranchEnd.lowerBound]
+
+        XCTAssertTrue(
+            editBranch.contains("ExerciseTemplate.customLoadFactors(isCompound: isCompound)"),
+            "the edit path must recompute load factors from the current isCompound flag, not just update isSystemCompound"
+        )
+        for property in ["systemicFatigueFactor", "localMuscleDamageFactor", "cnsDemandFactor",
+                          "axialLoadFactor", "technicalComplexityFactor", "recoveryClass"] {
+            XCTAssertTrue(
+                editBranch.contains("existing.\(property) = "),
+                "the edit path must assign existing.\(property) from the recalculated load factors"
+            )
+        }
     }
 
     /// Die Create-Path-Rueckabwicklung (frisch eingefuegtes Template loeschen) muss trotz
