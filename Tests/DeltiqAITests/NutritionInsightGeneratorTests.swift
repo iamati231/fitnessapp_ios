@@ -516,6 +516,87 @@ final class NutritionInsightGeneratorTests: XCTestCase {
         }
     }
 
+    // MARK: Audit-Fix — matchesDirection checks per nutrient, not in aggregate
+
+    /// Original P0 case: nothing is exceeded. A fabricated "over goal" phrase
+    /// must still be rejected wherever it appears, even without naming a
+    /// specific nutrient in the same sentence.
+    func testMatchesDirection_nothingExceeded_genericOverGoalClaimIsRejected() {
+        let input = NutritionInsightInput(
+            totalKcal: 1500, totalProteinG: 40, totalCarbsG: 180, totalFatG: 50,
+            calorieGoalKcal: 2000, proteinGoalG: 150, carbGoalG: 220, fatGoalG: 70,
+            calorieGoalProgress: .init(percent: 75, remaining: 500),
+            proteinGoalProgress: .init(percent: 27, remaining: 110)
+        )
+        XCTAssertFalse(NutritionInsightGenerator.matchesDirection(
+            "You're already over goal today, amazing work!", input: input, locale: en
+        ))
+    }
+
+    /// The bug this fix closes: fat is genuinely exceeded, but the model
+    /// fabricates an "over goal" claim about a DIFFERENT, not-exceeded
+    /// nutrient (calories) in the same sentence — must now be rejected.
+    func testMatchesDirection_mixedGoals_misattributedOverGoalClaimIsRejected() {
+        let input = NutritionInsightInput(
+            totalKcal: 1500, totalProteinG: 120, totalCarbsG: 180, totalFatG: 77,
+            calorieGoalKcal: 2000, proteinGoalG: 140, carbGoalG: 220, fatGoalG: 70,
+            calorieGoalProgress: .init(percent: 75, remaining: 500),
+            fatGoalProgress: .init(percent: 110, remaining: 0, overage: 7)
+        )
+        XCTAssertFalse(NutritionInsightGenerator.matchesDirection(
+            "Calories are over goal today, nice work staying active!", input: input, locale: en
+        ))
+    }
+
+    /// Same mixed-goal input, but the model correctly attributes the over-goal
+    /// claim to the nutrient that really is exceeded (fat) — must still pass,
+    /// proving the fix doesn't regress the legitimate case into a false
+    /// positive, even when a not-exceeded nutrient (calories) is named for
+    /// contrast in the very same sentence.
+    func testMatchesDirection_mixedGoals_correctlyAttributedOverGoalClaimPasses() {
+        let input = NutritionInsightInput(
+            totalKcal: 1500, totalProteinG: 120, totalCarbsG: 180, totalFatG: 77,
+            calorieGoalKcal: 2000, proteinGoalG: 140, carbGoalG: 220, fatGoalG: 70,
+            calorieGoalProgress: .init(percent: 75, remaining: 500),
+            fatGoalProgress: .init(percent: 110, remaining: 0, overage: 7)
+        )
+        XCTAssertTrue(NutritionInsightGenerator.matchesDirection(
+            "Fat is over goal today, but calories are still under target.", input: input, locale: en
+        ))
+    }
+
+    /// Every present goal is exceeded: an over-goal claim is plausible
+    /// regardless of which one it names, matching the original behavior.
+    func testMatchesDirection_everyGoalExceeded_overGoalClaimPasses() {
+        let input = NutritionInsightInput(
+            totalKcal: 2500, totalProteinG: 200, totalCarbsG: 300, totalFatG: 100,
+            calorieGoalKcal: 2000, proteinGoalG: 140, carbGoalG: 220, fatGoalG: 70,
+            calorieGoalProgress: .init(percent: 125, remaining: 0, overage: 500),
+            proteinGoalProgress: .init(percent: 143, remaining: 0, overage: 60)
+        )
+        XCTAssertTrue(NutritionInsightGenerator.matchesDirection(
+            "You're over goal on calories and protein today.", input: input, locale: en
+        ))
+    }
+
+    /// German locale end-to-end: the mixed-goal misattribution case must also
+    /// be caught when the model answers in German (real `überGoal`/labels).
+    func testMatchesDirection_mixedGoals_misattributedClaimRejectedInGerman() {
+        let input = NutritionInsightInput(
+            totalKcal: 1500, totalProteinG: 120, totalCarbsG: 180, totalFatG: 77,
+            calorieGoalKcal: 2000, proteinGoalG: 140, carbGoalG: 220, fatGoalG: 70,
+            calorieGoalProgress: .init(percent: 75, remaining: 500),
+            fatGoalProgress: .init(percent: 110, remaining: 0, overage: 7)
+        )
+        let de = Locale(identifier: "de")
+        XCTAssertFalse(NutritionInsightGenerator.matchesDirection(
+            "Du liegst heute bei den Kalorien über Ziel.", input: input, locale: de
+        ))
+        XCTAssertTrue(NutritionInsightGenerator.matchesDirection(
+            "Du liegst heute beim Fett über Ziel.", input: input, locale: de
+        ))
+    }
+
     /// ...but the exact reported bug — the model answering in English despite
     /// a German/Turkish locale — is now rejected as a failed generation,
     /// instead of being shown to the user.
