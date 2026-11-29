@@ -94,6 +94,27 @@ public final class ExerciseTemplate {
         set { recoveryClassRaw = newValue.rawValue }
     }
 
+    /// Audit-Fix: Custom-Uebungen (alle 3 Erstellungsstellen) riefen bisher
+    /// nur `ExerciseTemplate(name:equipment:primaryMuscle:isCustom:isSystemCompound:)`
+    /// auf und bekamen dadurch immer die Isolations-Init-Defaults unten,
+    /// unabhaengig vom gewaehlten isCompound-Flag. Compound-Satz orientiert
+    /// an "Schulterdruecken (stehend)" in ExerciseLibraryData (dort selbst
+    /// als "moderater Compound" dokumentiert) statt Kniebeuge/Kreuzheben,
+    /// da eine beliebige User-Compound-Uebung nicht zwingend so extrem
+    /// belastet wie die System-Maximalwerte.
+    public static func customLoadFactors(isCompound: Bool) -> (
+        systemicFatigueFactor: Double,
+        localMuscleDamageFactor: Double,
+        cnsDemandFactor: Double,
+        axialLoadFactor: Double,
+        technicalComplexityFactor: Double,
+        recoveryClass: ExerciseRecoveryClass
+    ) {
+        isCompound
+            ? (0.60, 0.55, 0.55, 0.55, 0.55, .high)
+            : (0.35, 0.35, 0.25, 0.20, 0.30, .medium)
+    }
+
     public init(
         id: UUID = UUID(),
         name: String,
