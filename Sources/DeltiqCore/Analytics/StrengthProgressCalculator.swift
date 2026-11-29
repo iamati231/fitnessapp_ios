@@ -216,6 +216,21 @@ public enum StrengthProgressCalculator {
         )
     }
 
+    /// Logs within `period`, using the same `inPeriod` semantics as
+    /// `overviewStats` (both a lower bound at the cutoff AND an upper bound
+    /// at `now`). Audit-Fix: the view-layer filter this replaces only checked
+    /// the lower bound, so a log with a future-shifted `sessionStartTime`
+    /// stayed out of the Overview card (which already excluded it) but still
+    /// showed up in the exercise list, 1RM chart, and best-sets table.
+    public static func filteredLogs(_ logs: [StrengthLog], period: Period, now: Date = .init()) -> [StrengthLog] {
+        let cutoff = period.cutoff(now: now)
+        return logs.filter { log in
+            guard log.sessionStartTime <= now else { return false }
+            guard let cutoff else { return true }
+            return log.sessionStartTime >= cutoff
+        }
+    }
+
     /// Unique exercises sorted by session count descending.
     /// Groups by templateID when available, falls back to exerciseName for
     /// deleted/renamed exercises that only carry a snapshot name.
