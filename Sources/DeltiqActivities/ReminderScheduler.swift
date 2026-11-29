@@ -32,7 +32,9 @@ public enum ReminderScheduler {
     /// Schedules Wasser-Reminder im Bereich 08:00–20:00 alle `intervalHours`
     /// Stunden (z.B. 2 → 08:00/10:00/12:00/14:00/16:00/18:00/20:00).
     /// Wiederholend ueber `UNCalendarNotificationTrigger` mit repeats=true.
-    public static func scheduleWaterReminders(everyHours intervalHours: Int) async {
+    /// Title/Body kommen lokalisiert vom Caller (siehe `scheduleRestTimerEnd`),
+    /// weil dieses Modul kein eigenes String-Catalog-Bundle hat.
+    public static func scheduleWaterReminders(everyHours intervalHours: Int, title: String, body: String) async {
         #if canImport(UserNotifications)
         guard await isAuthorized() else { return }
 
@@ -44,8 +46,8 @@ public enum ReminderScheduler {
 
         for hour in stride(from: 8, through: 20, by: intervalHours) {
             let content = UNMutableNotificationContent()
-            content.title = "Wasser-Erinnerung"
-            content.body = "Zeit für ein Glas Wasser 💧"
+            content.title = title
+            content.body = body
             content.sound = .default
             content.userInfo = [reminderTypeKey: waterPayload]
 
@@ -82,15 +84,18 @@ public enum ReminderScheduler {
     ///   - weekday: 1=Sonntag, 2=Montag, ..., 7=Samstag (Apple-Convention)
     ///   - hour:    0..23
     ///   - minute:  0..59
-    public static func scheduleMeasurementReminder(weekday: Int, hour: Int, minute: Int) async {
+    ///
+    /// Title/Body kommen lokalisiert vom Caller (siehe `scheduleRestTimerEnd`),
+    /// weil dieses Modul kein eigenes String-Catalog-Bundle hat.
+    public static func scheduleMeasurementReminder(weekday: Int, hour: Int, minute: Int, title: String, body: String) async {
         #if canImport(UserNotifications)
         guard await isAuthorized() else { return }
         await cancelMeasurementReminder()
 
         let center = UNUserNotificationCenter.current()
         let content = UNMutableNotificationContent()
-        content.title = "Mess-Erinnerung"
-        content.body = "Trag deine wöchentlichen Messwerte ein 📏"
+        content.title = title
+        content.body = body
         content.sound = .default
         content.userInfo = [reminderTypeKey: measurementPayload]
 

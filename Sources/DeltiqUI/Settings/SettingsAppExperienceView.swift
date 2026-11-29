@@ -501,7 +501,11 @@ public struct SettingsAppExperienceView: View {
             }
         }
         if waterReminderEnabled {
-            await ReminderScheduler.scheduleWaterReminders(everyHours: waterReminderHours)
+            await ReminderScheduler.scheduleWaterReminders(
+                everyHours: waterReminderHours,
+                title: String(localized: "onboarding.notif.water", bundle: .module),
+                body: String(localized: "onboarding.notif.water.body", bundle: .module)
+            )
         } else {
             await ReminderScheduler.cancelWaterReminders()
         }
@@ -509,7 +513,9 @@ public struct SettingsAppExperienceView: View {
             await ReminderScheduler.scheduleMeasurementReminder(
                 weekday: measurementWeekday,
                 hour: measurementHour,
-                minute: 0
+                minute: 0,
+                title: String(localized: "onboarding.notif.measurement", bundle: .module),
+                body: String(localized: "onboarding.notif.measurement.body", bundle: .module)
             )
         } else {
             await ReminderScheduler.cancelMeasurementReminder()
