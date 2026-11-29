@@ -91,7 +91,7 @@ public struct MuscleGroupDetailView: View {
     // MARK: - Stats row
 
     private var statsRow: some View {
-        DeltiqSection("") {
+        DeltiqSection {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(totalSets)")
