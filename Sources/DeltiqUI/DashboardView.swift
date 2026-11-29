@@ -3939,7 +3939,7 @@ private struct MuscleHeatmapTile: View {
         // Bucket-Label via lokaler Catalog-Lookup. Voher hartcodiert deutsch
         // (Brust/Rücken/etc.) — übersetzte App rendert jetzt sauber TR/EN.
         let muscleName = String(localized: entry.group.localizedName)
-        let bucketLabel = bucketLocalizedLabel(entry.bucket)
+        let bucketLabel = entry.bucket.localizedLabel
         VStack(alignment: .leading, spacing: 4) {
             Text(muscleName)
                 .font(.caption.weight(.semibold))
@@ -3970,17 +3970,6 @@ private struct MuscleHeatmapTile: View {
         ))
     }
 
-    /// DEL-180: Lokalisierte Bucket-Labels. Spiegelt das raw enum aus Core
-    /// (`MuscleVolumeBucket.label` ist hartcodiert deutsch und bleibt es —
-    /// View-Layer ist der richtige Ort für i18n, Core bleibt sprachfest).
-    private func bucketLocalizedLabel(_ bucket: MuscleVolumeBucket) -> String {
-        switch bucket {
-        case .untrained:    return String(localized: "muscleVolume.bucket.untrained", bundle: .module)
-        case .maintenance:  return String(localized: "muscleVolume.bucket.maintenance", bundle: .module)
-        case .optimal:      return String(localized: "muscleVolume.bucket.optimal", bundle: .module)
-        case .overreaching: return String(localized: "muscleVolume.bucket.overreaching", bundle: .module)
-        }
-    }
 
     private var tileBackground: Color {
         switch entry.bucket {
