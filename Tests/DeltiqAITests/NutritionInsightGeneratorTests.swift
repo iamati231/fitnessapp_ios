@@ -436,6 +436,25 @@ final class NutritionInsightGeneratorTests: XCTestCase {
         XCTAssertFalse(prompt.contains("Goals:"), "no leftover English label")
     }
 
+    /// Audit-Fix: `baseInstructions` is always-English and tells the model to
+    /// key off the literal "[NOT_MET]" tag (see `testInstructions_containExceededRule`'s
+    /// [EXCEEDED] counterpart) — that tag must actually appear in the prompt
+    /// for EVERY locale, not just English, or the instruction references a
+    /// token the model never sees for DE/TR users.
+    func testPrompt_notMetLabelStaysFixedEnglishAcrossLocales() {
+        let input = NutritionInsightInput(
+            totalKcal: 1500, totalProteinG: 80, totalCarbsG: 150, totalFatG: 50,
+            calorieGoalKcal: 2000, proteinGoalG: 113, carbGoalG: 220, fatGoalG: 70,
+            calorieGoalProgress: .init(percent: 75, remaining: 500)
+        )
+        for locale in [en, Locale(identifier: "de"), Locale(identifier: "tr")] {
+            let prompt = NutritionInsightGenerator.prompt(for: input, locale: locale)
+            XCTAssertTrue(prompt.contains("[NOT_MET]"), "locale \(locale.identifier), prompt:\n\(prompt)")
+            XCTAssertFalse(prompt.contains("[NICHT_ERREICHT]"), "locale \(locale.identifier) must not use a translated tag")
+            XCTAssertFalse(prompt.contains("[ULAŞILMADI]"), "locale \(locale.identifier) must not use a translated tag")
+        }
+    }
+
     /// An unsupported locale (e.g. French) falls back to the English prompt —
     /// never silently to some other, unintended wording.
     func testPrompt_unsupportedLocaleFallsBackToEnglishWording() {
