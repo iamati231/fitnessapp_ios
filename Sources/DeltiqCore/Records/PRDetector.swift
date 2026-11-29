@@ -107,7 +107,21 @@ public enum PRDetector {
             if lhs.exerciseName != rhs.exerciseName {
                 return lhs.exerciseName < rhs.exerciseName
             }
-            return kindOrder(lhs.kind) < kindOrder(rhs.kind)
+            if kindOrder(lhs.kind) != kindOrder(rhs.kind) {
+                return kindOrder(lhs.kind) < kindOrder(rhs.kind)
+            }
+            // Bugfix (Audit): zwei verschiedene GroupKeys (z.B. zwei Custom-
+            // Uebungen mit identischem Anzeigenamen, oder dieselbe Uebung auf
+            // zwei Cardio-Geraeten) koennen hier auf (Name, Kind) binden. Die
+            // Dictionary-Iterationsreihenfolge oben ist nicht prozessstabil -
+            // ohne diesen Tiebreak koennte dieselbe Eingabe die beiden PRs je
+            // nach App-Neustart in vertauschter Reihenfolge liefern. Beide
+            // Dimensionen von GroupKey als Tiebreak, da zwei verschiedene
+            // GroupKeys sich zwingend in Identitaet ODER Equipment unterscheiden.
+            if lhs.exerciseTemplateID?.uuidString != rhs.exerciseTemplateID?.uuidString {
+                return (lhs.exerciseTemplateID?.uuidString ?? "") < (rhs.exerciseTemplateID?.uuidString ?? "")
+            }
+            return lhs.cardioEquipment.rawValue < rhs.cardioEquipment.rawValue
         }
     }
 

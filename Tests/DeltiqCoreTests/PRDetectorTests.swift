@@ -162,6 +162,47 @@ final class PRDetectorTests: XCTestCase {
         XCTAssertEqual(prs.first?.kind, .estimated1RM)
     }
 
+    /// Bugfix (Audit): zwei verschiedene GroupKeys (hier zwei Custom-Uebungen
+    /// mit identischem Anzeigenamen) koennen beide im selben `detectPRs`-Aufruf
+    /// einen PR derselben Art liefern — binden dadurch auf (Name, Kind) und
+    /// landen im alten Code in Dictionary-Iterationsreihenfolge (nicht
+    /// prozessstabil). Erwartung: die Ausgabereihenfolge haengt NUR von den
+    /// stabilen `exerciseTemplateID`-Werten ab, nicht von der Eingabe-/
+    /// Konstruktionsreihenfolge.
+    func testTiedNameAndKindOrdersDeterministicallyByTemplateID() {
+        let idLow = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let idHigh = UUID(uuidString: "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF")!
+
+        func lift(_ id: UUID, _ weight: Double, _ date: Date) -> LiftAttempt {
+            LiftAttempt(exerciseName: "Rudern", exerciseTemplateID: id, weightKg: weight, reps: 8, date: date)
+        }
+
+        let historyLow = lift(idLow, 80, weekAgo)
+        let historyHigh = lift(idHigh, 85, weekAgo)
+        let sessionLow = lift(idLow, 90, now)
+        let sessionHigh = lift(idHigh, 95, now)
+
+        let prsOrderA = PRDetector.detectPRs(sessionLifts: [sessionLow, sessionHigh], history: [historyLow, historyHigh])
+        let prsOrderB = PRDetector.detectPRs(sessionLifts: [sessionHigh, sessionLow], history: [historyHigh, historyLow])
+
+        // Eine Gewichtssteigerung bei gleichbleibenden Reps schlaegt gleichzeitig
+        // heaviestWeight, bestSet UND estimated1RM (siehe Kommentar bei
+        // testPRsSortedByExerciseThenByKindPriority oben) - zwei gleichnamige,
+        // unterschiedlich-ID'te Uebungen liefern also je 3 Kinds.
+        XCTAssertEqual(prsOrderA.count, 6)
+        XCTAssertEqual(prsOrderA.map(\.exerciseTemplateID), prsOrderB.map(\.exerciseTemplateID),
+                        "Reihenfolge darf nicht von der Eingabe-/Konstruktionsreihenfolge abhaengen")
+
+        // Innerhalb jeder Kind-Gruppe (gleicher Name + gleiche Art) muss idLow
+        // vor idHigh stehen - der neue Tiebreak nach exerciseTemplateID.uuidString.
+        let kindsPresent = Set(prsOrderA.map(\.kind))
+        XCTAssertEqual(kindsPresent, [.estimated1RM, .heaviestWeight, .bestSet])
+        for kind in kindsPresent {
+            let idsForKind = prsOrderA.filter { $0.kind == kind }.map(\.exerciseTemplateID)
+            XCTAssertEqual(idsForKind, [idLow, idHigh], "Innerhalb von \(kind) sollte idLow vor idHigh stehen")
+        }
+    }
+
     // MARK: Delta calculations
 
     func testPRRecordCarriesPositiveDelta() {
