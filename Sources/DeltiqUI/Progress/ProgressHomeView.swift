@@ -117,7 +117,10 @@ public struct ProgressHomeView: View {
                         // `DeltiqAccentIconModifier.glyphSize`, hier ohne den
                         // dortigen Akzent-Background).
                         Label {
-                            Text("\(sessionsInPeriod.count) \(String(localized: "progress.review.sessions", bundle: .module))")
+                            Text(String.localizedStringWithFormat(
+                                NSLocalizedString("progress.review.sessions", bundle: .module, comment: ""),
+                                sessionsInPeriod.count
+                            ))
                         } icon: {
                             Image(systemName: "figure.strengthtraining.traditional")
                                 .resizable()
