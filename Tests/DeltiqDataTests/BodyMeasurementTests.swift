@@ -146,5 +146,33 @@ final class BodyMeasurementTests: XCTestCase {
         let context = ModelContext(container)
         XCTAssertEqual(BodyMeasurementMigrator.backfillFabricatedBodyCompositionIfNeeded(in: context), 0)
     }
+
+    // MARK: - Age plausibility (Audit-Fix)
+
+    func testInitClampsNegativeAndAbsurdAge() {
+        XCTAssertEqual(BodyMeasurement(ageYearsAtMeasurement: -5, weightKg: 80).ageYearsAtMeasurement, 0)
+        XCTAssertEqual(BodyMeasurement(ageYearsAtMeasurement: 300, weightKg: 80).ageYearsAtMeasurement, 125)
+        XCTAssertEqual(BodyMeasurement(ageYearsAtMeasurement: 30, weightKg: 80).ageYearsAtMeasurement, 30,
+                       "Ein plausibles Alter bleibt unveraendert")
+    }
+
+    func testMakeDerivedClampsAgeBeforeFeedingBmrAndBodyFatFormulas() {
+        let negative = BodyMeasurement.makeDerived(ageYears: -5, weightKg: 80, heightCm: 180, profile: .male)
+        let plausible = BodyMeasurement.makeDerived(ageYears: 0, weightKg: 80, heightCm: 180, profile: .male)
+        XCTAssertEqual(negative.ageYearsAtMeasurement, 0)
+        XCTAssertEqual(negative.bmr, plausible.bmr, "Ein negatives Alter darf nicht zu einem anderen (unsinnigen) BMR fuehren als Alter 0")
+
+        let absurd = BodyMeasurement.makeDerived(ageYears: 300, weightKg: 80, heightCm: 180, profile: .male)
+        let capped = BodyMeasurement.makeDerived(ageYears: 125, weightKg: 80, heightCm: 180, profile: .male)
+        XCTAssertEqual(absurd.ageYearsAtMeasurement, 125)
+        XCTAssertEqual(absurd.bmr, capped.bmr)
+    }
+
+    func testMakeWeightOnlyClampsAgeBeforeFeedingBmr() {
+        let negative = BodyMeasurement.makeWeightOnly(ageYears: -5, weightKg: 80, heightCm: 180, profile: .male)
+        let plausible = BodyMeasurement.makeWeightOnly(ageYears: 0, weightKg: 80, heightCm: 180, profile: .male)
+        XCTAssertEqual(negative.ageYearsAtMeasurement, 0)
+        XCTAssertEqual(negative.bmr, plausible.bmr)
+    }
 }
 #endif
