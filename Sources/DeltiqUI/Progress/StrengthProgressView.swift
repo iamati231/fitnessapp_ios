@@ -62,10 +62,12 @@ public struct StrengthProgressView: View {
         }
     }
 
-    // Logs filtered to the selected period — shared by overview, exercise list, and detail view.
+    // Logs filtered to the selected period — feeds the exercise list and detail view.
+    // Uses the same lower+upper-bound period check as StrengthProgressCalculator.overviewStats
+    // (Audit-Fix: this used to only check the lower bound, so a future-dated log stayed out of
+    // the Overview card's counts but still showed up in the exercise list/1RM chart/best sets).
     private var filteredLogs: [StrengthProgressCalculator.StrengthLog] {
-        guard let cutoff = period.cutoff() else { return allLogs }
-        return allLogs.filter { $0.sessionStartTime >= cutoff }
+        StrengthProgressCalculator.filteredLogs(allLogs, period: period)
     }
 
     private var overviewStats: StrengthProgressCalculator.OverviewStats {

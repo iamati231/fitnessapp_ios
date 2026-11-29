@@ -123,6 +123,30 @@ struct StrengthProgressCalculatorTests {
         #expect(allTime.sessionCount == 0)
     }
 
+    // MARK: - filteredLogs
+
+    // Audit-Fund (Modul UI-Reste): StrengthProgressView.filteredLogs checked only the
+    // lower bound (sessionStartTime >= cutoff), so a future-dated log that overviewStats
+    // already excludes still fed exerciseSummaries/oneRMHistory/bestSets. filteredLogs
+    // now shares overviewStats' two-sided inPeriod check.
+    @Test func filteredLogsExcludesFutureDatedSetForEveryPeriod() {
+        let future = makeLog(sessionDate: daysAgo(-5), logID: "future")
+        let recent = makeLog(sessionDate: daysAgo(10), logID: "recent")
+
+        let fourWeeks = SPC.filteredLogs([future, recent], period: .fourWeeks, now: now)
+        #expect(fourWeeks.map(\.logID) == ["recent"])
+
+        let allTime = SPC.filteredLogs([future, recent], period: .allTime, now: now)
+        #expect(allTime.map(\.logID) == ["recent"])
+    }
+
+    @Test func filteredLogsKeepsInPeriodSetsForFourWeeks() {
+        let recent = makeLog(sessionDate: daysAgo(10), logID: "recent")
+        let old = makeLog(sessionDate: daysAgo(50), logID: "old")
+        let result = SPC.filteredLogs([recent, old], period: .fourWeeks, now: now)
+        #expect(result.map(\.logID) == ["recent"])
+    }
+
     /// Four sessions at the four canonical test dates from Issue #26 QA.
     /// now = Nov 16, 2026:
     ///   daysAgo(0)   → within 4W (28 d cutoff)
