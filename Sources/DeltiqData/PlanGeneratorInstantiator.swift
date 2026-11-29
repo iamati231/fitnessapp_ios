@@ -790,6 +790,7 @@ public enum PlanGeneratorInstantiator {
         let oldEnduranceWorkDurationSeconds: Int?
         let oldEnduranceWorkDistanceKm: Double?
         let oldEnduranceRestDurationSeconds: Int?
+        let oldEnduranceSportKind: TrainingTypeKind?
         let oldGenerationFingerprint: String?
         /// Task 6 (Laufcoaching Dual-Path, Phase B): nur gesetzt, wenn `apply`
         /// mit einem non-nil `targetType` aufgerufen wurde (bisher nie - nur
@@ -848,6 +849,7 @@ public enum PlanGeneratorInstantiator {
         let oldEnduranceWorkDurationSeconds = day.enduranceWorkDurationSeconds
         let oldEnduranceWorkDistanceKm = day.enduranceWorkDistanceKm
         let oldEnduranceRestDurationSeconds = day.enduranceRestDurationSeconds
+        let oldEnduranceSportKind = day.enduranceSportKind
         let oldGenerationFingerprint = day.generationFingerprint
         let oldType: DayType? = targetType != nil ? day.type : nil
 
@@ -876,6 +878,7 @@ public enum PlanGeneratorInstantiator {
         day.enduranceWorkDurationSeconds = spec.enduranceWorkDurationSeconds
         day.enduranceWorkDistanceKm = spec.enduranceWorkDistanceKm
         day.enduranceRestDurationSeconds = spec.enduranceRestDurationSeconds
+        day.enduranceSportKind = spec.enduranceSportKind
 
         var insertedExercises: [Exercise] = []
         for (orderIndex, exerciseSpec) in spec.exercises.enumerated() {
@@ -910,6 +913,7 @@ public enum PlanGeneratorInstantiator {
             oldEnduranceWorkDurationSeconds: oldEnduranceWorkDurationSeconds,
             oldEnduranceWorkDistanceKm: oldEnduranceWorkDistanceKm,
             oldEnduranceRestDurationSeconds: oldEnduranceRestDurationSeconds,
+            oldEnduranceSportKind: oldEnduranceSportKind,
             oldGenerationFingerprint: oldGenerationFingerprint,
             oldType: oldType
         )
@@ -994,6 +998,7 @@ public enum PlanGeneratorInstantiator {
             day.enduranceWorkDurationSeconds = snapshot.oldEnduranceWorkDurationSeconds
             day.enduranceWorkDistanceKm = snapshot.oldEnduranceWorkDistanceKm
             day.enduranceRestDurationSeconds = snapshot.oldEnduranceRestDurationSeconds
+            day.enduranceSportKind = snapshot.oldEnduranceSportKind
             day.generationFingerprint = snapshot.oldGenerationFingerprint
         }
     }

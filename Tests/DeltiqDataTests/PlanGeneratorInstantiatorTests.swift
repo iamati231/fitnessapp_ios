@@ -830,5 +830,48 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         XCTAssertGreaterThan(summary.rewrittenCount, 0, "eine ausstehende Aenderung AM SELBEN Plan darf recalculate nicht blockieren")
         XCTAssertEqual(plan.customName, "Noch nicht gespeicherte Umbenennung", "recalculate ruehrt plan.customName (Plan-Ebene) nicht an")
     }
+
+    // MARK: - Audit-Fund (Plan/Programm-Persistenz): enduranceSportKind-Sync
+
+    /// Regression: `apply()` (ueber `recalculate` aufgerufen) uebernahm bislang alle
+    /// Ausdauer-Felder vom neu generierten `DaySpec` ausser `enduranceSportKind` - das Feld blieb
+    /// unberuehrt stehen, selbst wenn der Tag laut Fingerprint-Vergleich als unveraendert galt und
+    /// `apply()` daher ganz normal durchlief (vgl. `ProgramInstantiator.swift`, das beim
+    /// Ersterzeugen korrekt setzt). Dieser Test simuliert genau diesen Zustand: ein
+    /// unveraenderter (Fingerprint passt) Tag, dessen gespeicherter `enduranceSportKind` nicht mehr
+    /// zum frisch generierten Spec passt (z.B. historisch falsch geschrieben) - `recalculate` muss
+    /// ihn korrigieren, nicht stehen lassen.
+    func testRecalculateSyncsEnduranceSportKindFromRegeneratedSpec() throws {
+        let plan = try XCTUnwrap(buildPlan(from: input([selection(.running, days: 1)])))
+        let day = try XCTUnwrap(plan.days.first { $0.type != .rest })
+        XCTAssertEqual(day.enduranceSportKind, .running, "Testvoraussetzung: Lauf-Selection erzeugt enduranceSportKind .running")
+
+        // Simuliert einen historisch falsch/veraltet gespeicherten Wert - der Fingerprint wird
+        // direkt mit re-gestempelt, damit der Tag weiterhin als "unveraendert" durchgeht
+        // (enduranceSportKind ist Teil von `currentContentFingerprint`, siehe dort).
+        day.enduranceSportKind = .cycling
+        day.generationFingerprint = day.currentContentFingerprint
+
+        let summary = try PlanGeneratorInstantiator.recalculate(plan, in: context)
+        XCTAssertEqual(summary.rewrittenCount, 1, "Tag muss als unveraendert durchgehen und neu geschrieben werden")
+        XCTAssertEqual(day.enduranceSportKind, .running, "apply() muss enduranceSportKind aus dem neuen Spec uebernehmen, nicht den alten Wert stehen lassen")
+    }
+
+    /// Spiegelbild zum Test oben: schlaegt der Save NACH `apply()` fehl, macht `revert(...)` alle
+    /// Feldaenderungen rueckgaengig - das muss symmetrisch auch fuer `enduranceSportKind` gelten,
+    /// sonst bliebe nach einem fehlgeschlagenen `recalculate` ausgerechnet dieses eine Feld auf dem
+    /// (eigentlich schon verworfenen) neuen Wert stehen.
+    func testRecalculateRevertRestoresPreviousEnduranceSportKindOnSaveFailure() throws {
+        let plan = try XCTUnwrap(buildPlan(from: input([selection(.running, days: 1)])))
+        let day = try XCTUnwrap(plan.days.first { $0.type != .rest })
+
+        day.enduranceSportKind = .cycling
+        day.generationFingerprint = day.currentContentFingerprint
+
+        PlanGeneratorInstantiator.saveOverrideForTesting = { _ in throw TestSaveError() }
+        XCTAssertThrowsError(try PlanGeneratorInstantiator.recalculate(plan, in: context))
+
+        XCTAssertEqual(day.enduranceSportKind, .cycling, "revert() muss enduranceSportKind auf den Stand VOR apply() zuruecksetzen")
+    }
 }
 #endif
