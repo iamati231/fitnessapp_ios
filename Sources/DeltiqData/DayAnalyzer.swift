@@ -472,7 +472,11 @@ public enum DayAnalyzer {
             let perSetWork = workTimePerSet(exercise: ex)
             let restMin = max(ex.restSeconds - 15, 30)
             let restMax = ex.restSeconds + 15
-            for _ in 0..<ex.sets {
+            // Audit-Fix: negatives `sets` (sollte nicht vorkommen, ist aber
+            // ungeschuetzt) liess `0..<ex.sets` mit einem Swift-Range-
+            // Precondition-Trap abstuerzen. Schwester-Funktion
+            // `computeForTimeDurationEstimate` clamped bereits analog.
+            for _ in 0..<max(ex.sets, 0) {
                 minSec += perSetWork.lower + restMin
                 maxSec += perSetWork.upper + restMax
             }
