@@ -218,13 +218,40 @@ public struct NutritionInsightGenerator: Sendable {
     /// Returns false when the generated text uses exceeded-direction words (e.g.
     /// "über Ziel") but no goal was actually exceeded. This catches the P0 regression
     /// where the on-device model reversed the direction of an under-goal nutrient.
+    ///
+    /// Audit-Fix: the old check only asked "is ANY goal exceeded?" and, if so,
+    /// waved the whole text through — on an ordinary mixed day (e.g. fat over
+    /// goal, calories under goal) a fabricated "you went over your calorie
+    /// goal" claim slipped past because some OTHER nutrient was legitimately
+    /// exceeded. Now checked per nutrient: if none is exceeded (the original
+    /// P0 case), the phrase must not appear anywhere. If every present
+    /// nutrient is exceeded, anything goes (unchanged). Otherwise (mixed), a
+    /// sentence using the phrase is only accepted when it also names a
+    /// genuinely exceeded nutrient — tolerates natural contrastive phrasing
+    /// ("fat is over goal, but calories are still under target") while still
+    /// catching a claim misattributed to a not-exceeded nutrient. The model
+    /// gives "1 key observation + up to 2 tips" (2-4 short sentences per
+    /// `baseInstructions`), so same-sentence scoping approximates attribution
+    /// without full text parsing.
     static func matchesDirection(_ text: String, input: NutritionInsightInput, locale: Locale) -> Bool {
-        let hasExceededGoal = [input.calorieGoalProgress, input.proteinGoalProgress,
-                               input.carbGoalProgress, input.fatGoalProgress]
-            .compactMap { $0 }.contains { $0.overage > 0 }
-        guard !hasExceededGoal else { return true }
-        let overGoalWord = PromptStrings.forLanguageCode(targetLanguageCode(for: locale)).overGoal
-        return !text.localizedCaseInsensitiveContains(overGoalWord)
+        let strings = PromptStrings.forLanguageCode(targetLanguageCode(for: locale))
+        let nutrients: [(progress: NutritionInsightInput.GoalProgress?, label: String)] = [
+            (input.calorieGoalProgress, strings.calories),
+            (input.proteinGoalProgress, strings.protein),
+            (input.carbGoalProgress, strings.carbs),
+            (input.fatGoalProgress, strings.fat),
+        ]
+        let presentCount = nutrients.filter { $0.progress != nil }.count
+        let exceededLabels = nutrients.filter { ($0.progress?.overage ?? 0) > 0 }.map(\.label)
+        guard !exceededLabels.isEmpty else {
+            return !text.localizedCaseInsensitiveContains(strings.overGoal)
+        }
+        guard exceededLabels.count < presentCount else { return true }
+        let sentences = text.components(separatedBy: CharacterSet(charactersIn: ".!?\n"))
+        return !sentences.contains { sentence in
+            sentence.localizedCaseInsensitiveContains(strings.overGoal)
+                && !exceededLabels.contains { sentence.localizedCaseInsensitiveContains($0) }
+        }
     }
 
     /// Strips residual markdown that small on-device models occasionally insert
