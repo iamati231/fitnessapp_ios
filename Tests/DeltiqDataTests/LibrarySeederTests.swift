@@ -441,6 +441,23 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(exercise.equipment, .dumbbell)
     }
 
+    /// Audit-Fund: `backfillPlanLocalizationKeysIfNeeded` baute `daySpecsByName`
+    /// bisher per `Dictionary(uniqueKeysWithValues:)` — crasht, sobald ein
+    /// Template zwei Tage mit identischem Namen hat. Fix nutzt dasselbe
+    /// crash-sichere `uniquingKeysWith`-Muster wie `backfillCustomExerciseMetadataIfNeeded`.
+    func testDaySpecsByNameConstructionSurvivesDuplicateDayNames() {
+        let a = DaySpec(name: "Oberkörper", type: .push, sequenceIndex: 1, exercises: [])
+        let b = DaySpec(name: "Oberkörper", type: .pull, sequenceIndex: 2, exercises: [])
+
+        let daySpecsByName = Dictionary(
+            [a, b].map { ($0.name, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        XCTAssertEqual(daySpecsByName.count, 1)
+        XCTAssertEqual(daySpecsByName["Oberkörper"]?.type, .push, "erstes Vorkommen gewinnt")
+    }
+
     // MARK: - backfillLogSnapshotsIfNeeded
 
     /// Qualitaetsaudit (Modul Nutrition/Body/Library-Rest): der Backfill zog

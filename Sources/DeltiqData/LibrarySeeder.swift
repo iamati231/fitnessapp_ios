@@ -381,9 +381,12 @@ public enum LibrarySeeder {
             plan.localizationKey = template.localizationKey
             updated += 1
 
-            // DaySpec-Index aufbauen und Tag-Namen matchen
+            // DaySpec-Index aufbauen und Tag-Namen matchen. Crash-sicher
+            // (uniquingKeysWith statt uniqueKeysWithValues): Tag-Namen sind
+            // frei vergeben und nicht eindeutigkeitsgeprueft, anders als IDs.
             let daySpecsByName = Dictionary(
-                uniqueKeysWithValues: template.days.map { ($0.name, $0) }
+                template.days.map { ($0.name, $0) },
+                uniquingKeysWith: { first, _ in first }
             )
             for day in plan.days where day.localizationKey == nil {
                 if day.type == .rest && day.name == "Ruhetag" {
