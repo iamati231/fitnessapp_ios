@@ -29,7 +29,8 @@ final class ProgressHomeViewLocalizationTests: XCTestCase {
         guard let range = text.range(of: "NSLocalizedString(\"progress.review.sessions\"") else {
             return XCTFail("expected progress.review.sessions to go through NSLocalizedString, like its sibling measurements line")
         }
-        let nearby = text[text.index(range.lowerBound, offsetBy: -80, limitedBy: text.startIndex) ?? text.startIndex..<range.upperBound]
+        let lowerBound = text.index(range.lowerBound, offsetBy: -80, limitedBy: text.startIndex) ?? text.startIndex
+        let nearby = text[lowerBound..<range.upperBound]
         XCTAssertTrue(nearby.contains("String.localizedStringWithFormat("),
                       "progress.review.sessions must be routed through String.localizedStringWithFormat for plural support")
     }
