@@ -117,5 +117,34 @@ final class BodyMeasurementTests: XCTestCase {
         let context = ModelContext(container)
         XCTAssertEqual(BodyMeasurementMigrator.backfillFabricatedBodyCompositionIfNeeded(in: context), 0)
     }
+
+    override func tearDown() {
+        BodyMeasurementMigrator.fetchOverrideForTesting = nil
+        super.tearDown()
+    }
+
+    /// Audit-Fund: ein echter Fetch-Fehlschlag war von "keine Kandidaten" nicht
+    /// zu unterscheiden. Beweist, dass der Fetch jetzt ueber eine testbare Naht
+    /// laeuft (wie `PlanGeneratorInstantiator.saveOverrideForTesting`) statt
+    /// hartcodiert `context.fetch` aufzurufen — das eigentliche Fehlschlag/
+    /// `assertionFailure`-Verhalten selbst ist bewusst nicht ueber einen
+    /// crashenden XCTest abgedeckt (siehe docs/TESTFLIGHT_CRASH_164.md:
+    /// `_assertionFailure` ist kein abfangbarer Swift-Error).
+    func testBackfillFetchGoesThroughOverridableSeam() throws {
+        let container = try makeContainer()
+        let context = ModelContext(container)
+        context.insert(legacyFabricatedRow())
+        try context.save()
+
+        var sawOverrideCall = false
+        BodyMeasurementMigrator.fetchOverrideForTesting = { ctx, descriptor in
+            sawOverrideCall = true
+            return try ctx.fetch(descriptor)
+        }
+        let updated = BodyMeasurementMigrator.backfillFabricatedBodyCompositionIfNeeded(in: context)
+
+        XCTAssertTrue(sawOverrideCall, "Produktionscode muss den Fetch ueber die testbare Naht leiten")
+        XCTAssertEqual(updated, 1, "Override delegiert an den echten Fetch, Verhalten bleibt unveraendert")
+    }
 }
 #endif
