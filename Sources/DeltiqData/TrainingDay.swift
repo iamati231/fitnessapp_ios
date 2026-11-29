@@ -149,7 +149,10 @@ public final class TrainingDay {
     /// sowie die neuen `circuitRounds`/`circuitRestSeconds`/`circuitMode`
     /// fliessen ebenfalls ein — ein Struktur-Wechsel im Tag-Editor ist
     /// genauso ein Edit. Paket 2: die `endurance*`-Felder ebenso, gleiches
-    /// Prinzip.
+    /// Prinzip. Ausserdem pro Uebung `isCompound`, `smartProgressionEnabled`,
+    /// `progressionStep`, `cardioEquipment` — alle vier sind in
+    /// `ExerciseEditorView` editierbar und wuerden sonst von "neu rechnen"
+    /// kommentarlos verworfen.
     public var currentContentFingerprint: String {
         let exercisePart = activeExercises
             .sorted { $0.orderIndex < $1.orderIndex }
@@ -161,7 +164,9 @@ public final class TrainingDay {
                     $0.targetDistanceKm.map { "\($0)" } ?? "-",
                     $0.targetDurationMinutes.map { "\($0)" } ?? "-",
                     $0.targetPaceMinutesPerKm.map { "\($0)" } ?? "-",
-                    $0.enduranceSportKindRaw ?? "-"
+                    $0.enduranceSportKindRaw ?? "-",
+                    "\($0.isCompound)", "\($0.smartProgressionEnabled)", "\($0.progressionStep)",
+                    $0.cardioEquipmentRaw ?? "-"
                 ].joined(separator: "|")
             }
             .joined(separator: ";")
