@@ -127,7 +127,7 @@ public struct MuscleGroupDetailView: View {
         return MuscleVolumeBucket(setsThisWeek: thisWeekSets)
     }
 
-    private var bucketLabel: String { currentBucket.label }
+    private var bucketLabel: String { currentBucket.localizedLabel }
 
     private var bucketColor: Color {
         switch currentBucket {
