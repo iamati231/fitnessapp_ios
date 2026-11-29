@@ -68,8 +68,11 @@ public final class BodyMeasurement: WeightSample {
         normalizedFfmi: Double? = nil,
         bmr: Double? = nil
     ) {
+        // Bugfix (Audit): wie `UserBodyProfile.isPlausibleBirthDate` — ein
+        // Import/Caller kann ein implausibles Alter liefern, das direkt in
+        // `BodyCalculations.bmrMifflinStJeor`/`deurenbergBodyFat` einfliesst.
         self.date = date
-        self.ageYearsAtMeasurement = ageYearsAtMeasurement
+        self.ageYearsAtMeasurement = Self.plausibleAge(ageYearsAtMeasurement)
         self.weightKg = weightKg
         self.neckCm = neckCm
         self.waistCm = waistCm
@@ -91,6 +94,15 @@ public final class BodyMeasurement: WeightSample {
         self.ffmi = ffmi
         self.normalizedFfmi = normalizedFfmi
         self.bmr = bmr
+    }
+
+    /// Bugfix (Audit): plausibler Bereich fuer ein Alter in Jahren — analog zu
+    /// `UserBodyProfile.isPlausibleBirthDate` (niemand ist aelter als ~125
+    /// Jahre, ein negatives Alter ist unmoeglich). Ohne diesen Clamp fliesst
+    /// ein implausibler Rohwert (z.B. aus einem Backup-Import) direkt in
+    /// `BodyCalculations.bmrMifflinStJeor`/`deurenbergBodyFat` ein.
+    fileprivate static func plausibleAge(_ years: Int) -> Int {
+        min(max(years, 0), 125)
     }
 }
 
@@ -118,6 +130,7 @@ extension BodyMeasurement {
         calfCm: Double? = nil,
         selectedBodyFatPct: Double? = nil
     ) -> BodyMeasurement {
+        let ageYears = plausibleAge(ageYears)
         let bmi = heightCm > 0 ? BodyCalculations.bmi(weightKg: weightKg, heightCm: heightCm) : nil
         let canCalcNavy = heightCm > 0 && neckCm != nil && waistCm != nil &&
             (profile == .male || hipCm != nil)
@@ -176,6 +189,7 @@ extension BodyMeasurement {
         heightCm: Double,
         profile: BodyFormulaProfile
     ) -> BodyMeasurement {
+        let ageYears = plausibleAge(ageYears)
         let bmi = heightCm > 0 ? BodyCalculations.bmi(weightKg: weightKg, heightCm: heightCm) : nil
         let bmr = heightCm > 0
             ? BodyCalculations.bmrMifflinStJeor(weightKg: weightKg, heightCm: heightCm,
