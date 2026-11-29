@@ -153,6 +153,20 @@ final class OnlineFoodSearchClientTests: XCTestCase {
         }
     }
 
+    func test_search_withWhitespaceOnlyProductName_filtersHitOutLikeAMissingName() async throws {
+        // Audit-Fix: ein Hit mit nur-Whitespace-`product_name` ist genauso
+        // unbrauchbar wie einer ganz ohne das Feld — vorher liess
+        // `!name.isEmpty` das durch und lieferte einen Leer-Kandidaten.
+        stub(status: 200, body: Data(#"{"hits":[{"code":"1","product_name":"  "}]}"#.utf8))
+
+        do {
+            _ = try await makeClient().search(query: "zzzzwhitespace", locale: Locale(identifier: "en_US"), page: 1)
+            XCTFail("expected noResults")
+        } catch let error as OnlineFoodSearchError {
+            XCTAssertEqual(error, .noResults)
+        }
+    }
+
     // MARK: HTTP 503 -> rateLimited
 
     func test_search_withHTTP503_throwsRateLimited() async throws {

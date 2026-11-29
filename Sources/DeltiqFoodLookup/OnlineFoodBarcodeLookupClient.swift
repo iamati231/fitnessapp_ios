@@ -159,7 +159,9 @@ private struct Product: Decodable {
     }
 
     func toCandidate(code: String) -> OnlineFoodCandidate? {
-        guard let name = productName, !name.isEmpty else { return nil }
+        guard let rawName = productName else { return nil }
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
         let trimmedBrands = brands?.trimmingCharacters(in: .whitespacesAndNewlines)
         return OnlineFoodCandidate(
             id: code,
