@@ -185,12 +185,22 @@ final class PRDetectorTests: XCTestCase {
         let prsOrderA = PRDetector.detectPRs(sessionLifts: [sessionLow, sessionHigh], history: [historyLow, historyHigh])
         let prsOrderB = PRDetector.detectPRs(sessionLifts: [sessionHigh, sessionLow], history: [historyHigh, historyLow])
 
-        XCTAssertEqual(prsOrderA.count, 2)
+        // Eine Gewichtssteigerung bei gleichbleibenden Reps schlaegt gleichzeitig
+        // heaviestWeight, bestSet UND estimated1RM (siehe Kommentar bei
+        // testPRsSortedByExerciseThenByKindPriority oben) - zwei gleichnamige,
+        // unterschiedlich-ID'te Uebungen liefern also je 3 Kinds.
+        XCTAssertEqual(prsOrderA.count, 6)
         XCTAssertEqual(prsOrderA.map(\.exerciseTemplateID), prsOrderB.map(\.exerciseTemplateID),
                         "Reihenfolge darf nicht von der Eingabe-/Konstruktionsreihenfolge abhaengen")
-        XCTAssertEqual(prsOrderA.first?.exerciseTemplateID, idLow,
-                        "Tiebreak sollte nach exerciseTemplateID.uuidString sortieren")
-        XCTAssertEqual(prsOrderA.last?.exerciseTemplateID, idHigh)
+
+        // Innerhalb jeder Kind-Gruppe (gleicher Name + gleiche Art) muss idLow
+        // vor idHigh stehen - der neue Tiebreak nach exerciseTemplateID.uuidString.
+        let kindsPresent = Set(prsOrderA.map(\.kind))
+        XCTAssertEqual(kindsPresent, [.estimated1RM, .heaviestWeight, .bestSet])
+        for kind in kindsPresent {
+            let idsForKind = prsOrderA.filter { $0.kind == kind }.map(\.exerciseTemplateID)
+            XCTAssertEqual(idsForKind, [idLow, idHigh], "Innerhalb von \(kind) sollte idLow vor idHigh stehen")
+        }
     }
 
     // MARK: Delta calculations
