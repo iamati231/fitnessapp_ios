@@ -33,6 +33,8 @@ public struct StrengthProgressView: View {
     private var prEntries: [PersonalRecordEntry]
 
     @State private var period: StrengthProgressCalculator.Period = .twelveWeeks
+    @State private var selectedExercise: StrengthProgressCalculator.ExerciseSummary?
+    @State private var selectedExerciseLogs: [StrengthProgressCalculator.StrengthLog] = []
 
     public init() {}
 
@@ -124,6 +126,9 @@ public struct StrengthProgressView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
+        .navigationDestination(item: $selectedExercise) { summary in
+            StrengthExerciseDetailView(summary: summary, logs: selectedExerciseLogs, weightUnit: weightUnit)
+        }
     }
 
     // MARK: - Period picker
@@ -189,9 +194,13 @@ public struct StrengthProgressView: View {
     private var exercisesSection: some View {
         DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
             ForEach(Array(exerciseSummaries.enumerated()), id: \.element.id) { index, summary in
-                NavigationLink {
-                    StrengthExerciseDetailView(
-                        summary: summary, logs: filteredLogs, weightUnit: weightUnit)
+                Button {
+                    // Crash-Fix: snapshot filteredLogs once at tap time instead of letting the
+                    // destination closure recapture it — NavigationLink{}/navigationDestination
+                    // closures are re-evaluated repeatedly while pushed, and filteredLogs re-walks
+                    // every WorkoutSession's logs via SwiftData relationships each time.
+                    selectedExerciseLogs = filteredLogs
+                    selectedExercise = summary
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
