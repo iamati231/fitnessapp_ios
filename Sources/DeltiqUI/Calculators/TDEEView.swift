@@ -130,7 +130,9 @@ public struct TDEEView: View {
 
                 VStack(spacing: 4) {
                     Text(String(localized: "calc.tdee.tdee", bundle: .module).uppercased())
-                        .font(.system(size: 10, weight: .heavy))
+                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                        // Apples iOS-Minimum von 11pt (typography.md).
+                        .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
                     Text("\(tdee.truncated(to: 0).formattedTwoDecimals) kcal")

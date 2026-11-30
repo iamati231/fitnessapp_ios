@@ -436,7 +436,9 @@ struct CircuitPlayerView: View {
                     }
                     .frame(width: 200, height: 200)
                     Text("timedWorkout.circuit.pauseLabel", bundle: .module)
-                        .font(.system(size: 10, weight: .heavy))
+                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                        // Apples iOS-Minimum von 11pt (typography.md).
+                        .font(.system(size: 11, weight: .heavy))
                         .tracking(1.0)
                         .foregroundStyle(Color.Deltiq.textSecondary)
                 }

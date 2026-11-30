@@ -842,7 +842,10 @@ struct SetRow: View {
                 Spacer()
                 Text("active.set.rir.scaleMax", bundle: .module)
             }
-            .font(.system(size: 10))
+            // HIG-Fix (apple-design-Skill-Audit): 10pt in regulaerer
+            // Schriftstaerke lag unter Apples iOS-Minimum von 11pt
+            // (typography.md).
+            .font(.system(size: 11))
             .foregroundStyle(.tertiary)
             if showRirTooltips {
                 Text(LocalizedStringKey(RIRTooltipBloop.tooltipKey(for: rir)), bundle: .module)

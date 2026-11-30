@@ -155,7 +155,9 @@ public struct WaterTrackerView: View {
         DeltiqCard {
             VStack(alignment: .leading, spacing: 12) {
                 Text(String(localized: "water.quickAdd.section", bundle: .module).uppercased())
-                    .font(.system(size: 10, weight: .heavy))
+                    // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                    // Apples iOS-Minimum von 11pt (typography.md).
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Color.deltiqOrange)
                 VStack(spacing: 8) {

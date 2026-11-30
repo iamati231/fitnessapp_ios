@@ -198,7 +198,9 @@ public struct PlateCalculatorView: View {
     private func resultMetric(_ label: String, value: String, highlight: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label.uppercased())
-                .font(.system(size: 10, weight: .heavy))
+                // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                // Apples iOS-Minimum von 11pt (typography.md).
+                .font(.system(size: 11, weight: .heavy))
                 .tracking(0.5)
                 .foregroundStyle(Color.Deltiq.textTertiary)
             Text(value)
