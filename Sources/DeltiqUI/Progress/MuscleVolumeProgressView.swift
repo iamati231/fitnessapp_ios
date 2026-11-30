@@ -84,6 +84,7 @@ public struct MuscleVolumeProgressView: View {
                         )
                         .deltiqCardStyle()
                     }
+                    .padding(.top, 18)
                     .padding(.bottom, 32)
                 }
             } else {
@@ -93,6 +94,7 @@ public struct MuscleVolumeProgressView: View {
                         chartSection
                         muscleListSection
                     }
+                    .padding(.top, 18)
                     .padding(.bottom, 32)
                 }
             }

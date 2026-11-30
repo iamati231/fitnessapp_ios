@@ -114,6 +114,7 @@ public struct StrengthProgressView: View {
                         overviewSection
                         exercisesSection
                     }
+                    .padding(.top, 18)
                     .padding(.bottom, 32)
                 }
             }

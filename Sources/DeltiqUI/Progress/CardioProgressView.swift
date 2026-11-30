@@ -74,6 +74,7 @@ public struct CardioProgressView: View {
                             paceChartSection
                         }
                     }
+                    .padding(.top, 18)
                     .padding(.bottom, 32)
                 }
             } else if hasOtherCardioOnly {
