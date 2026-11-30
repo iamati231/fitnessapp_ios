@@ -65,42 +65,36 @@ public struct MuscleVolumeProgressView: View {
             periodPicker
 
             if !hasStrengthLogs {
-                ScrollView {
+                DashboardEmptyState(
+                    icon: "figure.strengthtraining.traditional",
+                    title: "muscle.progress.emptyTitle",
+                    description: "muscle.progress.emptyDescription"
+                )
+                .deltiqCardStyle()
+                .deltiqScreen()
+            } else if !hasMuscleData {
+                VStack(alignment: .leading, spacing: 18) {
+                    overviewSection
                     DashboardEmptyState(
-                        icon: "figure.strengthtraining.traditional",
-                        title: "muscle.progress.emptyTitle",
-                        description: "muscle.progress.emptyDescription"
+                        icon: "questionmark.circle",
+                        title: "muscle.progress.emptyMuscleTitle",
+                        description: "muscle.progress.emptyMuscleDescription"
                     )
                     .deltiqCardStyle()
-                    .padding(.top, 18)
                 }
-            } else if !hasMuscleData {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        overviewSection
-                        DashboardEmptyState(
-                            icon: "questionmark.circle",
-                            title: "muscle.progress.emptyMuscleTitle",
-                            description: "muscle.progress.emptyMuscleDescription"
-                        )
-                        .deltiqCardStyle()
-                    }
-                    .padding(.top, 18)
-                    .padding(.bottom, 32)
-                }
+                .padding(.bottom, 32)
+                .deltiqScreen()
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        overviewSection
-                        chartSection
-                        muscleListSection
-                    }
-                    .padding(.top, 18)
-                    .padding(.bottom, 32)
+                VStack(alignment: .leading, spacing: 18) {
+                    overviewSection
+                    chartSection
+                    muscleListSection
                 }
+                .padding(.bottom, 32)
+                .deltiqScreen()
             }
         }
-        .deltiqScreen()
+        .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
