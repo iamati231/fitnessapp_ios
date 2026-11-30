@@ -63,10 +63,9 @@ public struct CardioProgressView: View {
                 onBack: { dismiss() }
             )
 
-            periodPicker
-
             if hasRunData {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
                     overviewSection
                     distanceChartSection
                     if weeklyPoints.contains(where: { $0.averagePaceMinutesPerKm != nil }) {
@@ -76,15 +75,21 @@ public struct CardioProgressView: View {
                 .padding(.bottom, 32)
                 .deltiqScreen()
             } else if hasOtherCardioOnly {
-                otherCardioOnlyState
-                    .deltiqScreen()
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                    otherCardioOnlyState
+                }
+                .deltiqScreen()
             } else {
-                DashboardEmptyState(
-                    icon: "heart.fill",
-                    title: "cardio.progress.emptyTitle",
-                    description: "cardio.progress.emptyDescription"
-                )
-                .deltiqCardStyle()
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                    DashboardEmptyState(
+                        icon: "heart.fill",
+                        title: "cardio.progress.emptyTitle",
+                        description: "cardio.progress.emptyDescription"
+                    )
+                    .deltiqCardStyle()
+                }
                 .deltiqScreen()
             }
         }
@@ -132,6 +137,11 @@ public struct CardioProgressView: View {
             },
             selection: $period
         )
+        // Matches ProgressHomeView: cancels the content VStack's own 16pt
+        // horizontal padding so the picker renders edge-to-edge like the
+        // rest of the app's period pickers, now that it scrolls with the
+        // content instead of sitting fixed outside .deltiqScreen().
+        .padding(.horizontal, -16)
     }
 
     // MARK: - Overview section

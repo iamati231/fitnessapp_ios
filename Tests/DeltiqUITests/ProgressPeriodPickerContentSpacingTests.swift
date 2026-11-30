@@ -62,4 +62,52 @@ final class ProgressPeriodPickerContentSpacingTests: XCTestCase {
         try assertNoRedundantTopPadding(
             relativePath: "Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
     }
+
+    // MARK: - Follow-up bug: picker was a fixed sibling instead of scrolling with content
+
+    /// Folgebug nach #269: der periodPicker sass als FIXES Geschwister-
+    /// Element ausserhalb von `.deltiqScreen()` (zwischen DeltiqHeader und
+    /// dem scrollbaren Inhalt) und blieb beim Scrollen stehen - anders als
+    /// auf ProgressHomeView ("Fortschritt"), wo er das erste Element INNERHALB
+    /// des Scrollbereichs ist und normal mitscrollt. Das ergab nebenbei einen
+    /// kleineren Picker-zu-Inhalt-Abstand (12pt aus `.deltiqScreen()`s
+    /// Top-Padding) statt der 20pt VStack-Spacing, die ProgressHomeView
+    /// zwischen periodPicker und dem naechsten Element verwendet.
+    /// Nutzer-Report: "Die drei Tabs ... sind nicht wie Fortschritt
+    /// aufgebaut. Die Zeitachse sind fixiert und die padding sind zu
+    /// klein". Fix: periodPicker ist jetzt das erste Element INNERHALB der
+    /// jeweiligen `VStack(alignment: .leading, spacing: 20)`, die auch von
+    /// `.deltiqScreen()` erfasst wird - genau wie bei ProgressHomeView.
+    private func assertPickerScrollsWithContent(
+        relativePath: String, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        let contents = try String(contentsOf: sourceFile(relativePath), encoding: .utf8)
+        XCTAssertFalse(
+            contents.contains("\n\n            periodPicker\n\n"),
+            "\(relativePath): periodPicker must not sit as a fixed sibling between DeltiqHeader and "
+                + "the scrollable content - it must be the first element inside the content VStack "
+                + "that .deltiqScreen() wraps, so it scrolls away like on ProgressHomeView.",
+            file: file, line: line
+        )
+    }
+
+    func testStrengthProgressViewPickerScrollsWithContent() throws {
+        try assertPickerScrollsWithContent(
+            relativePath: "Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+    }
+
+    func testCardioProgressViewPickerScrollsWithContent() throws {
+        try assertPickerScrollsWithContent(
+            relativePath: "Sources/DeltiqUI/Progress/CardioProgressView.swift")
+    }
+
+    func testMuscleVolumeProgressViewPickerScrollsWithContent() throws {
+        try assertPickerScrollsWithContent(
+            relativePath: "Sources/DeltiqUI/Progress/MuscleVolumeProgressView.swift")
+    }
+
+    func testMuscleGroupDetailViewPickerScrollsWithContent() throws {
+        try assertPickerScrollsWithContent(
+            relativePath: "Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
+    }
 }

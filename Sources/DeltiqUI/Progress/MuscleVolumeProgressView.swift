@@ -62,18 +62,20 @@ public struct MuscleVolumeProgressView: View {
                 onBack: { dismiss() }
             )
 
-            periodPicker
-
             if !hasStrengthLogs {
-                DashboardEmptyState(
-                    icon: "figure.strengthtraining.traditional",
-                    title: "muscle.progress.emptyTitle",
-                    description: "muscle.progress.emptyDescription"
-                )
-                .deltiqCardStyle()
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                    DashboardEmptyState(
+                        icon: "figure.strengthtraining.traditional",
+                        title: "muscle.progress.emptyTitle",
+                        description: "muscle.progress.emptyDescription"
+                    )
+                    .deltiqCardStyle()
+                }
                 .deltiqScreen()
             } else if !hasMuscleData {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
                     overviewSection
                     DashboardEmptyState(
                         icon: "questionmark.circle",
@@ -85,7 +87,8 @@ public struct MuscleVolumeProgressView: View {
                 .padding(.bottom, 32)
                 .deltiqScreen()
             } else {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
                     overviewSection
                     chartSection
                     muscleListSection
@@ -120,6 +123,11 @@ public struct MuscleVolumeProgressView: View {
             },
             selection: $period
         )
+        // Matches ProgressHomeView: cancels the content VStack's own 16pt
+        // horizontal padding so the picker renders edge-to-edge like the
+        // rest of the app's period pickers, now that it scrolls with the
+        // content instead of sitting fixed outside .deltiqScreen().
+        .padding(.horizontal, -16)
     }
 
     // MARK: - Overview

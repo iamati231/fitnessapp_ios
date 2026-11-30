@@ -98,18 +98,20 @@ public struct StrengthProgressView: View {
                 onBack: { dismiss() }
             )
 
-            periodPicker
-
             if exerciseSummaries.isEmpty {
-                DashboardEmptyState(
-                    icon: "dumbbell.fill",
-                    title: "strength.progress.emptyTitle",
-                    description: "strength.progress.emptyDescription"
-                )
-                .deltiqCardStyle()
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                    DashboardEmptyState(
+                        icon: "dumbbell.fill",
+                        title: "strength.progress.emptyTitle",
+                        description: "strength.progress.emptyDescription"
+                    )
+                    .deltiqCardStyle()
+                }
                 .deltiqScreen()
             } else {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
                     overviewSection
                     exercisesSection
                 }
@@ -143,6 +145,11 @@ public struct StrengthProgressView: View {
             },
             selection: $period
         )
+        // Matches ProgressHomeView: cancels the content VStack's own 16pt
+        // horizontal padding so the picker renders edge-to-edge like the
+        // rest of the app's period pickers, now that it scrolls with the
+        // content instead of sitting fixed outside .deltiqScreen().
+        .padding(.horizontal, -16)
     }
 
     // MARK: - Overview section
