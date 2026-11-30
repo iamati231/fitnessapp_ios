@@ -66,32 +66,31 @@ public struct CardioProgressView: View {
             periodPicker
 
             if hasRunData {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        overviewSection
-                        distanceChartSection
-                        if weeklyPoints.contains(where: { $0.averagePaceMinutesPerKm != nil }) {
-                            paceChartSection
-                        }
+                VStack(alignment: .leading, spacing: 18) {
+                    overviewSection
+                    distanceChartSection
+                    if weeklyPoints.contains(where: { $0.averagePaceMinutesPerKm != nil }) {
+                        paceChartSection
                     }
-                    .padding(.top, 18)
-                    .padding(.bottom, 32)
                 }
+                .padding(.top, 18)
+                .padding(.bottom, 32)
+                .deltiqScreen()
             } else if hasOtherCardioOnly {
                 otherCardioOnlyState
+                    .deltiqScreen()
             } else {
-                ScrollView {
-                    DashboardEmptyState(
-                        icon: "heart.fill",
-                        title: "cardio.progress.emptyTitle",
-                        description: "cardio.progress.emptyDescription"
-                    )
-                    .deltiqCardStyle()
-                    .padding(.top, 18)
-                }
+                DashboardEmptyState(
+                    icon: "heart.fill",
+                    title: "cardio.progress.emptyTitle",
+                    description: "cardio.progress.emptyDescription"
+                )
+                .deltiqCardStyle()
+                .padding(.top, 18)
+                .deltiqScreen()
             }
         }
-        .deltiqScreen()
+        .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -102,25 +101,23 @@ public struct CardioProgressView: View {
     // MARK: - Other-cardio-only state
 
     private var otherCardioOnlyState: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                Image(systemName: "figure.outdoor.cycle")
-                    .font(.system(size: 44))
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 8)
-                Text(loc("cardio.progress.noRunsTitle"))
-                    .font(.headline)
-                Text(String(format: loc("cardio.progress.noRunsDescription"),
-                            overviewStats.otherCardioSessionCount))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
-            }
-            .frame(maxWidth: .infinity)
-            .deltiqCardStyle()
-            .padding(.top, 18)
+        VStack(spacing: 10) {
+            Image(systemName: "figure.outdoor.cycle")
+                .font(.system(size: 44))
+                .foregroundStyle(.secondary)
+                .padding(.top, 8)
+            Text(loc("cardio.progress.noRunsTitle"))
+                .font(.headline)
+            Text(String(format: loc("cardio.progress.noRunsDescription"),
+                        overviewStats.otherCardioSessionCount))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
         }
+        .frame(maxWidth: .infinity)
+        .deltiqCardStyle()
+        .padding(.top, 18)
     }
 
     // MARK: - Period picker

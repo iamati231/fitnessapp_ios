@@ -54,17 +54,16 @@ public struct MuscleGroupDetailView: View {
 
             periodPicker
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    statsRow
-                    chartSection
-                    bucketHint
-                }
-                .padding(.top, 18)
-                .padding(.bottom, 32)
+            VStack(alignment: .leading, spacing: 18) {
+                statsRow
+                chartSection
+                bucketHint
             }
+            .padding(.top, 18)
+            .padding(.bottom, 32)
+            .deltiqScreen()
         }
-        .deltiqScreen()
+        .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif

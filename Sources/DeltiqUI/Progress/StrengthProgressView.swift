@@ -101,27 +101,25 @@ public struct StrengthProgressView: View {
             periodPicker
 
             if exerciseSummaries.isEmpty {
-                ScrollView {
-                    DashboardEmptyState(
-                        icon: "dumbbell.fill",
-                        title: "strength.progress.emptyTitle",
-                        description: "strength.progress.emptyDescription"
-                    )
-                    .deltiqCardStyle()
-                    .padding(.top, 18)
-                }
+                DashboardEmptyState(
+                    icon: "dumbbell.fill",
+                    title: "strength.progress.emptyTitle",
+                    description: "strength.progress.emptyDescription"
+                )
+                .deltiqCardStyle()
+                .padding(.top, 18)
+                .deltiqScreen()
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        overviewSection
-                        exercisesSection
-                    }
-                    .padding(.top, 18)
-                    .padding(.bottom, 32)
+                VStack(alignment: .leading, spacing: 18) {
+                    overviewSection
+                    exercisesSection
                 }
+                .padding(.top, 18)
+                .padding(.bottom, 32)
+                .deltiqScreen()
             }
         }
-        .deltiqScreen()
+        .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -229,6 +227,7 @@ public struct StrengthProgressView: View {
                     }
                     .padding(.vertical, 10)
                     .padding(.horizontal, 16)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
 
@@ -283,19 +282,18 @@ struct StrengthExerciseDetailView: View {
                 onBack: { dismiss() }
             )
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if !points.isEmpty {
-                        oneRMSection
-                    }
-                    if !bestSets.isEmpty {
-                        bestSetsSection
-                    }
+            VStack(alignment: .leading, spacing: 18) {
+                if !points.isEmpty {
+                    oneRMSection
                 }
-                .padding(.bottom, 32)
+                if !bestSets.isEmpty {
+                    bestSetsSection
+                }
             }
+            .padding(.bottom, 32)
+            .deltiqScreen()
         }
-        .deltiqScreen()
+        .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
