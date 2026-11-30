@@ -73,7 +73,6 @@ public struct CardioProgressView: View {
                         paceChartSection
                     }
                 }
-                .padding(.top, 18)
                 .padding(.bottom, 32)
                 .deltiqScreen()
             } else if hasOtherCardioOnly {
@@ -86,7 +85,6 @@ public struct CardioProgressView: View {
                     description: "cardio.progress.emptyDescription"
                 )
                 .deltiqCardStyle()
-                .padding(.top, 18)
                 .deltiqScreen()
             }
         }
@@ -117,7 +115,6 @@ public struct CardioProgressView: View {
         }
         .frame(maxWidth: .infinity)
         .deltiqCardStyle()
-        .padding(.top, 18)
     }
 
     // MARK: - Period picker

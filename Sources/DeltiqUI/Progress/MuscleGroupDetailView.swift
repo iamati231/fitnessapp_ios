@@ -59,7 +59,6 @@ public struct MuscleGroupDetailView: View {
                 chartSection
                 bucketHint
             }
-            .padding(.top, 18)
             .padding(.bottom, 32)
             .deltiqScreen()
         }

@@ -107,14 +107,12 @@ public struct StrengthProgressView: View {
                     description: "strength.progress.emptyDescription"
                 )
                 .deltiqCardStyle()
-                .padding(.top, 18)
                 .deltiqScreen()
             } else {
                 VStack(alignment: .leading, spacing: 18) {
                     overviewSection
                     exercisesSection
                 }
-                .padding(.top, 18)
                 .padding(.bottom, 32)
                 .deltiqScreen()
             }
