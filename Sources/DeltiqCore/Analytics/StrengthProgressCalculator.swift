@@ -76,7 +76,7 @@ public enum StrengthProgressCalculator {
         }
     }
 
-    public struct ExerciseSummary: Identifiable, Equatable, Sendable {
+    public struct ExerciseSummary: Identifiable, Hashable, Sendable {
         public let name: String
         public let templateID: UUID?
         public let best1RMKg: Double?

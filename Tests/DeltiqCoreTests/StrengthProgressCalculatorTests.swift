@@ -451,4 +451,16 @@ struct StrengthProgressCalculatorTests {
 
         #expect(idA_before == idA_after, "SetDetail.id must not change when a heavier set enters and shifts rank")
     }
+
+    // MARK: - ExerciseSummary.Hashable (Crash-Fix: required by .navigationDestination(item:))
+
+    @Test func exerciseSummaryHashableMatchesEquatable() {
+        let templateID = UUID()
+        let a = SPC.ExerciseSummary(name: "Bench Press", templateID: templateID, best1RMKg: 100, sessionCount: 3)
+        let b = SPC.ExerciseSummary(name: "Bench Press", templateID: templateID, best1RMKg: 100, sessionCount: 3)
+        let c = SPC.ExerciseSummary(name: "Squat", templateID: nil, best1RMKg: 140, sessionCount: 5)
+
+        #expect(a == b)
+        #expect(Set([a, b, c]).count == 2, "equal summaries must hash to the same bucket")
+    }
 }

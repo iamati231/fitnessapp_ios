@@ -27,6 +27,7 @@ public struct MuscleVolumeProgressView: View {
 
     @State private var period: MuscleGroupProgressCalculator.Period = .twelveWeeks
     @State private var selectedMuscle: MuscleGroup? = nil
+    @State private var selectedMuscleSets: [MuscleGroupProgressCalculator.MuscleLoggedSet] = []
 
     public init() {}
 
@@ -106,7 +107,7 @@ public struct MuscleVolumeProgressView: View {
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
         .navigationDestination(item: $selectedMuscle) { muscle in
-            MuscleGroupDetailView(muscle: muscle, allSets: allSets, initialPeriod: period)
+            MuscleGroupDetailView(muscle: muscle, allSets: selectedMuscleSets, initialPeriod: period)
         }
     }
 
@@ -207,6 +208,11 @@ public struct MuscleVolumeProgressView: View {
         DeltiqSection(loc("muscle.progress.section.muscles").uppercased()) {
             ForEach(muscleRanking, id: \.muscle) { entry in
                 Button {
+                    // Crash-Fix: snapshot allSets once at tap time — the navigationDestination(item:)
+                    // closure below is re-evaluated repeatedly while MuscleGroupDetailView is pushed,
+                    // and allSets re-walks every WorkoutSession's logs via SwiftData relationships
+                    // each time it's read.
+                    selectedMuscleSets = allSets
                     selectedMuscle = entry.muscle
                 } label: {
                     HStack {
