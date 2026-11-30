@@ -34,10 +34,11 @@ final class ProgressPeriodPickerContentSpacingTests: XCTestCase {
             in: contents, range: NSRange(contents.startIndex..., in: contents))
 
         XCTAssertEqual(
-            count, expectedCount, file: file, line: line,
+            count, expectedCount,
             "\(relativePath): expected \(expectedCount) content VStack(s) with .padding(.top, 18) "
                 + "directly before .padding(.bottom, 32) - periodPicker must not sit flush against "
-                + "the first content card."
+                + "the first content card.",
+            file: file, line: line
         )
     }
 
