@@ -91,6 +91,17 @@ public struct StrengthProgressView: View {
     // MARK: - Body
 
     public var body: some View {
+        // Crash-Fix: `exerciseSummaries`/`overviewStats` are computed properties
+        // that re-walk every WorkoutSession's logs via SwiftData relationships
+        // from scratch on every access (see allLogs above) - Swift never
+        // memoizes a computed getter. Snapshotting `exerciseSummaries` exactly
+        // once here, and `overviewStats` once at its single call site below,
+        // collapses what was up to N+6 full re-walks per render (one per stat
+        // cell, one per list row via the old `exerciseSummaries.count` re-read
+        // inside the ForEach) into exactly 2. Root-caused from two 0x8BADF00D
+        // watchdog-timeout crashes (main thread stuck mid-SwiftUI-render during
+        // backgrounding) whose stack matched this screen.
+        let summaries = exerciseSummaries
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -98,7 +109,7 @@ public struct StrengthProgressView: View {
                 onBack: { dismiss() }
             )
 
-            if exerciseSummaries.isEmpty {
+            if summaries.isEmpty {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
                     DashboardEmptyState(
@@ -112,8 +123,8 @@ public struct StrengthProgressView: View {
             } else {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
-                    overviewSection
-                    exercisesSection
+                    overviewSection(overviewStats)
+                    exercisesSection(summaries)
                 }
                 .padding(.bottom, 32)
                 .deltiqScreen()
@@ -154,16 +165,16 @@ public struct StrengthProgressView: View {
 
     // MARK: - Overview section
 
-    private var overviewSection: some View {
+    private func overviewSection(_ stats: StrengthProgressCalculator.OverviewStats) -> some View {
         DeltiqSection(loc("strength.progress.section.overview").uppercased()) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                statCell(value: "\(overviewStats.sessionCount)",
+                statCell(value: "\(stats.sessionCount)",
                          label: loc("strength.progress.overview.sessions"))
-                statCell(value: "\(overviewStats.workSetCount)",
+                statCell(value: "\(stats.workSetCount)",
                          label: loc("strength.progress.overview.sets"))
-                statCell(value: formattedVolume(overviewStats.volumeKg),
+                statCell(value: formattedVolume(stats.volumeKg),
                          label: loc("strength.progress.overview.volume"))
-                statCell(value: "\(overviewStats.prCount)",
+                statCell(value: "\(stats.prCount)",
                          label: loc("strength.progress.overview.prs"))
             }
             .padding(16)
@@ -195,9 +206,9 @@ public struct StrengthProgressView: View {
 
     // MARK: - Exercises section
 
-    private var exercisesSection: some View {
+    private func exercisesSection(_ summaries: [StrengthProgressCalculator.ExerciseSummary]) -> some View {
         DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
-            ForEach(Array(exerciseSummaries.enumerated()), id: \.element.id) { index, summary in
+            ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
                 Button {
                     // Crash-Fix: snapshot filteredLogs once at tap time instead of letting the
                     // destination closure recapture it — NavigationLink{}/navigationDestination
@@ -236,7 +247,7 @@ public struct StrengthProgressView: View {
                 }
                 .buttonStyle(.plain)
 
-                if index < exerciseSummaries.count - 1 {
+                if index < summaries.count - 1 {
                     Divider().padding(.leading, 16)
                 }
             }

@@ -40,22 +40,24 @@ public struct CardioProgressView: View {
         TrainingActivityExtractor.extract(from: sessions)
     }
 
-    private var overviewStats: CardioProgressCalculator.OverviewStats {
-        CardioProgressCalculator.overviewStats(activities: allActivities, period: period)
-    }
-
-    private var weeklyPoints: [CardioVolumeOverTimePoint] {
-        CardioProgressCalculator.weeklyPoints(activities: allActivities, period: period)
-    }
-
-    private var hasRunData: Bool { overviewStats.sessionCount > 0 }
-    private var hasOtherCardioOnly: Bool {
-        overviewStats.sessionCount == 0 && overviewStats.otherCardioSessionCount > 0
-    }
-
     // MARK: - Body
 
     public var body: some View {
+        // Crash-Fix: `allActivities`/`overviewStats`/`weeklyPoints` are computed
+        // properties that re-walk every WorkoutSession's logs via SwiftData
+        // relationships from scratch on every access - Swift never memoizes a
+        // computed getter. Snapshotting `allActivities` exactly once here and
+        // deriving everything else from that one snapshot collapses what was up
+        // to ~8 full re-walks per render (one per stat cell, one per has*-gate
+        // check) into exactly 1. Root-caused from two 0x8BADF00D watchdog-timeout
+        // crashes (main thread stuck mid-SwiftUI-render during backgrounding)
+        // whose stacks matched this screen family.
+        let activities = allActivities
+        let stats = CardioProgressCalculator.overviewStats(activities: activities, period: period)
+        let points = CardioProgressCalculator.weeklyPoints(activities: activities, period: period)
+        let hasRunData = stats.sessionCount > 0
+        let hasOtherCardioOnly = stats.sessionCount == 0 && stats.otherCardioSessionCount > 0
+
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -66,10 +68,10 @@ public struct CardioProgressView: View {
             if hasRunData {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
-                    overviewSection
-                    distanceChartSection
-                    if weeklyPoints.contains(where: { $0.averagePaceMinutesPerKm != nil }) {
-                        paceChartSection
+                    overviewSection(stats)
+                    distanceChartSection(points)
+                    if points.contains(where: { $0.averagePaceMinutesPerKm != nil }) {
+                        paceChartSection(points)
                     }
                 }
                 .padding(.bottom, 32)
@@ -77,7 +79,7 @@ public struct CardioProgressView: View {
             } else if hasOtherCardioOnly {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
-                    otherCardioOnlyState
+                    otherCardioOnlyState(stats)
                 }
                 .deltiqScreen()
             } else {
@@ -103,7 +105,7 @@ public struct CardioProgressView: View {
 
     // MARK: - Other-cardio-only state
 
-    private var otherCardioOnlyState: some View {
+    private func otherCardioOnlyState(_ stats: CardioProgressCalculator.OverviewStats) -> some View {
         VStack(spacing: 10) {
             Image(systemName: "figure.outdoor.cycle")
                 .font(.system(size: 44))
@@ -112,7 +114,7 @@ public struct CardioProgressView: View {
             Text(loc("cardio.progress.noRunsTitle"))
                 .font(.headline)
             Text(String(format: loc("cardio.progress.noRunsDescription"),
-                        overviewStats.otherCardioSessionCount))
+                        stats.otherCardioSessionCount))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -146,18 +148,18 @@ public struct CardioProgressView: View {
 
     // MARK: - Overview section
 
-    private var overviewSection: some View {
+    private func overviewSection(_ stats: CardioProgressCalculator.OverviewStats) -> some View {
         DeltiqSection(loc("cardio.progress.section.overview").uppercased()) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                statCell(value: "\(overviewStats.sessionCount)",
+                statCell(value: "\(stats.sessionCount)",
                          label: loc("strength.progress.overview.sessions"))
-                statCell(value: formattedDistance(overviewStats.totalDistanceKm),
+                statCell(value: formattedDistance(stats.totalDistanceKm),
                          label: loc("cardio.progress.overview.distance"))
-                if let longest = overviewStats.longestRunKm {
+                if let longest = stats.longestRunKm {
                     statCell(value: formattedDistance(longest),
                              label: loc("cardio.progress.overview.longestRun"))
                 }
-                if let pace = overviewStats.bestPaceMinPerKm {
+                if let pace = stats.bestPaceMinPerKm {
                     statCell(value: formattedPace(pace),
                              label: loc("cardio.progress.overview.bestPace"))
                 }
@@ -182,10 +184,10 @@ public struct CardioProgressView: View {
 
     // MARK: - Distance chart
 
-    private var distanceChartSection: some View {
+    private func distanceChartSection(_ points: [CardioVolumeOverTimePoint]) -> some View {
         DeltiqSection(loc("cardio.progress.chart.distance.title").uppercased()) {
             Chart {
-                ForEach(weeklyPoints) { point in
+                ForEach(points) { point in
                     BarMark(
                         x: .value("Week", point.weekStart, unit: .weekOfYear),
                         y: .value(distanceUnit, point.runningDistanceKm * distanceFactor)
@@ -215,10 +217,10 @@ public struct CardioProgressView: View {
 
     // MARK: - Pace chart
 
-    private var paceChartSection: some View {
+    private func paceChartSection(_ points: [CardioVolumeOverTimePoint]) -> some View {
         DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased()) {
             Chart {
-                ForEach(weeklyPoints) { point in
+                ForEach(points) { point in
                     if let pace = point.averagePaceMinutesPerKm {
                         LineMark(
                             x: .value("Week", point.weekStart, unit: .weekOfYear),
