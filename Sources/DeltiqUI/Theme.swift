@@ -675,7 +675,9 @@ public struct DeltiqPill: View {
 
     public var body: some View {
         Text(text)
-            .font(.system(size: 10, weight: .bold))
+            // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
+            // iOS-Minimum von 11pt (typography.md).
+            .font(.system(size: 11, weight: .bold))
             .tracking(0.6)
             .foregroundStyle(style == .accent ? Color.deltiqOrange : Color.Deltiq.textSecondary)
             .padding(.horizontal, 9)

@@ -46,5 +46,9 @@ final class ThemeHIGContrastAndTypeSizeTests: XCTestCase {
             "Eyebrow/section-header labels must be >=11pt (HIG typography.md: iOS minimum is 11pt), "
                 + "not 10pt."
         )
+        XCTAssertFalse(
+            contents.contains("size: 10, weight: .bold"),
+            "DeltiqPill's label must be >=11pt (HIG typography.md: iOS minimum is 11pt), not 10pt."
+        )
     }
 }
