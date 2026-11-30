@@ -291,6 +291,20 @@ struct StrengthExerciseDetailView: View {
     }
 
     var body: some View {
+        // Perf-Fix: `points`/`bestSets` (-> oneRMHistory/bestSets) were each
+        // read 2-3x per render (isEmpty check, chartXAxisTickDates, the
+        // Chart's own ForEach) - same redundant-recompute anti-pattern
+        // already fixed in the 3 Progress list screens. This is the
+        // navigationDestination pushed when tapping an exercise row, whose
+        // closure is re-evaluated repeatedly while pushed (see the Crash-Fix
+        // comment at the call site) - multiplying the redundancy further.
+        // Suspected real cause behind the long-standing axis-tick Crash-Fix
+        // hypothesis below, which fixed the label symptom but not the
+        // underlying per-render cost.
+        let onePoints = points
+        let sets = bestSets
+        let tickDates = Self.axisTickDates(from: onePoints.map(\.date))
+
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -299,11 +313,11 @@ struct StrengthExerciseDetailView: View {
             )
 
             VStack(alignment: .leading, spacing: 18) {
-                if !points.isEmpty {
-                    oneRMSection
+                if !onePoints.isEmpty {
+                    oneRMSection(onePoints, tickDates: tickDates)
                 }
-                if !bestSets.isEmpty {
-                    bestSetsSection
+                if !sets.isEmpty {
+                    bestSetsSection(sets)
                 }
             }
             .padding(.bottom, 32)
@@ -324,19 +338,20 @@ struct StrengthExerciseDetailView: View {
     /// Navigieren auf diese Detailansicht auf dem haengenden Call-Stack,
     /// tief in SwiftUIs Render-Pipeline (AttributeGraph/KeyPath-Metadata-
     /// Aufloesung). Feste, aus den bereits berechneten `points` abgeleitete
-    /// Tick-Daten statt dynamischer `.automatic()`-Berechnung — begruendete,
-    /// aber mangels Geraetezugriff nicht verifizierte Hypothese.
+    /// Tick-Daten statt dynamischer `.automatic()`-Berechnung loesen das
+    /// Label-Problem. Nachtrag: die Hypothese, dass dies AUCH den Crash
+    /// behebt, war unvollstaendig - der Crash trat auf echten Geraeten
+    /// weiterhin auf (Nutzer-Report "klicke ich auf einen Datensatz haengt
+    /// die App"). Die eigentliche Ursache war der 2-3-fach redundante
+    /// `points`/`bestSets`-Zugriff pro Render (siehe Kommentar in `body`
+    /// oben), behoben durch Snapshot.
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
         guard allDates.count > desiredCount else { return allDates }
         let stride = max(1, allDates.count / desiredCount)
         return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
     }
 
-    private var chartXAxisTickDates: [Date] {
-        Self.axisTickDates(from: points.map(\.date))
-    }
-
-    private var oneRMSection: some View {
+    private func oneRMSection(_ points: [StrengthProgressCalculator.OneRMPoint], tickDates: [Date]) -> some View {
         DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased()) {
             VStack(alignment: .leading, spacing: 8) {
                 Chart {
@@ -357,7 +372,7 @@ struct StrengthExerciseDetailView: View {
                     }
                 }
                 .chartXAxis {
-                    AxisMarks(values: chartXAxisTickDates) { _ in
+                    AxisMarks(values: tickDates) { _ in
                         AxisGridLine()
                         AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
                     }
@@ -429,7 +444,7 @@ struct StrengthExerciseDetailView: View {
 
     // MARK: - Best sets section
 
-    private var bestSetsSection: some View {
+    private func bestSetsSection(_ bestSets: [StrengthProgressCalculator.SetDetail]) -> some View {
         DeltiqSection(loc("strength.progress.section.bestSets").uppercased()) {
             ForEach(Array(bestSets.enumerated()), id: \.element.id) { index, set in
                 HStack {

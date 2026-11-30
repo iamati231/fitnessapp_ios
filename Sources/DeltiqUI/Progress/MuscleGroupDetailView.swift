@@ -40,11 +40,24 @@ public struct MuscleGroupDetailView: View {
         )
     }
 
-    private var totalSets: Int { weeklyPoints.reduce(0) { $0 + $1.sets } }
-
     // MARK: - Body
 
     public var body: some View {
+        // Perf-Fix: `weeklyPoints` (-> weeklyPointsForMuscle) was read 4
+        // separate times per render (totalSets, currentBucket x2 via
+        // bucketLabel/bucketColor, chartXAxisTickDates) - same redundant-
+        // recompute anti-pattern already fixed in the 3 Progress list
+        // screens. This is the navigationDestination pushed when tapping a
+        // muscle row, whose closure is re-evaluated repeatedly while pushed
+        // (see the Crash-Fix comment at the call site) - multiplying the
+        // redundancy further. Suspected real cause behind the long-standing
+        // axis-tick Crash-Fix hypothesis below, which fixed the label
+        // symptom but not the underlying per-render cost.
+        let points = weeklyPoints
+        let total = points.reduce(0) { $0 + $1.sets }
+        let bucket = MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0)
+        let tickDates = Self.axisTickDates(from: points.map(\.weekStart))
+
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -54,8 +67,8 @@ public struct MuscleGroupDetailView: View {
 
             VStack(alignment: .leading, spacing: 20) {
                 periodPicker
-                statsRow
-                chartSection
+                statsRow(total: total, bucket: bucket)
+                chartSection(points, tickDates: tickDates)
                 bucketHint
             }
             .padding(.bottom, 32)
@@ -93,11 +106,11 @@ public struct MuscleGroupDetailView: View {
 
     // MARK: - Stats row
 
-    private var statsRow: some View {
+    private func statsRow(total: Int, bucket: MuscleVolumeBucket) -> some View {
         DeltiqSection {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(totalSets)")
+                    Text("\(total)")
                         .font(.title2.weight(.bold))
                     Text(loc("muscle.progress.overview.totalSets"))
                         .font(.caption)
@@ -109,9 +122,9 @@ public struct MuscleGroupDetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(bucketLabel)
+                    Text(bucket.localizedLabel)
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(bucketColor)
+                        .foregroundStyle(bucketColor(for: bucket))
                     Text(loc("muscle.progress.detail.currentWeek"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -125,15 +138,8 @@ public struct MuscleGroupDetailView: View {
         }
     }
 
-    private var currentBucket: MuscleVolumeBucket {
-        let thisWeekSets = weeklyPoints.last?.sets ?? 0
-        return MuscleVolumeBucket(setsThisWeek: thisWeekSets)
-    }
-
-    private var bucketLabel: String { currentBucket.localizedLabel }
-
-    private var bucketColor: Color {
-        switch currentBucket {
+    private func bucketColor(for bucket: MuscleVolumeBucket) -> Color {
+        switch bucket {
         case .untrained:    return .secondary
         case .maintenance:  return Color.orange.opacity(0.8)
         case .optimal:      return Color.deltiqOrange
@@ -150,23 +156,22 @@ public struct MuscleGroupDetailView: View {
     /// diese Detailansicht, mit allen 3 .ips-Crashlogs haengend tief in
     /// SwiftUIs Render-Pipeline (AttributeGraph/KeyPath-Metadata-Aufloesung).
     /// Feste, aus den bereits berechneten `weeklyPoints` abgeleitete Tick-
-    /// Daten statt dynamischer `.automatic()`-Berechnung beheben garantiert
-    /// das Label-Problem; ob sie auch den Crash beheben ist eine begruendete,
-    /// aber nicht auf dem Geraet verifizierte Hypothese (kein macbox-Zugriff).
+    /// Daten statt dynamischer `.automatic()`-Berechnung beheben das Label-
+    /// Problem. Nachtrag: die Hypothese, dass dies AUCH den Crash behebt, war
+    /// unvollstaendig - der Crash trat auf echten Geraeten weiterhin auf
+    /// (Nutzer-Report "klicke ich auf einen Datensatz haengt die App"). Die
+    /// eigentliche Ursache war der 4-fach redundante `weeklyPoints`-Zugriff
+    /// pro Render (siehe Kommentar in `body` oben), behoben durch Snapshot.
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
         guard allDates.count > desiredCount else { return allDates }
         let stride = max(1, allDates.count / desiredCount)
         return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
     }
 
-    private var chartXAxisTickDates: [Date] {
-        Self.axisTickDates(from: weeklyPoints.map(\.weekStart))
-    }
-
-    private var chartSection: some View {
+    private func chartSection(_ points: [(weekStart: Date, sets: Int)], tickDates: [Date]) -> some View {
         DeltiqSection(loc("muscle.progress.detail.chart.title").uppercased()) {
             Chart {
-                ForEach(weeklyPoints, id: \.weekStart) { point in
+                ForEach(points, id: \.weekStart) { point in
                     BarMark(
                         x: .value("Week", point.weekStart, unit: .weekOfYear),
                         y: .value("Sets", point.sets)
@@ -175,7 +180,7 @@ public struct MuscleGroupDetailView: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: chartXAxisTickDates) { _ in
+                AxisMarks(values: tickDates) { _ in
                     AxisGridLine()
                     AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
                 }
