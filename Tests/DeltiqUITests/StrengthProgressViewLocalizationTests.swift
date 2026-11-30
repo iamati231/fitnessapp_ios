@@ -31,7 +31,9 @@ final class StrengthProgressViewLocalizationTests: XCTestCase {
 
     func testOneRMBadgeIsLocalized() throws {
         let cleaned = Self.stripLineComments(try source)
-        guard let start = cleaned.range(of: "private var exercisesSection: some View {") else {
+        guard let start = cleaned.range(
+            of: "private func exercisesSection(_ summaries: [StrengthProgressCalculator.ExerciseSummary]) -> some View {"
+        ) else {
             return XCTFail("exercisesSection not found")
         }
         guard let end = cleaned.range(of: "\n    }", range: start.upperBound..<cleaned.endIndex) else {

@@ -97,10 +97,10 @@ public struct StrengthProgressView: View {
         // memoizes a computed getter. Snapshotting `exerciseSummaries` exactly
         // once here, and `overviewStats` once at its single call site below,
         // collapses what was up to N+6 full re-walks per render (one per stat
-        // cell, one per list row via the old `exerciseSummaries.count` re-read
-        // inside the ForEach) into exactly 2. Root-caused from two 0x8BADF00D
-        // watchdog-timeout crashes (main thread stuck mid-SwiftUI-render during
-        // backgrounding) whose stack matched this screen.
+        // cell, one per list row via the old per-row re-read of the summaries
+        // count inside the ForEach) into exactly 2. Root-caused from two
+        // 0x8BADF00D watchdog-timeout crashes (main thread stuck mid-SwiftUI-
+        // render during backgrounding) whose stack matched this screen.
         let summaries = exerciseSummaries
         VStack(spacing: 0) {
             DeltiqHeader(
