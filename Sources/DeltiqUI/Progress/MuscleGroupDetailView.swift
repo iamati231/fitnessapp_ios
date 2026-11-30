@@ -52,9 +52,8 @@ public struct MuscleGroupDetailView: View {
                 onBack: { dismiss() }
             )
 
-            periodPicker
-
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
+                periodPicker
                 statsRow
                 chartSection
                 bucketHint
@@ -85,6 +84,11 @@ public struct MuscleGroupDetailView: View {
             },
             selection: $period
         )
+        // Matches ProgressHomeView: cancels the content VStack's own 16pt
+        // horizontal padding so the picker renders edge-to-edge like the
+        // rest of the app's period pickers, now that it scrolls with the
+        // content instead of sitting fixed outside .deltiqScreen().
+        .padding(.horizontal, -16)
     }
 
     // MARK: - Stats row

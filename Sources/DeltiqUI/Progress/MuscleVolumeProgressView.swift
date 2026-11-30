@@ -37,24 +37,23 @@ public struct MuscleVolumeProgressView: View {
         MuscleSetExtractor.extract(from: sessions, templates: templates)
     }
 
-    private var overviewStats: MuscleGroupProgressCalculator.OverviewStats {
-        MuscleGroupProgressCalculator.overviewStats(sets: allSets, period: period)
-    }
-
-    private var weeklyPoints: [MuscleGroupProgressCalculator.WeeklyMusclePoint] {
-        MuscleGroupProgressCalculator.weeklyPoints(sets: allSets, period: period)
-    }
-
-    private var muscleRanking: [(muscle: MuscleGroup, totalSets: Int)] {
-        MuscleGroupProgressCalculator.muscleRanking(sets: allSets, period: period)
-    }
-
-    private var hasStrengthLogs: Bool { overviewStats.totalWorkingSets > 0 }
-    private var hasMuscleData: Bool { overviewStats.totalWorkingSets - overviewStats.unassignedSetCount > 0 }
-
     // MARK: - Body
 
     public var body: some View {
+        // Crash-Fix: `allSets`/`overviewStats`/`weeklyPoints`/`muscleRanking` are
+        // computed properties that re-walk every WorkoutSession's logs via
+        // SwiftData relationships from scratch on every access - Swift never
+        // memoizes a computed getter. Snapshotting `allSets` exactly once here
+        // and deriving everything else from that one snapshot collapses what was
+        // up to ~12 full re-walks per render (one per stat cell, one per
+        // has*-gate check) into exactly 1. Root-caused from two 0x8BADF00D
+        // watchdog-timeout crashes (main thread stuck mid-SwiftUI-render during
+        // backgrounding) whose stacks matched this screen.
+        let sets = allSets
+        let stats = MuscleGroupProgressCalculator.overviewStats(sets: sets, period: period)
+        let hasStrengthLogs = stats.totalWorkingSets > 0
+        let hasMuscleData = stats.totalWorkingSets - stats.unassignedSetCount > 0
+
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -62,19 +61,21 @@ public struct MuscleVolumeProgressView: View {
                 onBack: { dismiss() }
             )
 
-            periodPicker
-
             if !hasStrengthLogs {
-                DashboardEmptyState(
-                    icon: "figure.strengthtraining.traditional",
-                    title: "muscle.progress.emptyTitle",
-                    description: "muscle.progress.emptyDescription"
-                )
-                .deltiqCardStyle()
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                    DashboardEmptyState(
+                        icon: "figure.strengthtraining.traditional",
+                        title: "muscle.progress.emptyTitle",
+                        description: "muscle.progress.emptyDescription"
+                    )
+                    .deltiqCardStyle()
+                }
                 .deltiqScreen()
             } else if !hasMuscleData {
-                VStack(alignment: .leading, spacing: 18) {
-                    overviewSection
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                    overviewSection(stats)
                     DashboardEmptyState(
                         icon: "questionmark.circle",
                         title: "muscle.progress.emptyMuscleTitle",
@@ -85,10 +86,11 @@ public struct MuscleVolumeProgressView: View {
                 .padding(.bottom, 32)
                 .deltiqScreen()
             } else {
-                VStack(alignment: .leading, spacing: 18) {
-                    overviewSection
-                    chartSection
-                    muscleListSection
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                    overviewSection(stats)
+                    chartSection(MuscleGroupProgressCalculator.weeklyPoints(sets: sets, period: period))
+                    muscleListSection(MuscleGroupProgressCalculator.muscleRanking(sets: sets, period: period))
                 }
                 .padding(.bottom, 32)
                 .deltiqScreen()
@@ -120,27 +122,32 @@ public struct MuscleVolumeProgressView: View {
             },
             selection: $period
         )
+        // Matches ProgressHomeView: cancels the content VStack's own 16pt
+        // horizontal padding so the picker renders edge-to-edge like the
+        // rest of the app's period pickers, now that it scrolls with the
+        // content instead of sitting fixed outside .deltiqScreen().
+        .padding(.horizontal, -16)
     }
 
     // MARK: - Overview
 
-    private var overviewSection: some View {
+    private func overviewSection(_ stats: MuscleGroupProgressCalculator.OverviewStats) -> some View {
         DeltiqSection(loc("muscle.progress.section.overview").uppercased()) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                statCell(value: "\(overviewStats.totalWorkingSets)",
+                statCell(value: "\(stats.totalWorkingSets)",
                          label: loc("muscle.progress.overview.totalSets"))
-                if let top = overviewStats.mostTrainedMuscle {
+                if let top = stats.mostTrainedMuscle {
                     statCell(value: String(localized: top.localizedName),
                              label: loc("muscle.progress.overview.topMuscle"))
                 }
-                if overviewStats.busiestWeekSets > 0 {
-                    statCell(value: "\(overviewStats.busiestWeekSets)",
+                if stats.busiestWeekSets > 0 {
+                    statCell(value: "\(stats.busiestWeekSets)",
                              label: loc("muscle.progress.overview.busiestWeek"))
                 }
-                statCell(value: "\(overviewStats.sessionCount)",
+                statCell(value: "\(stats.sessionCount)",
                          label: loc("strength.progress.overview.sessions"))
-                if overviewStats.unassignedSetCount > 0 {
-                    statCell(value: "\(overviewStats.unassignedSetCount)",
+                if stats.unassignedSetCount > 0 {
+                    statCell(value: "\(stats.unassignedSetCount)",
                              label: loc("muscle.progress.overview.unassignedSets"))
                 }
             }
@@ -164,10 +171,10 @@ public struct MuscleVolumeProgressView: View {
 
     // MARK: - Chart
 
-    private var chartSection: some View {
+    private func chartSection(_ points: [MuscleGroupProgressCalculator.WeeklyMusclePoint]) -> some View {
         DeltiqSection(loc("muscle.progress.chart.title").uppercased()) {
             Chart {
-                ForEach(weeklyPoints) { point in
+                ForEach(points) { point in
                     BarMark(
                         x: .value("Week", point.weekStart, unit: .weekOfYear),
                         y: .value("Sets", point.totalSets)
@@ -198,9 +205,8 @@ public struct MuscleVolumeProgressView: View {
 
     // MARK: - Muscle list
 
-    private var muscleListSection: some View {
-        let ranking = muscleRanking
-        return DeltiqSection(loc("muscle.progress.section.muscles").uppercased()) {
+    private func muscleListSection(_ ranking: [(muscle: MuscleGroup, totalSets: Int)]) -> some View {
+        DeltiqSection(loc("muscle.progress.section.muscles").uppercased()) {
             ForEach(Array(ranking.enumerated()), id: \.element.muscle) { index, entry in
                 DeltiqRow(
                     label: String(localized: entry.muscle.localizedName),

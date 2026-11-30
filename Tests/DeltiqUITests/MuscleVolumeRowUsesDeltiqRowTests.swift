@@ -21,7 +21,9 @@ final class MuscleVolumeRowUsesDeltiqRowTests: XCTestCase {
     func testMuscleListSectionUsesSharedDeltiqRowComponent() throws {
         let contents = try String(contentsOf: sourceFile, encoding: .utf8)
 
-        guard let sectionRange = contents.range(of: "private var muscleListSection: some View {") else {
+        guard let sectionRange = contents.range(
+            of: "private func muscleListSection(_ ranking: [(muscle: MuscleGroup, totalSets: Int)]) -> some View {"
+        ) else {
             XCTFail("muscleListSection nicht gefunden - hat sich MuscleVolumeProgressView.swift strukturell geaendert?")
             return
         }
