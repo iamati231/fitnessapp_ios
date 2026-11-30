@@ -95,7 +95,13 @@ public enum CardioVolumeOverTimeAggregator {
         var result: [CardioVolumeOverTimePoint] = []
         var cursor = weekStartFor(windowStart, calendar: calendar)
         let upper = weekStartFor(now, calendar: calendar)
-        while cursor <= upper {
+        // Hang-Fix: fuer .allTime ist windowStart der fruehste Lauf-eigene
+        // Termin (siehe Aufrufer) - ein einzelner korrupter/absurd alter
+        // Timestamp schickt diese Schleife in Millionen Iterationen und haengt
+        // den Hauptthread dauerhaft. Deckel bei 1560 Wochen (30 Jahre) - weit
+        // mehr als jede reale Trainingshistorie, aber endlich.
+        var weeksEmitted = 0
+        while cursor <= upper, weeksEmitted < maxWeeksInWindow {
             let bucket = buckets[cursor] ?? Bucket()
             let pace = bucket.paceWeightedDistanceKm > 0
                 ? (Double(bucket.paceWeightedDurationSeconds) / 60.0) / bucket.paceWeightedDistanceKm
@@ -111,11 +117,16 @@ public enum CardioVolumeOverTimeAggregator {
                 ambiguousCardioSessionCount: bucket.ambiguousCardioSessionCount,
                 strengthSessionCount: bucket.strengthSessionCount
             ))
+            weeksEmitted += 1
             guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: cursor) else { break }
             cursor = next
         }
         return result
     }
+
+    /// Safety cap for the weekly-bucketing loop in `aggregate` - see the
+    /// hang-fix comment there.
+    private static let maxWeeksInWindow = 1560
 
     private static func weekStartFor(_ date: Date, calendar: Calendar) -> Date {
         calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date

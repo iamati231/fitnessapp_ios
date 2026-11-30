@@ -176,4 +176,19 @@ final class CardioVolumeOverTimeAggregatorTests: XCTestCase {
         XCTAssertEqual(middle.crossTrainingSessionCount, 0)
         XCTAssertEqual(middle.ambiguousCardioSessionCount, 0)
     }
+
+    // MARK: - Hang-Fix: a corrupted/ancient windowStart must not hang aggregate
+
+    /// Bug-Fund: `.allTime` callers anchor `windowStart` at the earliest
+    /// running activity's own date. A single corrupted/garbage timestamp
+    /// (e.g. `.distantPast`) previously sent the week-by-week loop into
+    /// millions of iterations, freezing the app permanently.
+    func testCorruptedAncientWindowStartDoesNotHangAggregate() {
+        let now = date(2024, 6, 10)
+        let points = CardioVolumeOverTimeAggregator.aggregate(
+            sessions: [running(on: date(2024, 6, 3), km: 5, seconds: 1500)],
+            windowStart: .distantPast, now: now
+        )
+        XCTAssertLessThanOrEqual(points.count, 1560, "aggregate must cap its week count instead of hanging")
+    }
 }

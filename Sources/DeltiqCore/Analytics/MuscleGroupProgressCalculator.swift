@@ -180,17 +180,29 @@ public enum MuscleGroupProgressCalculator {
         var result: [WeeklyMusclePoint] = []
         var cursor = weekStart(for: windowStart, calendar: calendar)
         let upper = weekStart(for: now, calendar: calendar)
-        while cursor <= upper {
+        // Hang-Fix: fuer .allTime ist windowStart der fruehste SET-eigene Termin
+        // (siehe oben) - ein einzelner korrupter/absurd alter Timestamp (z.B.
+        // ein Epoch- oder distantPast-Datum) schickt diese Schleife in
+        // Millionen Iterationen und haengt den Hauptthread dauerhaft. Deckel
+        // bei 1560 Wochen (30 Jahre) - weit mehr als jede reale Trainings-
+        // historie, aber endlich.
+        var weeksEmitted = 0
+        while cursor <= upper, weeksEmitted < Self.maxWeeksInWindow {
             result.append(WeeklyMusclePoint(
                 weekStart: cursor,
                 setsByMuscle: buckets[cursor] ?? [:],
                 unassignedSets: unassignedBuckets[cursor] ?? 0
             ))
+            weeksEmitted += 1
             guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: cursor) else { break }
             cursor = next
         }
         return result
     }
+
+    /// Safety cap for the weekly-bucketing loop in `weeklyPoints` - see the
+    /// hang-fix comment there.
+    private static let maxWeeksInWindow = 1560
 
     /// Per-muscle totals over the period — sorted descending by set count.
     /// Used for the muscle-group list in `MuscleVolumeProgressView`.

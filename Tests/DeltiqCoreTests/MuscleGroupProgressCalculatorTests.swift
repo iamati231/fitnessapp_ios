@@ -360,4 +360,18 @@ final class MuscleGroupProgressCalculatorTests: XCTestCase {
         let total = points.reduce(0) { $0 + ($1.setsByMuscle[.back] ?? 0) }
         XCTAssertEqual(total, 2)
     }
+
+    // MARK: - 21. Hang-Fix: a corrupted/ancient date must not hang weeklyPoints
+
+    /// Bug-Fund: `.allTime` anchors `windowStart` at the earliest set's own
+    /// date. A single set with a corrupted/garbage timestamp (e.g. `.distantPast`)
+    /// previously sent the week-by-week loop into millions of iterations,
+    /// freezing the app permanently (reported as "Trainingsvolumen haengt").
+    func test_corruptedAncientDateDoesNotHangWeeklyPoints() {
+        let now = date(2024, 6, 10)
+        let corrupted = strengthSet(on: .distantPast, muscle: .chest)
+        let recent = strengthSet(on: date(2024, 6, 3), muscle: .chest)
+        let points = Calc.weeklyPoints(sets: [corrupted, recent], period: .allTime, now: now)
+        XCTAssertLessThanOrEqual(points.count, 1560, "weeklyPoints must cap its week count instead of hanging")
+    }
 }

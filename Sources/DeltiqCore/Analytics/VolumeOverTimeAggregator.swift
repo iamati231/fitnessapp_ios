@@ -63,14 +63,25 @@ public enum VolumeOverTimeAggregator {
         var result: [VolumeWeekPoint] = []
         var cursor = weekStartFor(windowStart, calendar: calendar)
         let upper = weekStartFor(now, calendar: calendar)
-        while cursor <= upper {
+        // Hang-Fix: ein korrupter/absurd alter `windowStart` (z.B. ein Epoch-
+        // oder distantPast-Datum beim Aufrufer) schickt diese Schleife in
+        // Millionen Iterationen und haengt den Hauptthread dauerhaft. Deckel
+        // bei 1560 Wochen (30 Jahre) - weit mehr als jede reale
+        // Trainingshistorie, aber endlich.
+        var weeksEmitted = 0
+        while cursor <= upper, weeksEmitted < Self.maxWeeksInWindow {
             let volume = bucketTotals[cursor] ?? 0
             result.append(VolumeWeekPoint(weekStart: cursor, volumeKg: volume))
+            weeksEmitted += 1
             guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: cursor) else { break }
             cursor = next
         }
         return result
     }
+
+    /// Safety cap for the weekly-bucketing loop in `aggregate` - see the
+    /// hang-fix comment there.
+    private static let maxWeeksInWindow = 1560
 
     /// Wochenbeginn fuer einen beliebigen Tag — `Calendar.dateInterval(of:
     /// .weekOfYear)` ist das robusteste Mittel; Locale-Sensitivity ist eingebaut.
