@@ -647,7 +647,13 @@ private struct AMRAPPlayerView: View {
     }
 
     private var validBody: some View {
-        VStack(spacing: 0) {
+        // Crash-Fix: `exercises` re-invokes SessionContentResolver.resolve(...)
+        // on every access; the ForEach below additionally re-read
+        // `exercises.count` inside its own row closure (N+1 re-walks for N
+        // exercises). Snapshot once, matching the pattern ActiveWorkoutView
+        // already uses for the same resolver call.
+        let exercises = self.exercises
+        return VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: "AMRAP",
                 title: session.displayDayName,
@@ -1990,7 +1996,13 @@ private struct ForTimePlayerView: View {
     }
 
     private var validBody: some View {
-        VStack(spacing: 0) {
+        // Crash-Fix: `exercises` re-invokes SessionContentResolver.resolve(...)
+        // on every access; the ForEach below additionally re-read
+        // `exercises.count` inside its own row closure (N+1 re-walks for N
+        // exercises). Snapshot once, matching the pattern ActiveWorkoutView
+        // already uses for the same resolver call.
+        let exercises = self.exercises
+        return VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: pillLabel.uppercased(),
                 title: session.displayDayName,

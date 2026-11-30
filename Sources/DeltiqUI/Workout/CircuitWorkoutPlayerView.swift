@@ -342,6 +342,13 @@ struct CircuitPlayerView: View {
 
     @ViewBuilder
     private var workingContent: some View {
+        // Crash-Fix: `exercises` re-invokes SessionContentResolver.resolve(...)
+        // on every access; the ForEach below additionally re-read
+        // `exercises.count` inside its own row closure (N+1 re-walks for N
+        // exercises). Snapshot once, matching the pattern ActiveWorkoutView
+        // already uses for the same resolver call.
+        let exercises = self.exercises
+
         DeltiqContextRow([
             DeltiqContextItem(String(localized: "timedWorkout.running.label", bundle: .module), style: .accent),
             DeltiqContextItem(roundContextText, style: .accent)
