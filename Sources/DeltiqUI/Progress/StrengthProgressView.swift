@@ -295,6 +295,23 @@ struct StrengthExerciseDetailView: View {
 
     // MARK: - 1RM section
 
+    /// Crash-Fix: `.automatic(desiredCount:)` lag in allen 3 .ips-Crashlogs
+    /// (Watchdog-Timeout 0x8BADF00D, SIGKILL — kein Swift-Trap) beim
+    /// Navigieren auf diese Detailansicht auf dem haengenden Call-Stack,
+    /// tief in SwiftUIs Render-Pipeline (AttributeGraph/KeyPath-Metadata-
+    /// Aufloesung). Feste, aus den bereits berechneten `points` abgeleitete
+    /// Tick-Daten statt dynamischer `.automatic()`-Berechnung — begruendete,
+    /// aber mangels Geraetezugriff nicht verifizierte Hypothese.
+    static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
+        guard allDates.count > desiredCount else { return allDates }
+        let stride = max(1, allDates.count / desiredCount)
+        return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
+    }
+
+    private var chartXAxisTickDates: [Date] {
+        Self.axisTickDates(from: points.map(\.date))
+    }
+
     private var oneRMSection: some View {
         DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased()) {
             VStack(alignment: .leading, spacing: 8) {
@@ -316,7 +333,7 @@ struct StrengthExerciseDetailView: View {
                     }
                 }
                 .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisMarks(values: chartXAxisTickDates) { _ in
                         AxisGridLine()
                         AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
                     }

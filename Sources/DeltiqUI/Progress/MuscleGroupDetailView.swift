@@ -140,6 +140,26 @@ public struct MuscleGroupDetailView: View {
 
     // MARK: - Chart
 
+    /// Crash-Fix + Audit-Fund: `.automatic(desiredCount:)` liess auf einer
+    /// kurzen Domain (z.B. .fourWeeks) mehrere identische Monat/Jahr-Labels
+    /// rendern, UND auf dem Geraet reproduzierte sich ein Watchdog-Timeout-
+    /// Crash (0x8BADF00D, SIGKILL — kein Swift-Trap) beim Navigieren auf
+    /// diese Detailansicht, mit allen 3 .ips-Crashlogs haengend tief in
+    /// SwiftUIs Render-Pipeline (AttributeGraph/KeyPath-Metadata-Aufloesung).
+    /// Feste, aus den bereits berechneten `weeklyPoints` abgeleitete Tick-
+    /// Daten statt dynamischer `.automatic()`-Berechnung beheben garantiert
+    /// das Label-Problem; ob sie auch den Crash beheben ist eine begruendete,
+    /// aber nicht auf dem Geraet verifizierte Hypothese (kein macbox-Zugriff).
+    static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
+        guard allDates.count > desiredCount else { return allDates }
+        let stride = max(1, allDates.count / desiredCount)
+        return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
+    }
+
+    private var chartXAxisTickDates: [Date] {
+        Self.axisTickDates(from: weeklyPoints.map(\.weekStart))
+    }
+
     private var chartSection: some View {
         DeltiqSection(loc("muscle.progress.detail.chart.title").uppercased()) {
             Chart {
@@ -152,7 +172,7 @@ public struct MuscleGroupDetailView: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisMarks(values: chartXAxisTickDates) { _ in
                     AxisGridLine()
                     AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
                 }
