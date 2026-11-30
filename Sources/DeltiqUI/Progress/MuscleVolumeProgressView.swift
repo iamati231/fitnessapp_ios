@@ -205,35 +205,26 @@ public struct MuscleVolumeProgressView: View {
     // MARK: - Muscle list
 
     private var muscleListSection: some View {
-        DeltiqSection(loc("muscle.progress.section.muscles").uppercased()) {
-            ForEach(muscleRanking, id: \.muscle) { entry in
-                Button {
-                    // Crash-Fix: snapshot allSets once at tap time — the navigationDestination(item:)
-                    // closure below is re-evaluated repeatedly while MuscleGroupDetailView is pushed,
-                    // and allSets re-walks every WorkoutSession's logs via SwiftData relationships
-                    // each time it's read.
-                    selectedMuscleSets = allSets
-                    selectedMuscle = entry.muscle
-                } label: {
-                    HStack {
-                        Text(String(localized: entry.muscle.localizedName))
-                            .font(.body)
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Text(String.localizedStringWithFormat(
-                            NSLocalizedString("muscle.progress.sets.label",
-                                              bundle: .module, comment: ""),
-                            entry.totalSets))
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
+        let ranking = muscleRanking
+        return DeltiqSection(loc("muscle.progress.section.muscles").uppercased()) {
+            ForEach(Array(ranking.enumerated()), id: \.element.muscle) { index, entry in
+                DeltiqRow(
+                    label: String(localized: entry.muscle.localizedName),
+                    value: String.localizedStringWithFormat(
+                        NSLocalizedString("muscle.progress.sets.label",
+                                          bundle: .module, comment: ""),
+                        entry.totalSets),
+                    showsChevron: true,
+                    showsDivider: index < ranking.count - 1,
+                    action: {
+                        // Crash-Fix: snapshot allSets once at tap time — the navigationDestination(item:)
+                        // closure below is re-evaluated repeatedly while MuscleGroupDetailView is pushed,
+                        // and allSets re-walks every WorkoutSession's logs via SwiftData relationships
+                        // each time it's read.
+                        selectedMuscleSets = allSets
+                        selectedMuscle = entry.muscle
                     }
-                    .padding(.vertical, 2)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                )
                 .accessibilityLabel("\(String(localized: entry.muscle.localizedName)), \(entry.totalSets) sets")
             }
         }
