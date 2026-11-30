@@ -327,10 +327,15 @@ public extension Color.Deltiq {
         deltiqDark:  Color.white.opacity(0.60)
     )
 
-    /// Tertiaertext (Platzhalter, Chevrons, inaktive Werte). Deckkraft 30%.
+    /// Tertiaertext (Platzhalter, Chevrons, inaktive Werte).
+    /// HIG-Fix (apple-design-Skill-Audit): 30% Deckkraft ergab nur 2.1:1
+    /// (Light) / 2.7:1 (Dark) gegen `surface` - unter dem 4.5:1-Minimum fuer
+    /// Text < 18pt (accessibility.md). 55% trifft in beiden Modi >=4.5:1
+    /// (rechnerisch ~4.76:1 Light, ~6.05:1 Dark gegen `surface`), bleibt aber
+    /// unter textSecondarys 60% - Hierarchie Tertiary < Secondary bleibt erhalten.
     static let textTertiary = Color(
-        deltiqLight: Color.black.opacity(0.30),
-        deltiqDark:  Color.white.opacity(0.30)
+        deltiqLight: Color.black.opacity(0.55),
+        deltiqDark:  Color.white.opacity(0.55)
     )
 
     /// Zeilentrennlinie, volle Breite, kein Einzug. Deckkraft 6%.
@@ -571,7 +576,9 @@ public struct DeltiqHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 if !eyebrow.isEmpty {
                     Text(eyebrow)
-                        .font(.system(size: 10, weight: .heavy))
+                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt
+                        // unter Apples iOS-Minimum von 11pt (typography.md).
+                        .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
                 }
@@ -791,7 +798,9 @@ public struct DeltiqSection<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let title {
                     Text(title)
-                        .font(.system(size: 10, weight: .heavy))
+                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
+        // iOS-Minimum von 11pt (typography.md).
+        .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
                         .padding(.horizontal, 14)
@@ -1277,7 +1286,9 @@ func hintRow(_ text: String) -> some View {
 /// `ExerciseLibraryView` und `WorkoutSummaryView` dupliziert.
 func sectionHeader(_ text: String) -> some View {
     Text(text.uppercased())
-        .font(.system(size: 10, weight: .heavy))
+        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
+        // iOS-Minimum von 11pt (typography.md).
+        .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)
         .textCase(nil)
@@ -1288,7 +1299,9 @@ func sectionHeader(_ text: String) -> some View {
 /// einen Localization-Key statt eines fertigen Textes.
 func sectionHeaderForKey(_ key: String) -> some View {
     Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased())
-        .font(.system(size: 10, weight: .heavy))
+        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
+        // iOS-Minimum von 11pt (typography.md).
+        .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)
         .textCase(nil)
