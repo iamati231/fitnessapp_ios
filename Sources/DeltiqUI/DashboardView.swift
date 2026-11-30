@@ -257,7 +257,21 @@ public struct DashboardView: View {
             // containerRelativeFrame hart auf die Container-Breite geklemmt.
             ScrollView(.vertical) {
                 // Signature-Geruest 1.1: Sektionsabstand 18 statt 16.
-                VStack(alignment: .leading, spacing: 18) {
+                // Perf-Fix: LazyVStack statt VStack - compoundLiftChart/
+                // muscleHeatmapCard/cardioPaceChart walken je ein Mal pro
+                // Render die komplette, unbegrenzte Trainingshistorie (alle
+                // completedSessions), und standardmaessig sind alle drei
+                // gleichzeitig aktiv (DashboardWidgetType.defaultOrder). Mit
+                // VStack lief das bei JEDEM Dashboard-Render eager, auch fuer
+                // Karten unterhalb des sichtbaren Bereichs direkt nach dem
+                // App-Start. LazyVStack verzoegert die Berechnung jeder
+                // Widget-Karte, bis sie tatsaechlich gescrollt wird - verdaechtiger
+                // Hauptkandidat fuer zwei 0x8BADF00D-Watchdog-Crashes (Hauptthread
+                // haengt mitten im Render fest), die innerhalb von ~20-30s nach
+                // App-Start auftraten (Dashboard ist der Standard-Tab beim
+                // Start). Nicht zweifelsfrei bestaetigt - die App-eigenen
+                // Crash-Frames sind unsymbolisiert.
+                LazyVStack(alignment: .leading, spacing: 18) {
                     // Signature-Geruest 1.3: Kontextzeile mit aktivem Plan
                     // (Marke) + Wochen-Streak (neutral), plus Haarlinie.
                     dashboardContextRow
