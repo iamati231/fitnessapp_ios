@@ -244,6 +244,44 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         )
     }
 
+    /// Root-Cause-Fund (2026-12-01, build 51): the test above only checked
+    /// that the delegate VETO exists - it shipped (PR #282) and the crash
+    /// reproduced again anyway, because `shouldRecognizeSimultaneouslyWith`
+    /// returning false does not reliably stop simultaneous recognition
+    /// (UIKit allows it if EITHER recognizer's delegate agrees, and the
+    /// system's own interactivePopGestureRecognizer delegate is permissive).
+    /// `require(toFail:)` is the actual mechanical guarantee: the custom
+    /// recognizer cannot leave `.possible` until the system one has
+    /// definitively failed for this touch, so at most one of them can ever
+    /// drive a pop.
+    func testEdgeSwipeCoordinatorRequiresSystemPopGestureToFail() throws {
+        let contents = try contents("Sources/DeltiqUI/Theme.swift")
+        XCTAssertTrue(
+            contents.contains("recognizer.require(toFail: systemPop)"),
+            "The custom edge-pan must mechanically require the system's own "
+                + "interactivePopGestureRecognizer to fail before it can begin - a delegate veto "
+                + "alone does not prevent both from driving a pop on the same touch."
+        )
+    }
+
+    /// Review-Fund (2026-12-01): `require(toFail:)` only helps if the system
+    /// recognizer actually resolves to `.failed` on the affected devices (see
+    /// the "Geraete-Befund" comment) - if it instead hangs in `.possible`
+    /// forever, this fix would silently regress swipe-back to "does nothing
+    /// at all" on exactly those devices. No test here can prove which one
+    /// happens (needs a real device), so these breadcrumbs are the fallback:
+    /// if a device that used to work stops firing this log after updating,
+    /// that is the signal this fix went wrong, instead of guessing a 7th time.
+    func testEdgeSwipeCoordinatorLogsPopAndMissingSystemRecognizer() throws {
+        let contents = try contents("Sources/DeltiqUI/Theme.swift")
+        XCTAssertTrue(contents.contains("logger.debug(\"Edge-Pan ausgeloest popViewController"),
+                      "Every successful custom pop must be logged, or a silent regression to "
+                          + "'swipe-back does nothing' is undiagnosable without a device in hand.")
+        XCTAssertTrue(contents.contains("logger.fault(\"install(on:) ohne interactivePopGestureRecognizer"),
+                      "A NavController that never got the require(toFail:) protection at all must "
+                          + "not fail silently.")
+    }
+
     // MARK: - Hang-Fix: chunked walk with cooperative yielding (crash recurred a 5th time)
 
     /// Watchdog-Crash-Fund (2026-12-01, build 50 - which DOES include the
