@@ -48,7 +48,10 @@ final class MainTabStructureTests: XCTestCase {
     /// weder als eigener Tab-Case (siehe `testTabOrderIsHeuteTrainingErnaehrungMehr`,
     /// das exakt vier `.tag(AppTab....)`-Treffer verlangt) noch als
     /// Referenz irgendwo in RootView. `ProgressOverviewView` haengt
-    /// stattdessen eine Ebene tief unter "Mehr" (`ProgressRoute`).
+    /// stattdessen eine Ebene tief unter dem eigenstaendigen Fortschritt-Tab
+    /// (`ProgressRoute`, siehe `testProgressTabRegistersProgressRouteDestination`)
+    /// — frueher zusaetzlich auch unter "Mehr" dupliziert, siehe
+    /// `testSettingsViewNoLongerHasProgressEntry`.
     func testMeasurementTabWiringIsFullyRemoved() throws {
         let source = try rootViewSource
         XCTAssertFalse(
@@ -93,7 +96,7 @@ final class MainTabStructureTests: XCTestCase {
         )
     }
 
-    // MARK: - Fortschritt & Messungen unter "Mehr"
+    // MARK: - Fortschritt & Messungen NICHT MEHR unter "Mehr"
 
     private var settingsViewSource: String {
         get throws {
@@ -106,26 +109,37 @@ final class MainTabStructureTests: XCTestCase {
         }
     }
 
-    func testSettingsViewHasProgressEntryRightAfterProfile() throws {
+    /// UI-Ticket ("More-Tab-Aufraeumung", 2026-12-01): die drei Eintraege
+    /// (Koerpermessungen/Trophy Room/Trainingsverlauf) waren per
+    /// `progressSection` doppelt erreichbar — einmal hier unter "Mehr", einmal
+    /// ueber den eigenstaendigen Fortschritt-Tab (`ProgressHomeView`, siehe
+    /// `testProgressTabRegistersProgressRouteDestination`). Jetzt, wo der
+    /// Fortschritt-Tab alle drei traegt, entfaellt die Dopplung unter "Mehr"
+    /// komplett — vorheriger Test hiess `testSettingsViewHasProgressEntryRightAfterProfile`
+    /// und verlangte das Gegenteil.
+    func testSettingsViewNoLongerHasProgressEntry() throws {
         let source = try settingsViewSource
-        // Suche erst AB der `body`-Deklaration: "groupNavigationSection" taucht
-        // vorher bereits in einem Datei-Kopf-Kommentar auf (Begruendung fuer
-        // dessen Fuenf-Gruppen-Aufbau) — eine ungebundene `range(of:)`-Suche
-        // ueber die GANZE Datei faende diese Kommentar-Erwaehnung zuerst und
-        // meldete faelschlich eine falsche Reihenfolge.
+        XCTAssertFalse(
+            source.contains("progressSection"),
+            "SettingsView darf keine eigene progressSection mehr haben — die drei Eintraege leben nur noch im Fortschritt-Tab."
+        )
+        XCTAssertFalse(
+            source.contains("ProgressRoute"),
+            "SettingsView darf ProgressRoute nicht mehr referenzieren — kein doppelter Navigationspfad mehr unter 'Mehr'."
+        )
         guard let bodyRange = source.range(of: "public var body: some View") else {
             XCTFail("SettingsView must declare `body`.")
             return
         }
         let searchRange = bodyRange.upperBound..<source.endIndex
-        let profileRange = source.range(of: "profileSection", range: searchRange)
-        let progressRange = source.range(of: "progressSection", range: searchRange)
-        let groupRange = source.range(of: "groupNavigationSection", range: searchRange)
-        XCTAssertNotNil(progressRange, "SettingsView.body must reference a progressSection.")
-        guard let profileRange, let progressRange, let groupRange else { return }
-        // Reihenfolge im body: profileSection, progressSection, groupNavigationSection.
-        XCTAssertTrue(profileRange.lowerBound < progressRange.lowerBound)
-        XCTAssertTrue(progressRange.lowerBound < groupRange.lowerBound)
+        XCTAssertNotNil(
+            source.range(of: "profileSection", range: searchRange),
+            "SettingsView.body must still reference profileSection."
+        )
+        XCTAssertNotNil(
+            source.range(of: "groupNavigationSection", range: searchRange),
+            "SettingsView.body must still reference groupNavigationSection."
+        )
     }
 
     // MARK: - Fortschritt-Tab ProgressRoute Navigation
