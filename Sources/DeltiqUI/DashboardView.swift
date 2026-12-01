@@ -1940,6 +1940,20 @@ public struct DashboardView: View {
 
     // MARK: - DEL-198 Coach-Trigger
 
+    /// Set-Logs aller realen Workouts, projiziert für `VolumeOverTimeAggregator`.
+    /// Geteilt von `hadVolumeRecordWeek` und `volumeByWeek` — vorher identischer
+    /// Code an beiden Stellen, der die komplette Session-Historie doppelt
+    /// durchlief (SwiftData-Relationship-Fault pro Set-Log, zweimal).
+    private var realWorkoutVolumeLogs: [(date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool)] {
+        completedSessions
+            .filter(\.isRealWorkout)
+            .flatMap(\.workingSetLogs)
+            .map { log -> (date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool) in
+                let when = log.session?.startTime ?? log.date
+                return (when, log.weight, log.reps, log.resolvedIsCardio, log.resolvedIsTimeBased)
+            }
+    }
+
     /// True wenn die letzte VOLLE Kalenderwoche die volumenstärkste der
     /// gesamten Historie war. Mindestens 4 volle Wochen Daten — sonst ist
     /// "Rekord" trivial. Nutzt den getesteten VolumeOverTimeAggregator
@@ -1947,13 +1961,7 @@ public struct DashboardView: View {
     private var hadVolumeRecordWeek: Bool {
         let calendar = Calendar.current
         let now = Date()
-        let logs = completedSessions
-            .filter(\.isRealWorkout)
-            .flatMap(\.workingSetLogs)
-            .map { log -> (date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool) in
-                let when = log.session?.startTime ?? log.date
-                return (when, log.weight, log.reps, log.resolvedIsCardio, log.resolvedIsTimeBased)
-            }
+        let logs = realWorkoutVolumeLogs
         guard let oldest = logs.map(\.date).min() else { return false }
         let weeks = VolumeOverTimeAggregator.aggregate(
             logs: logs, windowStart: oldest, now: now, calendar: calendar
@@ -2919,17 +2927,22 @@ public struct DashboardView: View {
     private var compoundSeries: [CompoundSeries] {
         let liftNames = Set(Self.compoundLiftNames)
 
+        // Performance: ein einziger Scan über die komplette Set-Log-Historie,
+        // einmal nach Lift-Name gruppiert. Vorher lief hier pro Eintrag in
+        // `compoundLiftNames` (5x) derselbe flatMap über ALLE Sessions erneut
+        // — bei langer Trainingshistorie am Dashboard-Start spürbar (jeder
+        // Durchlauf faultet dieselben SwiftData-Relationships neu ein).
+        let logsByName = Dictionary(grouping: completedSessions.flatMap(\.workingSetLogs).filter { log in
+            guard let logName = log.resolvedExerciseName else { return false }
+            return liftNames.contains(logName)
+        }) { $0.resolvedExerciseName ?? "" }
+
         return Self.compoundLiftNames.compactMap { name in
             // DEL-051: Snapshot-first — auch wenn die Plan-Uebung
             // inzwischen aus dem Plan geloescht/getauscht wurde, identifizieren
             // sich Logs ueber `resolvedExerciseName` selbst, sodass der
             // Compound-Trend kontinuierlich bleibt.
-            let liftLogs = completedSessions.flatMap { session in
-                session.workingSetLogs.filter { log in
-                    guard let logName = log.resolvedExerciseName else { return false }
-                    return liftNames.contains(logName) && logName == name
-                }
-            }
+            let liftLogs = logsByName[name] ?? []
 
             // Group by session, pick best 1RM per session
             let bySession = Dictionary(grouping: liftLogs) { log in
@@ -3512,13 +3525,7 @@ public struct DashboardView: View {
             }
             return calendar.date(byAdding: .weekOfYear, value: -26, to: now) ?? now
         }()
-        let logs = completedSessions
-            .filter(\.isRealWorkout)
-            .flatMap(\.workingSetLogs)
-            .map { log -> (date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool) in
-                let when = log.session?.startTime ?? log.date
-                return (when, log.weight, log.reps, log.resolvedIsCardio, log.resolvedIsTimeBased)
-            }
+        let logs = realWorkoutVolumeLogs
         return VolumeOverTimeAggregator.aggregate(
             logs: logs,
             windowStart: windowStart,
