@@ -34,6 +34,12 @@ public struct MuscleVolumeProgressView: View {
     // EVERY user (even ones with years of history) during the one frame
     // before .task first populates the cache.
     @State private var cachedSets: [MuscleGroupProgressCalculator.MuscleLoggedSet]? = nil
+    // Tracks the in-flight refresh so a new one can cancel it - without
+    // this, two overlapping refreshes (e.g. two saves close together) could
+    // let an OLDER, slower one (walking more chunks, more yields) finish
+    // AFTER a newer, faster one and silently overwrite fresh data with
+    // stale data. Review-caught (2026-12-01) before this shipped.
+    @State private var refreshTask: Task<Void, Never>?
 
     public init() {}
 
@@ -50,8 +56,45 @@ public struct MuscleVolumeProgressView: View {
     // "Crash-Fix" attempts (which only reduced per-render redundancy) never
     // addressed. Caching into @State, refreshed only via .task/.onChange(of:)
     // below, decouples the walk's cost from render/tap frequency entirely.
-    private func refreshCachedSets() {
-        cachedSets = MuscleSetExtractor.extract(from: sessions, templates: templates)
+    //
+    // Hang-Fix cont'd: caching alone reduces how OFTEN the walk runs, not how
+    // LONG a single run takes - for a long-history user, one walk triggered
+    // by a genuine new session save could still block the main actor (where
+    // this must stay - SwiftData models aren't Sendable) long enough to trip
+    // the watchdog if it happens to coincide with the app backgrounding
+    // (confirmed on-device: build 50, which already includes the cache-only
+    // fix above, still crashed - "process-exit ... Failed to terminate
+    // gracefully after 5.0s"). Chunking the walk and yielding between chunks
+    // keeps every individual slice of main-actor work short, so the run loop
+    // regularly gets a chance to service a pending suspend/terminate request
+    // instead of being blocked for the walk's entire duration.
+    private func scheduleRefresh() {
+        refreshTask?.cancel()
+        refreshTask = Task { await refreshCachedSets() }
+    }
+
+    private func refreshCachedSets() async {
+        // Snapshot both @Query arrays once up front - @Query vends a whole
+        // new array on every refire, so re-reading `sessions`/`templates`
+        // live after an `await Task.yield()` below could walk a mix of
+        // pre- and post-change data (or even miss/duplicate sessions) if
+        // either @Query refires again while this walk is still in flight.
+        let sessions = self.sessions
+        let templates = self.templates
+        let chunkSize = 100
+        var result: [MuscleGroupProgressCalculator.MuscleLoggedSet] = []
+        var index = 0
+        while index < sessions.count {
+            guard !Task.isCancelled else { return }
+            let end = min(index + chunkSize, sessions.count)
+            result += MuscleSetExtractor.extract(from: Array(sessions[index..<end]), templates: templates)
+            index = end
+            if index < sessions.count {
+                await Task.yield()
+            }
+        }
+        guard !Task.isCancelled else { return }
+        cachedSets = result
     }
 
     // MARK: - Body
@@ -120,9 +163,10 @@ public struct MuscleVolumeProgressView: View {
         .navigationDestination(item: $selectedMuscle) { muscle in
             MuscleGroupDetailView(muscle: muscle, allSets: selectedMuscleSets, initialPeriod: period)
         }
-        .task { refreshCachedSets() }
-        .onChange(of: sessions) { refreshCachedSets() }
-        .onChange(of: templates) { refreshCachedSets() }
+        .task { scheduleRefresh() }
+        .onChange(of: sessions) { scheduleRefresh() }
+        .onChange(of: templates) { scheduleRefresh() }
+        .onDisappear { refreshTask?.cancel() }
     }
 
     // MARK: - Period picker

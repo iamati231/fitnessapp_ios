@@ -42,6 +42,12 @@ public struct StrengthProgressView: View {
     // before .task first populates the cache.
     @State private var cachedLogs: [StrengthProgressCalculator.StrengthLog]? = nil
     @State private var cachedStrengthSessionDates: [Date] = []
+    // Tracks the in-flight refresh so a new one can cancel it - without
+    // this, two overlapping refreshes (e.g. two saves close together) could
+    // let an OLDER, slower one (walking more chunks, more yields) finish
+    // AFTER a newer, faster one and silently overwrite fresh data with
+    // stale data. Review-caught (2026-12-01) before this shipped.
+    @State private var refreshTask: Task<Void, Never>?
 
     public init() {}
 
@@ -62,27 +68,66 @@ public struct StrengthProgressView: View {
     // one of those walks. Caching into @State, refreshed only via
     // .task/.onChange(of:) below, decouples the walk's cost from render/tap
     // frequency entirely - same root cause as MuscleVolumeProgressView.
-    private func refreshCache() {
-        cachedLogs = sessions.flatMap { session in
-            session.logs.compactMap { log -> StrengthProgressCalculator.StrengthLog? in
-                guard let name = log.resolvedExerciseName, !name.isEmpty else { return nil }
-                return StrengthProgressCalculator.StrengthLog(
-                    sessionStartTime: session.startTime,
-                    exerciseName: name,
-                    templateID: log.resolvedExerciseTemplateID,
-                    weightKg: log.weight,
-                    reps: log.reps,
-                    rpe: log.rpe,
-                    rir: log.rir,
-                    isCardio: log.resolvedIsCardio,
-                    isTimeBased: log.resolvedIsTimeBased,
-                    isPlaceholder: log.isEmptyPlaceholder,
-                    isWorkingSet: log.resolvedIsWorkingSet,
-                    logID: String(UInt(bitPattern: ObjectIdentifier(log)))
-                )
+    //
+    // Hang-Fix cont'd: caching alone reduces how OFTEN the walk runs, not how
+    // LONG a single run takes - for a long-history user, one walk triggered
+    // by a genuine new session save could still block the main actor (where
+    // this must stay - SwiftData models aren't Sendable) long enough to trip
+    // the watchdog if it happens to coincide with the app backgrounding
+    // (confirmed on-device: build 50, which already includes the cache-only
+    // fix above, still crashed - "process-exit ... Failed to terminate
+    // gracefully after 5.0s"). Chunking the walk and yielding between chunks
+    // keeps every individual slice of main-actor work short, so the run loop
+    // regularly gets a chance to service a pending suspend/terminate request
+    // instead of being blocked for the walk's entire duration.
+    private func scheduleRefresh() {
+        refreshTask?.cancel()
+        refreshTask = Task { await refreshCache() }
+    }
+
+    private func refreshCache() async {
+        // Snapshot the @Query array once up front - @Query vends a whole
+        // new array on every refire, so re-reading `sessions` live after an
+        // `await Task.yield()` below could walk a mix of pre- and
+        // post-change data (or even miss/duplicate sessions) if the @Query
+        // refires again while this walk is still in flight.
+        let sessions = self.sessions
+        let chunkSize = 100
+        var logs: [StrengthProgressCalculator.StrengthLog] = []
+        var strengthDates: [Date] = []
+        var index = 0
+        while index < sessions.count {
+            guard !Task.isCancelled else { return }
+            let end = min(index + chunkSize, sessions.count)
+            let chunk = sessions[index..<end]
+            logs += chunk.flatMap { session in
+                session.logs.compactMap { log -> StrengthProgressCalculator.StrengthLog? in
+                    guard let name = log.resolvedExerciseName, !name.isEmpty else { return nil }
+                    return StrengthProgressCalculator.StrengthLog(
+                        sessionStartTime: session.startTime,
+                        exerciseName: name,
+                        templateID: log.resolvedExerciseTemplateID,
+                        weightKg: log.weight,
+                        reps: log.reps,
+                        rpe: log.rpe,
+                        rir: log.rir,
+                        isCardio: log.resolvedIsCardio,
+                        isTimeBased: log.resolvedIsTimeBased,
+                        isPlaceholder: log.isEmptyPlaceholder,
+                        isWorkingSet: log.resolvedIsWorkingSet,
+                        logID: String(UInt(bitPattern: ObjectIdentifier(log)))
+                    )
+                }
+            }
+            strengthDates += chunk.filter(\.containsStrengthWork).map(\.startTime)
+            index = end
+            if index < sessions.count {
+                await Task.yield()
             }
         }
-        cachedStrengthSessionDates = sessions.filter(\.containsStrengthWork).map(\.startTime)
+        guard !Task.isCancelled else { return }
+        cachedLogs = logs
+        cachedStrengthSessionDates = strengthDates
     }
 
     // Logs filtered to the selected period — feeds the exercise list and detail view.
@@ -157,8 +202,9 @@ public struct StrengthProgressView: View {
         .navigationDestination(item: $selectedExercise) { summary in
             StrengthExerciseDetailView(summary: summary, logs: selectedExerciseLogs, weightUnit: weightUnit)
         }
-        .task { refreshCache() }
-        .onChange(of: sessions) { refreshCache() }
+        .task { scheduleRefresh() }
+        .onChange(of: sessions) { scheduleRefresh() }
+        .onDisappear { refreshTask?.cancel() }
     }
 
     // MARK: - Period picker
