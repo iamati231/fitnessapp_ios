@@ -94,4 +94,48 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         XCTAssertTrue(contents.contains("private func chartSection(_ points:"))
         XCTAssertTrue(contents.contains("private func muscleListSection(_ ranking:"))
     }
+
+    // MARK: - StrengthExerciseDetailView (navigationDestination pushed on exercise-row tap)
+
+    /// Follow-up Crash-Fund: "klicke ich auf einen Datensatz haengt die App" -
+    /// the two detail destinations (pushed via navigationDestination(item:),
+    /// whose closure is re-evaluated repeatedly while pushed) had the exact
+    /// same redundant-recompute bug as their parent list screens, just never
+    /// fixed. A long-standing "Crash-Fix: .automatic(desiredCount:)" comment
+    /// in this file already documented the same 0x8BADF00D watchdog stack -
+    /// that fix solved the axis-label symptom but not the underlying cost.
+    func testStrengthExerciseDetailViewSectionsTakeSnapshottedParameters() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertTrue(contents.contains("private func oneRMSection(_ points:"),
+                      "oneRMSection must take a snapshotted `points` parameter, not read the "
+                          + "computed `points` property 2-3x per render (isEmpty check, axis ticks, "
+                          + "the Chart's own ForEach).")
+        XCTAssertTrue(contents.contains("private func bestSetsSection(_ bestSets:"),
+                      "bestSetsSection must take a snapshotted `bestSets` parameter.")
+        XCTAssertFalse(contents.contains("private var chartXAxisTickDates"),
+                       "chartXAxisTickDates must not be a standalone computed property - it adds "
+                           + "another redundant read of `points` on top of the ones above.")
+    }
+
+    // MARK: - MuscleGroupDetailView (navigationDestination pushed on muscle-row tap)
+
+    func testMuscleGroupDetailViewHasNoRedundantComputedProperties() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
+        XCTAssertFalse(contents.contains("private var totalSets"),
+                       "totalSets must not be a standalone computed property - it re-reads "
+                           + "weeklyPoints independently of the other call sites below.")
+        XCTAssertFalse(contents.contains("private var currentBucket"),
+                       "currentBucket must not be a standalone computed property read separately "
+                           + "by both bucketLabel and bucketColor.")
+        XCTAssertFalse(contents.contains("private var chartXAxisTickDates"),
+                       "chartXAxisTickDates must not be a standalone computed property - it adds "
+                           + "another redundant read of weeklyPoints on top of the ones above.")
+    }
+
+    func testMuscleGroupDetailViewSectionsTakeSnapshottedParameters() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
+        XCTAssertTrue(contents.contains("private func statsRow(total:"))
+        XCTAssertTrue(contents.contains("private func chartSection(_ points:"))
+        XCTAssertTrue(contents.contains("private func bucketColor(for bucket:"))
+    }
 }
