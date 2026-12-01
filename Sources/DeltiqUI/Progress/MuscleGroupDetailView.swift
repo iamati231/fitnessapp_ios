@@ -21,6 +21,8 @@ public struct MuscleGroupDetailView: View {
     public let allSets: [MuscleGroupProgressCalculator.MuscleLoggedSet]
 
     @State private var period: MuscleGroupProgressCalculator.Period
+    @State private var points: [(weekStart: Date, sets: Int)] = []
+    @State private var tickDates: [Date] = []
 
     public init(
         muscle: MuscleGroup,
@@ -34,30 +36,12 @@ public struct MuscleGroupDetailView: View {
 
     // MARK: - Projections
 
-    private var weeklyPoints: [(weekStart: Date, sets: Int)] {
-        MuscleGroupProgressCalculator.weeklyPointsForMuscle(
-            muscle, sets: allSets, period: period
-        )
-    }
+    private var total: Int { points.reduce(0) { $0 + $1.sets } }
+    private var bucket: MuscleVolumeBucket { MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0) }
 
     // MARK: - Body
 
     public var body: some View {
-        // Perf-Fix: `weeklyPoints` (-> weeklyPointsForMuscle) was read 4
-        // separate times per render (totalSets, currentBucket x2 via
-        // bucketLabel/bucketColor, chartXAxisTickDates) - same redundant-
-        // recompute anti-pattern already fixed in the 3 Progress list
-        // screens. This is the navigationDestination pushed when tapping a
-        // muscle row, whose closure is re-evaluated repeatedly while pushed
-        // (see the Crash-Fix comment at the call site) - multiplying the
-        // redundancy further. Suspected real cause behind the long-standing
-        // axis-tick Crash-Fix hypothesis below, which fixed the label
-        // symptom but not the underlying per-render cost.
-        let points = weeklyPoints
-        let total = points.reduce(0) { $0 + $1.sets }
-        let bucket = MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0)
-        let tickDates = Self.axisTickDates(from: points.map(\.weekStart))
-
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -80,6 +64,40 @@ public struct MuscleGroupDetailView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
+        .task(id: period) {
+            await recompute()
+        }
+    }
+
+    // Hang-Fix: two earlier attempts (axis-tick fix, then snapshotting
+    // weeklyPoints to 1x per body call - see `axisTickDates` below) both
+    // only reduced the per-evaluation cost of this Calendar-heavy
+    // calculation; neither stopped it from running synchronously on the
+    // main thread every time this view's body (or its parent's
+    // navigationDestination(item:) closure) re-evaluates while pushed, and
+    // the watchdog crash (0x8BADF00D, scene-update - user report "klicke
+    // ich auf Brust, die App stuerzt ab") still reproduced on-device after
+    // both. Computing off the main thread means a re-evaluation can never
+    // again trip that watchdog, regardless of how often or how expensive
+    // it turns out to be. Guard compares against the live `period` (not a
+    // captured copy) so a result for an already-abandoned period selection
+    // can't overwrite a newer one that finished first.
+    private func recompute() async {
+        let muscle = self.muscle
+        let sets = self.allSets
+        let requestedPeriod = period
+        // axisTickDates stays on this (possibly MainActor-inferred, since
+        // it's a member of a View type) side of the hop - it's cheap
+        // stride-over-an-already-small-array work, not the Calendar-heavy
+        // part, so there's nothing to gain from also detaching it, and
+        // detaching it would risk calling a MainActor-isolated static func
+        // from a nonisolated context.
+        let pts = await Task.detached(priority: .userInitiated) {
+            MuscleGroupProgressCalculator.weeklyPointsForMuscle(muscle, sets: sets, period: requestedPeriod)
+        }.value
+        guard requestedPeriod == period else { return }
+        points = pts
+        tickDates = Self.axisTickDates(from: pts.map(\.weekStart))
     }
 
     // MARK: - Period picker
@@ -149,19 +167,12 @@ public struct MuscleGroupDetailView: View {
 
     // MARK: - Chart
 
-    /// Crash-Fix + Audit-Fund: `.automatic(desiredCount:)` liess auf einer
-    /// kurzen Domain (z.B. .fourWeeks) mehrere identische Monat/Jahr-Labels
-    /// rendern, UND auf dem Geraet reproduzierte sich ein Watchdog-Timeout-
-    /// Crash (0x8BADF00D, SIGKILL — kein Swift-Trap) beim Navigieren auf
-    /// diese Detailansicht, mit allen 3 .ips-Crashlogs haengend tief in
-    /// SwiftUIs Render-Pipeline (AttributeGraph/KeyPath-Metadata-Aufloesung).
-    /// Feste, aus den bereits berechneten `weeklyPoints` abgeleitete Tick-
-    /// Daten statt dynamischer `.automatic()`-Berechnung beheben das Label-
-    /// Problem. Nachtrag: die Hypothese, dass dies AUCH den Crash behebt, war
-    /// unvollstaendig - der Crash trat auf echten Geraeten weiterhin auf
-    /// (Nutzer-Report "klicke ich auf einen Datensatz haengt die App"). Die
-    /// eigentliche Ursache war der 4-fach redundante `weeklyPoints`-Zugriff
-    /// pro Render (siehe Kommentar in `body` oben), behoben durch Snapshot.
+    /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
+    /// (z.B. .fourWeeks) mehrere identische Monat/Jahr-Labels rendern. Feste,
+    /// aus den bereits berechneten `points` abgeleitete Tick-Daten statt
+    /// dynamischer `.automatic()`-Berechnung beheben das. War urspruenglich
+    /// auch als Fix-Versuch fuer den Watchdog-Crash gedacht (siehe
+    /// `recompute()` oben fuer dessen tatsaechliche Ursache und Behebung).
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
         guard allDates.count > desiredCount else { return allDates }
         let stride = max(1, allDates.count / desiredCount)
