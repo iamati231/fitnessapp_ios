@@ -1244,10 +1244,19 @@ private final class EdgeSwipeCoordinator: NSObject, UIGestureRecognizerDelegate 
     // Picker, ...) — der Edge-Pan startet ohnehin nur bei Touches nahe am
     // linken Bildschirmrand und loest erst bei .ended + Mindestdistanz aus,
     // konkurriert also praktisch nie mit normaler Bildschirminteraktion.
+    // Ausnahme: der System-eigene `interactivePopGestureRecognizer` bleibt
+    // bewusst (isEnabled = true, siehe `apply(enabled:)` oben) installiert,
+    // kann also denselben Links-Kanten-Touch gleichzeitig erkennen und dabei
+    // selbst eine (ggf. nie fertig werdende) interaktive Pop-Transition
+    // anstossen - zusammen mit diesem Recognizers eigenem direktem
+    // `popViewController`-Aufruf waeren das zwei konkurrierende Pop-Vorgaenge
+    // auf demselben UINavigationController. Genau dafuer gilt die Ausnahme.
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
-    ) -> Bool { true }
+    ) -> Bool {
+        otherGestureRecognizer !== navigationController?.interactivePopGestureRecognizer
+    }
 }
 #endif
 

@@ -35,6 +35,13 @@ public struct StrengthProgressView: View {
     @State private var period: StrengthProgressCalculator.Period = .twelveWeeks
     @State private var selectedExercise: StrengthProgressCalculator.ExerciseSummary?
     @State private var selectedExerciseLogs: [StrengthProgressCalculator.StrengthLog] = []
+    // Optional, not []: tells the body below apart "not loaded yet" from
+    // "loaded, genuinely empty" - without this, every fresh navigation here
+    // flashes the full "log a workout to see progress" empty state for
+    // EVERY user (even ones with years of history) during the one frame
+    // before .task first populates the cache.
+    @State private var cachedLogs: [StrengthProgressCalculator.StrengthLog]? = nil
+    @State private var cachedStrengthSessionDates: [Date] = []
 
     public init() {}
 
@@ -42,8 +49,21 @@ public struct StrengthProgressView: View {
 
     private var weightUnit: String { weightUnitRaw == "lbs" ? "lbs" : "kg" }
 
-    private var allLogs: [StrengthProgressCalculator.StrengthLog] {
-        sessions.flatMap { session in
+    // Hang-Fix: `allLogs`/`containsStrengthWork` used to be computed properties
+    // re-walking every WorkoutSession's `logs` relationship on every access -
+    // the body-local `let summaries = exerciseSummaries` below only
+    // snapshotted the RESULT once per render, it never stopped the walk
+    // itself from repeating (this function alone was independently
+    // re-invoked up to 3x per render: once via exerciseSummaries, once more
+    // inline inside overviewStats, plus the containsStrengthWork pass).
+    // Since @Query keeps this view subscribed even while
+    // StrengthExerciseDetailView sits pushed on top, ANY WorkoutSession/
+    // ExerciseLog save anywhere in the app re-triggers body and re-pays every
+    // one of those walks. Caching into @State, refreshed only via
+    // .task/.onChange(of:) below, decouples the walk's cost from render/tap
+    // frequency entirely - same root cause as MuscleVolumeProgressView.
+    private func refreshCache() {
+        cachedLogs = sessions.flatMap { session in
             session.logs.compactMap { log -> StrengthProgressCalculator.StrengthLog? in
                 guard let name = log.resolvedExerciseName, !name.isEmpty else { return nil }
                 return StrengthProgressCalculator.StrengthLog(
@@ -62,6 +82,7 @@ public struct StrengthProgressView: View {
                 )
             }
         }
+        cachedStrengthSessionDates = sessions.filter(\.containsStrengthWork).map(\.startTime)
     }
 
     // Logs filtered to the selected period — feeds the exercise list and detail view.
@@ -69,7 +90,7 @@ public struct StrengthProgressView: View {
     // (Audit-Fix: this used to only check the lower bound, so a future-dated log stayed out of
     // the Overview card's counts but still showed up in the exercise list/1RM chart/best sets).
     private var filteredLogs: [StrengthProgressCalculator.StrengthLog] {
-        StrengthProgressCalculator.filteredLogs(allLogs, period: period)
+        StrengthProgressCalculator.filteredLogs(cachedLogs ?? [], period: period)
     }
 
     private var overviewStats: StrengthProgressCalculator.OverviewStats {
@@ -77,8 +98,8 @@ public struct StrengthProgressView: View {
             StrengthProgressCalculator.isStrengthPRKind($0.kindRaw)
         }
         return StrengthProgressCalculator.overviewStats(
-            logs: allLogs,
-            strengthSessionDates: sessions.filter(\.containsStrengthWork).map(\.startTime),
+            logs: cachedLogs ?? [],
+            strengthSessionDates: cachedStrengthSessionDates,
             prDates: strengthPRs.map(\.date),
             period: period
         )
@@ -91,16 +112,6 @@ public struct StrengthProgressView: View {
     // MARK: - Body
 
     public var body: some View {
-        // Crash-Fix: `exerciseSummaries`/`overviewStats` are computed properties
-        // that re-walk every WorkoutSession's logs via SwiftData relationships
-        // from scratch on every access (see allLogs above) - Swift never
-        // memoizes a computed getter. Snapshotting `exerciseSummaries` exactly
-        // once here, and `overviewStats` once at its single call site below,
-        // collapses what was up to N+6 full re-walks per render (one per stat
-        // cell, one per list row via the old per-row re-read of the summaries
-        // count inside the ForEach) into exactly 2. Root-caused from two
-        // 0x8BADF00D watchdog-timeout crashes (main thread stuck mid-SwiftUI-
-        // render during backgrounding) whose stack matched this screen.
         let summaries = exerciseSummaries
         VStack(spacing: 0) {
             DeltiqHeader(
@@ -109,7 +120,14 @@ public struct StrengthProgressView: View {
                 onBack: { dismiss() }
             )
 
-            if summaries.isEmpty {
+            if cachedLogs == nil {
+                // Not loaded yet (first frame before .task runs) - show just
+                // the picker, not the "no data" empty state below.
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                }
+                .deltiqScreen()
+            } else if summaries.isEmpty {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
                     DashboardEmptyState(
@@ -139,6 +157,8 @@ public struct StrengthProgressView: View {
         .navigationDestination(item: $selectedExercise) { summary in
             StrengthExerciseDetailView(summary: summary, logs: selectedExerciseLogs, weightUnit: weightUnit)
         }
+        .task { refreshCache() }
+        .onChange(of: sessions) { refreshCache() }
     }
 
     // MARK: - Period picker
@@ -210,10 +230,6 @@ public struct StrengthProgressView: View {
         DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
             ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
                 Button {
-                    // Crash-Fix: snapshot filteredLogs once at tap time instead of letting the
-                    // destination closure recapture it — NavigationLink{}/navigationDestination
-                    // closures are re-evaluated repeatedly while pushed, and filteredLogs re-walks
-                    // every WorkoutSession's logs via SwiftData relationships each time.
                     selectedExerciseLogs = filteredLogs
                     selectedExercise = summary
                 } label: {

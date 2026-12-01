@@ -175,4 +175,72 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         XCTAssertFalse(contents.contains("let onePoints = points"),
                        "body must not synchronously recompute points/bestSets inline anymore.")
     }
+
+    // MARK: - Hang-Fix: parent screens cache the SwiftData walk itself (crash recurred a 4th time)
+
+    /// Watchdog-Crash-Fund (2026-12-01, build 49 - which DOES include the
+    /// off-main-thread fix above): crash reproduced AGAIN, in 3 new places,
+    /// none inside Calculator code (KeyPath instantiation during body
+    /// evaluation, generic metadata instantiation inside
+    /// .navigationDestination(item:)'s own modifier, ObservationRegistrar
+    /// teardown). Root cause was never the Calendar math fixed above -
+    /// `allSets`/`allLogs` are the PARENT list screens' own plain computed
+    /// properties that re-walk the LIVE WorkoutSession->ExerciseLog SwiftData
+    /// relationship graph on every access. @Query keeps these parent screens
+    /// subscribed even while a detail view sits pushed on top, so ANY
+    /// WorkoutSession/ExerciseLog save anywhere in the app re-triggers their
+    /// body and re-pays that full, unbounded walk - 2-4x per single tap, and
+    /// again on every later re-render. Fix: cache the walk's result in
+    /// @State, refreshed only via .task/.onChange(of:) when the underlying
+    /// @Query data actually changes - not on every render/tap.
+    func testMuscleVolumeProgressViewCachesSwiftDataWalk() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/MuscleVolumeProgressView.swift")
+        XCTAssertFalse(contents.contains("private var allSets"),
+                       "allSets must not be a standalone computed property anymore - it must not "
+                           + "re-walk the live SwiftData relationship graph on every access.")
+        XCTAssertTrue(contents.contains("@State private var cachedSets"),
+                      "The SwiftData extraction result must be cached in @State, not recomputed "
+                          + "per render/tap.")
+        XCTAssertTrue(contents.contains(".onChange(of: sessions)") && contents.contains(".onChange(of: templates)"),
+                      "The cache must refresh when the underlying @Query data actually changes, "
+                          + "not on every render.")
+        XCTAssertFalse(contents.contains("selectedMuscleSets = allSets"),
+                       "The tap handler must hand the child the cached array, not re-trigger the walk.")
+    }
+
+    func testStrengthProgressViewCachesSwiftDataWalk() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertFalse(contents.contains("private var allLogs"),
+                       "allLogs must not be a standalone computed property anymore - it must not "
+                           + "re-walk the live SwiftData relationship graph on every access.")
+        XCTAssertTrue(contents.contains("@State private var cachedLogs"),
+                      "The SwiftData extraction result must be cached in @State, not recomputed "
+                          + "per render/tap.")
+        XCTAssertTrue(contents.contains("@State private var cachedStrengthSessionDates"),
+                      "The containsStrengthWork relationship walk (used by overviewStats) must be "
+                          + "cached too, not just allLogs.")
+        XCTAssertTrue(contents.contains(".onChange(of: sessions)"),
+                      "The cache must refresh when the underlying @Query data actually changes, "
+                          + "not on every render.")
+    }
+
+    /// Companion fund while chasing the same crash: a custom edge-pan gesture
+    /// (installed because `.navigationBarBackButtonHidden(true)` silently
+    /// disables the system's own swipe-back) called `popViewController`
+    /// directly while `shouldRecognizeSimultaneouslyWith` unconditionally
+    /// allowed it to recognize alongside the system's still-enabled
+    /// `interactivePopGestureRecognizer` - two gesture recognizers reacting
+    /// to the same edge-swipe could each drive a pop on the same
+    /// UINavigationController at once. Matches a user report: a blank/black
+    /// screen (with stale back-button + tab-bar chrome) right after swiping
+    /// back from one of these Progress detail screens.
+    func testEdgeSwipeCoordinatorDoesNotRaceSystemPopGesture() throws {
+        let contents = try contents("Sources/DeltiqUI/Theme.swift")
+        XCTAssertTrue(
+            contents.contains("otherGestureRecognizer !== navigationController?.interactivePopGestureRecognizer"),
+            "The custom edge-pan must not recognize simultaneously with the system's own "
+                + "interactivePopGestureRecognizer - both popping the same UINavigationController "
+                + "at once can leave it in a broken state."
+        )
+    }
 }
