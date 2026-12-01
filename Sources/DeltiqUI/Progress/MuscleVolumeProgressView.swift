@@ -28,28 +28,36 @@ public struct MuscleVolumeProgressView: View {
     @State private var period: MuscleGroupProgressCalculator.Period = .twelveWeeks
     @State private var selectedMuscle: MuscleGroup? = nil
     @State private var selectedMuscleSets: [MuscleGroupProgressCalculator.MuscleLoggedSet] = []
+    // Optional, not []: tells the body below apart "not loaded yet" from
+    // "loaded, genuinely empty" - without this, every fresh navigation here
+    // flashes the full "log a workout to see progress" empty state for
+    // EVERY user (even ones with years of history) during the one frame
+    // before .task first populates the cache.
+    @State private var cachedSets: [MuscleGroupProgressCalculator.MuscleLoggedSet]? = nil
 
     public init() {}
 
     // MARK: - Projections
 
-    private var allSets: [MuscleGroupProgressCalculator.MuscleLoggedSet] {
-        MuscleSetExtractor.extract(from: sessions, templates: templates)
+    // Hang-Fix: `allSets` used to be a computed property re-walking every
+    // WorkoutSession's logs via SwiftData relationships on every access - the
+    // body-local `let sets = allSets` below only snapshotted it once PER
+    // RENDER, it never stopped the walk from repeating once per render. Since
+    // @Query keeps this view subscribed even while MuscleGroupDetailView sits
+    // pushed on top, ANY WorkoutSession/ExerciseLog save anywhere in the app
+    // (not just ones relevant to this screen) re-triggers body and re-pays the
+    // full walk - this, not a runaway render loop, is what the two prior
+    // "Crash-Fix" attempts (which only reduced per-render redundancy) never
+    // addressed. Caching into @State, refreshed only via .task/.onChange(of:)
+    // below, decouples the walk's cost from render/tap frequency entirely.
+    private func refreshCachedSets() {
+        cachedSets = MuscleSetExtractor.extract(from: sessions, templates: templates)
     }
 
     // MARK: - Body
 
     public var body: some View {
-        // Crash-Fix: `allSets`/`overviewStats`/`weeklyPoints`/`muscleRanking` are
-        // computed properties that re-walk every WorkoutSession's logs via
-        // SwiftData relationships from scratch on every access - Swift never
-        // memoizes a computed getter. Snapshotting `allSets` exactly once here
-        // and deriving everything else from that one snapshot collapses what was
-        // up to ~12 full re-walks per render (one per stat cell, one per
-        // has*-gate check) into exactly 1. Root-caused from two 0x8BADF00D
-        // watchdog-timeout crashes (main thread stuck mid-SwiftUI-render during
-        // backgrounding) whose stacks matched this screen.
-        let sets = allSets
+        let sets = cachedSets ?? []
         let stats = MuscleGroupProgressCalculator.overviewStats(sets: sets, period: period)
         let hasStrengthLogs = stats.totalWorkingSets > 0
         let hasMuscleData = stats.totalWorkingSets - stats.unassignedSetCount > 0
@@ -61,7 +69,14 @@ public struct MuscleVolumeProgressView: View {
                 onBack: { dismiss() }
             )
 
-            if !hasStrengthLogs {
+            if cachedSets == nil {
+                // Not loaded yet (first frame before .task runs) - show just
+                // the picker, not the "no data" empty state below.
+                VStack(alignment: .leading, spacing: 20) {
+                    periodPicker
+                }
+                .deltiqScreen()
+            } else if !hasStrengthLogs {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
                     DashboardEmptyState(
@@ -105,6 +120,9 @@ public struct MuscleVolumeProgressView: View {
         .navigationDestination(item: $selectedMuscle) { muscle in
             MuscleGroupDetailView(muscle: muscle, allSets: selectedMuscleSets, initialPeriod: period)
         }
+        .task { refreshCachedSets() }
+        .onChange(of: sessions) { refreshCachedSets() }
+        .onChange(of: templates) { refreshCachedSets() }
     }
 
     // MARK: - Period picker
@@ -217,11 +235,7 @@ public struct MuscleVolumeProgressView: View {
                     showsChevron: true,
                     showsDivider: index < ranking.count - 1,
                     action: {
-                        // Crash-Fix: snapshot allSets once at tap time — the navigationDestination(item:)
-                        // closure below is re-evaluated repeatedly while MuscleGroupDetailView is pushed,
-                        // and allSets re-walks every WorkoutSession's logs via SwiftData relationships
-                        // each time it's read.
-                        selectedMuscleSets = allSets
+                        selectedMuscleSets = cachedSets ?? []
                         selectedMuscle = entry.muscle
                     }
                 )
