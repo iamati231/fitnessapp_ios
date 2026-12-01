@@ -19,7 +19,7 @@ import glob
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-CATALOG = REPO / "Sources" / "FitnessAppUI" / "Resources" / "Localizable.xcstrings"
+CATALOG = REPO / "Sources" / "DeltiqUI" / "Resources" / "Localizable.xcstrings"
 
 data = json.loads(CATALOG.read_text(encoding="utf-8-sig"))
 catalog_keys = set(data["strings"].keys())

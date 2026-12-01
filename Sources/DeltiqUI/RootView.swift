@@ -456,20 +456,6 @@ struct MainTabView: View {
                             WaterTrackerView()
                         }
                     }
-                    .navigationDestination(for: ProgressRoute.self) { route in
-                        switch route {
-                        case .overview:
-                            ProgressOverviewView()
-                        case .addMeasurement:
-                            MeasurementView()
-                        case .prHistory:
-                            PRHistoryView()
-                        case .workoutHistory:
-                            WorkoutHistoryView()
-                        case .strengthProgress:
-                            StrengthProgressView()
-                        }
-                    }
             }
             .tabItem {
                 Label {

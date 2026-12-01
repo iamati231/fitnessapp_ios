@@ -67279,29 +67279,6 @@
         }
       }
     },
-    "settings.progress.overview.label": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Körpermessungen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Body Measurements"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vücut Ölçümleri"
-          }
-        }
-      }
-    },
     "settings.reminders.every1h": {
       "extractionState": "manual",
       "localizations": {
