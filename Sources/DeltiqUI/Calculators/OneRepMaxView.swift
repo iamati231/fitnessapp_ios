@@ -80,7 +80,9 @@ public struct OneRepMaxView: View {
             {
                 VStack(spacing: 4) {
                     Text(String(localized: "calc.oneRm.row.average", bundle: .module).uppercased())
-                        .font(.system(size: 10, weight: .heavy))
+                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                        // Apples iOS-Minimum von 11pt (typography.md).
+                        .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
                     Text("\(average.truncated(to: 2).formattedTwoDecimals) \(unit)")

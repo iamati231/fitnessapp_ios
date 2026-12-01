@@ -212,7 +212,10 @@ public struct WeekPlannerView: View {
                             )
                             if hasUnknown {
                                 Text("nutrition.day.total.incomplete", bundle: .module)
-                                    .font(.system(size: 10))
+                                    // HIG-Fix (apple-design-Skill-Audit): 10pt in
+                                    // regulaerer Schriftstaerke lag unter Apples
+                                    // iOS-Minimum von 11pt (typography.md).
+                                    .font(.system(size: 11))
                                     .foregroundStyle(Color.Deltiq.textSecondary)
                             }
                         }

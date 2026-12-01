@@ -285,7 +285,9 @@ struct EnduranceIntervalPlayerView: View {
                     }
                     .frame(width: 200, height: 200)
                     Text(phaseDisplayName)
-                        .font(.system(size: 10, weight: .heavy))
+                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                        // Apples iOS-Minimum von 11pt (typography.md).
+                        .font(.system(size: 11, weight: .heavy))
                         .tracking(1.0)
                         .foregroundStyle(Color.Deltiq.textSecondary)
                 }
@@ -307,7 +309,9 @@ struct EnduranceIntervalPlayerView: View {
                 }
                 .frame(width: 200, height: 200)
                 Text("timedWorkout.enduranceIntervals.paused", bundle: .module)
-                    .font(.system(size: 10, weight: .heavy))
+                    // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                    // Apples iOS-Minimum von 11pt (typography.md).
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.0)
                     .foregroundStyle(Color.Deltiq.textSecondary)
             }
@@ -328,7 +332,9 @@ struct EnduranceIntervalPlayerView: View {
                     .font(.system(size: 56, weight: .heavy))
                     .foregroundStyle(Color.primary)
                 Text(workTargetLabel)
-                    .font(.system(size: 10, weight: .heavy))
+                    // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                    // Apples iOS-Minimum von 11pt (typography.md).
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.0)
                     .foregroundStyle(Color.Deltiq.textSecondary)
             }

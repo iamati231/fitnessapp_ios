@@ -2604,7 +2604,7 @@ private struct SetSummaryRow: View {
                 .font(.system(size: 18, weight: .semibold))
                 .fitnessNumberStyle()
                 .decimalKeyboard()
-            Text(String(localized: "unit.km.lower", bundle: .module)).font(.system(size: 10)).foregroundStyle(Color.Deltiq.textSecondary)
+            Text(String(localized: "unit.km.lower", bundle: .module)).font(.system(size: 11)).foregroundStyle(Color.Deltiq.textSecondary)
         }
     }
 
@@ -2633,7 +2633,7 @@ private struct SetSummaryRow: View {
                     #if os(iOS)
                     .keyboardType(.numberPad)
                     #endif
-                Text(String(localized: "unit.minutes.short", bundle: .module)).font(.system(size: 10)).foregroundStyle(Color.Deltiq.textSecondary)
+                Text(String(localized: "unit.minutes.short", bundle: .module)).font(.system(size: 11)).foregroundStyle(Color.Deltiq.textSecondary)
             }
             Text(":")
                 .font(.system(size: 18, weight: .medium))
@@ -2658,7 +2658,7 @@ private struct SetSummaryRow: View {
                     #if os(iOS)
                     .keyboardType(.numberPad)
                     #endif
-                Text(String(localized: "unit.seconds.short", bundle: .module)).font(.system(size: 10)).foregroundStyle(Color.Deltiq.textSecondary)
+                Text(String(localized: "unit.seconds.short", bundle: .module)).font(.system(size: 11)).foregroundStyle(Color.Deltiq.textSecondary)
             }
         }
     }
@@ -2671,7 +2671,7 @@ private struct SetSummaryRow: View {
                 .font(.system(size: 18, weight: .semibold))
                 .fitnessNumberStyle()
                 .decimalKeyboard()
-            Text(String(localized: "unit.kg.lower", bundle: .module)).font(.system(size: 10)).foregroundStyle(Color.Deltiq.textSecondary)
+            Text(String(localized: "unit.kg.lower", bundle: .module)).font(.system(size: 11)).foregroundStyle(Color.Deltiq.textSecondary)
         }
     }
 
@@ -2689,7 +2689,7 @@ private struct SetSummaryRow: View {
                 #if os(iOS)
                 .keyboardType(.numberPad)
                 #endif
-            Text(unit).font(.system(size: 10)).foregroundStyle(Color.Deltiq.textSecondary)
+            Text(unit).font(.system(size: 11)).foregroundStyle(Color.Deltiq.textSecondary)
         }
     }
 

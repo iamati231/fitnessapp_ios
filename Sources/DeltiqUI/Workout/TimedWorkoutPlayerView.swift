@@ -401,7 +401,9 @@ func timedWorkoutPrerollCard(remaining: Int, total: Int) -> some View {
             }
             .frame(width: 200, height: 200)
             Text("timedWorkout.preroll.label", bundle: .module)
-                .font(.system(size: 10, weight: .heavy))
+                // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                // Apples iOS-Minimum von 11pt (typography.md).
+                .font(.system(size: 11, weight: .heavy))
                 .tracking(1.0)
                 .foregroundStyle(Color.Deltiq.textSecondary)
         }
@@ -1022,7 +1024,9 @@ private struct AMRAPPlayerView: View {
                         .fitnessNumberStyle()
                         .foregroundStyle(Color.primary)
                     Text("timedWorkout.amrap.roundsLabel", bundle: .module)
-                        .font(.system(size: 10, weight: .semibold))
+                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
+                        // Apples iOS-Minimum von 11pt (typography.md).
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Color.Deltiq.textSecondary)
                 }
                 // Nachtrag 6. August, abends (README 2.9/18e): war 56pt fix,
@@ -1386,7 +1390,10 @@ private struct EMOMPlayerView: View {
                                             .fitnessNumberStyle()
                                             .foregroundStyle(Color.primary)
                                         Text("timedWorkout.emom.thisMinute", bundle: .module)
-                                            .font(.system(size: 10, weight: .heavy))
+                                            // HIG-Fix (apple-design-Skill-Audit): 10pt
+                                            // lag 1pt unter Apples iOS-Minimum von
+                                            // 11pt (typography.md).
+                                            .font(.system(size: 11, weight: .heavy))
                                             .tracking(1.0)
                                             .foregroundStyle(Color.Deltiq.textSecondary)
                                     }

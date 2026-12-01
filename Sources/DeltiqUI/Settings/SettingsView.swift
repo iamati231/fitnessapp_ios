@@ -366,20 +366,21 @@ public struct SettingsView: View {
             Button(role: .destructive) {
                 showingResetConfirm = true
             } label: {
-                HStack {
-                    Spacer()
-                    Label {
-                        Text("settings.action.reset", bundle: .module)
-                    } icon: {
-                        Image(systemName: "trash")
-                    }
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color.Deltiq.error)
-                    Spacer()
+                // HIG-Fix (apple-design-Skill-Audit): war zentriert statt
+                // linksbuendig - einzige Zeile auf dem Screen, die das
+                // DeltiqRow-Muster (Icon + Label linksbuendig) bricht.
+                Label {
+                    Text("settings.action.reset", bundle: .module)
+                } icon: {
+                    Image(systemName: "trash")
                 }
+                .font(.system(size: 15))
+                .foregroundStyle(Color.Deltiq.error)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             hintRow(String(localized: "settings.dangerZone.footer", bundle: .module))
