@@ -279,32 +279,11 @@ struct StrengthExerciseDetailView: View {
     let weightUnit: String
 
     @State private var selectedPoint: StrengthProgressCalculator.OneRMPoint?
-
-    private var points: [StrengthProgressCalculator.OneRMPoint] {
-        StrengthProgressCalculator.oneRMHistory(
-            logs: logs, exerciseName: summary.name, templateID: summary.templateID)
-    }
-
-    private var bestSets: [StrengthProgressCalculator.SetDetail] {
-        StrengthProgressCalculator.bestSets(
-            logs: logs, exerciseName: summary.name, templateID: summary.templateID)
-    }
+    @State private var points: [StrengthProgressCalculator.OneRMPoint] = []
+    @State private var bestSets: [StrengthProgressCalculator.SetDetail] = []
+    @State private var tickDates: [Date] = []
 
     var body: some View {
-        // Perf-Fix: `points`/`bestSets` (-> oneRMHistory/bestSets) were each
-        // read 2-3x per render (isEmpty check, chartXAxisTickDates, the
-        // Chart's own ForEach) - same redundant-recompute anti-pattern
-        // already fixed in the 3 Progress list screens. This is the
-        // navigationDestination pushed when tapping an exercise row, whose
-        // closure is re-evaluated repeatedly while pushed (see the Crash-Fix
-        // comment at the call site) - multiplying the redundancy further.
-        // Suspected real cause behind the long-standing axis-tick Crash-Fix
-        // hypothesis below, which fixed the label symptom but not the
-        // underlying per-render cost.
-        let onePoints = points
-        let sets = bestSets
-        let tickDates = Self.axisTickDates(from: onePoints.map(\.date))
-
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -313,11 +292,11 @@ struct StrengthExerciseDetailView: View {
             )
 
             VStack(alignment: .leading, spacing: 18) {
-                if !onePoints.isEmpty {
-                    oneRMSection(onePoints, tickDates: tickDates)
+                if !points.isEmpty {
+                    oneRMSection(points, tickDates: tickDates)
                 }
-                if !sets.isEmpty {
-                    bestSetsSection(sets)
+                if !bestSets.isEmpty {
+                    bestSetsSection(bestSets)
                 }
             }
             .padding(.bottom, 32)
@@ -329,22 +308,45 @@ struct StrengthExerciseDetailView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
+        .task {
+            await recompute()
+        }
+    }
+
+    // Hang-Fix: see MuscleGroupDetailView.recompute() (Progress/
+    // MuscleGroupDetailView.swift) for the full story - same screen class,
+    // same two failed fix attempts (axis-tick, then per-render snapshot),
+    // same watchdog crash still reproducing on-device after both ("klicke
+    // ich auf einen Datensatz haengt die App"). `logs` never changes after
+    // init here, so a plain one-shot `.task` (no `id:`) is enough -
+    // computing the Calendar-heavy part off the main thread once on
+    // appearance. axisTickDates stays on this side of the hop: it's cheap
+    // stride-over-an-already-small-array work, not the expensive part, and
+    // detaching it would risk calling a MainActor-isolated static func
+    // (member of a View type) from a nonisolated context.
+    private func recompute() async {
+        let summary = self.summary
+        let logs = self.logs
+        let (pts, sets) = await Task.detached(priority: .userInitiated) {
+            (
+                StrengthProgressCalculator.oneRMHistory(logs: logs, exerciseName: summary.name, templateID: summary.templateID),
+                StrengthProgressCalculator.bestSets(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
+            )
+        }.value
+        guard !Task.isCancelled else { return }
+        points = pts
+        bestSets = sets
+        tickDates = Self.axisTickDates(from: pts.map(\.date))
     }
 
     // MARK: - 1RM section
 
-    /// Crash-Fix: `.automatic(desiredCount:)` lag in allen 3 .ips-Crashlogs
-    /// (Watchdog-Timeout 0x8BADF00D, SIGKILL — kein Swift-Trap) beim
-    /// Navigieren auf diese Detailansicht auf dem haengenden Call-Stack,
-    /// tief in SwiftUIs Render-Pipeline (AttributeGraph/KeyPath-Metadata-
-    /// Aufloesung). Feste, aus den bereits berechneten `points` abgeleitete
-    /// Tick-Daten statt dynamischer `.automatic()`-Berechnung loesen das
-    /// Label-Problem. Nachtrag: die Hypothese, dass dies AUCH den Crash
-    /// behebt, war unvollstaendig - der Crash trat auf echten Geraeten
-    /// weiterhin auf (Nutzer-Report "klicke ich auf einen Datensatz haengt
-    /// die App"). Die eigentliche Ursache war der 2-3-fach redundante
-    /// `points`/`bestSets`-Zugriff pro Render (siehe Kommentar in `body`
-    /// oben), behoben durch Snapshot.
+    /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
+    /// mehrere identische Monat/Jahr-Labels rendern. Feste, aus den bereits
+    /// berechneten `points` abgeleitete Tick-Daten statt dynamischer
+    /// `.automatic()`-Berechnung beheben das. War urspruenglich auch als
+    /// Fix-Versuch fuer den Watchdog-Crash gedacht (siehe `recompute()`
+    /// oben fuer dessen tatsaechliche Ursache und Behebung).
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
         guard allDates.count > desiredCount else { return allDates }
         let stride = max(1, allDates.count / desiredCount)

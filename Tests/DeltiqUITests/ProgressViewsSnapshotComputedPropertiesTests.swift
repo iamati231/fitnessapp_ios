@@ -138,4 +138,41 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         XCTAssertTrue(contents.contains("private func chartSection(_ points:"))
         XCTAssertTrue(contents.contains("private func bucketColor(for bucket:"))
     }
+
+    // MARK: - Hang-Fix: off-main-thread recompute (crash reproduced again after the snapshot fix above)
+
+    /// Watchdog-Crash-Fund (2026-12-01): der Snapshot-Fix oben (ein `let`-
+    /// Zugriff pro Body-Aufruf statt vier/zwei-bis-drei) hat den Crash NICHT
+    /// behoben - "klicke ich auf Brust, die App stuerzt ab" reproduzierte
+    /// sich erneut auf einem echten Geraet, auf Build 48 (bereits MIT dem
+    /// Snapshot-Fix). Jeder Body-/Closure-Re-Evaluate lief weiterhin
+    /// synchron auf dem Hauptthread. Fix: die teure Calculator-Berechnung in
+    /// `recompute()` auf einen Hintergrund-Task auslagern (`Task.detached`),
+    /// das Ergebnis per `@State` zwischenspeichern und nur bei echter
+    /// Input-Aenderung neu anstossen (`.task`/`.task(id:)`) - nie mehr als
+    /// Teil von `body` selbst.
+    func testMuscleGroupDetailViewComputesOffMainThread() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
+        XCTAssertTrue(contents.contains("Task.detached"),
+                      "MuscleGroupDetailView must compute weeklyPointsForMuscle on a background "
+                          + "task, not synchronously on the main thread during body - a per-render "
+                          + "(or per-closure-re-evaluation) recompute reproduced the 0x8BADF00D "
+                          + "watchdog crash on-device even after the snapshot fix above.")
+        XCTAssertTrue(contents.contains(".task(id: period)"),
+                      "MuscleGroupDetailView must recompute only when `period` actually changes "
+                          + "(via .task(id:)), not on every body evaluation.")
+        XCTAssertFalse(contents.contains("let points = weeklyPoints"),
+                       "body must not synchronously recompute weeklyPoints inline anymore - "
+                           + "that's exactly the pattern that still hung the main thread.")
+    }
+
+    func testStrengthExerciseDetailViewComputesOffMainThread() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertTrue(contents.contains("Task.detached"),
+                      "StrengthExerciseDetailView must compute oneRMHistory/bestSets on a "
+                          + "background task - same watchdog crash class as MuscleGroupDetailView, "
+                          + "confirmed still reproducing on-device after the snapshot fix above.")
+        XCTAssertFalse(contents.contains("let onePoints = points"),
+                       "body must not synchronously recompute points/bestSets inline anymore.")
+    }
 }
