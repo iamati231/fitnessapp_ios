@@ -130,26 +130,28 @@ public struct StrengthProgressView: View {
         StrengthProgressCalculator.filteredLogs(cachedLogs ?? [], period: period)
     }
 
-    private var overviewStats: StrengthProgressCalculator.OverviewStats {
+    // Audit-Fund (2026-12-02): overviewStats and exerciseSummaries each read
+    // `filteredLogs` independently (one computed property re-filtering
+    // `cachedLogs` by period each access) - 2 full passes over the same array
+    // per render. Now a function taking the already-filtered logs, called
+    // once from body with one shared snapshot.
+    private func overviewStats(filteredLogs logs: [StrengthProgressCalculator.StrengthLog]) -> StrengthProgressCalculator.OverviewStats {
         let strengthPRs = prEntries.filter {
             StrengthProgressCalculator.isStrengthPRKind($0.kindRaw)
         }
         return StrengthProgressCalculator.overviewStats(
-            logs: cachedLogs ?? [],
+            filteredLogs: logs,
             strengthSessionDates: cachedStrengthSessionDates,
             prDates: strengthPRs.map(\.date),
             period: period
         )
     }
 
-    private var exerciseSummaries: [StrengthProgressCalculator.ExerciseSummary] {
-        StrengthProgressCalculator.exerciseSummaries(logs: filteredLogs)
-    }
-
     // MARK: - Body
 
     public var body: some View {
-        let summaries = exerciseSummaries
+        let filteredLogs = self.filteredLogs
+        let summaries = StrengthProgressCalculator.exerciseSummaries(logs: filteredLogs)
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -178,7 +180,7 @@ public struct StrengthProgressView: View {
             } else {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
-                    overviewSection(overviewStats)
+                    overviewSection(overviewStats(filteredLogs: filteredLogs))
                     exercisesSection(summaries)
                 }
                 .padding(.bottom, 32)

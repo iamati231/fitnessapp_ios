@@ -53,6 +53,22 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
                       "exercisesSection must take a snapshotted `summaries` parameter.")
     }
 
+    /// Audit-Fund (2026-12-02): `overviewStats` and `exerciseSummaries` were
+    /// standalone computed properties that each independently re-filtered
+    /// `cachedLogs` by period via `filteredLogs` - 2 full passes per render,
+    /// same bug class the sibling tests above already guard against for
+    /// Cardio/MuscleVolume. Fixed the same way: filter once in body, pass the
+    /// result down.
+    func testStrengthProgressViewHasNoRedundantComputedProperties() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertFalse(contents.contains("private var overviewStats"),
+                       "overviewStats must not be a standalone computed property read repeatedly "
+                           + "per render - it must be derived once in body and threaded down.")
+        XCTAssertFalse(contents.contains("private var exerciseSummaries"),
+                       "exerciseSummaries must not be a standalone computed property - it re-reads "
+                           + "filteredLogs independently of overviewStats.")
+    }
+
     // MARK: - CardioProgressView
 
     func testCardioProgressViewHasNoRedundantComputedProperties() throws {
@@ -86,6 +102,22 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         XCTAssertFalse(contents.contains("private var muscleRanking"),
                        "muscleRanking must not be a standalone computed property read repeatedly "
                            + "per render - it must be derived once in body and threaded down.")
+    }
+
+    /// Audit-Fund (2026-12-02): overviewStats/weeklyPoints/muscleRanking each
+    /// independently filtered the same `sets` by the same `period` - 3 full
+    /// passes per render even though none of them were standalone computed
+    /// properties. Fix: filter once via the now-public `filtered(sets:period:)`
+    /// and call their `(inPeriod:)` overloads instead of re-filtering 3x.
+    func testMuscleVolumeProgressViewFiltersSetsOncePerRender() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/MuscleVolumeProgressView.swift")
+        XCTAssertTrue(contents.contains("MuscleGroupProgressCalculator.filtered(sets: sets, period: period)"),
+                      "Must filter `sets` by `period` exactly once per render and reuse the result.")
+        XCTAssertTrue(contents.contains("overviewStats(inPeriod: inPeriod)")
+                          && contents.contains("weeklyPoints(inPeriod: inPeriod, period: period)")
+                          && contents.contains("muscleRanking(inPeriod: inPeriod)"),
+                      "All three must consume the one shared filtered result, not re-filter `sets` "
+                          + "independently via the (sets:period:) entry points.")
     }
 
     func testMuscleVolumeProgressViewSectionsTakeSnapshottedParameters() throws {

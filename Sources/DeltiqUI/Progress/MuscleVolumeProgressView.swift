@@ -92,7 +92,11 @@ public struct MuscleVolumeProgressView: View {
 
     public var body: some View {
         let sets = cachedSets ?? []
-        let stats = MuscleGroupProgressCalculator.overviewStats(sets: sets, period: period)
+        // Audit-Fund (2026-12-02): overviewStats/weeklyPoints/muscleRanking all
+        // filtered `sets` by `period` independently (3 full passes per render).
+        // Filter once here, reuse via their `(inPeriod:)` overloads.
+        let inPeriod = MuscleGroupProgressCalculator.filtered(sets: sets, period: period)
+        let stats = MuscleGroupProgressCalculator.overviewStats(inPeriod: inPeriod)
         let hasStrengthLogs = stats.totalWorkingSets > 0
         let hasMuscleData = stats.totalWorkingSets - stats.unassignedSetCount > 0
 
@@ -138,8 +142,8 @@ public struct MuscleVolumeProgressView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
                     overviewSection(stats)
-                    chartSection(MuscleGroupProgressCalculator.weeklyPoints(sets: sets, period: period))
-                    muscleListSection(MuscleGroupProgressCalculator.muscleRanking(sets: sets, period: period))
+                    chartSection(MuscleGroupProgressCalculator.weeklyPoints(inPeriod: inPeriod, period: period))
+                    muscleListSection(MuscleGroupProgressCalculator.muscleRanking(inPeriod: inPeriod))
                 }
                 .padding(.bottom, 32)
                 .deltiqScreen()

@@ -107,8 +107,16 @@ public enum MuscleGroupProgressCalculator {
         period: Period,
         now: Date = .init()
     ) -> OverviewStats {
-        let inPeriod = filtered(sets: sets, period: period, now: now)
+        overviewStats(inPeriod: filtered(sets: sets, period: period, now: now))
+    }
 
+    /// Audit-Fund (2026-12-02): `MuscleVolumeProgressView` called `overviewStats`,
+    /// `weeklyPoints` and `muscleRanking` with the SAME `sets`/`period` every
+    /// render - each filtered the same array by period independently, 3 full
+    /// passes for one render. This overload takes the already-filtered result
+    /// so a caller that needs more than one of these can filter once (via the
+    /// now-public `filtered(sets:period:now:)`) and reuse it.
+    public static func overviewStats(inPeriod: [MuscleLoggedSet]) -> OverviewStats {
         var totalByMuscle: [MuscleGroup: Int] = [:]
         var sessionTimestamps: Set<Date> = []
         var unassigned = 0
@@ -156,8 +164,16 @@ public enum MuscleGroupProgressCalculator {
         now: Date = .init(),
         calendar: Calendar = .current
     ) -> [WeeklyMusclePoint] {
-        let inPeriod = filtered(sets: sets, period: period, now: now)
+        weeklyPoints(inPeriod: filtered(sets: sets, period: period, now: now), period: period, now: now, calendar: calendar)
+    }
 
+    /// See `overviewStats(inPeriod:)` - same "filter once, reuse" rationale.
+    public static func weeklyPoints(
+        inPeriod: [MuscleLoggedSet],
+        period: Period,
+        now: Date = .init(),
+        calendar: Calendar = .current
+    ) -> [WeeklyMusclePoint] {
         var buckets: [Date: [MuscleGroup: Int]] = [:]
         var unassignedBuckets: [Date: Int] = [:]
         for s in inPeriod {
@@ -211,7 +227,11 @@ public enum MuscleGroupProgressCalculator {
         period: Period,
         now: Date = .init()
     ) -> [(muscle: MuscleGroup, totalSets: Int)] {
-        let inPeriod = filtered(sets: sets, period: period, now: now)
+        muscleRanking(inPeriod: filtered(sets: sets, period: period, now: now))
+    }
+
+    /// See `overviewStats(inPeriod:)` - same "filter once, reuse" rationale.
+    public static func muscleRanking(inPeriod: [MuscleLoggedSet]) -> [(muscle: MuscleGroup, totalSets: Int)] {
         var totals: [MuscleGroup: Int] = [:]
         for s in inPeriod {
             guard let m = s.muscleGroup else { continue }
@@ -235,12 +255,16 @@ public enum MuscleGroupProgressCalculator {
             .map { (weekStart: $0.weekStart, sets: $0.setsByMuscle[muscle] ?? 0) }
     }
 
-    // MARK: - Private helpers
+    // MARK: - Helpers
 
-    private static func filtered(
+    /// Audit-Fund (2026-12-02): public so a caller needing more than one of
+    /// `overviewStats`/`weeklyPoints`/`muscleRanking` for the same `sets`/
+    /// `period` can filter once and pass the result to their `(inPeriod:)`
+    /// overloads, instead of each one re-filtering the same array.
+    public static func filtered(
         sets: [MuscleLoggedSet],
         period: Period,
-        now: Date
+        now: Date = .init()
     ) -> [MuscleLoggedSet] {
         let cutoff = period.cutoff(now: now)
         return sets.filter { s in
