@@ -19,6 +19,16 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         return try ModelContainer(for: schema, configurations: config)
     }
 
+    /// Isolierte `UserDefaults`-Suite statt `.standard` — sonst wuerde das
+    /// neue `doneKey`-Flag (Audit-Finding) ueber Testlaeufe/-methoden hinweg
+    /// bestehen bleiben und spaetere Aufrufe faelschlich uebersprungen.
+    private func makeDefaults() -> UserDefaults {
+        let suite = "ExerciseTemplateIDBackfillTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        return defaults
+    }
+
     /// Kernvertrag der Migration: eindeutiger Namens-Treffer wird verknüpft,
     /// ein mehrdeutiger (zwei Vorlagen teilen denselben Namen) wird bewusst
     /// NICHT geraten, und ein Eintrag ganz ohne Treffer bleibt unangetastet.
@@ -26,6 +36,7 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
     func testBackfillConnectsOnlyUniqueNameMatches() throws {
         let container = try makeContainer()
         let ctx = container.mainContext
+        let defaults = makeDefaults()
 
         let unique = ExerciseTemplate(name: "Kreuzheben", equipment: .barbell, primaryMuscle: .back)
         ctx.insert(unique)
@@ -59,7 +70,7 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         XCTAssertNil(logUnique.exerciseTemplateIDSnapshot)
         XCTAssertNil(prAmbiguous.exerciseTemplateID)
 
-        let fixedFirstRun = ExerciseTemplateIDBackfill.runIfNeeded(in: ctx)
+        let fixedFirstRun = ExerciseTemplateIDBackfill.runIfNeeded(in: ctx, defaults: defaults)
 
         XCTAssertEqual(exerciseUnique.exerciseTemplateID, unique.id, "Eindeutiger Namens-Treffer muss verknüpft werden")
         XCTAssertEqual(logUnique.exerciseTemplateIDSnapshot, unique.id, "Log-Snapshot folgt demselben eindeutigen Treffer")
@@ -68,7 +79,7 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         XCTAssertNil(exerciseOrphan.exerciseTemplateID, "Ohne jeden Namens-Treffer bleibt es nil")
         XCTAssertGreaterThan(fixedFirstRun, 0)
 
-        let fixedSecondRun = ExerciseTemplateIDBackfill.runIfNeeded(in: ctx)
+        let fixedSecondRun = ExerciseTemplateIDBackfill.runIfNeeded(in: ctx, defaults: defaults)
         XCTAssertEqual(fixedSecondRun, 0, "Zweiter Lauf muss idempotent nichts mehr finden")
     }
 
@@ -87,7 +98,7 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         ctx.insert(exercise)
         try ctx.save()
 
-        ExerciseTemplateIDBackfill.runIfNeeded(in: ctx)
+        ExerciseTemplateIDBackfill.runIfNeeded(in: ctx, defaults: makeDefaults())
 
         XCTAssertEqual(exercise.exerciseTemplateID, system.id)
     }
@@ -152,7 +163,7 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         try ctx.save()
         XCTAssertNotEqual(exercise.exerciseTemplateID, survivor.id)
 
-        ExerciseTemplateIDBackfill.runIfNeeded(in: ctx)
+        ExerciseTemplateIDBackfill.runIfNeeded(in: ctx, defaults: makeDefaults())
 
         XCTAssertEqual(exercise.exerciseTemplateID, survivor.id, "stale ID muss durch den eindeutigen Namens-Treffer ersetzt werden")
     }
@@ -186,7 +197,7 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         template.name = "Mein Hammer Curl"
         try ctx.save()
 
-        ExerciseTemplateIDBackfill.runIfNeeded(in: ctx)
+        ExerciseTemplateIDBackfill.runIfNeeded(in: ctx, defaults: makeDefaults())
 
         XCTAssertEqual(exercise.exerciseTemplateID, template.id,
                        "ein Rename darf eine bereits korrekte exerciseTemplateID niemals loeschen")
@@ -194,6 +205,43 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
                        "Log-Snapshot-ID muss das Rename ebenfalls unbeschadet ueberstehen")
         XCTAssertEqual(pr.exerciseTemplateID, template.id,
                        "PR-ID muss das Rename ebenfalls unbeschadet ueberstehen")
+    }
+
+    // MARK: - Audit-Fund (Ponytail-Bericht 2026-12-01): doneKey
+
+    /// Ohne `doneKey` fetchte `runIfNeeded` bei JEDEM Kaltstart erneut die
+    /// komplette Historie, obwohl nach dem ersten erfolgreichen Lauf nichts
+    /// mehr zu tun ist (Audit-Finding, gespiegelt von
+    /// `SessionDurationRepair.doneKey`). Zweiter Aufruf mit DEMSELBEN
+    /// `defaults` (simuliert den naechsten Kaltstart) muss sofort
+    /// ueberspringen — auch wenn danach eine neue, an sich verknuepfbare
+    /// Zeile hinzukommt.
+    func testRunIfNeededSkipsOnNextColdStartEvenWithNewFixableData() throws {
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let defaults = makeDefaults()
+
+        let first = ExerciseTemplate(name: "Kreuzheben", equipment: .barbell, primaryMuscle: .back)
+        ctx.insert(first)
+        let firstExercise = Exercise(name: "Kreuzheben", sets: 3)
+        ctx.insert(firstExercise)
+        try ctx.save()
+
+        let fixedFirstRun = ExerciseTemplateIDBackfill.runIfNeeded(in: ctx, defaults: defaults)
+        XCTAssertGreaterThan(fixedFirstRun, 0, "erster Lauf muss den eindeutigen Treffer verknuepfen")
+
+        // Naechster Kaltstart: neue Zeile, die an sich eindeutig verknuepfbar waere.
+        let second = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        ctx.insert(second)
+        let secondExercise = Exercise(name: "Kniebeuge", sets: 3)
+        ctx.insert(secondExercise)
+        try ctx.save()
+
+        let fixedSecondRun = ExerciseTemplateIDBackfill.runIfNeeded(in: ctx, defaults: defaults)
+
+        XCTAssertEqual(fixedSecondRun, 0, "nach gesetztem Flag muss der Lauf sofort ueberspringen, ohne zu fetchen")
+        XCTAssertNil(secondExercise.exerciseTemplateID,
+                     "darf eine neue, verknuepfbare Zeile nicht mehr anfassen, wenn das Flag schon gesetzt ist")
     }
 }
 #endif

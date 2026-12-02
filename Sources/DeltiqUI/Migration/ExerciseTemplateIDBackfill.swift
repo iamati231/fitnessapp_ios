@@ -31,15 +31,35 @@ import DeltiqData
 /// nicht auf den DE-Base umgeschrieben und fielen faelschlich als
 /// unaufloesbar durch.
 ///
-/// **Idempotent:** Ueberspringt Zeilen, die bereits eine ID tragen — nach
-/// dem ersten erfolgreichen Durchlauf laeuft die Funktion praktisch leer.
+/// **Idempotent:** Ueberspringt Zeilen, die bereits eine ID tragen; ein
+/// `UserDefaults`-Flag (`doneKey`) ueberspringt ab dem naechsten Kaltstart
+/// sogar den kompletten Fetch — nach dem ersten erfolgreichen Durchlauf
+/// macht `runIfNeeded` gar nichts mehr.
 @MainActor
 public enum ExerciseTemplateIDBackfill {
+
+    /// Audit-Fund (Ponytail-Bericht 2026-12-01): ohne dieses Flag fetchte
+    /// `runIfNeeded` bei JEDEM Kaltstart erneut die komplette Exercise-/Log-/
+    /// PR-Historie, nur um pro Zeile sofort wieder zu ueberspringen — bei
+    /// mehrjaehriger Historie zehntausende Zeilen ohne jeden Nutzen nach dem
+    /// ersten erfolgreichen Lauf. Spiegelt `SessionDurationRepair.doneKey`.
+    ///
+    /// shortcut: anders als `SessionDurationRepair` hat diese Migration
+    /// keinen `repairAfterImport`-Zwilling — ein Restore/CSV-Import mit
+    /// vorbestehenden nil-IDs (oder ein kuenftiger
+    /// `LibrarySeeder.deduplicateTemplatesIfNeeded`-Fund, der eine ID ins
+    /// Leere zeigen laesst) wird nach gesetztem Flag nicht mehr automatisch
+    /// geheilt, sondern faellt dauerhaft auf das alte Namens-Matching zurueck
+    /// (kein Datenverlust, siehe Typ-Doc oben). Bei Bedarf einen eigenen
+    /// `repairAfterImport`-Call ergaenzen, analog zu `SessionDurationRepair`.
+    static let doneKey = "migration_exercise_template_id_backfill_v1"
 
     /// Fuehrt den Backfill aus. Returns die Anzahl der verknuepften Zeilen
     /// (Summe ueber alle drei Tables) — nuetzlich fuer Logging/Telemetry.
     @discardableResult
-    public static func runIfNeeded(in context: ModelContext) -> Int {
+    public static func runIfNeeded(in context: ModelContext, defaults: UserDefaults = .standard) -> Int {
+        guard !defaults.bool(forKey: doneKey) else { return 0 }
+
         // Bugfix (Geraetetest): erst Kollisionen auf den Vorlagen selbst
         // reparieren (siehe Doc dort), bevor ueberhaupt irgendetwas anhand
         // der `id` verknuepft wird — sonst wuerde eine kollidierende ID in
@@ -134,6 +154,7 @@ public enum ExerciseTemplateIDBackfill {
             fixed += 1
         }
 
+        defaults.set(true, forKey: doneKey)
         return fixed
     }
 
