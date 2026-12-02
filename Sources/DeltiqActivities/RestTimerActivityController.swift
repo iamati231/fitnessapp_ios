@@ -39,9 +39,10 @@ public final class RestTimerActivityController {
     /// first `await` can suspend, let `startRestTimer` run and set `current`,
     /// and then resume and overwrite it with `nil` — the next "Pause vorbei"
     /// banner then falls back to `setNumber ?? 1, totalSets ?? 1`, a 1/1
-    /// regression of the bug DEL-112 already fixed once. Same `enqueue()`
+    /// regression of the bug DEL-112 already fixed once. Same `SerialTaskQueue`
     /// pattern as `TimedWorkoutActivityController`, which has the identical
-    /// race on the same ActivityKit calls.
+    /// race on the same ActivityKit calls (see Audit-Fund: extracted into one
+    /// shared helper, also used by `ReminderScheduler.CallQueue`).
     private var queueTail: Task<Void, Never>?
 
     public init() {
@@ -100,11 +101,7 @@ public final class RestTimerActivityController {
     }
 
     private func enqueue(_ operation: @escaping @MainActor () async -> Void) {
-        let previous = queueTail
-        queueTail = Task { @MainActor in
-            await previous?.value
-            await operation()
-        }
+        SerialTaskQueue.chain(&queueTail, operation)
     }
 
     private func performStartRestTimer(

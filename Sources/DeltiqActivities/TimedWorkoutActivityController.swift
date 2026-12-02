@@ -20,8 +20,10 @@ import ActivityKit
 ///     Rundentipp wieder auf.
 ///   * Sonst -> Geister fremder Laeufe beenden, neu anlegen.
 ///
-/// Alle Aufrufe laufen streng nacheinander (`enqueue`): Die ActivityKit-Aufrufe
-/// sind `async`, und zwei sich ueberholende Updates koennten sonst den alten
+/// Alle Aufrufe laufen streng nacheinander (`enqueue`, ueber den geteilten
+/// `SerialTaskQueue`-Helper, auch von `RestTimerActivityController` und
+/// `ReminderScheduler.CallQueue` genutzt): Die ActivityKit-Aufrufe sind
+/// `async`, und zwei sich ueberholende Updates koennten sonst den alten
 /// Stand ueber den neuen legen oder ein Update nach dem Beenden eine Activity
 /// wieder aufleben lassen.
 @MainActor
@@ -75,11 +77,7 @@ public final class TimedWorkoutActivityController {
     // MARK: - Ablauf
 
     private func enqueue(_ operation: @escaping @MainActor () async -> Void) {
-        let previous = queueTail
-        queueTail = Task { @MainActor in
-            await previous?.value
-            await operation()
-        }
+        SerialTaskQueue.chain(&queueTail, operation)
     }
 
     private func performApply(
