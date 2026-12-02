@@ -73,11 +73,15 @@ public struct CSVWriter {
     /// field opening with `=`, `+`, `-`, or `@` gets a leading `'` so
     /// Excel/Numbers show it as text instead of evaluating it as a formula
     /// — e.g. a custom exercise name "=1+1", or a field out of someone
-    /// else's imported backup. Plain numeric fields (the "-5.00" a negative
-    /// measurement delta formats to) are exempted so this can't turn a real
-    /// number into text Excel can no longer sum/sort: a lone leading sign
-    /// can't carry a formula payload once the rest of the field also has to
-    /// parse as a number.
+    /// else's imported backup. Two cases are exempted so this can't change
+    /// a value that was never dangerous in the first place:
+    /// - Plain numeric fields (the "-5.00" a negative measurement delta
+    ///   formats to) — a lone leading sign can't carry a formula payload
+    ///   once the rest of the field also has to parse as a number.
+    /// - A single trigger character on its own (e.g. a literal "-" used as
+    ///   a ForTime/PeriodicCheckIn placeholder) — Excel needs an operator
+    ///   AND an operand to evaluate anything; one bare character just
+    ///   displays as itself.
     static func escape(_ field: String) -> String {
         let shielded = needsFormulaShield(field) ? "'" + field : field
         let needsQuoting = shielded.contains(",")
@@ -93,6 +97,7 @@ public struct CSVWriter {
 
     private static func needsFormulaShield(_ field: String) -> Bool {
         guard let first = field.first, "=+-@".contains(first) else { return false }
+        guard field.count > 1 else { return false }  // a single character alone can't carry a formula
         return Double(field) == nil
     }
 }

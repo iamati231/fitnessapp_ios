@@ -219,4 +219,18 @@ final class CSVRoundtripTests: XCTestCase {
         XCTAssertEqual(rows[0]["delta"], "-5.00")
         XCTAssertEqual(rows[1]["delta"], "-1")
     }
+
+    /// Bugfix (Audit, CI-Regression): ein alleinstehendes Trigger-Zeichen
+    /// (z.B. ein Platzhalter-"-" in ForTime/PeriodicCheckIn-Notizen) darf
+    /// NICHT geshielded werden — Excel braucht Operator UND Operand, um
+    /// ueberhaupt etwas auszuwerten; ein einzelnes Zeichen zeigt sich nur
+    /// selbst. Mehr als 1 Zeichen ohne gueltige Zahl bleibt weiterhin
+    /// geschuetzt.
+    func testLoneTriggerCharacterIsNotShielded() {
+        XCTAssertEqual(CSVWriter.escape("-"), "-")
+        XCTAssertEqual(CSVWriter.escape("="), "=")
+        XCTAssertEqual(CSVWriter.escape("+"), "+")
+        XCTAssertEqual(CSVWriter.escape("@"), "@")
+        XCTAssertEqual(CSVWriter.escape("-1+1"), "'-1+1", "mehr als 1 Zeichen UND keine gueltige Zahl muss weiterhin geshieldet werden")
+    }
 }
