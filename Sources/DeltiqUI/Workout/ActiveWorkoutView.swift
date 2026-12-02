@@ -1505,6 +1505,16 @@ private struct FinishWorkoutSheet: View {
     /// Algorithmus nicht.
     @State private var selected: SessionFeeling = .okay
     @State private var selectedGear: Gear?
+    /// Bugfix (Audit): Doppel-Tap-Sperre fuer den Speichern-Button unten
+    /// (gleiches Muster wie `NewCustomExerciseSheet`/`RecipeDetailView`).
+    /// Ohne sie blieb der Button waehrend der Sheet-Dismiss-Animation
+    /// antippbar - ein zweiter Tap rief `onConfirm` -> `finishWorkout()`
+    /// erneut auf. `PersonalRecordSync.recordPRs` prueft dort nur
+    /// `session.isCompleted` (vom ersten Tap bereits gesetzt), nicht ob die
+    /// Session schon verarbeitet wurde, und legte jeden Rekord doppelt an;
+    /// `ProgressionApplicator` rechnete die Gewichtsempfehlung ein zweites
+    /// Mal auf den bereits erhoehten Wert drauf.
+    @State private var isSaving = false
 
     /// DEL-084: Aktive Gears aus dem Store. Bei Default-Pick nehmen wir
     /// das Gear mit `isActive == true`, sortiert nach Datum descending
@@ -1702,6 +1712,8 @@ private struct FinishWorkoutSheet: View {
 
     private var actionButtons: some View {
         Button {
+            guard !isSaving else { return }
+            isSaving = true
             onConfirm(selected, selectedGear)
         } label: {
             Label {
@@ -1712,6 +1724,8 @@ private struct FinishWorkoutSheet: View {
         }
         .buttonStyle(.plain)
         .deltiqButtonStyle()
+        .opacity(isSaving ? 0.5 : 1.0)
+        .disabled(isSaving)
     }
 }
 #endif
