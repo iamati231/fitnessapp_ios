@@ -38,9 +38,21 @@ public struct DashboardView: View {
     private var completedSessions: [WorkoutSession]
 
     /// Trophy-Room teaser uses this to show count + latest exercise.
-    /// Reverse-sort so `.first` is the most recent PR.
-    @Query(sort: \PersonalRecordEntry.date, order: .reverse)
-    private var personalRecords: [PersonalRecordEntry]
+    ///
+    /// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): war ein `@Query` ueber
+    /// die KOMPLETTE, unsortiert wachsende `PersonalRecordEntry`-Tabelle - siehe
+    /// Diagnose-Notiz oben an `measurements`/`waterEntries`/`mealEntries`:
+    /// SwiftData refeuert jedes mitgeschriebene `@Query` auf JEDEN Write
+    /// irgendwo in der App (z.B. ununterbrochen waehrend eines laufenden
+    /// Workouts auf dem Plan-Tab), nicht nur bei Writes aufs eigene Modell.
+    /// Nur 2 Verbraucher unten (`prCount`, `latestPRSummary`) - beide zeigen
+    /// nur dem Dashboard selbst etwas an und vertragen "aktualisiert sich beim
+    /// naechsten Dashboard-Erscheinen" problemlos: ein neuer PR entsteht nie
+    /// direkt auf diesem Screen, sondern immer ueber einen abgeschlossenen
+    /// Workout anderswo. Einmaliger Fetch via `.task` unten (gleiches Muster
+    /// wie `lastCheckInDate`) statt Live-`@Query` entkoppelt die Fetch-Kosten
+    /// von der Schreib-Frequenz anderer Modelle.
+    @State private var personalRecords: [PersonalRecordEntry] = []
 
     /// DEL-042: laufende, nicht-abgeschlossene Sessions. Wenn `.first` nicht
     /// nil ist, gibt's eine offene Session, die der User entweder fortsetzen
@@ -52,20 +64,43 @@ public struct DashboardView: View {
     }, sort: \WorkoutSession.startTime, order: .reverse)
     private var openSessions: [WorkoutSession]
 
+    /// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): `waterEntries` +
+    /// `mealEntries` waren komplett unfiltered - volles Tabellen-Fetch+Sort bei
+    /// JEDEM SwiftData-Write irgendwo in der App (siehe Diagnose: DashboardView
+    /// ist Tab-Root, bleibt die gesamte App-Lebensdauer gemountet, und alle hier
+    /// deklarierten `@Query` refeuern zusammen bei JEDEM Write, z.B. waehrend
+    /// eines laufenden Workouts auf dem Plan-Tab). Beide Verbraucher unten
+    /// (`todayWaterMl`/`todayMeals` = heute, der Absenz-Check = letzte 7 Tage)
+    /// brauchen nie etwas Aelteres - ein Datums-Filter begrenzt das Fetch+Sort
+    /// auf ein kleines, konstantes Fenster statt der kompletten, unbegrenzt
+    /// wachsenden Historie, OHNE die Live-Reaktivitaet zu verlieren (bleibt
+    /// `@Query`, aktualisiert sich also weiterhin sofort z.B. nach dem
+    /// Add-Meal-Sheet). `recentNutritionCutoff` wird einmal beim ersten Zugriff
+    /// fest eingefroren (wie jeder andere `@Query`/`@State`-Initialwert einer
+    /// Property, die die gesamte App-Lebensdauer gemountet bleibt) - shortcut:
+    /// das 40-Tage-Fenster wandert dadurch NICHT mit, waechst bei einer
+    /// durchgehenden Session >40 Tage wieder unbegrenzt; in der Praxis startet
+    /// iOS die App regelmaessig neu. Bei Bedarf auf einen periodisch
+    /// aufgefrischten Cutoff umstellen.
+    private static let recentNutritionCutoff: Date =
+        Calendar.current.date(byAdding: .day, value: -40, to: Date()) ?? Date()
+
     /// DEL-132 (Phase 2): WaterEntries fuer den `.waterTodayMl`-Hero-Slot.
     /// Predicate auf `date >= startOfToday` waere theoretisch effizienter,
     /// aber SwiftData's `#Predicate` macht bei `Calendar.current.startOfDay`
-    /// Aerger (siehe WaterTrackerView Line 22-23) — daher full-fetch +
-    /// in-memory-filter im `todayWaterMl`-Computed unten. Bei normalen
-    /// User-Volumen (paar hundert Entries pro Monat) vernachlaessigbar.
-    @Query(sort: \WaterEntry.date, order: .reverse)
+    /// Aerger (siehe WaterTrackerView Line 22-23) — daher weiterhin
+    /// in-memory-filter im `todayWaterMl`-Computed unten, nur jetzt ueber ein
+    /// vorgefiltertes 40-Tage-Fenster statt der kompletten Tabelle.
+    @Query(filter: #Predicate<WaterEntry> { $0.date >= DashboardView.recentNutritionCutoff },
+           sort: \WaterEntry.date, order: .reverse)
     private var waterEntries: [WaterEntry]
 
     /// Task 9: alle `MealEntry`s fuer die `nutritionCard`-Tagessumme.
     /// Gleiches In-Memory-Filter-Prinzip wie `waterEntries`/`todayWaterMl`
     /// oben — SwiftData-`#Predicate` mit `Calendar.startOfDay` ist
     /// unzuverlaessig (siehe WaterTrackerView).
-    @Query(sort: \MealEntry.date, order: .reverse)
+    @Query(filter: #Predicate<MealEntry> { $0.date >= DashboardView.recentNutritionCutoff },
+           sort: \MealEntry.date, order: .reverse)
     private var mealEntries: [MealEntry]
 
     /// DEL-042: ConfirmationDialog-State fuer den Konflikt-Pfad.
@@ -395,6 +430,17 @@ public struct DashboardView: View {
             )
             descriptor.fetchLimit = 1
             lastCheckInDate = (try? modelContext.fetch(descriptor))?.first?.date
+        }
+        // Crash-Fix (TestFlight, 2026-12): `personalRecords` einmalig laden
+        // statt `@Query` — siehe Doku an der Deklaration oben. Laeuft wie
+        // `autoEndDeloadIfExpired()`/der Onboarding-Check bei jedem Dashboard-
+        // Erscheinen erneut (kein `id:`) — unschaedlich, holt nur den
+        // aktuellen Stand.
+        .task {
+            let descriptor = FetchDescriptor<PersonalRecordEntry>(
+                sortBy: [SortDescriptor(\.date, order: .reverse)]
+            )
+            personalRecords = (try? modelContext.fetch(descriptor)) ?? []
         }
         // Nachbesserung (Task #197, zweite Runde): siehe
         // `showingOnboardingPlanCreationFailedAlert`-Doku. `.task` ohne
