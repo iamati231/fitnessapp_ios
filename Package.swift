@@ -5,7 +5,7 @@ let package = Package(
     name: "Deltiq",
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v17),
+        .iOS(.v27),
         .macOS(.v14)
     ],
     products: [
