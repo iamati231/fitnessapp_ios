@@ -268,8 +268,7 @@ public struct MuscleVolumeProgressView: View {
                 DeltiqRow(
                     label: String(localized: entry.muscle.localizedName),
                     value: String.localizedStringWithFormat(
-                        NSLocalizedString("muscle.progress.sets.label",
-                                          bundle: .module, comment: ""),
+                        loc("muscle.progress.sets.label"),
                         entry.totalSets),
                     showsChevron: true,
                     showsDivider: index < ranking.count - 1,
