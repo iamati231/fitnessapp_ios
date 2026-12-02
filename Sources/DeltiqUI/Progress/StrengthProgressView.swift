@@ -92,15 +92,11 @@ public struct StrengthProgressView: View {
         // post-change data (or even miss/duplicate sessions) if the @Query
         // refires again while this walk is still in flight.
         let sessions = self.sessions
-        let chunkSize = 100
-        var logs: [StrengthProgressCalculator.StrengthLog] = []
-        var strengthDates: [Date] = []
-        var index = 0
-        while index < sessions.count {
-            guard !Task.isCancelled else { return }
-            let end = min(index + chunkSize, sessions.count)
-            let chunk = sessions[index..<end]
-            logs += chunk.flatMap { session in
+        let result = await ChunkedWalk.run(
+            sessions,
+            into: (logs: [StrengthProgressCalculator.StrengthLog](), strengthDates: [Date]())
+        ) { acc, chunk in
+            acc.logs += chunk.flatMap { session in
                 session.logs.compactMap { log -> StrengthProgressCalculator.StrengthLog? in
                     guard let name = log.resolvedExerciseName, !name.isEmpty else { return nil }
                     return StrengthProgressCalculator.StrengthLog(
@@ -119,15 +115,11 @@ public struct StrengthProgressView: View {
                     )
                 }
             }
-            strengthDates += chunk.filter(\.containsStrengthWork).map(\.startTime)
-            index = end
-            if index < sessions.count {
-                await Task.yield()
-            }
+            acc.strengthDates += chunk.filter(\.containsStrengthWork).map(\.startTime)
         }
-        guard !Task.isCancelled else { return }
-        cachedLogs = logs
-        cachedStrengthSessionDates = strengthDates
+        guard let result else { return }
+        cachedLogs = result.logs
+        cachedStrengthSessionDates = result.strengthDates
     }
 
     // Logs filtered to the selected period — feeds the exercise list and detail view.
@@ -138,26 +130,28 @@ public struct StrengthProgressView: View {
         StrengthProgressCalculator.filteredLogs(cachedLogs ?? [], period: period)
     }
 
-    private var overviewStats: StrengthProgressCalculator.OverviewStats {
+    // Audit-Fund (2026-12-02): overviewStats and exerciseSummaries each read
+    // `filteredLogs` independently (one computed property re-filtering
+    // `cachedLogs` by period each access) - 2 full passes over the same array
+    // per render. Now a function taking the already-filtered logs, called
+    // once from body with one shared snapshot.
+    private func overviewStats(filteredLogs logs: [StrengthProgressCalculator.StrengthLog]) -> StrengthProgressCalculator.OverviewStats {
         let strengthPRs = prEntries.filter {
             StrengthProgressCalculator.isStrengthPRKind($0.kindRaw)
         }
         return StrengthProgressCalculator.overviewStats(
-            logs: cachedLogs ?? [],
+            filteredLogs: logs,
             strengthSessionDates: cachedStrengthSessionDates,
             prDates: strengthPRs.map(\.date),
             period: period
         )
     }
 
-    private var exerciseSummaries: [StrengthProgressCalculator.ExerciseSummary] {
-        StrengthProgressCalculator.exerciseSummaries(logs: filteredLogs)
-    }
-
     // MARK: - Body
 
     public var body: some View {
-        let summaries = exerciseSummaries
+        let filteredLogs = self.filteredLogs
+        let summaries = StrengthProgressCalculator.exerciseSummaries(logs: filteredLogs)
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -186,7 +180,7 @@ public struct StrengthProgressView: View {
             } else {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
-                    overviewSection(overviewStats)
+                    overviewSection(overviewStats(filteredLogs: filteredLogs))
                     exercisesSection(summaries)
                 }
                 .padding(.bottom, 32)

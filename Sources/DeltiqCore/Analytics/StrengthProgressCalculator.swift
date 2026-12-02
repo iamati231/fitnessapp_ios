@@ -188,6 +188,26 @@ public enum StrengthProgressCalculator {
         period: Period,
         now: Date = .init()
     ) -> OverviewStats {
+        overviewStats(
+            filteredLogs: filteredLogs(logs, period: period, now: now),
+            strengthSessionDates: strengthSessionDates,
+            prDates: prDates,
+            period: period,
+            now: now
+        )
+    }
+
+    /// Audit-Fund (2026-12-02): `StrengthProgressView` already filters `logs`
+    /// by period once for `exerciseSummaries` (via `filteredLogs(_:period:)`)
+    /// - this overload reuses that result instead of `overviewStats` repeating
+    /// the same period filter over the same array a second time per render.
+    public static func overviewStats(
+        filteredLogs logs: [StrengthLog],
+        strengthSessionDates: [Date],
+        prDates: [Date],
+        period: Period,
+        now: Date = .init()
+    ) -> OverviewStats {
         let cutoff = period.cutoff(now: now)
         // Audit-Fix: schloss zukunftsdatierte Saetze bisher nicht aus (anders
         // als der analoge Filter in MuscleGroupProgressCalculator.filtered()) -
@@ -199,7 +219,9 @@ public enum StrengthProgressCalculator {
             return date >= cutoff
         }
 
-        let sets = strengthSets(from: logs).filter { inPeriod($0.sessionStartTime) }
+        // `logs` is already period-filtered by the caller - only the role/
+        // cardio/placeholder filter from `strengthSets(from:)` still applies.
+        let sets = strengthSets(from: logs)
         let sessions = strengthSessionDates.filter(inPeriod)
         let prs = prDates.filter(inPeriod)
 

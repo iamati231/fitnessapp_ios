@@ -81,19 +81,10 @@ public struct MuscleVolumeProgressView: View {
         // either @Query refires again while this walk is still in flight.
         let sessions = self.sessions
         let templates = self.templates
-        let chunkSize = 100
-        var result: [MuscleGroupProgressCalculator.MuscleLoggedSet] = []
-        var index = 0
-        while index < sessions.count {
-            guard !Task.isCancelled else { return }
-            let end = min(index + chunkSize, sessions.count)
-            result += MuscleSetExtractor.extract(from: Array(sessions[index..<end]), templates: templates)
-            index = end
-            if index < sessions.count {
-                await Task.yield()
-            }
+        let result = await ChunkedWalk.run(sessions, into: [MuscleGroupProgressCalculator.MuscleLoggedSet]()) { acc, chunk in
+            acc += MuscleSetExtractor.extract(from: Array(chunk), templates: templates)
         }
-        guard !Task.isCancelled else { return }
+        guard let result else { return }
         cachedSets = result
     }
 
@@ -101,7 +92,11 @@ public struct MuscleVolumeProgressView: View {
 
     public var body: some View {
         let sets = cachedSets ?? []
-        let stats = MuscleGroupProgressCalculator.overviewStats(sets: sets, period: period)
+        // Audit-Fund (2026-12-02): overviewStats/weeklyPoints/muscleRanking all
+        // filtered `sets` by `period` independently (3 full passes per render).
+        // Filter once here, reuse via their `(inPeriod:)` overloads.
+        let inPeriod = MuscleGroupProgressCalculator.filtered(sets: sets, period: period)
+        let stats = MuscleGroupProgressCalculator.overviewStats(inPeriod: inPeriod)
         let hasStrengthLogs = stats.totalWorkingSets > 0
         let hasMuscleData = stats.totalWorkingSets - stats.unassignedSetCount > 0
 
@@ -147,8 +142,8 @@ public struct MuscleVolumeProgressView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
                     overviewSection(stats)
-                    chartSection(MuscleGroupProgressCalculator.weeklyPoints(sets: sets, period: period))
-                    muscleListSection(MuscleGroupProgressCalculator.muscleRanking(sets: sets, period: period))
+                    chartSection(MuscleGroupProgressCalculator.weeklyPoints(inPeriod: inPeriod, period: period))
+                    muscleListSection(MuscleGroupProgressCalculator.muscleRanking(inPeriod: inPeriod))
                 }
                 .padding(.bottom, 32)
                 .deltiqScreen()
@@ -273,8 +268,7 @@ public struct MuscleVolumeProgressView: View {
                 DeltiqRow(
                     label: String(localized: entry.muscle.localizedName),
                     value: String.localizedStringWithFormat(
-                        NSLocalizedString("muscle.progress.sets.label",
-                                          bundle: .module, comment: ""),
+                        loc("muscle.progress.sets.label"),
                         entry.totalSets),
                     showsChevron: true,
                     showsDivider: index < ranking.count - 1,
