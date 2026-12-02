@@ -92,15 +92,11 @@ public struct StrengthProgressView: View {
         // post-change data (or even miss/duplicate sessions) if the @Query
         // refires again while this walk is still in flight.
         let sessions = self.sessions
-        let chunkSize = 100
-        var logs: [StrengthProgressCalculator.StrengthLog] = []
-        var strengthDates: [Date] = []
-        var index = 0
-        while index < sessions.count {
-            guard !Task.isCancelled else { return }
-            let end = min(index + chunkSize, sessions.count)
-            let chunk = sessions[index..<end]
-            logs += chunk.flatMap { session in
+        let result = await ChunkedWalk.run(
+            sessions,
+            into: (logs: [StrengthProgressCalculator.StrengthLog](), strengthDates: [Date]())
+        ) { acc, chunk in
+            acc.logs += chunk.flatMap { session in
                 session.logs.compactMap { log -> StrengthProgressCalculator.StrengthLog? in
                     guard let name = log.resolvedExerciseName, !name.isEmpty else { return nil }
                     return StrengthProgressCalculator.StrengthLog(
@@ -119,15 +115,11 @@ public struct StrengthProgressView: View {
                     )
                 }
             }
-            strengthDates += chunk.filter(\.containsStrengthWork).map(\.startTime)
-            index = end
-            if index < sessions.count {
-                await Task.yield()
-            }
+            acc.strengthDates += chunk.filter(\.containsStrengthWork).map(\.startTime)
         }
-        guard !Task.isCancelled else { return }
-        cachedLogs = logs
-        cachedStrengthSessionDates = strengthDates
+        guard let result else { return }
+        cachedLogs = result.logs
+        cachedStrengthSessionDates = result.strengthDates
     }
 
     // Logs filtered to the selected period — feeds the exercise list and detail view.

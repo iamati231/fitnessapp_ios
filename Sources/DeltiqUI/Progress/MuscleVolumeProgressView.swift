@@ -81,19 +81,10 @@ public struct MuscleVolumeProgressView: View {
         // either @Query refires again while this walk is still in flight.
         let sessions = self.sessions
         let templates = self.templates
-        let chunkSize = 100
-        var result: [MuscleGroupProgressCalculator.MuscleLoggedSet] = []
-        var index = 0
-        while index < sessions.count {
-            guard !Task.isCancelled else { return }
-            let end = min(index + chunkSize, sessions.count)
-            result += MuscleSetExtractor.extract(from: Array(sessions[index..<end]), templates: templates)
-            index = end
-            if index < sessions.count {
-                await Task.yield()
-            }
+        let result = await ChunkedWalk.run(sessions, into: [MuscleGroupProgressCalculator.MuscleLoggedSet]()) { acc, chunk in
+            acc += MuscleSetExtractor.extract(from: Array(chunk), templates: templates)
         }
-        guard !Task.isCancelled else { return }
+        guard let result else { return }
         cachedSets = result
     }
 
