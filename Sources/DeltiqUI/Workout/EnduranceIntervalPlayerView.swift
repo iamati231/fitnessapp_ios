@@ -455,20 +455,18 @@ struct EnduranceIntervalPlayerView: View {
     /// ist bis hierher `nil`, `beginPhase(.warmup)` setzt ihn zuverlaessig.
     private func finishPreroll() {
         prerollRemaining = 0
-        session.startTime = Date()
-        roundsCompleted = 0
-        session.enduranceRoundsCompleted = 0
-        // Audit-Fix (Save-Fehler in Live-Workouts): Fehler sichtbar machen
-        // statt verschlucken, Vorlauf-Uebergang selbst NICHT zurueckgesetzt
-        // (siehe AMRAPs `finishPreroll()` in TimedWorkoutPlayerView.swift).
-        do {
-            try modelContext.save()
-        } catch {
-            showTimedWorkoutSaveErrorToast($saveErrorMessage)
-        }
-        playPrerollTone(remaining: 0, enabled: timerSoundEnabled)
-        beginPhase(.warmup)
-        startBackground()
+        finishTimedWorkoutPreroll(
+            session: session, modelContext: modelContext, timerSoundEnabled: timerSoundEnabled,
+            saveErrorMessage: $saveErrorMessage,
+            markStarted: {
+                roundsCompleted = 0
+                session.enduranceRoundsCompleted = 0
+            },
+            afterSave: {
+                beginPhase(.warmup)
+                startBackground()
+            }
+        )
     }
 
     /// Startet einen Abschnitt neu: setzt die Phase, berechnet (falls

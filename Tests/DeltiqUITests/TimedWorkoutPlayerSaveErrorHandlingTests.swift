@@ -96,10 +96,13 @@ final class TimedWorkoutPlayerSaveErrorHandlingTests: XCTestCase {
     }
 
     /// Zaehlt die Gesamtzahl der umgestellten do/catch-Bloecke in dieser Datei:
-    /// 6 AMRAP/EMOM/ForTime-eigene Checkpoints (je finishPreroll() + ein zweiter
-    /// Fortschritts-Save) + die 2 geteilten Funktionen oben.
-    func testEightDoCatchBlocksTotalInThisFile() throws {
+    /// 3 AMRAP/EMOM/ForTime-eigene zweite Fortschritts-Saves (ihr jeweiliger
+    /// finishPreroll()-Checkpoint delegiert seit dem Dedup-Fix an die geteilte
+    /// `finishTimedWorkoutPreroll` statt einen eigenen do/catch-Block zu haben,
+    /// siehe `TimedWorkoutPrerollSaveDedupTests`) + die 3 geteilten Funktionen
+    /// oben (`discardTimedSession`, `finishTimedSession`, `finishTimedWorkoutPreroll`).
+    func testSixDoCatchBlocksTotalInThisFile() throws {
         let occurrences = try source.components(separatedBy: "} catch {").count - 1
-        XCTAssertEqual(occurrences, 8, "6 player-specific checkpoints + finishTimedSession + discardTimedSession")
+        XCTAssertEqual(occurrences, 6, "3 player-specific second-checkpoint saves + discardTimedSession + finishTimedSession + finishTimedWorkoutPreroll")
     }
 }

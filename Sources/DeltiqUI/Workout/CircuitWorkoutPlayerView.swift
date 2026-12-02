@@ -499,22 +499,12 @@ struct CircuitPlayerView: View {
     /// "diese Session hat jetzt begonnen", der Wert war bis hierher `nil`.
     private func finishPreroll() {
         prerollRemaining = 0
-        session.startTime = Date()
-        session.circuitRoundsCompleted = 0
-        // TestingBot-Regressionscheck (Block B, Deltiq-Abnahme): ohne
-        // dieses Save faellt der Marker nach einem Kaltstart VOR der
-        // ersten Runde wieder auf `nil` zurueck - der Vorlauf wuerde
-        // faelschlich neu starten (identisches Muster wie AMRAPs
-        // `finishPreroll()` in TimedWorkoutPlayerView.swift).
-        // Audit-Fix: Fehler sichtbar machen statt verschlucken, Vorlauf-
-        // Uebergang selbst NICHT zurueckgesetzt (siehe AMRAPs Pendant).
-        do {
-            try modelContext.save()
-        } catch {
-            showTimedWorkoutSaveErrorToast($saveErrorMessage)
-        }
-        playPrerollTone(remaining: 0, enabled: timerSoundEnabled)
-        startBackground()
+        finishTimedWorkoutPreroll(
+            session: session, modelContext: modelContext, timerSoundEnabled: timerSoundEnabled,
+            saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.circuitRoundsCompleted = 0 },
+            afterSave: { startBackground() }
+        )
     }
 
     /// Hintergrund-Lauf (stilles Audio + Live Activity) starten bzw. beim
