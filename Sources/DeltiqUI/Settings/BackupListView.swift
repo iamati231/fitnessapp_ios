@@ -16,12 +16,17 @@ import SwiftUI
 import SwiftData
 import DeltiqCore
 import DeltiqData
+import DeltiqActivities
 
 @available(iOS 17.0, macOS 14.0, *)
 public struct BackupListView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    /// Audit-Fund: Gegenstueck zu SettingsView.resetApp()'s Pausen-Timer-Fix —
+    /// dieselbe Instanz, die RootView injiziert (`.environment(restTimerActivity)`),
+    /// BackupListView sitzt im selben MainTabView-Teilbaum.
+    @Environment(RestTimerActivityController.self) private var restTimerActivity
 
     @State private var generations: [BackupService.Generation] = []
     @State private var pendingRestore: BackupService.Generation?
@@ -455,6 +460,10 @@ public struct BackupListView: View {
                     // laufender Zeitformat-Lauf (stilles Hintergrund-Audio +
                     // Live Activity) hat keine Session mehr.
                     TimedWorkoutBackground.shared.endAll()
+                    // Audit-Fund: Gegenstueck fuer den Pausen-Timer (Live
+                    // Activity pro Satz) - derselbe Fall wie oben, vorher nur
+                    // fuer resetApp() gefixt, nie auf restore() uebertragen.
+                    self.restTimerActivity.endRestTimer(reason: .skipped)
                     self.resultMessage = String(
                         format: String(localized: "backups.restore.done", bundle: .module),
                         result.totalImported, result.totalSkipped
