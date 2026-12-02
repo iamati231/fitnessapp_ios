@@ -2,6 +2,7 @@
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
+import os
 #endif
 
 // MARK: - DEL-102 Deltiq Design-System
@@ -1211,6 +1212,13 @@ private final class EdgeSwipeCoordinator: NSObject, UIGestureRecognizerDelegate 
     private static let coordinators = NSMapTable<UINavigationController, EdgeSwipeCoordinator>(
         keyOptions: .weakMemory, valueOptions: .strongMemory
     )
+    // Review-Fund (2026-12-01, vor dem require(toFail:)-Fix): ob dieser
+    // Fix wirkt oder auf Geraeten mit totem System-Recognizer (siehe
+    // "Geraete-Befund" unten) das Swipe-Back komplett stummschaltet, laesst
+    // sich aus dem Code allein nicht beweisen - diese Breadcrumbs sind die
+    // einzige Chance, das bei einer 6. Wiederholung tatsaechlich zu sehen
+    // statt wieder zu raten.
+    private static let logger = Logger(subsystem: "com.deltiq.Deltiq", category: "EdgeSwipeCoordinator")
 
     private weak var navigationController: UINavigationController?
 
@@ -1221,6 +1229,30 @@ private final class EdgeSwipeCoordinator: NSObject, UIGestureRecognizerDelegate 
         let recognizer = UIScreenEdgePanGestureRecognizer(target: coordinator, action: #selector(handle(_:)))
         recognizer.edges = .left
         recognizer.delegate = coordinator
+        // Root-Cause-Fund (2026-12-01, build 51 - still crashing after the
+        // shouldRecognizeSimultaneouslyWith veto below): returning false
+        // there does NOT reliably stop simultaneous recognition - UIKit
+        // allows it if EITHER recognizer's delegate agrees, and the
+        // system's own interactivePopGestureRecognizer delegate is
+        // permissive by design (it has to coexist with content scrolling).
+        // So both recognizers could still fire on the same edge-swipe, each
+        // calling a pop on the same UINavigationController - matching the
+        // black-screen-after-swipe-back report and three device crash logs
+        // whose sampled main-thread frame sat inside UINavigationController
+        // edge-inset layout / SwiftUI's gesture-value graph, spinning for
+        // the full watchdog budget. `require(toFail:)` is the actual
+        // mechanical guarantee: our recognizer cannot leave .possible until
+        // the system one has definitively failed for this touch, so at most
+        // one of them ever drives a pop.
+        if let systemPop = navController.interactivePopGestureRecognizer {
+            recognizer.require(toFail: systemPop)
+        } else {
+            // Sollte praktisch nie vorkommen (siehe Begruendung oben), aber
+            // still ausfallen hiesse: dieser eine NavController haelt fuer
+            // seine gesamte Lebensdauer KEINEN Schutz gegen den Doppel-Pop -
+            // ohne Log waere das bei einer Wiederholung unauffindbar.
+            logger.fault("install(on:) ohne interactivePopGestureRecognizer - kein require(toFail:) gesetzt, Doppel-Pop-Schutz fehlt fuer diesen NavController.")
+        }
         navController.view.addGestureRecognizer(recognizer)
         coordinators.setObject(coordinator, forKey: navController)
     }
@@ -1236,6 +1268,12 @@ private final class EdgeSwipeCoordinator: NSObject, UIGestureRecognizerDelegate 
         let translation = recognizer.translation(in: recognizer.view).x
         let velocity = recognizer.velocity(in: recognizer.view).x
         if translation > 60 || velocity > 500 {
+            // Feuert dieser Log nach dem require(toFail:)-Fix nie wieder auf
+            // einem Geraet, das vorher "Swipe-Back reagiert gar nicht"
+            // gemeldet hat, ist das der Beweis, dass der Fix genau DEN
+            // alten Geraete-Bug wieder zurueckgebracht hat (System-Recognizer
+            // haengt in .possible fest statt zu .failed zu wechseln).
+            Self.logger.debug("Edge-Pan ausgeloest popViewController (translation=\(translation, privacy: .public), velocity=\(velocity, privacy: .public)).")
             nav.popViewController(animated: true)
         }
     }
