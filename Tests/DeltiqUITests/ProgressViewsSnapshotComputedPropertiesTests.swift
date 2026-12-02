@@ -298,22 +298,37 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
     /// request instead of being blocked for the walk's entire duration.
     func testMuscleVolumeProgressViewYieldsDuringCacheRefresh() throws {
         let contents = try contents("Sources/DeltiqUI/Progress/MuscleVolumeProgressView.swift")
-        XCTAssertTrue(contents.contains("await Task.yield()"),
-                      "The SwiftData walk must yield between chunks so a long walk doesn't block "
-                          + "the main actor for its entire duration - confirmed on-device to still "
-                          + "trip the watchdog otherwise, even with the cache-on-change fix above.")
+        XCTAssertTrue(contents.contains("await ChunkedWalk.run("),
+                      "The SwiftData walk must go through the shared chunked/yielding helper - "
+                          + "confirmed on-device to still trip the watchdog without it, even with "
+                          + "the cache-on-change fix above.")
         XCTAssertTrue(contents.contains("private func refreshCachedSets() async"),
                       "The refresh function must be async to yield.")
     }
 
     func testStrengthProgressViewYieldsDuringCacheRefresh() throws {
         let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
-        XCTAssertTrue(contents.contains("await Task.yield()"),
-                      "The SwiftData walk must yield between chunks so a long walk doesn't block "
-                          + "the main actor for its entire duration - confirmed on-device to still "
-                          + "trip the watchdog otherwise, even with the cache-on-change fix above.")
+        XCTAssertTrue(contents.contains("await ChunkedWalk.run("),
+                      "The SwiftData walk must go through the shared chunked/yielding helper - "
+                          + "confirmed on-device to still trip the watchdog without it, even with "
+                          + "the cache-on-change fix above.")
         XCTAssertTrue(contents.contains("private func refreshCache() async"),
                       "The refresh function must be async to yield.")
+    }
+
+    /// Audit-Fund (2026-12-02): both views hand-rolled an identical chunk/
+    /// yield/cancellation loop - extracted into `ChunkedWalk.run` (DeltiqCore)
+    /// so a future fix here only has to happen once. The actual yield and
+    /// cancellation-bailout guarantee now lives there; these view-level tests
+    /// only need to confirm each view still delegates to it.
+    func testChunkedWalkYieldsBetweenChunksAndBailsOutOnCancellation() throws {
+        let contents = try contents("Sources/DeltiqCore/Progress/ChunkedWalk.swift")
+        XCTAssertTrue(contents.contains("await Task.yield()"),
+                      "The shared chunked walk must yield between chunks so a long walk doesn't "
+                          + "block the main actor for its entire duration.")
+        XCTAssertTrue(contents.contains("guard !Task.isCancelled else { return nil }"),
+                      "The shared chunked walk must check cancellation and return nil (not a "
+                          + "partial result) so callers never write a stale cache.")
     }
 
     /// Review-Fund (2026-12-01): yielding mid-walk means two refreshes can now
@@ -327,9 +342,9 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         XCTAssertTrue(contents.contains("refreshTask?.cancel()"),
                       "A new refresh must cancel any still-running previous one, or an older, "
                           + "slower refresh can overwrite a newer one's result with stale data.")
-        XCTAssertTrue(contents.contains("guard !Task.isCancelled else { return }"),
-                      "The chunk loop must check cancellation and bail out without writing the "
-                          + "cache, or cancelling the Task alone won't stop the stale overwrite.")
+        XCTAssertTrue(contents.contains("guard let result else { return }"),
+                      "A cancelled (nil-returning) walk must leave the existing cache untouched, "
+                          + "or cancelling the Task alone won't stop the stale overwrite.")
     }
 
     func testStrengthProgressViewCancelsSupersededRefresh() throws {
@@ -337,8 +352,8 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         XCTAssertTrue(contents.contains("refreshTask?.cancel()"),
                       "A new refresh must cancel any still-running previous one, or an older, "
                           + "slower refresh can overwrite a newer one's result with stale data.")
-        XCTAssertTrue(contents.contains("guard !Task.isCancelled else { return }"),
-                      "The chunk loop must check cancellation and bail out without writing the "
-                          + "cache, or cancelling the Task alone won't stop the stale overwrite.")
+        XCTAssertTrue(contents.contains("guard let result else { return }"),
+                      "A cancelled (nil-returning) walk must leave the existing cache untouched, "
+                          + "or cancelling the Task alone won't stop the stale overwrite.")
     }
 }
