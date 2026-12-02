@@ -19,7 +19,10 @@ final class LinearTrendProjectorTests: XCTestCase {
     // MARK: Slope clamp — the actual bug this extraction fixes
 
     func testProjectClampsRawSlopeAboveClampBeforeProjecting() {
-        // +25/week raw slope, clamped to +10: 110 + 10*(3-1) = 130. Unclamped would be 160.
+        // points (0,100) (1,125) (2,150): xMean=1, yMean=125, raw slope=+25/week,
+        // clamped to +10. projectedX = last x (2) + weeksAhead (3) = 5, so
+        // projected = yMean + slope*(projectedX - xMean) = 125 + 10*(5-1) = 165.
+        // Unclamped would be 125 + 25*4 = 225.
         let points: [(date: Date, value: Double)] = [
             (week(0), 100), (week(1), 125), (week(2), 150)
         ]
@@ -27,11 +30,13 @@ final class LinearTrendProjectorTests: XCTestCase {
             points: points, weeksAhead: 3, minSpanWeeks: 0, slopeClampPerWeek: 10, sanityRange: 0...1000
         )
         XCTAssertNotNil(projected)
-        XCTAssertEqual(projected!, 130, accuracy: 1e-9)
+        XCTAssertEqual(projected!, 165, accuracy: 1e-9)
     }
 
     func testProjectClampsNegativeRawSlopeBeforeProjecting() {
-        // -25/week raw slope, clamped to -10: 50 + (-10)*(3-1) = 30. Unclamped would be -30.
+        // points (0,100) (1,75) (2,50): xMean=1, yMean=75, raw slope=-25/week,
+        // clamped to -10. projectedX = 2 + 3 = 5, so
+        // projected = 75 + (-10)*(5-1) = 35. Unclamped would be 75 + (-25)*4 = -25.
         let points: [(date: Date, value: Double)] = [
             (week(0), 100), (week(1), 75), (week(2), 50)
         ]
@@ -39,11 +44,13 @@ final class LinearTrendProjectorTests: XCTestCase {
             points: points, weeksAhead: 3, minSpanWeeks: 0, slopeClampPerWeek: 10, sanityRange: 0...1000
         )
         XCTAssertNotNil(projected)
-        XCTAssertEqual(projected!, 30, accuracy: 1e-9)
+        XCTAssertEqual(projected!, 35, accuracy: 1e-9)
     }
 
     func testProjectLeavesSlopeUnchangedWhenBelowClamp() {
-        // +5/week raw slope, clamp is 20 -> untouched: 110 + 5*(3-1) = 120.
+        // points (0,100) (1,105) (2,110): xMean=1, yMean=105, raw slope=+5/week,
+        // below the clamp of 20 -> untouched. projectedX = 2 + 3 = 5, so
+        // projected = 105 + 5*(5-1) = 125.
         let points: [(date: Date, value: Double)] = [
             (week(0), 100), (week(1), 105), (week(2), 110)
         ]
@@ -51,7 +58,7 @@ final class LinearTrendProjectorTests: XCTestCase {
             points: points, weeksAhead: 3, minSpanWeeks: 0, slopeClampPerWeek: 20, sanityRange: 0...1000
         )
         XCTAssertNotNil(projected)
-        XCTAssertEqual(projected!, 120, accuracy: 1e-9)
+        XCTAssertEqual(projected!, 125, accuracy: 1e-9)
     }
 
     // MARK: Other guards
