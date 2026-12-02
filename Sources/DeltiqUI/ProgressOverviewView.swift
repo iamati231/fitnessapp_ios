@@ -288,8 +288,9 @@ public struct ProgressOverviewView: View {
                 }
                 if measurements.count > 12 {
                     hintRow(
-                        String(localized: "measurement.history.older", bundle: .module)
-                            .replacingOccurrences(of: "%lld", with: "\(measurements.count - 12)")
+                        String.localizedStringWithFormat(
+                            loc("measurement.history.older"),
+                            measurements.count - 12)
                     )
                 } else {
                     hintRow(loc("measurement.history.hint"))
