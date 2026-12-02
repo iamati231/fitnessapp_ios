@@ -144,7 +144,11 @@ public struct PRHistoryView: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        // Perf-Fix (Audit): LazyVStack statt VStack - baut bei vielen Uebungen/
+        // PRs ueber Jahre sonst sofort jede ExerciseTrophySection (inkl. Chart-
+        // Daten) statt nur die sichtbaren (gleiches Muster wie DashboardView's
+        // LazyVStack-Perf-Fix #273).
+        LazyVStack(alignment: .leading, spacing: 18) {
             kindFilterCard
             ForEach(grouped) { group in
                 ExerciseTrophySection(

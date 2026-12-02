@@ -46,7 +46,11 @@ public struct WorkoutHistoryView: View {
                 }
                 .deltiqScreen()
             } else {
-                VStack(alignment: .leading, spacing: 18) {
+                // Perf-Fix (Audit): LazyVStack statt VStack - baut bei langer
+                // Trainingshistorie (mehrere Jahre) sonst alle Monats-/Session-
+                // Zeilen sofort statt nur die sichtbaren (gleiches Muster wie
+                // DashboardView's LazyVStack-Perf-Fix #273).
+                LazyVStack(alignment: .leading, spacing: 18) {
                     // DEL-Handoff 3a: Kontextzeile mit Anzahl + letzter Einheit —
                     // dieselbe Formel wie DashboardView.historyTeaserText, nur
                     // als Pill statt Fliesstext.
