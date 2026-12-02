@@ -1226,7 +1226,19 @@ public struct DashboardView: View {
     // MARK: - Trend chart
 
     private var trendChart: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        // Perf (Audit-Fund 2026-12-02): historicalPoints/forecastPoints/
+        // isTrendUnreliable are plain computed properties - Swift re-evaluates
+        // them on EVERY access, not once. This body read each of them up to
+        // 3-4x (the title legend, the domain calc, the ForEach, the reliability
+        // label), and forecastPoints alone runs 2 full BodyCalculations.
+        // projectWeightTrend sorts of the whole `measurements` table per
+        // access - so a single trendChart render could re-sort the same data
+        // 6-8x. Snapshot each once here and reuse, same pattern already
+        // shipped in MuscleVolumeProgressView/StrengthProgressView.
+        let historicalPoints = self.historicalPoints
+        let isTrendUnreliable = self.isTrendUnreliable
+        let forecastPoints = self.forecastPoints
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("dashboard.trend.title", bundle: .module)
                     .font(.headline)
