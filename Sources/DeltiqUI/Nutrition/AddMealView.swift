@@ -109,8 +109,10 @@ public struct AddMealView: View {
     /// `SettingsDataConnectionsView` — today's behavior (no toggle = no
     /// online action at all) stays exactly as-is when this is `false`.
     @AppStorage("onlineFoodLookupEnabled") private var onlineFoodLookupEnabled: Bool = false
+    /// Shared User-Agent for both OpenFoodFacts clients below (search + barcode).
+    private static let openFoodFactsUserAgent = "Deltiq/1.0 (a.isik@atamya.com)"
     @StateObject private var onlineSearch = OnlineFoodSearchController(
-        searcher: OpenFoodFactsSearchClient(userAgent: "Deltiq/1.0 (a.isik@atamya.com)")
+        searcher: OpenFoodFactsSearchClient(userAgent: Self.openFoodFactsUserAgent)
     )
     /// Final-review fix (important): `onlineSearch` is ONE shared controller
     /// for both entry points (manual search + any unmatched AI candidate),
@@ -135,7 +137,7 @@ public struct AddMealView: View {
     // `onlineSearch.select`), it just gets there through the camera instead
     // of a text query. Only the network call + scanner state are separate.
     @StateObject private var barcodeLookup = BarcodeLookupController(
-        lookup: OpenFoodFactsBarcodeLookupClient(userAgent: "Deltiq/1.0 (a.isik@atamya.com)")
+        lookup: OpenFoodFactsBarcodeLookupClient(userAgent: Self.openFoodFactsUserAgent)
     )
     @State private var showingBarcodeScanner: Bool = false
     /// UX-Katalog-Erweiterung (Scanner-Einstieg bei deaktiviertem Opt-in,
