@@ -200,6 +200,44 @@ func discardTimedSession(_ session: WorkoutSession, modelContext: ModelContext, 
     return true
 }
 
+// MARK: - Gemeinsamer Vorlauf-Start-Pfad
+
+/// Audit-Fund (ponytail-audit, 2026-12-01): der Uebergang von Vorlauf in den
+/// echten Lauf war in allen fuenf Timer-Screens (AMRAP/EMOM/ForTime hier,
+/// `CircuitPlayerView`/`EnduranceIntervalPlayerView` je eigene Datei) fast
+/// identisch kopiert - `session.startTime` setzen, einen format-eigenen
+/// "jetzt gestartet"-Marker setzen und SOFORT sichtbar speichern. Das Save
+/// ist kein Stil-Detail: ohne es faellt der Marker nach einem Kaltstart VOR
+/// dem ersten Fortschritt wieder auf seinen Vorwert zurueck und der Vorlauf
+/// wuerde faelschlich neu starten (TestingBot-Regressionscheck Block B,
+/// Deltiq-Abnahme) - genau dieser Fix musste dadurch 5x unabhaengig
+/// nachgezogen werden statt 1x zu gelten. `markStarted`/`afterSave` bleiben
+/// Closures, weil Marker-Feld(er) und Hintergrund-Start sich pro Format
+/// wirklich unterscheiden (EMOM wertet zusaetzlich `scheduleBackgroundSignals
+/// (audioRunning:)` aus, Endurance ruft zusaetzlich `beginPhase(.warmup)`).
+/// `prerollRemaining = 0` bleibt beim Caller - reines View-`@State`, nicht
+/// Teil des Kaltstart-Risikos.
+@available(iOS 17.0, macOS 14.0, *)
+@MainActor
+func finishTimedWorkoutPreroll(
+    session: WorkoutSession,
+    modelContext: ModelContext,
+    timerSoundEnabled: Bool,
+    saveErrorMessage: Binding<String?>,
+    markStarted: () -> Void,
+    afterSave: () -> Void
+) {
+    session.startTime = Date()
+    markStarted()
+    do {
+        try modelContext.save()
+    } catch {
+        showTimedWorkoutSaveErrorToast(saveErrorMessage)
+    }
+    playPrerollTone(remaining: 0, enabled: timerSoundEnabled)
+    afterSave()
+}
+
 /// Audit-Fix (Save-Fehler in Live-Workouts): gemeinsamer Toast-Helper fuer
 /// AMRAP/EMOM/ForTime (diese Datei) - `CircuitPlayerView`/
 /// `EnduranceIntervalPlayerView` haben je ihr eigenes, identisches Pendant
@@ -894,25 +932,12 @@ private struct AMRAPPlayerView: View {
     /// hierher `nil`.
     private func finishPreroll() {
         prerollRemaining = 0
-        session.startTime = Date()
-        session.roundsCompleted = 0
-        // TestingBot-Regressionscheck (Block B, Deltiq-Abnahme): ohne
-        // dieses Save faellt `session.roundsCompleted` (der Marker fuer
-        // "Vorlauf schon durchlaufen", siehe `init`) nach einem Kaltstart
-        // VOR der ersten Runde wieder auf `nil` zurueck - der Vorlauf
-        // wuerde faelschlich neu starten.
-        // Audit-Fix: Fehler sichtbar machen statt verschlucken. Der
-        // Vorlauf-Zustand selbst wird NICHT zurueckgesetzt (Ticket-Vorgabe:
-        // kein pauschales Reset laufender Fortschritts-Uebergaenge) - die
-        // Uhr laeuft im UI unveraendert weiter, der naechste erfolgreiche
-        // Save nimmt diese Mutation automatisch mit.
-        do {
-            try modelContext.save()
-        } catch {
-            showTimedWorkoutSaveErrorToast($saveErrorMessage)
-        }
-        playPrerollTone(remaining: 0, enabled: timerSoundEnabled)
-        startBackground()
+        finishTimedWorkoutPreroll(
+            session: session, modelContext: modelContext, timerSoundEnabled: timerSoundEnabled,
+            saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.roundsCompleted = 0 },
+            afterSave: { startBackground() }
+        )
     }
 
     /// Hintergrund-Lauf (stilles Audio + Live Activity) starten bzw. beim
@@ -1588,22 +1613,12 @@ private struct EMOMPlayerView: View {
     /// markiert hier zuverlaessig "diese Session hat jetzt begonnen".
     private func finishPreroll() {
         prerollRemaining = 0
-        session.startTime = Date()
-        session.completedMinuteCount = 0
-        // TestingBot-Regressionscheck (Block B, Deltiq-Abnahme): ohne
-        // dieses Save faellt der Marker nach einem Kaltstart VOR der
-        // ersten abgehakten Minute wieder auf `nil` zurueck - der Vorlauf
-        // wuerde faelschlich neu starten (identisches Muster wie AMRAPs
-        // `finishPreroll()`).
-        // Audit-Fix: Fehler sichtbar machen statt verschlucken, Vorlauf-
-        // Uebergang selbst NICHT zurueckgesetzt (siehe AMRAPs Pendant).
-        do {
-            try modelContext.save()
-        } catch {
-            showTimedWorkoutSaveErrorToast($saveErrorMessage)
-        }
-        playPrerollTone(remaining: 0, enabled: timerSoundEnabled)
-        scheduleBackgroundSignals(audioRunning: startBackground())
+        finishTimedWorkoutPreroll(
+            session: session, modelContext: modelContext, timerSoundEnabled: timerSoundEnabled,
+            saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.completedMinuteCount = 0 },
+            afterSave: { scheduleBackgroundSignals(audioRunning: startBackground()) }
+        )
     }
 
     /// Hintergrund-Lauf (stilles Audio + Live Activity) starten bzw. beim
@@ -2240,21 +2255,14 @@ private struct ForTimePlayerView: View {
     /// Session hat jetzt begonnen".
     private func finishPreroll() {
         prerollRemaining = 0
-        session.startTime = Date()
-        session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
-        // TestingBot-Regressionscheck (Block B, Deltiq-Abnahme): ohne
-        // dieses Save faellt der Marker nach einem Kaltstart VOR dem ersten
-        // Haekchen wieder auf `nil` zurueck - der Vorlauf wuerde faelschlich
-        // neu starten (identisches Muster wie AMRAPs `finishPreroll()`).
-        // Audit-Fix: Fehler sichtbar machen statt verschlucken, Vorlauf-
-        // Uebergang selbst NICHT zurueckgesetzt (siehe AMRAPs Pendant).
-        do {
-            try modelContext.save()
-        } catch {
-            showTimedWorkoutSaveErrorToast($saveErrorMessage)
-        }
-        playPrerollTone(remaining: 0, enabled: timerSoundEnabled)
-        startBackground()
+        finishTimedWorkoutPreroll(
+            session: session, modelContext: modelContext, timerSoundEnabled: timerSoundEnabled,
+            saveErrorMessage: $saveErrorMessage,
+            markStarted: {
+                session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
+            },
+            afterSave: { startBackground() }
+        )
     }
 
     /// Hintergrund-Lauf (stilles Audio + Live Activity) starten bzw. beim
