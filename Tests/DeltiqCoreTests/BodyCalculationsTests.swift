@@ -190,6 +190,27 @@ final class BodyCalculationsTests: XCTestCase {
         XCTAssertNil(BodyCalculations.projectWeightTrend(measurements: samples, weeksAhead: 4))
     }
 
+    /// Audit-Fund (2026-12-01): `projectWeightTrend` shared its regression math with
+    /// `OneRMForecaster.projectOneRM` (see `LinearTrendProjector`) but, unlike it, never
+    /// clamped the raw slope before projecting — the actual bug behind the duplication.
+    func testProjectWeightTrendClampsSlopeAtPlausibleWeeklyRate() {
+        // 100 -> 110 -> 120 -> 130 kg over exactly 3 weeks: a perfectly linear
+        // +10 kg/week raw slope, clamped to +5 kg/week before projecting.
+        // Clamped 4 weeks ahead: 115 + 5*(7-1.5) = 142.5. Unclamped would be 170.
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        let week: TimeInterval = 7 * 24 * 3600
+        let samples: [StubSample] = [
+            StubSample(date: now,                     weightKg: 100.0),
+            StubSample(date: now.addingTimeInterval(week),     weightKg: 110.0),
+            StubSample(date: now.addingTimeInterval(2 * week), weightKg: 120.0),
+            StubSample(date: now.addingTimeInterval(3 * week), weightKg: 130.0)
+        ]
+        let projected = BodyCalculations.projectWeightTrend(measurements: samples, weeksAhead: 4)
+        XCTAssertNotNil(projected)
+        XCTAssertEqual(projected!, 142.5, accuracy: 1e-9,
+                       "Raw +10 kg/week slope must be clamped to +5 before projecting")
+    }
+
     func testIsTrendUnreliableTrueForHighVariance() {
         let now = Date()
         let week: TimeInterval = 7 * 24 * 3600

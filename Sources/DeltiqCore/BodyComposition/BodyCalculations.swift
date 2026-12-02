@@ -117,45 +117,41 @@ public enum BodyCalculations {
 
     // MARK: Weight-trend projection (linear regression)
 
-    private static let secondsPerWeek: Double = 7 * 24 * 3600
+    /// Maximale plausible Gewichtsaenderung (kg/Woche) fuer die Regressions-
+    /// Steigung, BEVOR projiziert wird. Selbst aggressive, nicht nachhaltige
+    /// Cuts/Bulks bleiben unter 1-1.5 kg/Woche realer Koerpermasse - 5 kg/Woche
+    /// faengt nur numerische Ausreisser (ein kurzer, steiler Sprung ueber wenige
+    /// Messpunkte) ab, analog zu `OneRMForecaster.slopeClampKgPerWeek`.
+    private static let weightTrendSlopeClampKgPerWeek: Double = 5.0
 
-    /// Linear-regression projection on the last up-to-6 measurements.
-    /// Returns `nil` when:
+    /// Linear-regression projection on the last up-to-6 measurements (shared
+    /// math — see `LinearTrendProjector`, also used by
+    /// `OneRMForecaster.projectOneRM`). Returns `nil` when:
     ///  - fewer than 3 measurements,
     ///  - measurements span less than 3 weeks (Audit-Fund Modul 18: dieser
     ///    Kommentar nannte faelschlich "less than 1 day" - der Code verlangt
-    ///    seit jeher 3 Wochen Spread, siehe `spanWeeks`-Guard unten),
+    ///    seit jeher 3 Wochen Spread),
     ///  - x-variance is degenerate (all measurements within microseconds),
     ///  - projected weight falls outside the plausible range 20-400 kg.
+    ///
+    /// Audit-Fund (2026-12-01): the raw slope is now clamped to
+    /// ±`weightTrendSlopeClampKgPerWeek` before projecting — previously
+    /// unclamped, unlike `OneRMForecaster.projectOneRM`'s slope cap, so a
+    /// short, steep weigh-in streak could extrapolate an implausible trend
+    /// that still happened to clear the 20-400 kg sanity range.
     public static func projectWeightTrend(
         measurements: [some WeightSample],
         weeksAhead: Int
     ) -> Double? {
         let sorted = measurements.sorted { $0.date < $1.date }
         let points = Array(sorted.suffix(6))
-        guard points.count >= 3 else { return nil }
-
-        let firstDate = points.first!.date
-        let lastDate = points.last!.date
-        let spanWeeks = lastDate.timeIntervalSince(firstDate) / secondsPerWeek
-        // shortcut: requires 3 weeks of spread; daily weigh-ins over <3w produce unreliable 4-8w projections
-        guard spanWeeks >= 3.0 else { return nil }
-
-        let xValues = points.map { $0.date.timeIntervalSince(firstDate) / secondsPerWeek }
-        let yValues = points.map { $0.weightKg }
-        let xMean = xValues.reduce(0, +) / Double(xValues.count)
-        let yMean = yValues.reduce(0, +) / Double(yValues.count)
-
-        let ssXX = xValues.reduce(0.0) { acc, x in acc + (x - xMean) * (x - xMean) }
-        guard ssXX >= 1e-9 else { return nil }
-
-        let slope = zip(xValues, yValues).reduce(0.0) { acc, pair in
-            acc + (pair.0 - xMean) * (pair.1 - yMean)
-        } / ssXX
-
-        let projectedX = xValues.last! + Double(weeksAhead)
-        let projected = yMean + slope * (projectedX - xMean)
-        return (20.0...400.0).contains(projected) ? projected : nil
+        return LinearTrendProjector.project(
+            points: points.map { (date: $0.date, value: $0.weightKg) },
+            weeksAhead: weeksAhead,
+            minSpanWeeks: 3.0,
+            slopeClampPerWeek: weightTrendSlopeClampKgPerWeek,
+            sanityRange: 20.0...400.0
+        )
     }
 
     /// Weight delta vs. the most recent measurement at least 6 days older than

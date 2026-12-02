@@ -73,33 +73,16 @@ public enum OneRMForecaster {
         guard points.count >= 3 else { return nil }
         guard !isUnreliable(points: points) else { return nil }
 
-        let firstDate = points.first!.date
-        let lastDate = points.last!.date
-        let spanWeeks = lastDate.timeIntervalSince(firstDate) / secondsPerWeek
-        // Mindestens 1 Tag Abstand — sonst ist die Slope-Berechnung
-        // numerisch instabil.
-        guard spanWeeks >= 1.0 / 7.0 else { return nil }
-
-        let xValues = points.map { $0.date.timeIntervalSince(firstDate) / secondsPerWeek }
-        let yValues = points.map { $0.oneRM }
-        let xMean = xValues.reduce(0, +) / Double(xValues.count)
-        let yMean = yValues.reduce(0, +) / Double(yValues.count)
-
-        let ssXX = xValues.reduce(0.0) { acc, x in acc + (x - xMean) * (x - xMean) }
-        guard ssXX >= 1e-9 else { return nil }
-
-        let rawSlope = zip(xValues, yValues).reduce(0.0) { acc, pair in
-            acc + (pair.0 - xMean) * (pair.1 - yMean)
-        } / ssXX
-
-        // Slope-Clamp: extreme Newbie-Gains-Phase projiziert sonst absurde
-        // Werte 8 Wochen voraus. ±20 kg/Woche ist die obere Plausibilität.
-        let slope = max(-slopeClampKgPerWeek, min(slopeClampKgPerWeek, rawSlope))
-
-        let projectedX = xValues.last! + Double(weeksAhead)
-        let projected = yMean + slope * (projectedX - xMean)
-
-        return sanityRange.contains(projected) ? projected : nil
+        // Shared regression + slope-clamp + sanity-range math — see
+        // `LinearTrendProjector` (also used by `BodyCalculations.projectWeightTrend`).
+        // Mindestens 1 Tag Abstand — sonst ist die Slope-Berechnung numerisch instabil.
+        return LinearTrendProjector.project(
+            points: points.map { (date: $0.date, value: $0.oneRM) },
+            weeksAhead: weeksAhead,
+            minSpanWeeks: 1.0 / 7.0,
+            slopeClampPerWeek: slopeClampKgPerWeek,
+            sanityRange: sanityRange
+        )
     }
 
     /// Erzeugt einen forecasted Datenpunkt (Datum + e1RM) für die View —
