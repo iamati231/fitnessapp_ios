@@ -66,4 +66,36 @@ final class BackupRestoreOrderTests: XCTestCase {
                 "already-rotated-away generation and a retry repeats the same failure"
         )
     }
+
+    /// Audit-Fund: derselbe Fall wie `SettingsViewResetSaveErrorHandlingTests`
+    /// (Settings-Epic Phase 5, Teil 6) fuer `SettingsView.resetApp()` - eine
+    /// laufende Pause-Activity ueberlebte dort frueher den Reset, bis
+    /// `restTimerActivity.endRestTimer(reason: .skipped)` neben
+    /// `TimedWorkoutBackground.shared.endAll()` ergaenzt wurde. Derselbe Fix
+    /// fehlte bisher in `restore()`.
+    func testRestoreEndsTheRestTimerActivityAfterAReplaceImport() throws {
+        let source = try source
+        guard let restoreStart = source.range(of: "private func restore(_ generation: BackupService.Generation) {") else {
+            return XCTFail("restore(_:) not found at the expected signature")
+        }
+        guard let endAllLine = source.range(
+            of: "TimedWorkoutBackground.shared.endAll()",
+            range: restoreStart.upperBound..<source.endIndex
+        ) else {
+            return XCTFail("the TimedWorkoutBackground.shared.endAll() line was not found inside restore(_:)")
+        }
+        guard let resultMessageLine = source.range(
+            of: "self.resultMessage = String(",
+            range: endAllLine.upperBound..<source.endIndex
+        ) else {
+            return XCTFail("the resultMessage assignment was not found after endAll() inside restore(_:)")
+        }
+        let cleanupBlock = source[endAllLine.upperBound..<resultMessageLine.lowerBound]
+
+        XCTAssertTrue(
+            cleanupBlock.contains("restTimerActivity.endRestTimer(reason: .skipped)"),
+            "restore() must end the rest-timer Live Activity, same as SettingsView.resetApp() does - "
+                + "otherwise a running pause Activity survives a Replace-Import restore"
+        )
+    }
 }
