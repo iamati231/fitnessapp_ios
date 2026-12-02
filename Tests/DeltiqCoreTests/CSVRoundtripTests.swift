@@ -182,4 +182,55 @@ final class CSVRoundtripTests: XCTestCase {
         XCTAssertNil(row.optionalString("activated_at_utc"))
         XCTAssertEqual(row.bool("activated_at_utc"), false, "bool() liefert fuer leer/fehlend false, nicht nil — wie fuer eine bekannte, aber leere Spalte")
     }
+
+    // MARK: CSV-Formel-Injection (Audit)
+
+    /// Bugfix (Audit): ein Feld, das mit `=`, `+`, `-` oder `@` beginnt,
+    /// wird von Excel/Numbers beim Oeffnen als Formel interpretiert statt
+    /// als Text angezeigt — z.B. ein Custom-Uebungsname "=1+1" oder ein
+    /// Feld aus einem importierten, von jemand anderem erhaltenen Backup.
+    /// Ein fuehrendes `'` neutralisiert das (OWASP-CSV-Injection-
+    /// Standardmitigation), ohne den Wert inhaltlich zu veraendern.
+    func testFormulaInjectionTriggerCharactersGetApostropheShielded() throws {
+        var w = CSVWriter(headers: ["name"])
+        w.appendRow(["=1+1"])
+        w.appendRow(["+1 Satz zusaetzlich"])
+        w.appendRow(["-1 Rep Max Versuch"])
+        w.appendRow(["@mentioned"])
+        let reader = try CSVReader(String(data: w.data(), encoding: .utf8)!)
+        let rows = reader.rows()
+        XCTAssertEqual(rows[0]["name"], "'=1+1")
+        XCTAssertEqual(rows[1]["name"], "'+1 Satz zusaetzlich")
+        XCTAssertEqual(rows[2]["name"], "'-1 Rep Max Versuch")
+        XCTAssertEqual(rows[3]["name"], "'@mentioned")
+    }
+
+    /// Die Mitigation darf echte negative Zahlen (z.B. ein RIR-Override
+    /// "-1" oder ein negativer Progression-Step) nicht in Text verwandeln —
+    /// sonst kann Excel die Spalte nicht mehr summieren/sortieren. Ein
+    /// fuehrendes Vorzeichen ist nur gefaehrlich, wenn der Rest NICHT rein
+    /// numerisch ist.
+    func testPlainNegativeNumberIsNotShielded() throws {
+        var w = CSVWriter(headers: ["delta"])
+        w.appendRow([CSVWriter.decimal(-5.0)])
+        w.appendRow(["-1"])
+        let reader = try CSVReader(String(data: w.data(), encoding: .utf8)!)
+        let rows = reader.rows()
+        XCTAssertEqual(rows[0]["delta"], "-5.00")
+        XCTAssertEqual(rows[1]["delta"], "-1")
+    }
+
+    /// Bugfix (Audit, CI-Regression): ein alleinstehendes Trigger-Zeichen
+    /// (z.B. ein Platzhalter-"-" in ForTime/PeriodicCheckIn-Notizen) darf
+    /// NICHT geshielded werden — Excel braucht Operator UND Operand, um
+    /// ueberhaupt etwas auszuwerten; ein einzelnes Zeichen zeigt sich nur
+    /// selbst. Mehr als 1 Zeichen ohne gueltige Zahl bleibt weiterhin
+    /// geschuetzt.
+    func testLoneTriggerCharacterIsNotShielded() {
+        XCTAssertEqual(CSVWriter.escape("-"), "-")
+        XCTAssertEqual(CSVWriter.escape("="), "=")
+        XCTAssertEqual(CSVWriter.escape("+"), "+")
+        XCTAssertEqual(CSVWriter.escape("@"), "@")
+        XCTAssertEqual(CSVWriter.escape("-1+1"), "'-1+1", "mehr als 1 Zeichen UND keine gueltige Zahl muss weiterhin geshieldet werden")
+    }
 }
