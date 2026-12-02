@@ -235,6 +235,14 @@ public struct WorkoutSummaryView: View {
         // und nicht per Wegwischen umgangen werden kann - identisch zum
         // `onBack: isReadOnly ? ... : nil` oben.
         .deltiqSwipeBackEnabled(isReadOnly)
+        // Crash-Fix (TestFlight, 2026-12): Refresh-Trigger fuer die gecachte
+        // `exercisesWithLogs` oben - `initial: true` laedt einmal beim
+        // Erscheinen, danach nur noch bei tatsaechlicher Satz-/Uebungs-Aenderung
+        // (Count-Delta), nicht bei jedem Re-Render. Gleiches Muster wie
+        // DashboardView's `.onChange(of: completedSessions, initial: true)`.
+        .onChange(of: session.logs.count, initial: true) { _, _ in
+            refreshExercisesWithLogs()
+        }
         // DEL-223: Sicherheitsnetz gegen dauerhaft falsche Summen. Der
         // Edit-Mode rechnete `totalSets`/`totalVolumeKg` NUR im "Fertig"-
         // Toolbar-Button neu — im History-Mode ist der Zurueck-Chevron aber
@@ -2008,8 +2016,25 @@ public struct WorkoutSummaryView: View {
     /// ExerciseLogGrouping` (Apple-CI-testbar, unabhängig von dieser View) —
     /// siehe dort für orphane Logs (gelöschte `Exercise`) und die
     /// Duplikat-Namen-Absicherung.
-    private var exercisesWithLogs: [ExerciseLogGroup] {
-        ExerciseLogGrouping.group(session.logs)
+    ///
+    /// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): war ein computed `var`,
+    /// das auf JEDEM Body-Zugriff frisch `ExerciseLogGrouping.group(session.logs)`
+    /// aufrief. `.live(exercise, logs)` haelt dabei eine STARKE Referenz auf jede
+    /// `Exercise` - und `Exercise.logs` (die Inverse von `ExerciseLog.exercise`,
+    /// siehe Exercise.swift) ist die komplette, nie geloeschte Trainingshistorie
+    /// dieser Uebung ueber ALLE Sessions hinweg. Bei einem lang trainierten Lift
+    /// loeste das Verwerfen der VORHERIGEN Gruppen-Kopie (bei jedem Re-Render,
+    /// z.B. durch Toast-Timer oder Edit-Mode-Keystrokes) einen synchronen ARC-
+    /// Release-Cascade durch dieses riesige Objekt-Netz aus - lang genug fuer den
+    /// Main-Thread-Watchdog. Jetzt gecacht (`@State`), neu berechnet nur beim
+    /// Erscheinen + wenn sich die Log-ANZAHL aendert (Satz/Uebung hinzugefuegt
+    /// oder entfernt) - reine Feld-Edits (Gewicht/Reps) aendern die Objekt-
+    /// Referenzen nicht und brauchen kein Rebuild. Gleiches Prinzip wie
+    /// `StrengthProgressView.cachedLogs`.
+    @State private var exercisesWithLogs: [ExerciseLogGroup] = []
+
+    private func refreshExercisesWithLogs() {
+        exercisesWithLogs = ExerciseLogGrouping.group(session.logs)
     }
 
     private var formattedDuration: String {
