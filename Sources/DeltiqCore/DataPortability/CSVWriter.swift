@@ -68,16 +68,32 @@ public struct CSVWriter {
 
     /// Quotes the field iff it contains a delimiter, double-quote, CR, or LF.
     /// Inside a quoted field, embedded `"` doubles up to `""`.
+    ///
+    /// Also guards against CSV/formula injection (OWASP CSV Injection): a
+    /// field opening with `=`, `+`, `-`, or `@` gets a leading `'` so
+    /// Excel/Numbers show it as text instead of evaluating it as a formula
+    /// — e.g. a custom exercise name "=1+1", or a field out of someone
+    /// else's imported backup. Plain numeric fields (the "-5.00" a negative
+    /// measurement delta formats to) are exempted so this can't turn a real
+    /// number into text Excel can no longer sum/sort: a lone leading sign
+    /// can't carry a formula payload once the rest of the field also has to
+    /// parse as a number.
     static func escape(_ field: String) -> String {
-        let needsQuoting = field.contains(",")
-            || field.contains("\"")
-            || field.contains("\n")
-            || field.contains("\r")
+        let shielded = needsFormulaShield(field) ? "'" + field : field
+        let needsQuoting = shielded.contains(",")
+            || shielded.contains("\"")
+            || shielded.contains("\n")
+            || shielded.contains("\r")
         if !needsQuoting {
-            return field
+            return shielded
         }
-        let escaped = field.replacingOccurrences(of: "\"", with: "\"\"")
+        let escaped = shielded.replacingOccurrences(of: "\"", with: "\"\"")
         return "\"\(escaped)\""
+    }
+
+    private static func needsFormulaShield(_ field: String) -> Bool {
+        guard let first = field.first, "=+-@".contains(first) else { return false }
+        return Double(field) == nil
     }
 }
 
