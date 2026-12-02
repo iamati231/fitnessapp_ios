@@ -6,6 +6,21 @@ import DeltiqCore
 import DeltiqData
 import DeltiqHealth
 
+/// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): `waterEntries`/`mealEntries`
+/// below compare against this cutoff inside `#Predicate` - Swift's `#Predicate`
+/// macro fails to expand ("cannot convert value of type ... to closure result
+/// type 'any StandardPredicateExpression<Bool>'") when the right-hand side is a
+/// `TypeName.staticMember` access; it only accepts a plain captured value. Kept
+/// as a file-scope constant instead of a `static let` on the type for
+/// exactly that reason - do not move this back onto `DashboardView` itself.
+/// Frozen once per process launch (same lifetime as the view's own @Query/@State
+/// initial values, since DashboardView stays mounted for the app's lifetime) -
+/// shortcut: the 40-day window does NOT slide during a session longer than that;
+/// in practice iOS restarts the app regularly. Switch to a periodically-refreshed
+/// cutoff if that ever matters.
+private let recentNutritionCutoff: Date =
+    Calendar.current.date(byAdding: .day, value: -40, to: Date()) ?? Date()
+
 /// Home screen — landing surface answering three questions on app open:
 ///   1. Where am I (latest weight + body-fat + FFMI)?
 ///   2. What's next (today's training day from the active plan)?
@@ -75,23 +90,15 @@ public struct DashboardView: View {
     /// auf ein kleines, konstantes Fenster statt der kompletten, unbegrenzt
     /// wachsenden Historie, OHNE die Live-Reaktivitaet zu verlieren (bleibt
     /// `@Query`, aktualisiert sich also weiterhin sofort z.B. nach dem
-    /// Add-Meal-Sheet). `recentNutritionCutoff` wird einmal beim ersten Zugriff
-    /// fest eingefroren (wie jeder andere `@Query`/`@State`-Initialwert einer
-    /// Property, die die gesamte App-Lebensdauer gemountet bleibt) - shortcut:
-    /// das 40-Tage-Fenster wandert dadurch NICHT mit, waechst bei einer
-    /// durchgehenden Session >40 Tage wieder unbegrenzt; in der Praxis startet
-    /// iOS die App regelmaessig neu. Bei Bedarf auf einen periodisch
-    /// aufgefrischten Cutoff umstellen.
-    private static let recentNutritionCutoff: Date =
-        Calendar.current.date(byAdding: .day, value: -40, to: Date()) ?? Date()
-
+    /// Add-Meal-Sheet).
+    ///
     /// DEL-132 (Phase 2): WaterEntries fuer den `.waterTodayMl`-Hero-Slot.
     /// Predicate auf `date >= startOfToday` waere theoretisch effizienter,
     /// aber SwiftData's `#Predicate` macht bei `Calendar.current.startOfDay`
     /// Aerger (siehe WaterTrackerView Line 22-23) — daher weiterhin
     /// in-memory-filter im `todayWaterMl`-Computed unten, nur jetzt ueber ein
     /// vorgefiltertes 40-Tage-Fenster statt der kompletten Tabelle.
-    @Query(filter: #Predicate<WaterEntry> { $0.date >= DashboardView.recentNutritionCutoff },
+    @Query(filter: #Predicate<WaterEntry> { $0.date >= recentNutritionCutoff },
            sort: \WaterEntry.date, order: .reverse)
     private var waterEntries: [WaterEntry]
 
@@ -99,7 +106,7 @@ public struct DashboardView: View {
     /// Gleiches In-Memory-Filter-Prinzip wie `waterEntries`/`todayWaterMl`
     /// oben — SwiftData-`#Predicate` mit `Calendar.startOfDay` ist
     /// unzuverlaessig (siehe WaterTrackerView).
-    @Query(filter: #Predicate<MealEntry> { $0.date >= DashboardView.recentNutritionCutoff },
+    @Query(filter: #Predicate<MealEntry> { $0.date >= recentNutritionCutoff },
            sort: \MealEntry.date, order: .reverse)
     private var mealEntries: [MealEntry]
 
