@@ -14,7 +14,7 @@ name: Deltiq
 options:
   bundleIdPrefix: com.deltiq
   deploymentTarget:
-    iOS: '27.0'
+    iOS: '17.0'
   developmentLanguage: en
   createIntermediateGroups: true
   defaultConfig: Debug
