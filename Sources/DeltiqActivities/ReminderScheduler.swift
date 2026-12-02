@@ -35,21 +35,16 @@ public enum ReminderScheduler {
     /// schnelles Settings-Doppel-Toggle zwei Aufrufe interleaven und einen
     /// System-Zustand hinterlassen, der nicht mehr zum zuletzt gesetzten
     /// Toggle passt. Dieser Actor erzwingt strikte Aufrufreihenfolge pro Art
-    /// (schedule UND cancel laufen durch dieselbe Queue) — analog zu
-    /// `RestTimerActivityController.enqueue()`, hier als Actor statt
-    /// `@MainActor`-Property, weil `ReminderScheduler` von beliebigen, nicht
-    /// zwingend MainActor-gebundenen Contexts aus aufgerufen wird.
+    /// (schedule UND cancel laufen durch dieselbe Queue) — ueber denselben
+    /// geteilten `SerialTaskQueue`-Helper wie `RestTimerActivityController.
+    /// enqueue()`/`TimedWorkoutActivityController.enqueue()`, hier als Actor
+    /// statt `@MainActor`-Property, weil `ReminderScheduler` von beliebigen,
+    /// nicht zwingend MainActor-gebundenen Contexts aus aufgerufen wird.
     actor CallQueue {
         private var tail: Task<Void, Never>?
 
         func run(_ operation: @escaping @Sendable () async -> Void) async {
-            let previous = tail
-            let task = Task {
-                await previous?.value
-                await operation()
-            }
-            tail = task
-            await task.value
+            await SerialTaskQueue.chain(&tail, operation).value
         }
     }
 
