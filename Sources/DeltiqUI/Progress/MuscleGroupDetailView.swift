@@ -51,13 +51,22 @@ public struct MuscleGroupDetailView: View {
     private var points: [(weekStart: Date, sets: Int)] {
         MuscleGroupProgressCalculator.weeklyPointsForMuscle(muscle, sets: allSets, period: period)
     }
-    private var tickDates: [Date] { Self.axisTickDates(from: points.map(\.weekStart)) }
-    private var total: Int { points.reduce(0) { $0 + $1.sets } }
-    private var bucket: MuscleVolumeBucket { MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0) }
 
     // MARK: - Body
 
     public var body: some View {
+        // Review-Fund (PR #299): snapshot `points` exactly once per render -
+        // `total`/`bucket`/`tickDates` used to each be their own computed
+        // property independently re-reading `points`, so a single render
+        // re-ran `weeklyPointsForMuscle` 4x (once per property, plus once
+        // more for the `chartSection(points, ...)` argument). Derive all
+        // three from the one local snapshot instead, matching the snapshot-
+        // once-per-render convention already used by every other Progress
+        // screen.
+        let points = self.points
+        let tickDates = Self.axisTickDates(from: points.map(\.weekStart))
+        let total = points.reduce(0) { $0 + $1.sets }
+        let bucket = MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0)
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),

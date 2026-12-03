@@ -49,7 +49,11 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
         XCTAssertTrue(contents.contains("private func overviewSection(_ stats:"),
                       "overviewSection must take a snapshotted `stats` parameter, not read the "
                           + "computed `overviewStats` property once per stat cell.")
-        XCTAssertTrue(contents.contains("private func exercisesSection(_ summaries:"),
+        // Review-Fund (PR #299): exercisesSection gained a second
+        // (`filteredLogs:`) parameter and wrapped onto multiple lines, so the
+        // single-line substring this used to check for no longer matches -
+        // stale since before this PR's own first commit.
+        XCTAssertTrue(contents.contains("private func exercisesSection(\n"),
                       "exercisesSection must take a snapshotted `summaries` parameter.")
     }
 
@@ -178,34 +182,134 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
     /// behoben - "klicke ich auf Brust, die App stuerzt ab" reproduzierte
     /// sich erneut auf einem echten Geraet, auf Build 48 (bereits MIT dem
     /// Snapshot-Fix). Jeder Body-/Closure-Re-Evaluate lief weiterhin
-    /// synchron auf dem Hauptthread. Fix: die teure Calculator-Berechnung in
-    /// `recompute()` auf einen Hintergrund-Task auslagern (`Task.detached`),
-    /// das Ergebnis per `@State` zwischenspeichern und nur bei echter
-    /// Input-Aenderung neu anstossen (`.task`/`.task(id:)`) - nie mehr als
-    /// Teil von `body` selbst.
-    func testMuscleGroupDetailViewComputesOffMainThread() throws {
+    /// synchron auf dem Hauptthread. Fix (attempt 11): die teure Calculator-
+    /// Berechnung in `recompute()` auf einen Hintergrund-Task auslagern
+    /// (`Task.detached`), das Ergebnis per `@State` zwischenspeichern und nur
+    /// bei echter Input-Aenderung neu anstossen (`.task`/`.task(id:)`).
+    ///
+    /// Root-Cause-Fund (2026-12-03, attempt 15, superseded the above): this
+    /// `@State`+`.task` pattern was NEVER the right fix - it just relocated a
+    /// different bug. Live diagnostic instrumentation (see
+    /// progress_tab_watchdog_crash_saga memory) showed SwiftUI reconstructing
+    /// the destination view many times (8x observed) during the cold-
+    /// launch's first-ever `.navigationDestination(item:)` push; whichever
+    /// instance ends up visible may be one whose one-shot `.task` never ran
+    /// to completion, leaving its `@State` stuck at `[]` forever (nothing
+    /// re-triggers `.task` afterward). `weeklyPointsForMuscle`/`oneRMHistory`/
+    /// `bestSets` are all pure, synchronous, SwiftData-free array math with
+    /// no real `await` inside - there was never a legitimate reason to defer
+    /// them async. Fix: plain computed properties, which recompute correctly
+    /// on every single reconstruction's first render, no task/cancellation/
+    /// construction-order dependency at all.
+    func testMuscleGroupDetailViewComputesSynchronouslyAsComputedProperty() throws {
         let contents = try contents("Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
-        XCTAssertTrue(contents.contains("Task.detached"),
-                      "MuscleGroupDetailView must compute weeklyPointsForMuscle on a background "
-                          + "task, not synchronously on the main thread during body - a per-render "
-                          + "(or per-closure-re-evaluation) recompute reproduced the 0x8BADF00D "
-                          + "watchdog crash on-device even after the snapshot fix above.")
-        XCTAssertTrue(contents.contains(".task(id: period)"),
-                      "MuscleGroupDetailView must recompute only when `period` actually changes "
-                          + "(via .task(id:)), not on every body evaluation.")
-        XCTAssertFalse(contents.contains("let points = weeklyPoints"),
-                       "body must not synchronously recompute weeklyPoints inline anymore - "
-                           + "that's exactly the pattern that still hung the main thread.")
+        XCTAssertTrue(contents.contains("private var points: [(weekStart: Date, sets: Int)] {"),
+                      "points must be a plain computed property, not @State populated by .task - "
+                          + "a one-shot .task can lose its result to SwiftUI's cold-launch "
+                          + "reconstruction churn of navigationDestination(item:) views, "
+                          + "permanently freezing the screen.")
+        XCTAssertFalse(contents.contains("Task.detached"),
+                       "weeklyPointsForMuscle is pure, synchronous, SwiftData-free array math - "
+                           + "there is no real async work to detach anymore.")
+        XCTAssertFalse(contents.contains(".task(id: period)"),
+                       "No .task is needed anymore - a computed property re-evaluates "
+                           + "automatically whenever `period` (a genuine @State) changes.")
+        XCTAssertFalse(contents.contains("@State private var points"),
+                       "points must not be @State - see above.")
     }
 
-    func testStrengthExerciseDetailViewComputesOffMainThread() throws {
+    func testStrengthExerciseDetailViewComputesSynchronouslyAsComputedProperty() throws {
         let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
-        XCTAssertTrue(contents.contains("Task.detached"),
-                      "StrengthExerciseDetailView must compute oneRMHistory/bestSets on a "
-                          + "background task - same watchdog crash class as MuscleGroupDetailView, "
-                          + "confirmed still reproducing on-device after the snapshot fix above.")
-        XCTAssertFalse(contents.contains("let onePoints = points"),
-                       "body must not synchronously recompute points/bestSets inline anymore.")
+        XCTAssertTrue(contents.contains("private var points: [StrengthProgressCalculator.OneRMPoint] {"),
+                      "points must be a plain computed property, not @State populated by .task - "
+                          + "see the identical MuscleGroupDetailView finding above.")
+        XCTAssertTrue(contents.contains("private var bestSets: [StrengthProgressCalculator.SetDetail] {"),
+                      "bestSets must be a plain computed property too.")
+        XCTAssertFalse(contents.contains("Task.detached"),
+                       "oneRMHistory/bestSets are pure, synchronous, SwiftData-free array math - "
+                           + "there is no real async work to detach anymore.")
+        XCTAssertFalse(contents.contains("@State private var points"),
+                       "points must not be @State - see above.")
+        XCTAssertFalse(contents.contains("@State private var bestSets"),
+                       "bestSets must not be @State - see above.")
+    }
+
+    // MARK: - Review-Fund (PR #299): snapshot points/bestSets exactly once per render
+
+    /// Review-Fund (PR #299): converting `points`/`bestSets` to computed
+    /// properties (above) reintroduced the SAME "read a computed property
+    /// multiple times per render" cost the snapshot-fix tests at the top of
+    /// this file already guard parent screens against - `body` read `points`
+    /// independently for the isEmpty check, the tick-date derivation, and the
+    /// section argument (2-3x per render), and `MuscleGroupDetailView`'s
+    /// `total`/`bucket`/`tickDates` each independently re-read `points` too
+    /// (4 re-evaluations of `weeklyPointsForMuscle` per render). Both bodies
+    /// must snapshot the computed property into a local `let` exactly once
+    /// and derive everything else from that snapshot.
+    func testStrengthExerciseDetailViewSnapshotsPointsAndBestSetsOncePerRender() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertTrue(contents.contains("let points = self.points"),
+                      "body must snapshot `points` exactly once into a local `let` and thread it "
+                          + "down - reading the `points` computed property separately for the "
+                          + "isEmpty check, the tick-date derivation and the section argument each "
+                          + "re-runs oneRMHistory.")
+        XCTAssertTrue(contents.contains("let bestSets = self.bestSets"),
+                      "body must snapshot `bestSets` exactly once the same way.")
+        XCTAssertFalse(contents.contains("private var tickDates"),
+                       "tickDates must not be its own computed property re-deriving from `points` "
+                           + "- derive it once in body from the already-snapshotted local `points`.")
+    }
+
+    func testMuscleGroupDetailViewSnapshotsPointsOncePerRender() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
+        XCTAssertTrue(contents.contains("let points = self.points"),
+                      "body must snapshot `points` exactly once into a local `let` and thread it "
+                          + "down - reading the `points` computed property separately for total/"
+                          + "bucket/tickDates/chartSection each re-runs weeklyPointsForMuscle.")
+        XCTAssertFalse(contents.contains("private var total:"),
+                       "total must not be its own computed property re-deriving from `points` - "
+                           + "derive it once in body from the already-snapshotted local `points`.")
+        XCTAssertFalse(contents.contains("private var bucket:"),
+                       "bucket must not be its own computed property re-deriving from `points`.")
+        XCTAssertFalse(contents.contains("private var tickDates"),
+                       "tickDates must not be its own computed property re-deriving from `points`.")
+    }
+
+    /// Review-Fund (PR #299): the chart's drag-to-select gesture fires many
+    /// times per gesture (once per touch-move event) - re-reading the
+    /// `points` computed property on every one of those re-runs oneRMHistory
+    /// just as often. The gesture must reuse the snapshot already passed into
+    /// `oneRMSection` instead.
+    func testStrengthExerciseDetailViewChartInteractionReusesSnapshottedPoints() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertTrue(contents.contains("private func closestPoint(to date: Date, in points:"),
+                      "closestPoint must take an explicit points snapshot parameter, not read the "
+                          + "`points` computed property independently on every drag update.")
+        XCTAssertTrue(contents.contains("closestPoint(to: date, in: points)"),
+                      "The chart drag gesture must pass the points snapshot already captured in "
+                          + "body/oneRMSection, not trigger a fresh `self.points` recompute.")
+    }
+
+    // MARK: - Review-Fund (PR #299): atomic navigation payload
+
+    /// Review-Fund (PR #299): `summary` and `logs` used to live in two
+    /// separately-set @State vars written by two sequential statements in
+    /// one button action - safe in practice (SwiftUI does not re-render
+    /// between two synchronous statements in the same action), but bundling
+    /// both into one Hashable payload makes that atomicity structural rather
+    /// than incidental.
+    func testStrengthProgressViewUsesAtomicNavigationPayload() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertTrue(contents.contains("private struct SelectedExerciseDetail: Hashable"),
+                      "summary and its logs must be bundled into one Hashable navigation payload "
+                          + "set in a single @State write, not two separately-managed @State vars.")
+        XCTAssertFalse(contents.contains("@State private var selectedExerciseLogs"),
+                       "selectedExerciseLogs must not exist as its own separate @State var anymore.")
+        XCTAssertTrue(contents.contains("SelectedExerciseDetail(summary: summary, logs: filteredLogs)"),
+                      "The tap handler must build the navigation payload from the `filteredLogs` "
+                          + "PARAMETER captured when this row was built, not re-read the live "
+                          + "`filteredLogs` computed property, which could have repartitioned by "
+                          + "the time of the tap.")
     }
 
     // MARK: - Hang-Fix: parent screens cache the SwiftData walk itself (crash recurred a 4th time)

@@ -10,6 +10,14 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
+/// One atomic navigation payload for `StrengthExerciseDetailView` - bundles
+/// the tapped exercise with the exact logs snapshot it was built from (see
+/// the Root-Cause-Fix / Review-Fund comment on `exercisesSection` below).
+private struct SelectedExerciseDetail: Hashable {
+    let summary: StrengthProgressCalculator.ExerciseSummary
+    let logs: [StrengthProgressCalculator.StrengthLog]
+}
+
 /// DEL-Progress-02A: Kraftfortschritt-Übersicht.
 ///
 /// Zeigt Trainingsüberblick (Sessions, Sätze, Volumen, PRs) gefiltert nach
@@ -33,8 +41,7 @@ public struct StrengthProgressView: View {
     private var prEntries: [PersonalRecordEntry]
 
     @State private var period: StrengthProgressCalculator.Period = .twelveWeeks
-    @State private var selectedExercise: StrengthProgressCalculator.ExerciseSummary?
-    @State private var selectedExerciseLogs: [StrengthProgressCalculator.StrengthLog] = []
+    @State private var selectedExerciseDetail: SelectedExerciseDetail?
     // Optional, not []: tells the body below apart "not loaded yet" from
     // "loaded, genuinely empty" - without this, every fresh navigation here
     // flashes the full "log a workout to see progress" empty state for
@@ -193,8 +200,8 @@ public struct StrengthProgressView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
-        .navigationDestination(item: $selectedExercise) { summary in
-            StrengthExerciseDetailView(summary: summary, logs: selectedExerciseLogs, weightUnit: weightUnit)
+        .navigationDestination(item: $selectedExerciseDetail) { detail in
+            StrengthExerciseDetailView(summary: detail.summary, logs: detail.logs, weightUnit: weightUnit)
         }
         .task { scheduleRefresh() }
         .onChange(of: sessions) { scheduleRefresh() }
@@ -286,6 +293,16 @@ public struct StrengthProgressView: View {
     // memory). Passing the same `filteredLogs` snapshot straight through
     // (instead of re-reading it) makes `summary` and its logs atomic by
     // construction, regardless of what triggers a `cachedLogs` refresh.
+    //
+    // Review-Fund (PR #299): `summary` and `logs` used to live in two
+    // separately-set @State vars (`selectedExercise`/`selectedExerciseLogs`),
+    // written by two sequential statements in this same button action. In
+    // practice that's atomic (SwiftUI doesn't re-render between two
+    // synchronous statements in one action), but bundling both into one
+    // Hashable `SelectedExerciseDetail` payload makes that atomicity
+    // structural instead of incidental - there is no longer any window,
+    // however theoretical, in which the pushed destination could observe one
+    // without the other.
     private func exercisesSection(
         _ summaries: [StrengthProgressCalculator.ExerciseSummary],
         filteredLogs: [StrengthProgressCalculator.StrengthLog]
@@ -293,8 +310,7 @@ public struct StrengthProgressView: View {
         DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
             ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
                 Button {
-                    selectedExerciseLogs = filteredLogs
-                    selectedExercise = summary
+                    selectedExerciseDetail = SelectedExerciseDetail(summary: summary, logs: filteredLogs)
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -375,21 +391,27 @@ struct StrengthExerciseDetailView: View {
     // computed properties sidestep the entire class of bug: every one of
     // those 8 reconstructions computes the correct, non-empty result
     // synchronously on its very first render, so which one "wins" no longer
-    // matters. Attempts 11-14 (Task.detached removal, @MainActor, cancelling
-    // the isCancelled guard, snapshot-consistency fix) were each real,
-    // verified improvements but none addressed this - the `@State`+`.task`
-    // pattern itself was the root cause.
+    // matters. Attempts 11-14 (removing the background-task hop, @MainActor,
+    // cancelling the isCancelled guard, snapshot-consistency fix) were each
+    // real, verified improvements but none addressed this - the
+    // `@State`+`.task` pattern itself was the root cause.
     private var points: [StrengthProgressCalculator.OneRMPoint] {
         StrengthProgressCalculator.oneRMHistory(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
     }
     private var bestSets: [StrengthProgressCalculator.SetDetail] {
         StrengthProgressCalculator.bestSets(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
     }
-    private var tickDates: [Date] {
-        Self.axisTickDates(from: points.map(\.date))
-    }
 
     var body: some View {
+        // Review-Fund (PR #299): snapshot each computed property exactly once
+        // per render - reading `points`/`bestSets` independently for the
+        // isEmpty checks, the tick-date derivation and the section arguments
+        // re-ran `oneRMHistory`/`bestSets` 2-3x each. Matches the snapshot-
+        // once-per-render convention already used by every other Progress
+        // screen (e.g. StrengthProgressView.body's `let filteredLogs = ...`).
+        let points = self.points
+        let bestSets = self.bestSets
+        let tickDates = Self.axisTickDates(from: points.map(\.date))
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -403,6 +425,22 @@ struct StrengthExerciseDetailView: View {
                 }
                 if !bestSets.isEmpty {
                     bestSetsSection(bestSets)
+                }
+                // Review-Fund (PR #299): without this, an exercise with
+                // neither 1RM points nor best sets for the selected period
+                // (e.g. only cardio/placeholder sets logged under this
+                // template) rendered a permanently blank body - header only,
+                // no explanation. Bodyweight/time-based exercises are
+                // unaffected: they still populate `bestSets` even when
+                // `points` is empty (no 1RM for those), so only the genuine
+                // both-empty case falls through to here.
+                if points.isEmpty && bestSets.isEmpty {
+                    DashboardEmptyState(
+                        icon: "chart.line.uptrend.xyaxis",
+                        title: "strength.progress.detail.emptyTitle",
+                        description: "strength.progress.detail.emptyDescription"
+                    )
+                    .deltiqCardStyle()
                 }
             }
             .padding(.bottom, 32)
@@ -472,7 +510,12 @@ struct StrengthExerciseDetailView: View {
                                     if let frame = proxy.plotFrame {
                                         let x = val.location.x - geo[frame].origin.x
                                         if let date = proxy.value(atX: x, as: Date.self) {
-                                            selectedPoint = closestPoint(to: date)
+                                            // Review-Fund (PR #299): reuse the `points` snapshot
+                                            // already passed into this section, instead of reading
+                                            // the `points` computed property again on every drag
+                                            // update - a fast-moving drag could otherwise re-run
+                                            // oneRMHistory dozens of times per gesture.
+                                            selectedPoint = closestPoint(to: date, in: points)
                                         }
                                     }
                                 }
@@ -573,7 +616,7 @@ struct StrengthExerciseDetailView: View {
         String(format: "%.1f %@", displayWeight(kg), weightUnit)
     }
 
-    private func closestPoint(to date: Date) -> StrengthProgressCalculator.OneRMPoint? {
+    private func closestPoint(to date: Date, in points: [StrengthProgressCalculator.OneRMPoint]) -> StrengthProgressCalculator.OneRMPoint? {
         points.min(by: { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) })
     }
 }

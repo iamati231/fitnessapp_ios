@@ -78,8 +78,11 @@ final class ProgressChartAxisTickDatesCrashFixTests: XCTestCase {
         let muscleGroupSource = try source(relativeToThisFile: "Sources/DeltiqUI/Progress/MuscleGroupDetailView.swift")
         let strengthSource = try source(relativeToThisFile: "Sources/DeltiqUI/Progress/StrengthProgressView.swift")
         XCTAssertFalse(muscleGroupSource.contains(".chartXAxis {\n                AxisMarks(values: .automatic(desiredCount: 4))"))
-        XCTAssertTrue(muscleGroupSource.contains("AxisMarks(values: chartXAxisTickDates)"))
-        XCTAssertTrue(strengthSource.contains("AxisMarks(values: chartXAxisTickDates)"))
+        // Review-Fund (PR #299): this test referenced the pre-rename
+        // `chartXAxisTickDates` property name and had been stale since before
+        // this PR - both views now pass a body-local `tickDates` snapshot.
+        XCTAssertTrue(muscleGroupSource.contains("AxisMarks(values: tickDates)"))
+        XCTAssertTrue(strengthSource.contains("AxisMarks(values: tickDates)"))
     }
 }
 #endif
