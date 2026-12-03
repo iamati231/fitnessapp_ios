@@ -222,6 +222,35 @@ struct StrengthProgressCalculatorTests {
         #expect(summaries.count == 2)
     }
 
+    /// Review-Fund (PR #299): the live-reproduced snapshot-divergence bug
+    /// (progress_tab_watchdog_crash_saga, attempt 13) involved two genuinely
+    /// distinct ExerciseTemplates that happen to share a display name (two
+    /// separate "Kniebeuge" entries, confirmed on a real account). These must
+    /// stay two separate summaries, and oneRMHistory/bestSets keyed by
+    /// templateID must never mix the two templates' logs just because the
+    /// names collide.
+    @Test func sameNameDifferentTemplateIDsStayDistinct() {
+        let idA = UUID()
+        let idB = UUID()
+        let logs = [
+            makeLog(sessionDate: daysAgo(1), name: "Kniebeuge", templateID: idA, weightKg: 100, reps: 5),
+            makeLog(sessionDate: daysAgo(2), name: "Kniebeuge", templateID: idB, weightKg: 60, reps: 8)
+        ]
+
+        let summaries = SPC.exerciseSummaries(logs: logs)
+        #expect(summaries.count == 2)
+
+        let pointsA = SPC.oneRMHistory(logs: logs, exerciseName: "Kniebeuge", templateID: idA)
+        let pointsB = SPC.oneRMHistory(logs: logs, exerciseName: "Kniebeuge", templateID: idB)
+        #expect(pointsA.count == 1 && pointsA[0].weightKg == 100)
+        #expect(pointsB.count == 1 && pointsB[0].weightKg == 60)
+
+        let bestA = SPC.bestSets(logs: logs, exerciseName: "Kniebeuge", templateID: idA)
+        let bestB = SPC.bestSets(logs: logs, exerciseName: "Kniebeuge", templateID: idB)
+        #expect(bestA.count == 1 && bestA[0].weightKg == 100)
+        #expect(bestB.count == 1 && bestB[0].weightKg == 60)
+    }
+
     @Test func deletedExerciseAppearsViaSnapshotName() {
         // Deleted exercise: no templateID, name from snapshot
         let logs = [makeLog(name: "Deleted Old Exercise", templateID: nil)]

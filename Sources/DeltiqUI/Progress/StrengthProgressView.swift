@@ -10,6 +10,14 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
+/// One atomic navigation payload for `StrengthExerciseDetailView` - bundles
+/// the tapped exercise with the exact logs snapshot it was built from (see
+/// the Root-Cause-Fix / Review-Fund comment on `exercisesSection` below).
+private struct SelectedExerciseDetail: Hashable {
+    let summary: StrengthProgressCalculator.ExerciseSummary
+    let logs: [StrengthProgressCalculator.StrengthLog]
+}
+
 /// DEL-Progress-02A: Kraftfortschritt-Übersicht.
 ///
 /// Zeigt Trainingsüberblick (Sessions, Sätze, Volumen, PRs) gefiltert nach
@@ -33,8 +41,7 @@ public struct StrengthProgressView: View {
     private var prEntries: [PersonalRecordEntry]
 
     @State private var period: StrengthProgressCalculator.Period = .twelveWeeks
-    @State private var selectedExercise: StrengthProgressCalculator.ExerciseSummary?
-    @State private var selectedExerciseLogs: [StrengthProgressCalculator.StrengthLog] = []
+    @State private var selectedExerciseDetail: SelectedExerciseDetail?
     // Optional, not []: tells the body below apart "not loaded yet" from
     // "loaded, genuinely empty" - without this, every fresh navigation here
     // flashes the full "log a workout to see progress" empty state for
@@ -181,7 +188,7 @@ public struct StrengthProgressView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     periodPicker
                     overviewSection(overviewStats(filteredLogs: filteredLogs))
-                    exercisesSection(summaries)
+                    exercisesSection(summaries, filteredLogs: filteredLogs)
                 }
                 .padding(.bottom, 32)
                 .deltiqScreen()
@@ -193,8 +200,8 @@ public struct StrengthProgressView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
-        .navigationDestination(item: $selectedExercise) { summary in
-            StrengthExerciseDetailView(summary: summary, logs: selectedExerciseLogs, weightUnit: weightUnit)
+        .navigationDestination(item: $selectedExerciseDetail) { detail in
+            StrengthExerciseDetailView(summary: detail.summary, logs: detail.logs, weightUnit: weightUnit)
         }
         .task { scheduleRefresh() }
         .onChange(of: sessions) { scheduleRefresh() }
@@ -266,12 +273,44 @@ public struct StrengthProgressView: View {
 
     // MARK: - Exercises section
 
-    private func exercisesSection(_ summaries: [StrengthProgressCalculator.ExerciseSummary]) -> some View {
+    // Root-Cause-Fix (2026-12-03, attempt 13): `summary` and the logs handed
+    // to the detail view must come from the exact same `filteredLogs`
+    // snapshot. The previous code built `summaries` from one snapshot but
+    // read `self.filteredLogs` (a computed property over the live @State
+    // `cachedLogs`) again inside the tap closure - if ANY ExerciseLog/
+    // WorkoutSession/PersonalRecordEntry anywhere in the app changed between
+    // this row's render and the tap (e.g. one of RootView's cold-launch
+    // backfills - @Query has no per-row granularity, so any save anywhere
+    // retriggers `scheduleRefresh()`), `cachedLogs` could repartition between
+    // the two reads. Since `exerciseKey` groups by templateID, and two
+    // distinct `ExerciseTemplate`s can legitimately share a display name
+    // (confirmed live: two separate "Kniebeuge" entries with different
+    // templateIDs), a `summary.templateID` captured from the OLDER snapshot
+    // can match zero logs in the NEWER one even though the exercise has real
+    // data - `oneRMHistory`/`bestSets` then return empty and the detail view
+    // renders header-only forever (attempt 11/12's `@MainActor` fix didn't
+    // address this - it was never a hang, see progress_tab_watchdog_crash_saga
+    // memory). Passing the same `filteredLogs` snapshot straight through
+    // (instead of re-reading it) makes `summary` and its logs atomic by
+    // construction, regardless of what triggers a `cachedLogs` refresh.
+    //
+    // Review-Fund (PR #299): `summary` and `logs` used to live in two
+    // separately-set @State vars (`selectedExercise`/`selectedExerciseLogs`),
+    // written by two sequential statements in this same button action. In
+    // practice that's atomic (SwiftUI doesn't re-render between two
+    // synchronous statements in one action), but bundling both into one
+    // Hashable `SelectedExerciseDetail` payload makes that atomicity
+    // structural instead of incidental - there is no longer any window,
+    // however theoretical, in which the pushed destination could observe one
+    // without the other.
+    private func exercisesSection(
+        _ summaries: [StrengthProgressCalculator.ExerciseSummary],
+        filteredLogs: [StrengthProgressCalculator.StrengthLog]
+    ) -> some View {
         DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
             ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
                 Button {
-                    selectedExerciseLogs = filteredLogs
-                    selectedExercise = summary
+                    selectedExerciseDetail = SelectedExerciseDetail(summary: summary, logs: filteredLogs)
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -335,11 +374,44 @@ struct StrengthExerciseDetailView: View {
     let weightUnit: String
 
     @State private var selectedPoint: StrengthProgressCalculator.OneRMPoint?
-    @State private var points: [StrengthProgressCalculator.OneRMPoint] = []
-    @State private var bestSets: [StrengthProgressCalculator.SetDetail] = []
-    @State private var tickDates: [Date] = []
+
+    // Root-Cause-Fix (2026-12-03, attempt 15): `points`/`bestSets` used to be
+    // `@State`, populated by a `.task { await recompute() }`. That was
+    // unneeded machinery - `oneRMHistory`/`bestSets` are pure, synchronous,
+    // SwiftData-free array math with no `await` inside; there was never any
+    // real asynchronous work to defer. Live diagnostic instrumentation (see
+    // progress_tab_watchdog_crash_saga memory) showed that on the cold-
+    // launch's first ever push, SwiftUI constructs this destination view
+    // many times over in quick succession (observed: 8x from one tap) while
+    // the push transition settles - each construction gets a fresh `@State`,
+    // and whichever instance ends up actually visible may be one whose
+    // `.task` never got a chance to run/complete before the NEXT
+    // reconstruction replaced it, leaving `points`/`bestSets` stuck at their
+    // `[]` default forever (nothing re-triggers `.task` afterward). Plain
+    // computed properties sidestep the entire class of bug: every one of
+    // those 8 reconstructions computes the correct, non-empty result
+    // synchronously on its very first render, so which one "wins" no longer
+    // matters. Attempts 11-14 (removing the background-task hop, @MainActor,
+    // cancelling the isCancelled guard, snapshot-consistency fix) were each
+    // real, verified improvements but none addressed this - the
+    // `@State`+`.task` pattern itself was the root cause.
+    private var points: [StrengthProgressCalculator.OneRMPoint] {
+        StrengthProgressCalculator.oneRMHistory(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
+    }
+    private var bestSets: [StrengthProgressCalculator.SetDetail] {
+        StrengthProgressCalculator.bestSets(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
+    }
 
     var body: some View {
+        // Review-Fund (PR #299): snapshot each computed property exactly once
+        // per render - reading `points`/`bestSets` independently for the
+        // isEmpty checks, the tick-date derivation and the section arguments
+        // re-ran `oneRMHistory`/`bestSets` 2-3x each. Matches the snapshot-
+        // once-per-render convention already used by every other Progress
+        // screen (e.g. StrengthProgressView.body's `let filteredLogs = ...`).
+        let points = self.points
+        let bestSets = self.bestSets
+        let tickDates = Self.axisTickDates(from: points.map(\.date))
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -354,6 +426,22 @@ struct StrengthExerciseDetailView: View {
                 if !bestSets.isEmpty {
                     bestSetsSection(bestSets)
                 }
+                // Review-Fund (PR #299): without this, an exercise with
+                // neither 1RM points nor best sets for the selected period
+                // (e.g. only cardio/placeholder sets logged under this
+                // template) rendered a permanently blank body - header only,
+                // no explanation. Bodyweight/time-based exercises are
+                // unaffected: they still populate `bestSets` even when
+                // `points` is empty (no 1RM for those), so only the genuine
+                // both-empty case falls through to here.
+                if points.isEmpty && bestSets.isEmpty {
+                    DashboardEmptyState(
+                        icon: "chart.line.uptrend.xyaxis",
+                        title: "strength.progress.detail.emptyTitle",
+                        description: "strength.progress.detail.emptyDescription"
+                    )
+                    .deltiqCardStyle()
+                }
             }
             .padding(.bottom, 32)
             .deltiqScreen()
@@ -364,34 +452,6 @@ struct StrengthExerciseDetailView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
-        .task {
-            await recompute()
-        }
-    }
-
-    // Hang-Fix attempt 11 (2026-12-03): the `Task.detached` this used to hop
-    // onto here was itself attempt 3 of this exact screen's "it still hangs"
-    // saga (see progress_tab_watchdog_crash_saga memory) - and the user just
-    // confirmed, live, that it still hangs: not a crash, the app freezes
-    // PERMANENTLY, on an account with a single session (6 sets). That rules
-    // out "too much computation": `oneRMHistory`/`bestSets` are plain
-    // filter/sort over a small `[StrengthLog]` value array - they return in
-    // well under a millisecond for this data, nowhere near watchdog
-    // territory, so there was never anything here worth detaching off the
-    // main actor in the first place. Detaching unrelated-to-SwiftData, pure
-    // value-type work onto the global concurrent executor adds a second,
-    // unstructured task hop for zero benefit - and is the most likely
-    // candidate for the actual hang (cooperative-thread-pool contention with
-    // this app's other `Task.detached` work, e.g. the parent view's chunked
-    // SwiftData walk, both live at once since every tab stays mounted).
-    // Running the math inline keeps this off the thread pool entirely.
-    private func recompute() async {
-        let pts = StrengthProgressCalculator.oneRMHistory(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
-        let sets = StrengthProgressCalculator.bestSets(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
-        guard !Task.isCancelled else { return }
-        points = pts
-        bestSets = sets
-        tickDates = Self.axisTickDates(from: pts.map(\.date))
     }
 
     // MARK: - 1RM section
@@ -399,9 +459,7 @@ struct StrengthExerciseDetailView: View {
     /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
     /// mehrere identische Monat/Jahr-Labels rendern. Feste, aus den bereits
     /// berechneten `points` abgeleitete Tick-Daten statt dynamischer
-    /// `.automatic()`-Berechnung beheben das. War urspruenglich auch als
-    /// Fix-Versuch fuer den Watchdog-Crash gedacht (siehe `recompute()`
-    /// oben fuer dessen tatsaechliche Ursache und Behebung).
+    /// `.automatic()`-Berechnung beheben das.
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
         guard allDates.count > desiredCount else { return allDates }
         let stride = max(1, allDates.count / desiredCount)
@@ -452,7 +510,12 @@ struct StrengthExerciseDetailView: View {
                                     if let frame = proxy.plotFrame {
                                         let x = val.location.x - geo[frame].origin.x
                                         if let date = proxy.value(atX: x, as: Date.self) {
-                                            selectedPoint = closestPoint(to: date)
+                                            // Review-Fund (PR #299): reuse the `points` snapshot
+                                            // already passed into this section, instead of reading
+                                            // the `points` computed property again on every drag
+                                            // update - a fast-moving drag could otherwise re-run
+                                            // oneRMHistory dozens of times per gesture.
+                                            selectedPoint = closestPoint(to: date, in: points)
                                         }
                                     }
                                 }
@@ -553,7 +616,7 @@ struct StrengthExerciseDetailView: View {
         String(format: "%.1f %@", displayWeight(kg), weightUnit)
     }
 
-    private func closestPoint(to date: Date) -> StrengthProgressCalculator.OneRMPoint? {
+    private func closestPoint(to date: Date, in points: [StrengthProgressCalculator.OneRMPoint]) -> StrengthProgressCalculator.OneRMPoint? {
         points.min(by: { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) })
     }
 }

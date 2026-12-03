@@ -7,7 +7,10 @@ public enum StrengthProgressCalculator {
 
     // MARK: - Value types
 
-    public struct StrengthLog: Sendable {
+    // Hashable (PR #299 review): lets the view layer bundle a `StrengthLog`
+    // array into one Hashable navigation payload (see `SelectedExerciseDetail`
+    // in StrengthProgressView) instead of two separately-managed @State vars.
+    public struct StrengthLog: Sendable, Hashable {
         public let sessionStartTime: Date
         public let exerciseName: String
         public let templateID: UUID?

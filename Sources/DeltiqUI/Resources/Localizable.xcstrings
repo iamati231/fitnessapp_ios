@@ -75315,6 +75315,52 @@
           }
         }
       }
+    },
+    "strength.progress.detail.emptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Daten für diesen Zeitraum"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Data For This Period"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dönem için veri yok"
+          }
+        }
+      }
+    },
+    "strength.progress.detail.emptyDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Übung liegen im gewählten Zeitraum keine Sätze vor. Wähle einen anderen Zeitraum oder trainiere die Übung erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sets were logged for this exercise in the selected period. Try a different period or log this exercise again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu egzersiz için seçilen dönemde kayıtlı set bulunmuyor. Farklı bir dönem dene veya bu egzersizi tekrar kaydet."
+          }
+        }
+      }
     }
   }
 }
