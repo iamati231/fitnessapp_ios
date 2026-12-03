@@ -369,26 +369,25 @@ struct StrengthExerciseDetailView: View {
         }
     }
 
-    // Hang-Fix: see MuscleGroupDetailView.recompute() (Progress/
-    // MuscleGroupDetailView.swift) for the full story - same screen class,
-    // same two failed fix attempts (axis-tick, then per-render snapshot),
-    // same watchdog crash still reproducing on-device after both ("klicke
-    // ich auf einen Datensatz haengt die App"). `logs` never changes after
-    // init here, so a plain one-shot `.task` (no `id:`) is enough -
-    // computing the Calendar-heavy part off the main thread once on
-    // appearance. axisTickDates stays on this side of the hop: it's cheap
-    // stride-over-an-already-small-array work, not the expensive part, and
-    // detaching it would risk calling a MainActor-isolated static func
-    // (member of a View type) from a nonisolated context.
+    // Hang-Fix attempt 11 (2026-12-03): the `Task.detached` this used to hop
+    // onto here was itself attempt 3 of this exact screen's "it still hangs"
+    // saga (see progress_tab_watchdog_crash_saga memory) - and the user just
+    // confirmed, live, that it still hangs: not a crash, the app freezes
+    // PERMANENTLY, on an account with a single session (6 sets). That rules
+    // out "too much computation": `oneRMHistory`/`bestSets` are plain
+    // filter/sort over a small `[StrengthLog]` value array - they return in
+    // well under a millisecond for this data, nowhere near watchdog
+    // territory, so there was never anything here worth detaching off the
+    // main actor in the first place. Detaching unrelated-to-SwiftData, pure
+    // value-type work onto the global concurrent executor adds a second,
+    // unstructured task hop for zero benefit - and is the most likely
+    // candidate for the actual hang (cooperative-thread-pool contention with
+    // this app's other `Task.detached` work, e.g. the parent view's chunked
+    // SwiftData walk, both live at once since every tab stays mounted).
+    // Running the math inline keeps this off the thread pool entirely.
     private func recompute() async {
-        let summary = self.summary
-        let logs = self.logs
-        let (pts, sets) = await Task.detached(priority: .userInitiated) {
-            (
-                StrengthProgressCalculator.oneRMHistory(logs: logs, exerciseName: summary.name, templateID: summary.templateID),
-                StrengthProgressCalculator.bestSets(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
-            )
-        }.value
+        let pts = StrengthProgressCalculator.oneRMHistory(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
+        let sets = StrengthProgressCalculator.bestSets(logs: logs, exerciseName: summary.name, templateID: summary.templateID)
         guard !Task.isCancelled else { return }
         points = pts
         bestSets = sets

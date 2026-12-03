@@ -69,32 +69,27 @@ public struct MuscleGroupDetailView: View {
         }
     }
 
-    // Hang-Fix: two earlier attempts (axis-tick fix, then snapshotting
-    // weeklyPoints to 1x per body call - see `axisTickDates` below) both
-    // only reduced the per-evaluation cost of this Calendar-heavy
-    // calculation; neither stopped it from running synchronously on the
-    // main thread every time this view's body (or its parent's
-    // navigationDestination(item:) closure) re-evaluates while pushed, and
-    // the watchdog crash (0x8BADF00D, scene-update - user report "klicke
-    // ich auf Brust, die App stuerzt ab") still reproduced on-device after
-    // both. Computing off the main thread means a re-evaluation can never
-    // again trip that watchdog, regardless of how often or how expensive
-    // it turns out to be. Guard compares against the live `period` (not a
-    // captured copy) so a result for an already-abandoned period selection
-    // can't overwrite a newer one that finished first.
+    // Hang-Fix attempt 11 (2026-12-03): the `Task.detached` this used to hop
+    // onto here was itself a 3rd attempt at this exact screen's "it still
+    // hangs" saga (see progress_tab_watchdog_crash_saga memory) - and a
+    // fresh user report confirmed, live, that tapping into this screen still
+    // freezes: not a crash, the app hangs PERMANENTLY, on an account with a
+    // single logged session. That rules out "too much computation":
+    // `weeklyPointsForMuscle` is a plain bucket-by-week walk over a small
+    // `[MuscleLoggedSet]` value array - nowhere near watchdog territory for
+    // realistic data, so there was never anything here worth detaching off
+    // the main actor. Detaching unrelated-to-SwiftData, pure value-type work
+    // onto the global concurrent executor adds a second, unstructured task
+    // hop for zero benefit - and is the most likely candidate for the
+    // actual hang (cooperative-thread-pool contention with this app's other
+    // `Task.detached` work, e.g. the parent view's chunked SwiftData walk,
+    // both live at once since every tab stays mounted). Running the math
+    // inline keeps this off the thread pool entirely. Guard still compares
+    // against the live `period` (not the captured copy) so a result for an
+    // already-abandoned period selection can't overwrite a newer one.
     private func recompute() async {
-        let muscle = self.muscle
-        let sets = self.allSets
         let requestedPeriod = period
-        // axisTickDates stays on this (possibly MainActor-inferred, since
-        // it's a member of a View type) side of the hop - it's cheap
-        // stride-over-an-already-small-array work, not the Calendar-heavy
-        // part, so there's nothing to gain from also detaching it, and
-        // detaching it would risk calling a MainActor-isolated static func
-        // from a nonisolated context.
-        let pts = await Task.detached(priority: .userInitiated) {
-            MuscleGroupProgressCalculator.weeklyPointsForMuscle(muscle, sets: sets, period: requestedPeriod)
-        }.value
+        let pts = MuscleGroupProgressCalculator.weeklyPointsForMuscle(muscle, sets: allSets, period: requestedPeriod)
         guard requestedPeriod == period else { return }
         points = pts
         tickDates = Self.axisTickDates(from: pts.map(\.weekStart))
