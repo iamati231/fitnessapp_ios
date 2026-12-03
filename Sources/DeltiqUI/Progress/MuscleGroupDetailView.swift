@@ -21,8 +21,6 @@ public struct MuscleGroupDetailView: View {
     public let allSets: [MuscleGroupProgressCalculator.MuscleLoggedSet]
 
     @State private var period: MuscleGroupProgressCalculator.Period
-    @State private var points: [(weekStart: Date, sets: Int)] = []
-    @State private var tickDates: [Date] = []
 
     public init(
         muscle: MuscleGroup,
@@ -36,6 +34,24 @@ public struct MuscleGroupDetailView: View {
 
     // MARK: - Projections
 
+    // Root-Cause-Fix (2026-12-03, attempt 15): `points`/`tickDates` used to
+    // be `@State`, populated by `.task(id: period) { await recompute() }`.
+    // `weeklyPointsForMuscle` is pure, synchronous, SwiftData-free array
+    // math with no `await` inside - there was never real async work here,
+    // only a dependency on `period` (a `@State` that changes via the picker).
+    // Plain computed properties handle that dependency correctly (SwiftUI
+    // already re-renders body whenever `period` changes) without any task
+    // machinery. Needed because `StrengthExerciseDetailView`'s identical
+    // `@State`+`.task` pattern was confirmed live to lose its result to a
+    // SwiftUI cold-launch reconstruction race (see
+    // progress_tab_watchdog_crash_saga memory) - this view uses the exact
+    // same `.navigationDestination(item:)` push pattern and is equally
+    // exposed, so it gets the same fix rather than waiting for its own
+    // separate live repro.
+    private var points: [(weekStart: Date, sets: Int)] {
+        MuscleGroupProgressCalculator.weeklyPointsForMuscle(muscle, sets: allSets, period: period)
+    }
+    private var tickDates: [Date] { Self.axisTickDates(from: points.map(\.weekStart)) }
     private var total: Int { points.reduce(0) { $0 + $1.sets } }
     private var bucket: MuscleVolumeBucket { MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0) }
 
@@ -64,35 +80,6 @@ public struct MuscleGroupDetailView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
-        .task(id: period) {
-            await recompute()
-        }
-    }
-
-    // Hang-Fix attempt 11 (2026-12-03): the `Task.detached` this used to hop
-    // onto here was itself a 3rd attempt at this exact screen's "it still
-    // hangs" saga (see progress_tab_watchdog_crash_saga memory) - and a
-    // fresh user report confirmed, live, that tapping into this screen still
-    // freezes: not a crash, the app hangs PERMANENTLY, on an account with a
-    // single logged session. That rules out "too much computation":
-    // `weeklyPointsForMuscle` is a plain bucket-by-week walk over a small
-    // `[MuscleLoggedSet]` value array - nowhere near watchdog territory for
-    // realistic data, so there was never anything here worth detaching off
-    // the main actor. Detaching unrelated-to-SwiftData, pure value-type work
-    // onto the global concurrent executor adds a second, unstructured task
-    // hop for zero benefit - and is the most likely candidate for the
-    // actual hang (cooperative-thread-pool contention with this app's other
-    // `Task.detached` work, e.g. the parent view's chunked SwiftData walk,
-    // both live at once since every tab stays mounted). Running the math
-    // inline keeps this off the thread pool entirely. Guard still compares
-    // against the live `period` (not the captured copy) so a result for an
-    // already-abandoned period selection can't overwrite a newer one.
-    private func recompute() async {
-        let requestedPeriod = period
-        let pts = MuscleGroupProgressCalculator.weeklyPointsForMuscle(muscle, sets: allSets, period: requestedPeriod)
-        guard requestedPeriod == period else { return }
-        points = pts
-        tickDates = Self.axisTickDates(from: pts.map(\.weekStart))
     }
 
     // MARK: - Period picker
@@ -165,9 +152,7 @@ public struct MuscleGroupDetailView: View {
     /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
     /// (z.B. .fourWeeks) mehrere identische Monat/Jahr-Labels rendern. Feste,
     /// aus den bereits berechneten `points` abgeleitete Tick-Daten statt
-    /// dynamischer `.automatic()`-Berechnung beheben das. War urspruenglich
-    /// auch als Fix-Versuch fuer den Watchdog-Crash gedacht (siehe
-    /// `recompute()` oben fuer dessen tatsaechliche Ursache und Behebung).
+    /// dynamischer `.automatic()`-Berechnung beheben das.
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
         guard allDates.count > desiredCount else { return allDates }
         let stride = max(1, allDates.count / desiredCount)
