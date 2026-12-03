@@ -35,8 +35,9 @@ public struct MuscleGroupDetailView: View {
     // MARK: - Projections
 
     // Root-Cause-Fix (2026-12-03, attempt 15): `points`/`tickDates` used to
-    // be `@State`, populated by `.task(id: period) { await recompute() }`.
-    // `weeklyPointsForMuscle` is pure, synchronous, SwiftData-free array
+    // be `@State`, populated by a one-shot task keyed on the period, awaiting
+    // a `recompute()` call. `weeklyPointsForMuscle` is pure, synchronous,
+    // SwiftData-free array
     // math with no `await` inside - there was never real async work here,
     // only a dependency on `period` (a `@State` that changes via the picker).
     // Plain computed properties handle that dependency correctly (SwiftUI
