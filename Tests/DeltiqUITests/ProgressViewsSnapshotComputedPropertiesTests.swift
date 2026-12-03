@@ -69,6 +69,30 @@ final class ProgressViewsSnapshotComputedPropertiesTests: XCTestCase {
                            + "filteredLogs independently of overviewStats.")
     }
 
+    /// Localization-Fund: `ExerciseSummary.name`/`SelectedExerciseDetail.summary.name`
+    /// is the raw, persisted (German) library/snapshot name used as the
+    /// `oneRMHistory`/`bestSets` lookup key - it must stay raw there. But the
+    /// exercise row label and the detail header title are pure display, so
+    /// they must resolve through `Exercise.resolvedDisplayName(forStoredName:)`
+    /// (the same helper Dashboard/History/WorkoutSummary already use) instead
+    /// of rendering the raw name directly - otherwise exercises show in
+    /// German even when the app's own UI chrome is in another language.
+    func testStrengthProgressViewResolvesExerciseDisplayNames() throws {
+        let contents = try contents("Sources/DeltiqUI/Progress/StrengthProgressView.swift")
+        XCTAssertTrue(
+            contents.contains("Text(Exercise.resolvedDisplayName(forStoredName: summary.name))"),
+            "the exercise row label must resolve summary.name through Exercise.resolvedDisplayName."
+        )
+        XCTAssertTrue(
+            contents.contains("title: Exercise.resolvedDisplayName(forStoredName: summary.name),"),
+            "the detail header title must resolve summary.name through Exercise.resolvedDisplayName."
+        )
+        // The calculator lookup key must stay the raw, persisted name - it is
+        // matched against StrengthLog.exerciseNameSnapshot, which is never
+        // localized.
+        XCTAssertTrue(contents.contains("exerciseName: summary.name, templateID: summary.templateID"))
+    }
+
     // MARK: - CardioProgressView
 
     func testCardioProgressViewHasNoRedundantComputedProperties() throws {

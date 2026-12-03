@@ -275,7 +275,7 @@ public struct StrengthProgressView: View {
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(summary.name)
+                            Text(Exercise.resolvedDisplayName(forStoredName: summary.name))
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.primary)
                             Text(sessionCountLabel(summary.sessionCount))
@@ -343,7 +343,7 @@ struct StrengthExerciseDetailView: View {
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
-                title: summary.name,
+                title: Exercise.resolvedDisplayName(forStoredName: summary.name),
                 onBack: { dismiss() }
             )
 
