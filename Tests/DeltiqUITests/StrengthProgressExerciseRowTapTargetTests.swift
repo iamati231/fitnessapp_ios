@@ -24,7 +24,7 @@ final class StrengthProgressExerciseRowTapTargetTests: XCTestCase {
         let contents = try String(contentsOf: sourceFile, encoding: .utf8)
 
         guard let sectionRange = contents.range(
-            of: "private func exercisesSection(_ summaries: [StrengthProgressCalculator.ExerciseSummary]) -> some View {"
+            of: "private func exercisesSection("
         ) else {
             XCTFail("exercisesSection nicht gefunden - hat sich StrengthProgressView.swift strukturell geaendert?")
             return
