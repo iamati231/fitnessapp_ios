@@ -128,6 +128,7 @@ public struct StrengthProgressView: View {
         #if DEBUG
         let refreshStart = DispatchTime.now().uptimeNanoseconds
         let sigState = StrengthProgressDiagnostics.signposter.beginInterval("refreshCache")
+        defer { StrengthProgressDiagnostics.signposter.endInterval("refreshCache", sigState) }
         #endif
         // Snapshot the @Query array once up front - @Query vends a whole
         // new array on every refire, so re-reading `sessions` live after an
@@ -160,16 +161,10 @@ public struct StrengthProgressView: View {
             }
             acc.strengthDates += chunk.filter(\.containsStrengthWork).map(\.startTime)
         }
-        guard let result else {
-            #if DEBUG
-            StrengthProgressDiagnostics.signposter.endInterval("refreshCache", sigState)
-            #endif
-            return
-        }
+        guard let result else { return }
         cachedLogs = result.logs
         cachedStrengthSessionDates = result.strengthDates
         #if DEBUG
-        StrengthProgressDiagnostics.signposter.endInterval("refreshCache", sigState)
         let durationMs = Int((DispatchTime.now().uptimeNanoseconds &- refreshStart) / 1_000_000)
         StrengthProgressDiagnostics.recordRefreshDone(logCount: result.logs.count, durationMs: durationMs)
         #endif

@@ -621,7 +621,7 @@ final class FourWeekReviewAssemblerTests: XCTestCase {
         // beim nächsten Zugriff hart. Der Code-Pfad (.notReliablyEvaluable) ist
         // strukturell korrekt verdrahtet; dieser Laufzeit-Simulationsansatz ist
         // auf Apple-CI nicht stabil.
-        try XCTSkip("Store-Korruption per Datei-Überschreiben triggert SwiftData-BackingData-Fatal statt fangbaren Error auf macOS CI — Code-Pfad strukturell geprüft, Laufzeit-Simulation instabil")
+        throw XCTSkip("Store-Korruption per Datei-Überschreiben triggert SwiftData-BackingData-Fatal statt fangbaren Error auf macOS CI — Code-Pfad strukturell geprüft, Laufzeit-Simulation instabil")
         let storeURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("four-week-review-fetch-failure-\(UUID().uuidString)")
             .appendingPathExtension("store")
