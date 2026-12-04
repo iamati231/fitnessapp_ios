@@ -325,6 +325,55 @@ struct StrengthProgressCalculatorTests {
         #expect(points.isEmpty, "weightKg=0 sets must not produce 1RM chart points")
     }
 
+    /// P0 regression: 4 sessions × 3-4 sets, all bodyweight (mirrors Liegestütze data).
+    /// exerciseSummaries must report nil best1RMKg; oneRMHistory must remain empty across
+    /// all sessions; bestSets must include one best set per session.
+    @Test func multiSessionPureBodyweightExerciseHasNil1RMAndNonEmptyBestSets() {
+        let d1 = daysAgo(10); let d2 = daysAgo(20); let d3 = daysAgo(30); let d4 = daysAgo(40)
+        let logs: [Log] = [
+            makeLog(sessionDate: d1, name: "Push-Up", weightKg: 0, reps: 15),
+            makeLog(sessionDate: d1, name: "Push-Up", weightKg: 0, reps: 12),
+            makeLog(sessionDate: d1, name: "Push-Up", weightKg: 0, reps: 10),
+            makeLog(sessionDate: d2, name: "Push-Up", weightKg: 0, reps: 20),
+            makeLog(sessionDate: d2, name: "Push-Up", weightKg: 0, reps: 18),
+            makeLog(sessionDate: d3, name: "Push-Up", weightKg: 0, reps: 22),
+            makeLog(sessionDate: d3, name: "Push-Up", weightKg: 0, reps: 20),
+            makeLog(sessionDate: d4, name: "Push-Up", weightKg: 0, reps: 25),
+        ]
+        let points = SPC.oneRMHistory(logs: logs, exerciseName: "Push-Up", templateID: nil)
+        #expect(points.isEmpty, "4-session bodyweight exercise must yield zero 1RM chart points")
+
+        let summaries = SPC.exerciseSummaries(logs: logs)
+        #expect(summaries.count == 1)
+        #expect(summaries[0].best1RMKg == nil, "bodyweight exercise must have nil best1RMKg in list")
+
+        let best = SPC.bestSets(logs: logs, exerciseName: "Push-Up", templateID: nil)
+        #expect(!best.isEmpty, "bodyweight exercise must still produce best sets (reps-based)")
+    }
+
+    /// P0 regression: weighted exercise with midnight-UTC session timestamps (`.000Z`
+    /// precision, as in Rumänisches Kreuzheben's anomalous import data). The filteredLogs
+    /// upper-bound `sessionStartTime <= now` must include past midnight-UTC sessions, and
+    /// oneRMHistory must return one point per session.
+    @Test func weightedExerciseWithMidnightUTCTimestampsPassesPeriodFilter() {
+        var c1 = DateComponents(); c1.year = 2026; c1.month = 4; c1.day = 26
+        c1.hour = 0; c1.minute = 0; c1.second = 0
+        var c2 = DateComponents(); c2.year = 2026; c2.month = 5; c2.day = 9
+        c2.hour = 0; c2.minute = 0; c2.second = 0
+        let cal = Calendar(identifier: .gregorian)
+        guard let midnight1 = cal.date(from: c1), let midnight2 = cal.date(from: c2) else {
+            Issue.record("Could not construct midnight dates"); return
+        }
+        let logs = [
+            makeLog(sessionDate: midnight1, name: "RDL", weightKg: 30, reps: 8),
+            makeLog(sessionDate: midnight2, name: "RDL", weightKg: 30, reps: 8),
+        ]
+        let filtered = SPC.filteredLogs(logs, period: .allTime, now: now)
+        #expect(filtered.count == 2, "midnight-UTC sessions in the past must pass the .allTime filter")
+        let points = SPC.oneRMHistory(logs: filtered, exerciseName: "RDL", templateID: nil)
+        #expect(points.count == 2, "two distinct midnight-UTC sessions must yield two 1RM points")
+    }
+
     /// Mixed session: weighted and bodyweight sets for the same exercise.
     /// 1RM history uses only the weighted sets; bodyweight sets still appear in bestSets.
     @Test func oneRMHistoryIgnoresBodyweightSetsInMixedSession() {
