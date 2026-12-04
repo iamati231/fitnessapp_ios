@@ -77,6 +77,14 @@ public struct StrengthProgressView: View {
     // before .task first populates the cache.
     @State private var cachedLogs: [StrengthProgressCalculator.StrengthLog]? = nil
     @State private var cachedStrengthSessionDates: [Date] = []
+    // Hang-Fix: PR dates cached alongside logs/strengthDates to eliminate direct
+    // PersonalRecordEntry model-property access (kindRaw, date) from the view body
+    // render path. Each prEntries.filter { $0.kindRaw } call in body triggered
+    // ObservationRegistrar.access on EVERY PR entry, registering N per-object
+    // observation keypaths. Any write anywhere in the app firing those N subscriptions
+    // cascaded body re-renders → AttributeGraph retained each render's filteredLogs/
+    // summaries arrays → ~7 MB/sec memory growth → Watchdog 0x8BADF00D on backgrounding.
+    @State private var cachedStrengthPRDates: [Date] = []
     // Tracks the in-flight refresh so a new one can cancel it - without
     // this, two overlapping refreshes (e.g. two saves close together) could
     // let an OLDER, slower one (walking more chunks, more yields) finish
@@ -130,12 +138,15 @@ public struct StrengthProgressView: View {
         let sigState = StrengthProgressDiagnostics.signposter.beginInterval("refreshCache")
         defer { StrengthProgressDiagnostics.signposter.endInterval("refreshCache", sigState) }
         #endif
-        // Snapshot the @Query array once up front - @Query vends a whole
-        // new array on every refire, so re-reading `sessions` live after an
-        // `await Task.yield()` below could walk a mix of pre- and
-        // post-change data (or even miss/duplicate sessions) if the @Query
+        // Snapshot the @Query arrays once up front - before any await.
+        // @Query vends a whole new array on every refire, so re-reading live
+        // after an `await Task.yield()` below could walk a mix of pre- and
+        // post-change data (or even miss/duplicate entries) if the @Query
         // refires again while this walk is still in flight.
+        // Also snapshots prEntries here to compute cachedStrengthPRDates without
+        // accessing PersonalRecordEntry model properties from the view body.
         let sessions = self.sessions
+        let prEntries = self.prEntries
         let result = await ChunkedWalk.run(
             sessions,
             into: (logs: [StrengthProgressCalculator.StrengthLog](), strengthDates: [Date]())
@@ -164,6 +175,9 @@ public struct StrengthProgressView: View {
         guard let result else { return }
         cachedLogs = result.logs
         cachedStrengthSessionDates = result.strengthDates
+        cachedStrengthPRDates = prEntries
+            .filter { StrengthProgressCalculator.isStrengthPRKind($0.kindRaw) }
+            .map(\.date)
         #if DEBUG
         let durationMs = Int((DispatchTime.now().uptimeNanoseconds &- refreshStart) / 1_000_000)
         StrengthProgressDiagnostics.recordRefreshDone(logCount: result.logs.count, durationMs: durationMs)
@@ -184,13 +198,10 @@ public struct StrengthProgressView: View {
     // per render. Now a function taking the already-filtered logs, called
     // once from body with one shared snapshot.
     private func overviewStats(filteredLogs logs: [StrengthProgressCalculator.StrengthLog]) -> StrengthProgressCalculator.OverviewStats {
-        let strengthPRs = prEntries.filter {
-            StrengthProgressCalculator.isStrengthPRKind($0.kindRaw)
-        }
-        return StrengthProgressCalculator.overviewStats(
+        StrengthProgressCalculator.overviewStats(
             filteredLogs: logs,
             strengthSessionDates: cachedStrengthSessionDates,
-            prDates: strengthPRs.map(\.date),
+            prDates: cachedStrengthPRDates,
             period: period
         )
     }
@@ -269,6 +280,7 @@ public struct StrengthProgressView: View {
             scheduleRefresh()
         }
         .onChange(of: sessions) { scheduleRefresh() }
+        .onChange(of: prEntries) { scheduleRefresh() }
         .onDisappear {
             refreshTask?.cancel()
             #if DEBUG
