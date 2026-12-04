@@ -19,3 +19,6 @@ __pycache__/
 .macbox/sha_marker
 .macbox/branch_marker
 
+# Scratch-Dateien, per build/run `include` an macbox geschickt — nie committen
+.macbox-import/
+
