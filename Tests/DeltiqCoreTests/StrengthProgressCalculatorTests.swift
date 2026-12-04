@@ -530,6 +530,75 @@ struct StrengthProgressCalculatorTests {
         #expect(idA_before == idA_after, "SetDetail.id must not change when a heavier set enters and shifts rank")
     }
 
+    // MARK: - PR-Cache-Regressionstests (PR #302)
+    // StrengthProgressView previously computed prDates in the view body by accessing
+    // PersonalRecordEntry model properties, causing ObservationRegistrar subscription
+    // cascades. The fix caches prDates in refreshCache(). These tests guard the
+    // calculator's handling of the cached [Date] value under all relevant conditions.
+    // "Identical data must not cause unnecessary state updates" is a view-layer invariant
+    // — not testable via unit tests; verified manually during device testing.
+
+    @Test func noPRsDatesYieldsZeroPRCount() {
+        let stats = SPC.overviewStats(logs: [makeLog()], strengthSessionDates: [now],
+                                      prDates: [], period: .allTime, now: now)
+        #expect(stats.prCount == 0)
+    }
+
+    @Test func manyPRDatesAllCountedInAllTime() {
+        let dates = (1...100).map { daysAgo($0) }
+        let stats = SPC.overviewStats(logs: [], strengthSessionDates: [],
+                                      prDates: dates, period: .allTime, now: now)
+        #expect(stats.prCount == 100)
+    }
+
+    // PR date exactly on the period cutoff boundary — must be included (>= cutoff).
+    @Test func prDateOnCutoffBoundaryIsIncluded() {
+        guard let cutoff = Period.fourWeeks.cutoff(now: now) else {
+            Issue.record("fourWeeks cutoff unexpectedly nil"); return
+        }
+        let stats = SPC.overviewStats(logs: [], strengthSessionDates: [],
+                                      prDates: [cutoff], period: .fourWeeks, now: now)
+        #expect(stats.prCount == 1, "PR exactly on cutoff must count")
+    }
+
+    // PR date one day before cutoff — must be excluded.
+    @Test func prDateJustBeforeCutoffIsExcluded() {
+        guard let cutoff = Period.fourWeeks.cutoff(now: now) else {
+            Issue.record("fourWeeks cutoff unexpectedly nil"); return
+        }
+        let dayBefore = Calendar.current.date(byAdding: .second, value: -1, to: cutoff)!
+        let stats = SPC.overviewStats(logs: [], strengthSessionDates: [],
+                                      prDates: [dayBefore], period: .fourWeeks, now: now)
+        #expect(stats.prCount == 0, "PR just before cutoff must not count")
+    }
+
+    // PR date filter for all four period tiers — mirrors periodFilterAllFourPeriodsDistinctCounts.
+    @Test func prCountFilteredByAllFourPeriods() {
+        let prDates = [daysAgo(0), daysAgo(57), daysAgo(168), daysAgo(411)]
+        let s4W  = SPC.overviewStats(logs: [], strengthSessionDates: [], prDates: prDates,
+                                     period: .fourWeeks,   now: now)
+        let s12W = SPC.overviewStats(logs: [], strengthSessionDates: [], prDates: prDates,
+                                     period: .twelveWeeks, now: now)
+        let s1Y  = SPC.overviewStats(logs: [], strengthSessionDates: [], prDates: prDates,
+                                     period: .oneYear,     now: now)
+        let sAll = SPC.overviewStats(logs: [], strengthSessionDates: [], prDates: prDates,
+                                     period: .allTime,     now: now)
+        #expect(s4W.prCount  == 1)
+        #expect(s12W.prCount == 2)
+        #expect(s1Y.prCount  == 3)
+        #expect(sAll.prCount == 4)
+    }
+
+    // Future-dated PR — excluded from every period including allTime (mirrors the log test).
+    @Test func futureDatedPRExcludedFromEveryPeriod() {
+        let future = daysAgo(-3)
+        for period in Period.allCases {
+            let stats = SPC.overviewStats(logs: [], strengthSessionDates: [],
+                                          prDates: [future], period: period, now: now)
+            #expect(stats.prCount == 0, "\(period.rawValue) must exclude future PR")
+        }
+    }
+
     // MARK: - ExerciseSummary.Hashable (Crash-Fix: required by .navigationDestination(item:))
 
     @Test func exerciseSummaryHashableMatchesEquatable() {

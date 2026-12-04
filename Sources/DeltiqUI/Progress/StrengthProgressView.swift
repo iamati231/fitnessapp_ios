@@ -69,6 +69,8 @@ public struct StrengthProgressView: View {
     @State private var _refreshCount = 0
     @State private var _currentNavID: UInt64 = 0
     @State private var _showDiagExport = false
+    // loadFromDisk must only run once per process, not on every view appearance.
+    nonisolated(unsafe) private static var _diskLoadedOnce = false
     #endif
     // Optional, not []: tells the body below apart "not loaded yet" from
     // "loaded, genuinely empty" - without this, every fresh navigation here
@@ -132,6 +134,12 @@ public struct StrengthProgressView: View {
         refreshTask = Task { await refreshCache() }
     }
 
+    // @MainActor: the accumulate closure accesses WorkoutSession.logs and
+    // ExerciseLog properties which are @Model objects bound to the main actor.
+    // Task.yield() between chunks suspends and resumes on the main actor,
+    // giving the run loop time to service pending events (Watchdog backgrounding)
+    // without moving the walk to a background executor where model access races.
+    @MainActor
     private func refreshCache() async {
         #if DEBUG
         let refreshStart = DispatchTime.now().uptimeNanoseconds
@@ -275,7 +283,11 @@ public struct StrengthProgressView: View {
         }
         .task {
             #if DEBUG
-            StrengthProgressDiagnostics.loadFromDisk()
+            // Load once per process — not on every navigation push/appear.
+            if !Self._diskLoadedOnce {
+                Self._diskLoadedOnce = true
+                StrengthProgressDiagnostics.loadFromDisk()
+            }
             #endif
             scheduleRefresh()
         }
@@ -288,6 +300,12 @@ public struct StrengthProgressView: View {
             #endif
         }
         #if DEBUG
+        // Triple-tap anywhere on the view triggers the diagnostics export sheet.
+        // Flushes to disk first so the shared file is complete.
+        .onTapGesture(count: 3) {
+            StrengthProgressDiagnostics.triggerExport()
+            _showDiagExport = true
+        }
         .sheet(isPresented: $_showDiagExport) {
             if let url = StrengthProgressDiagnostics.diagnosticsFileURL {
                 ShareLink(item: url, subject: Text("Strength P0 Diagnostics")) {
@@ -471,7 +489,11 @@ struct StrengthExerciseDetailView: View {
     @State private var selectedPoint: StrengthProgressCalculator.OneRMPoint?
     #if DEBUG
     @State private var _navID: UInt64 = 0
-    @State private var _renderCount = 0
+    // nonisolated(unsafe) static: render count must NOT be @State — mutating
+    // @State inside body schedules another render, creating the very loop we
+    // are trying to diagnose. Static means shared across reconstructions
+    // (which happen many times per push); navID correlation still isolates runs.
+    nonisolated(unsafe) private static var _debugRenderCount: Int = 0
     @State private var _gestureCount = 0
     #endif
 
@@ -506,12 +528,13 @@ struct StrengthExerciseDetailView: View {
         #if DEBUG
         // let _ = closure() is valid in @ViewBuilder: a let binding,
         // not a bare expression, so the builder never sees a () View.
-        let _ = { _renderCount += 1 }()
+        // Using static counter — see declaration comment above.
+        let _ = { Self._debugRenderCount &+= 1 }()
         let _navIDSnapshot = _navID
         let _ = StrengthProgressDiagnostics.recordBodyRender(
             viewName: "StrengthExerciseDetailView",
             navID: _navIDSnapshot,
-            renderCount: _renderCount
+            renderCount: Self._debugRenderCount
         )
         #endif
         // Review-Fund (PR #299): snapshot each computed property exactly once
