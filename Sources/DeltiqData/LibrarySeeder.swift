@@ -190,10 +190,11 @@ public enum LibrarySeeder {
 
     /// Issue #29: propagiert enduranceSportKind auf bestehende Plan-Exercises,
     /// die vor dem DayEditorView-/ActiveWorkoutView-Fix angelegt wurden.
-    /// Konservativ: klassifiziert NUR Exercises, deren exerciseTemplateID auf
-    /// ein isSystemProvided-Template mit gesetztem Sporttyp zeigt.
-    /// Namensbasiertes Raten ist bewusst entfernt — Custom-Übungen mit dem
-    /// gleichen Namen wie eine Systemübung bleiben nil.
+    /// Primär: exerciseTemplateID → System-Template. Fallback: Name-Match gegen
+    /// System-Templates für HealthKit-importierte Exercises (day == nil, keine
+    /// exerciseTemplateID weil ExerciseTemplateIDBackfill.doneKey bereits gesetzt
+    /// war; ExternalWorkoutImportService.backfillEnduranceSportKindIfNeeded läuft
+    /// nur bei neuen Syncs und heilt keine alten nil-Einträge).
     /// Idempotent — Predicate filtert nur nil-Eintraege.
     @discardableResult
     public static func backfillExerciseEnduranceSportKindIfNeeded(in context: ModelContext) -> Int {
@@ -207,7 +208,7 @@ public enum LibrarySeeder {
             return 0
         }
         guard !exercises.isEmpty else { return 0 }
-        // Lookup-Tabelle aus persistierten System-Templates aufbauen (nicht
+        // Lookup-Tabellen aus persistierten System-Templates aufbauen (nicht
         // aus ExerciseLibraryData.all), damit nur tatsächlich vorhandene,
         // eindeutig zugeordnete Templates als Quelle dienen.
         let templateDescriptor = FetchDescriptor<ExerciseTemplate>(
@@ -215,18 +216,25 @@ public enum LibrarySeeder {
         )
         let systemTemplates = (try? context.fetch(templateDescriptor)) ?? []
         var sportKindByTemplateID: [UUID: String] = [:]
+        var sportKindByName: [String: String] = [:]
         for t in systemTemplates {
             if let raw = t.enduranceSportKindRaw {
                 sportKindByTemplateID[t.id] = raw
+                sportKindByName[t.name] = raw
             }
         }
         guard !sportKindByTemplateID.isEmpty else { return 0 }
         var updated = 0
         for exercise in exercises {
-            guard let templateID = exercise.exerciseTemplateID,
-                  let raw = sportKindByTemplateID[templateID] else { continue }
-            exercise.enduranceSportKindRaw = raw
-            updated += 1
+            if let templateID = exercise.exerciseTemplateID,
+               let raw = sportKindByTemplateID[templateID] {
+                exercise.enduranceSportKindRaw = raw
+                updated += 1
+            } else if exercise.exerciseTemplateID == nil,
+                      let raw = sportKindByName[exercise.name] {
+                exercise.enduranceSportKindRaw = raw
+                updated += 1
+            }
         }
         return updated
     }

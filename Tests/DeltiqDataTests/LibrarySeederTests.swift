@@ -355,10 +355,10 @@ final class LibrarySeederTests: XCTestCase {
 
     // MARK: - Issue #29: Migrationsketten-Reihenfolge
 
-    /// Stellt sicher, dass backfillExerciseEnduranceSportKindIfNeeded NACH
-    /// ExerciseTemplateIDBackfill laeuft: ohne Template-ID ist der Sport-
-    /// Backfill ein No-op; erst nach ID-Zuweisung erhaelt die Exercise .running.
-    func testBackfillSportKindRequiresTemplateIDToBeAssignedFirst() throws {
+    /// HealthKit-importierte Exercises haben exerciseTemplateID == nil, weil
+    /// ExerciseTemplateIDBackfill.doneKey bereits gesetzt war. Der Name-Fallback
+    /// gegen persistierte System-Templates heilt diese Luecke in einem Zug.
+    func testBackfillSportKindViaNameFallbackForHealthKitExercisesWithoutTemplateID() throws {
         let template = ExerciseTemplate(
             name: "Easy Run", equipment: .bodyweight, primaryMuscle: .quads,
             isCardio: true, enduranceSportKind: .running, isSystemProvided: true
@@ -366,25 +366,19 @@ final class LibrarySeederTests: XCTestCase {
         context.insert(template)
         let day = TrainingDay(name: "Run", weekday: 1, type: .fullBody)
         context.insert(day)
-        // Altbestand: Exercise ohne exerciseTemplateID (vor ExerciseTemplateIDBackfill)
+        // HealthKit-Import: Exercise ohne exerciseTemplateID, Name passt auf System-Template
         let exercise = Exercise(name: "Easy Run", isCardio: true, day: day)
-        // exerciseTemplateID bleibt nil
         context.insert(exercise)
         try context.save()
 
-        // Schritt 1: Sport-Backfill laeuft fruehzeitig (altes Verhalten) → No-op
+        // Name-Fallback: ohne Template-ID, aber Name trifft System-Template → bekommt .running
         let firstPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
-        XCTAssertEqual(firstPass, 0, "ohne Template-ID kein Match moeglich")
-        XCTAssertNil(exercise.enduranceSportKind, "Sport bleibt nil bis ID-Backfill gelaufen ist")
-
-        // Schritt 2: ExerciseTemplateIDBackfill-Effekt simulieren
-        exercise.exerciseTemplateID = template.id
-        try context.save()
-
-        // Schritt 3: Sport-Backfill nochmal (korrekte Reihenfolge)
-        let secondPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
-        XCTAssertEqual(secondPass, 1)
+        XCTAssertEqual(firstPass, 1, "Name-Fallback soll HealthKit-Exercise ohne Template-ID klassifizieren")
         XCTAssertEqual(exercise.enduranceSportKind, .running)
+
+        // Idempotenz: zweiter Aufruf veraendert nichts (Predicate filtert nil-Eintraege)
+        let secondPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
+        XCTAssertEqual(secondPass, 0)
     }
 
     // MARK: - Modul-7-Audit: backfillCustomExerciseMetadataIfNeeded darf nie ueber den Namen matchen
