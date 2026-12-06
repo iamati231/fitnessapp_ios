@@ -20,6 +20,10 @@ public struct GearListView: View {
     /// Custom-Exercise-Löschen in `ExerciseLibraryView`.
     @State private var pendingDelete: Gear?
     @State private var deleteErrorMessage: String?
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
+    @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
 
     public init() {}
 
@@ -43,7 +47,7 @@ public struct GearListView: View {
             )
 
             VStack(alignment: .leading, spacing: 18) {
-                if allGears.isEmpty {
+                if visibleGears.isEmpty {
                     emptyState
                 } else {
                     gearCard
@@ -82,7 +86,7 @@ public struct GearListView: View {
             presenting: pendingDelete
         ) { gear in
             Button(role: .destructive) {
-                confirmDelete(gear)
+                scheduleGearDelete(gear)
             } label: {
                 Text("gear.delete.confirm.action", bundle: .module)
             }
@@ -94,6 +98,24 @@ public struct GearListView: View {
         } message: { gear in
             Text(String(format: String(localized: "gear.delete.confirm.message", bundle: .module), gear.name))
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
     // MARK: - Empty State
@@ -111,10 +133,14 @@ public struct GearListView: View {
 
     // MARK: - Gear list
 
+    private var visibleGears: [Gear] {
+        allGears.filter { !pendingDeleteIDs.contains($0.persistentModelID) }
+    }
+
     private var gearCard: some View {
         DeltiqSection {
-            ForEach(allGears) { gear in
-                gearRow(gear, showsDivider: gear.id != allGears.last?.id)
+            ForEach(visibleGears) { gear in
+                gearRow(gear, showsDivider: gear.id != visibleGears.last?.id)
             }
             hintRow(String(localized: "gear.list.footer", bundle: .module))
             if let deleteErrorMessage {
@@ -202,15 +228,33 @@ public struct GearListView: View {
         }
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
-    private func confirmDelete(_ gear: Gear) {
+    private func scheduleGearDelete(_ gear: Gear) {
         pendingDelete = nil
-        deleteErrorMessage = nil
-        modelContext.delete(gear)
-        do {
-            try modelContext.save()
-        } catch {
-            deleteErrorMessage = error.localizedDescription
+        let id = gear.persistentModelID
+        deleteTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs.insert(id) }
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "gear.deleted.toast", bundle: .module)
+        }
+        deleteTask = Task { @MainActor [gear] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            deleteErrorMessage = nil
+            modelContext.delete(gear)
+            do { try modelContext.save() } catch { deleteErrorMessage = error.localizedDescription }
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
         }
     }
 }

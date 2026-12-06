@@ -20,10 +20,12 @@ public struct PlansListView: View {
     private var plansByName: [TrainingPlan]
 
     private var plans: [TrainingPlan] {
-        plansByName.sorted { lhs, rhs in
-            if lhs.isActive != rhs.isActive { return lhs.isActive }
-            return lhs.name < rhs.name
-        }
+        plansByName
+            .filter { !pendingDeleteIDs.contains($0.persistentModelID) }
+            .sorted { lhs, rhs in
+                if lhs.isActive != rhs.isActive { return lhs.isActive }
+                return lhs.name < rhs.name
+            }
     }
 
     @Query(filter: #Predicate<WorkoutSession> { !$0.isCompleted },
@@ -46,6 +48,10 @@ public struct PlansListView: View {
     /// Save direkt nach dem Delete; non-nil zeigt den Alert unten.
     @State private var deletePlanErrorMessage: String?
     @State private var pendingDeletePlanOffsets: IndexSet?
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
+    @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
 
     public init() {}
 
@@ -168,7 +174,7 @@ public struct PlansListView: View {
             titleVisibility: .visible
         ) {
             Button(role: .destructive) {
-                if let offsets = pendingDeletePlanOffsets { deletePlans(at: offsets) }
+                if let offsets = pendingDeletePlanOffsets { schedulePlanDelete(at: offsets) }
                 pendingDeletePlanOffsets = nil
             } label: {
                 Text("common.delete", bundle: .module)
@@ -179,6 +185,24 @@ public struct PlansListView: View {
         } message: {
             Text("plans.delete.confirm.message", bundle: .module)
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
     // MARK: - Kontextzeile
@@ -492,6 +516,58 @@ public struct PlansListView: View {
         // Fehlerhinweis — der User sieht den Plan in der Liste weiterhin
         // als entfernt, auch wenn der Save scheiterte, und kann es erneut
         // versuchen.
+        do {
+            try modelContext.save()
+        } catch {
+            deletePlanErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func schedulePlanDelete(at offsets: IndexSet) {
+        let plansToDelete = offsets.map { plans[$0] }
+        let ids = Set(plansToDelete.map(\.persistentModelID))
+        deleteTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs = ids }
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs = []
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "plans.deleted.toast", bundle: .module)
+        }
+        deleteTask = Task { @MainActor [plansToDelete] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            commitDeletePlans(plansToDelete)
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs = []
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+    }
+
+    private func commitDeletePlans(_ plansToDelete: [TrainingPlan]) {
+        guard Self.plansBlockedByActiveSession(plansToDelete).isEmpty else {
+            pendingDeleteIDs = []
+            deletePlanErrorMessage = String(localized: "plans.delete.blockedActiveSession", bundle: .module)
+            return
+        }
+        for plan in plansToDelete where plan.isActive { plan.isActive = false }
+        for plan in plansToDelete {
+            for day in plan.days { modelContext.delete(day) }
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            deletePlanErrorMessage = error.localizedDescription
+            return
+        }
+        for plan in plansToDelete { modelContext.delete(plan) }
         do {
             try modelContext.save()
         } catch {

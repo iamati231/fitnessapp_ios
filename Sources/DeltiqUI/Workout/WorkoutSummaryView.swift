@@ -71,6 +71,10 @@ public struct WorkoutSummaryView: View {
     /// swapResultToastGeneration`.
     @State private var saveErrorToastGeneration = 0
 
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
+
     /// Guard against session backing becoming invalid after modelContext.delete+save
     /// (DEL-252: dismiss-transition still evaluates body after deletion).
     @State private var isDeleted: Bool = false
@@ -279,7 +283,7 @@ public struct WorkoutSummaryView: View {
             titleVisibility: .visible
         ) {
             Button(role: .destructive) {
-                deleteEntireSession()
+                scheduleSessionDelete()
             } label: {
                 Text("summary.deleteSession.confirmDelete", bundle: .module)
             }
@@ -357,6 +361,24 @@ public struct WorkoutSummaryView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
     /// Audit-Fix (Save-Fehlerbehandlung): gleiches Toast-Muster wie
@@ -900,6 +922,25 @@ public struct WorkoutSummaryView: View {
         }
         // 3. View aufloesen.
         dismiss()
+    }
+
+    private func scheduleSessionDelete() {
+        deleteTask?.cancel()
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "session.deleted.toast", bundle: .module)
+        }
+        deleteTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            deleteEntireSession()
+            withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+            undoAction = nil
+        }
     }
 
     /// Setzt totalSets + totalVolumeKg aus den (eventuell vom User editierten)
