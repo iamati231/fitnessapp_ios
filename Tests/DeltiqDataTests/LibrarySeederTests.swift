@@ -249,7 +249,9 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertNil(exercise.enduranceSportKind)
     }
 
-    /// Exercise ohne exerciseTemplateID bleibt nil — kein Raten aus Namen.
+    /// Exercise ohne exerciseTemplateID und ohne passendes System-Template bleibt nil.
+    /// (Nach PR #303 greift der Name-Fallback, aber hier existiert kein System-Template,
+    /// das den Namen "Easy Run" trüge — daher kein Treffer.)
     func testBackfillExerciseSportKindIgnoresExerciseWithoutTemplateID() throws {
         let day = TrainingDay(name: "Run", weekday: 1, type: .fullBody)
         context.insert(day)
@@ -377,6 +379,36 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(exercise.enduranceSportKind, .running)
 
         // Idempotenz: zweiter Aufruf veraendert nichts (Predicate filtert nil-Eintraege)
+        let secondPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
+        XCTAssertEqual(secondPass, 0)
+    }
+
+    /// PR #303 Kernszenario: Exercise hat exerciseTemplateID, die aber auf ein
+    /// nicht mehr existierendes Template zeigt (Dedup-Migration hat das Original
+    /// geloescht). Vor dem Fix griff der Name-Fallback nie, weil er hinter einem
+    /// `exerciseTemplateID == nil`-Guard versteckt war. Nach dem Fix liefert
+    /// `flatMap { sportKindByTemplateID[$0] }` nil fuer die verwaiste ID, und
+    /// der `??`-Operator faellt auf `sportKindByName` durch.
+    func testBackfillSportKindFallsBackToNameWhenTemplateIDIsStale() throws {
+        let template = ExerciseTemplate(
+            name: "Freier Lauf", equipment: .bodyweight, primaryMuscle: .quads,
+            isCardio: true, enduranceSportKind: .running, isSystemProvided: true
+        )
+        context.insert(template)
+        let day = TrainingDay(name: "Run", weekday: 1, type: .fullBody)
+        context.insert(day)
+        // exerciseTemplateID zeigt auf UUID ohne passendes Template (verwaist nach Dedup-Migration)
+        let staleID = UUID()
+        let exercise = Exercise(name: "Freier Lauf", exerciseTemplateID: staleID, isCardio: true, day: day)
+        context.insert(exercise)
+        try context.save()
+
+        let firstPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
+
+        XCTAssertEqual(firstPass, 1, "Name-Fallback soll greifen wenn exerciseTemplateID ins Leere zeigt")
+        XCTAssertEqual(exercise.enduranceSportKind, .running)
+
+        // Idempotenz
         let secondPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
         XCTAssertEqual(secondPass, 0)
     }
