@@ -459,6 +459,20 @@ struct MainTabView: View {
                             WaterTrackerView()
                         }
                     }
+                    .navigationDestination(for: SettingsRoute.self) { route in
+                        switch route {
+                        case .libraryEquipment:
+                            SettingsLibraryEquipmentView()
+                        case .nutritionPreferences:
+                            NutritionPreferencesView()
+                        case .appExperience:
+                            SettingsAppExperienceView()
+                        case .dataConnections:
+                            SettingsDataConnectionsView()
+                        case .helpInfo:
+                            SettingsHelpInfoView()
+                        }
+                    }
             }
             .tabItem {
                 Label {

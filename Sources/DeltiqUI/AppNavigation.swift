@@ -109,6 +109,15 @@ public enum ProgressRoute: Hashable, Sendable {
     case muscleVolumeProgress
 }
 
+@available(iOS 17.0, macOS 14.0, *)
+public enum SettingsRoute: Hashable, Sendable {
+    case libraryEquipment
+    case nutritionPreferences
+    case appExperience
+    case dataConnections
+    case helpInfo
+}
+
 /// Vier Tabs (UI-Ticket "Tab-Leiste vereinfachen", 2026-11-06, loest den
 /// Fuenf-Tab-Stand vom main-navigation Plan 2026-10-22 ab): Heute/Training/
 /// Ernaehrung/Mehr. `measurement` ist entfallen — Koerpermessungen werden
