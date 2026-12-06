@@ -65090,19 +65090,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bibliothek & Ausrüstung"
+            "value": "Bibliothek"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Library & Gear"
+            "value": "Library"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kütüphane & Ekipman"
+            "value": "Kütüphane"
           }
         }
       }

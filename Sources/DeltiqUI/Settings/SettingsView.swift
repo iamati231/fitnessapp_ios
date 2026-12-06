@@ -162,13 +162,21 @@ public struct SettingsView: View {
                     icon: "person.crop.circle",
                     label: profileHeadline(profile),
                     subtitle: profileSubtitle(profile),
-                    showsChevron: true,
-                    showsDivider: false
+                    showsChevron: true
                 )
             }
         } else {
             DeltiqRow(
-                label: String(localized: "settings.profile.missing", bundle: .module),
+                label: String(localized: "settings.profile.missing", bundle: .module)
+            )
+        }
+        NavigationLink {
+            GearListView()
+        } label: {
+            DeltiqRow(
+                icon: "shoe",
+                label: String(localized: "settings.preferences.gear", bundle: .module),
+                showsChevron: true,
                 showsDivider: false
             )
         }
@@ -234,7 +242,7 @@ public struct SettingsView: View {
     private var libraryEquipmentSection: some View {
         DeltiqSection(String(localized: "settings.group.libraryEquipment", bundle: .module).uppercased()) {
             NavigationLink {
-                SettingsLibraryEquipmentView()
+                ExerciseLibraryView()
             } label: {
                 DeltiqRow(
                     icon: "figure.strengthtraining.traditional",
