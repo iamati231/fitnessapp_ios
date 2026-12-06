@@ -226,12 +226,11 @@ public enum LibrarySeeder {
         guard !sportKindByTemplateID.isEmpty else { return 0 }
         var updated = 0
         for exercise in exercises {
-            if let templateID = exercise.exerciseTemplateID,
-               let raw = sportKindByTemplateID[templateID] {
-                exercise.enduranceSportKindRaw = raw
-                updated += 1
-            } else if exercise.exerciseTemplateID == nil,
-                      let raw = sportKindByName[exercise.name] {
+            // templateID-Pfad zuerst; faellt auf Name durch wenn ID fehlt oder
+            // auf ein nicht mehr existierendes Template zeigt (Dedup-Migration).
+            let raw = exercise.exerciseTemplateID.flatMap { sportKindByTemplateID[$0] }
+                      ?? sportKindByName[exercise.name]
+            if let raw {
                 exercise.enduranceSportKindRaw = raw
                 updated += 1
             }
