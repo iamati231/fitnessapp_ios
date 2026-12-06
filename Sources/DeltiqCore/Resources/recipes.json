@@ -2761,6 +2761,559 @@
           "amountGrams": 15
         }
       ]
+    },
+    {
+      "id": "izgara_kofte",
+      "nameKey": "recipe.izgara_kofte.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "beef_mince_raw",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 80
+        }
+      ]
+    },
+    {
+      "id": "zeytinyagli_taze_fasulye",
+      "nameKey": "recipe.zeytinyagli_taze_fasulye.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "green_beans_raw",
+          "amountGrams": 350
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "pirasa_yemegi",
+      "nameKey": "recipe.pirasa_yemegi.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "leek_raw",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "balkabagi_corbasi",
+      "nameKey": "recipe.balkabagi_corbasi.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "pumpkin_raw",
+          "amountGrams": 400
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "incir_yogurt",
+      "nameKey": "recipe.incir_yogurt.name",
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "yogurt_natural",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "fig_fresh",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "hazelnuts",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "kayisili_yulaf",
+      "nameKey": "recipe.kayisili_yulaf.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 10,
+      "ingredients": [
+        {
+          "ingredientID": "oats",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "milk_lowfat",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "apricot",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "tavuk_durum",
+      "nameKey": "recipe.tavuk_durum.name",
+      "mealTypes": [
+        "lunch"
+      ],
+      "dietaryTags": [],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 10,
+      "ingredients": [
+        {
+          "ingredientID": "tortilla_wheat",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 130
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "lettuce",
+          "amountGrams": 40
+        },
+        {
+          "ingredientID": "yogurt_greek",
+          "amountGrams": 50
+        }
+      ]
+    },
+    {
+      "id": "findikli_yogurt",
+      "nameKey": "recipe.findikli_yogurt.name",
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "yogurt_natural",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "hazelnuts",
+          "amountGrams": 25
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "alabalik_izgara",
+      "nameKey": "recipe.alabalik_izgara.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "trout_raw",
+          "amountGrams": 250
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        }
+      ]
+    },
+    {
+      "id": "kisir",
+      "nameKey": "recipe.kisir.name",
+      "mealTypes": [
+        "snack",
+        "lunch"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 15,
+      "ingredients": [
+        {
+          "ingredientID": "bulgur_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "chili_pepper_raw",
+          "amountGrams": 10
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "karpuz_beyaz_peynir",
+      "nameKey": "recipe.karpuz_beyaz_peynir.name",
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "watermelon",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "cheese_halloumi",
+          "amountGrams": 60
+        }
+      ]
+    },
+    {
+      "id": "sardalye_ekmek",
+      "nameKey": "recipe.sardalye_ekmek.name",
+      "mealTypes": [
+        "lunch",
+        "snack"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "fish"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "sardines_canned_oil",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "bread_wheat",
+          "amountGrams": 70
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 40
+        },
+        {
+          "ingredientID": "chili_pepper_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "bal_kaymak",
+      "nameKey": "recipe.bal_kaymak.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "bread_wheat",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "cream_heavy",
+          "amountGrams": 40
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 25
+        }
+      ]
+    },
+    {
+      "id": "sebzeli_pilav",
+      "nameKey": "recipe.sebzeli_pilav.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "rice_white_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "green_beans_raw",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "tavuk_sis_pide",
+      "nameKey": "recipe.tavuk_sis_pide.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [],
+      "allergens": [
+        "gluten"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "pita_bread",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 50
+        },
+        {
+          "ingredientID": "yogurt_greek",
+          "amountGrams": 60
+        }
+      ]
     }
   ]
 }
