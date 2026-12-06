@@ -393,6 +393,10 @@ struct MainTabView: View {
                             WorkoutHistoryView()
                         case .strengthProgress:
                             StrengthProgressView()
+                        case .cardioProgress:
+                            CardioProgressView()
+                        case .muscleVolumeProgress:
+                            MuscleVolumeProgressView()
                         }
                     }
             }

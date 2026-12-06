@@ -105,6 +105,8 @@ public enum ProgressRoute: Hashable, Sendable {
     case prHistory
     case workoutHistory
     case strengthProgress
+    case cardioProgress
+    case muscleVolumeProgress
 }
 
 /// Vier Tabs (UI-Ticket "Tab-Leiste vereinfachen", 2026-11-06, loest den
