@@ -1359,15 +1359,18 @@ public struct DashboardView: View {
                         AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                     }
                 }
+                .chartYScale(domain: .automatic(includesZero: false))
                 .chartOverlay { proxy in
-                    GeometryReader { _ in
+                    GeometryReader { geo in
                         Color.clear.contentShape(Rectangle())
-                            .gesture(DragGesture(minimumDistance: 10)
+                            .gesture(DragGesture(minimumDistance: 0)
                                 .onChanged { v in
-                                    guard abs(v.translation.width) >= abs(v.translation.height) else { selectedTrendDate = nil; return }
-                                    if let d: Date = proxy.value(atX: v.location.x) { selectedTrendDate = d }
+                                    if let frame = proxy.plotFrame {
+                                        let x = v.location.x - geo[frame].origin.x
+                                        if let d: Date = proxy.value(atX: x, as: Date.self) { selectedTrendDate = d }
+                                    }
                                 }
-                                .onEnded { _ in selectedTrendDate = nil }
+                                // No onEnded: callout stays until a new point is tapped.
                             )
                     }
                 }
