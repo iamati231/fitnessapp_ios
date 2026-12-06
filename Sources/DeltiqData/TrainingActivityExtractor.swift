@@ -13,11 +13,12 @@ public enum TrainingActivityExtractor {
 
     public static func extract(from sessions: [WorkoutSession]) -> [TrainingActivity] {
         sessions.filter(\.isRealWorkout).map { session in
-            // Audit-Fix: `workingSetLogs` statt `logs`/`loggedSets` - sonst
-            // flossen nie ausgefuellte Cardio-Platzhalter und Warmup-/
-            // Cooldown-Saetze (Kraft wie Cardio) mit in die Aktivitaets-Flags
-            // und -Zahlen ein (vgl. MuscleSetExtractor.extract daneben).
-            let cardioLogs = session.workingSetLogs.filter(\.resolvedIsCardio)
+            // Cardio via loggedSets (nicht workingSetLogs): ein Warm-up-Lauf vor
+            // einem Krafttraining ist eine echte Ausdauer-Aktivitaet und darf
+            // nicht herausgefiltert werden. loggedSets schliesst bereits nie
+            // ausgefuellte Platzhalter aus (isEmptyPlaceholder), was ausreicht.
+            // workingSetLogs bleibt fuer Kraft korrekt (nur echte Arbeitssaetze).
+            let cardioLogs = session.loggedSets.filter(\.resolvedIsCardio)
             let runningLogs = cardioLogs.filter { $0.resolvedEnduranceSportKind == .running }
             let cyclingLogs = cardioLogs.filter { $0.resolvedEnduranceSportKind == .cycling }
             let ambiguousLogs = cardioLogs.filter { $0.resolvedEnduranceSportKind == nil }

@@ -16,6 +16,29 @@ private func loc(_ key: String.LocalizationValue) -> String {
 private struct SelectedExerciseDetail: Hashable {
     let summary: StrengthProgressCalculator.ExerciseSummary
     let logs: [StrengthProgressCalculator.StrengthLog]
+
+    #if DEBUG
+    // P0 instrumentation: measure how expensive hash/== is on a large logs array.
+    // In Release the synthesized implementations are used (zero overhead).
+    func hash(into hasher: inout Hasher) {
+        let t = DispatchTime.now().uptimeNanoseconds
+        hasher.combine(summary)
+        hasher.combine(logs)
+        StrengthProgressDiagnostics.recordHashCost(
+            ns: DispatchTime.now().uptimeNanoseconds &- t,
+            logCount: logs.count
+        )
+    }
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        let t = DispatchTime.now().uptimeNanoseconds
+        let result = lhs.summary == rhs.summary && lhs.logs == rhs.logs
+        StrengthProgressDiagnostics.recordEqualCost(
+            ns: DispatchTime.now().uptimeNanoseconds &- t,
+            logCount: lhs.logs.count
+        )
+        return result
+    }
+    #endif
 }
 
 /// DEL-Progress-02A: Kraftfortschritt-Übersicht.
@@ -42,6 +65,13 @@ public struct StrengthProgressView: View {
 
     @State private var period: StrengthProgressCalculator.Period = .twelveWeeks
     @State private var selectedExerciseDetail: SelectedExerciseDetail?
+    #if DEBUG
+    @State private var _refreshCount = 0
+    @State private var _currentNavID: UInt64 = 0
+    @State private var _showDiagExport = false
+    // loadFromDisk must only run once per process, not on every view appearance.
+    nonisolated(unsafe) private static var _diskLoadedOnce = false
+    #endif
     // Optional, not []: tells the body below apart "not loaded yet" from
     // "loaded, genuinely empty" - without this, every fresh navigation here
     // flashes the full "log a workout to see progress" empty state for
@@ -49,6 +79,14 @@ public struct StrengthProgressView: View {
     // before .task first populates the cache.
     @State private var cachedLogs: [StrengthProgressCalculator.StrengthLog]? = nil
     @State private var cachedStrengthSessionDates: [Date] = []
+    // Hang-Fix: PR dates cached alongside logs/strengthDates to eliminate direct
+    // PersonalRecordEntry model-property access (kindRaw, date) from the view body
+    // render path. Each prEntries.filter { $0.kindRaw } call in body triggered
+    // ObservationRegistrar.access on EVERY PR entry, registering N per-object
+    // observation keypaths. Any write anywhere in the app firing those N subscriptions
+    // cascaded body re-renders → AttributeGraph retained each render's filteredLogs/
+    // summaries arrays → ~7 MB/sec memory growth → Watchdog 0x8BADF00D on backgrounding.
+    @State private var cachedStrengthPRDates: [Date] = []
     // Tracks the in-flight refresh so a new one can cancel it - without
     // this, two overlapping refreshes (e.g. two saves close together) could
     // let an OLDER, slower one (walking more chunks, more yields) finish
@@ -88,17 +126,35 @@ public struct StrengthProgressView: View {
     // regularly gets a chance to service a pending suspend/terminate request
     // instead of being blocked for the walk's entire duration.
     private func scheduleRefresh() {
+        #if DEBUG
+        _refreshCount += 1
+        StrengthProgressDiagnostics.recordScheduleRefresh(sessionCount: sessions.count)
+        #endif
         refreshTask?.cancel()
         refreshTask = Task { await refreshCache() }
     }
 
+    // @MainActor: the accumulate closure accesses WorkoutSession.logs and
+    // ExerciseLog properties which are @Model objects bound to the main actor.
+    // Task.yield() between chunks suspends and resumes on the main actor,
+    // giving the run loop time to service pending events (Watchdog backgrounding)
+    // without moving the walk to a background executor where model access races.
+    @MainActor
     private func refreshCache() async {
-        // Snapshot the @Query array once up front - @Query vends a whole
-        // new array on every refire, so re-reading `sessions` live after an
-        // `await Task.yield()` below could walk a mix of pre- and
-        // post-change data (or even miss/duplicate sessions) if the @Query
+        #if DEBUG
+        let refreshStart = DispatchTime.now().uptimeNanoseconds
+        let sigState = StrengthProgressDiagnostics.signposter.beginInterval("refreshCache")
+        defer { StrengthProgressDiagnostics.signposter.endInterval("refreshCache", sigState) }
+        #endif
+        // Snapshot the @Query arrays once up front - before any await.
+        // @Query vends a whole new array on every refire, so re-reading live
+        // after an `await Task.yield()` below could walk a mix of pre- and
+        // post-change data (or even miss/duplicate entries) if the @Query
         // refires again while this walk is still in flight.
+        // Also snapshots prEntries here to compute cachedStrengthPRDates without
+        // accessing PersonalRecordEntry model properties from the view body.
         let sessions = self.sessions
+        let prEntries = self.prEntries
         let result = await ChunkedWalk.run(
             sessions,
             into: (logs: [StrengthProgressCalculator.StrengthLog](), strengthDates: [Date]())
@@ -127,6 +183,13 @@ public struct StrengthProgressView: View {
         guard let result else { return }
         cachedLogs = result.logs
         cachedStrengthSessionDates = result.strengthDates
+        cachedStrengthPRDates = prEntries
+            .filter { StrengthProgressCalculator.isStrengthPRKind($0.kindRaw) }
+            .map(\.date)
+        #if DEBUG
+        let durationMs = Int((DispatchTime.now().uptimeNanoseconds &- refreshStart) / 1_000_000)
+        StrengthProgressDiagnostics.recordRefreshDone(logCount: result.logs.count, durationMs: durationMs)
+        #endif
     }
 
     // Logs filtered to the selected period — feeds the exercise list and detail view.
@@ -143,13 +206,10 @@ public struct StrengthProgressView: View {
     // per render. Now a function taking the already-filtered logs, called
     // once from body with one shared snapshot.
     private func overviewStats(filteredLogs logs: [StrengthProgressCalculator.StrengthLog]) -> StrengthProgressCalculator.OverviewStats {
-        let strengthPRs = prEntries.filter {
-            StrengthProgressCalculator.isStrengthPRKind($0.kindRaw)
-        }
-        return StrengthProgressCalculator.overviewStats(
+        StrengthProgressCalculator.overviewStats(
             filteredLogs: logs,
             strengthSessionDates: cachedStrengthSessionDates,
-            prDates: strengthPRs.map(\.date),
+            prDates: cachedStrengthPRDates,
             period: period
         )
     }
@@ -157,8 +217,26 @@ public struct StrengthProgressView: View {
     // MARK: - Body
 
     public var body: some View {
+        #if DEBUG
+        let _t0 = DispatchTime.now().uptimeNanoseconds
+        #endif
         let filteredLogs = self.filteredLogs
+        #if DEBUG
+        // let _ is valid in @ViewBuilder — executes side effects without
+        // producing a View expression that the builder would try to combine.
+        let _ = { [filteredLogs] in
+            let ms = Double(DispatchTime.now().uptimeNanoseconds &- _t0) / 1_000_000
+            StrengthProgressDiagnostics.recordSlowMainActor(label: "filteredLogs", durationMs: ms)
+            StrengthProgressDiagnostics.recordFilteredLogs(count: filteredLogs.count, navID: _currentNavID)
+        }()
+        #endif
         let summaries = StrengthProgressCalculator.exerciseSummaries(logs: filteredLogs)
+        #if DEBUG
+        let _ = {
+            let ms = Double(DispatchTime.now().uptimeNanoseconds &- _t0) / 1_000_000
+            StrengthProgressDiagnostics.recordSlowMainActor(label: "exerciseSummaries", durationMs: ms)
+        }()
+        #endif
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -203,9 +281,40 @@ public struct StrengthProgressView: View {
         .navigationDestination(item: $selectedExerciseDetail) { detail in
             StrengthExerciseDetailView(summary: detail.summary, logs: detail.logs, weightUnit: weightUnit)
         }
-        .task { scheduleRefresh() }
+        .task {
+            #if DEBUG
+            // Load once per process — not on every navigation push/appear.
+            if !Self._diskLoadedOnce {
+                Self._diskLoadedOnce = true
+                StrengthProgressDiagnostics.loadFromDisk()
+            }
+            #endif
+            scheduleRefresh()
+        }
         .onChange(of: sessions) { scheduleRefresh() }
-        .onDisappear { refreshTask?.cancel() }
+        .onChange(of: prEntries) { scheduleRefresh() }
+        .onDisappear {
+            refreshTask?.cancel()
+            #if DEBUG
+            StrengthProgressDiagnostics.triggerExport()
+            #endif
+        }
+        #if DEBUG
+        // Triple-tap anywhere on the view triggers the diagnostics export sheet.
+        // Flushes to disk first so the shared file is complete.
+        .onTapGesture(count: 3) {
+            StrengthProgressDiagnostics.triggerExport()
+            _showDiagExport = true
+        }
+        .sheet(isPresented: $_showDiagExport) {
+            if let url = StrengthProgressDiagnostics.diagnosticsFileURL {
+                ShareLink(item: url, subject: Text("Strength P0 Diagnostics")) {
+                    Label("Diagnostik exportieren", systemImage: "square.and.arrow.up")
+                        .padding()
+                }
+            }
+        }
+        #endif
     }
 
     // MARK: - Period picker
@@ -310,6 +419,10 @@ public struct StrengthProgressView: View {
         DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
             ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
                 Button {
+                    #if DEBUG
+                    _currentNavID = StrengthProgressDiagnostics.nextNavID()
+                    StrengthProgressDiagnostics.recordNavPush(navID: _currentNavID, logCount: filteredLogs.count)
+                    #endif
                     selectedExerciseDetail = SelectedExerciseDetail(summary: summary, logs: filteredLogs)
                 } label: {
                     HStack(spacing: 12) {
@@ -374,6 +487,15 @@ struct StrengthExerciseDetailView: View {
     let weightUnit: String
 
     @State private var selectedPoint: StrengthProgressCalculator.OneRMPoint?
+    #if DEBUG
+    @State private var _navID: UInt64 = 0
+    // nonisolated(unsafe) static: render count must NOT be @State — mutating
+    // @State inside body schedules another render, creating the very loop we
+    // are trying to diagnose. Static means shared across reconstructions
+    // (which happen many times per push); navID correlation still isolates runs.
+    nonisolated(unsafe) private static var _debugRenderCount: Int = 0
+    @State private var _gestureCount = 0
+    #endif
 
     // Root-Cause-Fix (2026-12-03, attempt 15): `points`/`bestSets` used to be
     // `@State`, populated by a `.task { await recompute() }`. That was
@@ -403,14 +525,46 @@ struct StrengthExerciseDetailView: View {
     }
 
     var body: some View {
+        #if DEBUG
+        // let _ = closure() is valid in @ViewBuilder: a let binding,
+        // not a bare expression, so the builder never sees a () View.
+        // Using static counter — see declaration comment above.
+        let _ = { Self._debugRenderCount &+= 1 }()
+        let _navIDSnapshot = _navID
+        let _ = StrengthProgressDiagnostics.recordBodyRender(
+            viewName: "StrengthExerciseDetailView",
+            navID: _navIDSnapshot,
+            renderCount: Self._debugRenderCount
+        )
+        #endif
         // Review-Fund (PR #299): snapshot each computed property exactly once
         // per render - reading `points`/`bestSets` independently for the
         // isEmpty checks, the tick-date derivation and the section arguments
         // re-ran `oneRMHistory`/`bestSets` 2-3x each. Matches the snapshot-
         // once-per-render convention already used by every other Progress
         // screen (e.g. StrengthProgressView.body's `let filteredLogs = ...`).
+        #if DEBUG
+        let _t0detail = DispatchTime.now().uptimeNanoseconds
+        let _sigPoints = StrengthProgressDiagnostics.signposter.beginInterval("pointsCompute")
+        #endif
         let points = self.points
+        #if DEBUG
+        let _ = StrengthProgressDiagnostics.signposter.endInterval("pointsCompute", _sigPoints)
+        let _pointsMs = Double(DispatchTime.now().uptimeNanoseconds &- _t0detail) / 1_000_000
+        let _ = StrengthProgressDiagnostics.recordCompute(
+            label: "points", navID: _navIDSnapshot, durationMs: _pointsMs, resultCount: points.count
+        )
+        let _t1detail = DispatchTime.now().uptimeNanoseconds
+        let _sigBestSets = StrengthProgressDiagnostics.signposter.beginInterval("bestSetsCompute")
+        #endif
         let bestSets = self.bestSets
+        #if DEBUG
+        let _ = StrengthProgressDiagnostics.signposter.endInterval("bestSetsCompute", _sigBestSets)
+        let _bestSetsMs = Double(DispatchTime.now().uptimeNanoseconds &- _t1detail) / 1_000_000
+        let _ = StrengthProgressDiagnostics.recordCompute(
+            label: "bestSets", navID: _navIDSnapshot, durationMs: _bestSetsMs, resultCount: bestSets.count
+        )
+        #endif
         let tickDates = Self.axisTickDates(from: points.map(\.date))
         VStack(spacing: 0) {
             DeltiqHeader(
@@ -452,6 +606,16 @@ struct StrengthExerciseDetailView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
+        #if DEBUG
+        .onAppear {
+            _navID = StrengthProgressDiagnostics.nextNavID()
+            StrengthProgressDiagnostics.recordNavPush(navID: _navID, logCount: logs.count)
+        }
+        .onDisappear {
+            StrengthProgressDiagnostics.recordNavPop(navID: _navID)
+            StrengthProgressDiagnostics.triggerExport()
+        }
+        #endif
     }
 
     // MARK: - 1RM section
@@ -507,6 +671,10 @@ struct StrengthExerciseDetailView: View {
                         Color.clear.contentShape(Rectangle())
                             .gesture(DragGesture(minimumDistance: 0)
                                 .onChanged { val in
+                                    #if DEBUG
+                                    _gestureCount += 1
+                                    StrengthProgressDiagnostics.recordGesture(navID: _navID, gestureCount: _gestureCount)
+                                    #endif
                                     if let frame = proxy.plotFrame {
                                         let x = val.location.x - geo[frame].origin.x
                                         if let date = proxy.value(atX: x, as: Date.self) {
