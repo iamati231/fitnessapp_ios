@@ -26,6 +26,7 @@ public struct CardioProgressView: View {
     private var sessions: [WorkoutSession]
 
     @State private var period: CardioProgressCalculator.Period = .twelveWeeks
+    @State private var selectedPaceDate: Date?
 
     public init() {}
 
@@ -218,7 +219,11 @@ public struct CardioProgressView: View {
     // MARK: - Pace chart
 
     private func paceChartSection(_ points: [CardioVolumeOverTimePoint]) -> some View {
-        DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased()) {
+        let pacePoints = points.filter { $0.averagePaceMinutesPerKm != nil }
+        let selectedPoint: CardioVolumeOverTimePoint? = selectedPaceDate.flatMap { sel in
+            pacePoints.min(by: { abs($0.weekStart.timeIntervalSince(sel)) < abs($1.weekStart.timeIntervalSince(sel)) })
+        }
+        return DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased()) {
             Chart {
                 ForEach(points) { point in
                     if let pace = point.averagePaceMinutesPerKm {
@@ -236,6 +241,24 @@ public struct CardioProgressView: View {
                         .foregroundStyle(Color.accentColor)
                         .symbolSize(36)
                     }
+                }
+                if let p = selectedPoint, let pace = p.averagePaceMinutesPerKm {
+                    RuleMark(x: .value("Week", p.weekStart, unit: .weekOfYear))
+                        .foregroundStyle(Color.secondary.opacity(0.3))
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .annotation(position: .top, spacing: 4,
+                                    overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(p.weekStart, style: .date)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Text(formattedPace(pace))
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
+                        }
                 }
             }
             .chartXAxis {
@@ -255,6 +278,20 @@ public struct CardioProgressView: View {
             }
             // Lower pace = faster: invert Y so improvement shows as upward trend.
             .chartYScale(domain: .automatic(includesZero: false, reversed: true))
+            .chartOverlay { proxy in
+                GeometryReader { geo in
+                    Color.clear.contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 0)
+                            .onChanged { v in
+                                if let frame = proxy.plotFrame {
+                                    let x = v.location.x - geo[frame].origin.x
+                                    if let d: Date = proxy.value(atX: x, as: Date.self) { selectedPaceDate = d }
+                                }
+                            }
+                            // No onEnded: callout stays until a new point is tapped.
+                        )
+                }
+            }
             .frame(height: 180)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
