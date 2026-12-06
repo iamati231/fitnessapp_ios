@@ -3921,15 +3921,18 @@ public struct DashboardView: View {
                     }
                 }
                 .chartXScale(domain: domain)
+                .chartYScale(domain: .automatic(includesZero: false, reversed: true))
                 .chartOverlay { proxy in
-                    GeometryReader { _ in
+                    GeometryReader { geo in
                         Color.clear.contentShape(Rectangle())
-                            .gesture(DragGesture(minimumDistance: 10)
+                            .gesture(DragGesture(minimumDistance: 0)
                                 .onChanged { v in
-                                    guard abs(v.translation.width) >= abs(v.translation.height) else { selectedCardioDate = nil; return }
-                                    if let d: Date = proxy.value(atX: v.location.x) { selectedCardioDate = d }
+                                    if let frame = proxy.plotFrame {
+                                        let x = v.location.x - geo[frame].origin.x
+                                        if let d: Date = proxy.value(atX: x, as: Date.self) { selectedCardioDate = d }
+                                    }
                                 }
-                                .onEnded { _ in selectedCardioDate = nil }
+                                // No onEnded: callout stays until a new point is tapped.
                             )
                     }
                 }
