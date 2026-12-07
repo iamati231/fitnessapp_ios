@@ -52270,6 +52270,52 @@
         }
       }
     },
+    "planBuilder.goal.weightLoss.blurb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lose body fat while preserving muscle — with gym or home equipment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körperfett abbauen und Muskeln erhalten — im Gym oder zu Hause."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kası koruyarak vücut yağını azalt — spor salonunda veya evde."
+          }
+        }
+      }
+    },
+    "planBuilder.goal.weightLoss.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight Loss"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abnehmen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilo Verme"
+          }
+        }
+      }
+    },
     "planBuilder.goal.hybrid.blurb": {
       "extractionState": "manual",
       "localizations": {
