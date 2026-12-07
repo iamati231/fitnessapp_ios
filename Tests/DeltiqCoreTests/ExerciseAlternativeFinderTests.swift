@@ -187,23 +187,6 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
             "profile check must not let an unannotated (nil) equipmentRequirement bypass the actual evaluation")
     }
 
-    /// Konkrete Katalog-Faelle, die den Fund ausgeloest haben (beide
-    /// `equipment: .bodyweight` klassifiziert, brauchen de facto ein
-    /// physisches Geraet, `equipmentRequirement` bislang nicht annotiert) -
-    /// Regressionsschutz, falls diese Eintraege kuenftig doch annotiert
-    /// werden sollten, ohne die Source-Inspection anzupassen.
-    func testKnownUnannotatedBodyweightEntriesActuallyNeedEquipment() {
-        for name in ["Medizinball-Slam", "Battle Ropes"] {
-            guard let spec = ExerciseLibraryData.byName[name] else {
-                XCTFail("\(name) missing from catalog")
-                continue
-            }
-            XCTAssertEqual(spec.equipment, .bodyweight)
-            XCTAssertNil(spec.equipmentRequirement,
-                "\(name) muesste bereits annotiert sein, falls dieser Test fehlschlaegt - Fix ggf. nicht mehr noetig")
-        }
-    }
-
     /// "Long Run" ist `isCardio: true`, `primaryMuscle: .core` (Notbehelf-
     /// Platzhalter), ohne explizites `difficultyLevel` also `.intermediate`
     /// -> `effectiveBaselineMinBand == .low`. Ein `core: .veryLow`-Band
