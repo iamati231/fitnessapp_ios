@@ -96,7 +96,7 @@ final class PlanMatchmakerTests: XCTestCase {
         profile.counts[.dumbbell] = 2
         profile.confirmRemainingAsUnavailable()
         let answers = QuizAnswers(
-            goal: .hypertrophy, experience: .beginner, preferredDays: 3, environment: .noEquipment,
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .noEquipment,
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
@@ -149,7 +149,7 @@ final class PlanMatchmakerTests: XCTestCase {
         profile.availability[.resistanceBand] = .available
         profile.confirmRemainingAsUnavailable()
         let answers = QuizAnswers(
-            goal: .hypertrophy, experience: .beginner, preferredDays: 3, environment: .noEquipment,
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .noEquipment,
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
@@ -796,5 +796,78 @@ final class PlanMatchmakerTests: XCTestCase {
                        "Bestaetigtes 'Nur Koerpergewicht' ist NICHT leer und muss Langhantel/Kurzhantel-Anforderungen durchsetzen")
         XCTAssertFalse(bodyweightResult.templates.contains { $0.id == "hybrid_balanced" },
                        "Keine der vier EquipmentProfile-Varianten ist mit reinem Koerpergewicht erreichbar")
+    }
+
+    // MARK: - Phase 1 Regressions (Smart-Onboarding-Epic)
+
+    /// Befund 1+2+5: Abnehmen 2×/Woche Gym -> full_body_2x oben, kein footballAthletic,
+    /// kein 1-Tages-Plan, alle Ergebnisse exakt 2 Tage.
+    func testWeightLossTwoDayGymFindsFullBody2xNotFootballAthletic() {
+        let answers = QuizAnswers(
+            goal: .weightLoss, experience: .beginner, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.barbell, .dumbbell, .machine]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "Abnehmen 2x Gym muss einen echten Match liefern, nicht Fallback")
+        XCTAssertTrue(result.templates.contains { $0.id == "full_body_2x" },
+                      "full_body_2x muss fuer Abnehmen 2x Gym erscheinen")
+        XCTAssertFalse(result.templates.contains { $0.id == "football_athletic" },
+                       "football_athletic darf nie in allgemeinen Ergebnissen erscheinen (isSportSpecific)")
+        XCTAssertFalse(result.templates.contains { $0.id == "full_body_1x" },
+                       "1-Tages-Template darf nicht erscheinen wenn 2 Tage gewuenscht")
+        XCTAssertTrue(result.templates.allSatisfy { $0.daysPerWeek == 2 },
+                      "Alle Ergebnisse muessen exakt 2 Tage haben — kein stilles Ueberschreiten")
+    }
+
+    /// Befund 5: footballAthletic taucht auch bei Kraft/Hybrid-Zielen nicht auf.
+    func testFootballAthleticNeverAppearsInGeneralMatchmaking() {
+        let strengthAnswers = QuizAnswers(
+            goal: .strength, experience: .intermediate, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.barbell, .dumbbell, .machine]
+        )
+        let hybridAnswers = QuizAnswers(
+            goal: .hybrid, experience: .advanced, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.barbell, .dumbbell, .machine]
+        )
+        let strengthResult = PlanMatchmaker.rankPlansDetailed(for: strengthAnswers, templates: allTemplates)
+        let hybridResult = PlanMatchmaker.rankPlansDetailed(for: hybridAnswers, templates: allTemplates)
+        XCTAssertFalse(strengthResult.templates.contains { $0.id == "football_athletic" },
+                       "football_athletic darf bei Kraft-Ziel nicht erscheinen")
+        XCTAssertFalse(hybridResult.templates.contains { $0.id == "football_athletic" },
+                       "football_athletic darf bei Hybrid-Ziel nicht erscheinen")
+    }
+
+    /// Befund 4+6: 2 Tage noEquipment -> bodyweight_2x im HAUPT-Pfad (nicht Fallback).
+    func testTwoDayNoEquipmentFindsBodyweight2xInMainPath() {
+        let answers = QuizAnswers(
+            goal: .functional, experience: .beginner, preferredDays: 2, environment: .noEquipment,
+            equipmentPreferences: [.bodyweight]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "bodyweight_2x muss im Haupt-Pfad gefunden werden, nicht Fallback")
+        XCTAssertTrue(result.templates.contains { $0.id == "bodyweight_2x" },
+                      "bodyweight_2x muss fuer 2-Tage noEquipment erscheinen")
+    }
+
+    /// Befund 4: 1 Tag homeGym -> home_gym_1x gefunden.
+    func testOneDayHomeGymFindsHomeGym1x() {
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .homeGym,
+            equipmentPreferences: [.dumbbell]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertTrue(result.templates.contains { $0.id == "home_gym_1x" },
+                      "home_gym_1x muss fuer 1-Tag homeGym erscheinen")
+    }
+
+    /// Befund 4: 2 Tage homeGym -> home_gym_2x gefunden.
+    func testTwoDayHomeGymFindsHomeGym2x() {
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .intermediate, preferredDays: 2, environment: .homeGym,
+            equipmentPreferences: [.dumbbell]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertTrue(result.templates.contains { $0.id == "home_gym_2x" },
+                      "home_gym_2x muss fuer 2-Tage homeGym erscheinen")
     }
 }

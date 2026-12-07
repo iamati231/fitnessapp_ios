@@ -112,7 +112,8 @@ public enum PlanMatchmaker {
         // 1) K.O.-Kriterien (Hard Filters).
         let eligible = templates.filter { template in
             envMatches(plan: template.targetEnvironment, user: answers.environment)
-                && template.daysPerWeek <= answers.preferredDays
+                && template.daysPerWeek == answers.preferredDays
+                && !template.isSportSpecific
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
                 && experienceTrackMatches(template: template, track: experienceTrack)
         }
@@ -392,7 +393,7 @@ public enum PlanMatchmaker {
         }
 
         let daysTrackEquipment = bodyweight.filter {
-            $0.daysPerWeek <= answers.preferredDays
+            $0.daysPerWeek == answers.preferredDays
                 && experienceTrackMatches(template: $0, track: experienceTrack)
                 && equipmentOK($0)
         }
