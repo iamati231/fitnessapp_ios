@@ -116,12 +116,12 @@ public enum PlanMatchmaker {
                 && !template.isSportSpecific
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
                 && experienceTrackMatches(template: template, track: experienceTrack)
+                && goalCompatible(answers.goal, with: template)
         }
 
-        // Wenn alles raus-gefiltert wurde, fallback auf BW-/Anfaenger-Pfad.
+        // Kein passender Plan → UI zeigt dynamischen Plan-Builder-CTA.
         if eligible.isEmpty {
-            let fallbackPlans = fallback(for: answers, allTemplates: templates, experienceTrack: experienceTrack)
-            return RankedPlanResult(templates: fallbackPlans, isFallback: true)
+            return RankedPlanResult(templates: [], isFallback: true)
         }
 
         // 2) Scoring (Soft Filters). Stable-Sort: gleiche Scores behalten
@@ -372,33 +372,25 @@ public enum PlanMatchmaker {
     /// equipment-ok, egal was der Nutzer bestaetigt hat), aber als Garantie
     /// der Funktion selbst falsch: eine kuenftige Katalog-Aenderung (z.B. die
     /// in PLAN_CATALOG_AUDIT.md dokumentierte Luecke "Tuerrahmen/Dip-Barren
-    /// nicht modelliert" wird irgendwann geschlossen) haette diese Stufen
-    /// scharf geschaltet und dann STILLSCHWEIGEND einen bestaetigt
-    /// ungeeigneten Plan geliefert. Gibt es also auch mit respektiertem
-    /// Track+Equipment keinen Kandidaten, liefern wir ehrlich eine leere
-    /// Liste — die UI (`OnboardingView.rankedTemplates.first`) zeigt dann
-    /// einfach keine Empfehlungs-Sektion, der "Baue deinen eigenen Plan"-
-    /// Einstieg bleibt trotzdem sichtbar. Eine stillschweigend unpassende
-    /// Empfehlung ist niemals besser als ein ehrlicher Leer-Treffer.
-    private static func fallback(
-        for answers: QuizAnswers,
-        allTemplates: [ProgramTemplate],
-        experienceTrack: ExperienceTrack?
-    ) -> [ProgramTemplate] {
-        // Bodyweight-Plaene laufen ueberall, daher sicherer Fallback.
-        let bodyweight = allTemplates.filter { $0.targetEnvironment == .noEquipment }
-
-        func equipmentOK(_ template: ProgramTemplate) -> Bool {
-            equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
-        }
-
-        // Single-stage: all constraints in one pass. Never exceed preferredDays,
-        // never suggest a sport-specific programme the user didn't ask for.
-        return bodyweight.filter {
-            $0.daysPerWeek == answers.preferredDays
-                && !$0.isSportSpecific
-                && experienceTrackMatches(template: $0, track: experienceTrack)
-                && equipmentOK($0)
+    /// Ziel-Kompatibilitaets-Hard-Filter: verhindert, dass ein Ausdauer-Nutzer
+    /// einen reinen Kraft-Plan bekommt oder ein Kraft-Nutzer einen Ausdauer-Plan.
+    /// `.weightLoss` schliesst Kraft-/Hypertrophie-Templates ausdruecklich ein —
+    /// Muskeln schuetzen im Kaloriendefizit, kein CrossFit-Automatismus.
+    static func goalCompatible(_ userGoal: TrainingGoal, with template: ProgramTemplate) -> Bool {
+        let goals = template.targetGoals
+        switch userGoal {
+        case .strength:
+            return goals.contains(.strength) || goals.contains(.hybrid)
+        case .hypertrophy:
+            return goals.contains(.hypertrophy) || goals.contains(.hybrid)
+        case .weightLoss:
+            return goals.contains(.weightLoss) || goals.contains(.hypertrophy) || goals.contains(.strength)
+        case .endurance:
+            return goals.contains(.endurance) || goals.contains(.hybrid)
+        case .hybrid:
+            return goals.contains(.hybrid) || (goals.contains(.strength) && goals.contains(.endurance))
+        case .functional:
+            return goals.contains(.functional) || goals.contains(.hybrid) || goals.contains(.weightLoss)
         }
     }
 }

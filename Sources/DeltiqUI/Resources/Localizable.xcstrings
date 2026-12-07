@@ -26083,6 +26083,29 @@
         }
       }
     },
+    "exercise.name.floorBackExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückenstrecken (Boden)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floor Back Extension"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerde Sırt Uzatma"
+          }
+        }
+      }
+    },
     "exercise.name.inclineBenchPress": {
       "extractionState": "manual",
       "localizations": {
@@ -46424,6 +46447,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mevcut yanıtlarınla tam uyan bir seçenek yok — bu, mevcut en yakın seçenek."
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen Plan erstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build your own plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi planını oluştur"
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.actionSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel, Tage und Equipment bereits vorausgefüllt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal, days and equipment already pre-filled"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef, günler ve ekipman zaten doldurulmuş"
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Angaben wurden für den Plan-Builder vorausgefüllt. Passe das Training ganz auf dich an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answers have been pre-filled in the plan builder. Customize your training entirely."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cevapların plan oluşturucuya önceden dolduruldu. Antrenmanını tamamen özelleştir."
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein passender Plan gefunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching plan found"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleşen plan bulunamadı"
           }
         }
       }

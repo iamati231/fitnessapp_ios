@@ -149,6 +149,26 @@ final class ExerciseLibraryDataTests: XCTestCase {
         }
     }
 
+    // MARK: Template-Catalog cross-reference
+
+    /// Jeder Uebungsname in jedem ProgramTemplate muss in ExerciseLibraryData
+    /// vorkommen. Unbekannte Namen lassen requiredEquipment und den Plan-
+    /// Generator stumm fehlschlagen.
+    func testAllTemplateExerciseNamesExistInLibrary() {
+        let libraryNames = Set(ExerciseLibraryData.all.map(\.name))
+        var missing: [String] = []
+        for template in ProgramTemplates.all {
+            for day in template.days {
+                for exercise in day.exercises where !libraryNames.contains(exercise.name) {
+                    missing.append("\(template.id)/\(exercise.name)")
+                }
+            }
+        }
+        if !missing.isEmpty {
+            XCTFail("Uebungsnamen nicht in ExerciseLibraryData: \(missing.sorted().joined(separator: ", "))")
+        }
+    }
+
     // MARK: Baseline band integrity (Modul-2-Audit, P2)
 
     /// `.unknown` ist nur als Nutzer-Zustand sinnvoll (Test uebersprungen) —

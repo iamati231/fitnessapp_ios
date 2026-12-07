@@ -567,17 +567,14 @@ final class PlanMatchmakerTests: XCTestCase {
     }
 
     /// `isFallback: true` wird gesetzt, wenn der Haupt-Pfad leer bleibt.
-    /// Synthetischer Katalog: nur ein noEquipment-2-Tages-Template — ein Gym-
-    /// Nutzer findet im Haupt-Pfad nichts, der Fallback greift → isFallback: true.
-    /// (Nicht `allTemplates`: bodyweight_2x ist seit Phase 1 ein echter Haupt-Pfad-
-    /// Match fuer noEquipment 2-Tage → liefert isFallback: false.)
+    /// Synthetischer Katalog: nur ein 3-Tages-Template fuer einen 2-Tage-Nutzer
+    /// → Tage-Mismatch → leerer Haupt-Pfad → isFallback: true, templates leer.
     func testRankPlansDetailedFlagsFallback() {
-        let bwOnly = makeSynBWTemplate(id: "syn_bw_fallback")
+        let threeDayTemplate = makeSynBWTemplate(id: "syn_3day", days: 3)
         let answers = QuizAnswers(goal: .strength, experience: .advanced, preferredDays: 2, environment: .gym)
-        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [bwOnly])
-        XCTAssertTrue(result.isFallback, "Gym-Nutzer ohne Gym-Template → Fallback auf BW")
-        XCTAssertFalse(result.templates.isEmpty)
-        XCTAssertEqual(result.templates.first?.id, "syn_bw_fallback")
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [threeDayTemplate])
+        XCTAssertTrue(result.isFallback, "Kein 2-Tages-Template → Fallback (leeres Ergebnis)")
+        XCTAssertTrue(result.templates.isEmpty, "Fallback ist jetzt ehrlich leer — kein stilles Matching")
     }
 
     /// `rankPlans` (die bestehende einfache Schnittstelle) bleibt
@@ -973,16 +970,16 @@ final class PlanMatchmakerTests: XCTestCase {
                        "Klimmzugstange fehlt bestaetigt → Template auch im Fallback gesperrt")
     }
 
-    /// Sport-spezifisches BW-Template: `isSportSpecific: true` wird auch im Fallback
-    /// ausgefiltert. Das andere (normale) Template erscheint.
-    func testFallbackSyntheticSportSpecificTemplateExcluded() {
+    /// Sport-spezifisches Template wird aus dem Haupt-Pfad ausgeschlossen;
+    /// das normale Template erscheint im Ergebnis — kein Fallback noetig.
+    func testSportSpecificTemplateExcludedFromMainPath() {
         let sport = makeSynBWTemplate(id: "syn_sport", isSportSpecific: true)
         let normal = makeSynBWTemplate(id: "syn_normal")
         let answers = QuizAnswers(goal: .strength, experience: .advanced, preferredDays: 2, environment: .gym)
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [sport, normal])
-        XCTAssertTrue(result.isFallback)
+        XCTAssertFalse(result.isFallback, "normales Template trifft den Haupt-Pfad")
         XCTAssertFalse(result.templates.contains { $0.id == "syn_sport" },
-                        "Sport-spezifisches Template darf auch im Fallback nicht erscheinen")
+                        "Sport-spezifisch bleibt draussen")
         XCTAssertTrue(result.templates.contains { $0.id == "syn_normal" })
     }
 
@@ -999,15 +996,14 @@ final class PlanMatchmakerTests: XCTestCase {
                         "Reiner Advanced-Plan darf dem Starter-Nutzer auch im Fallback nicht erscheinen")
     }
 
-    /// Unpassendes Trainingsziel: der Fallback filtert NICHT nach Ziel.
-    /// Als letzter Ausweg wird ein Plan vorgeschlagen — auch ohne Ziel-Match.
-    func testFallbackSyntheticIncludesTemplateWithMismatchedGoal() {
+    /// Ziel-inkompatibles Template: ein reines Kraft-Template fuer einen Ausdauer-
+    /// Nutzer wird im Haupt-Pfad ausgeschlossen → leeres Ergebnis → isFallback.
+    func testGoalIncompatibleTemplateExcludedFromMainPath() {
         let strengthOnly = makeSynBWTemplate(id: "syn_strength_only", goals: [.strength])
-        let answers = QuizAnswers(goal: .weightLoss, experience: .advanced, preferredDays: 2, environment: .gym)
+        let answers = QuizAnswers(goal: .endurance, experience: .advanced, preferredDays: 2, environment: .gym)
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [strengthOnly])
         XCTAssertTrue(result.isFallback)
-        XCTAssertFalse(result.templates.isEmpty,
-                        "Fallback filtert nicht nach Ziel — besser ein Plan als gar keiner")
-        XCTAssertEqual(result.templates.first?.id, "syn_strength_only")
+        XCTAssertTrue(result.templates.isEmpty,
+                       "Kraft-Template ist fuer Ausdauer-Nutzer nicht kompatibel — kein stilles Fehlmatching")
     }
 }
