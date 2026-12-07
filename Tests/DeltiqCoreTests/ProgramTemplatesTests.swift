@@ -11,11 +11,11 @@ final class ProgramTemplatesTests: XCTestCase {
         // Nutzer-Upload (13. August, zweite Runde): 19 → 20 (Kettlebell
         // Komplexe, neues .circuit-Zeitformat).
         // Phase 2 Catalog-Overhaul: 20 → 21 (full_body_3x_experienced).
-        // Issue #51: 21 → 23 (push_pull_legs_7x, full_body_1x — schliesst
-        // die 1-/7-Tage-Luecke aus der Anforderung). Erst jetzt durch einen
-        // echten CI-Lauf entdeckt — vorher war kein Core-Test ausgefuehrt
-        // worden, siehe PR-Beschreibung.
-        XCTAssertEqual(ProgramTemplates.all.count, 23,
+        // Issue #51: 21 → 23 (push_pull_legs_7x, full_body_1x).
+        // Phase 1 Smart-Onboarding: 23 → 28 (full_body_2x, home_gym_1x,
+        // home_gym_2x, bodyweight_2x, bodyweight_1x — schliesst alle
+        // 1-/2-Tage-Luecken fuer Gym, Home-Gym und Bodyweight).
+        XCTAssertEqual(ProgramTemplates.all.count, 28,
                        "Editing the catalog needs an explicit count update — fail-fast prevents silent template drops")
     }
 
@@ -259,6 +259,30 @@ final class ProgramTemplatesTests: XCTestCase {
                 for exercise in day.exercises {
                     XCTAssertTrue(libraryNames.contains(exercise.name),
                                   "\(template.name) / \(day.name): '\(exercise.name)' nicht in ExerciseLibraryData")
+                }
+            }
+            // Finding 4: equipmentVariants-Tage ebenfalls pruefen
+            for variant in template.equipmentVariants ?? [] {
+                for day in variant.days {
+                    for exercise in day.exercises {
+                        XCTAssertTrue(libraryNames.contains(exercise.name),
+                                      "\(template.name) / Variant / \(day.name): '\(exercise.name)' nicht in ExerciseLibraryData")
+                    }
+                }
+            }
+            // Review PR #307 Runde 5, Punkt 4: Slot-Alternativen
+            // (TemplateSlot.defaultExerciseName/reviewedAlternatives)
+            // ebenfalls gegen die Bibliothek pruefen — bisher komplett
+            // ungeprueft, ein Tippfehler haette TemplateSlotResolver
+            // lautlos auf den Default zurueckfallen lassen.
+            for slotDay in template.slots ?? [] {
+                for slot in slotDay {
+                    XCTAssertTrue(libraryNames.contains(slot.defaultExerciseName),
+                                  "\(template.name) / Slot: Default '\(slot.defaultExerciseName)' nicht in ExerciseLibraryData")
+                    for alternative in slot.reviewedAlternatives {
+                        XCTAssertTrue(libraryNames.contains(alternative),
+                                      "\(template.name) / Slot: Alternative '\(alternative)' nicht in ExerciseLibraryData")
+                    }
                 }
             }
         }

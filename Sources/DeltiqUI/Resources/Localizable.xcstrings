@@ -26083,6 +26083,29 @@
         }
       }
     },
+    "exercise.name.floorBackExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückenstrecken (Boden)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floor Back Extension"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerde Sırt Uzatma"
+          }
+        }
+      }
+    },
     "exercise.name.inclineBenchPress": {
       "extractionState": "manual",
       "localizations": {
@@ -46428,6 +46451,98 @@
         }
       }
     },
+    "onboarding.plan.noMatch.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen Plan erstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build your own plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi planını oluştur"
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.actionSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel, Tage und Equipment bereits vorausgefüllt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal, days and equipment already pre-filled"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef, günler ve ekipman zaten doldurulmuş"
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Angaben wurden für den Plan-Builder vorausgefüllt. Passe das Training ganz auf dich an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answers have been pre-filled in the plan builder. Customize your training entirely."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cevapların plan oluşturucuya önceden dolduruldu. Antrenmanını tamamen özelleştir."
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein passender Plan gefunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching plan found"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleşen plan bulunamadı"
+          }
+        }
+      }
+    },
     "onboarding.plan.firstWeek.title": {
       "extractionState": "manual",
       "localizations": {
@@ -49924,6 +50039,190 @@
         }
       }
     },
+    "plan.template.bodyweight1x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine vollständige Ganzkörper-Einheit ohne Geräte — Beine, Drücken, Hüfte und Rumpf. Ohne Fixpunkt kein Zug."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A complete full-body session with no equipment — legs, push, hips and core. No pull movement without a fixed bar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekipmansız tam vücut antrenmanı — bacaklar, itme, kalça ve core. Sabit bar olmadan çekme hareketi yok."
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight1x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight1x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 1× (Bodyweight)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 1× (Bodyweight)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 1× (Vücut Ağırlığı)"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight1x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Tag · Komplett ohne Geräte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Day · No Equipment Needed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Gün · Ekipmansız"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Ganzkörper-Einheiten pro Woche — komplett ohne Geräte. Ohne Fixpunkt (Stange/Türrahmen) ist kein Zug enthalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two full-body sessions per week — no equipment required. No pull movement without a bar or door frame."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada iki tam vücut antrenmanı — ekipmansız. Bar veya kapı çerçevesi olmadan çekme hareketi yok."
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 2× (Bodyweight)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 2× (Bodyweight)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 2× (Vücut Ağırlığı)"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Tage · A/B-Split ohne Geräte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Days · A/B-Split, No Equipment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Gün · A/B-Split, Ekipmansız"
+          }
+        }
+      }
+    },
     "plan.template.bodyweightMastery.description": {
       "extractionState": "manual",
       "localizations": {
@@ -50568,6 +50867,190 @@
         }
       }
     },
+    "plan.template.fullBody1x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine vollständige Ganzkörper-Einheit pro Woche. Ideal für einen begrenzten Zeitplan — alle großen Muskelgruppen in einer Session."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One full-body session per week. Ideal for a tight schedule — all major muscle groups in a single workout."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada bir tam vücut antrenmanı. Sıkışık program için ideal — tüm büyük kas grupları tek seansta."
+          }
+        }
+      }
+    },
+    "plan.template.fullBody1x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody1x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 1×"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 1×"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 1×"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody1x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Tag · Alles in einer Einheit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Day · Everything in One Session"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Gün · Her Şey Tek Seansta"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei vollständige Ganzkörper-Einheiten pro Woche als A/B-Split. Ideal zum Einstieg oder bei begrenztem Zeitplan — mit Langhantel und Maschinen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two full-body sessions per week as an A/B split. Great for beginners or a tight schedule — using barbells and machines."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada iki tam vücut antrenmanı A/B-split olarak. Başlangıç veya sıkışık program için ideal — halter ve makinelerle."
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 2× (Gym)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 2× (Gym)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 2× (Spor Salonu)"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Tage · A/B-Split"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Days · A/B Split"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Gün · A/B Split"
+          }
+        }
+      }
+    },
     "plan.template.fullBody3x.description": {
       "extractionState": "manual",
       "localizations": {
@@ -50748,6 +51231,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 Gün · Deneyimliler için Güç & Hipertrofi"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine vollständige Ganzkörper-Einheit pro Woche — für das Home-Gym mit Kurzhanteln und einer Bank."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One full-body session per week — for the home gym with dumbbells and a bench."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada bir tam vücut antrenmanı — dambıl ve sehpası olan ev spor salonu için."
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 1× (Home-Gym)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 1× (Home Gym)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 1× (Ev Spor Salonu)"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Tag · Alles mit Kurzhanteln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Day · All with Dumbbells"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Gün · Dambıl ile Her Şey"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Ganzkörper-Einheiten pro Woche als A/B-Split — für das Home-Gym mit Kurzhanteln und Bank."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two full-body sessions per week as an A/B split — for the home gym with dumbbells and a bench."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada iki tam vücut antrenmanı A/B-split olarak — dambıl ve sehpası olan ev spor salonu için."
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 2× (Home-Gym)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 2× (Home Gym)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 2× (Ev Spor Salonu)"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Tage · A/B-Split mit Kurzhanteln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Days · A/B Split with Dumbbells"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Gün · Dambıl ile A/B Split"
           }
         }
       }
@@ -52266,6 +52933,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Genel Fitness"
+          }
+        }
+      }
+    },
+    "planBuilder.goal.weightLoss.blurb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lose body fat while preserving muscle — with gym or home equipment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körperfett abbauen und Muskeln erhalten — im Gym oder zu Hause."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kası koruyarak vücut yağını azalt — spor salonunda veya evde."
+          }
+        }
+      }
+    },
+    "planBuilder.goal.weightLoss.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight Loss"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abnehmen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilo Verme"
           }
         }
       }

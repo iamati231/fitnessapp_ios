@@ -65,8 +65,11 @@ final class ProgramTemplateCategoryTests: XCTestCase {
         }
     }
 
-    // Alle 23 Templates bleiben erhalten (Issue #51: +push_pull_legs_7x, +full_body_1x)
+    // Alle Templates bleiben erhalten. War bei Issue #51 (+push_pull_legs_7x,
+    // +full_body_1x) auf 23; Phase 1 Smart-Onboarding hat 5 weitere ergaenzt
+    // (full_body_2x, home_gym_1x/_2x, bodyweight_1x/_2x) -> 28 (siehe
+    // `ProgramTemplatesTests.testTwentyProgramsAreShipped`, derselbe Zaehler).
     func testAllTemplatesPreserved() {
-        XCTAssertEqual(ProgramTemplates.all.count, 23)
+        XCTAssertEqual(ProgramTemplates.all.count, 28)
     }
 }

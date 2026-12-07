@@ -683,7 +683,8 @@ public enum ProgramTemplates {
         // ("Ergänzung zum Vereinstraining"), kein allgemeiner Hybrid-Plan.
         // .hybrid wuerde ihn für jeden Functional/Hybrid-User zum Top-Treffer
         // machen (kein 2-3-Tage-Hybrid-Template konkurriert), was irreführend ist.
-        targetGoals: [.strength]
+        targetGoals: [.strength],
+        isSportSpecific: true
     )
 
     // MARK: - 12. Hybrid Athlete — Beginner (DEL-055)
@@ -1506,7 +1507,170 @@ public enum ProgramTemplates {
         targetEnvironment: .gym,
         iconSystemName: "figure.strengthtraining.functional",
         targetExperience: [.beginner, .intermediate, .advanced],
-        targetGoals: [.hypertrophy, .functional, .weightLoss]
+        targetGoals: [.hypertrophy, .functional, .weightLoss, .strength]
+    )
+
+    // MARK: - 24. Ganzkörper 2× Gym (2 Tage / A-B / alle Erfahrungsstufen)
+
+    private static let fullBodyTwiceGym = ProgramTemplate(
+        id: "full_body_2x",
+        name: "Ganzkörper 2× (Gym)",
+        localizationKey: "plan.template.fullBody2x.name",
+        tagline: "2 Tage · A/B-Split",
+        taglineKey: "plan.template.fullBody2x.tagline",
+        descriptionText: "Zwei vollständige Ganzkörper-Einheiten pro Woche als A/B-Split. Ideal zum Einstieg oder bei begrenztem Zeitplan — mit Langhantel und Maschinen.",
+        descriptionKey: "plan.template.fullBody2x.description",
+        focus: "Anfänger",
+        focusKey: "plan.template.fullBody2x.focus",
+        daysPerWeek: 2,
+        days: [
+            DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
+                ExerciseSpec(name: "Kniebeuge",               sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Bankdrücken",             sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Rudern vorgebeugt",       sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Schulterdrücken (stehend)", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Rumänisches Kreuzheben",  sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5)
+            ]),
+            DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
+                ExerciseSpec(name: "Beinpresse",                        sets: 4, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)",   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Latzug (eng)",                      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Schulterdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Bizeps-Curl (LH)",                  sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
+                ExerciseSpec(name: "Trizepskickback (KH)",              sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 2.5)
+            ])
+        ],
+        targetEnvironment: .gym,
+        iconSystemName: "figure.strengthtraining.functional",
+        targetExperience: [.beginner, .intermediate, .advanced],
+        targetGoals: [.weightLoss, .hypertrophy, .functional, .strength]
+    )
+
+    // MARK: - 25. Ganzkörper 1× Home-Gym (1 Tag / alle Erfahrungsstufen)
+
+    private static let fullBodyOnceHomeGym = ProgramTemplate(
+        id: "home_gym_1x",
+        name: "Ganzkörper 1× (Home-Gym)",
+        localizationKey: "plan.template.homeGym1x.name",
+        tagline: "1 Tag · Alles mit Kurzhanteln",
+        taglineKey: "plan.template.homeGym1x.tagline",
+        descriptionText: "Eine vollständige Ganzkörper-Einheit pro Woche — für das Home-Gym mit Kurzhanteln und einer Bank.",
+        descriptionKey: "plan.template.homeGym1x.description",
+        focus: "Anfänger",
+        focusKey: "plan.template.homeGym1x.focus",
+        daysPerWeek: 1,
+        days: [
+            DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
+                ExerciseSpec(name: "Goblet Squat",              sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Bankdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Rudern einarmig (KH)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Schulterdrücken (KH)",      sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Hammer Curl",               sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60)
+            ])
+        ],
+        targetEnvironment: .homeGym,
+        iconSystemName: "figure.strengthtraining.functional",
+        targetExperience: [.beginner, .intermediate, .advanced],
+        targetGoals: [.weightLoss, .hypertrophy, .functional]
+    )
+
+    // MARK: - 26. Ganzkörper 2× Home-Gym (2 Tage / A-B / alle Erfahrungsstufen)
+
+    private static let fullBodyTwiceHomeGym = ProgramTemplate(
+        id: "home_gym_2x",
+        name: "Ganzkörper 2× (Home-Gym)",
+        localizationKey: "plan.template.homeGym2x.name",
+        tagline: "2 Tage · A/B-Split mit Kurzhanteln",
+        taglineKey: "plan.template.homeGym2x.tagline",
+        descriptionText: "Zwei Ganzkörper-Einheiten pro Woche als A/B-Split — für das Home-Gym mit Kurzhanteln und Bank.",
+        descriptionKey: "plan.template.homeGym2x.description",
+        focus: "Anfänger",
+        focusKey: "plan.template.homeGym2x.focus",
+        daysPerWeek: 2,
+        days: [
+            DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
+                ExerciseSpec(name: "Goblet Squat",              sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Bankdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Rudern einarmig (KH)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Schulterdrücken (KH)",      sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90)
+            ]),
+            DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
+                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Chest Supported Row (KH)",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Hammer Curl",                      sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Plank",                            sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
+            ])
+        ],
+        targetEnvironment: .homeGym,
+        iconSystemName: "figure.strengthtraining.functional",
+        targetExperience: [.beginner, .intermediate, .advanced],
+        targetGoals: [.weightLoss, .hypertrophy, .functional]
+    )
+
+    // MARK: - 27. Ganzkörper 2× Bodyweight (2 Tage / A-B / alle Erfahrungsstufen)
+
+    private static let fullBodyTwiceBW = ProgramTemplate(
+        id: "bodyweight_2x",
+        name: "Ganzkörper 2× (Bodyweight)",
+        localizationKey: "plan.template.bodyweight2x.name",
+        tagline: "2 Tage · A/B-Split ohne Geräte",
+        taglineKey: "plan.template.bodyweight2x.tagline",
+        descriptionText: "Zwei Ganzkörper-Einheiten pro Woche — komplett ohne Geräte. Ohne Fixpunkt (Stange/Türrahmen) ist kein Zug enthalten.",
+        descriptionKey: "plan.template.bodyweight2x.description",
+        focus: "Anfänger",
+        focusKey: "plan.template.bodyweight2x.focus",
+        daysPerWeek: 2,
+        days: [
+            DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
+                ExerciseSpec(name: "Kniebeuge (BW)",      sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
+                ExerciseSpec(name: "Liegestütze",         sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Ausfallschritte (BW)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Glute Bridge (BW)",   sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Plank",               sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
+            ]),
+            DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
+                ExerciseSpec(name: "Walking Ausfallschritt", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Rückenstrecken (Boden)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Pike Liegestütze",       sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Mountain Climbers",      sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60),
+                ExerciseSpec(name: "Seitstütz",              sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60)
+            ])
+        ],
+        targetEnvironment: .noEquipment,
+        iconSystemName: "figure.strengthtraining.functional",
+        targetExperience: [.beginner, .intermediate, .advanced],
+        targetGoals: [.weightLoss, .functional, .strength]
+    )
+
+    // MARK: - 28. Ganzkörper 1× Bodyweight (1 Tag / ohne Geräte / alle Erfahrungsstufen)
+
+    private static let fullBodyOnceBW = ProgramTemplate(
+        id: "bodyweight_1x",
+        name: "Ganzkörper 1× (Bodyweight)",
+        localizationKey: "plan.template.bodyweight1x.name",
+        tagline: "1 Tag · Komplett ohne Geräte",
+        taglineKey: "plan.template.bodyweight1x.tagline",
+        descriptionText: "Eine vollständige Ganzkörper-Einheit ohne Geräte — Beine, Drücken, Hüfte und Rumpf. Ohne Fixpunkt kein Zug.",
+        descriptionKey: "plan.template.bodyweight1x.description",
+        focus: "Anfänger",
+        focusKey: "plan.template.bodyweight1x.focus",
+        daysPerWeek: 1,
+        days: [
+            DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
+                ExerciseSpec(name: "Kniebeuge (BW)",       sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
+                ExerciseSpec(name: "Liegestütze",          sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Ausfallschritte (BW)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Rückenstrecken (Boden)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Plank",                sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
+            ])
+        ],
+        targetEnvironment: .noEquipment,
+        iconSystemName: "figure.strengthtraining.functional",
+        targetExperience: [.beginner, .intermediate, .advanced],
+        targetGoals: [.weightLoss, .functional, .strength]
     )
 
     // MARK: - Display order
@@ -1552,6 +1716,11 @@ public enum ProgramTemplates {
         kettlebellBeginner,
         kettlebellAdvanced,
         kettlebellComplexes,
-        fullBodyOnce
+        fullBodyOnce,
+        fullBodyTwiceGym,
+        fullBodyOnceHomeGym,
+        fullBodyTwiceHomeGym,
+        fullBodyTwiceBW,
+        fullBodyOnceBW
     ]
 }

@@ -65,6 +65,10 @@ public struct ProgramTemplate: Sendable, Hashable, Identifiable {
     /// returns `nil` in that case too, never a faked result.
     public let slots: [[TemplateSlot]]?
 
+    /// Sport-specific templates (e.g. football_athletic) are excluded from the
+    /// main matchmaker pool unless the user explicitly selects a sport program.
+    public let isSportSpecific: Bool
+
     public init(
         id: String,
         name: String,
@@ -82,7 +86,8 @@ public struct ProgramTemplate: Sendable, Hashable, Identifiable {
         targetExperience: [ExperienceLevel] = [.intermediate],
         targetGoals: [TrainingGoal] = [.hypertrophy],
         equipmentVariants: [EquipmentVariant]? = nil,
-        slots: [[TemplateSlot]]? = nil
+        slots: [[TemplateSlot]]? = nil,
+        isSportSpecific: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -101,6 +106,7 @@ public struct ProgramTemplate: Sendable, Hashable, Identifiable {
         self.descriptionKey = descriptionKey
         self.equipmentVariants = equipmentVariants
         self.slots = slots
+        self.isSportSpecific = isSportSpecific
     }
 
     /// Manuelle `Equatable`/`Hashable`-Konformanz statt Compiler-Synthese:
@@ -117,7 +123,8 @@ public struct ProgramTemplate: Sendable, Hashable, Identifiable {
         lhs.targetExperience == rhs.targetExperience && lhs.targetGoals == rhs.targetGoals &&
         lhs.localizationKey == rhs.localizationKey && lhs.taglineKey == rhs.taglineKey &&
         lhs.focusKey == rhs.focusKey && lhs.descriptionKey == rhs.descriptionKey &&
-        lhs.equipmentVariants == rhs.equipmentVariants
+        lhs.equipmentVariants == rhs.equipmentVariants &&
+        lhs.isSportSpecific == rhs.isSportSpecific
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -137,6 +144,7 @@ public struct ProgramTemplate: Sendable, Hashable, Identifiable {
         hasher.combine(focusKey)
         hasher.combine(descriptionKey)
         hasher.combine(equipmentVariants)
+        hasher.combine(isSportSpecific)
     }
 
     /// PLAN_EQUIPMENT_MATCHING_AUDIT.md Abschnitt 5.4: EINZIGE Quelle für

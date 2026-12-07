@@ -397,6 +397,7 @@ public struct OnboardingView: View {
                 preseededGoal: trainingGoal,
                 preseededDaysPerWeek: weeklyGoal,
                 preseededBaselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+                preseededExperience: (resolvedExperienceTrack ?? .experienced).asExperienceLevel.asDifficultyLevel,
                 onGenerated: { input, result in
                     customPlanInput = input
                     customPlanResult = result
@@ -1464,14 +1465,47 @@ public struct OnboardingView: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 } header: {
-                    // UX-Fix "Empfehlung wirkt immer gleich" Punkt 5: eine
-                    // reine Fallback-Notloesung (Hard-Filter haben ALLES
-                    // rausgefiltert, siehe `PlanMatchmaker.rankPlansDetailed`)
-                    // heisst ehrlich "beste verfuegbare Option" statt sich
-                    // als "Empfehlung" auszugeben.
-                    Text(rankedPlanResult.isFallback ? "onboarding.plan.fallbackRecommended" : "onboarding.plan.recommended", bundle: .module)
+                    Text("onboarding.plan.recommended", bundle: .module)
                 } footer: {
-                    Text(rankedPlanResult.isFallback ? "onboarding.plan.fallbackRecommendedFootnote" : "onboarding.plan.recommendedFootnote", bundle: .module)
+                    Text("onboarding.plan.recommendedFootnote", bundle: .module)
+                        .font(.footnote)
+                }
+            }
+
+            // Kein passender Plan gefunden (Ziel/Tage/Equipment ohne Katalog-
+            // Template) → prominenter Hinweis mit direktem Plan-Builder-Einstieg.
+            // Alle Onboarding-Antworten sind bereits vorausgefuellt.
+            if rankedPlanResult.isFallback && rankedTemplates.isEmpty {
+                Section {
+                    Button {
+                        showingPlanBuilder = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "wand.and.stars.inverse")
+                                .font(.title2)
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(Color.accentColor.gradient)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("onboarding.plan.noMatch.action", bundle: .module)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Text("onboarding.plan.noMatch.actionSubtitle", bundle: .module)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                } header: {
+                    Text("onboarding.plan.noMatch.header", bundle: .module)
+                } footer: {
+                    Text("onboarding.plan.noMatch.footer", bundle: .module)
                         .font(.footnote)
                 }
             }
@@ -1572,7 +1606,8 @@ public struct OnboardingView: View {
             // unvollstaendige Erfassung liefert dadurch korrekt `.unknown`
             // (siehe PlanEquipmentChecker), nie einen verfruehten Ausschluss
             // UND nie ein stillschweigendes "passt schon".
-            equipmentProfile: equipmentProfile
+            equipmentProfile: equipmentProfile,
+            enduranceModality: enduranceModality
         )
     }
 
@@ -2254,7 +2289,8 @@ public struct OnboardingView: View {
             do {
                 try PlanGeneratorInstantiator.createPlan(
                     from: customPlanInput, result: customPlanResult,
-                    for: profile, generationSource: .planBuilder, in: modelContext
+                    for: profile, generationSource: .planBuilder, in: modelContext,
+                    generatorGoal: customPlanInput.trainingGoal
                 )
             } catch {
                 // Bewusst kein Alert HIER: der Profil-Insert oben hat

@@ -163,6 +163,7 @@ public struct PlanBuilderView: View {
         preseededGoal: TrainingGoal? = nil,
         preseededDaysPerWeek: Int? = nil,
         preseededBaselineBands: BaselineBands? = nil,
+        preseededExperience: DifficultyLevel? = nil,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
     ) {
@@ -205,24 +206,20 @@ public struct PlanBuilderView: View {
         if let preseededDaysPerWeek {
             _totalDaysPerWeek = State(initialValue: preseededDaysPerWeek)
         }
+        if let preseededExperience {
+            _experience = State(initialValue: preseededExperience)
+        }
     }
 
     enum BuilderStep: Int, CaseIterable {
         case types, equipment, result
     }
 
-    /// P3.1 (Doc01 §3): die vier Zielkarten des neuen Einstiegs. Bewusst eine
-    /// eigene, kleinere UI-Vokabel statt `TrainingGoal` direkt zu verwenden -
-    /// "Kraft & Muskelaufbau" deckt ZWEI bestehende Core-Werte ab
-    /// (`.hypertrophy`/`.strength`, siehe `strengthFocus`), und die Karte
-    /// "Allgemeine Fitness" bildet bewusst nicht-woertlich auf `.functional`
-    /// ab (Core-Blurb "Alltagstaugliche Bewegungsmuster ... kein reiner
-    /// Kraft- oder Muskelfokus" trifft die Karte am besten). `.weightLoss`
-    /// bleibt bewusst AUSSEN VOR (keine der vier Dok01-Karten benennt
-    /// Abnehmen/Fettabbau als eigene Zielkarte) - weiterhin ausschliesslich
-    /// ueber `ProfileEditorView.coachingCard`s volle Zielauswahl erreichbar.
+    /// P3.1 (Doc01 §3): Zielkarten des Plan-Builders. Eigene, kleinere UI-Vokabel
+    /// statt `TrainingGoal` direkt — "Kraft & Muskelaufbau" deckt zwei Core-Werte
+    /// ab (.hypertrophy/.strength) und "Allgemeine Fitness" bildet .functional ab.
     enum GoalCard: CaseIterable {
-        case strengthFocus, endurance, hybrid, generalFitness
+        case strengthFocus, endurance, hybrid, generalFitness, weightLoss
 
         var titleKey: String {
             switch self {
@@ -230,6 +227,7 @@ public struct PlanBuilderView: View {
             case .endurance:      return "planBuilder.goal.endurance.title"
             case .hybrid:         return "planBuilder.goal.hybrid.title"
             case .generalFitness: return "planBuilder.goal.generalFitness.title"
+            case .weightLoss:     return "planBuilder.goal.weightLoss.title"
             }
         }
 
@@ -239,6 +237,7 @@ public struct PlanBuilderView: View {
             case .endurance:      return "planBuilder.goal.endurance.blurb"
             case .hybrid:         return "planBuilder.goal.hybrid.blurb"
             case .generalFitness: return "planBuilder.goal.generalFitness.blurb"
+            case .weightLoss:     return "planBuilder.goal.weightLoss.blurb"
             }
         }
 
@@ -248,6 +247,7 @@ public struct PlanBuilderView: View {
             case .endurance:      return "figure.run"
             case .hybrid:         return "figure.mixed.cardio"
             case .generalFitness: return "figure.cooldown"
+            case .weightLoss:     return "flame"
             }
         }
 
@@ -255,22 +255,13 @@ public struct PlanBuilderView: View {
         /// identisch fuer die reine Ausdauerkarte.
         var needsEnduranceModality: Bool { self == .endurance || self == .hybrid }
 
-        /// Geraete-Abnahme (A01, docs/DELTIQ_DEVICE_ACCEPTANCE.md): die
-        /// `init(initialInput:)`-Vorbefuellung deckte bisher nur Equipment
-        /// und Ausdauerform ab (siehe dortige Doku) - `OnboardingView`s
-        /// eigener, frueherer `trainingGoal`-Schritt (Coaching-Step) blieb
-        /// dabei unberuecksichtigt: der eingebettete Builder fragte dieselbe
-        /// Zielinformation hier nochmal komplett von Null ab. `.weightLoss`
-        /// hat bewusst KEINE eigene Zielkarte (siehe Typ-Doku oben) - bleibt
-        /// dafuer unausgewaehlt, der User trifft bewusst eine neue Wahl aus
-        /// den vier Builder-Karten statt einer stillen Zuordnung.
         static func seeded(from trainingGoal: TrainingGoal) -> GoalCard? {
             switch trainingGoal {
             case .hypertrophy, .strength: return .strengthFocus
             case .hybrid: return .hybrid
             case .endurance: return .endurance
             case .functional: return .generalFitness
-            case .weightLoss: return nil
+            case .weightLoss: return .weightLoss
             }
         }
     }
@@ -313,6 +304,7 @@ public struct PlanBuilderView: View {
         case .endurance:      return .endurance
         case .hybrid:         return .hybrid
         case .generalFitness: return .functional
+        case .weightLoss:     return .weightLoss
         }
     }
 

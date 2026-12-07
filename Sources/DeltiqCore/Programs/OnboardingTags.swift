@@ -41,4 +41,9 @@ public enum ExperienceLevel: String, Sendable, Codable, CaseIterable, Hashable {
         case .advanced:     return "flame.fill"
         }
     }
+
+    /// Finding 3: Bruecke zu `DifficultyLevel` (gleiches rawValue-Set).
+    public var asDifficultyLevel: DifficultyLevel {
+        DifficultyLevel(rawValue: rawValue) ?? .intermediate
+    }
 }

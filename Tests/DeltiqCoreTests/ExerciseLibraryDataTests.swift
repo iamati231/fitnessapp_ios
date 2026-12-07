@@ -149,6 +149,46 @@ final class ExerciseLibraryDataTests: XCTestCase {
         }
     }
 
+    // MARK: Template-Catalog cross-reference
+
+    /// Jeder Uebungsname in jedem ProgramTemplate muss in ExerciseLibraryData
+    /// vorkommen. Unbekannte Namen lassen requiredEquipment und den Plan-
+    /// Generator stumm fehlschlagen.
+    func testAllTemplateExerciseNamesExistInLibrary() {
+        let libraryNames = Set(ExerciseLibraryData.all.map(\.name))
+        var missing: [String] = []
+        for template in ProgramTemplates.all {
+            // Haupttage
+            for day in template.days {
+                for exercise in day.exercises where !libraryNames.contains(exercise.name) {
+                    missing.append("\(template.id)/\(exercise.name)")
+                }
+            }
+            // Finding 4: equipmentVariants muessen ebenfalls abgedeckt sein
+            for variant in template.equipmentVariants ?? [] {
+                for day in variant.days {
+                    for exercise in day.exercises where !libraryNames.contains(exercise.name) {
+                        missing.append("\(template.id)/variant/\(exercise.name)")
+                    }
+                }
+            }
+            // Review PR #307 Runde 5, Punkt 4: Slot-Alternativen ebenfalls pruefen
+            for slotDay in template.slots ?? [] {
+                for slot in slotDay {
+                    if !libraryNames.contains(slot.defaultExerciseName) {
+                        missing.append("\(template.id)/slot-default/\(slot.defaultExerciseName)")
+                    }
+                    for alternative in slot.reviewedAlternatives where !libraryNames.contains(alternative) {
+                        missing.append("\(template.id)/slot-alt/\(alternative)")
+                    }
+                }
+            }
+        }
+        if !missing.isEmpty {
+            XCTFail("Uebungsnamen nicht in ExerciseLibraryData: \(missing.sorted().joined(separator: ", "))")
+        }
+    }
+
     // MARK: Baseline band integrity (Modul-2-Audit, P2)
 
     /// `.unknown` ist nur als Nutzer-Zustand sinnvoll (Test uebersprungen) —
