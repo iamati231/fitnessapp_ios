@@ -3814,8 +3814,10 @@ private struct MuscleHeatmapTile: View {
                     .foregroundStyle(textColor)
                 Text(bucketLabel.uppercased())
                     .font(.system(size: 8, weight: .bold))
-                    .tracking(0.8)
+                    .tracking(0.5)
                     .foregroundStyle(textColor.opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
         .padding(.horizontal, 10)
