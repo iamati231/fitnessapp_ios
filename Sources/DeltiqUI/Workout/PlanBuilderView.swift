@@ -163,6 +163,7 @@ public struct PlanBuilderView: View {
         preseededGoal: TrainingGoal? = nil,
         preseededDaysPerWeek: Int? = nil,
         preseededBaselineBands: BaselineBands? = nil,
+        preseededExperience: DifficultyLevel? = nil,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
     ) {
@@ -204,6 +205,9 @@ public struct PlanBuilderView: View {
         }
         if let preseededDaysPerWeek {
             _totalDaysPerWeek = State(initialValue: preseededDaysPerWeek)
+        }
+        if let preseededExperience {
+            _experience = State(initialValue: preseededExperience)
         }
     }
 

@@ -23,6 +23,10 @@ public struct QuizAnswers: Sendable, Equatable {
     /// noch nicht umgestellt sind) und darf eine ueber dieses Profil
     /// bestaetigte Unvereinbarkeit nicht uebersteuern.
     public let equipmentProfile: UserEquipmentProfile?
+    /// Finding 2: Ausdauerdisziplin des Users. `nil` = kein Filter (kein
+    /// Ausdauerziel oder noch nicht erfasst). Radfahrer bekommen keine
+    /// reinen Lauftemplates; fuer sie greift der dynamische Builder-Fallback.
+    public let enduranceModality: EnduranceModality?
 
     public init(
         goal: TrainingGoal,
@@ -30,7 +34,8 @@ public struct QuizAnswers: Sendable, Equatable {
         preferredDays: Int,
         environment: EnvironmentType,
         equipmentPreferences: Set<Equipment> = [],
-        equipmentProfile: UserEquipmentProfile? = nil
+        equipmentProfile: UserEquipmentProfile? = nil,
+        enduranceModality: EnduranceModality? = nil
     ) {
         self.goal = goal
         self.experience = experience
@@ -38,6 +43,7 @@ public struct QuizAnswers: Sendable, Equatable {
         self.environment = environment
         self.equipmentPreferences = equipmentPreferences
         self.equipmentProfile = equipmentProfile
+        self.enduranceModality = enduranceModality
     }
 }
 
@@ -117,6 +123,7 @@ public enum PlanMatchmaker {
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
                 && experienceTrackMatches(template: template, track: experienceTrack)
                 && goalCompatible(answers.goal, with: template)
+                && modalityMatches(template: template, modality: answers.enduranceModality)
         }
 
         // Kein passender Plan → UI zeigt dynamischen Plan-Builder-CTA.
@@ -351,6 +358,22 @@ public enum PlanMatchmaker {
             return template.targetExperience.contains(.beginner)
         case .experienced, nil:
             return true
+        }
+    }
+
+    /// Finding 2: Template nur anzeigen, wenn es Ausdauereinheiten der
+    /// gewuenschten Disziplin enthaelt. Templates ohne jede Cardio-Uebung
+    /// (reine Kraft-/Hypertrophie-Plaene) passieren ungebremst.
+    /// shortcut: prueft nur template.days, nicht equipmentVariants.days;
+    ///           Hybrid-Templates haben Cardio ausschliesslich in .days, kein Variant ueberschreibt das.
+    private static func modalityMatches(template: ProgramTemplate, modality: EnduranceModality?) -> Bool {
+        guard let modality else { return true }
+        let kinds = Set(template.days.flatMap { $0.exercises }.compactMap(\.enduranceSportKind))
+        guard !kinds.isEmpty else { return true }
+        switch modality {
+        case .running: return kinds.contains(.running)
+        case .cycling: return kinds.contains(.cycling)
+        case .both:    return !kinds.isDisjoint(with: [.running, .cycling])
         }
     }
 

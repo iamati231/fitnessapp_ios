@@ -397,6 +397,7 @@ public struct OnboardingView: View {
                 preseededGoal: trainingGoal,
                 preseededDaysPerWeek: weeklyGoal,
                 preseededBaselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+                preseededExperience: (resolvedExperienceTrack ?? .experienced).asExperienceLevel.asDifficultyLevel,
                 onGenerated: { input, result in
                     customPlanInput = input
                     customPlanResult = result
@@ -1605,7 +1606,8 @@ public struct OnboardingView: View {
             // unvollstaendige Erfassung liefert dadurch korrekt `.unknown`
             // (siehe PlanEquipmentChecker), nie einen verfruehten Ausschluss
             // UND nie ein stillschweigendes "passt schon".
-            equipmentProfile: equipmentProfile
+            equipmentProfile: equipmentProfile,
+            enduranceModality: enduranceModality
         )
     }
 

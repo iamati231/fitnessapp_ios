@@ -362,15 +362,17 @@ final class PlanMatchmakerTests: XCTestCase {
     }
 
     /// Gegenprobe: eine bestaetigt VORHANDENE Klimmzugstange laesst
-    /// beide CrossFit-Bodyweight-Templates (3 Tage) im Haupt-Pfad erscheinen.
+    /// beide CrossFit-Bodyweight-Templates (3 Tage, Ziel .functional) im Haupt-Pfad erscheinen.
+    /// goalCompatible: crossfit_bodyweight_rx/scaled haben targetGoals [.functional, .weightLoss];
+    /// .functional matcht — .strength wuerde sie korrekt ausschliessen.
     func testFallbackAllowsPullUpBarTemplateWhenConfirmedAvailable() {
         var profile = UserEquipmentProfile()
         profile.availability[.pullUpBar] = .available
         profile.confirmRemainingAsUnavailable()
         // preferredDays: 3 — beide CrossFit-Templates sind 3-tägig und brauchen pullUpBar.
-        // Mit bestaetigt vorhandener Stange landen sie im Haupt-Pfad.
+        // Mit bestaetigt vorhandener Stange und passendem Ziel (.functional) landen sie im Haupt-Pfad.
         let answers = QuizAnswers(
-            goal: .strength, experience: .advanced, preferredDays: 3, environment: .noEquipment,
+            goal: .functional, experience: .advanced, preferredDays: 3, environment: .noEquipment,
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
@@ -784,17 +786,18 @@ final class PlanMatchmakerTests: XCTestCase {
     /// (`hybrid_balanced`: keines der vier `EquipmentProfile`-Anforderungs-
     /// Sets ist mit reinem Koerpergewicht erreichbar).
     func testEmptyEquipmentIsNoFilterButConfirmedBodyweightOnlyActuallyFilters() {
+        // hybrid_balanced hat 5 Tage; bro_split hat ebenfalls 5 Tage (Gym, hergeleiteter Pfad).
         let unknown = QuizAnswers(
-            goal: .hypertrophy, experience: .advanced, preferredDays: 6, environment: .gym,
+            goal: .hypertrophy, experience: .advanced, preferredDays: 5, environment: .gym,
             equipmentPreferences: []
         )
         let confirmedBodyweightOnly = QuizAnswers(
-            goal: .hypertrophy, experience: .advanced, preferredDays: 6, environment: .gym,
+            goal: .hypertrophy, experience: .advanced, preferredDays: 5, environment: .gym,
             equipmentPreferences: [.bodyweight]
         )
 
         let unknownResult = PlanMatchmaker.rankPlansDetailed(for: unknown, templates: allTemplates)
-        XCTAssertTrue(unknownResult.templates.contains { $0.id == "push_pull_legs" },
+        XCTAssertTrue(unknownResult.templates.contains { $0.id == "bro_split" },
                       "Unbekannte Ausstattung ist 'nicht gepflegt' -> kein Equipment-Filter (hergeleiteter Pfad)")
         XCTAssertTrue(unknownResult.templates.contains { $0.id == "hybrid_balanced" },
                       "Unbekannte Ausstattung ist 'nicht gepflegt' -> kein Equipment-Filter (Variant-Pfad)")
@@ -1005,5 +1008,106 @@ final class PlanMatchmakerTests: XCTestCase {
         XCTAssertTrue(result.isFallback)
         XCTAssertTrue(result.templates.isEmpty,
                        "Kraft-Template ist fuer Ausdauer-Nutzer nicht kompatibel — kein stilles Fehlmatching")
+    }
+
+    // MARK: - Kraft+Gym Regressionstests (Finding 1 goalCompatible-Regression)
+
+    /// Gym + Kraft + 1 Tag + volle Ausstattung → full_body_1x muss erscheinen.
+    func testStrengthOneDayGymFullEquipmentFindsFullBody1x() {
+        let answers = QuizAnswers(
+            goal: .strength, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentPreferences: [.barbell, .dumbbell, .machine, .cable]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "Kraft 1 Tag Gym muss einen echten Match liefern")
+        XCTAssertFalse(result.templates.isEmpty, "Ergebnisliste darf nicht leer sein")
+        XCTAssertTrue(result.templates.contains { $0.id == "full_body_1x" },
+                      "full_body_1x muss fuer Kraft 1 Tag Gym erscheinen")
+        XCTAssertTrue(result.templates.allSatisfy { $0.targetEnvironment == .gym },
+                      "Gym-Nutzer darf keinen reinen Bodyweight-Plan erhalten")
+    }
+
+    /// Gym + Kraft + 1 Tag + eingeschränkte Ausstattung → kein reiner Bodyweight-Plan.
+    func testStrengthOneDayGymLimitedEquipmentNoBodyweightOnly() {
+        let answers = QuizAnswers(
+            goal: .strength, experience: .intermediate, preferredDays: 1, environment: .gym,
+            equipmentPreferences: [.dumbbell]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.templates.contains { $0.targetEnvironment == .noEquipment },
+                      "Gym-Nutzer mit Kurzhanteln darf keinen NoEquipment-Plan erhalten")
+    }
+
+    /// Gym + Kraft + 2 Tage + volle Ausstattung → full_body_2x muss erscheinen.
+    func testStrengthTwoDayGymFullEquipmentFindsFullBody2x() {
+        let answers = QuizAnswers(
+            goal: .strength, experience: .intermediate, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.barbell, .dumbbell, .machine, .cable]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "Kraft 2 Tage Gym muss einen echten Match liefern")
+        XCTAssertTrue(result.templates.contains { $0.id == "full_body_2x" },
+                      "full_body_2x muss fuer Kraft 2 Tage Gym erscheinen")
+        XCTAssertTrue(result.templates.allSatisfy { $0.targetEnvironment == .gym },
+                      "Gym-Nutzer darf keinen reinen Bodyweight-Plan erhalten")
+    }
+
+    /// Gym + Kraft + 2 Tage + eingeschränkte Ausstattung → kein reiner Bodyweight-Plan.
+    func testStrengthTwoDayGymLimitedEquipmentNoBodyweightOnly() {
+        let answers = QuizAnswers(
+            goal: .strength, experience: .advanced, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.barbell]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.templates.contains { $0.targetEnvironment == .noEquipment },
+                      "Gym-Nutzer mit Langhantel darf keinen NoEquipment-Plan erhalten")
+    }
+
+    /// Gym + Abnehmen + 2 Tage + volle Ausstattung → full_body_2x muss erscheinen.
+    func testWeightLossTwoDayGymFullEquipmentFindsGymPlan() {
+        let answers = QuizAnswers(
+            goal: .weightLoss, experience: .beginner, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.barbell, .dumbbell, .machine]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "Abnehmen 2 Tage Gym muss einen echten Match liefern")
+        XCTAssertTrue(result.templates.contains { $0.id == "full_body_2x" },
+                      "full_body_2x muss fuer Abnehmen 2 Tage Gym erscheinen")
+        XCTAssertTrue(result.templates.allSatisfy { $0.targetEnvironment == .gym },
+                      "Gym-Nutzer darf keinen reinen Bodyweight-Plan erhalten")
+    }
+
+    /// Gym + Abnehmen + 2 Tage + eingeschränkt (nur KH) → kein reiner Bodyweight-Plan.
+    func testWeightLossTwoDayGymLimitedEquipmentNoBodyweightOnly() {
+        let answers = QuizAnswers(
+            goal: .weightLoss, experience: .beginner, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.dumbbell]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.templates.contains { $0.targetEnvironment == .noEquipment },
+                      "Gym-Nutzer darf keinen NoEquipment-Plan erhalten")
+    }
+
+    /// Gym + Muskelaufbau + 2 Tage + volle Ausstattung → Gym-Plan an erster Stelle.
+    func testHypertrophyTwoDayGymFullEquipmentFindsGymPlan() {
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .intermediate, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.barbell, .dumbbell, .machine, .cable]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "Muskelaufbau 2 Tage Gym muss einen echten Match liefern")
+        XCTAssertTrue(result.templates.allSatisfy { $0.targetEnvironment == .gym },
+                      "Gym-Nutzer darf keinen reinen Bodyweight-Plan erhalten")
+    }
+
+    /// Gym + Muskelaufbau + 2 Tage + eingeschränkt → kein reiner Bodyweight-Plan.
+    func testHypertrophyTwoDayGymLimitedEquipmentNoBodyweightOnly() {
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .intermediate, preferredDays: 2, environment: .gym,
+            equipmentPreferences: [.machine]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.templates.contains { $0.targetEnvironment == .noEquipment },
+                      "Gym-Nutzer darf keinen NoEquipment-Plan erhalten")
     }
 }

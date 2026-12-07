@@ -1507,7 +1507,7 @@ public enum ProgramTemplates {
         targetEnvironment: .gym,
         iconSystemName: "figure.strengthtraining.functional",
         targetExperience: [.beginner, .intermediate, .advanced],
-        targetGoals: [.hypertrophy, .functional, .weightLoss]
+        targetGoals: [.hypertrophy, .functional, .weightLoss, .strength]
     )
 
     // MARK: - 24. Ganzkörper 2× Gym (2 Tage / A-B / alle Erfahrungsstufen)
@@ -1543,7 +1543,7 @@ public enum ProgramTemplates {
         targetEnvironment: .gym,
         iconSystemName: "figure.strengthtraining.functional",
         targetExperience: [.beginner, .intermediate, .advanced],
-        targetGoals: [.weightLoss, .hypertrophy, .functional]
+        targetGoals: [.weightLoss, .hypertrophy, .functional, .strength]
     )
 
     // MARK: - 25. Ganzkörper 1× Home-Gym (1 Tag / alle Erfahrungsstufen)
