@@ -462,7 +462,7 @@ struct MainTabView: View {
                     .navigationDestination(for: SettingsRoute.self) { route in
                         switch route {
                         case .libraryEquipment:
-                            SettingsLibraryEquipmentView()
+                            ExerciseLibraryView()
                         case .nutritionPreferences:
                             NutritionPreferencesView()
                         case .appExperience:
