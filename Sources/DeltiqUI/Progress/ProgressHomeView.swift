@@ -184,16 +184,16 @@ public struct ProgressHomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(value: ProgressRoute.cardioProgress) {
-                DeltiqRow(icon: "heart.fill",
-                          label: String(localized: "progress.section.cardio", bundle: .module),
+            NavigationLink(value: ProgressRoute.muscleVolumeProgress) {
+                DeltiqRow(icon: "figure.strengthtraining.traditional",
+                          label: String(localized: "progress.section.muscleVolume", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
 
-            NavigationLink(value: ProgressRoute.muscleVolumeProgress) {
-                DeltiqRow(icon: "figure.strengthtraining.traditional",
-                          label: String(localized: "progress.section.muscleVolume", bundle: .module),
+            NavigationLink(value: ProgressRoute.cardioProgress) {
+                DeltiqRow(icon: "heart.fill",
+                          label: String(localized: "progress.section.cardio", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
