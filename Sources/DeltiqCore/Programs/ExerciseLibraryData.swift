@@ -54,6 +54,7 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.barbell),
                              movementPattern: .horizontalPull),
         ExerciseTemplateSpec(name: "T-Bar Rudern",                     equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.tBarRow",
+                             equipmentRequirement: .all([.item(.barbell), .item(.landmine)]),
                              movementPattern: .horizontalPull),
 
         // ── BARBELL · SHOULDERS ────────────────────────────────────────────
@@ -513,6 +514,7 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Trap-Bar-Kreuzheben", equipment: .barbell, primaryMuscle: .back, difficultyLevel: .intermediate, isSystemCompound: true,
                              systemicFatigueFactor: 0.88, localMuscleDamageFactor: 0.72, cnsDemandFactor: 0.85, axialLoadFactor: 0.90, technicalComplexityFactor: 0.55, recoveryClass: .extreme,
                              localizationKey: "exercise.name.trapBarDeadlift",
+                             equipmentRequirement: .item(.trapBar),
                              movementPattern: .hipHinge),
 
         // Barbell / Dumbbell Press-Varianten
@@ -553,7 +555,8 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Muscle-Up", equipment: .bodyweight, primaryMuscle: .back, difficultyLevel: .advanced, localizationKey: "exercise.name.muscleUp",
                              equipmentRequirement: .item(.pullUpBar),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Medizinball-Slam", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .intermediate, localizationKey: "exercise.name.medicineBallSlam"),
+        ExerciseTemplateSpec(name: "Medizinball-Slam", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .intermediate, localizationKey: "exercise.name.medicineBallSlam",
+                             equipmentRequirement: .item(.medicineBall)),
 
         // Forearm / Neck Isolation
         ExerciseTemplateSpec(name: "Handgelenk-Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.wristCurl",
@@ -569,7 +572,8 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Farmer's Walk", equipment: .dumbbell, primaryMuscle: .back, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.farmersWalk",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2),
                              movementPattern: .carry),
-        ExerciseTemplateSpec(name: "Battle Ropes", equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.battleRopes"),
+        ExerciseTemplateSpec(name: "Battle Ropes", equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.battleRopes",
+                             equipmentRequirement: .item(.battleRopes)),
 
         // ── NEU (GIF-Abgleich): Equipment-Varianten + Olympic-Lift-Ergaenzung ──
         // Aus dem Uebungs-GIF-Datensatz identifizierte Luecken, deren GIF

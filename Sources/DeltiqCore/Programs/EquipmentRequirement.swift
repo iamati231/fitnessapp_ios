@@ -35,6 +35,17 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case rack
     case cableStation
     case machineStation
+    /// Phase 2 (PR #307-Nachfolge, Issue #308): schliesst 4 der 17 in
+    /// PLAN_EQUIPMENT_MATCHING_AUDIT.md Abschnitt 13.1 dokumentierten
+    /// Annotations-Luecken — ausschliesslich fuer Uebungen, die bereits
+    /// heute im Katalog existieren (`ExerciseLibraryData`), nicht fuer dort
+    /// ebenfalls genannte, aber noch gar nicht angelegte Uebungen (Box
+    /// Jump/Squat, Sandbag Carry, Sled Push/Pull, Meadows Row) — fuer die
+    /// bruechte es erfundene DEL-098-Faktoren ohne reale Kalibrierung.
+    case landmine
+    case trapBar
+    case battleRopes
+    case medicineBall
 
     /// Items, bei denen die Stueckzahl matching-relevant ist (Audit
     /// Beispiel: "eine gegenueber zwei Kettlebells"). Zubehoer/Stationen
@@ -43,7 +54,8 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     public var supportsCount: Bool {
         switch self {
         case .dumbbell, .kettlebell: return true
-        case .barbell, .resistanceBand, .pullUpBar, .flatBench, .adjustableBench, .rack, .cableStation, .machineStation:
+        case .barbell, .resistanceBand, .pullUpBar, .flatBench, .adjustableBench, .rack, .cableStation, .machineStation,
+             .landmine, .trapBar, .battleRopes, .medicineBall:
             return false
         }
     }

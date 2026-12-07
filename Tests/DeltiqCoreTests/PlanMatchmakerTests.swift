@@ -1180,6 +1180,76 @@ final class PlanMatchmakerTests: XCTestCase {
                       "Top-Empfehlung muss die erwarteten Home-Gym-Uebungen enthalten")
     }
 
+    // MARK: - Phase 2 (Issue #308): bodyweightRecommendationAllowed — Home-Gym-Symmetrie + Trainingshilfen
+
+    /// Spiegelt `testGymUserWithConfirmedDumbbellProfileGetsHomeGymPlanNotBodyweight`
+    /// fuer `.homeGym` — vorher galt die Bodyweight-Sperre nur fuer `.gym`.
+    func testHomeGymUserWithConfirmedDumbbellProfileGetsHomeGymPlanNotBodyweight() {
+        var profile = UserEquipmentProfile()
+        profile.availability[.dumbbell] = .available
+        profile.counts[.dumbbell] = 2
+        profile.availability[.adjustableBench] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .weightLoss, experience: .beginner, preferredDays: 1, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "Bestaetigte Kurzhantel+Bank-Ausstattung muss home_gym_1x finden")
+        XCTAssertEqual(result.templates.first?.id, "home_gym_1x")
+        XCTAssertFalse(result.templates.contains { $0.targetEnvironment == .noEquipment },
+                      "Bei bestaetigter echter Ausstattung kein automatischer Bodyweight-Plan (Home-Gym-Nutzer)")
+    }
+
+    /// Die alte `legacyEquipmentPreferences`-Projektion kannte Trainingshilfen
+    /// wie Klimmzugstangen gar nicht (kein Fall im groben `Equipment`-Enum) —
+    /// ein Nutzer mit bestaetigt VORHANDENER Stange, aber keinem Gewicht-
+    /// Equipment, bestand die alte Pruefung faelschlich als "nur Koerper-
+    /// gewicht" und bekam weiterhin automatisch reine Bodyweight-Plaene
+    /// vorgeschlagen. Die aufgeloeste `EquipmentItem`-Pruefung muss das jetzt
+    /// verhindern — synthetisches Template, damit der Test unabhaengig vom
+    /// Katalog bleibt.
+    func testGymUserWithOnlyConfirmedPullUpBarDoesNotAutoRecommendBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_pullupbar_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.pullUpBar] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertTrue(result.isFallback,
+                      "Bestaetigt vorhandene Klimmzugstange darf einen reinen Bodyweight-Plan nicht mehr automatisch empfehlen")
+        XCTAssertFalse(result.templates.contains { $0.id == "test_pullupbar_only_noequipment" })
+    }
+
+    /// Gegenprobe: bestaetigt NICHTS vorhanden (alles explizit unavailable)
+    /// darf Bodyweight-Plaene fuer Home-Gym-Nutzer weiterhin nicht
+    /// ausschliessen — die Erweiterung auf `.homeGym` darf nicht
+    /// ueberschiessen. Gleiche Vorbedingung wie
+    /// `testTwoDayNoEquipmentStrengthFindsBodyweight2xInMainPath`, nur mit
+    /// explizit bestaetigtem (statt fehlendem) Profil und `.homeGym` statt
+    /// `.noEquipment`.
+    func testHomeGymUserWithNothingConfirmedAvailableStillFindsBodyweight2x() {
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .strength, experience: .advanced, preferredDays: 2, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertTrue(result.templates.contains { $0.id == "bodyweight_2x" },
+                      "Bestaetigt 'nichts vorhanden' darf bodyweight_2x fuer Home-Gym-Nutzer nicht ausschliessen")
+    }
+
     // MARK: - Finding 2: EnduranceModality (modalityMatches)
     //
     // Review Punkt 2: `.both` muss BEIDE Disziplinen verlangen, nicht nur

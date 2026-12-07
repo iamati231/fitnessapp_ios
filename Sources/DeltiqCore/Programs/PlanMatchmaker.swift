@@ -363,21 +363,28 @@ public enum PlanMatchmaker {
     /// No-Equipment-Nutzer sind unveraendert nur ueber `envMatches` +
     /// `equipmentMatches` gegated.
     ///
-    /// shortcut: Review PR #307 Runde 6, Punkt 3 — diese Funktion entscheidet
-    /// nur ueber `targetEnvironment == .noEquipment` plus der groben
-    /// bestaetigt-Nicht-Bodyweight-Frage, nicht ueber die tatsaechlich
-    /// aufgeloesten Uebungen + `EquipmentRequirement`s des jeweiligen
-    /// Templates (wie `equipmentMatches`/`bestEquipmentCheckedVariant` es fuer
-    /// den harten Equipment-Filter bereits tun). Als Phase-1-Zwischenloesung
-    /// vom Review akzeptiert. Phase 2: dieselbe aufgeloeste Pruefung nutzen,
-    /// die auch fuer `.homeGym`-Nutzer mit bestaetigter Ausstattung greift
-    /// (gleiches Prinzip, nicht nur fuer `.gym`), und dabei Trainingshilfen
-    /// wie Klimmzugstangen (`.pullUpBar`) statt nur Gewicht-Equipment
-    /// beruecksichtigen.
+    /// Phase 2 (Issue #308): war bis hierher nur fuer `.gym` aktiv und
+    /// pruefte ausschliesslich `legacyEquipmentPreferences` — die grobe,
+    /// projizierte `Equipment`-Set-Sicht, die Zubehoer/Trainingshilfen ohne
+    /// Entsprechung im alten Modell (Klimmzugstange, Bank, Rack, Landmine,
+    /// Trap-Bar, ...) GAR NICHT abbildet (siehe `UserEquipmentProfile.
+    /// legacyEquipmentPreferences`-Doku). Ein Nutzer mit bestaetigt
+    /// VORHANDENER Klimmzugstange, aber ohne jedes Gewicht-Equipment, bestand
+    /// die alte Pruefung faelschlich als "nur Koerpergewicht" und bekam
+    /// weiterhin automatisch reine Bodyweight-Plaene empfohlen.
+    ///
+    /// Jetzt: die volle, aufgeloeste `EquipmentItem`-Sicht (dasselbe Prinzip
+    /// wie `equipmentMatches`/`bestEquipmentCheckedVariant` fuer den harten
+    /// Equipment-Filter) — IRGENDEIN bestaetigt vorhandenes Item (Gewicht
+    /// ODER Trainingshilfe) schliesst die automatische Bodyweight-Empfehlung
+    /// aus. Symmetrisch fuer `.gym` UND `.homeGym` ("Ort UND Equipment
+    /// entscheiden gemeinsam", Review-Vorgabe) — nur `.noEquipment`-Nutzer
+    /// selbst sehen ohnehin ausschliesslich `.noEquipment`-Templates
+    /// (`envMatches`), fuer sie ist diese Funktion nie relevant.
     private static func bodyweightRecommendationAllowed(plan: EnvironmentType, answers: QuizAnswers) -> Bool {
-        guard answers.environment == .gym, plan == .noEquipment else { return true }
+        guard plan == .noEquipment, answers.environment == .gym || answers.environment == .homeGym else { return true }
         if let profile = answers.equipmentProfile {
-            return !profile.legacyEquipmentPreferences.contains { $0 != .bodyweight }
+            return !EquipmentItem.allCases.contains { profile.availability(for: $0) == .available }
         }
         return !answers.equipmentPreferences.contains { $0 != .bodyweight }
     }

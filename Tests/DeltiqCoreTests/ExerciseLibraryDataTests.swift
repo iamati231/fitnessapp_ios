@@ -223,4 +223,35 @@ final class ExerciseLibraryDataTests: XCTestCase {
         }
         XCTAssertEqual(spec.enduranceSportKind, .running)
     }
+
+    // MARK: Phase 2 (Issue #308): neue EquipmentItem-Annotationen
+
+    /// Schliesst 4 der 17 in PLAN_EQUIPMENT_MATCHING_AUDIT.md Abschnitt 13.1
+    /// dokumentierten Annotations-Luecken. Jede Uebung zaehlte bislang als
+    /// `notAnnotated` (`PlanEquipmentChecker` macht daraus `.unknown`, nie
+    /// `.available`/`.unavailable`) — jetzt muss sie mit bestaetigt fehlendem
+    /// Item unerfuellt und mit bestaetigt vorhandenem Item erfuellt sein.
+    func testPhase2EquipmentAnnotationsCoverPreviouslyUnannotatedExercises() {
+        let expectations: [(name: String, item: EquipmentItem)] = [
+            ("T-Bar Rudern", .landmine),
+            ("Trap-Bar-Kreuzheben", .trapBar),
+            ("Battle Ropes", .battleRopes),
+            ("Medizinball-Slam", .medicineBall),
+        ]
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        for (name, item) in expectations {
+            guard let spec = ExerciseLibraryData.byName[name], let requirement = spec.equipmentRequirement else {
+                XCTFail("'\(name)' fehlt im Katalog oder hat keine Anforderung"); continue
+            }
+            XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied,
+                           "'\(name)' darf ohne bestaetigtes \(item) nicht erfuellt sein")
+            profile.availability[item] = .available
+            if name == "T-Bar Rudern" { profile.availability[.barbell] = .available }
+            XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied,
+                          "'\(name)' muss mit bestaetigtem \(item) erfuellt sein")
+            profile.availability[item] = .unavailable
+            if name == "T-Bar Rudern" { profile.availability[.barbell] = .unavailable }
+        }
+    }
 }
