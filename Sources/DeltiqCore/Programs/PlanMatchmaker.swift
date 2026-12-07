@@ -335,7 +335,7 @@ public enum PlanMatchmaker {
     /// zugelassen werden, weil eine Kurzhantel vorhanden ist").
     private static func envMatches(plan: EnvironmentType, user: EnvironmentType) -> Bool {
         switch user {
-        case .gym:                    return true
+        case .gym:                    return plan == .gym
         case .homeGym, .noEquipment:  return plan == .homeGym || plan == .noEquipment
         }
     }
