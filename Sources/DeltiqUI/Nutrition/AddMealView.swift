@@ -926,6 +926,15 @@ public struct AddMealView: View {
                 .frame(maxWidth: 100)
             }
 
+            if let q = quantity, q > 0,
+               let n = NutritionCalculations.nutrients(for: entry.asCatalogItem, quantity: q, unit: selectedUnit) {
+                Text("\(NutritionDisplay.text(n.kcal, unit: "kcal", decimals: 0)) · P \(NutritionDisplay.text(n.proteinG, unit: "g", decimals: 1)) · K \(NutritionDisplay.text(n.carbsG, unit: "g", decimals: 1)) · F \(NutritionDisplay.text(n.fatG, unit: "g", decimals: 1))")
+                    .font(.caption)
+                    .foregroundStyle(Color.Deltiq.textSecondary)
+                    .fitnessNumberStyle()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+
             DeltiqSegmentedPicker(
                 options: allowedUnits.map { DeltiqSegmentedOption($0, label: unitLabel($0)) },
                 selection: $selectedUnit
