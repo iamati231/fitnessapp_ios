@@ -27,7 +27,7 @@ workflows:
           source: true
 
     environment:
-      xcode: latest
+      xcode: '16.4'
 
     scripts:
       - name: Show toolchain
@@ -96,7 +96,7 @@ workflows:
           source: true
 
     environment:
-      xcode: latest
+      xcode: '16.4'
 
     scripts:
       - name: Install XcodeGen
@@ -209,7 +209,7 @@ workflows:
       app_store_connect: atamya-asc-key
 
     environment:
-      xcode: latest
+      xcode: '16.4'
 
       # Reads the App Store Connect API key registered in Codemagic-Teams →
       # Integrations. Three secrets defined in the Codemagic UI Environment
