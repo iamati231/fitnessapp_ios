@@ -517,7 +517,7 @@ public struct MealPlannerView: View {
                             .overlay { ProgressView() }
                     }
                 }
-                .gesture(
+                .simultaneousGesture(
                     DragGesture(minimumDistance: 10)
                         .onChanged { value in
                             guard abs(value.translation.width) > abs(value.translation.height) else { return }
