@@ -156,18 +156,19 @@ public final class TrainingDay {
     public var currentContentFingerprint: String {
         let exercisePart = activeExercises
             .sorted { $0.orderIndex < $1.orderIndex }
-            .map {
-                [
-                    $0.name, $0.customName ?? "-", "\($0.orderIndex)",
-                    "\($0.sets)", "\($0.repsMin)", "\($0.repsMax)", "\($0.restSeconds)",
-                    "\($0.targetRir)",
-                    $0.targetDistanceKm.map { "\($0)" } ?? "-",
-                    $0.targetDurationMinutes.map { "\($0)" } ?? "-",
-                    $0.targetPaceMinutesPerKm.map { "\($0)" } ?? "-",
-                    $0.enduranceSportKindRaw ?? "-",
-                    "\($0.isCompound)", "\($0.smartProgressionEnabled)", "\($0.progressionStep)",
-                    $0.cardioEquipmentRaw ?? "-"
-                ].joined(separator: "|")
+            .map { ex -> String in
+                let parts: [String] = [
+                    ex.name, ex.customName ?? "-", "\(ex.orderIndex)",
+                    "\(ex.sets)", "\(ex.repsMin)", "\(ex.repsMax)", "\(ex.restSeconds)",
+                    "\(ex.targetRir)",
+                    ex.targetDistanceKm.map { "\($0)" } ?? "-",
+                    ex.targetDurationMinutes.map { "\($0)" } ?? "-",
+                    ex.targetPaceMinutesPerKm.map { "\($0)" } ?? "-",
+                    ex.enduranceSportKindRaw ?? "-",
+                    "\(ex.isCompound)", "\(ex.smartProgressionEnabled)", "\(ex.progressionStep)",
+                    ex.cardioEquipmentRaw ?? "-"
+                ]
+                return parts.joined(separator: "|")
             }
             .joined(separator: ";")
         let timeFormatPart = timeFormat?.rawValue ?? "-"
