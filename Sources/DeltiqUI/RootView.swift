@@ -393,6 +393,10 @@ struct MainTabView: View {
                             WorkoutHistoryView()
                         case .strengthProgress:
                             StrengthProgressView()
+                        case .cardioProgress:
+                            CardioProgressView()
+                        case .muscleVolumeProgress:
+                            MuscleVolumeProgressView()
                         }
                     }
             }
@@ -453,6 +457,20 @@ struct MainTabView: View {
                             CalculatorsView()
                         case .waterTracker:
                             WaterTrackerView()
+                        }
+                    }
+                    .navigationDestination(for: SettingsRoute.self) { route in
+                        switch route {
+                        case .libraryEquipment:
+                            SettingsLibraryEquipmentView()
+                        case .nutritionPreferences:
+                            NutritionPreferencesView()
+                        case .appExperience:
+                            SettingsAppExperienceView()
+                        case .dataConnections:
+                            SettingsDataConnectionsView()
+                        case .helpInfo:
+                            SettingsHelpInfoView()
                         }
                     }
             }

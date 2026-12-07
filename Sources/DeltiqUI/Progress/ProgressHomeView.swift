@@ -177,54 +177,42 @@ public struct ProgressHomeView: View {
 
     private var navigationSection: some View {
         DeltiqSection {
-            NavigationLink {
-                StrengthProgressView()
-            } label: {
+            NavigationLink(value: ProgressRoute.strengthProgress) {
                 DeltiqRow(icon: "dumbbell.fill",
                           label: String(localized: "progress.section.strength", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
 
-            NavigationLink {
-                CardioProgressView()
-            } label: {
+            NavigationLink(value: ProgressRoute.cardioProgress) {
                 DeltiqRow(icon: "heart.fill",
                           label: String(localized: "progress.section.cardio", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
 
-            NavigationLink {
-                MuscleVolumeProgressView()
-            } label: {
+            NavigationLink(value: ProgressRoute.muscleVolumeProgress) {
                 DeltiqRow(icon: "figure.strengthtraining.traditional",
                           label: String(localized: "progress.section.muscleVolume", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
 
-            NavigationLink {
-                ProgressOverviewView(eyebrowLocKey: "tab.progress")
-            } label: {
+            NavigationLink(value: ProgressRoute.overview) {
                 DeltiqRow(icon: "figure.stand",
                           label: String(localized: "progress.section.body", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
 
-            NavigationLink {
-                PRHistoryView()
-            } label: {
+            NavigationLink(value: ProgressRoute.prHistory) {
                 DeltiqRow(icon: "trophy.fill",
                           label: String(localized: "progress.section.records", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
 
-            NavigationLink {
-                WorkoutHistoryView()
-            } label: {
+            NavigationLink(value: ProgressRoute.workoutHistory) {
                 DeltiqRow(icon: "calendar",
                           label: String(localized: "progress.section.history", bundle: .module),
                           showsChevron: true,

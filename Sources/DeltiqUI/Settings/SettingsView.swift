@@ -241,9 +241,7 @@ public struct SettingsView: View {
 
     private var libraryEquipmentSection: some View {
         DeltiqSection(String(localized: "settings.group.libraryEquipment", bundle: .module).uppercased()) {
-            NavigationLink {
-                ExerciseLibraryView()
-            } label: {
+            NavigationLink(value: SettingsRoute.libraryEquipment) {
                 DeltiqRow(
                     icon: "figure.strengthtraining.traditional",
                     label: String(localized: "settings.group.libraryEquipment", bundle: .module),
@@ -256,9 +254,7 @@ public struct SettingsView: View {
 
     private var nutritionPreferencesSection: some View {
         DeltiqSection(String(localized: "settings.group.nutritionPreferences", bundle: .module).uppercased()) {
-            NavigationLink {
-                NutritionPreferencesView()
-            } label: {
+            NavigationLink(value: SettingsRoute.nutritionPreferences) {
                 DeltiqRow(
                     icon: "fork.knife.circle",
                     label: String(localized: "settings.group.nutritionPreferences", bundle: .module),
@@ -271,9 +267,7 @@ public struct SettingsView: View {
 
     private var appExperienceSection: some View {
         DeltiqSection(String(localized: "settings.group.appExperience", bundle: .module).uppercased()) {
-            NavigationLink {
-                SettingsAppExperienceView()
-            } label: {
+            NavigationLink(value: SettingsRoute.appExperience) {
                 DeltiqRow(
                     icon: "slider.horizontal.3",
                     label: String(localized: "settings.group.appExperience", bundle: .module),
@@ -303,9 +297,7 @@ public struct SettingsView: View {
 
     private var dataConnectionsSection: some View {
         DeltiqSection(String(localized: "settings.group.dataConnections", bundle: .module).uppercased()) {
-            NavigationLink {
-                SettingsDataConnectionsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.dataConnections) {
                 DeltiqRow(
                     icon: "icloud",
                     label: String(localized: "settings.group.dataConnections", bundle: .module),
@@ -318,9 +310,7 @@ public struct SettingsView: View {
 
     private var helpInfoSection: some View {
         DeltiqSection(String(localized: "settings.group.helpInfo", bundle: .module).uppercased()) {
-            NavigationLink {
-                SettingsHelpInfoView()
-            } label: {
+            NavigationLink(value: SettingsRoute.helpInfo) {
                 DeltiqRow(
                     icon: "questionmark.circle",
                     label: String(localized: "settings.group.helpInfo", bundle: .module),

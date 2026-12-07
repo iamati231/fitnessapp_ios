@@ -51,6 +51,10 @@ public struct ExerciseLibraryView: View {
     @State private var showingCreate: Bool = false
     /// Swipe-Delete → Confirm-Gate.
     @State private var pendingDelete: ExerciseTemplate?
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
+    @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
 
     // DEL-162: Equipment-/Muskel-Filter — gespiegelt vom ExercisePicker, damit
     // die Bibliothek dieselben Filter-Affordances bietet.
@@ -197,7 +201,7 @@ public struct ExerciseLibraryView: View {
             titleVisibility: .visible
         ) {
             Button(role: .destructive) {
-                if let t = pendingDelete { deleteTemplate(t) }
+                if let t = pendingDelete { scheduleTemplateDelete(t) }
                 pendingDelete = nil
             } label: {
                 Text("editor.exercise.deleteConfirmCta", bundle: .module)
@@ -213,6 +217,24 @@ public struct ExerciseLibraryView: View {
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
     // MARK: - Suche
@@ -413,7 +435,7 @@ public struct ExerciseLibraryView: View {
     }
 
     private var filtered: [ExerciseTemplate] {
-        var list = templates
+        var list = templates.filter { !pendingDeleteIDs.contains($0.persistentModelID) }
         // System-Übungen ohne GIF-Zuordnung ausblenden.
         list = list.filter {
             $0.isCustom || ExerciseMediaProvider.gifFileName(forExerciseName: $0.name) != nil
@@ -470,6 +492,34 @@ public struct ExerciseLibraryView: View {
             try modelContext.save()
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        }
+    }
+
+    private func scheduleTemplateDelete(_ template: ExerciseTemplate) {
+        guard template.isCustom else { return }
+        let id = template.persistentModelID
+        deleteTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs.insert(id) }
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "day.editor.exercise.deleted", bundle: .module)
+        }
+        deleteTask = Task { @MainActor [template] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            deleteTemplate(template)
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
         }
     }
 

@@ -135,6 +135,9 @@ public struct MeasurementView: View {
     /// `try? modelContext.save()`-Fehlers (Edit-Mode) bzw. des komplett
     /// fehlenden Save-Aufrufs (New-Mode).
     @State private var saveErrorMessage: String?
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
 
     public init(isTabRoot: Bool = false) {
         self.editingMeasurement = nil
@@ -232,6 +235,24 @@ public struct MeasurementView: View {
             }
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -756,7 +777,7 @@ public struct MeasurementView: View {
                 // #FF453A, kein Hintergrund - statt des bisherigen
                 // .bordered-System-Buttons.
                 Button(role: .destructive) {
-                    deleteCurrentMeasurement()
+                    scheduleMeasurementDelete()
                 } label: {
                     Label {
                         Text("measurement.action.delete", bundle: .module)
@@ -1280,6 +1301,26 @@ public struct MeasurementView: View {
             return
         }
         dismiss()
+    }
+
+    private func scheduleMeasurementDelete() {
+        guard editingMeasurement != nil else { return }
+        deleteTask?.cancel()
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "measurement.deleted.toast", bundle: .module)
+        }
+        deleteTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            deleteCurrentMeasurement()
+            withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+            undoAction = nil
+        }
     }
 
     private func resetFields() {
