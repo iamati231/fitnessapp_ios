@@ -172,6 +172,17 @@ final class ExerciseLibraryDataTests: XCTestCase {
                     }
                 }
             }
+            // Review PR #307 Runde 5, Punkt 4: Slot-Alternativen ebenfalls pruefen
+            for slotDay in template.slots ?? [] {
+                for slot in slotDay {
+                    if !libraryNames.contains(slot.defaultExerciseName) {
+                        missing.append("\(template.id)/slot-default/\(slot.defaultExerciseName)")
+                    }
+                    for alternative in slot.reviewedAlternatives where !libraryNames.contains(alternative) {
+                        missing.append("\(template.id)/slot-alt/\(alternative)")
+                    }
+                }
+            }
         }
         if !missing.isEmpty {
             XCTFail("Uebungsnamen nicht in ExerciseLibraryData: \(missing.sorted().joined(separator: ", "))")

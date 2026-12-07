@@ -118,6 +118,7 @@ public enum PlanMatchmaker {
         // 1) K.O.-Kriterien (Hard Filters).
         let eligible = templates.filter { template in
             envMatches(plan: template.targetEnvironment, user: answers.environment)
+                && bodyweightRecommendationAllowed(plan: template.targetEnvironment, answers: answers)
                 && template.daysPerWeek == answers.preferredDays
                 && !template.isSportSpecific
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
@@ -157,6 +158,13 @@ public enum PlanMatchmaker {
             }
             if plan.targetExperience.contains(answers.experience) { score += 2 }
             if plan.daysPerWeek == answers.preferredDays          { score += 1 }
+            // Review PR #307 Runde 5, Punkt 1: "Passende Gym-Vorlagen
+            // bevorzugen" — bei sonst gleichem Score soll ein Template, dessen
+            // Ort zum gewaehlten Trainingsort passt (z.B. .gym-Template fuer
+            // einen Gym-Nutzer), vor einem zwar equipment-kompatiblen, aber
+            // ortsfremden Template (z.B. .homeGym) stehen — nicht nur durch
+            // zufaellige Katalog-Reihenfolge.
+            if plan.targetEnvironment == answers.environment { score += 1 }
             // UX-Fix "Empfehlung wirkt immer gleich": zusaetzliche, explizit
             // dokumentierte Track-Praeferenz (siehe `ExperienceTrack.
             // templateScoreBonus`) — ohne `experienceTrack` (bestehende
@@ -335,9 +343,31 @@ public enum PlanMatchmaker {
     /// zugelassen werden, weil eine Kurzhantel vorhanden ist").
     private static func envMatches(plan: EnvironmentType, user: EnvironmentType) -> Bool {
         switch user {
-        case .gym:                    return plan == .gym
+        case .gym:                    return true
         case .homeGym, .noEquipment:  return plan == .homeGym || plan == .noEquipment
         }
+    }
+
+    /// Review PR #307 Runde 5, Punkt 1: ein Gym-Nutzer MIT bestaetigter echter
+    /// Krafttrainingsausstattung (mind. ein Nicht-Koerpergewicht-Item) bekommt
+    /// keinen reinen Bodyweight-Plan (`.noEquipment`) mehr automatisch
+    /// empfohlen — "Ort UND Equipment zusammen entscheiden". `envMatches`
+    /// behandelt Gym bewusst weiterhin als "hat alles" (ein Home-Gym-Plan mit
+    /// kompatiblem Equipment bleibt fuer Gym-Nutzer erreichbar, siehe
+    /// `testWeightLossTwoDayGymLimitedEquipmentNoBodyweightOnly`) — dieser
+    /// Filter schliesst gezielt NUR `.noEquipment`-Templates aus, und auch
+    /// das nur fuer `.gym`-Nutzer. Ohne bestaetigte echte Ausstattung (leer/
+    /// nicht gepflegt) oder bei explizit bestaetigtem Nur-Koerpergewicht
+    /// bleibt Bodyweight erreichbar — "explizit gewuenschtes Bodyweight-
+    /// Training unterstuetzen" (Review-Vorgabe woertlich). Home-Gym-/
+    /// No-Equipment-Nutzer sind unveraendert nur ueber `envMatches` +
+    /// `equipmentMatches` gegated.
+    private static func bodyweightRecommendationAllowed(plan: EnvironmentType, answers: QuizAnswers) -> Bool {
+        guard answers.environment == .gym, plan == .noEquipment else { return true }
+        if let profile = answers.equipmentProfile {
+            return !profile.legacyEquipmentPreferences.contains { $0 != .bodyweight }
+        }
+        return !answers.equipmentPreferences.contains { $0 != .bodyweight }
     }
 
     /// Fix "doppeltes Onboarding", verschaerft durch Plan-Katalog-Audit
@@ -373,7 +403,11 @@ public enum PlanMatchmaker {
         switch modality {
         case .running: return kinds.contains(.running)
         case .cycling: return kinds.contains(.cycling)
-        case .both:    return !kinds.isDisjoint(with: [.running, .cycling])
+        // Review PR #307 Runde 5, Punkt 2: `.both` heisst "laeuft UND faehrt
+        // Rad" — `isDisjoint` liess vorher ein Template mit NUR einer der
+        // beiden Disziplinen durch (OR- statt AND-Semantik). Jetzt muessen
+        // beide Disziplinen vorhanden sein.
+        case .both:    return Set<TrainingTypeKind>([.running, .cycling]).isSubset(of: kinds)
         }
     }
 

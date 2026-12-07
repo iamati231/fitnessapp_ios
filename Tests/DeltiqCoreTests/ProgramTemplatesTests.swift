@@ -270,6 +270,21 @@ final class ProgramTemplatesTests: XCTestCase {
                     }
                 }
             }
+            // Review PR #307 Runde 5, Punkt 4: Slot-Alternativen
+            // (TemplateSlot.defaultExerciseName/reviewedAlternatives)
+            // ebenfalls gegen die Bibliothek pruefen — bisher komplett
+            // ungeprueft, ein Tippfehler haette TemplateSlotResolver
+            // lautlos auf den Default zurueckfallen lassen.
+            for slotDay in template.slots ?? [] {
+                for slot in slotDay {
+                    XCTAssertTrue(libraryNames.contains(slot.defaultExerciseName),
+                                  "\(template.name) / Slot: Default '\(slot.defaultExerciseName)' nicht in ExerciseLibraryData")
+                    for alternative in slot.reviewedAlternatives {
+                        XCTAssertTrue(libraryNames.contains(alternative),
+                                      "\(template.name) / Slot: Alternative '\(alternative)' nicht in ExerciseLibraryData")
+                    }
+                }
+            }
         }
     }
 
