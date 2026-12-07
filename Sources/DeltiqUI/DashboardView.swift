@@ -3547,7 +3547,7 @@ public struct DashboardView: View {
                 }
                 .chartXScale(domain: domain)
                 .chartXAxis {
-                    if let dates = volumeChartRange.axisDates() {
+                    if let dates = volumeChartRange.axisDates(oldestDataDate: points.first?.weekStart) {
                         AxisMarks(values: dates) { _ in
                             AxisGridLine()
                             AxisTick()
