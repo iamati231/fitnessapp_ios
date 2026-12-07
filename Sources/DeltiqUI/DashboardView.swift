@@ -1230,8 +1230,9 @@ public struct DashboardView: View {
                 .chartOverlay { proxy in
                     GeometryReader { geo in
                         Color.clear.contentShape(Rectangle())
-                            .gesture(DragGesture(minimumDistance: 0)
+                            .simultaneousGesture(DragGesture(minimumDistance: 10)
                                 .onChanged { v in
+                                    guard abs(v.translation.width) > abs(v.translation.height) else { return }
                                     if let frame = proxy.plotFrame {
                                         let x = v.location.x - geo[frame].origin.x
                                         if let d: Date = proxy.value(atX: x, as: Date.self) { selectedTrendDate = d }
@@ -3094,8 +3095,9 @@ public struct DashboardView: View {
                 .chartOverlay { proxy in
                     GeometryReader { geo in
                         Color.clear.contentShape(Rectangle())
-                            .gesture(DragGesture(minimumDistance: 0)
+                            .simultaneousGesture(DragGesture(minimumDistance: 10)
                                 .onChanged { v in
+                                    guard abs(v.translation.width) > abs(v.translation.height) else { return }
                                     if let frame = proxy.plotFrame {
                                         let x = v.location.x - geo[frame].origin.x
                                         if let d: Date = proxy.value(atX: x, as: Date.self) { selectedCompoundDate = d }
@@ -3698,8 +3700,9 @@ public struct DashboardView: View {
                 .chartOverlay { proxy in
                     GeometryReader { geo in
                         Color.clear.contentShape(Rectangle())
-                            .gesture(DragGesture(minimumDistance: 0)
+                            .simultaneousGesture(DragGesture(minimumDistance: 10)
                                 .onChanged { v in
+                                    guard abs(v.translation.width) > abs(v.translation.height) else { return }
                                     if let frame = proxy.plotFrame {
                                         let x = v.location.x - geo[frame].origin.x
                                         if let d: Date = proxy.value(atX: x, as: Date.self) { selectedCardioDate = d }
