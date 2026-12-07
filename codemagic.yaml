@@ -209,7 +209,11 @@ workflows:
       app_store_connect: atamya-asc-key
 
     environment:
-      xcode: '16.4'
+      # App Store Connect verlangt ab Dez 2026 iOS 26 SDK (Xcode 26+).
+      # Xcode 27.x (Beta) bricht wegen Swift-6.2-Diagnostiken; 26.4 ist
+      # letzter stabiler Build mit iOS-26-SDK ohne Swift-6.2-Aenderungen.
+      # swift-package/ios-app bleiben auf 16.4 (kein Upload noetig).
+      xcode: '26.4'
 
       # Reads the App Store Connect API key registered in Codemagic-Teams →
       # Integrations. Three secrets defined in the Codemagic UI Environment
