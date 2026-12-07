@@ -62,17 +62,15 @@ public struct RecipeDetailView: View {
                 title: recipeName,
                 onBack: { dismiss() }
             )
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    portionSection
-                    if let n = nutrients {
-                        nutritionSection(n)
-                    }
-                    ingredientsSection
-                    addToDiaryButton
+            VStack(alignment: .leading, spacing: 18) {
+                portionSection
+                if let n = nutrients {
+                    nutritionSection(n)
                 }
-                .deltiqScreen()
+                ingredientsSection
+                addToDiaryButton
             }
+            .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)

@@ -81,15 +81,13 @@ public struct WeekPlannerView: View {
                 onBack: { dismiss() }
             )
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    weekNavCard
-                    ForEach(weekDays, id: \.self) { day in
-                        dayCard(for: day)
-                    }
+            VStack(alignment: .leading, spacing: 18) {
+                weekNavCard
+                ForEach(weekDays, id: \.self) { day in
+                    dayCard(for: day)
                 }
-                .deltiqScreen()
             }
+            .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
