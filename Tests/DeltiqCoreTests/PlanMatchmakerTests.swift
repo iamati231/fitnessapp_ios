@@ -1247,4 +1247,63 @@ final class PlanMatchmakerTests: XCTestCase {
         XCTAssertTrue(result.templates.contains { $0.id == "syn_both3" },
                       "Nur ein Template mit BEIDEN Disziplinen erfuellt .both")
     }
+
+    /// Review PR #307 Runde 6, Punkt 1: Regressionstest fuer den
+    /// `guard !kinds.isEmpty else { return true }`-Bug — ein `.hybrid`-
+    /// Template OHNE jede annotierte Ausdauerdisziplin darf bei gesetzter
+    /// `enduranceModality` nicht bestehen, auch wenn `goalCompatible`
+    /// (`.hybrid` in `targetGoals`) fuer sich allein bestehen wuerde.
+    func testHybridTemplateWithoutAnnotatedEnduranceKindFailsModalityFilter() {
+        let strengthOnlyHybrid = ProgramTemplate(
+            id: "syn_hybrid_no_cardio_kind", name: "syn_hybrid_no_cardio_kind",
+            tagline: "", descriptionText: "", focus: "",
+            daysPerWeek: 1,
+            days: [DaySpec(name: "Day", type: .fullBody, sequenceIndex: 1, exercises: [
+                ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 5, repsMax: 8)
+            ])],
+            targetEnvironment: .gym,
+            targetExperience: [.beginner, .intermediate, .advanced],
+            targetGoals: [.hybrid]
+        )
+        let answers = QuizAnswers(
+            goal: .hybrid, experience: .intermediate, preferredDays: 1, environment: .gym,
+            enduranceModality: .running
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [strengthOnlyHybrid])
+        XCTAssertTrue(result.isFallback,
+                      "Ein .hybrid-Template ganz ohne annotierte Ausdauerdisziplin darf bei gesetzter enduranceModality nicht bestehen")
+        XCTAssertTrue(result.templates.isEmpty)
+    }
+
+    /// Review PR #307 Runde 6, Punkt 2: die bisherigen synthetischen
+    /// EnduranceModality-Tests nutzen ausschliesslich Cardio-Tage. Dieser
+    /// Test prueft stattdessen ein echtes Katalog-Template mit GEMISCHTEN
+    /// Kraft- UND Ausdauer-Tagen (`hybrid_beginner`: 2 Strength- + 2
+    /// Running-Tage) — modalityMatches muss allein auf Basis der Cardio-Tage
+    /// entscheiden, die Kraft-Tage duerfen die Disziplin-Pruefung nicht
+    /// verfaelschen. Isoliert auf genau dieses eine Template, damit ein
+    /// Ausschluss eindeutig der Modality-Pruefung zuzuordnen ist (nicht
+    /// zufaellig aus einer sonst schon leeren Ergebnisliste).
+    func testHybridRealCatalogTemplateWithStrengthAndRunningRespectsModality() {
+        guard let hybridBeginner = allTemplates.first(where: { $0.id == "hybrid_beginner" }) else {
+            return XCTFail("Katalog-Template 'hybrid_beginner' fehlt — Test kann echte Kraft+Ausdauer-Daten nicht pruefen")
+        }
+        let runningAnswers = QuizAnswers(
+            goal: .hybrid, experience: .beginner, preferredDays: 4, environment: .gym,
+            enduranceModality: .running
+        )
+        let runningResult = PlanMatchmaker.rankPlansDetailed(for: runningAnswers, templates: [hybridBeginner])
+        XCTAssertFalse(runningResult.isFallback,
+                       "hybrid_beginner hat echte Running-Tage (Easy Run/Long Run) und muss bei enduranceModality .running bestehen")
+        XCTAssertEqual(runningResult.templates.first?.id, "hybrid_beginner")
+
+        let cyclingAnswers = QuizAnswers(
+            goal: .hybrid, experience: .beginner, preferredDays: 4, environment: .gym,
+            enduranceModality: .cycling
+        )
+        let cyclingResult = PlanMatchmaker.rankPlansDetailed(for: cyclingAnswers, templates: [hybridBeginner])
+        XCTAssertTrue(cyclingResult.isFallback,
+                      "hybrid_beginner hat ausschliesslich Running-Cardio (Strength-Tage tragen kein enduranceSportKind) — darf bei enduranceModality .cycling nicht bestehen")
+        XCTAssertTrue(cyclingResult.templates.isEmpty)
+    }
 }

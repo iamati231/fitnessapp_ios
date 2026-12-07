@@ -124,7 +124,7 @@ public enum PlanMatchmaker {
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
                 && experienceTrackMatches(template: template, track: experienceTrack)
                 && goalCompatible(answers.goal, with: template)
-                && modalityMatches(template: template, modality: answers.enduranceModality)
+                && modalityMatches(template: template, modality: answers.enduranceModality, goal: answers.goal)
         }
 
         // Kein passender Plan → UI zeigt dynamischen Plan-Builder-CTA.
@@ -362,6 +362,18 @@ public enum PlanMatchmaker {
     /// Training unterstuetzen" (Review-Vorgabe woertlich). Home-Gym-/
     /// No-Equipment-Nutzer sind unveraendert nur ueber `envMatches` +
     /// `equipmentMatches` gegated.
+    ///
+    /// shortcut: Review PR #307 Runde 6, Punkt 3 — diese Funktion entscheidet
+    /// nur ueber `targetEnvironment == .noEquipment` plus der groben
+    /// bestaetigt-Nicht-Bodyweight-Frage, nicht ueber die tatsaechlich
+    /// aufgeloesten Uebungen + `EquipmentRequirement`s des jeweiligen
+    /// Templates (wie `equipmentMatches`/`bestEquipmentCheckedVariant` es fuer
+    /// den harten Equipment-Filter bereits tun). Als Phase-1-Zwischenloesung
+    /// vom Review akzeptiert. Phase 2: dieselbe aufgeloeste Pruefung nutzen,
+    /// die auch fuer `.homeGym`-Nutzer mit bestaetigter Ausstattung greift
+    /// (gleiches Prinzip, nicht nur fuer `.gym`), und dabei Trainingshilfen
+    /// wie Klimmzugstangen (`.pullUpBar`) statt nur Gewicht-Equipment
+    /// beruecksichtigen.
     private static func bodyweightRecommendationAllowed(plan: EnvironmentType, answers: QuizAnswers) -> Bool {
         guard answers.environment == .gym, plan == .noEquipment else { return true }
         if let profile = answers.equipmentProfile {
@@ -392,14 +404,25 @@ public enum PlanMatchmaker {
     }
 
     /// Finding 2: Template nur anzeigen, wenn es Ausdauereinheiten der
-    /// gewuenschten Disziplin enthaelt. Templates ohne jede Cardio-Uebung
-    /// (reine Kraft-/Hypertrophie-Plaene) passieren ungebremst.
+    /// gewuenschten Disziplin enthaelt. Fuer Ziele ohne jeden Ausdauerbezug
+    /// (Kraft/Hypertrophie/Abnehmen/Funktionell) ist die Disziplin-Frage
+    /// irrelevant — ein gesetztes `enduranceModality` bleibt dort wirkungslos,
+    /// reine Kraft-/Hypertrophie-Plaene passieren ungebremst.
+    ///
+    /// Review PR #307 Runde 6, Punkt 1: vorher liess `guard !kinds.isEmpty
+    /// else { return true }` ein Template OHNE jede annotierte
+    /// Ausdauerdisziplin auch bei `.endurance`/`.hybrid`-Zielen durch — "ein
+    /// Ausdauer-/Hybridplan ohne erforderliche Ausdauerdisziplin darf
+    /// ebenfalls nicht als kompatibel gelten" (Review-Vorgabe woertlich,
+    /// bereits in Runde 5 gefordert und dort nur fuer den `.both`-Fall
+    /// behoben). Jetzt zielabhaengig: nur fuer `.endurance`/`.hybrid` wird
+    /// die Disziplin tatsaechlich verlangt — leere `kinds` schlaegt dann
+    /// fehl statt durchzurutschen.
     /// shortcut: prueft nur template.days, nicht equipmentVariants.days;
     ///           Hybrid-Templates haben Cardio ausschliesslich in .days, kein Variant ueberschreibt das.
-    private static func modalityMatches(template: ProgramTemplate, modality: EnduranceModality?) -> Bool {
-        guard let modality else { return true }
+    private static func modalityMatches(template: ProgramTemplate, modality: EnduranceModality?, goal: TrainingGoal) -> Bool {
+        guard let modality, goal == .endurance || goal == .hybrid else { return true }
         let kinds = Set(template.days.flatMap { $0.exercises }.compactMap(\.enduranceSportKind))
-        guard !kinds.isEmpty else { return true }
         switch modality {
         case .running: return kinds.contains(.running)
         case .cycling: return kinds.contains(.cycling)
