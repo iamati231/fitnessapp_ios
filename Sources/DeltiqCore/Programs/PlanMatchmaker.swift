@@ -392,15 +392,8 @@ public enum PlanMatchmaker {
             equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
         }
 
-        let daysTrackEquipment = bodyweight.filter {
-            $0.daysPerWeek == answers.preferredDays
-                && experienceTrackMatches(template: $0, track: experienceTrack)
-                && equipmentOK($0)
-        }
-        if !daysTrackEquipment.isEmpty { return daysTrackEquipment }
-
-        // Both stages now enforce daysPerWeek == preferredDays and !isSportSpecific.
-        // Silently exceeding the requested day count violates the epic contract.
+        // Single-stage: all constraints in one pass. Never exceed preferredDays,
+        // never suggest a sport-specific programme the user didn't ask for.
         return bodyweight.filter {
             $0.daysPerWeek == answers.preferredDays
                 && !$0.isSportSpecific

@@ -49930,19 +49930,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine vollständige Ganzkörper-Einheit ohne Geräte — Beine, Drücken, Hüfte und Rumpf in einer Session."
+            "value": "Eine vollständige Ganzkörper-Einheit ohne Geräte — Beine, Drücken, Hüfte und Rumpf. Ohne Fixpunkt kein Zug."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A complete full-body session with no equipment — legs, push, hips and core in one workout."
+            "value": "A complete full-body session with no equipment — legs, push, hips and core. No pull movement without a fixed bar."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ekipmansız tam vücut antrenmanı — bacaklar, itme, kalça ve core tek seansta."
+            "value": "Ekipmansız tam vücut antrenmanı — bacaklar, itme, kalça ve core. Sabit bar olmadan çekme hareketi yok."
           }
         }
       }
@@ -50022,19 +50022,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zwei Ganzkörper-Einheiten pro Woche — komplett ohne Geräte, überall durchführbar."
+            "value": "Zwei Ganzkörper-Einheiten pro Woche — komplett ohne Geräte. Ohne Fixpunkt (Stange/Türrahmen) ist kein Zug enthalten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Two full-body sessions per week — no equipment required, train anywhere."
+            "value": "Two full-body sessions per week — no equipment required. No pull movement without a bar or door frame."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haftada iki tam vücut antrenmanı — ekipmansız, her yerde yapılabilir."
+            "value": "Haftada iki tam vücut antrenmanı — ekipmansız. Bar veya kapı çerçevesi olmadan çekme hareketi yok."
           }
         }
       }

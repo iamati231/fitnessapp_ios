@@ -1,24 +1,18 @@
-name: Apple CI Vergleichslauf (manuell)
+name: Apple CI
 
-# Erster gleichwertiger Prüflauf auf GitHub Actions als Ersatznachweis für
-# Codemagic (dessen Auto-Trigger laut docs/P8_STUFE2_VERSIONIERUNG_PLAN.md
-# ausgefallen ist). Bewusst NUR workflow_dispatch — kein push/pull_request
-# -Trigger, also keine automatische Build-Serie bei jedem Commit. Codemagic
-# bleibt bis zu einem erfolgreichen Ersatznachweis die primäre CI.
+# Automatischer CI-Lauf für Pull Requests auf main/dev sowie manueller Trigger.
+# Mirrort die bestehenden Codemagic-Workflows (codemagic.yaml: "swift-package"
+# + "ios-app") in EINEM Job auf einem Standard-GitHub-gehosteten macOS-Runner —
+# dieselben Befehle, dieselbe Reihenfolge.
 #
-# Mirrort die bestehenden, bereits bewährten Codemagic-Workflows
-# (codemagic.yaml: "swift-package" + "ios-app") in EINEM Job auf einem
-# Standard-GitHub-gehosteten macOS-Runner, statt einer eigenständigen
-# Neuentwicklung — dieselben Befehle, dieselbe Reihenfolge.
-#
-# "macos-latest" statt einer festen Versionsnummer: GitHub löst das stets
-# auf einen aktuell gültigen Standard-Runner auf (keine feste Zahl, die
-# irgendwann von GitHub zurückgezogen wird); welche Xcode-/macOS-Version das
-# im jeweiligen Lauf konkret war, wird im ersten Schritt protokolliert statt
-# hier geraten — das macht die Auswahl nachvollziehbar, ohne eine
-# möglicherweise veraltete Versionsnummer festzuschreiben.
+# "macos-latest": GitHub löst das stets auf einen aktuell gültigen Standard-Runner
+# auf; die konkrete Xcode-/macOS-Version wird im ersten Schritt protokolliert.
 
 on:
+  pull_request:
+    branches:
+      - main
+      - dev
   workflow_dispatch:
     inputs:
       upload_to_testflight:

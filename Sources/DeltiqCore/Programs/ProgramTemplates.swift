@@ -1618,7 +1618,7 @@ public enum ProgramTemplates {
         localizationKey: "plan.template.bodyweight2x.name",
         tagline: "2 Tage · A/B-Split ohne Geräte",
         taglineKey: "plan.template.bodyweight2x.tagline",
-        descriptionText: "Zwei Ganzkörper-Einheiten pro Woche — komplett ohne Geräte, überall durchführbar.",
+        descriptionText: "Zwei Ganzkörper-Einheiten pro Woche — komplett ohne Geräte. Ohne Fixpunkt (Stange/Türrahmen) ist kein Zug enthalten.",
         descriptionKey: "plan.template.bodyweight2x.description",
         focus: "Anfänger",
         focusKey: "plan.template.bodyweight2x.focus",
@@ -1633,7 +1633,7 @@ public enum ProgramTemplates {
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Walking Ausfallschritt", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Hyperextension",         sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Rückenstrecken (Boden)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Pike Liegestütze",       sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Mountain Climbers",      sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60),
                 ExerciseSpec(name: "Seitstütz",              sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60)
@@ -1653,7 +1653,7 @@ public enum ProgramTemplates {
         localizationKey: "plan.template.bodyweight1x.name",
         tagline: "1 Tag · Komplett ohne Geräte",
         taglineKey: "plan.template.bodyweight1x.tagline",
-        descriptionText: "Eine vollständige Ganzkörper-Einheit ohne Geräte — Beine, Drücken, Hüfte und Rumpf in einer Session.",
+        descriptionText: "Eine vollständige Ganzkörper-Einheit ohne Geräte — Beine, Drücken, Hüfte und Rumpf. Ohne Fixpunkt kein Zug.",
         descriptionKey: "plan.template.bodyweight1x.description",
         focus: "Anfänger",
         focusKey: "plan.template.bodyweight1x.focus",
@@ -1663,7 +1663,7 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Kniebeuge (BW)",       sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
                 ExerciseSpec(name: "Liegestütze",          sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Ausfallschritte (BW)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Hyperextension",       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Rückenstrecken (Boden)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Plank",                sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
         ],

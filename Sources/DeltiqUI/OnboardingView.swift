@@ -2254,7 +2254,8 @@ public struct OnboardingView: View {
             do {
                 try PlanGeneratorInstantiator.createPlan(
                     from: customPlanInput, result: customPlanResult,
-                    for: profile, generationSource: .planBuilder, in: modelContext
+                    for: profile, generationSource: .planBuilder, in: modelContext,
+                    generatorGoal: customPlanInput.trainingGoal
                 )
             } catch {
                 // Bewusst kein Alert HIER: der Profil-Insert oben hat
