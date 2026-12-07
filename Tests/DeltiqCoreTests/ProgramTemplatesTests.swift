@@ -261,6 +261,15 @@ final class ProgramTemplatesTests: XCTestCase {
                                   "\(template.name) / \(day.name): '\(exercise.name)' nicht in ExerciseLibraryData")
                 }
             }
+            // Finding 4: equipmentVariants-Tage ebenfalls pruefen
+            for variant in template.equipmentVariants ?? [] {
+                for day in variant.days {
+                    for exercise in day.exercises {
+                        XCTAssertTrue(libraryNames.contains(exercise.name),
+                                      "\(template.name) / Variant / \(day.name): '\(exercise.name)' nicht in ExerciseLibraryData")
+                    }
+                }
+            }
         }
     }
 

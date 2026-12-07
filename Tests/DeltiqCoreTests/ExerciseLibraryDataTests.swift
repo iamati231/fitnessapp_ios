@@ -158,9 +158,18 @@ final class ExerciseLibraryDataTests: XCTestCase {
         let libraryNames = Set(ExerciseLibraryData.all.map(\.name))
         var missing: [String] = []
         for template in ProgramTemplates.all {
+            // Haupttage
             for day in template.days {
                 for exercise in day.exercises where !libraryNames.contains(exercise.name) {
                     missing.append("\(template.id)/\(exercise.name)")
+                }
+            }
+            // Finding 4: equipmentVariants muessen ebenfalls abgedeckt sein
+            for variant in template.equipmentVariants ?? [] {
+                for day in variant.days {
+                    for exercise in day.exercises where !libraryNames.contains(exercise.name) {
+                        missing.append("\(template.id)/variant/\(exercise.name)")
+                    }
                 }
             }
         }
