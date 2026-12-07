@@ -97,33 +97,31 @@ public struct MealPlannerView: View {
                 onBack: { dismiss() }
             )
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    dateNavCard
-                    if let saveErrorMessage {
-                        Text(saveErrorMessage)
-                            .font(.caption)
-                            .foregroundStyle(Color.Deltiq.error)
-                            .padding(.horizontal, 14)
-                    }
-                    weekOverviewButton
-                    preferencesButton
-                    if planForSelectedDate?.isManuallyAdjusted != true
-                        || planForSelectedDate?.assignments.isEmpty == true {
-                        generatePlanCard
-                    }
-                    if let (totals, hasUnknown) = planTotals {
-                        dayOverviewSection(totals: totals, hasUnknown: hasUnknown)
-                    }
-                    if planForSelectedDate != nil {
-                        optimizeCard
-                    }
-                    ForEach(MealType.allCases, id: \.self) { type in
-                        mealTypeSection(type)
-                    }
+            VStack(alignment: .leading, spacing: 18) {
+                dateNavCard
+                if let saveErrorMessage {
+                    Text(saveErrorMessage)
+                        .font(.caption)
+                        .foregroundStyle(Color.Deltiq.error)
+                        .padding(.horizontal, 14)
                 }
-                .deltiqScreen()
+                weekOverviewButton
+                preferencesButton
+                if planForSelectedDate?.isManuallyAdjusted != true
+                    || planForSelectedDate?.assignments.isEmpty == true {
+                    generatePlanCard
+                }
+                if let (totals, hasUnknown) = planTotals {
+                    dayOverviewSection(totals: totals, hasUnknown: hasUnknown)
+                }
+                if planForSelectedDate != nil {
+                    optimizeCard
+                }
+                ForEach(MealType.allCases, id: \.self) { type in
+                    mealTypeSection(type)
+                }
             }
+            .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
