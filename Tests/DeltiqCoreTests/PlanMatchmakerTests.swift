@@ -347,12 +347,14 @@ final class PlanMatchmakerTests: XCTestCase {
     func testFallbackRespectsConfirmedMissingPullUpBarEvenForNoEquipmentTemplates() {
         var profile = UserEquipmentProfile()
         profile.confirmRemainingAsUnavailable()
+        // preferredDays: 4 — kein 4-tägiges noEquipment-Template existiert im Katalog.
+        // Sowohl Main- als auch Fallback-Pfad laufen leer → isFallback: true.
         let answers = QuizAnswers(
-            goal: .strength, experience: .advanced, preferredDays: 1, environment: .noEquipment,
+            goal: .strength, experience: .advanced, preferredDays: 4, environment: .noEquipment,
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
-        XCTAssertTrue(result.isFallback, "Vorbedingung: 1 Tag + Advanced ohne Track muss die Hard-Filter leerlaufen lassen")
+        XCTAssertTrue(result.isFallback, "Vorbedingung: 4 Tage + Advanced ohne Track muss die Hard-Filter leerlaufen lassen")
         XCTAssertFalse(result.templates.contains { $0.id == "crossfit_bodyweight_rx" },
                         "Braucht Klimmzugstange — darf auch im Fallback nicht erscheinen")
         XCTAssertFalse(result.templates.contains { $0.id == "crossfit_bodyweight_scaled" },
@@ -360,13 +362,15 @@ final class PlanMatchmakerTests: XCTestCase {
     }
 
     /// Gegenprobe: eine bestaetigt VORHANDENE Klimmzugstange laesst
-    /// beide CrossFit-Bodyweight-Templates im selben Extremfilter weiterhin zu.
+    /// beide CrossFit-Bodyweight-Templates (3 Tage) im Haupt-Pfad erscheinen.
     func testFallbackAllowsPullUpBarTemplateWhenConfirmedAvailable() {
         var profile = UserEquipmentProfile()
         profile.availability[.pullUpBar] = .available
         profile.confirmRemainingAsUnavailable()
+        // preferredDays: 3 — beide CrossFit-Templates sind 3-tägig und brauchen pullUpBar.
+        // Mit bestaetigt vorhandener Stange landen sie im Haupt-Pfad.
         let answers = QuizAnswers(
-            goal: .strength, experience: .advanced, preferredDays: 1, environment: .noEquipment,
+            goal: .strength, experience: .advanced, preferredDays: 3, environment: .noEquipment,
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
@@ -809,8 +813,8 @@ final class PlanMatchmakerTests: XCTestCase {
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
         XCTAssertFalse(result.isFallback, "Abnehmen 2x Gym muss einen echten Match liefern, nicht Fallback")
-        XCTAssertTrue(result.templates.contains { $0.id == "full_body_2x" },
-                      "full_body_2x muss fuer Abnehmen 2x Gym erscheinen")
+        XCTAssertEqual(result.templates.first?.id, "full_body_2x",
+                       "full_body_2x muss Top-1 fuer Abnehmen 2x Gym sein")
         XCTAssertFalse(result.templates.contains { $0.id == "football_athletic" },
                        "football_athletic darf nie in allgemeinen Ergebnissen erscheinen (isSportSpecific)")
         XCTAssertFalse(result.templates.contains { $0.id == "full_body_1x" },
@@ -869,5 +873,32 @@ final class PlanMatchmakerTests: XCTestCase {
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
         XCTAssertTrue(result.templates.contains { $0.id == "home_gym_2x" },
                       "home_gym_2x muss fuer 2-Tage homeGym erscheinen")
+    }
+
+    /// Befund 3+4: 1 Tag noEquipment -> bodyweight_1x im Haupt-Pfad.
+    func testOneDayNoEquipmentFindsBodyweight1x() {
+        let answers = QuizAnswers(
+            goal: .functional, experience: .beginner, preferredDays: 1, environment: .noEquipment,
+            equipmentPreferences: [.bodyweight]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "bodyweight_1x muss im Haupt-Pfad gefunden werden, nicht Fallback")
+        XCTAssertTrue(result.templates.contains { $0.id == "bodyweight_1x" },
+                      "bodyweight_1x muss fuer 1-Tag noEquipment erscheinen")
+        XCTAssertTrue(result.templates.allSatisfy { $0.daysPerWeek == 1 },
+                      "Alle Ergebnisse muessen exakt 1 Tag haben")
+    }
+
+    /// Befund 1 (Fallback-Fix): Ein Nutzer der 5 Tage noEquipment will soll keinen
+    /// Plan mit anderer Tagesanzahl vorgeschlagen bekommen — auch nicht im Fallback.
+    func testFallbackRespectsPreferredDaysForBodyweightPath() {
+        let answers = QuizAnswers(
+            goal: .functional, experience: .beginner, preferredDays: 5, environment: .noEquipment,
+            equipmentPreferences: [.bodyweight]
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertTrue(result.isFallback, "5-Tage noEquipment landet im Fallback (kein Katalog-Template)")
+        XCTAssertTrue(result.templates.allSatisfy { $0.daysPerWeek == 5 },
+                      "Fallback darf keinen Plan mit weniger/mehr Tagen liefern — das waere stillschweigendes Ueberschreiten")
     }
 }

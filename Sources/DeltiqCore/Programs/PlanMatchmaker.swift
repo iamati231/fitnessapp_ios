@@ -399,8 +399,13 @@ public enum PlanMatchmaker {
         }
         if !daysTrackEquipment.isEmpty { return daysTrackEquipment }
 
+        // Both stages now enforce daysPerWeek == preferredDays and !isSportSpecific.
+        // Silently exceeding the requested day count violates the epic contract.
         return bodyweight.filter {
-            experienceTrackMatches(template: $0, track: experienceTrack) && equipmentOK($0)
+            $0.daysPerWeek == answers.preferredDays
+                && !$0.isSportSpecific
+                && experienceTrackMatches(template: $0, track: experienceTrack)
+                && equipmentOK($0)
         }
     }
 }
