@@ -1,4 +1,5 @@
 {
+  "_readme_v2": "PR-#316-Review Punkt 2: exercise_replacement_matrix_consolidated.json (Repo-Root) ist ab jetzt die EINZIGE massgebliche, maschinenlesbare Einzelentscheidung fuer alle 165 Faelle der urspruenglichen Triage (110 aus exercise_replacement_candidates.json + 55 aus exercise_gif_pending_license.json) -- je ein Objekt mit uebung/enName/entscheidung/datasetId/datasetUebung/equipment/gifStatus/betroffeneTrainingsvorlagen/geeigneteAlternativen/begruendung, keine Sammeltexte mehr. Diese Datei (exercise_remediation_decisions.json) bleibt als ausfuehrlichere Audit-Historie/Begruendungsquelle bestehen (ihre Texte wurden in die neue Matrix uebernommen), ist aber selbst NICHT mehr die Stelle fuer neue Einzelfall-Pruefungen.",
   "_readme": "Issue #314 Teil 2: fachliche Entscheidung fuer jeden der 62 'WEAK'-Faelle aus exercise_replacement_candidates.json (kein sicherer mechanischer Treffer, echte Pruefung noetig). Methode pro Fall: 1) existiert eine bereits aktive, korrekt bebilderte Schwester-Uebung, die dieselbe Bewegung+Equipment-Klasse abdeckt? -> deactivate. 2) sonst: volltextliche Pruefung der Top-Kandidaten-Instruktionen aus exercises.json + Kollisionspruefung gegen alle 207 bestehenden exercise_gif_overrides.json-Eintraege (keine zwei Uebungen teilen sich ein GIF). 3) kein sicherer Kandidat -> bleibt wie bisher ohne GIF (kein erzwungener Fehlgriff). 'applied_this_pr' ist bereits umgesetzt; 'pending_license_apply_when_bundled' ist die vollstaendige Ersatzmatrix (Punkt 4 des Nutzer-Auftrags) -- Zuordnung fachlich abgeschlossen, Integration der GIF-Binaerdatei wartet bewusst auf Rechteklaerung (keine der 34 Ziel-Dateien ist aktuell unter Sources/DeltiqUI/ExerciseGifs/ gebuendelt).",
   "applied_this_pr": [
     {
@@ -560,10 +561,6 @@
         "decision_ref": null
       }
     ],
-    "undocumented_cases_to_fold_into_consolidated_165_matrix": [
-      "Hyperextension",
-      "Liegestütz aufwärts",
-      "Walking Ausfallschritt"
-    ]
+    "undocumented_cases_to_fold_into_consolidated_165_matrix_RESOLVED": "Alle 3 (Hyperextension, Liegestuetz aufwaerts, Walking Ausfallschritt) sind jetzt Teil der 54 in dieser PR gegen den Rohdatensatz (hasaneyldrm/exercises-dataset) verifizierten, bisher unbearbeiteten pending-license-Faelle -- siehe exercise_replacement_matrix_consolidated.json (gifStatus=pending_license, Dataset 0489/0493/1460)."
   }
 }
