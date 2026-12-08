@@ -522,16 +522,30 @@ public struct PlanEditorView: View {
             let summary = try PlanGeneratorInstantiator.recalculate(
                 plan, in: modelContext, equipmentProfile: equipmentPlanningContext?.effectiveProfile
             )
-            switch (summary.rewrittenCount, summary.skippedDueToHistoryCount) {
-            case (0, 0):
+            // Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
+            // dritter, unabhaengiger Baustein fuer `skippedDueToUnresolvableEquipmentCount` -
+            // ein zurueckgegebener, aber nirgends angezeigter Zaehler waere kein "sichtbarer
+            // Konflikt" im Sinne der Vorgabe. Teile statt eines Tupel-Switches (der fuer drei
+            // Dimensionen auf 8 Faelle waechst), produziert fuer alle vier bisherigen
+            // (rewritten, skipped)-Kombinationen exakt denselben Text wie vorher.
+            if summary.rewrittenCount == 0 && summary.skippedDueToHistoryCount == 0
+                && summary.skippedDueToUnresolvableEquipmentCount == 0 {
                 message = String(localized: "planEditor.recalculate.toast.none", bundle: .module)
-            case (let rewritten, 0):
-                message = pluralizedRecalculateToast("planEditor.recalculate.toast.rewritten", count: rewritten)
-            case (0, let skipped):
-                message = pluralizedRecalculateToast("planEditor.recalculate.toast.skipped", count: skipped)
-            case (let rewritten, let skipped):
-                message = pluralizedRecalculateToast("planEditor.recalculate.toast.rewritten", count: rewritten)
-                    + ", " + pluralizedRecalculateToast("planEditor.recalculate.toast.skipped", count: skipped)
+            } else {
+                var parts: [String] = []
+                if summary.rewrittenCount > 0 {
+                    parts.append(pluralizedRecalculateToast("planEditor.recalculate.toast.rewritten", count: summary.rewrittenCount))
+                }
+                if summary.skippedDueToHistoryCount > 0 {
+                    parts.append(pluralizedRecalculateToast("planEditor.recalculate.toast.skipped", count: summary.skippedDueToHistoryCount))
+                }
+                if summary.skippedDueToUnresolvableEquipmentCount > 0 {
+                    parts.append(pluralizedRecalculateToast(
+                        "planEditor.recalculate.toast.unresolvableEquipment",
+                        count: summary.skippedDueToUnresolvableEquipmentCount
+                    ))
+                }
+                message = parts.joined(separator: ", ")
             }
         } catch {
             // Fail-safe (Punkt 1): kein Tag wurde angefasst — verstaendlicher

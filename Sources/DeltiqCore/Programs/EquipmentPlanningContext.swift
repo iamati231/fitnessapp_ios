@@ -97,7 +97,12 @@ public extension UserEquipmentProfile {
     /// und bleiben deshalb bewusst `.unknown`, bis der Nutzer sie explizit
     /// ueber "Ausstattung anpassen" bestaetigt.
     private static let gymFullExcludedSpecialtyItems: Set<EquipmentItem> = [
-        .landmine, .trapBar, .battleRopes, .medicineBall
+        .landmine, .trapBar, .battleRopes, .medicineBall,
+        // Unabhaengiges Review PR #309 (Issue #308): dieselbe Vorsicht wie
+        // oben — ein Kabelzug/eine Rack-Saeule ist ueblich, eine passende
+        // Fussschlaufe bzw. ein fester Band-Ankerpunkt an genau diesem
+        // Geraet ist es nicht zwingend.
+        .ankleStrap, .anchorPoint
     ]
 
     /// Alle `EquipmentItem`-Faelle AUSSER `gymFullExcludedSpecialtyItems` auf

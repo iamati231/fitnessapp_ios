@@ -51,7 +51,24 @@ public struct DayEditorView: View {
            sort: \WorkoutSession.startTime, order: .reverse)
     private var openSessions: [WorkoutSession]
 
+    @Query private var userProfiles: [UserBodyProfile]
+
     @State private var showingOpenSessionDialog = false
+
+    /// PR #309-Review (Issue #308, P1-4): der Picker braucht das AKTUELLE
+    /// Equipment-Profil, nicht `day.plan?.generatorInput?.equipmentProfile`
+    /// (eingefrorener Generator-Snapshot von der Planerstellung) — gleiches
+    /// Prinzip wie `PlanEditorView.equipmentPlanningContext`, hier NICHT in
+    /// `@State` zwischengespeichert, damit eine Profil-Aenderung sofort
+    /// ankommt.
+    private var equipmentPlanningContext: EquipmentPlanningContext? {
+        guard let profile = userProfiles.first else { return nil }
+        return EquipmentPlanningResolver.resolve(
+            environment: profile.environment,
+            individualProfile: profile.equipmentProfile,
+            confirmedComplete: profile.equipmentProfileConfirmedComplete
+        )
+    }
 
     /// DEL-238/239: Deload-Automatik + Absenz-Rueckfrage. Gleiche Semantik wie
     /// im Dashboard; der Schalter gated nur die Frage, nie einen laufenden
@@ -215,7 +232,7 @@ public struct DayEditorView: View {
             // Bibliothek unter Einstellungen, im Picker-Modus.
             ExerciseLibraryPickerSheet(
                 planEnvironment: day.plan?.targetEnvironment,
-                equipmentProfile: day.plan?.generatorInput?.equipmentProfile,
+                equipmentProfile: equipmentPlanningContext?.effectiveProfile,
                 onSelect: { template in handleExerciseSelection(template) },
                 onCreateCustom: { draft in addCustomExercise(draft) }
             )

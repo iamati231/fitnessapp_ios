@@ -77592,6 +77592,98 @@
           }
         }
       }
+    },
+    "equipmentItem.ankleStrap": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fußschlaufe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankle strap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayak bileği kayışı"
+          }
+        }
+      }
+    },
+    "equipmentItem.anchorPoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befestigungspunkt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor point"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitleme noktası"
+          }
+        }
+      }
+    },
+    "planEditor.recalculate.toast.unresolvableEquipment.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tag wegen fehlendem Equipment nicht ausführbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld day not executable due to missing equipment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gün eksik ekipman nedeniyle uygulanamıyor"
+          }
+        }
+      }
+    },
+    "planEditor.recalculate.toast.unresolvableEquipment.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tage wegen fehlendem Equipment nicht ausführbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days not executable due to missing equipment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gün eksik ekipman nedeniyle uygulanamıyor"
+          }
+        }
+      }
     }
   }
 }

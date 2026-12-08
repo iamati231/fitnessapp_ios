@@ -1282,6 +1282,61 @@ final class PlanMatchmakerTests: XCTestCase {
                       "Echtes Gewicht-Equipment (Kurzhantel) muss den Bodyweight-Plan weiterhin ausschliessen, auch wenn zusaetzlich eine Klimmzugstange vorhanden ist")
     }
 
+    /// Unabhaengiges Review PR #309 Runde 3 (Issue #308): `bodyweightCompatibleItems`
+    /// wird jetzt aus dem Katalog hergeleitet statt handgepflegt. Ein
+    /// Befestigungspunkt gehoert zur selben guenstigen/portablen
+    /// Band-Philosophie wie das Band selbst (Phase 2 Teil 2: Band-Uebungen
+    /// tragen seitdem `equipment: .band`, nicht mehr `.bodyweight`) und darf
+    /// die automatische Bodyweight-Empfehlung deshalb ebenfalls nicht
+    /// ausschliessen.
+    func testGymUserWithOnlyConfirmedAnchorPointStillSeesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_anchorpoint_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.anchorPoint] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.isFallback,
+                      "Bestaetigt vorhandener Befestigungspunkt muss ein Bodyweight-Template weiterhin zulassen")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_anchorpoint_only_noequipment" })
+    }
+
+    /// Gegenprobe: eine Fussschlaufe gehoert NICHT zur Bodyweight-/Band-
+    /// Philosophie — sie kommt im Katalog ausschliesslich bei Kabelzug-
+    /// Uebungen (`equipment: .cable`) vor, also unmissverstaendlich "echtes"
+    /// Stations-Equipment. Muss die automatische Bodyweight-Empfehlung
+    /// weiterhin ausschliessen.
+    func testGymUserWithOnlyConfirmedAnkleStrapStillExcludesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_anklestrap_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.ankleStrap] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.templates.contains { $0.id == "test_anklestrap_only_noequipment" },
+                      "Eine Fussschlaufe ist Kabelzug-Zubehoer, kein Bodyweight-Aid — muss den Bodyweight-Plan ausschliessen")
+    }
+
     /// Gegenprobe: bestaetigt NICHTS vorhanden (alles explizit unavailable)
     /// darf Bodyweight-Plaene fuer Home-Gym-Nutzer weiterhin nicht
     /// ausschliessen — die Erweiterung auf `.homeGym` darf nicht

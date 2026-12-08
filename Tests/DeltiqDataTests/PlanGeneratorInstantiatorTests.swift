@@ -934,5 +934,215 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         XCTAssertFalse(usedNames.contains("T-Bar Rudern"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
         XCTAssertFalse(usedNames.contains("Trap-Bar-Kreuzheben"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
     }
+
+    // MARK: - Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
+    // `withEquipmentProfile` muss `selections[].kind`/`.equipmentPool` zielorientiert aus dem
+    // NEUEN Profil neu ableiten statt nur `equipmentProfile` selbst auszutauschen - siehe
+    // dortige Dokumentation fuer die genaue Herleitung des Fehlerbilds.
+
+    /// Deterministisches Profil fuer die Tests unten - GENAU die uebergebenen Items
+    /// `.available` (Stueckzahl 2, falls zaehlbar), alles andere explizit `.unavailable` (nie
+    /// `.unknown` - das wuerde ueber die Kleene-Logik in `ExerciseRequirement.evaluate` zu
+    /// unentschiedenen statt eindeutig ausgeschlossenen Kandidaten fuehren und die Tests nicht
+    /// deterministisch machen).
+    private func equipmentProfile(only items: [EquipmentItem]) -> UserEquipmentProfile {
+        var profile = UserEquipmentProfile()
+        for item in items {
+            profile.availability[item] = .available
+            if item.supportsCount { profile.counts[item] = 2 }
+        }
+        profile.confirmRemainingAsUnavailable()
+        return profile
+    }
+
+    /// Grobe Equipment-Kategorien, die in den aktuell aktiven Uebungen eines Plans tatsaechlich
+    /// vorkommen - `Exercise` traegt selbst kein `.equipment`-Feld, nur den Katalog-Namen
+    /// (siehe `Exercise.name`-Dokumentation), daher der Ruecklookup ueber `ExerciseLibraryData`.
+    private func equipmentCategories(in plan: TrainingPlan) -> Set<Equipment> {
+        Set(plan.days.flatMap { day in
+            day.activeExercises.compactMap { exercise in
+                ExerciseLibraryData.all.first { $0.name == exercise.name }?.equipment
+            }
+        })
+    }
+
+    func testRecalculateReDerivesDumbbellToBand() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.dumbbell, days: 2)]), equipmentProfile: equipmentProfile(only: [.dumbbell])
+        ))
+        XCTAssertEqual(equipmentCategories(in: plan), [.dumbbell])
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.resistanceBand])
+        )
+        XCTAssertEqual(summary.rewrittenCount, 2, "beide Tage muessen umgeschrieben werden, nicht stillschweigend uebersprungen")
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 0)
+        XCTAssertEqual(equipmentCategories(in: plan), [.band], "nach dem Wechsel duerfen nur noch Band-Uebungen vorkommen")
+    }
+
+    func testRecalculateReDerivesBarbellToMachine() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.barbell, days: 2)]), equipmentProfile: equipmentProfile(only: [.barbell])
+        ))
+        XCTAssertEqual(equipmentCategories(in: plan), [.barbell])
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.machineStation])
+        )
+        XCTAssertEqual(summary.rewrittenCount, 2)
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 0)
+        XCTAssertEqual(equipmentCategories(in: plan), [.machine])
+    }
+
+    func testRecalculateReDerivesMachineToCable() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.machine, days: 2)]), equipmentProfile: equipmentProfile(only: [.machineStation])
+        ))
+        XCTAssertEqual(equipmentCategories(in: plan), [.machine])
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.cableStation])
+        )
+        XCTAssertEqual(summary.rewrittenCount, 2)
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 0)
+        XCTAssertEqual(equipmentCategories(in: plan), [.cable])
+    }
+
+    func testRecalculateReDerivesGymEquipmentToNoEquipment() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.barbell, days: 2)]), equipmentProfile: equipmentProfile(only: [.barbell])
+        ))
+        XCTAssertEqual(equipmentCategories(in: plan), [.barbell])
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [])
+        )
+        XCTAssertEqual(summary.rewrittenCount, 2)
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 0)
+        XCTAssertEqual(equipmentCategories(in: plan), [.bodyweight],
+                       "ohne jede Ausstattung muss auf Koerpergewicht zurueckgefallen werden, nicht leer bleiben")
+    }
+
+    /// "Erweiterung statt Einschraenkung der Ausstattung" (Review woertlich): ohne die
+    /// Neuableitung bliebe die Selection bei `.dumbbell` eingefroren stehen, ganz gleich was
+    /// das neue, GROESSERE Profil zusaetzlich erlaubt - eine Equipment-ERWEITERUNG haette dann
+    /// (anders als eine Einschraenkung, die immerhin leere Kandidaten-Pools sichtbar macht)
+    /// ueberhaupt keinen beobachtbaren Effekt gehabt.
+    func testRecalculateReDerivesOnEquipmentExpansion() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.dumbbell, days: 2)]), equipmentProfile: equipmentProfile(only: [.dumbbell])
+        ))
+        XCTAssertEqual(equipmentCategories(in: plan), [.dumbbell])
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.dumbbell, .barbell])
+        )
+        XCTAssertEqual(summary.rewrittenCount, 2)
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 0)
+        XCTAssertTrue(equipmentCategories(in: plan).isSubset(of: [.dumbbell, .barbell]))
+        XCTAssertNotEqual(equipmentCategories(in: plan), [.dumbbell],
+                           "eine Equipment-ERWEITERUNG muss sich auswirken, nicht nur eine Einschraenkung")
+    }
+
+    /// Hybrid-artige Auswahl (Kraft + Ausdauer in derselben `PlanGeneratorInput`): die
+    /// Equipment-Neuableitung betrifft ausschliesslich Nicht-Cardio-Selections - die
+    /// Ausdauerdisziplin (hier Laufen) muss unveraendert erhalten bleiben.
+    func testRecalculateHybridPlanOnlyReDerivesStrengthNotEndurance() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.dumbbell, days: 2), selection(.running, days: 1)]),
+            equipmentProfile: equipmentProfile(only: [.dumbbell])
+        ))
+        XCTAssertEqual(plan.days.filter { $0.type != .rest }.count, 3)
+        XCTAssertTrue(equipmentCategories(in: plan).contains(.dumbbell))
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.resistanceBand])
+        )
+        XCTAssertEqual(summary.rewrittenCount, 3)
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 0)
+        XCTAssertTrue(equipmentCategories(in: plan).contains(.band), "Kraft-Selection muss auf Band umgestellt werden")
+        XCTAssertFalse(equipmentCategories(in: plan).contains(.dumbbell), "Kurzhantel darf nach dem Wechsel nicht mehr vorkommen")
+        XCTAssertTrue(plan.days.contains { $0.enduranceSportKind == .running },
+                      "Ausdauer-Selection bleibt von der Equipment-Neuableitung unberuehrt")
+    }
+
+    /// "Kein ausfuehrbarer Kandidatenpool": eine FREIE (nicht fixierte) Selection kann das
+    /// praktisch nie erreichen - `preferredStrengthKind(s)` faellt immer auf `.bodyweight`
+    /// zurueck, und der Katalog hat immer mindestens eine Koerpergewichts-Uebung. Der real
+    /// erreichbare Fall ist ein MANUELL FIXIERTER Tag (Fingerprint weicht ab, "neu rechnen"
+    /// darf ihn nie anfassen), dessen BEREITS EINGETRAGENE Uebungen das neue Profil nicht mehr
+    /// erfuellen - siehe `recalculate`s "Fall 'fixierte Trainingstage'"-Kommentar.
+    func testRecalculateReportsUnresolvableEquipmentForManuallyFixedDay() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.barbell, days: 1)]), equipmentProfile: equipmentProfile(only: [.barbell])
+        ))
+        let day = try XCTUnwrap(plan.days.first { $0.type != .rest })
+        // Simuliert eine manuelle Fixierung ueber ExerciseEditorView.
+        day.activeExercises.first?.sets += 1
+        XCTAssertNotEqual(day.generationFingerprint, day.currentContentFingerprint,
+                          "Testvoraussetzung: der Tag muss als manuell fixiert gelten")
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.resistanceBand])
+        )
+        XCTAssertEqual(summary.rewrittenCount, 0, "fixierter Tag darf nicht neu geschrieben werden")
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 1,
+                       "fixierter Tag, dessen Uebungen das neue Profil nicht mehr erfuellen, muss sichtbar gemeldet werden")
+    }
+
+    /// Fixierte UND bereits trainierte Tage bleiben BEIDE unangetastet - mit je eigener,
+    /// unterscheidbarer sichtbarer Erklaerung im `RecalculateSummary`.
+    func testRecalculateProtectsFixedAndHistoriedDaysAcrossEquipmentChange() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.barbell, days: 3)]), equipmentProfile: equipmentProfile(only: [.barbell])
+        ))
+        let workoutDays = plan.days.filter { $0.type != .rest }
+        XCTAssertEqual(workoutDays.count, 3)
+
+        let fixedDay = workoutDays[0]
+        let fixedDayOriginalExerciseIDs = Set(fixedDay.activeExercises.map(\.persistentModelID))
+        fixedDay.activeExercises.first?.sets += 1
+
+        let historiedDay = workoutDays[1]
+        let historiedDayOriginalExerciseIDs = Set(historiedDay.activeExercises.map(\.persistentModelID))
+        context.insert(WorkoutSession(isCompleted: true, day: historiedDay))
+
+        let summary = try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.resistanceBand])
+        )
+
+        XCTAssertEqual(summary.rewrittenCount, 1, "nur der dritte, unangetastete Tag darf umgestellt werden")
+        XCTAssertEqual(summary.skippedDueToHistoryCount, 1)
+        XCTAssertEqual(summary.skippedDueToUnresolvableEquipmentCount, 1,
+                       "der fixierte Tag erfuellt das neue Profil nicht mehr - muss sichtbar sein")
+        XCTAssertEqual(Set(fixedDay.activeExercises.map(\.persistentModelID)), fixedDayOriginalExerciseIDs)
+        XCTAssertEqual(Set(historiedDay.activeExercises.map(\.persistentModelID)), historiedDayOriginalExerciseIDs)
+    }
+
+    /// Spiegelbild zu `testRecalculateRevertRestoresPreviousEnduranceSportKindOnSaveFailure`
+    /// oben, hier gezielt fuer einen durch eine ECHTE Equipment-Aenderung ausgeloesten
+    /// Tagesinhalts-Wechsel: schlaegt der Save fehl, muss `revert(...)` auch diese Uebungs-
+    /// Ersetzung vollstaendig zuruecknehmen, nicht nur die bisher getesteten Einzelfelder.
+    func testRecalculateEquipmentChangeFullyRollsBackOnSaveFailure() throws {
+        let plan = try XCTUnwrap(buildPlan(
+            from: input([selection(.dumbbell, days: 2)]), equipmentProfile: equipmentProfile(only: [.dumbbell])
+        ))
+        let originalExerciseIDsByDay = Dictionary(uniqueKeysWithValues: plan.days.filter { $0.type != .rest }.map {
+            ($0.persistentModelID, Set($0.activeExercises.map(\.persistentModelID)))
+        })
+        let originalCategories = equipmentCategories(in: plan)
+
+        PlanGeneratorInstantiator.saveOverrideForTesting = { _ in throw TestSaveError() }
+        XCTAssertThrowsError(try PlanGeneratorInstantiator.recalculate(
+            plan, in: context, equipmentProfile: equipmentProfile(only: [.resistanceBand])
+        ))
+
+        XCTAssertEqual(equipmentCategories(in: plan), originalCategories,
+                       "nach einem fehlgeschlagenen Save muss der alte Equipment-Stand vollstaendig wiederhergestellt sein")
+        for day in plan.days.filter({ $0.type != .rest }) {
+            XCTAssertEqual(Set(day.activeExercises.map(\.persistentModelID)), originalExerciseIDsByDay[day.persistentModelID],
+                           "kein Tag darf nach dem Rollback eine andere Uebungs-Identitaet haben")
+        }
+    }
 }
 #endif

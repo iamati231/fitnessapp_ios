@@ -563,9 +563,23 @@ public enum PlanGeneratorInstantiator {
     /// wird" — `PlanEditorView` liest `skippedDueToHistoryCount`, um das im
     /// Toast auch tatsaechlich zu erklaeren, statt es stillschweigend in der
     /// Gesamtzahl verschwinden zu lassen).
+    ///
+    /// Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate",
+    /// Issue #308): dritte, eigene Kategorie fuer Tage, die NICHT wegen
+    /// Trainingshistorie, sondern wegen des (ggf. frisch uebergebenen)
+    /// Equipment-Profils unberuehrt/unausfuehrbar bleiben — siehe
+    /// `recalculate`s Schleifen-Dokumentation fuer die beiden Faelle, die
+    /// hierhin zaehlen ("nicht ausfuehrbare" und "fixierte" Trainingstage).
     public struct RecalculateSummary: Equatable {
         public let rewrittenCount: Int
         public let skippedDueToHistoryCount: Int
+        public let skippedDueToUnresolvableEquipmentCount: Int
+
+        public init(rewrittenCount: Int, skippedDueToHistoryCount: Int, skippedDueToUnresolvableEquipmentCount: Int = 0) {
+            self.rewrittenCount = rewrittenCount
+            self.skippedDueToHistoryCount = skippedDueToHistoryCount
+            self.skippedDueToUnresolvableEquipmentCount = skippedDueToUnresolvableEquipmentCount
+        }
     }
 
     /// Nachbesserung (P2.3-Review): DI-Seam fuer den Fehlerpfad, analog
@@ -731,6 +745,13 @@ public enum PlanGeneratorInstantiator {
 
         var rewritten = 0
         var skippedDueToHistory = 0
+        // Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
+        // "Bei nicht ausfuehrbaren oder fixierten Trainingstagen einen sichtbaren Konflikt
+        // ausgeben" - zwei getrennte Faelle unten (Kommentare an der jeweiligen Stelle),
+        // beide zaehlen in dieselbe sichtbare Kategorie (`PlanEditorView` zeigt sie im selben
+        // Toast-Baustein, die genaue Unterscheidung waere fuer den Nutzer keine zusaetzlich
+        // actionable Information).
+        var skippedDueToUnresolvableEquipment = 0
         // Nachbesserung (Review nach Task #197): Snapshots der tatsaechlich angewandten
         // Aenderungen - einzige Grundlage fuer `revert(...)`, falls der Save unten fehlschlaegt.
         var snapshots: [DayMutationSnapshot] = []
@@ -738,14 +759,44 @@ public enum PlanGeneratorInstantiator {
             // `daysPerWeek` kann sich seit der Erzeugung veraendert haben
             // (andere `input`-Selektion nach erneutem Wizard-Durchlauf waere
             // ein Zukunfts-Feature - heute unveraendert, aber die Anzahl der
-            // Tage kann trotzdem abweichen); ein `sequenceIndex`, den es im
-            // frischen Ergebnis nicht mehr gibt, wird defensiv uebersprungen.
-            guard let sequenceIndex = day.generatorSequenceIndex,
-                  let generatedSpec = generatedBySequenceIndex[sequenceIndex] else { continue }
+            // Tage kann trotzdem abweichen); ein Tag ohne eigenen `sequenceIndex`
+            // entstand nie ueber den Generator (z.B. ein manuell angelegter Tag)
+            // und wird hier defensiv komplett uebersprungen - unveraendert
+            // gegenueber vor diesem Review.
+            guard let sequenceIndex = day.generatorSequenceIndex else { continue }
+
             guard day.generationFingerprint != nil,
-                  day.generationFingerprint == day.currentContentFingerprint else { continue }
+                  day.generationFingerprint == day.currentContentFingerprint else {
+                // Fall "fixierte Trainingstage": ein manuell editierter Tag wird NIE
+                // angefasst (Fingerprint weicht ab) - aber wenn GENAU DIESER Aufruf ein
+                // frisches Profil mitbringt (echte Equipment-Aenderung, nicht nur "neu
+                // rechnen" ohne Override), und seine bereits eingetragenen Uebungen dieses
+                // Profil nicht mehr erfuellen, bleibt er sonst still und unerklaert
+                // unausfuehrbar liegen. `equipmentProfile` (Parameter, nicht `input.
+                // equipmentProfile`) ist absichtlich die Bedingung: ohne frisches Profil
+                // hat sich an der Ausfuehrbarkeit dieses Tages durch DIESEN Aufruf nichts
+                // geaendert, ein bereits vorher bestehendes Equipment-Problem hier neu zu
+                // melden waere keine Regression dieses Reviews und keine neue Information.
+                if let equipmentProfile, !day.activeExercises.allSatisfy({ exercise in
+                    guard let requirement = specByName[exercise.name]?.equipmentRequirement else { return true }
+                    return requirement.evaluate(against: equipmentProfile).isSatisfied
+                }) {
+                    skippedDueToUnresolvableEquipment += 1
+                }
+                continue
+            }
             if daysWithAnySession.contains(day.persistentModelID) {
                 skippedDueToHistory += 1
+                continue
+            }
+            guard let generatedSpec = generatedBySequenceIndex[sequenceIndex] else {
+                // Fall "nicht ausfuehrbare Trainingstage": dieser Tag WAERE faellig fuers
+                // Ueberschreiben (Fingerprint passt, keine Historie) - aber die (ggf. neu
+                // abgeleitete, siehe `PlanGeneratorInput.withEquipmentProfile`) Selection hat
+                // fuer seinen `sequenceIndex` keinen Kandidaten mehr geliefert. Vorher ein
+                // stilles `continue` ohne jede Zaehlung - genau die vom Review benannte
+                // "alte Trainingstage werden einfach uebersprungen"-Luecke.
+                skippedDueToUnresolvableEquipment += 1
                 continue
             }
             snapshots.append(apply(
@@ -776,7 +827,11 @@ public enum PlanGeneratorInstantiator {
             }
         }
 
-        return RecalculateSummary(rewrittenCount: rewritten, skippedDueToHistoryCount: skippedDueToHistory)
+        return RecalculateSummary(
+            rewrittenCount: rewritten,
+            skippedDueToHistoryCount: skippedDueToHistory,
+            skippedDueToUnresolvableEquipmentCount: skippedDueToUnresolvableEquipment
+        )
     }
 
     /// Nachbesserung (Review nach Task #197): alles, was `apply` an EINEM Tag veraendert hat -

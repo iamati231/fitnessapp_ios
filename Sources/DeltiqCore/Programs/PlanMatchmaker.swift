@@ -388,18 +388,39 @@ public enum PlanMatchmaker {
     /// `.noEquipment`-Templates aus, die genau dieses Trainingsmittel selbst
     /// nutzen. "Calisthenics und Uebungen mit Trainingshilfen nicht mit
     /// komplett geraetefreien Plaenen gleichsetzen" (Review-Vorgabe woertlich):
-    /// `bodyweightCompatibleAids` gehoert inhaltlich zur Bodyweight-/
-    /// Calisthenics-Trainingsphilosophie selbst, nicht zu "echtem" Gewicht-/
-    /// Stations-Equipment, das einen Home-Gym-/Gym-Plan eindeutig zur
-    /// besseren Wahl macht — nur Letzteres schliesst die automatische
-    /// Bodyweight-Empfehlung weiterhin aus.
-    private static let bodyweightCompatibleAids: Set<EquipmentItem> = [.pullUpBar, .resistanceBand]
+    /// Items, die zur Bodyweight-/Calisthenics-Trainingsphilosophie selbst
+    /// gehoeren, duerfen die automatische Bodyweight-Empfehlung nicht
+    /// ausschliessen — nur "echtes" Gewicht-/Stations-Equipment, das einen
+    /// Home-Gym-/Gym-Plan eindeutig zur besseren Wahl macht, tut das.
+    ///
+    /// Unabhaengiges Review PR #309 Runde 3 (Issue #308): welche Items dazu
+    /// gehoeren, war bislang ein handgepflegtes 2er-Set (Klimmzugstange/Band)
+    /// — "nicht anhand der tatsaechlich aufgeloesten Uebungen" (Review-Vorgabe
+    /// woertlich). Jetzt aus dem Katalog selbst hergeleitet: jedes
+    /// `EquipmentItem`, das mindestens eine echte `.bodyweight`- ODER
+    /// `.band`-Uebung referenziert, gehoert zur Bodyweight-/Calisthenics-
+    /// Philosophie — der Rest schliesst die Empfehlung weiterhin aus. `.band`
+    /// zaehlt bewusst mit: seit Phase 2 Teil 2 eine eigene, aber weiterhin
+    /// guenstige/portable Kategorie (keine Kabelstation/kein Gewicht-Rack),
+    /// genau wie vorher die handgepflegte Band-Ausnahme es war — ALLE
+    /// Band-Uebungen tragen seitdem `equipment: .band` statt `.bodyweight`,
+    /// ein reiner `.bodyweight`-Filter haette die Band-Ausnahme stillschweigend
+    /// verloren. Haelt sich automatisch aktuell, wenn der Katalog waechst,
+    /// ohne dass diese Liste von Hand nachgepflegt wird.
+    private static var bodyweightCompatibleItems: Set<EquipmentItem> {
+        ExerciseLibraryData.all.reduce(into: Set<EquipmentItem>()) { result, spec in
+            guard spec.equipment == .bodyweight || spec.equipment == .band,
+                  let requirement = spec.equipmentRequirement else { return }
+            result.formUnion(requirement.referencedItems)
+        }
+    }
 
     private static func bodyweightRecommendationAllowed(plan: EnvironmentType, answers: QuizAnswers) -> Bool {
         guard plan == .noEquipment, answers.environment == .gym || answers.environment == .homeGym else { return true }
         if let profile = answers.equipmentProfile {
+            let compatibleItems = bodyweightCompatibleItems
             return !EquipmentItem.allCases.contains {
-                !bodyweightCompatibleAids.contains($0) && profile.availability(for: $0) == .available
+                !compatibleItems.contains($0) && profile.availability(for: $0) == .available
             }
         }
         return !answers.equipmentPreferences.contains { $0 != .bodyweight }

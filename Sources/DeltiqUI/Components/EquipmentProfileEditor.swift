@@ -342,7 +342,8 @@ struct EquipmentProfileEditor: View {
     /// `.available` zu setzen — die zugehoerigen Uebungen waeren sonst fuer
     /// jeden echten Nutzer dauerhaft unerreichbar geblieben.
     private static let furtherItems: [EquipmentItem] = [
-        .rack, .cableStation, .machineStation, .landmine, .trapBar, .battleRopes, .medicineBall
+        .rack, .cableStation, .machineStation, .landmine, .trapBar, .battleRopes, .medicineBall,
+        .ankleStrap, .anchorPoint
     ]
 
     var body: some View {
@@ -436,7 +437,8 @@ struct NoEquipmentQuickEquipmentPicker: View {
 
     private static let helperItems: [EquipmentItem] = [.dumbbell, .kettlebell, .resistanceBand]
     private static let furtherItems: [EquipmentItem] = [
-        .rack, .cableStation, .machineStation, .landmine, .trapBar, .battleRopes, .medicineBall
+        .rack, .cableStation, .machineStation, .landmine, .trapBar, .battleRopes, .medicineBall,
+        .ankleStrap, .anchorPoint
     ]
 
     var body: some View {

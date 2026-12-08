@@ -65,6 +65,8 @@ public extension EquipmentItem {
         case .trapBar:        LocalizedStringResource("equipmentItem.trapBar",        bundle: .fitnessAppUI)
         case .battleRopes:    LocalizedStringResource("equipmentItem.battleRopes",    bundle: .fitnessAppUI)
         case .medicineBall:   LocalizedStringResource("equipmentItem.medicineBall",   bundle: .fitnessAppUI)
+        case .ankleStrap:     LocalizedStringResource("equipmentItem.ankleStrap",     bundle: .fitnessAppUI)
+        case .anchorPoint:    LocalizedStringResource("equipmentItem.anchorPoint",    bundle: .fitnessAppUI)
         }
     }
 
@@ -88,6 +90,8 @@ public extension EquipmentItem {
         case .trapBar:         return "hexagon"
         case .battleRopes:     return "waveform"
         case .medicineBall:    return "circle.fill"
+        case .ankleStrap:      return "oval"
+        case .anchorPoint:     return "link"
         }
     }
 }

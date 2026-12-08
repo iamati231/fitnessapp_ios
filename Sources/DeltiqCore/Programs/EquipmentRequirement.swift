@@ -46,6 +46,17 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case trapBar
     case battleRopes
     case medicineBall
+    /// Unabhaengiges Review PR #309 (Issue #308): Kabelzug-Uebungen wie
+    /// "Kabel Beinbeuge stehend" brauchen diese Fussschlaufe zusaetzlich
+    /// zur `.cableStation` — eine Kabelstation hat nicht automatisch jedes
+    /// Zubehoer (Review woertlich: "keine implizite Annahme, dass jeder
+    /// Kabelzug saemtliches Zubehoer besitzt").
+    case ankleStrap
+    /// Unabhaengiges Review PR #309 (Issue #308): manche Band-Uebungen im
+    /// Stehen ("Band Chest Press stehend") brauchen einen festen
+    /// Befestigungspunkt (Tuerhalter o.ae.) — ein Band allein reicht nicht,
+    /// genau wie nicht jedes Band automatisch einen Ankerpunkt mitbringt.
+    case anchorPoint
 
     /// Items, bei denen die Stueckzahl matching-relevant ist (Audit
     /// Beispiel: "eine gegenueber zwei Kettlebells"). Zubehoer/Stationen
@@ -55,7 +66,7 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
         switch self {
         case .dumbbell, .kettlebell: return true
         case .barbell, .resistanceBand, .pullUpBar, .flatBench, .adjustableBench, .rack, .cableStation, .machineStation,
-             .landmine, .trapBar, .battleRopes, .medicineBall:
+             .landmine, .trapBar, .battleRopes, .medicineBall, .ankleStrap, .anchorPoint:
             return false
         }
     }
@@ -190,6 +201,19 @@ extension ExerciseRequirement {
         case .item: return false
         case .all(let reqs): return reqs.allSatisfy(\.requiresNoPhysicalItem)
         case .any(let reqs): return reqs.isEmpty || reqs.contains(where: \.requiresNoPhysicalItem)
+        }
+    }
+
+    /// Alle `EquipmentItem`s, die irgendwo in diesem Anforderungsbaum
+    /// vorkommen (UND wie ODER) — unabhaengig von einem konkreten Profil.
+    /// Review PR #309 (Issue #308): Grundlage fuer `PlanMatchmaker.
+    /// bodyweightCompatibleItems`, das diese Items katalogbasiert statt
+    /// handgepflegt herleitet.
+    public var referencedItems: Set<EquipmentItem> {
+        switch self {
+        case let .item(item, _): return [item]
+        case .all(let reqs), .any(let reqs):
+            return reqs.reduce(into: Set<EquipmentItem>()) { $0.formUnion($1.referencedItems) }
         }
     }
 }
