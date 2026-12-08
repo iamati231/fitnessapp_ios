@@ -198,4 +198,39 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         let result = ExerciseAlternativeFinder.baselineSubstitute(longRun, bands: veryLowCore, equipmentPool: [.bodyweight])
         XCTAssertEqual(result?.name, "Long Run", "Cardio exercises must never be routed through the muscle-based baseline substitution")
     }
+
+    // MARK: - Phase-2-Spezifikation (Issue #308): alternatives(...) profile-aware
+
+    /// Vorher pruefte `alternatives` ausschliesslich die grobe `Equipment`-
+    /// Kategorie - der manuelle "Übung ersetzen"-Dialog haette "T-Bar Rudern"
+    /// (braucht eine Landmine) auch ohne bestaetigte Landmine vorgeschlagen,
+    /// obwohl der automatische Generator sie bereits korrekt ausschliesst
+    /// (`PlanGeneratorTests.testEquipmentProfileExcludesExercisesRequiringConfirmedUnavailableSpecialtyItems`).
+    func testAlternativesExcludesSpecialtyItemExerciseWithoutConfirmedEquipment() {
+        var profile = UserEquipmentProfile()
+        profile.availability[.barbell] = .available
+        profile.confirmRemainingAsUnavailable()
+        let withoutLandmine = ExerciseAlternativeFinder.alternatives(
+            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
+        )
+        XCTAssertFalse(withoutLandmine.contains { $0.name == "T-Bar Rudern" },
+                       "'T-Bar Rudern' braucht eine Landmine, die hier bestaetigt nicht verfuegbar ist")
+        profile.availability[.landmine] = .available
+        let withLandmine = ExerciseAlternativeFinder.alternatives(
+            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
+        )
+        XCTAssertTrue(withLandmine.contains { $0.name == "T-Bar Rudern" },
+                      "'T-Bar Rudern' muss mit bestaetigter Landmine als Alternative erscheinen")
+    }
+
+    /// `profile: nil` (Default) muss das bisherige, rein kategoriebasierte
+    /// Verhalten unveraendert lassen - z.B. fuer Aufrufer, die (noch) kein
+    /// Profil kennen.
+    func testAlternativesWithNilProfileIgnoresEquipmentRequirement() {
+        let result = ExerciseAlternativeFinder.alternatives(
+            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced
+        )
+        XCTAssertTrue(result.contains { $0.name == "T-Bar Rudern" },
+                      "ohne Profil (nil) darf die Landmine-Anforderung nicht greifen")
+    }
 }

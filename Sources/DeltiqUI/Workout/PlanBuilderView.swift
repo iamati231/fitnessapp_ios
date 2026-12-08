@@ -1850,7 +1850,8 @@ public struct PlanBuilderView: View {
     ) {
         let candidates: [ExerciseTemplateSpec] = dayFormat == nil
             ? ExerciseAlternativeFinder.alternatives(
-                for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience
+                for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience,
+                profile: preseededEquipmentProfile
             )
             : []
         guard !candidates.isEmpty else {

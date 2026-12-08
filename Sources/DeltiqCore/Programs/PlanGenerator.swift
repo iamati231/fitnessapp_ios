@@ -286,9 +286,15 @@ public enum PlanGenerator {
     /// Geraet nie bestaetigt hat. `equipmentProfile` ist `nil` fuer
     /// Bestandsplaene ohne dieses Feld (siehe `PlanGeneratorInput`-Doku) — dann
     /// bleibt das bisherige, rein kategoriebasierte Verhalten unveraendert.
-    /// Eine Uebung OHNE eigenes `equipmentRequirement` (noch nicht annotierter
-    /// Katalog-Eintrag) wird nie zusaetzlich gefiltert — dieselbe
-    /// nil-sichere Konvention wie `effectiveBaselineMinBand` direkt darunter.
+    /// Phase-2-Spezifikation (Issue #308), "fehlende/unannotierte
+    /// EquipmentRequirements nicht stillschweigend als uneingeschraenkt
+    /// verfuegbar behandeln": der komplette Katalog ist durchannotiert (siehe
+    /// `ExerciseLibraryData` — jeder Eintrag hat ein explizites
+    /// `equipmentRequirement`, auch wenn es nur `.all([])` ist), daher ist dies
+    /// nur ein Fail-safe fuer kuenftige, noch nicht annotierte Eintraege: ohne
+    /// `equipmentRequirement` wird eine Uebung ausgeschlossen statt (wie vorher)
+    /// blind durchgelassen — dieselbe Policy wie
+    /// `ExerciseAlternativeFinder.findAccessibleAlternative`.
     private static func strengthCandidates(
         for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?,
         equipmentProfile: UserEquipmentProfile?, shuffle: Bool
@@ -301,7 +307,7 @@ public enum PlanGenerator {
         }
         if let profile = equipmentProfile {
             equipmentPool = equipmentPool.filter { spec in
-                guard let requirement = spec.equipmentRequirement else { return true }
+                guard let requirement = spec.equipmentRequirement else { return false }
                 return requirement.evaluate(against: profile).isSatisfied
             }
         }

@@ -491,6 +491,10 @@ public struct PlanEditorView: View {
     /// `PlanGeneratorInstantiator.recalculate`) und meldet per Toast, wie
     /// viele Tage tatsaechlich ueberschrieben wurden - alle vom User seither
     /// bearbeiteten Tage bleiben unangetastet stehen.
+    /// Phase-2-Spezifikation (Issue #308), Punkt 10: uebergibt denselben
+    /// frisch aufgeloesten `equipmentPlanningContext` wie die Luecken-Warnung
+    /// oben (`equipmentGapSection`), damit seither geaendertes Equipment auch
+    /// tatsaechlich in die Neuberechnung einfliesst statt nur angezeigt zu werden.
     /// Nachbesserung (Review nach P2.3-Nachbesserung): identisches
     /// manuelles `.one`/`.other`-Muster wie `PlansListView.pluralizedCount`/
     /// `WorkoutSummaryView.formatBreakdownFooter` — bewusst NICHT xcstrings
@@ -515,7 +519,9 @@ public struct PlanEditorView: View {
         // gibt), statt das in der Gesamtzahl verschwinden zu lassen.
         let message: String
         do {
-            let summary = try PlanGeneratorInstantiator.recalculate(plan, in: modelContext)
+            let summary = try PlanGeneratorInstantiator.recalculate(
+                plan, in: modelContext, equipmentProfile: equipmentPlanningContext?.effectiveProfile
+            )
             switch (summary.rewrittenCount, summary.skippedDueToHistoryCount) {
             case (0, 0):
                 message = String(localized: "planEditor.recalculate.toast.none", bundle: .module)

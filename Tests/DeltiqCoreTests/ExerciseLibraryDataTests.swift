@@ -254,4 +254,20 @@ final class ExerciseLibraryDataTests: XCTestCase {
             if name == "T-Bar Rudern" { profile.availability[.barbell] = .unavailable }
         }
     }
+
+    /// Phase-2-Spezifikation (Issue #308), "fehlende/unannotierte
+    /// EquipmentRequirements nicht stillschweigend als uneingeschraenkt
+    /// verfuegbar behandeln": `PlanGenerator.strengthCandidates` schliesst eine
+    /// Uebung OHNE `equipmentRequirement` jetzt aus, sobald ein Profil bekannt
+    /// ist (statt sie blind durchzulassen) - das ist nur sicher, solange JEDER
+    /// Katalog-Eintrag ein explizites `equipmentRequirement` traegt (auch wenn
+    /// es nur `.all([])` ist, siehe z.B. "Rückenstrecken (Boden)"). Dieser Test
+    /// haelt genau diese Invariante fest, damit ein kuenftig unannotierter
+    /// Eintrag sofort hier auffaellt statt erst durch den stillen Ausschluss
+    /// in `PlanGenerator` bemerkt zu werden.
+    func testEveryLibraryEntryHasAnExplicitEquipmentRequirement() {
+        let unannotated = ExerciseLibraryData.all.filter { $0.equipmentRequirement == nil }.map(\.name)
+        XCTAssertTrue(unannotated.isEmpty,
+                      "Uebungen ohne equipmentRequirement (werden von PlanGenerator ausgeschlossen, sobald ein Profil bekannt ist): \(unannotated)")
+    }
 }

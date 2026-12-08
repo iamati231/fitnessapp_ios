@@ -215,6 +215,7 @@ public struct DayEditorView: View {
             // Bibliothek unter Einstellungen, im Picker-Modus.
             ExerciseLibraryPickerSheet(
                 planEnvironment: day.plan?.targetEnvironment,
+                equipmentProfile: day.plan?.generatorInput?.equipmentProfile,
                 onSelect: { template in handleExerciseSelection(template) },
                 onCreateCustom: { draft in addCustomExercise(draft) }
             )

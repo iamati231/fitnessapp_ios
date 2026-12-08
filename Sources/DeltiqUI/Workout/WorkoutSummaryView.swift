@@ -337,6 +337,7 @@ public struct WorkoutSummaryView: View {
                 // alle Plaene gesucht statt rueckwaerts `session.day?.plan`
                 // gelesen — wie in `DashboardView.resumeOpenSession`.
                 planEnvironment: owningPlanTargetEnvironment(for: session),
+                equipmentProfile: owningPlanEquipmentProfile(for: session),
                 onSelect: { template in
                     addExerciseToSession(from: template, isCustom: false)
                     showingAddExercisePicker = false
@@ -595,6 +596,14 @@ public struct WorkoutSummaryView: View {
     private func owningPlanTargetEnvironment(for session: WorkoutSession) -> EnvironmentType? {
         let allPlans = (try? modelContext.fetch(FetchDescriptor<TrainingPlan>())) ?? []
         return DashboardView.owningPlan(forSessionID: session.persistentModelID, in: allPlans)?.targetEnvironment
+    }
+
+    /// Phase-2-Spezifikation (Issue #308): gleiches sicheres Vorwaerts-Suchen
+    /// wie `owningPlanTargetEnvironment` direkt darueber (Task #252 /
+    /// `docs/TESTFLIGHT_CRASH_164.md`) — niemals rueckwaerts `session.day?.plan`.
+    private func owningPlanEquipmentProfile(for session: WorkoutSession) -> UserEquipmentProfile? {
+        let allPlans = (try? modelContext.fetch(FetchDescriptor<TrainingPlan>())) ?? []
+        return DashboardView.owningPlan(forSessionID: session.persistentModelID, in: allPlans)?.generatorInput?.equipmentProfile
     }
 
     /// DEL-136 Part B: Loescht ALLE Logs einer bestimmten Uebung aus dieser

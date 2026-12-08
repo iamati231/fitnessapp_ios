@@ -30,6 +30,14 @@ public struct ExerciseLibraryView: View {
     /// Plan-Env-Kontext aktiviert die "Nur Übungen für meinen Plan-Typ"-
     /// Toggle. Nil = kein Env-Filter (Settings-Bibliothek).
     public var planEnvironment: EnvironmentType?
+    /// Phase-2-Spezifikation (Issue #308), "Übungsalternativen ...
+    /// vollständig auf das Equipment-Profil umstellen": zusaetzlich zum
+    /// groben `planEnvironment`-Toggle (DEL-048) prueft der "Nur Übungen
+    /// für meinen Plan-Typ"-Filter damit auch konkrete
+    /// `EquipmentRequirement`s (z.B. Landmine/Trap-Bar), wenn ein Profil
+    /// bekannt ist. `nil` (Bibliotheks-Modus, oder Picker ohne bekanntes
+    /// Profil) laesst das bisherige Verhalten unveraendert.
+    public var equipmentProfile: UserEquipmentProfile?
     /// Picker-Modus-Schalter + Auswahl-Callback.
     public var onExerciseSelected: ((ExerciseTemplate) -> Void)?
     /// DEL-159-Flow (portiert): Custom-Übung anlegen liefert den Draft an
@@ -79,10 +87,12 @@ public struct ExerciseLibraryView: View {
 
     public init(
         planEnvironment: EnvironmentType? = nil,
+        equipmentProfile: UserEquipmentProfile? = nil,
         onExerciseSelected: ((ExerciseTemplate) -> Void)? = nil,
         onCreateCustom: ((CustomExerciseDraft) -> Void)? = nil
     ) {
         self.planEnvironment = planEnvironment
+        self.equipmentProfile = equipmentProfile
         self.onExerciseSelected = onExerciseSelected
         self.onCreateCustom = onCreateCustom
     }
@@ -446,6 +456,20 @@ public struct ExerciseLibraryView: View {
             list = list.filter {
                 $0.isCustom || ExerciseLibraryData.isEquipment($0.equipment, compatibleWith: env)
             }
+            // Phase-2-Spezifikation (Issue #308): zusaetzlich zur groben
+            // Env-Kategorie auch konkrete EquipmentRequirements pruefen (z.B.
+            // Landmine/Trap-Bar), wenn ein Profil bekannt ist. Custom-
+            // Übungen bleiben ausgenommen. Dieselbe nil-unsichere Policy wie
+            // `PlanGenerator.strengthCandidates`/`ExerciseAlternativeFinder.
+            // alternatives`: kein auffindbares Katalog-Match oder kein
+            // `equipmentRequirement` -> ausschliessen statt blind erlauben.
+            if let profile = equipmentProfile {
+                list = list.filter {
+                    guard !$0.isCustom else { return true }
+                    guard let requirement = ExerciseLibraryData.byName[$0.name]?.equipmentRequirement else { return false }
+                    return requirement.evaluate(against: profile).isSatisfied
+                }
+            }
         }
         let q = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if !q.isEmpty {
@@ -540,6 +564,7 @@ public struct ExerciseLibraryView: View {
 public struct ExerciseLibraryPickerSheet: View {
 
     public let planEnvironment: EnvironmentType?
+    public let equipmentProfile: UserEquipmentProfile?
     public let onSelect: (ExerciseTemplate) -> Void
     public let onCreateCustom: (CustomExerciseDraft) -> Void
 
@@ -547,10 +572,12 @@ public struct ExerciseLibraryPickerSheet: View {
 
     public init(
         planEnvironment: EnvironmentType? = nil,
+        equipmentProfile: UserEquipmentProfile? = nil,
         onSelect: @escaping (ExerciseTemplate) -> Void,
         onCreateCustom: @escaping (CustomExerciseDraft) -> Void
     ) {
         self.planEnvironment = planEnvironment
+        self.equipmentProfile = equipmentProfile
         self.onSelect = onSelect
         self.onCreateCustom = onCreateCustom
     }
@@ -566,6 +593,7 @@ public struct ExerciseLibraryPickerSheet: View {
             // wie fuer Stack-Pushes).
             ExerciseLibraryView(
                 planEnvironment: planEnvironment,
+                equipmentProfile: equipmentProfile,
                 onExerciseSelected: { template in
                     onSelect(template)
                     dismiss()

@@ -181,6 +181,24 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         )
     }
 
+    /// Phase-2-Spezifikation (Issue #308), Punkt 10: Kopie mit einem frisch
+    /// aufgeloesten Equipment-Profil ueberschrieben — genutzt von
+    /// `PlanGeneratorInstantiator.recalculate`, damit "neu rechnen" seither
+    /// geaendertes Equipment beruecksichtigt statt das bei der urspruenglichen
+    /// Erzeugung eingefrorene Profil zu wiederholen. Der Rest von `input`
+    /// (Auswahl/Ziel/Baseline) bleibt die unveraenderte historische Aufzeichnung.
+    public func withEquipmentProfile(_ profile: UserEquipmentProfile) -> PlanGeneratorInput {
+        PlanGeneratorInput(
+            selections: selections,
+            equipmentPreferences: equipmentPreferences,
+            usesFixedWeekdays: usesFixedWeekdays,
+            fixedWeekdays: fixedWeekdays,
+            trainingGoal: trainingGoal,
+            baselineBands: baselineBands,
+            equipmentProfile: profile
+        )
+    }
+
     public var totalDaysPerWeek: Int {
         selections.reduce(0) { $0 + $1.daysPerWeek }
     }

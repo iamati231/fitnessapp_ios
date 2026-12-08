@@ -873,5 +873,66 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
 
         XCTAssertEqual(day.enduranceSportKind, .cycling, "revert() muss enduranceSportKind auf den Stand VOR apply() zuruecksetzen")
     }
+
+    // MARK: - Phase-2-Spezifikation (Issue #308), Punkt 10: "neu rechnen" muss
+    // seither geaendertes Equipment beruecksichtigen, nicht das im Plan
+    // eingefrorene `generatorInput.equipmentProfile` wiederholen.
+
+    /// Beweis ueber die tatsaechliche Verdrahtung, nicht ueber eine konkrete
+    /// Uebungsauswahl (die vom Scoring abhinge): das Ergebnis muss exakt dem
+    /// entsprechen, was `PlanGenerator.generate` liefert, wenn man dasselbe
+    /// gespeicherte `input` manuell mit dem frisch uebergebenen Profil
+    /// ueberschreibt - der Plan selbst wurde bewusst mit einem ANDEREN
+    /// (uneingeschraenkten) Profil erzeugt, damit ein Test, der die alte,
+    /// ungefixte Verdrahtung (einfach `PlanGenerator.generate(from: input)`
+    /// mit dem gespeicherten Profil) simulieren wuerde, hier nachweislich
+    /// ein anderes Ergebnis produzieren wuerde.
+    func testRecalculateUsesFreshlyPassedEquipmentProfileInsteadOfStaleStoredOne() throws {
+        var restrictedProfile = UserEquipmentProfile()
+        restrictedProfile.availability[.barbell] = .available
+        restrictedProfile.confirmRemainingAsUnavailable()
+
+        var fullProfile = UserEquipmentProfile()
+        for item in EquipmentItem.allCases {
+            fullProfile.availability[item] = .available
+            if item.supportsCount { fullProfile.counts[item] = 2 }
+        }
+
+        let originalInput = input([selection(.barbell, days: 4, experience: .advanced)])
+        let plan = try XCTUnwrap(buildPlan(from: originalInput, equipmentProfile: fullProfile))
+
+        let expected = PlanGenerator.generate(from: originalInput.withEquipmentProfile(restrictedProfile))
+        let expectedNamesBySequenceIndex = Dictionary(
+            uniqueKeysWithValues: expected.days.map { ($0.spec.sequenceIndex, Set($0.spec.exercises.map(\.name))) }
+        )
+
+        try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: restrictedProfile)
+
+        let workoutDays = plan.days.filter { $0.type != .rest }
+        XCTAssertFalse(workoutDays.isEmpty)
+        for day in workoutDays {
+            let sequenceIndex = try XCTUnwrap(day.generatorSequenceIndex)
+            XCTAssertEqual(Set(day.activeExercises.map(\.name)), expectedNamesBySequenceIndex[sequenceIndex] ?? [],
+                           "recalculate muss mit dem frisch uebergebenen Profil rechnen, nicht mit dem im Plan eingefrorenen `fullProfile`")
+        }
+    }
+
+    /// `equipmentProfile: nil` (kein Aufrufer liefert ein frisches Profil) darf
+    /// das bisherige Verhalten nicht veraendern - identisch zum Aufruf ganz
+    /// ohne den neuen Parameter (alle anderen Tests in dieser Datei).
+    func testRecalculateWithNilEquipmentProfileOverrideKeepsStoredProfileBehavior() throws {
+        var restrictedProfile = UserEquipmentProfile()
+        restrictedProfile.availability[.barbell] = .available
+        restrictedProfile.confirmRemainingAsUnavailable()
+
+        let originalInput = input([selection(.barbell, days: 4, experience: .advanced)])
+        let plan = try XCTUnwrap(buildPlan(from: originalInput, equipmentProfile: restrictedProfile))
+
+        try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: nil)
+
+        let usedNames = Set(plan.days.flatMap { $0.activeExercises.map(\.name) })
+        XCTAssertFalse(usedNames.contains("T-Bar Rudern"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
+        XCTAssertFalse(usedNames.contains("Trap-Bar-Kreuzheben"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
+    }
 }
 #endif

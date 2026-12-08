@@ -647,10 +647,21 @@ public enum PlanGeneratorInstantiator {
     /// UND die Typ-Doku oben zur Session-/Historien-Garantie. KEINE Mutation
     /// findet in diesem Fall statt.
     @discardableResult
-    public static func recalculate(_ plan: TrainingPlan, in context: ModelContext) throws -> RecalculateSummary {
-        guard let input = plan.generatorInput else {
+    public static func recalculate(
+        _ plan: TrainingPlan,
+        in context: ModelContext,
+        equipmentProfile: UserEquipmentProfile? = nil
+    ) throws -> RecalculateSummary {
+        guard let storedInput = plan.generatorInput else {
             return RecalculateSummary(rewrittenCount: 0, skippedDueToHistoryCount: 0)
         }
+        // Phase-2-Spezifikation (Issue #308), Punkt 10: ohne diese Zeile wuerde
+        // "neu rechnen" IMMER mit dem bei der urspruenglichen Erzeugung
+        // eingefrorenen `equipmentProfile` rechnen - ein seither vom Nutzer
+        // geaendertes Equipment haette nie einen Effekt. `nil` (kein Aufrufer
+        // uebergibt ein frisches Profil) aendert nichts am bisherigen
+        // Verhalten - derselbe eingefrorene Stand wird weiterverwendet.
+        let input = equipmentProfile.map { storedInput.withEquipmentProfile($0) } ?? storedInput
 
         // Nachbesserung (zweite Korrekturrunde, Punkt A): `recalculate` bleibt bewusst auf dem
         // geteilten Context (siehe Typ-Doku Punkt 1) - ein ERFOLGREICHER Save wuerde deshalb

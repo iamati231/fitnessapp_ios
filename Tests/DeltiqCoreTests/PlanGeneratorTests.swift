@@ -1358,4 +1358,18 @@ final class PlanGeneratorTests: XCTestCase {
         let namesFull = withFullProfile.days.flatMap { $0.spec.exercises.map(\.name) }
         XCTAssertEqual(namesNil, namesFull, "nil equipmentProfile (Bestandsplaene) muss identisches Ergebnis liefern wie ein Profil, das alles verfuegbar hat")
     }
+
+    /// Phase-2-Spezifikation (Issue #308), "Rueckwaertskompatibilitaet bestehender
+    /// generatorInputRaw-Snapshots testen": ein VOR `equipmentProfile` gespeicherter
+    /// Snapshot hat gar keinen Schluessel im JSON - muss trotzdem ohne Fehler zu `nil`
+    /// decodieren, sonst wuerde "neu rechnen" fuer jeden bereits bestehenden Plan mit
+    /// einem Decode-Fehler abbrechen (gleiches Muster wie
+    /// `testMissingTimeFormatKeyDecodesToNilForBackwardCompatibility`).
+    func testMissingEquipmentProfileKeyDecodesToNilForBackwardCompatibility() {
+        let legacyJSON = """
+        {"selections":[{"kind":"running","daysPerWeek":2,"sessionDurationMinutes":45,"experience":"intermediate"}],"equipmentPreferences":[],"usesFixedWeekdays":false,"fixedWeekdays":[]}
+        """
+        let decoded = try! JSONDecoder().decode(PlanGeneratorInput.self, from: Data(legacyJSON.utf8))
+        XCTAssertNil(decoded.equipmentProfile)
+    }
 }
