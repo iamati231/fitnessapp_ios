@@ -73,21 +73,6 @@ public enum EquipmentPlanningResolver {
         }
         return EquipmentPlanningContext(effectiveProfile: individualProfile, source: .unconfirmed)
     }
-
-    /// Startet bei der Standard-Gym-Annahme und überschreibt JEDES Item, zu
-    /// dem der User selbst schon eine Angabe gemacht hat — ob `.available`
-    /// ODER `.unavailable`, nie umgekehrt. "Explizit fehlende Geräte dürfen
-    /// niemals durch Gym-Defaults überschrieben werden" (Vorgabe, wörtlich).
-    static func mergeIndividualOverGymDefault(_ individual: UserEquipmentProfile) -> UserEquipmentProfile {
-        var merged = UserEquipmentProfile.gymDefault
-        for (item, availability) in individual.availability {
-            merged.availability[item] = availability
-        }
-        for (item, count) in individual.counts {
-            merged.counts[item] = count
-        }
-        return merged
-    }
 }
 
 public extension UserEquipmentProfile {
