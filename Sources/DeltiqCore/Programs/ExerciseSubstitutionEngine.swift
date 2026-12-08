@@ -127,6 +127,7 @@ public enum ExerciseSubstitutionEngine {
                 // muss selbst annotiert UND gegen das Profil bestaetigt
                 // erfuellt sein, nie nur "existiert im Katalog".
                 guard let targetSpec = ExerciseLibraryData.byName[rule.targetExerciseName],
+                      !targetSpec.isDeactivated,
                       let targetRequirement = targetSpec.equipmentRequirement,
                       targetRequirement.evaluate(against: profile).isSatisfied
                 else { continue }

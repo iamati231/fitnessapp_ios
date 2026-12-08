@@ -53,9 +53,20 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Pendlay Row",                      equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.pendlayRow",
                              equipmentRequirement: .item(.barbell),
                              movementPattern: .horizontalPull),
+        // Issue #314: kein Datensatz-GIF zeigt tatsaechlich einen T-Bar-Row
+        // mit Landmine (bisheriger Override 0606.gif war eine Hebelmaschine,
+        // vom User per Gegenbeispiel bestaetigt falsch). "Rudern vorgebeugt"
+        // (Zeile 49, equipmentRequirement .item(.barbell), kein Landmine-
+        // Zusatz) deckt dieselbe Bewegung+Equipment-Klasse fuer JEDEN Nutzer
+        // ab, der T-Bar Rudern bisher erfuellen konnte (dessen Anforderung
+        // ist eine echte Obermenge: Barbell UND Landmine) — keine Luecke in
+        // der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert
+        // (einzige Fundstelle ausserhalb dieser Spec-Zeile: der Kommentar in
+        // PlanGenerator.swift).
         ExerciseTemplateSpec(name: "T-Bar Rudern",                     equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.tBarRow",
                              equipmentRequirement: .all([.item(.barbell), .item(.landmine)]),
-                             movementPattern: .horizontalPull),
+                             movementPattern: .horizontalPull,
+                             isDeactivated: true),
 
         // ── BARBELL · SHOULDERS ────────────────────────────────────────────
         // DEL-098: Overhead Press = moderater Compound mit axialer Komponente
@@ -1236,6 +1247,7 @@ public enum ExerciseLibraryData {
 
         guard let altName = alternatives[name]?[env],
               let altSpec = all.first(where: { $0.name == altName }),
+              !altSpec.isDeactivated,
               isCompatible(altSpec, with: env)
         else {
             return .keep
