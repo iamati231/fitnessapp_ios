@@ -68,6 +68,25 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
         XCTAssertEqual(result, .stayCompatible, "Liegestütze braucht keine Alternative — ist schon kompatibel")
     }
 
+    /// Regression fuer einen Fast-Fehler bei der GIF-Bibliotheks-Bereinigung
+    /// (Issue #314): "Hip Thrust (BW)" waere beinahe deaktiviert worden,
+    /// obwohl es als .noEquipment-Ziel in `alternatives` fuer mehrere
+    /// Quell-Uebungen hardcodiert ist — PlanEnvironmentMigrator haette
+    /// lautlos auf eine deaktivierte Uebung verwiesen. resolveAlternative
+    /// gated jetzt zusaetzlich auf !isDeactivated; dieser Test prueft die
+    /// Zusicherung gegen JEDE Quell-Uebung und JEDES EnvironmentType im
+    /// echten Katalog, nicht nur den einen damals gefundenen Fall.
+    func testResolveAlternativeNeverSwapsToADeactivatedExercise() {
+        for spec in ExerciseLibraryData.all {
+            for env in EnvironmentType.allCases {
+                if case .swap(let altSpec) = ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: env) {
+                    XCTAssertFalse(altSpec.isDeactivated,
+                                   "'\(spec.name)' -> \(env) swapped auf deaktivierte Uebung '\(altSpec.name)'")
+                }
+            }
+        }
+    }
+
     // MARK: - 3. Gym-kompatibel bei allen Environments
 
     func testLiegestuetzeIsCompatibleWithGym() {

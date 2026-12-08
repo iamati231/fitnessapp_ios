@@ -107,6 +107,31 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
         XCTAssertEqual(draft.unresolved.first?.reason, .noApprovedSubstitute)
     }
 
+    // MARK: - Issue #314: deaktiviertes Regel-Ziel wird nie akzeptiert
+
+    func testDeactivatedTargetIsNeverAcceptedEvenIfFullyEquippedAndARuleProposesIt() {
+        // "T-Bar Rudern" ist im echten Katalog deaktiviert (Issue #314: kein
+        // Datensatz-GIF zeigt eine echte Landmine-T-Bar-Row), hat aber
+        // weiterhin ein gueltiges equipmentRequirement. Ohne die
+        // isDeactivated-Pruefung wuerde diese synthetische Regel akzeptiert,
+        // weil Equipment + Profil beide passen.
+        let fakeRule = ReviewedSubstitutionRule(
+            id: "test_deactivated_target", sourceExerciseName: "Kettlebell Swing", targetExerciseName: "T-Bar Rudern",
+            reasonKey: "test.reason"
+        ) { original, _ in
+            ExerciseSpec(name: "T-Bar Rudern", sets: original.sets, repsMin: original.repsMin, repsMax: original.repsMax, restSeconds: original.restSeconds, targetRir: original.targetRir, role: original.role)
+        }
+        let original = day([spec("Kettlebell Swing")])
+        // Barbell + Landmine bestaetigt (T-Bar Ruderns eigene Anforderung
+        // waere erfuellt) — Kettlebell bleibt unbestaetigt, damit die Quelle
+        // selbst "missing" ist und die Substitution ueberhaupt versucht wird.
+        let profile = fullyConfirmedProfile(available: [.barbell: nil, .landmine: nil])
+        let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), rules: [fakeRule], context: hypertrophyContext, profile: profile)
+
+        XCTAssertTrue(draft.replacements.isEmpty, "Eine deaktivierte Uebung darf nie als Ersatz akzeptiert werden, auch wenn Equipment+Profil passen")
+        XCTAssertEqual(draft.unresolved.first?.reason, .noApprovedSubstitute)
+    }
+
     // MARK: - 4. Fehlende Bank + geprüftes Ziel -> nur Kandidat, wenn restliches Equipment passt
 
     func testMissingBenchSubstitutesToNonBenchTargetWhenRemainingEquipmentMatches() {

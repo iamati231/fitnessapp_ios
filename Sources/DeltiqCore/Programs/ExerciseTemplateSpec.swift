@@ -193,5 +193,6 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         self.equipmentRequirement = equipmentRequirement
         self.baselineMinBand = baselineMinBand
         self.movementPattern = movementPattern
+        self.isDeactivated = isDeactivated
     }
 }
