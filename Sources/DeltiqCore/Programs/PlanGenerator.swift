@@ -303,7 +303,8 @@ public enum PlanGenerator {
         guard !equipmentSet.isEmpty else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(selection.experience)
         var equipmentPool = ExerciseLibraryData.all.filter {
-            equipmentSet.contains($0.equipment) && !$0.isCardio && allowedDifficulties.contains($0.difficultyLevel)
+            equipmentSet.contains($0.equipment) && !$0.isCardio && !$0.isDeactivated
+                && allowedDifficulties.contains($0.difficultyLevel)
         }
         if let profile = equipmentProfile {
             equipmentPool = equipmentPool.filter { spec in

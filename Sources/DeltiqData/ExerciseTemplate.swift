@@ -62,6 +62,17 @@ public final class ExerciseTemplate {
     /// mit `isSystemProvided: false` erzeugt).
     public var isSystemProvided: Bool = true
 
+    /// Issue #314: True, sobald eine fachliche Pruefung ergeben hat, dass
+    /// diese Uebung (fehlende oder fachlich falsch zugeordnete GIF-
+    /// Animation) nicht mehr fuer NEUE Plan-/Picker-Auswahl angeboten
+    /// werden soll. Gated nur die Kandidaten-Pools fuer neue Auswahl
+    /// (`ExerciseLibraryView`) — `Exercise`/`ExerciseLog`/
+    /// `PersonalRecordEntry` referenzieren weiterhin die stabile `id` und
+    /// sind davon unberuehrt. Default false → Lightweight-Migration laesst
+    /// bestehende Zeilen aktiv, bis `LibrarySeeder.syncDeactivationFlagsIfNeeded`
+    /// sie anhand von `ExerciseLibraryData` synchronisiert.
+    public var isDeactivated: Bool = false
+
     // MARK: - Issue #9 Custom exercise media
 
     /// Relative filename stored in `<app documents>/custom_exercise_media/`.
@@ -133,7 +144,8 @@ public final class ExerciseTemplate {
         technicalComplexityFactor: Double = 0.30,
         recoveryClass: ExerciseRecoveryClass = .medium,
         localizationKey: String? = nil,
-        isSystemProvided: Bool = true
+        isSystemProvided: Bool = true,
+        isDeactivated: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -153,6 +165,7 @@ public final class ExerciseTemplate {
         self.recoveryClassRaw = recoveryClass.rawValue
         self.localizationKey = localizationKey
         self.isSystemProvided = isSystemProvided
+        self.isDeactivated = isDeactivated
     }
 }
 #endif

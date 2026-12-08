@@ -50,6 +50,7 @@ public enum ExerciseAlternativeFinder {
                         && $0.primaryMuscle == original.primaryMuscle
                         && equipmentPool.contains($0.equipment)
                         && !$0.isCardio
+                        && !$0.isDeactivated
                         && allowedDifficulties.contains($0.difficultyLevel)
                         && (profile == nil
                             || ($0.equipmentRequirement != nil && $0.equipmentRequirement!.evaluate(against: profile!).isSatisfied))
@@ -153,6 +154,7 @@ public enum ExerciseAlternativeFinder {
                 && $0.primaryMuscle == muscle
                 && equipment.contains($0.equipment)
                 && !$0.isCardio
+                && !$0.isDeactivated
                 && ($0.effectiveBaselineMinBand == nil
                     || bands.band(for: $0.primaryMuscle).meetsMinimum($0.effectiveBaselineMinBand!))
                 && (!strictBodyweight
