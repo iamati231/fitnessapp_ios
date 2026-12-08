@@ -87,6 +87,22 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
         }
     }
 
+    /// Gegenstueck zum Test oben, diesmal die QUELLE statt des ZIELS: eine
+    /// deaktivierte Uebung darf nie `.stayCompatible` liefern, nur weil ihr
+    /// Equipment zur Umgebung passt - sonst bliebe ein Nutzer stillschweigend
+    /// auf einer fachlich als falsch erkannten Uebung (fehlende/falsche GIF)
+    /// haengen, ohne Warn-Indicator und ohne Versuch, einen aktiven Ersatz zu
+    /// finden. "T-Bar Rudern" (equipment: .barbell, kompatibel mit .gym) hat
+    /// keinen Eintrag in `alternatives` -> muss auf `.keep` fallen, nicht auf
+    /// `.stayCompatible`.
+    func testResolveAlternativeNeverReturnsStayCompatibleForADeactivatedSource() {
+        for env in EnvironmentType.allCases {
+            let result = ExerciseLibraryData.resolveAlternative(forExerciseName: "T-Bar Rudern", targetEnvironment: env)
+            XCTAssertNotEqual(result, .stayCompatible,
+                               "'T-Bar Rudern' ist deaktiviert - darf bei \(env) nie .stayCompatible liefern")
+        }
+    }
+
     // MARK: - 3. Gym-kompatibel bei allen Environments
 
     func testLiegestuetzeIsCompatibleWithGym() {

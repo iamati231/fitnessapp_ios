@@ -1241,7 +1241,15 @@ public enum ExerciseLibraryData {
     ) -> AlternativeResolution {
         // Find the source spec to check its native equipment.
         let sourceSpec = all.first { $0.name == name }
-        if let sourceSpec, isCompatible(sourceSpec, with: env) {
+        // Issue #314: eine deaktivierte Quelluebung darf NIE stayCompatible
+        // liefern, auch wenn ihr Equipment zur Umgebung passt - sonst bleibt
+        // der Nutzer stillschweigend auf einer fachlich als falsch erkannten
+        // Uebung (z.B. fehlende/falsche GIF) haengen, obwohl unten ein
+        // aktiver Ersatz gefunden werden koennte. Faellt stattdessen in den
+        // alternatives-Lookup durch; findet der keinen Ersatz, bleibt es bei
+        // `.keep` (Uebung bleibt sichtbar/nutzbar, UI zeigt Warn-Indicator) -
+        // Trainingshistorie/PRs/Plaene werden dadurch nicht angetastet.
+        if let sourceSpec, !sourceSpec.isDeactivated, isCompatible(sourceSpec, with: env) {
             return .stayCompatible
         }
 
