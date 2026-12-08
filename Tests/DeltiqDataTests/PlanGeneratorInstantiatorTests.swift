@@ -947,12 +947,15 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         ))
         XCTAssertEqual(equipmentCategories(in: plan), [.barbell])
 
-        try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: equipmentProfile(only: [.resistanceBand]))
-        XCTAssertEqual(equipmentCategories(in: plan), [.band], "erster Aufruf mit Override muss auf Band wechseln")
+        let bandProfile = equipmentProfile(only: [.resistanceBand])
+        let firstSummary = try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: bandProfile)
+        assertEquipmentSwitchInvariants(plan: plan, summary: firstSummary, target: .band, profile: bandProfile)
 
-        try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: nil)
-        XCTAssertEqual(equipmentCategories(in: plan), [.band],
-                       "zweiter Aufruf OHNE Override darf nicht auf das urspruengliche Barbell-Profil zurueckfallen - `generatorInput` muss den zuletzt angewandten Stand (Band) tragen")
+        // Zweiter Aufruf OHNE Override darf nicht auf das urspruengliche Barbell-Profil
+        // zurueckfallen - dieselben Invarianten (insbesondere `isSubset(of: [.band,
+        // .bodyweight])`) schliessen ein Wiederauftauchen von `.barbell` aus.
+        let secondSummary = try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: nil)
+        assertEquipmentSwitchInvariants(plan: plan, summary: secondSummary, target: .band, profile: bandProfile)
     }
 
     // MARK: - Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
