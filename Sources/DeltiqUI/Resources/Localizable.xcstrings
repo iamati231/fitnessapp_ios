@@ -77684,6 +77684,98 @@
           }
         }
       }
+    },
+    "exercise.name.gluteHamRaiseBodyweight": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-Ham Raise (BW)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-Ham Raise (Bodyweight)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-Ham Raise (BW)"
+          }
+        }
+      }
+    },
+    "exercise.name.bandSideTricepsExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Trizeps-Seitstreckung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Side Triceps Extension"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Triceps Yan Ekstansiyon"
+          }
+        }
+      }
+    },
+    "exercise.name.smithMachineLegPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith Machine Leg Press"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith Machine Leg Press"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith Machine Leg Press"
+          }
+        }
+      }
+    },
+    "exercise.name.bandOneArmChestPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Chest Press einarmig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band One-Arm Chest Press"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek Kollu Bant Göğüs Press"
+          }
+        }
+      }
     }
   }
 }

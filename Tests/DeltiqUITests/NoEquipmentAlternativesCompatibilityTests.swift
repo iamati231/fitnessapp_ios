@@ -23,7 +23,9 @@ final class NoEquipmentAlternativesCompatibilityTests: XCTestCase {
     func testNoEquipmentAlternativesNeverPointToPullUpBarExercises() {
         let requiresFixation = ["Australian Pull-ups", "Klimmzüge", "Klimmzüge (weit)",
                                 "Klimmzüge (eng/Chin-up)", "Nordic Curls",
-                                "Handtuch-Rudern (Türrahmen)"]
+                                "Handtuch-Rudern (Türrahmen)",
+                                // Issue #314: Nachfolger von "Nordic Curls", gleiche pullUpBar-Anforderung.
+                                "Glute-Ham Raise (BW)"]
         for (source, envMap) in ExerciseLibraryData.alternatives {
             if let altName = envMap[.noEquipment] {
                 XCTAssertFalse(requiresFixation.contains(altName),

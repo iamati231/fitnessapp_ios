@@ -299,9 +299,12 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// Bodyweight- statt Maschinen-Equipment) und "Dip (assistiert)" (0009,
     /// Brust- statt Trizeps-Ziel) zeigten je eine fachlich andere
     /// Ausfuehrungsvariante als die App-Uebung — entfernt statt einer
-    /// anderen Uebung zugeordnet zu bleiben. Kein Ersatz im Datensatz
-    /// vorhanden (siehe exercise_remediation_decisions.json,
-    /// genuine_dataset_gap_keep_as_is), bleiben bis auf Weiteres ohne GIF.
+    /// anderen Uebung zugeordnet zu bleiben. "Beinpresse" ist mittlerweile
+    /// deaktiviert und hat mit "Smith Machine Leg Press" einen eigenstaendigen
+    /// Nachfolger (siehe exercise_remediation_decisions.json,
+    /// new_exercise_identity_required_full_library_rule); "Beincurl stehend"
+    /// und "Dip (assistiert)" bleiben offene Blocker ohne Ersatz im Datensatz
+    /// (open_blocker_no_suitable_replacement) und damit bis auf Weiteres ohne GIF.
     func testFormerlyMismatchedOverridesNoLongerResolve() {
         for name in ["Beinpresse", "Beincurl stehend", "Dip (assistiert)"] {
             XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: name),

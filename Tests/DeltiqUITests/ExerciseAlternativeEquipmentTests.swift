@@ -44,6 +44,7 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
             "Dips (Brust)",
             "Dips (Trizeps)",
             "Nordic Curls",
+            "Glute-Ham Raise (BW)",
         ]
 
         var failures: [String] = []
@@ -79,6 +80,7 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
             "Dips (Brust)",
             "Dips (Trizeps)",
             "Nordic Curls",
+            "Glute-Ham Raise (BW)",
         ]
 
         var failures: [String] = []

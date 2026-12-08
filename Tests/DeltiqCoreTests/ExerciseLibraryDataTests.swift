@@ -341,6 +341,9 @@ final class ExerciseLibraryDataTests: XCTestCase {
         let anchorPointExercises = [
             "Band Chest Press stehend", "Band Trizepsdrücken", "Band Kickback",
             "Band Beinbeuge liegend", "Band Pull-Through",
+            // Issue #314 (PR-#316-Review): Nachfolger derselben zwei deaktivierten
+            // Uebungen oben, identische Anchor-Point-Anforderung.
+            "Band Chest Press einarmig", "Band Trizeps-Seitstreckung",
         ]
         for name in anchorPointExercises {
             guard let requirement = ExerciseLibraryData.byName[name]?.equipmentRequirement else {

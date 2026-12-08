@@ -299,7 +299,18 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([])),
         ExerciseTemplateSpec(name: "Beinheben (liegend)",              equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegRaise",
                              equipmentRequirement: .all([])),
+        // Issue #314 (PR-#316-Review): kein Nordic-Curl-GIF im Rohdatensatz (exercises-dataset)
+        // auffindbar -- deaktiviert zugunsten von "Glute-Ham Raise (BW)" als fachlich geeignete
+        // Originaluebung. Historie/PRs dieser Uebung bleiben unberuehrt (isDeactivated gated nur
+        // neue Auswahl, siehe ExerciseTemplateSpec.isDeactivated-Doku).
         ExerciseTemplateSpec(name: "Nordic Curls",                     equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced, localizationKey: "exercise.name.nordicCurls",
+                             // shortcut: .pullUpBar als Proxy für "Fußfixierung" — kein passenderes EquipmentItem vorhanden
+                             equipmentRequirement: .item(.pullUpBar),
+                             isDeactivated: true),
+        // Issue #314: Ersatz fuer Nordic Curls -- Datensatz-ID 3193 "glute-ham raise" (Bodyweight,
+        // Hamstrings), in Kraft-/Reha-Literatur die anerkannte Alternative ohne Nordic-Curl-
+        // spezifisches Geraet. Eigene Identitaet (keine GIF-Zuordnung der alten Uebung).
+        ExerciseTemplateSpec(name: "Glute-Ham Raise (BW)",             equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced, localizationKey: "exercise.name.gluteHamRaiseBodyweight",
                              // shortcut: .pullUpBar als Proxy für "Fußfixierung" — kein passenderes EquipmentItem vorhanden
                              equipmentRequirement: .item(.pullUpBar)),
 
@@ -367,8 +378,18 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.cableStation)),
 
         // ── MACHINE / CABLE · LEGS ─────────────────────────────────────────
+        // Issue #314 (PR-#316-Review): kein generischer beidbeiniger Leg-Press-GIF im Rohdatensatz
+        // (alle Eintraege Smith/Sled/Hack/alternierend/einbeinig) -- deaktiviert zugunsten von
+        // "Smith Machine Leg Press". Historie/PRs dieser Uebung bleiben unberuehrt.
         ExerciseTemplateSpec(name: "Beinpresse",                       equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
                              localizationKey: "exercise.name.legpress",
+                             equipmentRequirement: .item(.machineStation),
+                             isDeactivated: true),
+        // Issue #314: Ersatz fuer Beinpresse -- Datensatz-ID 0760 "smith leg press", echte
+        // beidbeinige Beinpresse-Bewegung, nur anderes Geraet (bewusst NICHT 2287 "lever alternate
+        // leg press", das wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist).
+        ExerciseTemplateSpec(name: "Smith Machine Leg Press",          equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
+                             localizationKey: "exercise.name.smithMachineLegPress",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Beinstrecker",                     equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.legExtension",
                              equipmentRequirement: .item(.machineStation)),
@@ -422,7 +443,18 @@ public enum ExerciseLibraryData {
         // Unabhaengiges Review PR #309 (Issue #308): "Anchor the band behind
         // you at chest height" — braucht einen festen Befestigungspunkt,
         // nicht jedes Band hat einen passenden in Reichweite.
+        // Issue #314 (PR-#316-Review): urspruenglich faelschlich an "seated chest press" (3124)
+        // gebundenes GIF (Pkt. 1, seated statt stehend) wurde entfernt. Kein weiteres stehendes,
+        // beidarmiges Pendant im Rohdatensatz -- deaktiviert zugunsten von "Band Chest Press
+        // einarmig". Historie/PRs dieser Uebung bleiben unberuehrt.
         ExerciseTemplateSpec(name: "Band Chest Press stehend",         equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandStandingChestPress",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)]),
+                             isDeactivated: true),
+        // Issue #314: Ersatz fuer Band Chest Press stehend -- Datensatz-ID 0989 "band one arm
+        // twisting chest press", echte stehende Band-Druckbewegung fuer die Brust, einarmig mit
+        // Rotationskomponente (daher .intermediate statt .beginner -- zusaetzliche Anti-Rotations-
+        // Stabilitaetsanforderung).
+        ExerciseTemplateSpec(name: "Band Chest Press einarmig",        equipment: .band,     primaryMuscle: .chest,       localizationKey: "exercise.name.bandOneArmChestPress",
                              equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
         ExerciseTemplateSpec(name: "Band Seitheben",                   equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandLateralRaise",
                              equipmentRequirement: .item(.resistanceBand)),
@@ -430,7 +462,17 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.resistanceBand)),
         // Unabhaengiges Review PR #309 (Issue #308): "Anchor the band above
         // head height" — Befestigungspunkt noetig, siehe Band Chest Press.
+        // Issue #314 (PR-#316-Review): urspruenglich faelschlich an "band side triceps extension"
+        // (0998) gebundenes GIF (Pkt. 1, an "Band Kickback" statt hierher vergeben) wurde dort
+        // entfernt. Kein echtes Pushdown-Pendant im Rohdatensatz -- deaktiviert zugunsten von
+        // "Band Trizeps-Seitstreckung" (nutzt 0998 als eigene Identitaet). Historie/PRs unberuehrt.
         ExerciseTemplateSpec(name: "Band Trizepsdrücken",              equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsPushdown",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)]),
+                             isDeactivated: true),
+        // Issue #314: Ersatz fuer Band Trizepsdrücken -- Datensatz-ID 0998 "band side triceps
+        // extension", reine Band-Trizeps-Isolation ohne Brust-Beteiligung (secondary_muscles nur
+        // shoulders).
+        ExerciseTemplateSpec(name: "Band Trizeps-Seitstreckung",       equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandSideTricepsExtension",
                              equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
         // "Anchor the band low in front of you" — ebenfalls Befestigungspunkt.
         ExerciseTemplateSpec(name: "Band Kickback",                    equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsKickback",
@@ -1072,7 +1114,8 @@ public enum ExerciseLibraryData {
         ],
 
         // ── MACHINES · LEGS (QUADS) ────────────────────────────────────────
-        "Beinpresse": [
+        // Issue #314: Schluessel auf Nachfolgeuebung umgestellt (Beinpresse deaktiviert, siehe oben).
+        "Smith Machine Leg Press": [
             .homeGym:     "Goblet Squat",
             .noEquipment: "Kniebeuge (BW)"
         ],

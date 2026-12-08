@@ -502,10 +502,10 @@
       "Ganzkörper 2× (Bodyweight)",
       "PPL + Arme & Core"
     ],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Ausfallschritt rückwärts (KH)",
       "Ausfallschritt rückwärts (LH)",
@@ -513,7 +513,7 @@
       "Ausfallschritte (KH)",
       "Ausfallschritte (LH)"
     ],
-    "begruendung": "Kein generischer Bodyweight-Squat im Datensatz (16 Bodyweight-Squat-Varianten gefunden, alle spezifischer: Jump/Sissy/Split/Pistol/One-Leg etc.). Zu fundamentale No-Equipment-Uebung fuer eine Deaktivierung ohne echten Ersatz -- bleibt aktiv ohne GIF."
+    "begruendung": "Kein einfacher beidbeiniger Bodyweight-Squat im Datensatz vorhanden -- alle Bodyweight-Squat-Eintraege sind entweder bereits an andere Uebungen vergeben (Jump Squat->0514, Pistol Squat->1759, Sissy Squats (BW)->1489, Split Squat->2368, TRX Split Squat->0809) oder beschreiben eine fachlich andere Variante (Curtsey Squat, One-Leg Squat, Potty Squat, Squat on Bosu Ball). Kein geeigneter Ersatz -- offener Blocker, benoetigt zukuenftig eine nicht-datensatzbasierte Bildquelle."
   },
   {
     "uebung": "Pike Liegestütze",
@@ -525,10 +525,10 @@
     "betroffeneTrainingsvorlagen": [
       "Ganzkörper 2× (Bodyweight)"
     ],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
@@ -536,7 +536,7 @@
       "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Kein reiner Bodyweight-Pike-Push-up im Datensatz (nur Stability-Ball- und voellig andere Bewegungen). Zusaetzlich: Ziel von ZWEI .noEquipment-Alternative-Map-Eintraegen ('Schrägbankdrücken (aufwärts)', 'Schulterdrücken (KH)') -- darf aus demselben Grund wie Hip Thrust (BW) nicht deaktiviert werden."
+    "begruendung": "Einziger unbeanspruchter Bodyweight-Kandidat (3662 'pike-to-cobra push-up') ist laut Datensatz-Klassifizierung (muscle_group=core, secondary=[core, shoulders, triceps] -- keine Brust/Schulter-Druck-Kennzeichnung) primaer eine Mobility-/Flow-Uebung, keine Kraft-Druckuebung wie die bestehende 'Pike Liegestütze'. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Hip Thrust (BW)",
@@ -567,10 +567,10 @@
       "requirement": ".all([])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
       "Beinheben auf Flachbank",
@@ -578,7 +578,7 @@
       "Beinheben gestreckt (hängend)",
       "Beinheben senkrecht (Dips-Stange)"
     ],
-    "begruendung": "Aus dem 'CLEAN'-Bucket (38/10-Verifikation, siehe unten) -- alle 3 Kandidaten (0865 'lying leg-hip raise', 0472 'hanging leg raise', 0620 'lying leg raise flat bench') sind bereits an andere, eigenstaendig benannte Uebungen vergeben ('Liegendes Bein-Hüft-Heben', 'Hanging Leg Raises', 'Beinheben auf Flachbank'). Der automatische Top-Kandidaten-Treffer haette eine Kollision erzeugt -- das Dataset hat keine 4. eigene Variante fuer diesen Namen."
+    "begruendung": "Einziger echter 'lying leg raise'-Eintrag (0620) ist bereits korrekt an die Schwesteruebung 'Beinheben auf Flachbank' vergeben (andere Geraete-Identitaet: Bank statt Boden). Verbleibende freie Kandidaten (Twisted Leg Raise) sind Oblique-Rotationsvarianten mit anderer Zielmuskulatur. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Nordic Curls",
@@ -588,10 +588,10 @@
       "requirement": ".item(.pullUpBar)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Ersatz durch neue Originaluebung 'Glute-Ham Raise (Bodyweight)' (Datensatz 3193 'glute-ham raise'), Altuebung danach deaktivieren",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "neue_uebung_geplant",
     "geeigneteAlternativen": [
       "Band Beinbeuge liegend",
       "Band Rumänisches Kreuzheben",
@@ -599,7 +599,7 @@
       "Beincurl sitzend",
       "Beincurl stehend"
     ],
-    "begruendung": "Null Datensatz-Treffer fuer 'nordic'. Kein Bodyweight-Hamstring-Ersatz in der Library vorhanden (alle Beincurl-Varianten sind Maschine) -- Deaktivierung wuerde Bodyweight-Hamstring-Abdeckung komplett entfernen."
+    "begruendung": "Kein echter Nordic-Curl im Datensatz (Suche nach 'nordic' ergab keinen Treffer). Fachlich geeigneter Ersatz mit eigener Identitaet: 'Glute-Ham Raise (Bodyweight)' (Datensatz 3193, Bodyweight, Hamstrings) -- in Kraft-/Reha-Literatur die anerkannte Alternativuebung, wenn kein Nordic-Curl-Geraet verfuegbar ist, dieselbe Equipment-Kategorie (Bodyweight) und dasselbe primaere Zielmuskel-Tag (Hamstrings). Wird als neue ExerciseTemplateSpec angelegt; 'Nordic Curls' wird erst deaktiviert, sobald die neue Uebung in Vorlagen/Alternativen eingebunden ist."
   },
   {
     "uebung": "Beinpresse",
@@ -618,10 +618,10 @@
       "Push-Pull-Legs",
       "Upper-Lower-Split"
     ],
-    "entscheidung": "Falscher Variant-Override entfernt, bleibt ohne GIF (echte Datensatzluecke)",
+    "entscheidung": "Ersatz durch neue Originaluebung 'Beinpresse (Smith Machine)' (Datensatz 0760 'smith leg press'), Altuebung danach deaktivieren",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "neue_uebung_geplant",
     "geeigneteAlternativen": [
       "Ausfallschritt rückwärts (KH)",
       "Ausfallschritt rückwärts (LH)",
@@ -629,7 +629,7 @@
       "Ausfallschritte (KH)",
       "Ausfallschritte (LH)"
     ],
-    "begruendung": "PR-#316-Review (Punkt 1) deckte auf, dass alle 3 bereits gebundenen Overrides eine andere Ausfuehrungsvariante zeigen als die App-Uebung: Beinpresse (0760 \"smith leg press\", target=glutes statt generische Maschine/quads), Beincurl stehend (0795 \"standing single leg curl\", equipment=body weight statt Maschine), Dip (assistiert) (0009 \"assisted chest dip (kneeling)\", target=pectorals statt triceps). Fuer alle 3 wurde zusaetzlich die in dieser PR bereits als Ersatz vorgesehene pending_license-Zuordnung geprueft und ebenfalls als Variantenfehler verworfen (siehe genuine_dataset_gap_keep_as_is) -- verbindliche Produkt-entscheidung: keine GIF-Zuordnung einer fachlich anderen Uebung, auch nicht als Verbesserung gegenueber dem vorherigen Fehler. Detail: Vorgeschlagenes 2287 (lever alternate leg press) ist alternierend/einbeinig statt beidbeinig -- andere Uebung, kein Ersatz fuer die generische beidbeinige Beinpresse. Kein generischer beidbeiniger Datensatz-Leg-Press-Eintrag vorhanden (alle Eintraege sind Smith/Sled/Hack/alternierend/einbeinig) -- echte Datensatzluecke. 2287 waere als eigenstaendige neue Uebung (\"Beinpresse einbeinig alternierend\") denkbar, aber kein Ersatz fuer DIESE Uebung."
+    "begruendung": "Kein generischer beidbeiniger Leg-Press-Datensatzeintrag vorhanden (siehe bereits dokumentierte Pruefung: alle Eintraege Smith/Sled/Hack/alternierend/einbeinig). 0760 'smith leg press' ist jedoch eine echte, beidbeinige Beinpresse-Bewegung (nur anderes Geraet als die urspruengliche Maschine) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Beinpresse (Smith Machine)', nicht als stillschweigender Ersatz-GIF fuer die bestehende Identitaet (vgl. verworfene Zuordnung 2287 'lever alternate leg press', die wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist). Wird als neue ExerciseTemplateSpec angelegt; 'Beinpresse' wird erst deaktiviert, sobald die neue Uebung eingebunden ist."
   },
   {
     "uebung": "Hack Squat",
@@ -642,9 +642,9 @@
       "Ganzkörper 3x (Fortgeschrittene)"
     ],
     "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
-    "datasetId": null,
-    "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "datasetId": "0743",
+    "datasetUebung": "sled hack squat",
+    "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "Ausfallschritt rückwärts (KH)",
       "Ausfallschritt rückwärts (LH)",
@@ -652,7 +652,7 @@
       "Ausfallschritte (KH)",
       "Ausfallschritte (LH)"
     ],
-    "begruendung": "Null Treffer fuer 'hack squat' + equipment=leverage machine. Siblings 'Hack Squat (Smith)' (0755.gif) und 'Hack Squat (LH)' (0046.gif) belegen bereits die einzigen zwei Datensatz-Varianten -- fuer die GENERISCHE Maschinen-Variante existiert keine dritte, eigene GIF. Aktuelles 0743.gif bleibt unveraendert (weder bestaetigt noch widerlegt, aber kein besserer Kandidat verfuegbar)."
+    "begruendung": "KORREKTUR (PR-#316 Review, erweiterte Luecken-Pruefung): Diese Uebung war faelschlich als 'genuine_dataset_gap_keep_as_is' gefuehrt, obwohl exercise_gif_overrides.json bereits einen korrekten, gebuendelten Override (0743.gif) enthaelt -- Name ('sled hack squat'), Equipment-Kategorie (Maschine) und Zielmuskulatur stimmen exakt. Frueherer Audit-Durchlauf hat die Live-Overrides-Datei fuer diesen Bucket nie gegengeprueft. Keine Aenderung noetig, Klassifizierung korrigiert."
   },
   {
     "uebung": "Smith Machine Squat",
@@ -683,10 +683,10 @@
       "requirement": ".item(.cableStation)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Ausfallschritt rückwärts (KH)",
       "Ausfallschritt rückwärts (LH)",
@@ -694,7 +694,7 @@
       "Ausfallschritte (KH)",
       "Ausfallschritte (LH)"
     ],
-    "begruendung": "Null Treffer fuer 'counterbalance'. Kein anderer Cable-Squat-Eintrag im Datensatz."
+    "begruendung": "Kein Cable-Squat-Analogon im Datensatz vorhanden -- einzige 'squat'-Treffer mit Cable-Equipment sind 'cable squat row' (Ruder-Uebung) und 'cable squatting curl' (Bizeps-Uebung), beide fachlich voellig andere Uebungen, nur zufaellige Namensueberschneidung. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Kabel Ausfallschritt rückwärts",
@@ -704,10 +704,10 @@
       "requirement": ".item(.cableStation)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Ausfallschritt rückwärts (KH)",
       "Ausfallschritt rückwärts (LH)",
@@ -715,7 +715,7 @@
       "Ausfallschritte (KH)",
       "Ausfallschritte (LH)"
     ],
-    "begruendung": "Top-Kandidaten matchen nur auf das Wort 'reverse' (Crunch/Curl-Varianten), keine Lunge-Bewegung. Kein Cable-Reverse-Lunge im Datensatz."
+    "begruendung": "Kein einziger Cable-Lunge-Eintrag im gesamten Datensatz vorhanden (ueberprueft ueber alle Equipment-Kategorien hinweg: Lunges existieren nur mit Barbell/Dumbbell/Kettlebell/Bodyweight/Smith/Weighted, niemals mit Cable). Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Kabel Beinbeuge stehend",
@@ -725,10 +725,10 @@
       "requirement": ".all([.item(.cableStation), .item(.ankleStrap)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Beinbeuge liegend",
       "Band Rumänisches Kreuzheben",
@@ -736,7 +736,7 @@
       "Beincurl sitzend",
       "Beincurl stehend"
     ],
-    "begruendung": "Vorgeschlagenes 3235 (cable assisted inverse leg curl) ist liegend/invertiert, nicht stehend -- andere Koerperposition. Einzige Cable+Hamstrings-Uebung im gesamten Datensatz (eigene Suche bestaetigt), keine stehende Variante vorhanden -- echte Datensatzluecke."
+    "begruendung": "Einziger Cable-Beincurl-Kandidat (3235 'cable assisted inverse leg curl') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (invertierte/assistierte Koerperposition statt stehend, benoetigt ein Inversions-Geraet). Kein weiterer Cable-Beincurl-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Kabel Rumänisches Kreuzheben",
@@ -746,10 +746,10 @@
       "requirement": ".item(.cableStation)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Beinbeuge liegend",
       "Band Rumänisches Kreuzheben",
@@ -757,7 +757,7 @@
       "Beincurl sitzend",
       "Beincurl stehend"
     ],
-    "begruendung": "Vorgeschlagenes 0157 (cable deadlift) ist generisches Kreuzheben, nicht RDL-spezifisch (andere Bewegungsmechanik: Huefthinge mit gestreckten Beinen vs. generisches Heben). Nur 2 RDL-Eintraege im Datensatz, beide Barbell/Dumbbell und bereits korrekt an andere Uebungen vergeben -- echte Datensatzluecke."
+    "begruendung": "Einziger Cable-Deadlift-Kandidat (0157 'cable deadlift') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (klassisches Kreuzheben vom Boden statt Rumaenisches Kreuzheben als Hip-Hinge-Bewegung -- unterschiedliche Trainingsrolle/Bewegungsumfang). Kein weiterer Cable-RDL-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Kabel Wadenheben einbeinig",
@@ -809,10 +809,10 @@
       "requirement": ".item(.resistanceBand)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Chest Press stehend",
       "Bankdrücken",
@@ -820,7 +820,7 @@
       "Breite Liegestütze",
       "Brust-Dehnung (Ball)"
     ],
-    "begruendung": "Kein Datensatz-Eintrag zeigt einen Liegestuetz MIT Widerstandsband -- vorhandene Kandidaten sind TRX, Dumbbell oder falsche Bewegung (Pull-up)."
+    "begruendung": "Einziger Band-Push-up-Kandidat (0975 'band close-grip push-up') ist laut Datensatz-Klassifizierung (target=triceps, muscle_group/secondary ohne jede Brust-Nennung) fachlich eine Trizeps-Isolationsvariante, nicht die bestehende brustfokussierte 'Band Liegestütz'. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Band Chest Press stehend",
@@ -830,10 +830,10 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Ersatz durch neue Originaluebung 'Band Chest Press einarmig (Rotation)' (Datensatz 0989 'band one arm twisting chest press'), Altuebung danach deaktivieren",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "neue_uebung_geplant",
     "geeigneteAlternativen": [
       "Band Liegestütz",
       "Bankdrücken",
@@ -841,7 +841,7 @@
       "Breite Liegestütze",
       "Brust-Dehnung (Ball)"
     ],
-    "begruendung": "Vorgeschlagenes 3124 (resistance band seated chest press) ist sitzend, nicht stehend. Einzige Band-Chest-Press-Uebung im Datensatz, keine stehende Variante vorhanden -- echte Datensatzluecke."
+    "begruendung": "Urspruenglich faelschlich zugeordnetes GIF (3124 'resistance band seated chest press', PR-#316-Review Pkt. 1 -- seated statt stehend) bleibt verworfen. 0989 'band one arm twisting chest press' ist eine echte, stehend ausgefuehrte Band-Druckbewegung fuer die Brust (target=pectorals, Trizeps/Schultern als plausible Synergisten) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Chest Press einarmig (Rotation)'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Chest Press stehend' wird erst deaktiviert, sobald die neue Uebung eingebunden ist."
   },
   {
     "uebung": "Band Seitheben",
@@ -851,10 +851,10 @@
       "requirement": ".item(.resistanceBand)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
@@ -862,7 +862,7 @@
       "Battle Ropes",
       "Einarmiges Overhead Carry (KH)"
     ],
-    "begruendung": "Vorgeschlagenes 0977 (band front lateral raise) ist laut Datensatz-Anleitung (\"lift the band up in front of you\") ein Frontheben, keine seitliche Bewegung -- andere Bewegungsebene (sagittal statt frontal). Keine Band-Seitheben-Uebung im gesamten Datensatz vorhanden -- echte Datensatzluecke."
+    "begruendung": "Einziger Band-Lateral-Raise-Kandidat (0977 'band front lateral raise') beschreibt laut Uebungsanleitung tatsaechlich ein Frontheben ('lift the band up in front of you' -- sagittale statt frontale Ebene), trotz irrefuehrenden Namens kein echtes Seitheben. Kein weiterer Band-Seitheben-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Band Schulterdrücken",
@@ -893,10 +893,10 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Ersatz durch neue Originaluebung 'Band Trizeps-Seitstreckung' (Datensatz 0998 'band side triceps extension'), Altuebung danach deaktivieren",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "neue_uebung_geplant",
     "geeigneteAlternativen": [
       "Band Kickback",
       "Diamant-Liegestütze",
@@ -904,7 +904,7 @@
       "Dips (Trizeps)",
       "Enges Bankdrücken"
     ],
-    "begruendung": "Kein band-aequipptes Pushdown im Datensatz (Cable-Kandidaten haben falsches Equipment). 0998 ('band side triceps extension') stattdessen an 'Band Kickback' vergeben (semantisch naeher, vermeidet Doppelvergabe)."
+    "begruendung": "Urspruenglich faelschlich an 'Band Kickback' vergebenes GIF (0998, PR-#316-Review Pkt. 1), inzwischen wieder frei. Fuer 'Band Trizepsdrücken' (Pushdown-Bewegung) kein exaktes Pendant im Datensatz, aber 0998 ist eine Band-Trizeps-Isolationsuebung ohne jegliche Brust-Beteiligung (secondary_muscles nur Shoulders) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Trizeps-Seitstreckung'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Trizepsdrücken' wird erst deaktiviert, sobald die neue Uebung eingebunden ist."
   },
   {
     "uebung": "Band Kickback",
@@ -914,10 +914,10 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Trizepsdrücken",
       "Diamant-Liegestütze",
@@ -925,7 +925,7 @@
       "Dips (Trizeps)",
       "Enges Bankdrücken"
     ],
-    "begruendung": "Vorgeschlagenes 0998 (band side triceps extension) ist keine Kickback-Bewegung, sondern eine andere, eigenstaendige Uebung (seitliches Strecken statt Kickback). Alle 10 Kickback-Eintraege im Datensatz sind Cable/Dumbbell, keiner ist Band -- echte Datensatzluecke."
+    "begruendung": "Kein einziger Band-Kickback-Eintrag im Datensatz vorhanden (der einzige thematisch naheliegende Band-Trizeps-Kandidat 0998 'band side triceps extension' wird fachlich treffender 'Band Trizepsdrücken' zugeordnet, siehe dort). Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Band Beinbeuge liegend",
@@ -935,10 +935,10 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
@@ -946,7 +946,7 @@
       "Beincurl stehend",
       "Einbeiniges Kreuzheben (KH)"
     ],
-    "begruendung": "Alle Top-Kandidaten sind 'lever' (Hebelmaschine) -- falsches Equipment, App will Band. Kein band-aequipptes liegendes Beincurl im Datensatz gefunden."
+    "begruendung": "Kein einziger Band-Beincurl-Eintrag im gesamten Datensatz vorhanden (ueberprueft: alle 'band'+'curl'-Treffer sind Bizeps-/Unterarm-Uebungen, keine einzige Hamstring-Beincurl-Variante mit Band-Equipment). Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Band Rumänisches Kreuzheben",
@@ -977,10 +977,10 @@
       "requirement": ".item(.resistanceBand)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Wadenheben einbeinig",
       "Kabel Wadenheben einbeinig",
@@ -988,7 +988,7 @@
       "Peroneus-Dehnung",
       "Sitzendes Wadenheben (KH)"
     ],
-    "begruendung": "Keiner der Top-Kandidaten ist eine beidbeinige Band-Wadenheben-Variante: 1017 'band y-raise' (score 0.91, target=delts); 0999 'band single leg calf raise' (score 0.90, target=calves); 0978 'band front raise' (score 0.87, target=delts). Datensatz-ID 0999 ('band single leg calf raise') ist die einzige band-aequippte Wadenheben-Uebung und bereits korrekt an die Schwester-Uebung 'Band Wadenheben einbeinig' vergeben (Equipment+Bewegung exakter Treffer dort, siehe eigener Matrix-Eintrag) -- keine zweite, beidbeinige Datensatz-Variante vorhanden."
+    "begruendung": "Keiner der Top-Kandidaten ist eine beidbeinige Band-Wadenheben-Variante. Datensatz-ID 0999 ('band single leg calf raise') ist die einzige band-aequippte Wadenheben-Uebung und bereits korrekt an die Schwester-Uebung 'Band Wadenheben einbeinig' vergeben -- keine zweite, beidbeinige Datensatz-Variante vorhanden. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Kettlebell Goblet Squat",
@@ -1203,10 +1203,10 @@
       "requirement": ".item(.machineStation)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Falscher Variant-Override entfernt, bleibt ohne GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Beinbeuge liegend",
       "Band Rumänisches Kreuzheben",
@@ -1214,7 +1214,7 @@
       "Beincurl sitzend",
       "Einbeiniges Kreuzheben (KH)"
     ],
-    "begruendung": "PR-#316-Review (Punkt 1) deckte auf, dass alle 3 bereits gebundenen Overrides eine andere Ausfuehrungsvariante zeigen als die App-Uebung: Beinpresse (0760 \"smith leg press\", target=glutes statt generische Maschine/quads), Beincurl stehend (0795 \"standing single leg curl\", equipment=body weight statt Maschine), Dip (assistiert) (0009 \"assisted chest dip (kneeling)\", target=pectorals statt triceps). Fuer alle 3 wurde zusaetzlich die in dieser PR bereits als Ersatz vorgesehene pending_license-Zuordnung geprueft und ebenfalls als Variantenfehler verworfen (siehe genuine_dataset_gap_keep_as_is) -- verbindliche Produkt-entscheidung: keine GIF-Zuordnung einer fachlich anderen Uebung, auch nicht als Verbesserung gegenueber dem vorherigen Fehler. Detail: Vorgeschlagenes 0582 (lever kneeling leg curl) ist kniend, nicht stehend -- andere Koerperposition auf derselben Maschinenkategorie. Einzige \"standing leg curl\"-Uebung im Datensatz (0795) ist Bodyweight statt Maschine -- echte Datensatzluecke fuer \"Maschine + stehend\"."
+    "begruendung": "Einziger freier 'standing leg curl'-Kandidat (0795 'standing single leg curl') hat Bodyweight-Equipment statt der benoetigten Maschinen-Kategorie -- Ersatz wuerde die Trainingsplanabdeckung fuer Nutzer:innen mit Beincurl-Maschine brechen. Der einzige Maschinen-Kandidat (0582 'lever kneeling leg curl') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (kniend statt stehend). Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Dip (assistiert)",
@@ -1224,10 +1224,10 @@
       "requirement": ".item(.machineStation)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Falscher Variant-Override entfernt, bleibt ohne GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Kickback",
       "Band Trizepsdrücken",
@@ -1235,7 +1235,7 @@
       "Dips (Trizeps)",
       "Enges Bankdrücken"
     ],
-    "begruendung": "PR-#316-Review (Punkt 1) deckte auf, dass alle 3 bereits gebundenen Overrides eine andere Ausfuehrungsvariante zeigen als die App-Uebung: Beinpresse (0760 \"smith leg press\", target=glutes statt generische Maschine/quads), Beincurl stehend (0795 \"standing single leg curl\", equipment=body weight statt Maschine), Dip (assistiert) (0009 \"assisted chest dip (kneeling)\", target=pectorals statt triceps). Fuer alle 3 wurde zusaetzlich die in dieser PR bereits als Ersatz vorgesehene pending_license-Zuordnung geprueft und ebenfalls als Variantenfehler verworfen (siehe genuine_dataset_gap_keep_as_is) -- verbindliche Produkt-entscheidung: keine GIF-Zuordnung einer fachlich anderen Uebung, auch nicht als Verbesserung gegenueber dem vorherigen Fehler. Detail: Vorgeschlagenes 1451 (lever seated dip) hat zwar target=triceps, aber muscle_group=chest UND secondary_muscles=[chest, shoulders] (Triceps taucht dort gar nicht auf) -- im Datensatz selbst primaer als Brust-, nicht als Trizeps-Uebung kuratiert, trotz des target-Tags. Kein echter Trizeps-fokussierter Assisted-Dip im Datensatz vorhanden -- echte Datensatzluecke."
+    "begruendung": "Alle 3 im Datensatz identifizierbaren 'assisted dip'-Kandidaten (0009 bereits in PR-#316-Review Pkt. 1 verworfen; 1451 und neu ueberprueftes 0019) tragen zwar das Tag target=triceps, sind aber laut muscle_group/secondary_muscles (durchgaengig chest/shoulders, niemals triceps) tatsaechlich Brust-Druckbewegungen -- kein echter trizepsfokussierter Assisted Dip im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Pistol Squat",
@@ -1246,9 +1246,9 @@
     },
     "betroffeneTrainingsvorlagen": [],
     "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
-    "datasetId": null,
-    "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "datasetId": "1759",
+    "datasetUebung": "single leg squat (pistol) male",
+    "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "Ausfallschritt rückwärts (KH)",
       "Ausfallschritt rückwärts (LH)",
@@ -1256,7 +1256,7 @@
       "Ausfallschritte (KH)",
       "Ausfallschritte (LH)"
     ],
-    "begruendung": "Null Treffer fuer 'pistol squat' + equipment=body weight -- einzige Pistol-Squat-Variante im Datensatz ist Kettlebell-bewaffnet (0544, bereits korrekt an 'Kettlebell Pistol Squat' vergeben). Aktuelles 1759.gif bleibt unveraendert."
+    "begruendung": "KORREKTUR (PR-#316 Review, erweiterte Luecken-Pruefung): Diese Uebung war faelschlich als 'genuine_dataset_gap_keep_as_is' gefuehrt, obwohl exercise_gif_overrides.json bereits einen korrekten, gebuendelten Override (1759.gif) enthaelt -- Name ('single leg squat (pistol) male'), Equipment (Bodyweight) stimmen exakt. Frueherer Audit-Durchlauf hat die Live-Overrides-Datei fuer diesen Bucket nie gegengeprueft. Keine Aenderung noetig, Klassifizierung korrigiert."
   },
   {
     "uebung": "Medizinball-Slam",
@@ -1777,10 +1777,10 @@
       "Ganzkörper 1× (Bodyweight)",
       "Ganzkörper 2× (Bodyweight)"
     ],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
@@ -1788,7 +1788,7 @@
       "Handtuch-Rudern (Türrahmen)",
       "Hyperextension"
     ],
-    "begruendung": "Kein reiner Boden-Ruecken-Extension-Eintrag (Kandidaten sind Stability-Ball, Bank oder Maschine). 'superman'-Suche findet nur 'superman push-up' (andere Bewegung)."
+    "begruendung": "Einziger freier Rueckenstrecker-Kandidat (0488 'hyperextension (on bench)') benoetigt eine Bank -- widerspricht der Boden-/Equipment-losen Identitaet dieser Uebung (Home-/No-Equipment-Variante). Kein Bodyweight-Rueckenstrecker ohne Bank im Datensatz frei verfuegbar. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Smith Press stehend",
@@ -1903,10 +1903,10 @@
       "requirement": ".item(.barbell)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
+    "entscheidung": "Offener Blocker: kein geeigneter Ersatz im Datensatz, bleibt aktiv ohne GIF",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "Band Kickback",
       "Band Trizepsdrücken",
@@ -1914,7 +1914,7 @@
       "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "Null Treffer fuer 'close grip skull' ohne Decline-Qualifier. Einziger Close-Grip-Kandidat (0035) ist Decline-Bank-spezifisch -- Bankwinkel-Abweichung waere derselbe Fehlerklasse wie die vom Nutzer bemaengelten Equipment-Mismatches."
+    "begruendung": "Einziger Close-Grip-Kandidat (0035 'barbell decline close grip to skull press') ist laut Datensatz-Klassifizierung (muscle_group=chest, secondary=[chest, shoulders] -- kein Trizeps genannt) fachlich eine Brust-Druckbewegung, keine Trizeps-Isolationsuebung wie der bestehende Skull Crusher. Kein geeigneter Ersatz -- offener Blocker."
   },
   {
     "uebung": "Trizepsdrücken Stange (Kabel)",
@@ -2102,9 +2102,9 @@
     },
     "betroffeneTrainingsvorlagen": [],
     "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
-    "datasetId": null,
-    "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "datasetId": "1385",
+    "datasetUebung": "lever seated squat calf raise on leg press machine",
+    "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "Band Wadenheben",
       "Band Wadenheben einbeinig",
@@ -2112,7 +2112,7 @@
       "Kabel Wadenheben stehend",
       "Peroneus-Dehnung"
     ],
-    "begruendung": "Bester Kandidat (1391 'sled calf press on leg press') ist bereits korrekt an Sibling 'Wadenpresse (Beinpresse)' vergeben (identischer Datensatz-Eintrag, keine 45°-spezifische Variante im Datensatz vorhanden) -- Doppelvergabe vermieden, bleibt ohne eigene GIF."
+    "begruendung": "Erweiterte Luecken-Pruefung (PR-#316 Review Pkt. 'gesamte Bibliothek'): Exakter Identitaets-Treffer gefunden -- 1385 'lever seated squat calf raise on leg press machine' (equipment=leverage machine, target=calves) ist exakt die beschriebene Uebung ('Wadenheben auf der Beinpresse/Schraegpresse'), keine neue Uebungsidentitaet noetig. Equipment- und Zielmuskel-Tag stimmen; sekundaere Muskeln (Quadrizeps/Hamstrings/Glutes) sind plausible Stabilisatoren der Beinpresse-Position, kein Hinweis auf eine andere Uebung. Wartet wie die uebrigen pending_license-Faelle auf Rechteklaerung."
   },
   {
     "uebung": "Beinheben senkrecht (Dips-Stange)",
@@ -2207,9 +2207,9 @@
     },
     "betroffeneTrainingsvorlagen": [],
     "entscheidung": "Bleibt aktiv, kein GIF (echte Datensatzluecke)",
-    "datasetId": null,
-    "datasetUebung": null,
-    "gifStatus": "datensatzluecke",
+    "datasetId": "2135",
+    "datasetUebung": "weighted front plank",
+    "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
       "Beinheben (liegend)",
@@ -2217,7 +2217,7 @@
       "Beinheben gestreckt (Stütz)",
       "Beinheben gestreckt (hängend)"
     ],
-    "begruendung": "Keiner der Kandidaten zeigt tatsaechlich ein Zusatzgewicht auf dem Ruecken (definierendes Merkmal von 'Weighted Plank') -- 3665 ('power point plank') ist zudem bereits an 'Plank' vergeben."
+    "begruendung": "Erweiterte Luecken-Pruefung (PR-#316 Review Pkt. 'gesamte Bibliothek'): Exakter Identitaets-Treffer gefunden -- 2135 'weighted front plank' (equipment=weighted, target=abs) ist dieselbe Uebung wie 'Plank (gewichtet)', keine neue Uebungsidentitaet noetig. Bisher nicht gefunden, da das urspruengliche Scoring-Verfahren Equipment-Token-Stripping nutzt und 'weighted' sowohl im App- als auch im Datensatz-Namen vorkommt, wodurch der Kern-Namensvergleich ('front plank' vs. 'weighted plank') faelschlich niedrig bewertet wurde. Wartet wie die uebrigen pending_license-Faelle auf Rechteklaerung."
   },
   {
     "uebung": "Rollout stehend",
