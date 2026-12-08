@@ -381,10 +381,26 @@ public enum PlanMatchmaker {
     /// entscheiden gemeinsam", Review-Vorgabe) — nur `.noEquipment`-Nutzer
     /// selbst sehen ohnehin ausschliesslich `.noEquipment`-Templates
     /// (`envMatches`), fuer sie ist diese Funktion nie relevant.
+    ///
+    /// Unabhaengiges Review PR #309 Runde 2: "jedes beliebige verfuegbare
+    /// Item" war zu grob — eine bestaetigt VORHANDENE Klimmzugstange/
+    /// Widerstandsband schloss bislang auch Klimmzug-/Calisthenics-
+    /// `.noEquipment`-Templates aus, die genau dieses Trainingsmittel selbst
+    /// nutzen. "Calisthenics und Uebungen mit Trainingshilfen nicht mit
+    /// komplett geraetefreien Plaenen gleichsetzen" (Review-Vorgabe woertlich):
+    /// `bodyweightCompatibleAids` gehoert inhaltlich zur Bodyweight-/
+    /// Calisthenics-Trainingsphilosophie selbst, nicht zu "echtem" Gewicht-/
+    /// Stations-Equipment, das einen Home-Gym-/Gym-Plan eindeutig zur
+    /// besseren Wahl macht — nur Letzteres schliesst die automatische
+    /// Bodyweight-Empfehlung weiterhin aus.
+    private static let bodyweightCompatibleAids: Set<EquipmentItem> = [.pullUpBar, .resistanceBand]
+
     private static func bodyweightRecommendationAllowed(plan: EnvironmentType, answers: QuizAnswers) -> Bool {
         guard plan == .noEquipment, answers.environment == .gym || answers.environment == .homeGym else { return true }
         if let profile = answers.equipmentProfile {
-            return !EquipmentItem.allCases.contains { profile.availability(for: $0) == .available }
+            return !EquipmentItem.allCases.contains {
+                !bodyweightCompatibleAids.contains($0) && profile.availability(for: $0) == .available
+            }
         }
         return !answers.equipmentPreferences.contains { $0 != .bodyweight }
     }

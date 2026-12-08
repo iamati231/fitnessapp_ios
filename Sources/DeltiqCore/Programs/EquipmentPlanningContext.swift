@@ -86,12 +86,27 @@ public enum EquipmentPlanningResolver {
 }
 
 public extension UserEquipmentProfile {
-    /// Alle 10 `EquipmentItem`-Faelle auf `.available` — wird als bestaetigt
-    /// gespeichertes Profil verwendet, wenn der Nutzer "Gym" als Trainingsort
-    /// waehlt. Kein `.unknown`, kein `confirmRemainingAsUnavailable` noetig.
+    /// Items, die DEL-Gym-Auto NICHT automatisch bestaetigt — Phase 2
+    /// (Issue #308) hat sie dem `EquipmentItem`-Enum NACH der urspruenglichen
+    /// "Alle 10"-Entscheidung hinzugefuegt (Landmine/Trap-Bar/Battle Ropes/
+    /// Medizinball), und `gymFull` iterierte seitdem blind ueber
+    /// `EquipmentItem.allCases` mit. Unabhaengiges Review PR #309 Runde 2:
+    /// das widersprach Issue #308 ("unbekannte Ausstattung nicht als
+    /// bestaetigt behandeln") — diese vier sind echte Spezialgeraete, kein
+    /// Teil eines "ueblichen" Studios (vgl. `gymDefault`s Begruendung unten),
+    /// und bleiben deshalb bewusst `.unknown`, bis der Nutzer sie explizit
+    /// ueber "Ausstattung anpassen" bestaetigt.
+    private static let gymFullExcludedSpecialtyItems: Set<EquipmentItem> = [
+        .landmine, .trapBar, .battleRopes, .medicineBall
+    ]
+
+    /// Alle `EquipmentItem`-Faelle AUSSER `gymFullExcludedSpecialtyItems` auf
+    /// `.available` — wird als bestaetigt gespeichertes Profil verwendet, wenn
+    /// der Nutzer "Gym" als Trainingsort waehlt. Kein `.unknown`, kein
+    /// `confirmRemainingAsUnavailable` fuer die uebrigen Items noetig.
     public static var gymFull: UserEquipmentProfile {
         var profile = UserEquipmentProfile()
-        for item in EquipmentItem.allCases {
+        for item in EquipmentItem.allCases where !gymFullExcludedSpecialtyItems.contains(item) {
             profile.availability[item] = .available
             if item.supportsCount { profile.counts[item] = 2 }
         }

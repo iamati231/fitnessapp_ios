@@ -126,6 +126,16 @@ public struct PlanBuilderView: View {
     /// threaded into currentInput so the FIRST generated plan already respects them.
     private let preseededBaselineBands: BaselineBands?
 
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): das aufgeloeste `UserEquipmentProfile` des Nutzers (gleiche
+    /// Quelle wie `equipmentPlanningContext.effectiveProfile` im Onboarding/
+    /// `ProgramTemplatePickerView`), threaded in `currentInput`, damit
+    /// `PlanGenerator.strengthCandidates` annotierte `equipmentRequirement`s
+    /// tatsaechlich auswertet. `nil` nur fuer den eigenstaendigen "+"-Einstieg
+    /// ohne geladenes Profil (siehe `PlansListView`) — dort gilt wie bisher
+    /// ausschliesslich die grobe Kategorie-Filterung.
+    private let preseededEquipmentProfile: UserEquipmentProfile?
+
     /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
     /// Gym-Nutzer muesste sonst jede Ausstattung im Wizard einzeln antippen,
@@ -164,12 +174,14 @@ public struct PlanBuilderView: View {
         preseededDaysPerWeek: Int? = nil,
         preseededBaselineBands: BaselineBands? = nil,
         preseededExperience: DifficultyLevel? = nil,
+        preseededEquipmentProfile: UserEquipmentProfile? = nil,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
     ) {
         self.onGenerated = onGenerated
         self.onEnduranceModalityChosen = onEnduranceModalityChosen
         self.preseededBaselineBands = preseededBaselineBands
+        self.preseededEquipmentProfile = preseededEquipmentProfile
         self.hasExplicitEquipmentPreferences = initialInput != nil
         self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
         if let initialInput {
@@ -1424,7 +1436,8 @@ public struct PlanBuilderView: View {
             trainingGoal: selectedTrainingGoal,
             // Issue #51 P2: use conservative bands when no baseline test was done,
             // so an untested user does not silently receive .moderate-gated exercises.
-            baselineBands: preseededBaselineBands ?? .conservative
+            baselineBands: preseededBaselineBands ?? .conservative,
+            equipmentProfile: preseededEquipmentProfile
         )
     }
 

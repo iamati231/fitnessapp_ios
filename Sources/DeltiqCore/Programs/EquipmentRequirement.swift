@@ -86,7 +86,16 @@ public enum EquipmentAvailability: String, Codable, Sendable, Hashable {
 /// in einer kuenftigen Phase (Audit Abschnitt 5.1: "Ort ist nicht
 /// Ausstattung" — "Gym"/"Home-Gym" duerfen niemals automatisch Zubehoer
 /// als sicher vorhanden markieren).
-public struct UserEquipmentProfile: Sendable, Equatable {
+/// `Codable`/`Hashable` seit Unabhaengiges Review PR #309 ("Generator
+/// ignoriert EquipmentRequirements", Issue #308) — `PlanGeneratorInput.
+/// equipmentProfile` persistiert dieses Profil als Teil von
+/// `TrainingPlan.generatorInputRaw` (JSON-Snapshot fuer "neu rechnen") UND
+/// `PlanGeneratorInput` selbst ist `Hashable`, analog zu `BaselineBands` im
+/// selben Typ. `UserBodyProfile.equipmentProfile` (DeltiqData) bleibt
+/// unveraendert eine COMPUTED property ueber eigene SwiftData-Felder — diese
+/// Konformitaet betrifft nur den reinen Core-Wert-Typ hier, keine neue
+/// SwiftData-Spalte.
+public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
     public var availability: [EquipmentItem: EquipmentAvailability]
     /// Nur fuer Items mit `supportsCount == true` befuellt. Ein fehlender
     /// Eintrag bedeutet "Anzahl nicht erfasst", NICHT "0" — ein Item kann

@@ -398,6 +398,7 @@ public struct OnboardingView: View {
                 preseededDaysPerWeek: weeklyGoal,
                 preseededBaselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
                 preseededExperience: (resolvedExperienceTrack ?? .experienced).asExperienceLevel.asDifficultyLevel,
+                preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile,
                 onGenerated: { input, result in
                     customPlanInput = input
                     customPlanResult = result

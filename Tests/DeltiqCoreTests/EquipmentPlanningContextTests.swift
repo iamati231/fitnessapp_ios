@@ -96,6 +96,40 @@ final class EquipmentPlanningContextTests: XCTestCase {
         }
     }
 
+    // MARK: - Unabhaengiges Review PR #309 Runde 2: Gym-Annahme vs. Spezialgeraete
+
+    /// `gymFull` iterierte bislang blind ueber `EquipmentItem.allCases` und
+    /// bestaetigte damit auch die vier erst in Phase 2 (Issue #308)
+    /// hinzugefuegten Spezialgeraete automatisch — das widerspricht "unbekannte
+    /// Ausstattung nicht als bestaetigt behandeln". Diese vier muessen
+    /// `.unknown` bleiben, alle anderen (das urspruengliche DEL-Gym-Auto-Set)
+    /// unveraendert `.available`.
+    func testGymFullLeavesPhase2SpecialtyItemsUnknownButKeepsStandardItemsAvailable() {
+        let profile = UserEquipmentProfile.gymFull
+        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall] {
+            XCTAssertEqual(profile.availability(for: item), .unknown,
+                           "\(item) ist ein Spezialgeraet — gymFull darf es nicht automatisch bestaetigen")
+        }
+        for item: EquipmentItem in [.dumbbell, .kettlebell, .barbell, .resistanceBand, .pullUpBar,
+                                     .flatBench, .adjustableBench, .rack, .cableStation, .machineStation] {
+            XCTAssertEqual(profile.availability(for: item), .available,
+                           "\(item) gehoert zum urspruenglichen DEL-Gym-Auto-Set und muss weiterhin available sein")
+        }
+    }
+
+    /// Dieselbe Pruefung ueber den tatsaechlichen Aufrufer-Pfad (unbestaetigter
+    /// Gym-Nutzer via `EquipmentPlanningResolver.resolve`), nicht nur direkt
+    /// auf `gymFull`.
+    func testUnconfirmedGymResolveLeavesSpecialtyItemsUnknown() {
+        let context = EquipmentPlanningResolver.resolve(
+            environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
+        )
+        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall] {
+            XCTAssertEqual(context.effectiveProfile.availability(for: item), .unknown,
+                           "\(item) darf fuer einen unbestaetigten Gym-Nutzer nicht automatisch confirmed sein")
+        }
+    }
+
     // MARK: - Pflicht-Test 9/10: Home-Gym/Kein Equipment ohne Gym-Annahme
 
     /// Home-Gym und Kein-Equipment bekommen NIE die Gym-Annahme — nur der

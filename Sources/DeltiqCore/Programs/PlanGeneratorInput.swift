@@ -135,13 +135,26 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// key decodes to `nil` automatically — backward compatible.
     public let baselineBands: BaselineBands?
 
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): das aufgeloeste, feinkoernige Nutzerprofil (dasselbe, das
+    /// `PlanMatchmaker`/`PlanSelectionResolver` fuer den Katalog-Pfad schon immer
+    /// verwenden) — `PlanGenerator.strengthCandidates` prueft damit zusaetzlich
+    /// zur groben `Equipment`-Kategorie auch `ExerciseTemplateSpec.
+    /// equipmentRequirement` (Landmine/Trap-Bar/Battle Ropes/Medizinball etc.),
+    /// bevor eine Uebung ausgewaehlt wird. `nil` (Bestandsplaene vor diesem Feld,
+    /// fehlender JSON-Key) behaelt das bisherige Verhalten exakt bei — nur die
+    /// grobe Kategorie zaehlt, keine zusaetzliche Pruefung (siehe
+    /// `PlanGenerator.strengthCandidates`-Filter).
+    public let equipmentProfile: UserEquipmentProfile?
+
     public init(
         selections: [PlanGeneratorTypeSelection],
         equipmentPreferences: Set<Equipment>,
         usesFixedWeekdays: Bool,
         fixedWeekdays: [Int] = [],
         trainingGoal: TrainingGoal? = nil,
-        baselineBands: BaselineBands? = nil
+        baselineBands: BaselineBands? = nil,
+        equipmentProfile: UserEquipmentProfile? = nil
     ) {
         self.selections = selections
         self.equipmentPreferences = equipmentPreferences
@@ -149,6 +162,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.fixedWeekdays = fixedWeekdays
         self.trainingGoal = trainingGoal
         self.baselineBands = baselineBands
+        self.equipmentProfile = equipmentProfile
     }
 
     /// Issue #51: returns a copy with baseline bands injected.
@@ -159,7 +173,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             usesFixedWeekdays: usesFixedWeekdays,
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
-            baselineBands: bands
+            baselineBands: bands,
+            equipmentProfile: equipmentProfile
         )
     }
 

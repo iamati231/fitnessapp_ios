@@ -34,6 +34,19 @@ public struct PlansListView: View {
 
     @Query private var profiles: [UserBodyProfile]
 
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): gleiches Muster wie `ProgramTemplatePickerView`s
+    /// `equipmentPlanningContext` — threaded in `PlanBuilderView`s
+    /// `preseededEquipmentProfile`, damit der "+"-Einstieg denselben
+    /// aufgeloesten Equipment-Kontext nutzt wie der Katalog-Pfad.
+    private var equipmentPlanningContext: EquipmentPlanningContext {
+        EquipmentPlanningResolver.resolve(
+            environment: profiles.first?.environment ?? .gym,
+            individualProfile: profiles.first?.equipmentProfile ?? UserEquipmentProfile(),
+            confirmedComplete: profiles.first?.equipmentProfileConfirmedComplete ?? false
+        )
+    }
+
     @State private var showingTemplatePicker = false
     @State private var showingPlanBuilder = false
 
@@ -148,7 +161,7 @@ public struct PlansListView: View {
             ProgramTemplatePickerView()
         }
         .sheet(isPresented: $showingPlanBuilder) {
-            PlanBuilderView()
+            PlanBuilderView(preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile)
         }
         .alert(
             Text("plans.delete.error.title", bundle: .module),

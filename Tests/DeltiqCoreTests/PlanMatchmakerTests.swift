@@ -1201,22 +1201,22 @@ final class PlanMatchmakerTests: XCTestCase {
                       "Bei bestaetigter echter Ausstattung kein automatischer Bodyweight-Plan (Home-Gym-Nutzer)")
     }
 
-    /// Die alte `legacyEquipmentPreferences`-Projektion kannte Trainingshilfen
-    /// wie Klimmzugstangen gar nicht (kein Fall im groben `Equipment`-Enum) —
-    /// ein Nutzer mit bestaetigt VORHANDENER Stange, aber keinem Gewicht-
-    /// Equipment, bestand die alte Pruefung faelschlich als "nur Koerper-
-    /// gewicht" und bekam weiterhin automatisch reine Bodyweight-Plaene
-    /// vorgeschlagen. Die aufgeloeste `EquipmentItem`-Pruefung muss das jetzt
-    /// verhindern — synthetisches Template, damit der Test unabhaengig vom
-    /// Katalog bleibt.
-    func testGymUserWithOnlyConfirmedPullUpBarDoesNotAutoRecommendBodyweightTemplate() {
-        let bodyweightOnlyDay = DaySpec(
+    /// Unabhaengiges Review PR #309 Runde 2: eine bestaetigt VORHANDENE
+    /// Klimmzugstange gehoert inhaltlich zur Bodyweight-/Calisthenics-
+    /// Trainingsphilosophie selbst ("Calisthenics und Uebungen mit
+    /// Trainingshilfen nicht mit komplett geraetefreien Plaenen
+    /// gleichsetzen", Review-Vorgabe woertlich) — sie darf Bodyweight-/
+    /// Klimmzug-`.noEquipment`-Templates NICHT mehr ausschliessen. Ersetzt
+    /// die vorherige (vom Review als Regression identifizierte) Fassung
+    /// dieses Tests, die das Gegenteil verlangte.
+    func testGymUserWithOnlyConfirmedPullUpBarStillSeesBodyweightAndPullUpTemplates() {
+        let pullUpDay = DaySpec(
             name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
-            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+            exercises: [ExerciseSpec(name: "Klimmzüge", sets: 3, repsMin: 5, repsMax: 8)]
         )
         let template = ProgramTemplate(
             id: "test_pullupbar_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
-            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+            daysPerWeek: 1, days: [pullUpDay], targetEnvironment: .noEquipment
         )
         var profile = UserEquipmentProfile()
         profile.availability[.pullUpBar] = .available
@@ -1226,9 +1226,60 @@ final class PlanMatchmakerTests: XCTestCase {
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
-        XCTAssertTrue(result.isFallback,
-                      "Bestaetigt vorhandene Klimmzugstange darf einen reinen Bodyweight-Plan nicht mehr automatisch empfehlen")
-        XCTAssertFalse(result.templates.contains { $0.id == "test_pullupbar_only_noequipment" })
+        XCTAssertFalse(result.isFallback,
+                      "Bestaetigt vorhandene Klimmzugstange muss ein Klimmzug-noEquipment-Template weiterhin zulassen")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_pullupbar_only_noequipment" })
+    }
+
+    /// Gegenprobe mit Widerstandsband — derselbe Fall, zweites `bewusst
+    /// NICHT ausschliessendes` Item.
+    func testHomeGymUserWithOnlyConfirmedResistanceBandStillSeesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_band_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.resistanceBand] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.isFallback,
+                      "Bestaetigt vorhandenes Widerstandsband darf einen Bodyweight-Plan nicht ausschliessen")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_band_only_noequipment" })
+    }
+
+    /// Gegenprobe: ECHTES Equipment (Klimmzugstange UND eine Kurzhantel)
+    /// muss weiterhin ausschliessen — nur die beiden Calisthenics-Aids
+    /// selbst sind von der Ausschluss-Regel ausgenommen, nicht "irgendein
+    /// bisschen Equipment neben einer Stange".
+    func testGymUserWithPullUpBarPlusRealEquipmentStillExcludesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_pullupbar_plus_dumbbell_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.pullUpBar] = .available
+        profile.availability[.dumbbell] = .available
+        profile.counts[.dumbbell] = 2
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.templates.contains { $0.id == "test_pullupbar_plus_dumbbell_noequipment" },
+                      "Echtes Gewicht-Equipment (Kurzhantel) muss den Bodyweight-Plan weiterhin ausschliessen, auch wenn zusaetzlich eine Klimmzugstange vorhanden ist")
     }
 
     /// Gegenprobe: bestaetigt NICHTS vorhanden (alles explizit unavailable)
