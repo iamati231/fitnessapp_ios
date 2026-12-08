@@ -95,12 +95,17 @@ public enum GoalDrivenPlanSelectionBuilder {
     /// und VOR Koerpergewicht ein - freie Gewichte bleiben die bevorzugte
     /// Wahl, wenn mehrere Optionen vorhanden sind, aber eine Maschine ist
     /// weiterhin "mehr Ausstattung" als der universelle Koerpergewicht-
-    /// Fallback.
+    /// Fallback. Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308):
+    /// Kabel/Band reihen sich aus demselben Grund NACH Maschine ein - ohne
+    /// diesen Fix landete ein reiner Kabel-/Band-Nutzer hier (nicht nur in
+    /// `preferredStrengthKinds` unten) still bei `.bodyweight`.
     public static func preferredStrengthKind(from equipmentPreferences: Set<Equipment>) -> TrainingTypeKind {
         if equipmentPreferences.contains(.barbell) { return .barbell }
         if equipmentPreferences.contains(.dumbbell) { return .dumbbell }
         if equipmentPreferences.contains(.kettlebell) { return .kettlebell }
         if equipmentPreferences.contains(.machine) { return .machine }
+        if equipmentPreferences.contains(.cable) { return .cable }
+        if equipmentPreferences.contains(.band) { return .band }
         return .bodyweight
     }
 
@@ -122,21 +127,17 @@ public enum GoalDrivenPlanSelectionBuilder {
     /// selected).
     ///
     /// writing-block.md Punkt 3.2: `.machine` is included as of this fix
-    /// (28 Katalog-Uebungen, 9 von 10 Muskelgruppen abgedeckt). `cable`/
-    /// `band` are deliberately still not: the Plan Generator's
-    /// `TrainingTypeKind` has no corresponding case for them (see its own
-    /// doc comment for the concrete catalog-coverage numbers — `cable` has
-    /// zero leg exercises, `band` covers only 4 of 10 muscle groups). Adding
-    /// a case for either without first expanding the exercise library would
-    /// just trade today's "silently falls back to bodyweight" problem for a
-    /// differently-silent "plan with no leg day"/"plan missing half the
-    /// body" problem — a separate, larger piece of work, not a regression
-    /// introduced here. Selecting only `cable`/`band` still falls through to
-    /// `[.bodyweight]`, unchanged.
+    /// (28 Katalog-Uebungen, 9 von 10 Muskelgruppen abgedeckt).
+    /// Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): `.cable`/
+    /// `.band` are included as of THIS fix too, now that
+    /// `ExerciseLibraryData` covers all 10 muscle groups for both (new
+    /// Quads/Hamstrings/Waden cable entries, new Brust/Schultern/Trizeps/
+    /// Hamstrings/Waden band entries) — selecting only `cable`/`band` no
+    /// longer silently falls through to `[.bodyweight]`.
     public static func preferredStrengthKinds(from equipmentPreferences: Set<Equipment>) -> [TrainingTypeKind] {
         let priorityOrder: [(Equipment, TrainingTypeKind)] = [
             (.barbell, .barbell), (.dumbbell, .dumbbell), (.kettlebell, .kettlebell),
-            (.machine, .machine), (.bodyweight, .bodyweight)
+            (.machine, .machine), (.cable, .cable), (.band, .band), (.bodyweight, .bodyweight)
         ]
         let matched = priorityOrder.filter { equipmentPreferences.contains($0.0) }.map(\.1)
         return matched.isEmpty ? [.bodyweight] : matched

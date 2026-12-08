@@ -335,7 +335,16 @@ struct EquipmentProfileEditor: View {
     /// Core-Faehigkeit (PLAN_LOCATION_EQUIPMENT_ONBOARDING.md §6) — Dip-
     /// Barren/Ringe-Schlingentrainer existieren nicht als `EquipmentItem` und
     /// werden deshalb NICHT angeboten (kein Toggle ohne Matching-Wirkung).
-    private static let furtherItems: [EquipmentItem] = [.rack, .cableStation, .machineStation]
+    /// Landmine/Trap-Bar/Battle Ropes/Medizinball (Phase 2, Issue #308):
+    /// ohne eine Zeile hier waere fuer KEINEN Nutzer (ausser der nicht mehr
+    /// automatisch bestaetigenden Gym-Annahme, siehe `gymFull`) je ein Weg
+    /// vorhanden gewesen, diese vier neu annotierten Items ueberhaupt auf
+    /// `.available` zu setzen — die zugehoerigen Uebungen waeren sonst fuer
+    /// jeden echten Nutzer dauerhaft unerreichbar geblieben.
+    private static let furtherItems: [EquipmentItem] = [
+        .rack, .cableStation, .machineStation, .landmine, .trapBar, .battleRopes, .medicineBall,
+        .ankleStrap, .anchorPoint
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -427,7 +436,10 @@ struct NoEquipmentQuickEquipmentPicker: View {
     @State private var showingBodyweightOnlyConfirm = false
 
     private static let helperItems: [EquipmentItem] = [.dumbbell, .kettlebell, .resistanceBand]
-    private static let furtherItems: [EquipmentItem] = [.rack, .cableStation, .machineStation]
+    private static let furtherItems: [EquipmentItem] = [
+        .rack, .cableStation, .machineStation, .landmine, .trapBar, .battleRopes, .medicineBall,
+        .ankleStrap, .anchorPoint
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

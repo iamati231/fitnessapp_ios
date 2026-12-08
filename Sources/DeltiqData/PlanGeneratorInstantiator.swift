@@ -340,7 +340,29 @@ public enum PlanGeneratorInstantiator {
                 userEquipmentProfile: equipmentProfile
             )
         }
-        plan.generatorInput = input
+        // Unabhaengiges Review PR #309 Runde 3 (Issue #308): `input` selbst traegt an dieser Stelle
+        // so gut wie nie ein `equipmentProfile` (siehe `createPlan`: das Profil wird DORT separat
+        // aus `UserBodyProfile` aufgeloest und nur als eigener Parameter durchgereicht). Ohne diese
+        // Zeile wuerde `plan.generatorInput.equipmentProfile` dauerhaft `nil` bleiben - ein spaeteres
+        // `recalculate(plan, in:, equipmentProfile: nil)` ("kein Override") faellt genau auf dieses
+        // gespeicherte `storedInput` zurueck und haette dann KEINE Equipment-Restriktion mehr, obwohl
+        // der Plan urspruenglich gegen ein restriktives Profil gebaut wurde. NUR bei
+        // `isFullyDecided` (siehe dortige Doku) stempeln - ein unentschiedenes/unbestaetigtes Profil
+        // (z.B. der neutrale Test-Default `UserEquipmentProfile()`, komplett `.unknown`) wuerde sonst
+        // auf einmal JEDE Uebung mit echter `equipmentRequirement` ausschliessen (Kleene-Logik:
+        // `.unknown` ist nie `.isSatisfied`) - eine reine Testvoraussetzung ohne jede Equipment-Aussage
+        // wuerde so faelschlich zur schaerfsten moeglichen Restriktion.
+        plan.generatorInput = equipmentProfile.isFullyDecided
+            ? PlanGeneratorInput(
+                selections: input.selections,
+                equipmentPreferences: input.equipmentPreferences,
+                usesFixedWeekdays: input.usesFixedWeekdays,
+                fixedWeekdays: input.fixedWeekdays,
+                trainingGoal: input.trainingGoal,
+                baselineBands: input.baselineBands,
+                equipmentProfile: equipmentProfile
+            )
+            : input
         plan.generationSource = generationSource
 
         // Genau JETZT - direkt nach `instantiate`, bevor irgendein Edit
@@ -563,9 +585,23 @@ public enum PlanGeneratorInstantiator {
     /// wird" — `PlanEditorView` liest `skippedDueToHistoryCount`, um das im
     /// Toast auch tatsaechlich zu erklaeren, statt es stillschweigend in der
     /// Gesamtzahl verschwinden zu lassen).
+    ///
+    /// Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate",
+    /// Issue #308): dritte, eigene Kategorie fuer Tage, die NICHT wegen
+    /// Trainingshistorie, sondern wegen des (ggf. frisch uebergebenen)
+    /// Equipment-Profils unberuehrt/unausfuehrbar bleiben — siehe
+    /// `recalculate`s Schleifen-Dokumentation fuer die beiden Faelle, die
+    /// hierhin zaehlen ("nicht ausfuehrbare" und "fixierte" Trainingstage).
     public struct RecalculateSummary: Equatable {
         public let rewrittenCount: Int
         public let skippedDueToHistoryCount: Int
+        public let skippedDueToUnresolvableEquipmentCount: Int
+
+        public init(rewrittenCount: Int, skippedDueToHistoryCount: Int, skippedDueToUnresolvableEquipmentCount: Int = 0) {
+            self.rewrittenCount = rewrittenCount
+            self.skippedDueToHistoryCount = skippedDueToHistoryCount
+            self.skippedDueToUnresolvableEquipmentCount = skippedDueToUnresolvableEquipmentCount
+        }
     }
 
     /// Nachbesserung (P2.3-Review): DI-Seam fuer den Fehlerpfad, analog
@@ -647,10 +683,21 @@ public enum PlanGeneratorInstantiator {
     /// UND die Typ-Doku oben zur Session-/Historien-Garantie. KEINE Mutation
     /// findet in diesem Fall statt.
     @discardableResult
-    public static func recalculate(_ plan: TrainingPlan, in context: ModelContext) throws -> RecalculateSummary {
-        guard let input = plan.generatorInput else {
+    public static func recalculate(
+        _ plan: TrainingPlan,
+        in context: ModelContext,
+        equipmentProfile: UserEquipmentProfile? = nil
+    ) throws -> RecalculateSummary {
+        guard let storedInput = plan.generatorInput else {
             return RecalculateSummary(rewrittenCount: 0, skippedDueToHistoryCount: 0)
         }
+        // Phase-2-Spezifikation (Issue #308), Punkt 10: ohne diese Zeile wuerde
+        // "neu rechnen" IMMER mit dem bei der urspruenglichen Erzeugung
+        // eingefrorenen `equipmentProfile` rechnen - ein seither vom Nutzer
+        // geaendertes Equipment haette nie einen Effekt. `nil` (kein Aufrufer
+        // uebergibt ein frisches Profil) aendert nichts am bisherigen
+        // Verhalten - derselbe eingefrorene Stand wird weiterverwendet.
+        let input = equipmentProfile.map { storedInput.withEquipmentProfile($0) } ?? storedInput
 
         // Nachbesserung (zweite Korrekturrunde, Punkt A): `recalculate` bleibt bewusst auf dem
         // geteilten Context (siehe Typ-Doku Punkt 1) - ein ERFOLGREICHER Save wuerde deshalb
@@ -720,6 +767,13 @@ public enum PlanGeneratorInstantiator {
 
         var rewritten = 0
         var skippedDueToHistory = 0
+        // Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
+        // "Bei nicht ausfuehrbaren oder fixierten Trainingstagen einen sichtbaren Konflikt
+        // ausgeben" - zwei getrennte Faelle unten (Kommentare an der jeweiligen Stelle),
+        // beide zaehlen in dieselbe sichtbare Kategorie (`PlanEditorView` zeigt sie im selben
+        // Toast-Baustein, die genaue Unterscheidung waere fuer den Nutzer keine zusaetzlich
+        // actionable Information).
+        var skippedDueToUnresolvableEquipment = 0
         // Nachbesserung (Review nach Task #197): Snapshots der tatsaechlich angewandten
         // Aenderungen - einzige Grundlage fuer `revert(...)`, falls der Save unten fehlschlaegt.
         var snapshots: [DayMutationSnapshot] = []
@@ -727,14 +781,44 @@ public enum PlanGeneratorInstantiator {
             // `daysPerWeek` kann sich seit der Erzeugung veraendert haben
             // (andere `input`-Selektion nach erneutem Wizard-Durchlauf waere
             // ein Zukunfts-Feature - heute unveraendert, aber die Anzahl der
-            // Tage kann trotzdem abweichen); ein `sequenceIndex`, den es im
-            // frischen Ergebnis nicht mehr gibt, wird defensiv uebersprungen.
-            guard let sequenceIndex = day.generatorSequenceIndex,
-                  let generatedSpec = generatedBySequenceIndex[sequenceIndex] else { continue }
+            // Tage kann trotzdem abweichen); ein Tag ohne eigenen `sequenceIndex`
+            // entstand nie ueber den Generator (z.B. ein manuell angelegter Tag)
+            // und wird hier defensiv komplett uebersprungen - unveraendert
+            // gegenueber vor diesem Review.
+            guard let sequenceIndex = day.generatorSequenceIndex else { continue }
+
             guard day.generationFingerprint != nil,
-                  day.generationFingerprint == day.currentContentFingerprint else { continue }
+                  day.generationFingerprint == day.currentContentFingerprint else {
+                // Fall "fixierte Trainingstage": ein manuell editierter Tag wird NIE
+                // angefasst (Fingerprint weicht ab) - aber wenn GENAU DIESER Aufruf ein
+                // frisches Profil mitbringt (echte Equipment-Aenderung, nicht nur "neu
+                // rechnen" ohne Override), und seine bereits eingetragenen Uebungen dieses
+                // Profil nicht mehr erfuellen, bleibt er sonst still und unerklaert
+                // unausfuehrbar liegen. `equipmentProfile` (Parameter, nicht `input.
+                // equipmentProfile`) ist absichtlich die Bedingung: ohne frisches Profil
+                // hat sich an der Ausfuehrbarkeit dieses Tages durch DIESEN Aufruf nichts
+                // geaendert, ein bereits vorher bestehendes Equipment-Problem hier neu zu
+                // melden waere keine Regression dieses Reviews und keine neue Information.
+                if let equipmentProfile, !day.activeExercises.allSatisfy({ exercise in
+                    guard let requirement = specByName[exercise.name]?.equipmentRequirement else { return true }
+                    return requirement.evaluate(against: equipmentProfile).isSatisfied
+                }) {
+                    skippedDueToUnresolvableEquipment += 1
+                }
+                continue
+            }
             if daysWithAnySession.contains(day.persistentModelID) {
                 skippedDueToHistory += 1
+                continue
+            }
+            guard let generatedSpec = generatedBySequenceIndex[sequenceIndex] else {
+                // Fall "nicht ausfuehrbare Trainingstage": dieser Tag WAERE faellig fuers
+                // Ueberschreiben (Fingerprint passt, keine Historie) - aber die (ggf. neu
+                // abgeleitete, siehe `PlanGeneratorInput.withEquipmentProfile`) Selection hat
+                // fuer seinen `sequenceIndex` keinen Kandidaten mehr geliefert. Vorher ein
+                // stilles `continue` ohne jede Zaehlung - genau die vom Review benannte
+                // "alte Trainingstage werden einfach uebersprungen"-Luecke.
+                skippedDueToUnresolvableEquipment += 1
                 continue
             }
             snapshots.append(apply(
@@ -757,15 +841,33 @@ public enum PlanGeneratorInstantiator {
         // loeschen, Tagesfelder zuruecksetzen) - der Context landet exakt im Zustand von VOR
         // diesem Aufruf, keine haengenden strukturellen Aenderungen.
         if rewritten > 0 {
+            // Unabhaengiges Review PR #309 Runde 5 (Issue #308), Punkt 4: ohne diese Zeile
+            // bliebe `plan.generatorInput` dauerhaft auf dem Erzeugungs-Stand eingefroren -
+            // ein SPAETERER Aufruf OHNE eigenes `equipmentProfile` (Zeile oben: `input =
+            // equipmentProfile.map { ... } ?? storedInput`) wuerde dann still wieder auf
+            // dieses laengst ueberholte Profil zurueckfallen, obwohl GENAU DIESER Aufruf das
+            // neue gerade angewandt hat. `generatorInput` ist der aktuelle Berechnungskontext,
+            // kein historisches Archiv (siehe `PlanGeneratorInstantiator.build` - stempelt
+            // genauso den jeweils AKTUELLEN Stand). Nur bei einem tatsaechlich mitgegebenen
+            // Override schreiben - ohne frisches Profil ist `input == storedInput` ohnehin
+            // identisch, ein Schreiben waere ein No-op.
+            if equipmentProfile != nil {
+                plan.generatorInput = input
+            }
             do {
                 try save(context)
             } catch {
                 revert(snapshots, in: context)
+                plan.generatorInput = storedInput
                 throw RecalculateError.saveFailed
             }
         }
 
-        return RecalculateSummary(rewrittenCount: rewritten, skippedDueToHistoryCount: skippedDueToHistory)
+        return RecalculateSummary(
+            rewrittenCount: rewritten,
+            skippedDueToHistoryCount: skippedDueToHistory,
+            skippedDueToUnresolvableEquipmentCount: skippedDueToUnresolvableEquipment
+        )
     }
 
     /// Nachbesserung (Review nach Task #197): alles, was `apply` an EINEM Tag veraendert hat -

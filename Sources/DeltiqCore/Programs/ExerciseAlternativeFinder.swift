@@ -23,10 +23,22 @@ public enum ExerciseAlternativeFinder {
     /// Liefert IMMER `[]` fuer eine Cardio-Uebung oder eine unbekannte
     /// Uebung (kein Katalog-Eintrag) - "Trainingsart" bleibt damit gewahrt
     /// (nie eine Kraft- gegen eine Cardio-Uebung tauschen, oder umgekehrt).
+    ///
+    /// Phase-2-Spezifikation (Issue #308), "Übungsalternativen ... vollständig
+    /// auf das Equipment-Profil umstellen": vorher filterte diese Funktion
+    /// (der manuelle "Übung ersetzen"-Dialog in `PlanBuilderView`)
+    /// ausschliesslich nach der groben `Equipment`-Kategorie - ein Nutzer ohne
+    /// bestaetigte Landmine/Trap-Bar/etc. konnte eine solche Uebung trotzdem
+    /// manuell auswaehlen, obwohl der automatische Generator sie bereits
+    /// korrekt ausschliesst (`PlanGenerator.strengthCandidates`). `profile:
+    /// nil` (kein Profil bekannt, z.B. Bestandsplaene) behaelt das bisherige,
+    /// rein kategoriebasierte Verhalten bei - dieselbe Konvention wie
+    /// `findAccessibleAlternative` weiter unten.
     public static func alternatives(
         for exerciseName: String,
         equipmentPool: Set<Equipment>,
         maxExperience: DifficultyLevel,
+        profile: UserEquipmentProfile? = nil,
         limit: Int = 8
     ) -> [ExerciseTemplateSpec] {
         guard let original = ExerciseLibraryData.byName[exerciseName], !original.isCardio else { return [] }
@@ -39,6 +51,8 @@ public enum ExerciseAlternativeFinder {
                         && equipmentPool.contains($0.equipment)
                         && !$0.isCardio
                         && allowedDifficulties.contains($0.difficultyLevel)
+                        && (profile == nil
+                            || ($0.equipmentRequirement != nil && $0.equipmentRequirement!.evaluate(against: profile!).isSatisfied))
                 }
                 .sorted { $0.name < $1.name }
                 .prefix(limit)

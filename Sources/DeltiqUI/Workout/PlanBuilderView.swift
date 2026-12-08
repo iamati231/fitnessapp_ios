@@ -126,6 +126,16 @@ public struct PlanBuilderView: View {
     /// threaded into currentInput so the FIRST generated plan already respects them.
     private let preseededBaselineBands: BaselineBands?
 
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): das aufgeloeste `UserEquipmentProfile` des Nutzers (gleiche
+    /// Quelle wie `equipmentPlanningContext.effectiveProfile` im Onboarding/
+    /// `ProgramTemplatePickerView`), threaded in `currentInput`, damit
+    /// `PlanGenerator.strengthCandidates` annotierte `equipmentRequirement`s
+    /// tatsaechlich auswertet. `nil` nur fuer den eigenstaendigen "+"-Einstieg
+    /// ohne geladenes Profil (siehe `PlansListView`) — dort gilt wie bisher
+    /// ausschliesslich die grobe Kategorie-Filterung.
+    private let preseededEquipmentProfile: UserEquipmentProfile?
+
     /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
     /// Gym-Nutzer muesste sonst jede Ausstattung im Wizard einzeln antippen,
@@ -164,12 +174,14 @@ public struct PlanBuilderView: View {
         preseededDaysPerWeek: Int? = nil,
         preseededBaselineBands: BaselineBands? = nil,
         preseededExperience: DifficultyLevel? = nil,
+        preseededEquipmentProfile: UserEquipmentProfile? = nil,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
     ) {
         self.onGenerated = onGenerated
         self.onEnduranceModalityChosen = onEnduranceModalityChosen
         self.preseededBaselineBands = preseededBaselineBands
+        self.preseededEquipmentProfile = preseededEquipmentProfile
         self.hasExplicitEquipmentPreferences = initialInput != nil
         self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
         if let initialInput {
@@ -989,6 +1001,10 @@ public struct PlanBuilderView: View {
         // Localization.swift) - dieselbe Ausstattungskategorie, konsistente
         // Darstellung.
         case .machine:    return "gearshape"
+        // Gleiche Icons wie EquipmentItem.cableStation/.resistanceBand
+        // (DomainEnums+Localization.swift) - konsistente Darstellung.
+        case .cable:      return "cable.connector"
+        case .band:       return "infinity"
         case .bodyweight: return "figure.core.training"
         case .running:    return "figure.run"
         case .cycling:    return "bicycle"
@@ -1424,7 +1440,8 @@ public struct PlanBuilderView: View {
             trainingGoal: selectedTrainingGoal,
             // Issue #51 P2: use conservative bands when no baseline test was done,
             // so an untested user does not silently receive .moderate-gated exercises.
-            baselineBands: preseededBaselineBands ?? .conservative
+            baselineBands: preseededBaselineBands ?? .conservative,
+            equipmentProfile: preseededEquipmentProfile
         )
     }
 
@@ -1487,9 +1504,13 @@ public struct PlanBuilderView: View {
             confirmedComplete: profile.equipmentProfileConfirmedComplete
         )
         let status = PlanEquipmentChecker.check(days: days, against: context.effectiveProfile)
-        // Fuer bestaetigt vollstaendige Profile (Gym oder manuell bestaetigt):
-        // .unknown durch fehlende Katalog-Annotationen ist nicht handlungsbeduerft.
-        if context.source == .confirmed, status.isUnknown { return nil }
+        // Fuer bestaetigt vollstaendige Profile (Gym-Annahme oder manuell
+        // bestaetigt): .unknown durch fehlende Katalog-Annotationen ist nicht
+        // handlungsbeduerftig. Unabhaengiges Review PR #309 Runde 5 (Issue
+        // #308): `!= .unconfirmed` statt `== .confirmed`, seit die Gym-Annahme
+        // jetzt korrekt `.gymAssumption` statt `.confirmed` liefert — beide
+        // Faelle meinte dieser Kommentar schon immer ("Gym ODER manuell").
+        if context.source != .unconfirmed, status.isUnknown { return nil }
         return status
     }
 
@@ -1833,7 +1854,8 @@ public struct PlanBuilderView: View {
     ) {
         let candidates: [ExerciseTemplateSpec] = dayFormat == nil
             ? ExerciseAlternativeFinder.alternatives(
-                for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience
+                for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience,
+                profile: preseededEquipmentProfile
             )
             : []
         guard !candidates.isEmpty else {

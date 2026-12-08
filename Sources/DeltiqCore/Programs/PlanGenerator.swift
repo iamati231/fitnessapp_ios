@@ -133,7 +133,10 @@ public enum PlanGenerator {
             if selection.kind.isCardio {
                 candidates.append(contentsOf: cardioCandidates(for: selection))
             } else {
-                candidates.append(contentsOf: strengthCandidates(for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands, shuffle: shuffle))
+                candidates.append(contentsOf: strengthCandidates(
+                    for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
+                    equipmentProfile: input.equipmentProfile, shuffle: shuffle
+                ))
             }
         }
 
@@ -208,7 +211,10 @@ public enum PlanGenerator {
 
         while alternatives.count < count, attempts < maxAttempts {
             attempts += 1
-            let candidates = strengthCandidates(for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands, shuffle: true)
+            let candidates = strengthCandidates(
+                for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
+                equipmentProfile: input.equipmentProfile, shuffle: true
+            )
             guard let picked = candidates.randomElement() else { break }
             let pickedNames = Set(picked.exercises.map(\.name))
             guard !pickedNames.isEmpty, !seenExerciseSets.contains(pickedNames) else { continue }
@@ -272,12 +278,38 @@ public enum PlanGenerator {
         return []
     }
 
-    private static func strengthCandidates(for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?, shuffle: Bool) -> [Candidate] {
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): vorher filterte dieser Pool ausschliesslich nach der groben
+    /// `Equipment`-Kategorie (Langhantel/Kurzhantel/...) — eine Uebung mit
+    /// annotiertem `equipmentRequirement` (z.B. "T-Bar Rudern" braucht eine
+    /// Landmine) konnte so ausgewaehlt werden, obwohl der Nutzer das konkrete
+    /// Geraet nie bestaetigt hat. `equipmentProfile` ist `nil` fuer
+    /// Bestandsplaene ohne dieses Feld (siehe `PlanGeneratorInput`-Doku) — dann
+    /// bleibt das bisherige, rein kategoriebasierte Verhalten unveraendert.
+    /// Phase-2-Spezifikation (Issue #308), "fehlende/unannotierte
+    /// EquipmentRequirements nicht stillschweigend als uneingeschraenkt
+    /// verfuegbar behandeln": der komplette Katalog ist durchannotiert (siehe
+    /// `ExerciseLibraryData` — jeder Eintrag hat ein explizites
+    /// `equipmentRequirement`, auch wenn es nur `.all([])` ist), daher ist dies
+    /// nur ein Fail-safe fuer kuenftige, noch nicht annotierte Eintraege: ohne
+    /// `equipmentRequirement` wird eine Uebung ausgeschlossen statt (wie vorher)
+    /// blind durchgelassen — dieselbe Policy wie
+    /// `ExerciseAlternativeFinder.findAccessibleAlternative`.
+    private static func strengthCandidates(
+        for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?,
+        equipmentProfile: UserEquipmentProfile?, shuffle: Bool
+    ) -> [Candidate] {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(selection.experience)
-        let equipmentPool = ExerciseLibraryData.all.filter {
+        var equipmentPool = ExerciseLibraryData.all.filter {
             equipmentSet.contains($0.equipment) && !$0.isCardio && allowedDifficulties.contains($0.difficultyLevel)
+        }
+        if let profile = equipmentProfile {
+            equipmentPool = equipmentPool.filter { spec in
+                guard let requirement = spec.equipmentRequirement else { return false }
+                return requirement.evaluate(against: profile).isSatisfied
+            }
         }
         let pool: [ExerciseTemplateSpec]
         if let bands = baselineBands {
@@ -764,6 +796,8 @@ public enum PlanGenerator {
         case .dumbbell:   return "Kurzhantel"
         case .kettlebell: return "Kettlebell"
         case .machine:    return "Maschine"
+        case .cable:      return "Kabelzug"
+        case .band:       return "Widerstandsband"
         case .bodyweight: return "Körpergewicht"
         case .running:    return "Laufen"
         case .cycling:    return "Radfahren"

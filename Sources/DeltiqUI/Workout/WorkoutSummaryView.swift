@@ -28,6 +28,23 @@ public struct WorkoutSummaryView: View {
            sort: \Gear.createdAt, order: .reverse)
     private var activeGears: [Gear]
 
+    @Query private var userProfiles: [UserBodyProfile]
+
+    /// PR #309-Review (Issue #308, P1-4): ersetzt `owningPlanEquipmentProfile`
+    /// (eingefrorener `generatorInput`-Snapshot des Besitzer-Plans). Das
+    /// aktuelle Equipment-Profil ist user-, nicht planbezogen — die Plan-
+    /// Suche entfaellt damit hier vollstaendig. Gleiches Prinzip wie
+    /// `PlanEditorView.equipmentPlanningContext`, NICHT in `@State`
+    /// zwischengespeichert.
+    private var equipmentPlanningContext: EquipmentPlanningContext? {
+        guard let profile = userProfiles.first else { return nil }
+        return EquipmentPlanningResolver.resolve(
+            environment: profile.environment,
+            individualProfile: profile.equipmentProfile,
+            confirmedComplete: profile.equipmentProfileConfirmedComplete
+        )
+    }
+
     /// True when invoked from history (`WorkoutHistoryView`) — hides the finish-CTA,
     /// disables swipe-to-delete on sets, makes notes read-only, and re-enables the
     /// system back button so the user can return to the history list.
@@ -337,6 +354,7 @@ public struct WorkoutSummaryView: View {
                 // alle Plaene gesucht statt rueckwaerts `session.day?.plan`
                 // gelesen — wie in `DashboardView.resumeOpenSession`.
                 planEnvironment: owningPlanTargetEnvironment(for: session),
+                equipmentProfile: equipmentPlanningContext?.effectiveProfile,
                 onSelect: { template in
                     addExerciseToSession(from: template, isCustom: false)
                     showingAddExercisePicker = false

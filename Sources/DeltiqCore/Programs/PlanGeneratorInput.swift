@@ -7,22 +7,21 @@ import Foundation
 /// in der Library (siehe `PlanGenerator.cardioCandidates`, das ueber
 /// `isCardio` + Lauf-Zonen-Namen statt Equipment filtert).
 ///
-/// writing-block.md Punkt 3.2: `.cable`/`.band` haben weiterhin KEINEN
-/// Fall - der Katalog deckt fuer `.cable` keine einzige Bein-Uebung ab
-/// (0 von 19 Cable-Eintraegen fuer Quads/Hamstrings/Waden) und fuer
-/// `.band` nur 6 Uebungen über 4 von 10 Muskelgruppen (Brust/Schultern/
-/// Trizeps/Core/Hamstrings/Waden fehlen komplett) - ein eigener
-/// `TrainingTypeKind` wuerde dort nur eine andere Form desselben
-/// "fehlende Ausstattungskategorie wird stillschweigend durch etwas
-/// anderes ersetzt"-Problems erzeugen, das dieses Ticket beheben soll.
-/// `.machine` hat die mit Abstand beste Abdeckung (28 Uebungen, 9 von
-/// 10 Muskelgruppen, nur Gesaess fehlt) und bekommt deshalb als erstes
-/// einen eigenen Fall.
+/// Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): `.cable`/
+/// `.band` haben jetzt einen eigenen Fall - der writing-block.md-Punkt-3.2-
+/// Grund dafuer, sie zurueckzuhalten (0 von 10 Muskelgruppen fuer Quads/
+/// Hamstrings/Waden bei Cable, nur 4 von 10 bei Band), ist mit den neuen
+/// Katalog-Eintraegen in `ExerciseLibraryData` ("MACHINE / CABLE · LEGS"
+/// und "RESISTANCE BAND"-Abschnitte) behoben. `.machine` hatte ohnehin
+/// schon die beste Abdeckung (28 Uebungen, 9 von 10 Muskelgruppen) und
+/// bekam deshalb als erstes einen eigenen Fall.
 public enum TrainingTypeKind: String, Codable, Sendable, CaseIterable {
     case barbell
     case dumbbell
     case kettlebell
     case machine
+    case cable
+    case band
     case bodyweight
     case running
     case cycling
@@ -39,6 +38,8 @@ public enum TrainingTypeKind: String, Codable, Sendable, CaseIterable {
         case .dumbbell:   return .dumbbell
         case .kettlebell: return .kettlebell
         case .machine:    return .machine
+        case .cable:      return .cable
+        case .band:       return .band
         case .bodyweight: return .bodyweight
         case .running, .cycling: return nil
         }
@@ -59,6 +60,8 @@ public enum TrainingTypeKind: String, Codable, Sendable, CaseIterable {
         case .dumbbell:   return "planBuilder.type.dumbbell"
         case .kettlebell: return "planBuilder.type.kettlebell"
         case .machine:    return "planBuilder.type.machine"
+        case .cable:      return "planBuilder.type.cable"
+        case .band:       return "planBuilder.type.band"
         case .bodyweight: return "planBuilder.type.bodyweight"
         case .running:    return "planBuilder.type.running"
         case .cycling:    return "planBuilder.type.cycling"
@@ -135,13 +138,26 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// key decodes to `nil` automatically — backward compatible.
     public let baselineBands: BaselineBands?
 
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): das aufgeloeste, feinkoernige Nutzerprofil (dasselbe, das
+    /// `PlanMatchmaker`/`PlanSelectionResolver` fuer den Katalog-Pfad schon immer
+    /// verwenden) — `PlanGenerator.strengthCandidates` prueft damit zusaetzlich
+    /// zur groben `Equipment`-Kategorie auch `ExerciseTemplateSpec.
+    /// equipmentRequirement` (Landmine/Trap-Bar/Battle Ropes/Medizinball etc.),
+    /// bevor eine Uebung ausgewaehlt wird. `nil` (Bestandsplaene vor diesem Feld,
+    /// fehlender JSON-Key) behaelt das bisherige Verhalten exakt bei — nur die
+    /// grobe Kategorie zaehlt, keine zusaetzliche Pruefung (siehe
+    /// `PlanGenerator.strengthCandidates`-Filter).
+    public let equipmentProfile: UserEquipmentProfile?
+
     public init(
         selections: [PlanGeneratorTypeSelection],
         equipmentPreferences: Set<Equipment>,
         usesFixedWeekdays: Bool,
         fixedWeekdays: [Int] = [],
         trainingGoal: TrainingGoal? = nil,
-        baselineBands: BaselineBands? = nil
+        baselineBands: BaselineBands? = nil,
+        equipmentProfile: UserEquipmentProfile? = nil
     ) {
         self.selections = selections
         self.equipmentPreferences = equipmentPreferences
@@ -149,6 +165,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.fixedWeekdays = fixedWeekdays
         self.trainingGoal = trainingGoal
         self.baselineBands = baselineBands
+        self.equipmentProfile = equipmentProfile
     }
 
     /// Issue #51: returns a copy with baseline bands injected.
@@ -159,7 +176,66 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             usesFixedWeekdays: usesFixedWeekdays,
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
-            baselineBands: bands
+            baselineBands: bands,
+            equipmentProfile: equipmentProfile
+        )
+    }
+
+    /// Phase-2-Spezifikation (Issue #308), Punkt 10: Kopie mit einem frisch
+    /// aufgeloesten Equipment-Profil ueberschrieben — genutzt von
+    /// `PlanGeneratorInstantiator.recalculate`, damit "neu rechnen" seither
+    /// geaendertes Equipment beruecksichtigt statt das bei der urspruenglichen
+    /// Erzeugung eingefrorene Profil zu wiederholen.
+    ///
+    /// Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue
+    /// #308): das neue Profil allein zu uebernehmen reicht NICHT — jede
+    /// Kraft-Selection trug bisher weiter ihr `kind`/`equipmentPool` von der
+    /// URSPRUENGLICHEN Erzeugung (z.B. `.dumbbell`), und `PlanGenerator.
+    /// strengthCandidates` filtert ZUERST grob nach genau diesem alten `kind`,
+    /// bevor das neue Profil ueberhaupt zum Zug kommt — ein Wechsel z.B. von
+    /// Kurzhantel zu Widerstandsbaendern liess den Kandidaten-Pool fuer diese
+    /// Selection dadurch leer laufen, ganz gleich wie vollstaendig das neue
+    /// Profil war; die betroffenen Tage wurden von `recalculate` anschliessend
+    /// stillschweigend uebersprungen (siehe dortige `skippedDueToUnresolvable-
+    /// EquipmentCount`-Zaehlung). Leitet deshalb `kind`/`equipmentPool` jeder
+    /// NICHT-Cardio-Selection aus dem neuen Profil neu ab — dieselbe
+    /// Prioritaets-Logik wie bei der Erst-Erzeugung (`GoalDrivenPlanSelection-
+    /// Builder.preferredStrengthKind(s)`), NICHT `makeSelections` (das wuerde
+    /// Tagesanzahl/Dauer/Erfahrung pro Selection neu verteilen statt sie zu
+    /// erhalten). Trainingsziel/Baseline/feste Wochentage (auf `input` selbst)
+    /// sowie Tagesanzahl/Dauer/Erfahrung und Ausdauerdisziplin (pro Selection
+    /// unveraendert durchgereicht bzw. durch den Cardio-Ausschluss direkt
+    /// erhalten) bleiben dadurch exakt die unveraenderte historische
+    /// Aufzeichnung. Aktualisiert zusaetzlich das oberste `equipmentPreferences`
+    /// (vorher ebenfalls stehengelassen, obwohl `PlanGenerator.generate` es
+    /// selbst nicht liest — andere/kuenftige Konsumenten duerfen sich trotzdem
+    /// auf den aktuellen Stand verlassen koennen).
+    public func withEquipmentProfile(_ profile: UserEquipmentProfile) -> PlanGeneratorInput {
+        let preferences = profile.legacyEquipmentPreferences
+        let strengthKinds = GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: preferences)
+        let newKind = GoalDrivenPlanSelectionBuilder.preferredStrengthKind(from: preferences)
+        let newPool: Set<Equipment>? = strengthKinds.count > 1 ? Set(strengthKinds.compactMap(\.equipmentFilter)) : nil
+
+        let reDerivedSelections = selections.map { selection -> PlanGeneratorTypeSelection in
+            guard !selection.kind.isCardio else { return selection }
+            return PlanGeneratorTypeSelection(
+                kind: newKind,
+                daysPerWeek: selection.daysPerWeek,
+                sessionDurationMinutes: selection.sessionDurationMinutes,
+                experience: selection.experience,
+                timeFormat: selection.timeFormat,
+                equipmentPool: newPool
+            )
+        }
+
+        return PlanGeneratorInput(
+            selections: reDerivedSelections,
+            equipmentPreferences: preferences,
+            usesFixedWeekdays: usesFixedWeekdays,
+            fixedWeekdays: fixedWeekdays,
+            trainingGoal: trainingGoal,
+            baselineBands: baselineBands,
+            equipmentProfile: profile
         )
     }
 

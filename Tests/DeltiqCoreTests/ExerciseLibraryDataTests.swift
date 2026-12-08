@@ -223,4 +223,136 @@ final class ExerciseLibraryDataTests: XCTestCase {
         }
         XCTAssertEqual(spec.enduranceSportKind, .running)
     }
+
+    // MARK: Phase 2 (Issue #308): neue EquipmentItem-Annotationen
+
+    /// Schliesst 4 der 17 in PLAN_EQUIPMENT_MATCHING_AUDIT.md Abschnitt 13.1
+    /// dokumentierten Annotations-Luecken. Jede Uebung zaehlte bislang als
+    /// `notAnnotated` (`PlanEquipmentChecker` macht daraus `.unknown`, nie
+    /// `.available`/`.unavailable`) — jetzt muss sie mit bestaetigt fehlendem
+    /// Item unerfuellt und mit bestaetigt vorhandenem Item erfuellt sein.
+    func testPhase2EquipmentAnnotationsCoverPreviouslyUnannotatedExercises() {
+        let expectations: [(name: String, item: EquipmentItem)] = [
+            ("T-Bar Rudern", .landmine),
+            ("Trap-Bar-Kreuzheben", .trapBar),
+            ("Battle Ropes", .battleRopes),
+            ("Medizinball-Slam", .medicineBall),
+        ]
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        for (name, item) in expectations {
+            guard let spec = ExerciseLibraryData.byName[name], let requirement = spec.equipmentRequirement else {
+                XCTFail("'\(name)' fehlt im Katalog oder hat keine Anforderung"); continue
+            }
+            XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied,
+                           "'\(name)' darf ohne bestaetigtes \(item) nicht erfuellt sein")
+            profile.availability[item] = .available
+            if name == "T-Bar Rudern" { profile.availability[.barbell] = .available }
+            XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied,
+                          "'\(name)' muss mit bestaetigtem \(item) erfuellt sein")
+            profile.availability[item] = .unavailable
+            if name == "T-Bar Rudern" { profile.availability[.barbell] = .unavailable }
+        }
+    }
+
+    /// Phase-2-Spezifikation (Issue #308), "fehlende/unannotierte
+    /// EquipmentRequirements nicht stillschweigend als uneingeschraenkt
+    /// verfuegbar behandeln": `PlanGenerator.strengthCandidates` schliesst eine
+    /// Uebung OHNE `equipmentRequirement` jetzt aus, sobald ein Profil bekannt
+    /// ist (statt sie blind durchzulassen) - das ist nur sicher, solange JEDER
+    /// Katalog-Eintrag ein explizites `equipmentRequirement` traegt (auch wenn
+    /// es nur `.all([])` ist, siehe z.B. "Rückenstrecken (Boden)"). Dieser Test
+    /// haelt genau diese Invariante fest, damit ein kuenftig unannotierter
+    /// Eintrag sofort hier auffaellt statt erst durch den stillen Ausschluss
+    /// in `PlanGenerator` bemerkt zu werden.
+    func testEveryLibraryEntryHasAnExplicitEquipmentRequirement() {
+        let unannotated = ExerciseLibraryData.all.filter { $0.equipmentRequirement == nil }.map(\.name)
+        XCTAssertTrue(unannotated.isEmpty,
+                      "Uebungen ohne equipmentRequirement (werden von PlanGenerator ausgeschlossen, sobald ein Profil bekannt ist): \(unannotated)")
+    }
+
+    // MARK: Unabhaengiges Review PR #309 (Issue #308): fachlich falsche Annotationen korrigiert
+
+    /// Inverted Row brauchte eine NIEDRIGE, verstellbare Stange (siehe
+    /// exercise_instructions.json) — `.all([])` (immer erfuellt) war schlicht
+    /// falsch, UND eine gewoehnliche hoch montierte Klimmzugstange ist dafuer
+    /// kein geeigneter Ersatz (Review-Vorgabe woertlich).
+    func testInvertedRowRequiresRackNotJustAnyEquipment() {
+        guard let requirement = ExerciseLibraryData.byName["Inverted Row"]?.equipmentRequirement else {
+            return XCTFail("'Inverted Row' fehlt im Katalog oder hat keine Anforderung")
+        }
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied)
+        profile.availability[.pullUpBar] = .available
+        XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied,
+                       "Eine gewoehnliche Klimmzugstange ist kein Ersatz fuer eine niedrige, verstellbare Stange")
+        profile.availability[.rack] = .available
+        XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied)
+    }
+
+    /// Die vier "Alternating"-Kettlebell-Uebungen verlangen laut eigener
+    /// Anleitung ausdruecklich "a kettlebell in each hand" — eine einzelne
+    /// Kettlebell darf nicht genuegen.
+    func testKettlebellAlternatingExercisesRequireTwoKettlebells() {
+        let names = [
+            "Kettlebell Alternating Hang Clean", "Kettlebell Alternating Press",
+            "Kettlebell Alternating Press Liegend", "Kettlebell Alternating Row",
+        ]
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        for name in names {
+            guard let requirement = ExerciseLibraryData.byName[name]?.equipmentRequirement else {
+                XCTFail("'\(name)' fehlt im Katalog oder hat keine Anforderung"); continue
+            }
+            profile.availability[.kettlebell] = .available
+            profile.counts[.kettlebell] = 1
+            XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied,
+                           "'\(name)' darf mit nur EINER Kettlebell nicht erfuellt sein")
+            profile.counts[.kettlebell] = 2
+            XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied,
+                          "'\(name)' muss mit zwei Kettlebells erfuellt sein")
+        }
+        profile.availability[.kettlebell] = .unavailable
+        profile.counts[.kettlebell] = nil
+    }
+
+    /// Zubehoer/Befestigungspunkte (Review-Vorgabe): eine Kabelstation bringt
+    /// nicht automatisch eine Fussschlaufe mit, ein Band nicht automatisch
+    /// einen passenden Befestigungspunkt — beide muessen zusaetzlich zum
+    /// Basis-Equipment bestaetigt sein.
+    func testCableAndBandAccessoryRequirementsNeedBothBaseItemAndAccessory() {
+        let ankleStrapExercises = ["Kabel Beinbeuge stehend", "Kabel Reverse Crunch"]
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        for name in ankleStrapExercises {
+            guard let requirement = ExerciseLibraryData.byName[name]?.equipmentRequirement else {
+                XCTFail("'\(name)' fehlt im Katalog oder hat keine Anforderung"); continue
+            }
+            profile.availability[.cableStation] = .available
+            XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied,
+                           "'\(name)' darf ohne Fussschlaufe nicht erfuellt sein, auch mit Kabelstation")
+            profile.availability[.ankleStrap] = .available
+            XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied)
+            profile.availability[.cableStation] = .unavailable
+            profile.availability[.ankleStrap] = .unavailable
+        }
+
+        let anchorPointExercises = [
+            "Band Chest Press stehend", "Band Trizepsdrücken", "Band Kickback",
+            "Band Beinbeuge liegend", "Band Pull-Through",
+        ]
+        for name in anchorPointExercises {
+            guard let requirement = ExerciseLibraryData.byName[name]?.equipmentRequirement else {
+                XCTFail("'\(name)' fehlt im Katalog oder hat keine Anforderung"); continue
+            }
+            profile.availability[.resistanceBand] = .available
+            XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied,
+                           "'\(name)' darf ohne Befestigungspunkt nicht erfuellt sein, auch mit Band")
+            profile.availability[.anchorPoint] = .available
+            XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied)
+            profile.availability[.resistanceBand] = .unavailable
+            profile.availability[.anchorPoint] = .unavailable
+        }
+    }
 }

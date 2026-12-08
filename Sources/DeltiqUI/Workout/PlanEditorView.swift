@@ -491,6 +491,10 @@ public struct PlanEditorView: View {
     /// `PlanGeneratorInstantiator.recalculate`) und meldet per Toast, wie
     /// viele Tage tatsaechlich ueberschrieben wurden - alle vom User seither
     /// bearbeiteten Tage bleiben unangetastet stehen.
+    /// Phase-2-Spezifikation (Issue #308), Punkt 10: uebergibt denselben
+    /// frisch aufgeloesten `equipmentPlanningContext` wie die Luecken-Warnung
+    /// oben (`equipmentGapSection`), damit seither geaendertes Equipment auch
+    /// tatsaechlich in die Neuberechnung einfliesst statt nur angezeigt zu werden.
     /// Nachbesserung (Review nach P2.3-Nachbesserung): identisches
     /// manuelles `.one`/`.other`-Muster wie `PlansListView.pluralizedCount`/
     /// `WorkoutSummaryView.formatBreakdownFooter` — bewusst NICHT xcstrings
@@ -515,17 +519,33 @@ public struct PlanEditorView: View {
         // gibt), statt das in der Gesamtzahl verschwinden zu lassen.
         let message: String
         do {
-            let summary = try PlanGeneratorInstantiator.recalculate(plan, in: modelContext)
-            switch (summary.rewrittenCount, summary.skippedDueToHistoryCount) {
-            case (0, 0):
+            let summary = try PlanGeneratorInstantiator.recalculate(
+                plan, in: modelContext, equipmentProfile: equipmentPlanningContext?.effectiveProfile
+            )
+            // Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
+            // dritter, unabhaengiger Baustein fuer `skippedDueToUnresolvableEquipmentCount` -
+            // ein zurueckgegebener, aber nirgends angezeigter Zaehler waere kein "sichtbarer
+            // Konflikt" im Sinne der Vorgabe. Teile statt eines Tupel-Switches (der fuer drei
+            // Dimensionen auf 8 Faelle waechst), produziert fuer alle vier bisherigen
+            // (rewritten, skipped)-Kombinationen exakt denselben Text wie vorher.
+            if summary.rewrittenCount == 0 && summary.skippedDueToHistoryCount == 0
+                && summary.skippedDueToUnresolvableEquipmentCount == 0 {
                 message = String(localized: "planEditor.recalculate.toast.none", bundle: .module)
-            case (let rewritten, 0):
-                message = pluralizedRecalculateToast("planEditor.recalculate.toast.rewritten", count: rewritten)
-            case (0, let skipped):
-                message = pluralizedRecalculateToast("planEditor.recalculate.toast.skipped", count: skipped)
-            case (let rewritten, let skipped):
-                message = pluralizedRecalculateToast("planEditor.recalculate.toast.rewritten", count: rewritten)
-                    + ", " + pluralizedRecalculateToast("planEditor.recalculate.toast.skipped", count: skipped)
+            } else {
+                var parts: [String] = []
+                if summary.rewrittenCount > 0 {
+                    parts.append(pluralizedRecalculateToast("planEditor.recalculate.toast.rewritten", count: summary.rewrittenCount))
+                }
+                if summary.skippedDueToHistoryCount > 0 {
+                    parts.append(pluralizedRecalculateToast("planEditor.recalculate.toast.skipped", count: summary.skippedDueToHistoryCount))
+                }
+                if summary.skippedDueToUnresolvableEquipmentCount > 0 {
+                    parts.append(pluralizedRecalculateToast(
+                        "planEditor.recalculate.toast.unresolvableEquipment",
+                        count: summary.skippedDueToUnresolvableEquipmentCount
+                    ))
+                }
+                message = parts.joined(separator: ", ")
             }
         } catch {
             // Fail-safe (Punkt 1): kein Tag wurde angefasst — verstaendlicher

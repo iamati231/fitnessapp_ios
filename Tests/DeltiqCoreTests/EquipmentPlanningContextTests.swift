@@ -22,14 +22,16 @@ final class EquipmentPlanningContextTests: XCTestCase {
 
     // MARK: - Pflicht-Test 1: Gym ohne Anpassung
 
-    /// Neues Verhalten (DEL-Gym-Auto): Gym gibt immer confirmed+gymFull zurueck —
-    /// keine Annahme mehr, kein manueller Bestaetigunsschritt noetig.
-    func testGymWithoutCustomizationIsConfirmedWithGymFullProfile() {
+    /// Unabhaengiges Review PR #309 Runde 5 (Issue #308): `source: .confirmed`
+    /// widersprach dem eigenen Typ-Doc-Kommentar ("NIEMALS als bestaetigt
+    /// dargestellt oder gespeichert") — gymFull OHNE `confirmedComplete` ist
+    /// eine reine Planungsannahme, keine Bestaetigung.
+    func testGymWithoutCustomizationIsAnUnconfirmedAssumptionWithGymFullProfile() {
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
         )
-        XCTAssertEqual(context.source, .confirmed)
-        XCTAssertFalse(context.isAssumption)
+        XCTAssertEqual(context.source, .gymAssumption)
+        XCTAssertTrue(context.isAssumption)
         XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .available)
         XCTAssertEqual(context.effectiveProfile.availability(for: .kettlebell), .available,
                        "Gym = gymFull: alle Items available, auch Kettlebell")
@@ -46,7 +48,7 @@ final class EquipmentPlanningContextTests: XCTestCase {
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: individual, confirmedComplete: false
         )
-        XCTAssertEqual(context.source, .confirmed)
+        XCTAssertEqual(context.source, .gymAssumption)
         XCTAssertEqual(context.effectiveProfile.availability(for: .rack), .available,
                        "gymFull gewinnt — individuelle Korrektur ohne confirmedComplete hat keinen Effekt")
         XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .available)
@@ -93,6 +95,40 @@ final class EquipmentPlanningContextTests: XCTestCase {
                 profile.count(for: item) ?? 0, 2,
                 "\(item) in gymFull braucht count >= 2 damit minimumCount:2-Uebungen nicht .unknown sind"
             )
+        }
+    }
+
+    // MARK: - Unabhaengiges Review PR #309 Runde 2: Gym-Annahme vs. Spezialgeraete
+
+    /// `gymFull` iterierte bislang blind ueber `EquipmentItem.allCases` und
+    /// bestaetigte damit auch die vier erst in Phase 2 (Issue #308)
+    /// hinzugefuegten Spezialgeraete automatisch — das widerspricht "unbekannte
+    /// Ausstattung nicht als bestaetigt behandeln". Diese vier muessen
+    /// `.unknown` bleiben, alle anderen (das urspruengliche DEL-Gym-Auto-Set)
+    /// unveraendert `.available`.
+    func testGymFullLeavesPhase2SpecialtyItemsUnknownButKeepsStandardItemsAvailable() {
+        let profile = UserEquipmentProfile.gymFull
+        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall] {
+            XCTAssertEqual(profile.availability(for: item), .unknown,
+                           "\(item) ist ein Spezialgeraet — gymFull darf es nicht automatisch bestaetigen")
+        }
+        for item: EquipmentItem in [.dumbbell, .kettlebell, .barbell, .resistanceBand, .pullUpBar,
+                                     .flatBench, .adjustableBench, .rack, .cableStation, .machineStation] {
+            XCTAssertEqual(profile.availability(for: item), .available,
+                           "\(item) gehoert zum urspruenglichen DEL-Gym-Auto-Set und muss weiterhin available sein")
+        }
+    }
+
+    /// Dieselbe Pruefung ueber den tatsaechlichen Aufrufer-Pfad (unbestaetigter
+    /// Gym-Nutzer via `EquipmentPlanningResolver.resolve`), nicht nur direkt
+    /// auf `gymFull`.
+    func testUnconfirmedGymResolveLeavesSpecialtyItemsUnknown() {
+        let context = EquipmentPlanningResolver.resolve(
+            environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
+        )
+        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall] {
+            XCTAssertEqual(context.effectiveProfile.availability(for: item), .unknown,
+                           "\(item) darf fuer einen unbestaetigten Gym-Nutzer nicht automatisch confirmed sein")
         }
     }
 

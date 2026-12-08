@@ -21,13 +21,15 @@ final class PlanGeneratorTests: XCTestCase {
         _ selections: [PlanGeneratorTypeSelection],
         equipment: Set<Equipment> = [],
         usesFixedWeekdays: Bool = false,
-        fixedWeekdays: [Int] = []
+        fixedWeekdays: [Int] = [],
+        equipmentProfile: UserEquipmentProfile? = nil
     ) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: selections,
             equipmentPreferences: equipment,
             usesFixedWeekdays: usesFixedWeekdays,
-            fixedWeekdays: fixedWeekdays
+            fixedWeekdays: fixedWeekdays,
+            equipmentProfile: equipmentProfile
         )
     }
 
@@ -1314,5 +1316,60 @@ final class PlanGeneratorTests: XCTestCase {
             XCTAssertGreaterThan(count60, count15,
                 "\(days)d: 60-min-Einheit muss mehr Exercises haben als 15-min (\(count15) → \(count60))")
         }
+    }
+
+    // MARK: - Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements"):
+    // `strengthCandidates` muss `equipmentProfile` tatsaechlich auswerten, nicht nur
+    // die grobe `Equipment`-Kategorie.
+
+    /// Kern des P1-Bugs: "T-Bar Rudern" (Landmine) und "Trap-Bar-Kreuzheben" (Trap-Bar)
+    /// sind beide `.barbell`-kategorisiert und wuerden die grobe Kategorie-Pruefung
+    /// bestehen - vor dem Fix haette der Generator sie trotz fehlender Landmine/Trap-Bar
+    /// ausgewaehlt.
+    func testEquipmentProfileExcludesExercisesRequiringConfirmedUnavailableSpecialtyItems() {
+        var profile = UserEquipmentProfile()
+        profile.availability[.barbell] = .available
+        profile.confirmRemainingAsUnavailable()
+        let result = PlanGenerator.generate(from: input(
+            [selection(.barbell, days: 4, experience: .advanced)],
+            equipmentProfile: profile
+        ))
+        let usedNames = Set(result.days.flatMap { $0.spec.exercises.map(\.name) })
+        XCTAssertFalse(usedNames.isEmpty)
+        XCTAssertFalse(usedNames.contains("T-Bar Rudern"), "erfordert Landmine, die hier bestaetigt nicht verfuegbar ist")
+        XCTAssertFalse(usedNames.contains("Trap-Bar-Kreuzheben"), "erfordert Trap-Bar, die hier bestaetigt nicht verfuegbar ist")
+    }
+
+    /// Rueckwaerts-Kompatibilitaet: `equipmentProfile: nil` (Bestandsplaene vor diesem
+    /// Feld, fehlender JSON-Key in altem `generatorInputRaw`) darf keine zusaetzliche
+    /// Pruefung ausloesen - identisch zu einem Profil, das jedes Item verfuegbar hat.
+    func testNilEquipmentProfileMatchesFullyAvailableProfile() {
+        var fullProfile = UserEquipmentProfile()
+        for item in EquipmentItem.allCases {
+            fullProfile.availability[item] = .available
+            if item.supportsCount { fullProfile.counts[item] = 2 }
+        }
+        let withNilProfile = PlanGenerator.generate(from: input([selection(.barbell, days: 4, experience: .advanced)]))
+        let withFullProfile = PlanGenerator.generate(from: input(
+            [selection(.barbell, days: 4, experience: .advanced)],
+            equipmentProfile: fullProfile
+        ))
+        let namesNil = withNilProfile.days.flatMap { $0.spec.exercises.map(\.name) }
+        let namesFull = withFullProfile.days.flatMap { $0.spec.exercises.map(\.name) }
+        XCTAssertEqual(namesNil, namesFull, "nil equipmentProfile (Bestandsplaene) muss identisches Ergebnis liefern wie ein Profil, das alles verfuegbar hat")
+    }
+
+    /// Phase-2-Spezifikation (Issue #308), "Rueckwaertskompatibilitaet bestehender
+    /// generatorInputRaw-Snapshots testen": ein VOR `equipmentProfile` gespeicherter
+    /// Snapshot hat gar keinen Schluessel im JSON - muss trotzdem ohne Fehler zu `nil`
+    /// decodieren, sonst wuerde "neu rechnen" fuer jeden bereits bestehenden Plan mit
+    /// einem Decode-Fehler abbrechen (gleiches Muster wie
+    /// `testMissingTimeFormatKeyDecodesToNilForBackwardCompatibility`).
+    func testMissingEquipmentProfileKeyDecodesToNilForBackwardCompatibility() {
+        let legacyJSON = """
+        {"selections":[{"kind":"running","daysPerWeek":2,"sessionDurationMinutes":45,"experience":"intermediate"}],"equipmentPreferences":[],"usesFixedWeekdays":false,"fixedWeekdays":[]}
+        """
+        let decoded = try! JSONDecoder().decode(PlanGeneratorInput.self, from: Data(legacyJSON.utf8))
+        XCTAssertNil(decoded.equipmentProfile)
     }
 }

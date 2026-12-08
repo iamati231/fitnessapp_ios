@@ -1180,6 +1180,250 @@ final class PlanMatchmakerTests: XCTestCase {
                       "Top-Empfehlung muss die erwarteten Home-Gym-Uebungen enthalten")
     }
 
+    // MARK: - Phase 2 (Issue #308): bodyweightRecommendationAllowed — Home-Gym-Symmetrie + Trainingshilfen
+
+    /// Spiegelt `testGymUserWithConfirmedDumbbellProfileGetsHomeGymPlanNotBodyweight`
+    /// fuer `.homeGym` — vorher galt die Bodyweight-Sperre nur fuer `.gym`.
+    func testHomeGymUserWithConfirmedDumbbellProfileGetsHomeGymPlanNotBodyweight() {
+        var profile = UserEquipmentProfile()
+        profile.availability[.dumbbell] = .available
+        profile.counts[.dumbbell] = 2
+        profile.availability[.adjustableBench] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .weightLoss, experience: .beginner, preferredDays: 1, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertFalse(result.isFallback, "Bestaetigte Kurzhantel+Bank-Ausstattung muss home_gym_1x finden")
+        XCTAssertEqual(result.templates.first?.id, "home_gym_1x")
+        XCTAssertFalse(result.templates.contains { $0.targetEnvironment == .noEquipment },
+                      "Bei bestaetigter echter Ausstattung kein automatischer Bodyweight-Plan (Home-Gym-Nutzer)")
+    }
+
+    /// Unabhaengiges Review PR #309 Runde 2: eine bestaetigt VORHANDENE
+    /// Klimmzugstange gehoert inhaltlich zur Bodyweight-/Calisthenics-
+    /// Trainingsphilosophie selbst ("Calisthenics und Uebungen mit
+    /// Trainingshilfen nicht mit komplett geraetefreien Plaenen
+    /// gleichsetzen", Review-Vorgabe woertlich) — sie darf Bodyweight-/
+    /// Klimmzug-`.noEquipment`-Templates NICHT mehr ausschliessen. Ersetzt
+    /// die vorherige (vom Review als Regression identifizierte) Fassung
+    /// dieses Tests, die das Gegenteil verlangte.
+    func testGymUserWithOnlyConfirmedPullUpBarStillSeesBodyweightAndPullUpTemplates() {
+        let pullUpDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Klimmzüge", sets: 3, repsMin: 5, repsMax: 8)]
+        )
+        let template = ProgramTemplate(
+            id: "test_pullupbar_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [pullUpDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.pullUpBar] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.isFallback,
+                      "Bestaetigt vorhandene Klimmzugstange muss ein Klimmzug-noEquipment-Template weiterhin zulassen")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_pullupbar_only_noequipment" })
+    }
+
+    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308), Punkt 2: korrigiert die
+    /// vorherige (vom Review explizit als falsch identifizierte — Widerstandsband
+    /// wird woertlich als eines der faelschlich inkludierten Items genannt)
+    /// Fassung dieses Tests. Ein Widerstandsband ist, anders als eine einzelne
+    /// Fussschlaufe/ein einzelner Befestigungspunkt, FUER SICH bereits echtes,
+    /// nutzbares Equipment (es gibt selbst-verankerte Band-Uebungen, die
+    /// ausschliesslich `.item(.resistanceBand)` brauchen) — ein reines
+    /// Bodyweight-Template, das selbst KEINE Band-Uebung enthaelt, ist dann
+    /// nicht mehr die beste Empfehlung. Siehe
+    /// `testHomeGymUserWithResistanceBandAndBandTemplateStillSeesIt` fuer die
+    /// Gegenprobe mit einem Template, das die Ausstattung selbst nutzt.
+    func testHomeGymUserWithOnlyConfirmedResistanceBandExcludesBandlessBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_band_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.resistanceBand] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.templates.contains { $0.id == "test_band_only_noequipment" },
+                      "Ein bestaetigtes Widerstandsband ist echtes Equipment — ein Template ohne jede Band-Uebung ist dann nicht mehr die beste Empfehlung")
+    }
+
+    /// Gegenprobe zu oben: dasselbe bestaetigte Widerstandsband, aber das
+    /// Template nutzt es selbst (eine Band-Uebung) — `referencedItems(in:)`
+    /// enthaelt `.resistanceBand` dann bereits, die Band-Uebung zaehlt nicht
+    /// als "zusaetzliches" Equipment und das Template bleibt empfohlen.
+    func testHomeGymUserWithResistanceBandAndBandTemplateStillSeesIt() {
+        let bandDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Band Pull-Through", sets: 3, repsMin: 10, repsMax: 15)]
+        )
+        let template = ProgramTemplate(
+            id: "test_band_uses_band_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bandDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.resistanceBand] = .available
+        profile.availability[.anchorPoint] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.isFallback,
+                      "Ein Template, das die bestaetigte Band-Ausstattung selbst nutzt, muss empfohlen werden")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_band_uses_band_noequipment" })
+    }
+
+    /// Gegenprobe: ECHTES Equipment (Klimmzugstange UND eine Kurzhantel)
+    /// muss weiterhin ausschliessen — nur die beiden Calisthenics-Aids
+    /// selbst sind von der Ausschluss-Regel ausgenommen, nicht "irgendein
+    /// bisschen Equipment neben einer Stange".
+    func testGymUserWithPullUpBarPlusRealEquipmentStillExcludesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_pullupbar_plus_dumbbell_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.pullUpBar] = .available
+        profile.availability[.dumbbell] = .available
+        profile.counts[.dumbbell] = 2
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.templates.contains { $0.id == "test_pullupbar_plus_dumbbell_noequipment" },
+                      "Echtes Gewicht-Equipment (Kurzhantel) muss den Bodyweight-Plan weiterhin ausschliessen, auch wenn zusaetzlich eine Klimmzugstange vorhanden ist")
+    }
+
+    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308): ein Befestigungspunkt
+    /// ALLEIN ist genau wie eine Fussschlaufe ohne Kabelstation funktionslos —
+    /// jede Uebung, die ihn braucht, verlangt per `.all([...])` zusaetzlich ein
+    /// Widerstandsband (siehe `ExerciseLibraryData`), das hier NICHT bestaetigt
+    /// ist. `PlanMatchmaker.hasRealEquipmentBeyond` wertet die volle
+    /// Anforderungs-Baumlogik aus, nicht einzelne Items isoliert, und laesst die
+    /// Bodyweight-Empfehlung deshalb zu.
+    func testGymUserWithOnlyConfirmedAnchorPointStillSeesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_anchorpoint_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.anchorPoint] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.isFallback,
+                      "Bestaetigt vorhandener Befestigungspunkt muss ein Bodyweight-Template weiterhin zulassen")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_anchorpoint_only_noequipment" })
+    }
+
+    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308), Punkt 2: korrigiert die
+    /// vorherige (vom Review als falsch identifizierte) Fassung dieses Tests, die
+    /// genau das Gegenteil verlangte. Eine Fussschlaufe ALLEIN ist fuer sich
+    /// funktionslos — jede Uebung, die sie braucht, verlangt per `.all([...])`
+    /// IMMER zusaetzlich eine Kabelstation (siehe `ExerciseLibraryData`), die hier
+    /// NICHT bestaetigt ist. "Ein vorhandenes Zubehoerteil allein darf auch nicht
+    /// saemtliche geraetefreie Plaene ausschliessen" (Review-Vorgabe woertlich) —
+    /// ohne Kabelstation bleibt die Fussschlaufe unbenutzbar und darf die
+    /// automatische Bodyweight-Empfehlung deshalb nicht ausschliessen. Siehe
+    /// `testGymUserWithAnkleStrapPlusCableStationExcludesBodyweightTemplate` fuer
+    /// die Gegenprobe MIT Kabelstation.
+    func testGymUserWithOnlyConfirmedAnkleStrapAloneStillSeesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_anklestrap_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.ankleStrap] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.isFallback,
+                      "Eine fuer sich funktionslose Fussschlaufe (ohne Kabelstation) darf ein Bodyweight-Template weiterhin zulassen")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_anklestrap_only_noequipment" })
+    }
+
+    /// Gegenprobe zu oben: ERST mit der zugehoerigen Kabelstation wird die
+    /// Fussschlaufe zu echtem, tatsaechlich nutzbarem Equipment (z.B. "Kabel
+    /// Beinbeuge stehend", `.all([.item(.cableStation), .item(.ankleStrap)])`) —
+    /// und muss die automatische Bodyweight-Empfehlung dann weiterhin ausschliessen.
+    func testGymUserWithAnkleStrapPlusCableStationExcludesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_anklestrap_plus_cable_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.ankleStrap] = .available
+        profile.availability[.cableStation] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.templates.contains { $0.id == "test_anklestrap_plus_cable_noequipment" },
+                      "Fussschlaufe UND Kabelstation zusammen sind echtes, nutzbares Equipment — muss den Bodyweight-Plan ausschliessen")
+    }
+
+    /// Gegenprobe: bestaetigt NICHTS vorhanden (alles explizit unavailable)
+    /// darf Bodyweight-Plaene fuer Home-Gym-Nutzer weiterhin nicht
+    /// ausschliessen — die Erweiterung auf `.homeGym` darf nicht
+    /// ueberschiessen. Gleiche Vorbedingung wie
+    /// `testTwoDayNoEquipmentStrengthFindsBodyweight2xInMainPath`, nur mit
+    /// explizit bestaetigtem (statt fehlendem) Profil und `.homeGym` statt
+    /// `.noEquipment`.
+    func testHomeGymUserWithNothingConfirmedAvailableStillFindsBodyweight2x() {
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .strength, experience: .advanced, preferredDays: 2, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: allTemplates)
+        XCTAssertTrue(result.templates.contains { $0.id == "bodyweight_2x" },
+                      "Bestaetigt 'nichts vorhanden' darf bodyweight_2x fuer Home-Gym-Nutzer nicht ausschliessen")
+    }
+
     // MARK: - Finding 2: EnduranceModality (modalityMatches)
     //
     // Review Punkt 2: `.both` muss BEIDE Disziplinen verlangen, nicht nur

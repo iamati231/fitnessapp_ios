@@ -54,6 +54,7 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.barbell),
                              movementPattern: .horizontalPull),
         ExerciseTemplateSpec(name: "T-Bar Rudern",                     equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.tBarRow",
+                             equipmentRequirement: .all([.item(.barbell), .item(.landmine)]),
                              movementPattern: .horizontalPull),
 
         // ── BARBELL · SHOULDERS ────────────────────────────────────────────
@@ -369,6 +370,27 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Wadenpresse (sitzend)",            equipment: .machine,  primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCalfRaise",
                              equipmentRequirement: .item(.machineStation)),
 
+        // Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): Cable
+        // deckte bis hierher 0 von 10 Muskelgruppen fuer Quads/Hamstrings/
+        // Calves ab ("keine einzige Bein-Uebung", writing-block.md 3.2) -
+        // Voraussetzung dafuer, `.cable` ueberhaupt als eigenen
+        // `TrainingTypeKind` zuzulassen.
+        ExerciseTemplateSpec(name: "Kabel-Kniebeuge (Gegengewicht)",   equipment: .cable,    primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.cableCounterbalancedSquat",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Ausfallschritt rückwärts",   equipment: .cable,    primaryMuscle: .quads,       localizationKey: "exercise.name.cableReverseLunge",
+                             equipmentRequirement: .item(.cableStation)),
+        // Unabhaengiges Review PR #309 (Issue #308): Anleitung verlangt
+        // ausdruecklich eine Fussschlaufe am unteren Kabelzug — eine
+        // Kabelstation bringt dieses Zubehoer nicht automatisch mit.
+        ExerciseTemplateSpec(name: "Kabel Beinbeuge stehend",          equipment: .cable,    primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingLegCurl",
+                             equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
+        ExerciseTemplateSpec(name: "Kabel Rumänisches Kreuzheben",     equipment: .cable,    primaryMuscle: .hamstrings,  localizationKey: "exercise.name.cableRomanianDeadlift",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Wadenheben stehend",         equipment: .cable,    primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingCalfRaise",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Wadenheben einbeinig",       equipment: .cable,    primaryMuscle: .calves,      localizationKey: "exercise.name.cableSingleLegCalfRaise",
+                             equipmentRequirement: .item(.cableStation)),
+
         // ── MACHINE / CABLE · CORE ─────────────────────────────────────────
         ExerciseTemplateSpec(name: "Kabel Crunch",                     equipment: .cable,    primaryMuscle: .core,        difficultyLevel: .beginner, localizationKey: "exercise.name.cableCrunch",
                              equipmentRequirement: .item(.cableStation)),
@@ -377,6 +399,42 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Banded Squats",                    equipment: .band,     primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandedSquat",
                              equipmentRequirement: .item(.resistanceBand)),
         ExerciseTemplateSpec(name: "Band Curls",                       equipment: .band,     primaryMuscle: .biceps,      difficultyLevel: .beginner, localizationKey: "exercise.name.bandCurl",
+                             equipmentRequirement: .item(.resistanceBand)),
+
+        // Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): Band
+        // deckte bis hierher nur 4 von 10 Muskelgruppen ab - Brust/
+        // Schultern/Trizeps/Hamstrings/Waden fehlten komplett ("writing-
+        // block.md 3.2"). Voraussetzung dafuer, `.band` ueberhaupt als
+        // eigenen `TrainingTypeKind` zuzulassen.
+        ExerciseTemplateSpec(name: "Band Liegestütz",                  equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandPushUp",
+                             equipmentRequirement: .item(.resistanceBand)),
+        // Unabhaengiges Review PR #309 (Issue #308): "Anchor the band behind
+        // you at chest height" — braucht einen festen Befestigungspunkt,
+        // nicht jedes Band hat einen passenden in Reichweite.
+        ExerciseTemplateSpec(name: "Band Chest Press stehend",         equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandStandingChestPress",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        ExerciseTemplateSpec(name: "Band Seitheben",                   equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandLateralRaise",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Schulterdrücken",             equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandOverheadPress",
+                             equipmentRequirement: .item(.resistanceBand)),
+        // Unabhaengiges Review PR #309 (Issue #308): "Anchor the band above
+        // head height" — Befestigungspunkt noetig, siehe Band Chest Press.
+        ExerciseTemplateSpec(name: "Band Trizepsdrücken",              equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsPushdown",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        // "Anchor the band low in front of you" — ebenfalls Befestigungspunkt.
+        ExerciseTemplateSpec(name: "Band Kickback",                    equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsKickback",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        // "Anchor the band low... loop the other end around one ankle" — nur
+        // der Befestigungspunkt ist zusaetzliches Equipment; das Band selbst
+        // wird direkt um den Knoechel geschlungen (keine separate Schlaufe
+        // noetig, anders als beim Kabelzug oben).
+        ExerciseTemplateSpec(name: "Band Beinbeuge liegend",           equipment: .band,     primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.bandLyingLegCurl",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        ExerciseTemplateSpec(name: "Band Rumänisches Kreuzheben",      equipment: .band,     primaryMuscle: .hamstrings,  localizationKey: "exercise.name.bandRomanianDeadlift",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Wadenheben",                  equipment: .band,     primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.bandCalfRaise",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Wadenheben einbeinig",        equipment: .band,     primaryMuscle: .calves,      localizationKey: "exercise.name.bandSingleLegCalfRaise",
                              equipmentRequirement: .item(.resistanceBand)),
 
         // ── KETTLEBELL ─────────────────────────────────────────────────────
@@ -513,6 +571,7 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Trap-Bar-Kreuzheben", equipment: .barbell, primaryMuscle: .back, difficultyLevel: .intermediate, isSystemCompound: true,
                              systemicFatigueFactor: 0.88, localMuscleDamageFactor: 0.72, cnsDemandFactor: 0.85, axialLoadFactor: 0.90, technicalComplexityFactor: 0.55, recoveryClass: .extreme,
                              localizationKey: "exercise.name.trapBarDeadlift",
+                             equipmentRequirement: .item(.trapBar),
                              movementPattern: .hipHinge),
 
         // Barbell / Dumbbell Press-Varianten
@@ -520,8 +579,12 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .any([.item(.flatBench), .item(.adjustableBench)])])),
 
         // Rows
+        // Unabhaengiges Review PR #309 (Issue #308): braucht eine NIEDRIGE,
+        // verstellbare Stange (z.B. Rack-Saeule tief eingehaengt) — eine
+        // gewoehnliche, hoch montierte Klimmzugstange ist dafuer KEIN
+        // geeigneter Ersatz, deshalb `.rack` statt `.pullUpBar`.
         ExerciseTemplateSpec(name: "Inverted Row", equipment: .bodyweight, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.invertedRow",
-                             movementPattern: .horizontalPull),
+                             equipmentRequirement: .item(.rack), movementPattern: .horizontalPull),
 
         // Cable
         ExerciseTemplateSpec(name: "Cable Pull-Through", equipment: .cable, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.cablePullThrough",
@@ -553,7 +616,8 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Muscle-Up", equipment: .bodyweight, primaryMuscle: .back, difficultyLevel: .advanced, localizationKey: "exercise.name.muscleUp",
                              equipmentRequirement: .item(.pullUpBar),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Medizinball-Slam", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .intermediate, localizationKey: "exercise.name.medicineBallSlam"),
+        ExerciseTemplateSpec(name: "Medizinball-Slam", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .intermediate, localizationKey: "exercise.name.medicineBallSlam",
+                             equipmentRequirement: .item(.medicineBall)),
 
         // Forearm / Neck Isolation
         ExerciseTemplateSpec(name: "Handgelenk-Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.wristCurl",
@@ -569,7 +633,8 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Farmer's Walk", equipment: .dumbbell, primaryMuscle: .back, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.farmersWalk",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2),
                              movementPattern: .carry),
-        ExerciseTemplateSpec(name: "Battle Ropes", equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.battleRopes"),
+        ExerciseTemplateSpec(name: "Battle Ropes", equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.battleRopes",
+                             equipmentRequirement: .item(.battleRopes)),
 
         // ── NEU (GIF-Abgleich): Equipment-Varianten + Olympic-Lift-Ergaenzung ──
         // Aus dem Uebungs-GIF-Datensatz identifizierte Luecken, deren GIF
@@ -606,14 +671,20 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Reverse Crunch", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseCrunch",
                              equipmentRequirement: .all([])),
+        // Unabhaengiges Review PR #309 (Issue #308): DE-Anleitung verlangt
+        // "Befestige die Kabelmanschette an den Fussknoecheln" — Fussschlaufe
+        // noetig, analog zu Kabel Beinbeuge stehend.
         ExerciseTemplateSpec(name: "Kabel Reverse Crunch", equipment: .cable, primaryMuscle: .core, localizationKey: "exercise.name.cableReverseCrunch",
-                             equipmentRequirement: .item(.cableStation)),
+                             equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
         ExerciseTemplateSpec(name: "Handgelenk-Curl (LH)", equipment: .barbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.barbellWristCurl",
                              equipmentRequirement: .item(.barbell)),
         ExerciseTemplateSpec(name: "Handgelenk-Curl (Kabel)", equipment: .cable, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.cableWristCurl",
                              equipmentRequirement: .item(.cableStation)),
+        // Unabhaengiges Review PR #309 (Issue #308): "Attach a resistance
+        // band to a sturdy anchor point at ground level" — Befestigungspunkt
+        // noetig, analog zu Band Chest Press stehend.
         ExerciseTemplateSpec(name: "Band Pull-Through", equipment: .band, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.bandPullThrough",
-                             equipmentRequirement: .item(.resistanceBand)),
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
         ExerciseTemplateSpec(name: "Burpee mit Kurzhanteln", equipment: .dumbbell, primaryMuscle: .core, isTimeBased: true, localizationKey: "exercise.name.dumbbellBurpee",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
 
@@ -687,19 +758,23 @@ public enum ExerciseLibraryData {
 
         // ── DEL-NEW: Kettlebell-Erweiterung + Standard-Übungen ──────────────
         // Kettlebell
-        ExerciseTemplateSpec(name: "Kettlebell Advanced Windmill",              equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAdvancedWindmill"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Hang Clean",         equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAlternatingHangClean"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Press",              equipment: .kettlebell, primaryMuscle: .shoulders,                                  localizationKey: "exercise.name.kettlebellAlternatingPress"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Press Liegend",      equipment: .kettlebell, primaryMuscle: .chest,                                     localizationKey: "exercise.name.kettlebellAlternatingPressLying"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Row",                equipment: .kettlebell, primaryMuscle: .back,                                      localizationKey: "exercise.name.kettlebellAlternatingRow",           movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Kettlebell Bottoms-Up Clean",               equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellBottomsUpClean"),
+        ExerciseTemplateSpec(name: "Kettlebell Advanced Windmill",              equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAdvancedWindmill",         equipmentRequirement: .item(.kettlebell)),
+        // Unabhaengiges Review PR #309 (Issue #308): Anleitung verlangt
+        // ausdruecklich "a kettlebell in each hand" / "zwei Kettlebells" —
+        // beide Haende sind durchgehend belegt, auch wenn je Wiederholung
+        // nur eine Seite bewegt wird. `minimumCount: 2` statt 1.
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Hang Clean",         equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAlternatingHangClean",     equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Press",              equipment: .kettlebell, primaryMuscle: .shoulders,                                  localizationKey: "exercise.name.kettlebellAlternatingPress",         equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Press Liegend",      equipment: .kettlebell, primaryMuscle: .chest,                                     localizationKey: "exercise.name.kettlebellAlternatingPressLying",    equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Row",                equipment: .kettlebell, primaryMuscle: .back,                                      localizationKey: "exercise.name.kettlebellAlternatingRow",           equipmentRequirement: .item(.kettlebell, minimumCount: 2), movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Kettlebell Bottoms-Up Clean",               equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellBottomsUpClean",           equipmentRequirement: .item(.kettlebell)),
         ExerciseTemplateSpec(name: "Kettlebell Double Hang Clean",              equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleHangClean",   equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Double Jerk",                    equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleJerk",        equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Double Snatch",                  equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleSnatch",      equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Double Windmill",                equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleWindmill",    equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Kettlebell Figure 8",                       equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellFigure8"),
-        ExerciseTemplateSpec(name: "Kettlebell Hang Clean",                     equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellHangClean"),
-        ExerciseTemplateSpec(name: "Kettlebell Lunge mit Durchreichen",         equipment: .kettlebell, primaryMuscle: .quads,     difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellLungePassing"),
+        ExerciseTemplateSpec(name: "Kettlebell Figure 8",                       equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellFigure8",                   equipmentRequirement: .item(.kettlebell)),
+        ExerciseTemplateSpec(name: "Kettlebell Hang Clean",                     equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellHangClean",                 equipmentRequirement: .item(.kettlebell)),
+        ExerciseTemplateSpec(name: "Kettlebell Lunge mit Durchreichen",         equipment: .kettlebell, primaryMuscle: .quads,     difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellLungePassing",              equipmentRequirement: .item(.kettlebell)),
         ExerciseTemplateSpec(name: "Kettlebell Seesaw Press",                   equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellSeesawPress",       equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Two Arm Clean",                  equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellTwoArmClean",       equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Rudern (beide Arme)",            equipment: .kettlebell, primaryMuscle: .back,                                      localizationKey: "exercise.name.kettlebellRowBothArms",       equipmentRequirement: .item(.kettlebell, minimumCount: 2),
@@ -714,19 +789,19 @@ public enum ExerciseLibraryData {
         // Dumbbell
 
         // Cable
-        ExerciseTemplateSpec(name: "Hammer Curl Kabel (Seil)",                  equipment: .cable,      primaryMuscle: .biceps,    localizationKey: "exercise.name.cableRopeHammerCurl"),
+        ExerciseTemplateSpec(name: "Hammer Curl Kabel (Seil)",                  equipment: .cable,      primaryMuscle: .biceps,    localizationKey: "exercise.name.cableRopeHammerCurl",                equipmentRequirement: .item(.cableStation)),
         ExerciseTemplateSpec(name: "Kabelzug Tiefrudern",                       equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLowRow",
-                             movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Kabelzug Schulterdrücken",                  equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableShoulderPress"),
+                             equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Kabelzug Schulterdrücken",                  equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableShoulderPress",                 equipmentRequirement: .item(.cableStation)),
         ExerciseTemplateSpec(name: "Kabelzug Rudern (stehend)",                 equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableStandingRow",
-                             movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Kabelzug Frontheben",                       equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableFrontRaise"),
-        ExerciseTemplateSpec(name: "Kabelzug Latissimus Strecken",              equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLatStretch"),
+                             equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Kabelzug Frontheben",                       equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableFrontRaise",                    equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabelzug Latissimus Strecken",              equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLatStretch",                    equipmentRequirement: .item(.cableStation)),
         ExerciseTemplateSpec(name: "Kabelzug Rudern EZ",                        equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableEZRow",
-                             movementPattern: .horizontalPull),
+                             equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
 
         // Bodyweight / Plyometrics
-        ExerciseTemplateSpec(name: "3/4 Sit-Up",                                 equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner,    localizationKey: "exercise.name.threeQuarterSitUp"),
+        ExerciseTemplateSpec(name: "3/4 Sit-Up",                                 equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner,    localizationKey: "exercise.name.threeQuarterSitUp",                  equipmentRequirement: .all([])),
 
         // Kettlebell (Programm-Template-Referenzen)
     // ── NEU: 90 Übungen aus uebungen.txt + exercises-gifs ──────────────
