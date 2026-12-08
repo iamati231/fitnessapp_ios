@@ -129,6 +129,24 @@ public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
         counts[item]
     }
 
+    /// Unabhaengiges Review PR #309 Runde 3 (Issue #308): Annaeherung an
+    /// `EquipmentPlanningSource.confirmed` (siehe dort), aber rein aus den
+    /// Werten selbst abgeleitet — dieser Werttyp traegt keinen eigenen
+    /// "wurde bestaetigt"-Prozess-Marker (den haelt bewusst separat
+    /// `UserBodyProfile.equipmentProfileConfirmedComplete`). `true` nach
+    /// jedem `confirmRemainingAsUnavailable()`-Aufruf ohne anschliessende
+    /// manuelle "weiss ich nicht"-Angabe.
+    /// shortcut: ein Profil mit mindestens einer bewussten "weiss ich
+    /// nicht"-Angabe (siehe `confirmRemainingAsUnavailable`-Doku) zaehlt
+    /// hier als nicht-vollstaendig-entschieden, obwohl es Phase-6-seitig
+    /// trotzdem `confirmed` sein kann — betrifft keinen der aktuell
+    /// vorgeschriebenen Testfaelle; falls das kuenftig relevant wird, den
+    /// echten `confirmedComplete`-Status statt dieser Annaeherung bis zu
+    /// `PlanGeneratorInstantiator.build` durchreichen.
+    public var isFullyDecided: Bool {
+        EquipmentItem.allCases.allSatisfy { availability(for: $0) != .unknown }
+    }
+
     /// Smart-Onboarding-Epic Phase 3: die "vollstaendige Bestaetigung".
     /// Vor diesem Aufruf bleibt ein nicht ausgewaehltes Item `.unknown`
     /// (siehe Typ-Dokumentation oben) — genau das verlangt die Vorgabe

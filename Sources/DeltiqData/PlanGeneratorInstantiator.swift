@@ -340,7 +340,29 @@ public enum PlanGeneratorInstantiator {
                 userEquipmentProfile: equipmentProfile
             )
         }
-        plan.generatorInput = input
+        // Unabhaengiges Review PR #309 Runde 3 (Issue #308): `input` selbst traegt an dieser Stelle
+        // so gut wie nie ein `equipmentProfile` (siehe `createPlan`: das Profil wird DORT separat
+        // aus `UserBodyProfile` aufgeloest und nur als eigener Parameter durchgereicht). Ohne diese
+        // Zeile wuerde `plan.generatorInput.equipmentProfile` dauerhaft `nil` bleiben - ein spaeteres
+        // `recalculate(plan, in:, equipmentProfile: nil)` ("kein Override") faellt genau auf dieses
+        // gespeicherte `storedInput` zurueck und haette dann KEINE Equipment-Restriktion mehr, obwohl
+        // der Plan urspruenglich gegen ein restriktives Profil gebaut wurde. NUR bei
+        // `isFullyDecided` (siehe dortige Doku) stempeln - ein unentschiedenes/unbestaetigtes Profil
+        // (z.B. der neutrale Test-Default `UserEquipmentProfile()`, komplett `.unknown`) wuerde sonst
+        // auf einmal JEDE Uebung mit echter `equipmentRequirement` ausschliessen (Kleene-Logik:
+        // `.unknown` ist nie `.isSatisfied`) - eine reine Testvoraussetzung ohne jede Equipment-Aussage
+        // wuerde so faelschlich zur schaerfsten moeglichen Restriktion.
+        plan.generatorInput = equipmentProfile.isFullyDecided
+            ? PlanGeneratorInput(
+                selections: input.selections,
+                equipmentPreferences: input.equipmentPreferences,
+                usesFixedWeekdays: input.usesFixedWeekdays,
+                fixedWeekdays: input.fixedWeekdays,
+                trainingGoal: input.trainingGoal,
+                baselineBands: input.baselineBands,
+                equipmentProfile: equipmentProfile
+            )
+            : input
         plan.generationSource = generationSource
 
         // Genau JETZT - direkt nach `instantiate`, bevor irgendein Edit
