@@ -96,10 +96,49 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
     /// keinen Eintrag in `alternatives` -> muss auf `.keep` fallen, nicht auf
     /// `.stayCompatible`.
     func testResolveAlternativeNeverReturnsStayCompatibleForADeactivatedSource() {
-        for env in EnvironmentType.allCases {
-            let result = ExerciseLibraryData.resolveAlternative(forExerciseName: "T-Bar Rudern", targetEnvironment: env)
-            XCTAssertNotEqual(result, .stayCompatible,
-                               "'T-Bar Rudern' ist deaktiviert - darf bei \(env) nie .stayCompatible liefern")
+        // Issue #314 (Qualitaetssicherung, unabhaengiges Review): neben dem
+        // bestehenden Fall ("T-Bar Rudern") konkret auch die 4 im Zuge dieses
+        // Issues neu deaktivierten Quell-Uebungen pruefen -- nicht nur per
+        // generischem Sweep oben, sondern mit expliziten Namen, damit ein
+        // kuenftiges versehentliches Reaktivieren eines einzelnen Namens
+        // sofort auffaellt statt im generischen Test unterzugehen.
+        let deactivatedSources = ["T-Bar Rudern", "Nordic Curls", "Beinpresse",
+                                   "Band Trizepsdrücken", "Band Chest Press stehend"]
+        for name in deactivatedSources {
+            XCTAssertTrue(ExerciseLibraryData.byName[name]?.isDeactivated == true,
+                           "'\(name)' wird hier als deaktiviert erwartet -- Katalog-Eintrag pruefen")
+            for env in EnvironmentType.allCases {
+                let result = ExerciseLibraryData.resolveAlternative(forExerciseName: name, targetEnvironment: env)
+                XCTAssertNotEqual(result, .stayCompatible,
+                                   "'\(name)' ist deaktiviert - darf bei \(env) nie .stayCompatible liefern")
+            }
+        }
+    }
+
+    /// Reaktivierungs-Kehrseite (Issue #314, QA-Vorgabe woertlich: "konkrete
+    /// Deaktivierungs- und Reaktivierungsinvarianten testen"): die Deaktivierung
+    /// einer alten Uebung darf laut Epic-Prinzip nur erfolgen, wenn ihre
+    /// Nachfolge-Uebung bereits vollstaendig im Katalog verfuegbar (aktiv) ist.
+    /// Prueft das als konkrete, benannte Paarung statt generisch - ein
+    /// kuenftiger Verstoss (Nachfolger versehentlich auch deaktiviert, oder
+    /// Name vertippt) faellt damit sofort auf.
+    func testEachDeactivatedExerciseHasAnActiveSuccessorAlreadyInCatalog() {
+        let successorPairs = [
+            (old: "Nordic Curls", new: "Glute-Ham Raise (BW)"),
+            (old: "Beinpresse", new: "Smith Machine Leg Press"),
+            (old: "Band Trizepsdrücken", new: "Band Trizeps-Seitstreckung"),
+            (old: "Band Chest Press stehend", new: "Band Chest Press einarmig"),
+        ]
+        for pair in successorPairs {
+            guard let oldSpec = ExerciseLibraryData.byName[pair.old] else {
+                XCTFail("'\(pair.old)' fehlt im Katalog"); continue
+            }
+            guard let newSpec = ExerciseLibraryData.byName[pair.new] else {
+                XCTFail("Nachfolger '\(pair.new)' von '\(pair.old)' fehlt im Katalog"); continue
+            }
+            XCTAssertTrue(oldSpec.isDeactivated, "'\(pair.old)' sollte deaktiviert sein")
+            XCTAssertFalse(newSpec.isDeactivated,
+                            "Nachfolger '\(pair.new)' von '\(pair.old)' darf nicht ebenfalls deaktiviert sein")
         }
     }
 
