@@ -370,6 +370,24 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Wadenpresse (sitzend)",            equipment: .machine,  primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCalfRaise",
                              equipmentRequirement: .item(.machineStation)),
 
+        // Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): Cable
+        // deckte bis hierher 0 von 10 Muskelgruppen fuer Quads/Hamstrings/
+        // Calves ab ("keine einzige Bein-Uebung", writing-block.md 3.2) -
+        // Voraussetzung dafuer, `.cable` ueberhaupt als eigenen
+        // `TrainingTypeKind` zuzulassen.
+        ExerciseTemplateSpec(name: "Kabel-Kniebeuge (Gegengewicht)",   equipment: .cable,    primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.cableCounterbalancedSquat",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Ausfallschritt rückwärts",   equipment: .cable,    primaryMuscle: .quads,       localizationKey: "exercise.name.cableReverseLunge",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Beinbeuge stehend",          equipment: .cable,    primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingLegCurl",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Rumänisches Kreuzheben",     equipment: .cable,    primaryMuscle: .hamstrings,  localizationKey: "exercise.name.cableRomanianDeadlift",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Wadenheben stehend",         equipment: .cable,    primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingCalfRaise",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Kabel Wadenheben einbeinig",       equipment: .cable,    primaryMuscle: .calves,      localizationKey: "exercise.name.cableSingleLegCalfRaise",
+                             equipmentRequirement: .item(.cableStation)),
+
         // ── MACHINE / CABLE · CORE ─────────────────────────────────────────
         ExerciseTemplateSpec(name: "Kabel Crunch",                     equipment: .cable,    primaryMuscle: .core,        difficultyLevel: .beginner, localizationKey: "exercise.name.cableCrunch",
                              equipmentRequirement: .item(.cableStation)),
@@ -378,6 +396,32 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Banded Squats",                    equipment: .band,     primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandedSquat",
                              equipmentRequirement: .item(.resistanceBand)),
         ExerciseTemplateSpec(name: "Band Curls",                       equipment: .band,     primaryMuscle: .biceps,      difficultyLevel: .beginner, localizationKey: "exercise.name.bandCurl",
+                             equipmentRequirement: .item(.resistanceBand)),
+
+        // Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): Band
+        // deckte bis hierher nur 4 von 10 Muskelgruppen ab - Brust/
+        // Schultern/Trizeps/Hamstrings/Waden fehlten komplett ("writing-
+        // block.md 3.2"). Voraussetzung dafuer, `.band` ueberhaupt als
+        // eigenen `TrainingTypeKind` zuzulassen.
+        ExerciseTemplateSpec(name: "Band Liegestütz",                  equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandPushUp",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Chest Press stehend",         equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandStandingChestPress",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Seitheben",                   equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandLateralRaise",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Schulterdrücken",             equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandOverheadPress",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Trizepsdrücken",              equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsPushdown",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Kickback",                    equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsKickback",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Beinbeuge liegend",           equipment: .band,     primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.bandLyingLegCurl",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Rumänisches Kreuzheben",      equipment: .band,     primaryMuscle: .hamstrings,  localizationKey: "exercise.name.bandRomanianDeadlift",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Wadenheben",                  equipment: .band,     primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.bandCalfRaise",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Wadenheben einbeinig",        equipment: .band,     primaryMuscle: .calves,      localizationKey: "exercise.name.bandSingleLegCalfRaise",
                              equipmentRequirement: .item(.resistanceBand)),
 
         // ── KETTLEBELL ─────────────────────────────────────────────────────

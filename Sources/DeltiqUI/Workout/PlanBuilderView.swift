@@ -1001,6 +1001,10 @@ public struct PlanBuilderView: View {
         // Localization.swift) - dieselbe Ausstattungskategorie, konsistente
         // Darstellung.
         case .machine:    return "gearshape"
+        // Gleiche Icons wie EquipmentItem.cableStation/.resistanceBand
+        // (DomainEnums+Localization.swift) - konsistente Darstellung.
+        case .cable:      return "cable.connector"
+        case .band:       return "infinity"
         case .bodyweight: return "figure.core.training"
         case .running:    return "figure.run"
         case .cycling:    return "bicycle"

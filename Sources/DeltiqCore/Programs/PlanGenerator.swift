@@ -790,6 +790,8 @@ public enum PlanGenerator {
         case .dumbbell:   return "Kurzhantel"
         case .kettlebell: return "Kettlebell"
         case .machine:    return "Maschine"
+        case .cable:      return "Kabelzug"
+        case .band:       return "Widerstandsband"
         case .bodyweight: return "Körpergewicht"
         case .running:    return "Laufen"
         case .cycling:    return "Radfahren"

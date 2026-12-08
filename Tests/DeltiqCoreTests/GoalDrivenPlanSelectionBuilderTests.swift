@@ -43,6 +43,23 @@ final class GoalDrivenPlanSelectionBuilderTests: XCTestCase {
         )
     }
 
+    /// Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): Kabelzug
+    /// reiht sich NACH Maschine und VOR Koerpergewicht ein.
+    func testPreferredStrengthKindFallsBackToCableWithoutFreeWeightsOrMachine() {
+        XCTAssertEqual(
+            GoalDrivenPlanSelectionBuilder.preferredStrengthKind(from: [.cable, .bodyweight]),
+            .cable
+        )
+    }
+
+    /// Band reiht sich NACH Kabelzug und VOR Koerpergewicht ein.
+    func testPreferredStrengthKindFallsBackToBandWithoutAnyOtherMappedEquipment() {
+        XCTAssertEqual(
+            GoalDrivenPlanSelectionBuilder.preferredStrengthKind(from: [.band, .bodyweight]),
+            .band
+        )
+    }
+
     // MARK: - preferredStrengthKinds (Bugfix Epic #3.1, plural)
 
     /// Regression (Epic-Fund #3.1): "Kurzhantel + Kettlebell" muss BEIDE
@@ -73,21 +90,13 @@ final class GoalDrivenPlanSelectionBuilderTests: XCTestCase {
         )
     }
 
-    func testPreferredStrengthKindsFallsBackToBodyweightForUnmappedEquipmentOnly() {
-        // Kabelzug/Band haben weiterhin keine TrainingTypeKind-Entsprechung
-        // — bekannter, dokumentierter Scope-Rand (writing-block.md 3.2,
-        // siehe TrainingTypeKind's eigener Doc-Kommentar fuer die konkreten
-        // Katalog-Abdeckungszahlen), kein Regress durch diesen Fix.
-        XCTAssertEqual(
-            GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: [.cable, .band]),
-            [.bodyweight]
-        )
+    func testPreferredStrengthKindsFallsBackToBodyweightWhenNoEquipmentSelected() {
         XCTAssertEqual(GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: []), [.bodyweight])
     }
 
     /// writing-block.md 3.2: `.machine` bekommt jetzt einen eigenen
-    /// `TrainingTypeKind` — anders als `.cable`/`.band` oben darf eine
-    /// reine Maschinen-Auswahl nicht mehr auf Koerpergewicht zurueckfallen.
+    /// `TrainingTypeKind` — eine reine Maschinen-Auswahl faellt nicht mehr
+    /// auf Koerpergewicht zurueck.
     func testPreferredStrengthKindsMapsMachineInsteadOfFallingBackToBodyweight() {
         XCTAssertEqual(
             GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: [.machine]),
@@ -95,14 +104,23 @@ final class GoalDrivenPlanSelectionBuilderTests: XCTestCase {
         )
     }
 
-    /// Maschine + nicht-abgebildete Ausstattung: nur die abgebildeten
-    /// Anteile (hier Maschine) landen im Ergebnis, Kabelzug/Band werden wie
-    /// zuvor stillschweigend ignoriert, aber OHNE auf Koerpergewicht
-    /// zurueckzufallen (es gibt ja einen echten Treffer).
-    func testPreferredStrengthKindsMachinePlusUnmappedEquipmentStillMapsMachine() {
+    /// Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): `.cable`/
+    /// `.band` sind jetzt genauso abgebildet wie `.machine` oben — der
+    /// frueher dokumentierte "faellt still auf Koerpergewicht zurueck"-Rand
+    /// (writing-block.md 3.2) ist mit der Katalog-Erweiterung behoben.
+    func testPreferredStrengthKindsMapsCableAndBandInsteadOfFallingBackToBodyweight() {
+        XCTAssertEqual(
+            GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: [.cable, .band]),
+            [.cable, .band]
+        )
+    }
+
+    /// Maschine + Kabelzug/Band: alle drei werden jetzt abgebildet, in
+    /// Prioritaetsreihenfolge Maschine > Kabelzug > Band.
+    func testPreferredStrengthKindsOrdersMachineBeforeCableAndBand() {
         XCTAssertEqual(
             GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: [.cable, .machine, .band]),
-            [.machine]
+            [.machine, .cable, .band]
         )
     }
 

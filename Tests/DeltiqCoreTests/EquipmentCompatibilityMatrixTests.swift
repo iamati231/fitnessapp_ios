@@ -162,7 +162,7 @@ final class EquipmentCompatibilityMatrixTests: XCTestCase {
     /// `isSatisfied`, nicht nur "nicht definitiv unverfuegbar".
     func testMatrixGeneratorNeverSelectsEquipmentUnsatisfiedExercise() {
         let specsByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })
-        let kinds: [TrainingTypeKind] = [.barbell, .dumbbell, .kettlebell, .machine, .bodyweight]
+        let kinds: [TrainingTypeKind] = [.barbell, .dumbbell, .kettlebell, .machine, .cable, .band, .bodyweight]
         for shape in Self.profileShapes {
             let profile = shape.build()
             for kind in kinds {
@@ -185,6 +185,53 @@ final class EquipmentCompatibilityMatrixTests: XCTestCase {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /// Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): "niemals
+    /// stillschweigend auf Koerpergewicht zurueckfallen fuer reine Kabel-/
+    /// Band-Nutzer" UND "eine leere Ergebnisliste ist kein Abdeckungs-
+    /// nachweis" — `testMatrixGeneratorNeverSelectsEquipmentUnsatisfiedExercise`
+    /// oben haette bei einem leeren Ergebnis trivial (vakuos) bestanden.
+    /// Prueft deshalb explizit NICHT-LEERE Ergebnisse mit neu abgedeckten
+    /// Muskelgruppen fuer bestaetigt reine Kabel-/Band-Profile, ueber alle
+    /// `dayCounts`.
+    func testMatrixCableAndBandOnlyProfilesProduceNonEmptyPlansCoveringNewMuscleGroups() {
+        var cableOnly = UserEquipmentProfile()
+        cableOnly.availability[.cableStation] = .available
+        cableOnly.confirmRemainingAsUnavailable()
+
+        var bandOnly = UserEquipmentProfile()
+        bandOnly.availability[.resistanceBand] = .available
+        bandOnly.confirmRemainingAsUnavailable()
+
+        let cases: [(name: String, kind: TrainingTypeKind, profile: UserEquipmentProfile, newMuscles: Set<MuscleGroup>)] = [
+            ("Cable", .cable, cableOnly, [.quads, .hamstrings, .calves]),
+            ("Band", .band, bandOnly, [.chest, .shoulders, .triceps, .hamstrings, .calves]),
+        ]
+        let muscleByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0.primaryMuscle) })
+
+        for testCase in cases {
+            for days in Self.dayCounts {
+                let selection = PlanGeneratorTypeSelection(
+                    kind: testCase.kind, daysPerWeek: days, sessionDurationMinutes: 45, experience: .intermediate
+                )
+                let generatorInput = PlanGeneratorInput(
+                    selections: [selection], equipmentPreferences: [], usesFixedWeekdays: false,
+                    equipmentProfile: testCase.profile
+                )
+                let result = PlanGenerator.generate(from: generatorInput)
+                let usedNames = result.days.flatMap { $0.spec.exercises.map(\.name) }
+                XCTAssertFalse(usedNames.isEmpty,
+                    "\(testCase.name)-only, days=\(days): Generator darf fuer ein reines " +
+                    "\(testCase.name)-Profil keinen leeren Plan liefern (stiller Bodyweight-Fallback waere " +
+                    "sonst nicht von echter Abdeckung zu unterscheiden)")
+                let usedMuscles = Set(usedNames.compactMap { muscleByName[$0] })
+                XCTAssertFalse(usedMuscles.isDisjoint(with: testCase.newMuscles),
+                    "\(testCase.name)-only, days=\(days): kein generierter Tag deckt eine der neu " +
+                    "hinzugefuegten Muskelgruppen \(testCase.newMuscles) ab — Katalog-Erweiterung waere " +
+                    "fuer den Generator unerreichbar")
             }
         }
     }
