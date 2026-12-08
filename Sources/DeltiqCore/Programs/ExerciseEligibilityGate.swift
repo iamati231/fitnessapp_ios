@@ -65,9 +65,11 @@ public enum ExerciseEligibilityGate {
     ) -> ExerciseEligibility {
         guard !spec.isDeactivated else { return .ineligible(.deactivated) }
 
-        guard let file = gifFileName(spec.name) else { return .ineligible(.noGifMapping) }
-        guard gifFileIsBundled(file) else { return .ineligible(.gifFileNotBundled) }
-
+        // Bedingungen 1/4/5 sind immer scharf (siehe isStrictGateActive), 2/3
+        // vorerst inert -- sie muessen daher VOR dem GIF-Check stehen: sonst
+        // liefert eine Uebung ohne GIF-Mapping fruehzeitig `.noGifMapping`
+        // (von isEligible als "nicht strikt, also eligible" behandelt) und die
+        // Schwierigkeits-/Equipment-Pruefung wird nie erreicht.
         if let profile = equipmentProfile, let requirement = spec.equipmentRequirement,
            !requirement.evaluate(against: profile).isSatisfied {
             return .ineligible(.equipmentUnmet)
@@ -76,6 +78,9 @@ public enum ExerciseEligibilityGate {
         if let allowed = allowedDifficulties, !allowed.contains(spec.difficultyLevel) {
             return .ineligible(.difficultyOutOfRange)
         }
+
+        guard let file = gifFileName(spec.name) else { return .ineligible(.noGifMapping) }
+        guard gifFileIsBundled(file) else { return .ineligible(.gifFileNotBundled) }
 
         return .eligible
     }

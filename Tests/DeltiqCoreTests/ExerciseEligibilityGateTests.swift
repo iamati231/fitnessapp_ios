@@ -94,6 +94,35 @@ final class ExerciseEligibilityGateTests: XCTestCase {
         ))
     }
 
+    func testDifficultyOutOfRangeIsIneligibleEvenWithNoGifMapping() {
+        // Regression: Bedingungen 2/3 (GIF) sind inert, duerfen Bedingung 5
+        // (Schwierigkeit) aber nicht verdecken, indem sie zuerst greifen und
+        // `evaluate` vorzeitig per `.noGifMapping` zurueckkehren lassen --
+        // genau das liess in der echten Bibliothek zu schwere Uebungen ohne
+        // GIF-Mapping durch (CI-Fund PlanGeneratorTests/ExerciseAlternativeFinderTests).
+        let result = ExerciseEligibilityGate.evaluate(
+            spec(difficultyLevel: .advanced),
+            equipmentProfile: nil, allowedDifficulties: [.beginner, .intermediate],
+            gifFileName: { _ in nil }
+        )
+        XCTAssertEqual(result, .ineligible(.difficultyOutOfRange))
+        XCTAssertFalse(ExerciseEligibilityGate.isEligible(
+            spec(difficultyLevel: .advanced),
+            equipmentProfile: nil, allowedDifficulties: [.beginner, .intermediate],
+            gifFileName: { _ in nil }
+        ), "Fehlendes GIF-Mapping darf eine zu schwere Uebung nicht trotzdem eligible machen")
+    }
+
+    func testEquipmentUnmetIsIneligibleEvenWithNoGifMapping() {
+        var profile = UserEquipmentProfile()
+        profile.availability[.barbell] = .unavailable
+        XCTAssertFalse(ExerciseEligibilityGate.isEligible(
+            spec(equipmentRequirement: .item(.barbell)),
+            equipmentProfile: profile, allowedDifficulties: nil,
+            gifFileName: { _ in nil }
+        ), "Fehlendes GIF-Mapping darf eine Equipment-Luecke nicht verdecken")
+    }
+
     func testAllConditionsSatisfiedIsEligible() {
         var profile = UserEquipmentProfile()
         profile.availability[.barbell] = .available
