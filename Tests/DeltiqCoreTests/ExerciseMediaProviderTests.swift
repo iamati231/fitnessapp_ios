@@ -310,4 +310,25 @@ final class ExerciseMediaProviderTests: XCTestCase {
     func testPikePushupStillHasNoGif() {
         XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: "Pike Liegestütze"))
     }
+
+    // MARK: GIF-Bibliotheks-Epic — CI-Gate gegen fehlende Bundle-Dateien
+
+    /// Ein Override/Resolution-Eintrag auf eine nie ins Bundle kopierte Datei
+    /// wuerde zur Laufzeit denselben Platzhalter zeigen wie "kein GIF
+    /// hinterlegt" — nur stillschweigend statt nachvollziehbar. Prueft direkt
+    /// gegen das Dateisystem, nicht nur gegen die generierten Tabellen
+    /// untereinander.
+    func testEveryReferencedGifFileExistsInTheBundleDirectory() throws {
+        let gifsDir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/DeltiqUI/ExerciseGifs")
+        let existingFiles = Set(try FileManager.default.contentsOfDirectory(atPath: gifsDir.path))
+
+        let allReferences = ExerciseGifOverrides.byNormalizedName
+            .merging(ExerciseGifResolution.byNormalizedName, uniquingKeysWith: { override, _ in override })
+        let missing = allReferences.filter { !existingFiles.contains($0.value) }
+        XCTAssertTrue(missing.isEmpty, "Referenzierte, aber im Bundle fehlende GIF-Dateien: \(missing)")
+    }
 }
