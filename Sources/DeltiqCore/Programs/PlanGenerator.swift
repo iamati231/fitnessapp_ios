@@ -106,6 +106,12 @@ public enum PlanGenerator {
         /// sodass Tests und UI den Tagesfokus stabil lesen koennen.
         /// `nil` fuer Cardio- und EMOM-Kandidaten ohne Muskelfokus.
         let focusMuscle: MuscleGroup?
+        /// Phase 3 (Issue #310, "Sinnvolle Wochenstruktur"): ersetzt das
+        /// bisherige hartcodierte `type: .fullBody` in `generate(from:)` -
+        /// Kraft-Kandidaten setzen hier den tatsaechlichen Split-Tag
+        /// (`.push`/`.pull`/.../`.fullBody`), Cardio/EMOM bleiben bei den
+        /// bisher sinngemaess passenden Werten (`.cardio`/`.fullBody`).
+        let dayType: DayType
         /// Bugfix (Audit): Cardio-Kandidaten setzen dieses Feld analog zum
         /// bereits auf `ExerciseSpec`-Ebene befuellten `enduranceSportKind`
         /// (siehe `cardioCandidates`/`timedCardioCandidates`), damit es bis
@@ -151,7 +157,7 @@ public enum PlanGenerator {
                 spec: DaySpec(
                     name: candidate.name,
                     localizationKey: candidate.localizationKey,
-                    type: .fullBody,
+                    type: candidate.dayType,
                     sequenceIndex: index + 1,
                     exercises: candidate.exercises,
                     timeFormat: candidate.timeFormat,
@@ -318,8 +324,19 @@ public enum PlanGenerator {
 
         let byMuscle = groupedByMuscle(pool, shuffle: shuffle)
         let muscleOrder = MuscleGroup.allCases
-        let exerciseCount = max(3, min(7, selection.sessionDurationMinutes / 7))
-        let (sets, repsMin, repsMax, restSeconds) = strengthVolume(for: selection.experience)
+        let (sets, repsMin, repsMax, restSeconds, targetRir) = strengthVolume(for: selection.experience, goal: goal)
+        // Befund 8 (Issue #310): die alte, rein dauerbasierte Formel konnte das
+        // Zeitbudget der Basisauswahl bereits bei kurzen/anspruchsvollen
+        // Kombinationen (z.B. advanced + kurze Session) ueberschreiten, bevor
+        // `ensureWeeklyMuscleCoverage` ueberhaupt zum Zug kam. `min(...)` mit der
+        // alten Formel stellt sicher, dass sich am Ergebnis nur dort etwas
+        // aendert, wo die alte Formel tatsaechlich zu viel versprochen hat -
+        // jede Session, deren altes Ergebnis schon ins Budget passte, bleibt
+        // bytegleich (siehe Testmatrix in PlanGeneratorTests.swift).
+        let exerciseCountByDuration = max(3, min(7, selection.sessionDurationMinutes / 7))
+        let fullCost = estimatedAddSeconds(sets: sets, restSeconds: restSeconds)
+        let exerciseCountByBudget = max(1, min(7, (selection.sessionDurationMinutes * 60) / fullCost))
+        let exerciseCount = min(exerciseCountByDuration, exerciseCountByBudget)
         let kindLabel = germanTypeLabel(selection.kind)
         let kindKey = selection.kind.titleKey
         // Mehrere Gerätearten kombiniert: der Tages-Titel soll den
@@ -347,18 +364,25 @@ public enum PlanGenerator {
                 continue
             }
 
+            let dayType = splitDayType(daysPerWeek: selection.daysPerWeek, dayIndex: dayIndex)
+            // 1-3 Tage bleiben exakt bei der alten Ganzkoerper-Rotation
+            // (Cursor=dayIndex ueber die feste `muscleOrder`) - ab 4 Tagen
+            // bekommt jeder Tag eine bevorzugte Besuchsreihenfolge (Push/Pull/
+            // Legs/Upper/Lower), die fehlende Gruppen anschliessend genau wie
+            // bisher als Fallback mitnimmt (siehe `muscleVisitOrder`).
+            let dayMuscleOrder = selection.daysPerWeek < 4 ? muscleOrder : muscleVisitOrder(for: dayType)
             var selectedSpecs: [ExerciseTemplateSpec] = []
             var pickedMuscles: [MuscleGroup] = []
             var hardness = 0.0
-            var muscleCursor = dayIndex
+            var muscleCursor = selection.daysPerWeek < 4 ? dayIndex : 0
             var guardCount = 0
             // F2: Equipment-Vielfalt-Bonus pro Tag; CNS-Last-Tracking.
             var usedEquipmentToday: Set<Equipment> = []
             var cnsLoadToday = 0.0
             let maxPicksForAnyMuscle = byMuscle.values.map(\.count).max() ?? 1
-            while selectedSpecs.count < exerciseCount, guardCount < muscleOrder.count * maxPicksForAnyMuscle {
+            while selectedSpecs.count < exerciseCount, guardCount < dayMuscleOrder.count * maxPicksForAnyMuscle {
                 defer { guardCount += 1 }
-                let muscle = muscleOrder[muscleCursor % muscleOrder.count]
+                let muscle = dayMuscleOrder[muscleCursor % dayMuscleOrder.count]
                 muscleCursor += 1
                 guard let group = byMuscle[muscle], !group.isEmpty else { continue }
                 let available = group.filter { c in !selectedSpecs.contains(where: { $0.name == c.name }) }
@@ -382,7 +406,8 @@ public enum PlanGenerator {
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
             // dann absteigend nach Erholungsanforderung, Ermuedungs-Puffer.
             let exercises = sortForSession(selectedSpecs, goal: goal, dayPrimaryMuscle: pickedMuscles.first).map {
-                ExerciseSpec(name: $0.name, sets: sets, repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds)
+                ExerciseSpec(name: $0.name, sets: sets, repsMin: repsMin, repsMax: repsMax,
+                             restSeconds: restSeconds, targetRir: targetRir)
             }
             weeklyNames.formUnion(exercises.map(\.name))
 
@@ -396,16 +421,75 @@ public enum PlanGenerator {
                 timeCapMinutes: nil,
                 hardness: hardness,
                 focusMuscle: pickedMuscles.first,
+                dayType: dayType,
                 enduranceSportKind: nil
             ))
         }
         result = ensureWeeklyMuscleCoverage(
             result, pool: pool, goal: goal, experience: selection.experience,
             sessionDurationMinutes: selection.sessionDurationMinutes,
-            sets: sets, repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds
+            sets: sets, repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
         )
         disambiguateDuplicateNames(&result)
         return result
+    }
+
+    /// Phase 3 (Issue #310, "Sinnvolle Wochenstruktur fuer 1-7 Trainingstage"):
+    /// ab 4 Tagen/Woche bekommt jeder Tag einen erkennbaren Split-Typ statt der
+    /// flachen Ganzkoerper-Rotation. 1-3 Tage bleiben `.fullBody` (siehe Aufrufer
+    /// in `strengthCandidates`, der dafuer das alte Cursor-Verhalten beibehaelt).
+    /// Der letzte von 7 Tagen ist bewusst wieder `.fullBody` statt eines
+    /// dritten Push/Pull/Legs-Durchlaufs - ein reiner 7. Wiederholungstag haette
+    /// keinen zusaetzlichen Erholungstag mehr vor sich.
+    private static func splitDayType(daysPerWeek: Int, dayIndex: Int) -> DayType {
+        switch daysPerWeek {
+        case ..<4: return .fullBody
+        case 4: return dayIndex % 2 == 0 ? .upper : .lower
+        case 5:
+            switch dayIndex % 5 {
+            case 0: return .push
+            case 1: return .pull
+            case 2: return .legs
+            case 3: return .upper
+            default: return .lower
+            }
+        case 6:
+            switch dayIndex % 3 {
+            case 0: return .push
+            case 1: return .pull
+            default: return .legs
+            }
+        default:
+            if dayIndex == daysPerWeek - 1 { return .fullBody }
+            switch dayIndex % 3 {
+            case 0: return .push
+            case 1: return .pull
+            default: return .legs
+            }
+        }
+    }
+
+    /// Bevorzugte Muskelgruppen fuer einen Split-Tag, in Prioritaets-
+    /// Reihenfolge - KEIN harter Filter: `muscleVisitOrder` haengt alle
+    /// restlichen `MuscleGroup`s unveraendert als Fallback an, damit ein
+    /// schmaler Equipment-Pool (z.B. nur Kettlebell) nie einen leeren
+    /// "Push-Tag" erzwingt (dieselben Sicherheitsnetze wie zuvor: leere
+    /// Gruppen werden uebersprungen, `ensureWeeklyMuscleCoverage` gleicht
+    /// strukturell fehlende Gruppen am Wochenende aus).
+    private static func priorityMuscles(for dayType: DayType) -> [MuscleGroup] {
+        switch dayType {
+        case .push:  return [.chest, .shoulders, .triceps]
+        case .pull:  return [.back, .biceps]
+        case .legs, .lower: return [.quads, .hamstrings, .glutes, .calves]
+        case .upper: return [.chest, .back, .shoulders, .biceps, .triceps]
+        default:     return []
+        }
+    }
+
+    private static func muscleVisitOrder(for dayType: DayType) -> [MuscleGroup] {
+        let priority = priorityMuscles(for: dayType)
+        guard !priority.isEmpty else { return MuscleGroup.allCases }
+        return priority + MuscleGroup.allCases.filter { !priority.contains($0) }
     }
 
     /// Issue #51 Punkt 1: der Pro-Tag-Rundlauf oben startet seinen
@@ -451,7 +535,7 @@ public enum PlanGenerator {
         goal: TrainingGoal,
         experience: DifficultyLevel,
         sessionDurationMinutes: Int,
-        sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int
+        sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, targetRir: Float
     ) -> [Candidate] {
         var result = candidates
         let targets = result.indices.filter { result[$0].timeFormat == nil }
@@ -487,7 +571,8 @@ public enum PlanGenerator {
             }!
 
             result[targetIndex].exercises.append(
-                ExerciseSpec(name: best.name, sets: usedSets, repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds)
+                ExerciseSpec(name: best.name, sets: usedSets, repsMin: repsMin, repsMax: repsMax,
+                             restSeconds: restSeconds, targetRir: targetRir)
             )
             result[targetIndex].hardness += strengthHardness(best, sets: usedSets, experience: experience)
             usedNames.insert(best.name)
@@ -559,6 +644,13 @@ public enum PlanGenerator {
         var hardness = 0.0
         var muscleCursor = 0
         var guardCount = 0
+        let effectiveMinutes = min(30, max(10, sessionDurationMinutes))
+        // Befund (Issue #310, "Tatsaechliches Zeitbudget"): die Haerte nutzte
+        // bisher immer `sets: 3`, unabhaengig von `effectiveMinutes` - ein
+        // 10-Minuten- und ein 30-Minuten-EMOM bekamen dieselbe Einordnung,
+        // obwohl die 4 Uebungen bei laengerer Dauer entsprechend mehr Runden
+        // durchlaufen (ca. 1 Runde/4 Min.).
+        let rounds = max(1, effectiveMinutes / 4)
         while exercises.count < 4, guardCount < muscleOrder.count * 2 {
             defer { guardCount += 1 }
             let muscle = muscleOrder[muscleCursor % muscleOrder.count]
@@ -566,19 +658,20 @@ public enum PlanGenerator {
             guard let group = byMuscle[muscle], let spec = group.first else { continue }
             if exercises.contains(where: { $0.name == spec.name }) { continue }
             exercises.append(ExerciseSpec(name: spec.name, sets: 1, repsMin: 12, repsMax: 12))
-            hardness += strengthHardness(spec, sets: 3, experience: experience)
+            hardness += strengthHardness(spec, sets: rounds, experience: experience)
         }
         return Candidate(
             name: isMixedEquipment ? fullBodyGermanLabel : "\(kindLabel) · \(fullBodyGermanLabel)",
             localizationKey: isMixedEquipment ? "day_type.full_body" : "\(kindKey)·day_type.full_body",
             exercises: exercises,
             timeFormat: .emom,
-            timeCapMinutes: min(30, max(10, sessionDurationMinutes)),
+            timeCapMinutes: effectiveMinutes,
             // README 2.18/DayAnalyzer-Konvention: EMOM wird gegenueber
             // reinen Kraft-Score-Punkten eine Stufe milder eingeordnet
             // (die Pause steckt in der Minute) - hier grob mit 0.85 nachgebildet.
             hardness: hardness * 0.85,
             focusMuscle: nil,
+            dayType: .fullBody,
             enduranceSportKind: nil
         )
     }
@@ -598,11 +691,37 @@ public enum PlanGenerator {
         return Double(sets) * perSet * intensity * 10.0
     }
 
-    private static func strengthVolume(for experience: DifficultyLevel) -> (sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int) {
+    /// Phase 3 (Issue #310, "Zielabhaengige Trainingsgestaltung" /
+    /// "Trainingsvolumen, Intensitaet und Regeneration"): `goal` steuert jetzt
+    /// Wiederholungsbereich und Ziel-RIR zusaetzlich zur bestehenden
+    /// `experience`-Staffelung. Bewusst UNVERAENDERT bleiben `sets` und
+    /// `restSeconds` je Erfahrungsstufe - beide gehen in
+    /// `estimatedAddSeconds`/`exerciseCountByBudget` ein, auf denen wiederum
+    /// die komplette Zeitbudget- und Muskel-Abdeckungs-Pruefung in
+    /// `ensureWeeklyMuscleCoverage` beruht. Eine zielabhaengige Satzpausen-
+    /// Aenderung wuerde dieses Budget verschieben und muesste gegen JEDE
+    /// Ziel×Dauer-Kombination neu verifiziert werden (siehe Testmatrix) -
+    /// Wiederholungen/RIR liefern dieselbe fachliche Differenzierung
+    /// ("schwerer & naeher am Versagen" vs. "leichter & mehr Puffer") ganz
+    /// ohne diese Kopplung.
+    private static func strengthVolume(
+        for experience: DifficultyLevel, goal: TrainingGoal
+    ) -> (sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, targetRir: Float) {
+        let base: (sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int)
         switch experience {
-        case .beginner:     return (3, 10, 12, 90)
-        case .intermediate: return (3, 8, 12, 90)
-        case .advanced:     return (4, 6, 10, 100)
+        case .beginner:     base = (3, 10, 12, 90)
+        case .intermediate: base = (3, 8, 12, 90)
+        case .advanced:     base = (4, 6, 10, 100)
+        }
+        switch goal {
+        case .strength:
+            return (base.sets, max(3, base.repsMin - 3), max(5, base.repsMax - 4), base.restSeconds, 1.0)
+        case .hypertrophy, .functional, .hybrid:
+            return (base.sets, base.repsMin, base.repsMax, base.restSeconds, 2.0)
+        case .weightLoss:
+            return (base.sets, base.repsMin + 3, base.repsMax + 3, base.restSeconds, 3.0)
+        case .endurance:
+            return (base.sets, base.repsMin + 6, base.repsMax + 8, base.restSeconds, 3.5)
         }
     }
 
@@ -980,6 +1099,7 @@ public enum PlanGenerator {
                     timeCapMinutes: nil,
                     hardness: 20 * durationFactor,
                     focusMuscle: nil,
+                    dayType: .cardio,
                     enduranceSportKind: .cycling
                 )
             }
@@ -1028,6 +1148,7 @@ public enum PlanGenerator {
                 timeCapMinutes: nil,
                 hardness: zone.baseHardness * durationFactor,
                 focusMuscle: nil,
+                dayType: .cardio,
                 enduranceSportKind: .running
             )
         }
@@ -1101,6 +1222,7 @@ public enum PlanGenerator {
                 timeCapMinutes: timeCapMinutes,
                 hardness: 30 * (Double(selection.sessionDurationMinutes) / 30.0),
                 focusMuscle: nil,
+                dayType: .cardio,
                 enduranceSportKind: selection.kind
             )
         }
