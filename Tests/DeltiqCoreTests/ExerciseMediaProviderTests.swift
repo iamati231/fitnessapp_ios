@@ -286,12 +286,26 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// davon war die richtige Zuordnung).
     func testRound5ApprovedOverridesResolveViaRealOverrides() {
         let expectations: [(name: String, gifFile: String)] = [
-            ("Dip (assistiert)", "0009.gif"),
             ("Schulterdrücken (stehend)", "1457.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile,
                            "'\(name)' sollte per Override '\(gifFile)' auflösen")
+        }
+    }
+
+    /// PR-#316-Review (Punkt 1): die Overrides fuer "Beinpresse" (0760,
+    /// Smith- statt generischer Maschine), "Beincurl stehend" (0795,
+    /// Bodyweight- statt Maschinen-Equipment) und "Dip (assistiert)" (0009,
+    /// Brust- statt Trizeps-Ziel) zeigten je eine fachlich andere
+    /// Ausfuehrungsvariante als die App-Uebung — entfernt statt einer
+    /// anderen Uebung zugeordnet zu bleiben. Kein Ersatz im Datensatz
+    /// vorhanden (siehe exercise_remediation_decisions.json,
+    /// genuine_dataset_gap_keep_as_is), bleiben bis auf Weiteres ohne GIF.
+    func testFormerlyMismatchedOverridesNoLongerResolve() {
+        for name in ["Beinpresse", "Beincurl stehend", "Dip (assistiert)"] {
+            XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: name),
+                         "'\(name)' hatte ein fachlich falsches Override, das entfernt wurde")
         }
     }
 

@@ -29,6 +29,11 @@
       "why_rejected": "Hip Thrust (BW) ist in ExerciseLibraryData.alternatives als .noEquipment-Ersatzziel fuer MINDESTENS 5 andere Uebungen hartcodiert: 'Rumänisches Kreuzheben', 'Good Morning', 'Beinbeuger (liegend)', 'Hip Thrust (Maschine)', 'Hip Thrust (KH)'. Deaktivierung haette PlanEnvironmentMigrator.resolveAlternative(...) fuer all diese Faelle lautlos auf eine deaktivierte Zielt-Uebung verweisen lassen -- genau die Art Regression, die der Nutzer-Auftrag ausdruecklich verbietet.",
       "final_decision": "bleibt AKTIV, bleibt ohne GIF (echte Datensatz-Luecke: einzige 'hip thrust'-Dataset-Eintrag ist eine Resistance-Band-Variante, kein Bodyweight-Pendant vorhanden).",
       "infrastructure_fix_applied": "ExerciseLibraryData.resolveAlternative(...) und ExerciseSubstitutionEngine.adapt(...) gaten jetzt BEIDE ihr jeweiliges Ersatz-Ziel zusaetzlich auf !isDeactivated -- verhindert, dass eine KUENFTIGE Deaktivierung denselben Fehler fuer irgendeine andere hartcodierte Ersatz-Zielt-Uebung wiederholt (z.B. 'Pike Liegestütze' ist ebenfalls .noEquipment-Ziel fuer zwei Uebungen und darf aus demselben Grund nie ohne diese Pruefung deaktiviert werden)."
+    },
+    {
+      "exercise_group": "Beinpresse / Beincurl stehend / Dip (assistiert)",
+      "action": "Live-Override-Eintraege aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (zeigen jetzt kein GIF statt eines fachlich falschen)",
+      "reason": "PR-#316-Review (Punkt 1) deckte auf, dass alle 3 bereits gebundenen Overrides eine andere Ausfuehrungsvariante zeigen als die App-Uebung: Beinpresse (0760 \"smith leg press\", target=glutes statt generische Maschine/quads), Beincurl stehend (0795 \"standing single leg curl\", equipment=body weight statt Maschine), Dip (assistiert) (0009 \"assisted chest dip (kneeling)\", target=pectorals statt triceps). Fuer alle 3 wurde zusaetzlich die in dieser PR bereits als Ersatz vorgesehene pending_license-Zuordnung geprueft und ebenfalls als Variantenfehler verworfen (siehe genuine_dataset_gap_keep_as_is) -- verbindliche Produkt-entscheidung: keine GIF-Zuordnung einer fachlich anderen Uebung, auch nicht als Verbesserung gegenueber dem vorherigen Fehler."
     }
   ],
   "verified_false_positive_no_action_needed": [
@@ -142,40 +147,48 @@
     {
       "exercise": "Beinheben (liegend)",
       "note": "Aus dem 'CLEAN'-Bucket (38/10-Verifikation, siehe unten) -- alle 3 Kandidaten (0865 'lying leg-hip raise', 0472 'hanging leg raise', 0620 'lying leg raise flat bench') sind bereits an andere, eigenstaendig benannte Uebungen vergeben ('Liegendes Bein-Hüft-Heben', 'Hanging Leg Raises', 'Beinheben auf Flachbank'). Der automatische Top-Kandidaten-Treffer haette eine Kollision erzeugt -- das Dataset hat keine 4. eigene Variante fuer diesen Namen."
+    },
+    {
+      "exercise": "Beinpresse",
+      "note": "Vorgeschlagenes 2287 (lever alternate leg press) ist alternierend/einbeinig statt beidbeinig -- andere Uebung, kein Ersatz fuer die generische beidbeinige Beinpresse. Kein generischer beidbeiniger Datensatz-Leg-Press-Eintrag vorhanden (alle Eintraege sind Smith/Sled/Hack/alternierend/einbeinig) -- echte Datensatzluecke. 2287 waere als eigenstaendige neue Uebung (\"Beinpresse einbeinig alternierend\") denkbar, aber kein Ersatz fuer DIESE Uebung."
+    },
+    {
+      "exercise": "Kabel Beinbeuge stehend",
+      "note": "Vorgeschlagenes 3235 (cable assisted inverse leg curl) ist liegend/invertiert, nicht stehend -- andere Koerperposition. Einzige Cable+Hamstrings-Uebung im gesamten Datensatz (eigene Suche bestaetigt), keine stehende Variante vorhanden -- echte Datensatzluecke."
+    },
+    {
+      "exercise": "Kabel Rumänisches Kreuzheben",
+      "note": "Vorgeschlagenes 0157 (cable deadlift) ist generisches Kreuzheben, nicht RDL-spezifisch (andere Bewegungsmechanik: Huefthinge mit gestreckten Beinen vs. generisches Heben). Nur 2 RDL-Eintraege im Datensatz, beide Barbell/Dumbbell und bereits korrekt an andere Uebungen vergeben -- echte Datensatzluecke."
+    },
+    {
+      "exercise": "Band Chest Press stehend",
+      "note": "Vorgeschlagenes 3124 (resistance band seated chest press) ist sitzend, nicht stehend. Einzige Band-Chest-Press-Uebung im Datensatz, keine stehende Variante vorhanden -- echte Datensatzluecke."
+    },
+    {
+      "exercise": "Band Kickback",
+      "note": "Vorgeschlagenes 0998 (band side triceps extension) ist keine Kickback-Bewegung, sondern eine andere, eigenstaendige Uebung (seitliches Strecken statt Kickback). Alle 10 Kickback-Eintraege im Datensatz sind Cable/Dumbbell, keiner ist Band -- echte Datensatzluecke."
+    },
+    {
+      "exercise": "Beincurl stehend",
+      "note": "Vorgeschlagenes 0582 (lever kneeling leg curl) ist kniend, nicht stehend -- andere Koerperposition auf derselben Maschinenkategorie. Einzige \"standing leg curl\"-Uebung im Datensatz (0795) ist Bodyweight statt Maschine -- echte Datensatzluecke fuer \"Maschine + stehend\"."
+    },
+    {
+      "exercise": "Dip (assistiert)",
+      "note": "Vorgeschlagenes 1451 (lever seated dip) hat zwar target=triceps, aber muscle_group=chest UND secondary_muscles=[chest, shoulders] (Triceps taucht dort gar nicht auf) -- im Datensatz selbst primaer als Brust-, nicht als Trizeps-Uebung kuratiert, trotz des target-Tags. Kein echter Trizeps-fokussierter Assisted-Dip im Datensatz vorhanden -- echte Datensatzluecke."
+    },
+    {
+      "exercise": "Band Seitheben",
+      "note": "Vorgeschlagenes 0977 (band front lateral raise) ist laut Datensatz-Anleitung (\"lift the band up in front of you\") ein Frontheben, keine seitliche Bewegung -- andere Bewegungsebene (sagittal statt frontal). Keine Band-Seitheben-Uebung im gesamten Datensatz vorhanden -- echte Datensatzluecke."
     }
   ],
   "pending_license_apply_when_bundled": {
     "_note": "Fachlich entschieden und gegen alle 204 bestehenden Overrides kollisionsgeprueft (keine Datei wird zwei Uebungen zugewiesen). Erst nach Rechteklaerung in exercise_gif_overrides.json + ExerciseGifOverrides.swift + Sources/DeltiqUI/ExerciseGifs/<id>.gif uebernehmen.",
     "entries": [
       {
-        "exercise": "Beinpresse",
-        "datasetId": "2287",
-        "datasetName": "lever alternate leg press",
-        "caveat": "alternierend statt beidbeinig -- behebt aber den urspruenglich bestaetigten Fehler (Smith- statt generische Maschine)"
-      },
-      {
-        "exercise": "Kabel Beinbeuge stehend",
-        "datasetId": "3235",
-        "datasetName": "cable assisted inverse leg curl",
-        "caveat": "liegend statt stehend, Equipment+Zielmuskel korrekt"
-      },
-      {
-        "exercise": "Kabel Rumänisches Kreuzheben",
-        "datasetId": "0157",
-        "datasetName": "cable deadlift",
-        "caveat": "generisches Kreuzheben statt RDL-spezifisch, Equipment+Zielmuskel korrekt"
-      },
-      {
         "exercise": "Kabel Wadenheben einbeinig",
         "datasetId": "1376",
         "datasetName": "cable standing one leg calf raise",
         "caveat": null
-      },
-      {
-        "exercise": "Band Chest Press stehend",
-        "datasetId": "3124",
-        "datasetName": "resistance band seated chest press",
-        "caveat": "sitzend statt stehend, Equipment+Zielmuskel korrekt"
       },
       {
         "exercise": "Band Schulterdrücken",
@@ -184,27 +197,9 @@
         "caveat": null
       },
       {
-        "exercise": "Band Kickback",
-        "datasetId": "0998",
-        "datasetName": "band side triceps extension",
-        "caveat": "siehe Hinweis bei 'Band Trizepsdrücken' -- vermeidet Doppelvergabe"
-      },
-      {
         "exercise": "Band Rumänisches Kreuzheben",
         "datasetId": "1010",
         "datasetName": "band straight leg deadlift",
-        "caveat": null
-      },
-      {
-        "exercise": "Beincurl stehend",
-        "datasetId": "0582",
-        "datasetName": "lever kneeling leg curl",
-        "caveat": "kniend statt stehend -- behebt den vom Nutzer bestaetigten Fehler (Bodyweight- statt Maschinen-Equipment). 0599/0586 (naeherliegende Kandidaten) sind bereits an 'Beincurl sitzend'/'Beinbeuger liegend' vergeben."
-      },
-      {
-        "exercise": "Dip (assistiert)",
-        "datasetId": "1451",
-        "datasetName": "lever seated dip",
         "caveat": null
       },
       {
@@ -356,12 +351,6 @@
         "datasetId": "2462",
         "datasetName": "chest dip on straight bar",
         "caveat": "Top-Kandidat 0251 ('chest dip') ist bereits an 'Dips (Brust)' vergeben -- 2462 ist der naechstbeste, kollisionsfreie Treffer und passt sogar besser zum '(Stange)'-Namenszusatz."
-      },
-      {
-        "exercise": "Band Seitheben",
-        "datasetId": "0977",
-        "datasetName": "band front lateral raise",
-        "caveat": null
       },
       {
         "exercise": "TRX Rudern",
