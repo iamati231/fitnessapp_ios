@@ -61,7 +61,8 @@
         {"exercise": "Rückenstrecken (Boden)", "note": "Kein reiner Boden-Ruecken-Extension-Eintrag (Kandidaten sind Stability-Ball, Bank oder Maschine). 'superman'-Suche findet nur 'superman push-up' (andere Bewegung)."},
         {"exercise": "Skull Crusher enger Griff (LH)", "note": "Null Treffer fuer 'close grip skull' ohne Decline-Qualifier. Einziger Close-Grip-Kandidat (0035) ist Decline-Bank-spezifisch -- Bankwinkel-Abweichung waere derselbe Fehlerklasse wie die vom Nutzer bemaengelten Equipment-Mismatches."},
         {"exercise": "Wadenpresse Schrägpresse", "note": "Bester Kandidat (1391 'sled calf press on leg press') ist bereits korrekt an Sibling 'Wadenpresse (Beinpresse)' vergeben (identischer Datensatz-Eintrag, keine 45°-spezifische Variante im Datensatz vorhanden) -- Doppelvergabe vermieden, bleibt ohne eigene GIF."},
-        {"exercise": "Plank (gewichtet)", "note": "Keiner der Kandidaten zeigt tatsaechlich ein Zusatzgewicht auf dem Ruecken (definierendes Merkmal von 'Weighted Plank') -- 3665 ('power point plank') ist zudem bereits an 'Plank' vergeben."}
+        {"exercise": "Plank (gewichtet)", "note": "Keiner der Kandidaten zeigt tatsaechlich ein Zusatzgewicht auf dem Ruecken (definierendes Merkmal von 'Weighted Plank') -- 3665 ('power point plank') ist zudem bereits an 'Plank' vergeben."},
+        {"exercise": "Beinheben (liegend)", "note": "Aus dem 'CLEAN'-Bucket (38/10-Verifikation, siehe unten) -- alle 3 Kandidaten (0865 'lying leg-hip raise', 0472 'hanging leg raise', 0620 'lying leg raise flat bench') sind bereits an andere, eigenstaendig benannte Uebungen vergeben ('Liegendes Bein-Hüft-Heben', 'Hanging Leg Raises', 'Beinheben auf Flachbank'). Der automatische Top-Kandidaten-Treffer haette eine Kollision erzeugt -- das Dataset hat keine 4. eigene Variante fuer diesen Namen."}
     ],
 
     "pending_license_apply_when_bundled": {
@@ -100,8 +101,23 @@
             {"exercise": "Wadendehnung (an der Wand)", "datasetId": "1377", "datasetName": "calf stretch with hands against wall", "caveat": null},
             {"exercise": "Wadendehnung Schritt (an der Wand)", "datasetId": "1407", "datasetName": "calf push stretch with hands against wall", "caveat": "eigenstaendige Uebung, keine Kollision mit 'Wadendehnung (an der Wand)' (1377.gif)"},
             {"exercise": "Hüftbeuger-Dehnung (Ball)", "datasetId": "1559", "datasetName": "exercise ball hip flexor stretch", "caveat": null},
-            {"exercise": "Brust-Dehnung (Ball)", "datasetId": "1272", "datasetName": "chest stretch with exercise ball", "caveat": null}
+            {"exercise": "Brust-Dehnung (Ball)", "datasetId": "1272", "datasetName": "chest stretch with exercise ball", "caveat": null},
+            {"exercise": "Dips Brust (Stange)", "datasetId": "2462", "datasetName": "chest dip on straight bar", "caveat": "Top-Kandidat 0251 ('chest dip') ist bereits an 'Dips (Brust)' vergeben -- 2462 ist der naechstbeste, kollisionsfreie Treffer und passt sogar besser zum '(Stange)'-Namenszusatz."},
+            {"exercise": "Band Seitheben", "datasetId": "0977", "datasetName": "band front lateral raise", "caveat": null},
+            {"exercise": "TRX Rudern", "datasetId": "0808", "datasetName": "suspended row", "caveat": null},
+            {"exercise": "Trizepsdrücken Stange (Kabel)", "datasetId": "0201", "datasetName": "cable pushdown", "caveat": null},
+            {"exercise": "Split Squat", "datasetId": "2368", "datasetName": "split squats", "caveat": null},
+            {"exercise": "Beinheben gestreckt (Stütz)", "datasetId": "2963", "datasetName": "captains chair straight leg raise", "caveat": null},
+            {"exercise": "Plank mit Rotation", "datasetId": "0464", "datasetName": "front plank with twist", "caveat": null},
+            {"exercise": "Rollout (LH)", "datasetId": "0084", "datasetName": "barbell rollerout", "caveat": null},
+            {"exercise": "Läufer-Dehnung", "datasetId": "1585", "datasetName": "runners stretch", "caveat": null}
         ]
+    },
+
+    "likely_ok_38_and_clean_10_verified": {
+        "_note": "Verifikation der restlichen zwei Buckets aus der urspruenglichen 110+55-Triage (exercise_replacement_candidates.json), die nach den 62 WEAK-Faellen noch offen waren.",
+        "already_likely_ok_38": "Alle 38 Faelle einzeln gegen das Dataset geprueft: in jedem Fall ist der Dataset-Treffer fuer die AKTUELL gebundene GIF ein nahezu woertlicher Namens- und Equipment-Treffer (z.B. 'Kreuzheben (konventionell)' -> 'barbell deadlift', 'Power Clean' -> 'power clean'); die vom Pipeline-Flag gemeldete Muskel-Abweichung ist durchgehend eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen (z.B. Dataset zielt bei Kreuzheben-Varianten auf 'glutes', App klassifiziert 'back'/'hamstrings' -- beides fachlich vertretbar, kein visueller GIF-Fehler). Keine Code-Aenderung noetig.",
+        "clean_10": "Kein einziger der 10 Faelle konnte direkt angewendet werden: die zwei mit bereits gebuendelter Binaerdatei (0865, 0251) kollidieren beide mit bereits korrekt vergebenen Siblings (siehe 'Beinheben (liegend)' in genuine_dataset_gap_keep_as_is und 'Dips Brust (Stange)' in pending_license_apply_when_bundled); die restlichen 8 sind kollisionsfrei, aber ihre Binaerdatei ist nicht gebuendelt -- alle 8 jetzt Teil von pending_license_apply_when_bundled."
     },
 
     "unreferenced_local_gif_files_checked": {
@@ -137,7 +153,6 @@
     ],
 
     "still_open_for_future_pr": [
-        "38 'likely-fine'- und 10 'clean-candidate'-Faelle aus der urspruenglichen 110+55-Triage -- Kollisions-/equipmentRequirement-Einzelpruefung vor Automatik-Uebernahme noch ausstehend",
         "Regressionstests (Punkt 8 des Nutzer-Auftrags)"
     ]
 }
