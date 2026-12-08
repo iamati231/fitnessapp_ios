@@ -311,8 +311,11 @@ public enum ExerciseLibraryData {
         // Hamstrings), in Kraft-/Reha-Literatur die anerkannte Alternative ohne Nordic-Curl-
         // spezifisches Geraet. Eigene Identitaet (keine GIF-Zuordnung der alten Uebung).
         ExerciseTemplateSpec(name: "Glute-Ham Raise (BW)",             equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced, localizationKey: "exercise.name.gluteHamRaiseBodyweight",
-                             // shortcut: .pullUpBar als Proxy für "Fußfixierung" — kein passenderes EquipmentItem vorhanden
-                             equipmentRequirement: .item(.pullUpBar)),
+                             // Unabhaengiges Review (Issue #314): ein Pull-up-Bar fixiert nicht sicher die
+                             // Fuesse wie eine echte GHD-Bank/Maschine -- .machineStation (wie Hack Squat/
+                             // Smith Squat) ist der naechstliegende vorhandene Proxy fuer "Geraet mit
+                             // Fussfixierung", kein Pull-up-Bar-Ersatz.
+                             equipmentRequirement: .item(.machineStation)),
 
         // ── BODYWEIGHT · CORE ──────────────────────────────────────────────
         // DEL-098: Iso-Core wie Plank / Seitstuetz = analog zu Wall Sit. Burpees
@@ -471,9 +474,11 @@ public enum ExerciseLibraryData {
                              isDeactivated: true),
         // Issue #314: Ersatz fuer Band Trizepsdrücken -- Datensatz-ID 0998 "band side triceps
         // extension", reine Band-Trizeps-Isolation ohne Brust-Beteiligung (secondary_muscles nur
-        // shoulders).
+        // shoulders). Kein Befestigungspunkt noetig: laut Originalanleitung haelt die Person das Band
+        // mit beiden Haenden und erzeugt die Spannung selbst (anders als z.B. "Band Chest Press
+        // einarmig", das explizit "attach the band to a sturdy anchor point" verlangt).
         ExerciseTemplateSpec(name: "Band Trizeps-Seitstreckung",       equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandSideTricepsExtension",
-                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+                             equipmentRequirement: .item(.resistanceBand)),
         // "Anchor the band low in front of you" — ebenfalls Befestigungspunkt.
         ExerciseTemplateSpec(name: "Band Kickback",                    equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsKickback",
                              equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
