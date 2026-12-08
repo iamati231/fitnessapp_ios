@@ -30,9 +30,10 @@ Ausgaben:
     PENDING-LICENSE / UNSICHER / NO-MATCH.
 
 Lauf von Repo-Root (stdlib-only):
-    python .scripts/build_exercise_gif_map_v2.py
+    python .scripts/build_exercise_gif_map_v2.py [--dataset PFAD/zu/exercises.json]
 """
 
+import argparse
 import collections
 import difflib
 import json
@@ -48,9 +49,18 @@ XCSTRINGS = os.path.join(ROOT, "Sources/DeltiqUI/Resources/Localizable.xcstrings
 OVERRIDES_JSON = os.path.join(ROOT, "exercise_gif_overrides.json")
 GEN_OVERRIDES_SWIFT = os.path.join(ROOT, "Sources/DeltiqCore/Exercises/ExerciseGifOverrides.swift")
 GIFS_DEST_DIR = os.path.join(ROOT, "Sources/DeltiqUI/ExerciseGifs")
-DATASET_JSON_LOCAL = r"C:\Users\a.isik\Downloads\exercises.json"
+DATASET_JSON_DEFAULT = r"C:\Users\a.isik\Downloads\exercises.json"
 PENDING_LICENSE_JSON = os.path.join(ROOT, "exercise_gif_pending_license.json")
 REPORT_V2_MD = os.path.join(ROOT, "GIF_MATCH_REPORT_V2.md")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        "--dataset", default=DATASET_JSON_DEFAULT,
+        help=f"Pfad zur lokalen exercises.json (Default: {DATASET_JSON_DEFAULT})",
+    )
+    return parser.parse_args()
 
 SICHER_RATIO = 0.90
 UNSICHER_RATIO_FLOOR = 0.70
@@ -326,6 +336,20 @@ def classify(specs, en_names, dataset, bundled_files, existing_overrides):
     by_norm_exact = {}
     for e in dataset:
         by_norm_exact.setdefault(normalize(e["name"]), []).append(e)
+    by_id = {e["id"]: e for e in dataset}
+
+    # Audit-Fix (externe Review auf Commit 81e371ad): "name in existing_overrides"
+    # verglich den rohen Spec-Namen gegen die rohen JSON-Schluessel -- bei kleinsten
+    # Unicode-/Zeichensetzungsabweichungen (z.B. Apostroph-Variante, komponierte vs.
+    # dekomponierte Umlaute) schlug der Treffer fehl, obwohl ExerciseMediaProvider zur
+    # Laufzeit normalisiert matcht. Das stufte 6 tatsaechlich funktionierende Uebungen
+    # faelschlich als UNSICHER/NEWLY-VALID-FREE ein (200 statt echter 206 VALID).
+    # Normalisierter Vergleich macht die Klassifikation deckungsgleich mit dem
+    # echten Laufzeitverhalten (ExerciseMediaProvider.normalizedKey).
+    norm_existing_overrides = {}
+    for raw_name, gif in existing_overrides.items():
+        norm_existing_overrides[normalize(raw_name)] = gif
+    norm_force_no_gif = {normalize(n) for n in FORCE_NO_GIF}
 
     rows = []
     new_overrides = {}
@@ -334,18 +358,38 @@ def classify(specs, en_names, dataset, bundled_files, existing_overrides):
 
     for spec in specs:
         name = spec["name"]
+        name_key = normalize(name)
 
         # 0) Bestehender Override gewinnt immer -- unveraendertes heutiges
         # App-Verhalten, v2 fasst das nicht an.
-        if name in existing_overrides:
-            gif = existing_overrides[name]
+        if name_key in norm_existing_overrides:
+            gif = norm_existing_overrides[name_key]
             if gif in bundled_files:
                 note = "bestehender Override"
             else:
                 note = "GIF-Datei fehlt im Bundle (bestehender Override, v2 hat das nicht neu eingefuehrt)"
                 integrity_warnings.append(f"{name}: Override zeigt auf {gif!r}, Datei fehlt im Bundle")
-            rows.append({"name": name, "datasetId": "", "gif": gif, "equipment": spec["equipment"],
-                         "muscle": spec["primaryMuscle"], "decision": "VALID", "note": note})
+
+            # Audit-Fix: Dateiexistenz allein heisst nicht fachlich richtig.
+            # Wo die GIF-ID im aktuellen exercises.json auffindbar ist,
+            # Equipment/Muskel gegen die App-Spec gegenpruefen statt blind VALID
+            # zu melden.
+            dataset_id = gif[:-4] if gif.endswith(".gif") else ""
+            dataset_entry = by_id.get(dataset_id)
+            decision = "VALID"
+            if dataset_entry is not None:
+                equip_ok = equipment_compatible(spec["equipment"], dataset_entry["equipment"])
+                muscle = muscle_hint(dataset_entry)
+                muscle_ok = muscle is None or muscle == spec["primaryMuscle"]
+                if not equip_ok or not muscle_ok:
+                    decision = "VALID-METADATA-MISMATCH"
+                    note += (f" | ⚠ Datensatz-Metadaten weichen ab (equipment={dataset_entry['equipment']!r}, "
+                             f"target={dataset_entry.get('target', '')!r}) — fachliche Pruefung empfohlen")
+            else:
+                note += " | kein Datensatz-Abgleich moeglich (ID nicht in exercises.json gefunden)"
+
+            rows.append({"name": name, "datasetId": dataset_id, "gif": gif, "equipment": spec["equipment"],
+                         "muscle": spec["primaryMuscle"], "decision": decision, "note": note})
             continue
 
         en_name = en_names.get(spec["localizationKey"]) if spec["localizationKey"] else None
@@ -410,7 +454,7 @@ def classify(specs, en_names, dataset, bundled_files, existing_overrides):
 
         gif = gif_filename(matched_entry)
         bundled = gif in bundled_files
-        if name in FORCE_NO_GIF:
+        if name_key in norm_force_no_gif:
             rows.append({"name": name, "datasetId": matched_entry["id"], "gif": gif,
                          "equipment": spec["equipment"], "muscle": spec["primaryMuscle"], "decision": "UNSICHER",
                          "note": f"⚠ FORCE_NO_GIF-Konflikt ({reason}): fruehere Tiefensuche hat ein GIF fuer diese "
@@ -440,7 +484,8 @@ def write_report(rows, counts, total, integrity_warnings):
     lines = [
         "# GIF-Match-Report V2 (lokales exercises.json, kein Remote-Download)",
         "",
-        f"**{counts['VALID']} VALID · {counts['NEWLY-VALID-FREE']} NEWLY-VALID-FREE · "
+        f"**{counts['VALID']} VALID · {counts['VALID-METADATA-MISMATCH']} VALID-METADATA-MISMATCH · "
+        f"{counts['NEWLY-VALID-FREE']} NEWLY-VALID-FREE · "
         f"{counts['PENDING-LICENSE']} PENDING-LICENSE · {counts['UNSICHER']} UNSICHER · "
         f"{counts['NO-MATCH']} NO-MATCH** (Gesamt {total})",
         "",
@@ -464,13 +509,15 @@ def write_report(rows, counts, total, integrity_warnings):
 
 
 def main():
+    args = parse_args()
+
     specs = parse_library_specs(LIBRARY_SWIFT)
     en_names = load_en_names(XCSTRINGS)
     log(f"{len(specs)} App-Uebungen aus ExerciseLibraryData.swift geladen.")
 
-    with open(DATASET_JSON_LOCAL, encoding="utf-8") as f:
+    with open(args.dataset, encoding="utf-8") as f:
         dataset = json.load(f)
-    log(f"{len(dataset)} Dataset-Eintraege geladen (lokal: {DATASET_JSON_LOCAL}).")
+    log(f"{len(dataset)} Dataset-Eintraege geladen (lokal: {args.dataset}).")
 
     bundled_files = set(os.listdir(GIFS_DEST_DIR))
     log(f"{len(bundled_files)} GIF-Dateien bereits im Bundle ({GIFS_DEST_DIR}).")
@@ -504,7 +551,7 @@ def main():
     # wirklich im Bundle liegen -- kein Treffer wird "frei" behauptet, ohne
     # dass die Datei tatsaechlich existiert.
     for r in rows:
-        if r["decision"] in ("VALID", "NEWLY-VALID-FREE") and "fehlt im Bundle" not in r["note"]:
+        if r["decision"] in ("VALID", "VALID-METADATA-MISMATCH", "NEWLY-VALID-FREE") and "fehlt im Bundle" not in r["note"]:
             assert r["gif"] in bundled_files, f"{r['name']}: {r['gif']!r} angeblich gebuendelt, ist es aber nicht"
 
     pending_sorted = sorted(pending, key=lambda p: p["appName"])
@@ -515,7 +562,8 @@ def main():
     write_report(rows, counts, len(specs), integrity_warnings)
 
     log("")
-    log(f"VALID {counts['VALID']} | NEWLY-VALID-FREE {counts['NEWLY-VALID-FREE']} | "
+    log(f"VALID {counts['VALID']} | VALID-METADATA-MISMATCH {counts['VALID-METADATA-MISMATCH']} | "
+        f"NEWLY-VALID-FREE {counts['NEWLY-VALID-FREE']} | "
         f"PENDING-LICENSE {counts['PENDING-LICENSE']} | UNSICHER {counts['UNSICHER']} | "
         f"NO-MATCH {counts['NO-MATCH']} | Gesamt {len(specs)}")
     if integrity_warnings:

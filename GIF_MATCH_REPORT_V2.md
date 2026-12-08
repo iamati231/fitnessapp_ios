@@ -1,14 +1,11 @@
 # GIF-Match-Report V2 (lokales exercises.json, kein Remote-Download)
 
-**200 VALID · 3 NEWLY-VALID-FREE · 55 PENDING-LICENSE · 53 UNSICHER · 5 NO-MATCH** (Gesamt 316)
+**151 VALID · 55 VALID-METADATA-MISMATCH · 0 NEWLY-VALID-FREE · 55 PENDING-LICENSE · 50 UNSICHER · 5 NO-MATCH** (Gesamt 316)
 
 ## Alle Uebungen
 
 | Übung | Dataset-ID | GIF | Equipment | Muskel | Entscheidung | Hinweis |
 |---|---|---|---|---|---|---|
-| Kabelzug Schulterdrücken | 0219 | `0219.gif` | cable | shoulders | NEWLY-VALID-FREE | exact |
-| Pullover (LH) | 0073 | `0073.gif` | barbell | back | NEWLY-VALID-FREE | exact |
-| Upright Row (LH) | 0120 | `0120.gif` | barbell | shoulders | NEWLY-VALID-FREE | exact |
 | Dips weiter Griff (Brust) |  | `` | bodyweight | chest | NO-MATCH | kein Kandidat (bester Ratio 0.67) |
 | Hip Thrust (BW) |  | `` | bodyweight | glutes | NO-MATCH | kein Kandidat (bester Ratio 0.67) |
 | Kabel-Kniebeuge (Gegengewicht) |  | `` | cable | quads | NO-MATCH | kein Kandidat (bester Ratio 0.68) |
@@ -97,8 +94,6 @@
 | Kabel Beinbeuge stehend |  | `` | cable | hamstrings | UNSICHER | cable standing inner curl (0.88, cable, 0229.gif); standing single leg curl (0.85, body weight, 0795.gif); cable standing fly (0.78, cable, 0227.gif) |
 | Kabel Rumänisches Kreuzheben |  | `` | cable | hamstrings | UNSICHER | barbell romanian deadlift (0.88, barbell, 0085.gif); dumbbell romanian deadlift (0.85, dumbbell, 1459.gif); cable deadlift (0.76, cable, 0157.gif) |
 | Kabel Wadenheben einbeinig |  | `` | cable | calves | UNSICHER | cable standing one leg calf raise (0.83, cable, 1376.gif); band single leg calf raise (0.88, band, 0999.gif); dumbbell single leg calf raise (0.88, dumbbell, 0409.gif) |
-| Kabelzug Rudern (stehend) |  | `` | cable | back | UNSICHER | cable standing row (v-bar) (0.86, cable, 0234.gif); cable standing fly (0.83, cable, 0227.gif); cable standing crunch (0.82, cable, 0226.gif) |
-| Kettlebell Schulterdrücken Sitzend (beide Arme) |  | `` | kettlebell | shoulders | UNSICHER | kettlebell seated press (0.81, kettlebell, 0546.gif); kettlebell double push press (0.81, kettlebell, 0528.gif); kettlebell seated two arm military press (0.73, kettlebell, 1438.gif) |
 | Kniebeuge (BW) |  | `` | bodyweight | quads | UNSICHER | bodyweight squatting row (0.80, body weight, 3168.gif); bodyweight drop jump squat (0.76, body weight, 3543.gif); weighted squat (0.80, weighted, 0852.gif) |
 | Latzug voll (Kabel) |  | `` | cable | back | UNSICHER | cable lat pulldown full range of motion (0.82, cable, 2330.gif); cable lateral pulldown with v-bar (0.70, cable, 2616.gif); cable rear pulldown (0.70, cable, 0205.gif) |
 | Latzug vorn (Maschine) |  | `` | machine | back | UNSICHER | lever front pulldown (0.78, leverage machine, 0579.gif); reverse grip machine lat pulldown (0.69, leverage machine, 0673.gif); cable one arm pulldown (0.68, cable, 3563.gif) |
@@ -111,7 +106,6 @@
 | Rollout stehend |  | `` | bodyweight | core | UNSICHER | standing wheel rollerout (0.96, wheel roller, 0796.gif); barbell standing ab rollerout (0.79, barbell, 0103.gif); band assisted wheel rollerout (0.74, band, 0971.gif) |
 | Rückenstrecken (Boden) |  | `` | bodyweight | back | UNSICHER | back extension on exercise ball (0.86, stability ball, 1314.gif); lever back extension (0.85, leverage machine, 0573.gif); bench hip extension (0.67, body weight, 0130.gif) |
 | Schräger Seitstütz |  | `` | bodyweight | core | UNSICHER | bodyweight incline side plank (0.77, body weight, 3544.gif); incline push-up (0.67, body weight, 0493.gif); side plank hip adduction (0.67, body weight, 1775.gif) |
-| Schulterdrücken (LH, sitzend) |  | `` | barbell | shoulders | UNSICHER | dumbbell seated shoulder press (0.92, dumbbell, 0405.gif); barbell seated overhead press (0.83, barbell, 0091.gif); resistance band seated shoulder press (0.84, resistance band, 3122.gif) |
 | Skull Crusher enger Griff (LH) |  | `` | barbell | triceps | UNSICHER | barbell reverse grip skullcrusher (0.86, barbell, 1721.gif); ez barbell close-grip curl (0.76, ez barbell, 0446.gif); barbell decline close grip to skull press (0.74, barbell, 0035.gif) |
 | Smith Press stehend |  | `` | machine | shoulders | UNSICHER | smith standing military press (0.81, smith machine, 0774.gif); lever standing chest press (0.75, leverage machine, 3758.gif); smith standing behind head military press (0.72, smith machine, 0772.gif) |
 | Split Squat |  | `` | bodyweight | quads | UNSICHER | split squats (0.96, body weight, 2368.gif); barbell split squat v. 2 (0.85, barbell, 2810.gif); smith squat (0.82, smith machine, 0770.gif) |
@@ -122,204 +116,210 @@
 | Wadendehnung (an der Wand) |  | `` | bodyweight | calves | UNSICHER | calf stretch with rope (0.82, rope, 1378.gif); seated calf stretch (male) (0.73, body weight, 1390.gif); calf stretch with hands against wall (0.64, body weight, 1377.gif) |
 | Wadenheben (Stufe) |  | `` | bodyweight | calves | UNSICHER | standing calf raise (on a staircase) (0.74, body weight, 1490.gif); barbell standing calf raise (0.77, barbell, 1372.gif); cable standing calf raise (0.77, cable, 1375.gif) |
 | Wadenpresse Schrägpresse |  | `` | machine | calves | UNSICHER | sled calf press on leg press (0.79, sled machine, 1391.gif); sled lying calf press (0.78, sled machine, 2334.gif); hack one leg calf raise (0.74, sled machine, 1384.gif) |
-| 3/4 Sit-Up |  | `0001.gif` | bodyweight | core | VALID | bestehender Override |
-| Arnold Press (KH) |  | `2137.gif` | dumbbell | shoulders | VALID | bestehender Override |
-| Arnold Press (Kettlebell) |  | `0523.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Ausfallschritt rückwärts (KH) |  | `0381.gif` | dumbbell | quads | VALID | bestehender Override |
-| Ausfallschritt rückwärts (LH) |  | `0078.gif` | barbell | quads | VALID | bestehender Override |
-| Ausfallschritte (BW) |  | `3470.gif` | bodyweight | quads | VALID | bestehender Override |
-| Ausfallschritte (KH) |  | `0336.gif` | dumbbell | quads | VALID | bestehender Override |
-| Ausfallschritte (LH) |  | `0054.gif` | barbell | quads | VALID | bestehender Override |
-| Australian Pull-ups |  | `0499.gif` | bodyweight | back | VALID | bestehender Override |
-| Band Curls |  | `0968.gif` | band | biceps | VALID | bestehender Override |
-| Band Pull-Through |  | `0991.gif` | band | glutes | VALID | bestehender Override |
-| Banded Squats |  | `1004.gif` | band | quads | VALID | bestehender Override |
-| Bankdrücken |  | `0025.gif` | barbell | chest | VALID | bestehender Override |
-| Bankdrücken (KH) |  | `0289.gif` | dumbbell | chest | VALID | bestehender Override |
-| Battle Ropes |  | `0128.gif` | bodyweight | shoulders | VALID | bestehender Override |
-| Beinbeuger liegend |  | `0586.gif` | machine | hamstrings | VALID | bestehender Override |
-| Beincurl sitzend |  | `0599.gif` | machine | hamstrings | VALID | bestehender Override |
-| Beincurl stehend |  | `0795.gif` | machine | hamstrings | VALID | bestehender Override |
-| Beinheben auf Flachbank |  | `0620.gif` | bodyweight | core | VALID | bestehender Override |
-| Beinpresse |  | `0760.gif` | machine | quads | VALID | bestehender Override |
-| Beinstrecker |  | `0585.gif` | machine | quads | VALID | bestehender Override |
-| Beinstrecker liegend |  | `0585.gif` | machine | quads | VALID | bestehender Override |
-| Bizeps-Curl (KH) |  | `0294.gif` | dumbbell | biceps | VALID | bestehender Override |
-| Bizeps-Curl (LH) |  | `0031.gif` | barbell | biceps | VALID | bestehender Override |
-| Breite Liegestütze |  | `1311.gif` | bodyweight | chest | VALID | bestehender Override |
-| Brustdrücken (Maschine) |  | `0577.gif` | machine | chest | VALID | bestehender Override |
-| Bulgarische Kniebeuge (KH) |  | `0410.gif` | dumbbell | quads | VALID | bestehender Override |
-| Burpee mit Kurzhanteln |  | `1201.gif` | dumbbell | core | VALID | bestehender Override |
-| Burpees |  | `1160.gif` | bodyweight | core | VALID | bestehender Override |
-| Cable Pull-Through |  | `0196.gif` | cable | glutes | VALID | bestehender Override |
-| Cable Woodchopper |  | `0862.gif` | cable | core | VALID | bestehender Override |
-| Chest Supported Row (KH) |  | `0327.gif` | dumbbell | back | VALID | bestehender Override |
-| Crosstrainer |  | `2141.gif` | machine | core | VALID | bestehender Override |
-| Crunches (BW) |  | `0274.gif` | bodyweight | core | VALID | bestehender Override |
-| Diamant-Liegestütze |  | `0283.gif` | bodyweight | triceps | VALID | bestehender Override |
-| Dip (assistiert) |  | `0009.gif` | machine | triceps | VALID | bestehender Override |
-| Dips (Brust) |  | `0251.gif` | bodyweight | chest | VALID | bestehender Override |
-| Dips (Trizeps) |  | `0814.gif` | bodyweight | triceps | VALID | bestehender Override |
-| Easy Run |  | `0685.gif` | bodyweight | core | VALID | bestehender Override |
-| Enges Bankdrücken |  | `0030.gif` | barbell | triceps | VALID | bestehender Override |
-| Fahrradergometer |  | `2138.gif` | machine | core | VALID | bestehender Override |
-| Farmer's Walk |  | `2133.gif` | dumbbell | back | VALID | bestehender Override |
-| Floor Press einarmig (LH) |  | `0065.gif` | barbell | triceps | VALID | bestehender Override |
-| Flyes Schrägbank (KH) |  | `0319.gif` | dumbbell | chest | VALID | bestehender Override |
-| Flyes flach (KH) |  | `0308.gif` | dumbbell | chest | VALID | bestehender Override |
-| Freier Lauf |  | `0685.gif` | bodyweight | core | VALID | bestehender Override |
-| Front Squat |  | `0042.gif` | barbell | quads | VALID | bestehender Override |
-| Frontheben |  | `0310.gif` | dumbbell | shoulders | VALID | bestehender Override |
-| Gehen / Einlaufen |  | `0684.gif` | bodyweight | core | VALID | bestehender Override |
-| Gehen am Laufband (Steigung) |  | `3666.gif` | machine | core | VALID | bestehender Override |
-| Gesprungene Ausfallschritte |  | `3582.gif` | bodyweight | quads | VALID | bestehender Override |
-| Glute Bridge (BW) |  | `3013.gif` | bodyweight | glutes | VALID | bestehender Override |
-| Goblet Squat |  | `1760.gif` | dumbbell | quads | VALID | bestehender Override |
-| Good Morning |  | `0044.gif` | barbell | hamstrings | VALID | bestehender Override |
-| Hack Squat |  | `0743.gif` | machine | quads | VALID | bestehender Override |
-| Hack Squat (LH) |  | `0046.gif` | barbell | quads | VALID | bestehender Override |
-| Hack Squat (Smith) |  | `0755.gif` | machine | quads | VALID | bestehender Override |
-| Hammer Curl |  | `0313.gif` | dumbbell | biceps | VALID | bestehender Override |
-| Hammer Curl Kabel (Seil) |  | `0165.gif` | cable | biceps | VALID | bestehender Override |
-| Handgelenk-Curl |  | `0401.gif` | dumbbell | biceps | VALID | bestehender Override |
-| Handgelenk-Curl (Kabel) |  | `0247.gif` | cable | biceps | VALID | bestehender Override |
-| Handgelenk-Curl (LH) |  | `0126.gif` | barbell | biceps | VALID | bestehender Override |
-| Handgelenk-Curl (umgekehrt) |  | `0385.gif` | dumbbell | biceps | VALID | bestehender Override |
-| Handstand-Liegestütze |  | `0471.gif` | bodyweight | shoulders | VALID | bestehender Override |
-| Handtuch-Rudern (Türrahmen) |  | `1773.gif` | bodyweight | back | VALID | bestehender Override |
-| Hanging Leg Raises |  | `0472.gif` | bodyweight | core | VALID | bestehender Override |
-| Innere Brustpresse (Maschine) |  | `1301.gif` | machine | chest | VALID | bestehender Override |
-| Intervalle |  | `0685.gif` | bodyweight | core | VALID | bestehender Override |
-| Inverted Row |  | `0499.gif` | bodyweight | back | VALID | bestehender Override |
-| Jump Squat |  | `0514.gif` | bodyweight | quads | VALID | bestehender Override |
-| Kabel Cross-Over (Variation) |  | `0155.gif` | cable | chest | VALID | bestehender Override |
-| Kabel Crossover |  | `1269.gif` | cable | chest | VALID | bestehender Override |
-| Kabel Crunch |  | `0175.gif` | cable | core | VALID | bestehender Override |
-| Kabel Curl |  | `0868.gif` | cable | biceps | VALID | bestehender Override |
-| Kabel Reverse Crunch |  | `0873.gif` | cable | core | VALID | bestehender Override |
-| Kabel Reverse Fly liegend |  | `0240.gif` | cable | shoulders | VALID | bestehender Override |
-| Kabel Seitheben |  | `0178.gif` | cable | shoulders | VALID | bestehender Override |
-| Kabelrudern sitzend |  | `0861.gif` | cable | back | VALID | bestehender Override |
-| Kabelzug Flyes unten |  | `0179.gif` | cable | chest | VALID | bestehender Override |
-| Kabelzug Frontheben |  | `0162.gif` | cable | shoulders | VALID | bestehender Override |
-| Kabelzug Latissimus Strecken |  | `0238.gif` | cable | back | VALID | bestehender Override |
-| Kabelzug Rudern EZ |  | `0218.gif` | cable | back | VALID | bestehender Override |
-| Kabelzug Tiefrudern |  | `0180.gif` | cable | back | VALID | bestehender Override |
-| Kettlebell Advanced Windmill |  | `0517.gif` | kettlebell | core | VALID | bestehender Override |
-| Kettlebell Alternating Hang Clean |  | `0518.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Alternating Press |  | `0520.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Alternating Press Liegend |  | `0519.gif` | kettlebell | chest | VALID | bestehender Override |
-| Kettlebell Alternating Row |  | `0522.gif` | kettlebell | back | VALID | bestehender Override |
-| Kettlebell Bent Press |  | `0524.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Bottoms-Up Clean |  | `0525.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Clean & Jerk einarmig |  | `0537.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Clean & Press |  | `0537.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Doppel-Push-Press |  | `0528.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Double Hang Clean |  | `0526.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Double Jerk |  | `0527.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Double Snatch |  | `0529.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Double Windmill |  | `0530.gif` | kettlebell | core | VALID | bestehender Override |
-| Kettlebell Figure 8 |  | `0532.gif` | kettlebell | core | VALID | bestehender Override |
-| Kettlebell Floor Press |  | `1298.gif` | kettlebell | chest | VALID | bestehender Override |
-| Kettlebell Front Squat |  | `0533.gif` | kettlebell | quads | VALID | bestehender Override |
-| Kettlebell Goblet Squat |  | `0534.gif` | kettlebell | quads | VALID | bestehender Override |
-| Kettlebell Hang Clean |  | `0535.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Lunge mit Durchreichen |  | `0536.gif` | kettlebell | quads | VALID | bestehender Override |
-| Kettlebell Pistol Squat |  | `0544.gif` | kettlebell | quads | VALID | bestehender Override |
-| Kettlebell Plyo-Liegestütze |  | `0545.gif` | kettlebell | chest | VALID | bestehender Override |
-| Kettlebell Push Press einarmig |  | `0540.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Row einarmig |  | `0541.gif` | kettlebell | back | VALID | bestehender Override |
-| Kettlebell Rudern (beide Arme) |  | `1345.gif` | kettlebell | back | VALID | bestehender Override |
-| Kettlebell Schulterdrücken sitzend |  | `0546.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Schulterdrücken stehend (zwei Kettlebells) |  | `0553.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Seesaw Press |  | `0547.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Snatch |  | `0542.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Swing |  | `0549.gif` | kettlebell | glutes | VALID | bestehender Override |
-| Kettlebell Thruster |  | `0550.gif` | kettlebell | quads | VALID | bestehender Override |
-| Kettlebell Turkish Get-Up (Squat-Stil) |  | `0551.gif` | kettlebell | core | VALID | bestehender Override |
-| Kettlebell Two Arm Clean |  | `0552.gif` | kettlebell | shoulders | VALID | bestehender Override |
-| Kettlebell Windmill |  | `0554.gif` | kettlebell | core | VALID | bestehender Override |
-| Klimmzug (assistiert) |  | `0017.gif` | machine | back | VALID | bestehender Override |
-| Klimmzüge |  | `0652.gif` | bodyweight | back | VALID | bestehender Override |
-| Klimmzüge (eng/Chin-up) |  | `1326.gif` | bodyweight | back | VALID | bestehender Override |
-| Klimmzüge (weit) |  | `1429.gif` | bodyweight | back | VALID | bestehender Override |
-| Kniebeuge |  | `1436.gif` | barbell | quads | VALID | bestehender Override |
-| Konzentrations-Curl (KH) |  | `0297.gif` | dumbbell | biceps | VALID | bestehender Override |
-| Kreuzheben (KH) |  | `0300.gif` | dumbbell | back | VALID | bestehender Override |
-| Kreuzheben (konventionell) |  | `0032.gif` | barbell | back | VALID | bestehender Override |
-| L-Sit |  | `3419.gif` | bodyweight | core | VALID | bestehender Override |
-| Latzug (Kabel) |  | `0198.gif` | cable | back | VALID | bestehender Override |
-| Latzug (eng) |  | `0673.gif` | machine | back | VALID | bestehender Override |
-| Latzug (neutraler Griff) |  | `0818.gif` | cable | back | VALID | bestehender Override |
-| Latzug an der Kabelstange |  | `0150.gif` | cable | back | VALID | bestehender Override |
-| Latzug eng (Band) |  | `0974.gif` | band | back | VALID | bestehender Override |
-| Lauf-Intervall |  | `0685.gif` | bodyweight | core | VALID | bestehender Override |
-| Laufband |  | `0684.gif` | machine | core | VALID | bestehender Override |
-| Liegendes Bein-Hüft-Heben |  | `0865.gif` | bodyweight | core | VALID | bestehender Override |
-| Liegestütze |  | `0662.gif` | bodyweight | chest | VALID | bestehender Override |
-| Liegestütze (Knie) |  | `3211.gif` | bodyweight | chest | VALID | bestehender Override |
-| Long Run |  | `0685.gif` | bodyweight | core | VALID | bestehender Override |
-| Low-Bar-Kniebeuge (LH) |  | `1435.gif` | barbell | quads | VALID | bestehender Override |
-| Medizinball-Slam |  | `1354.gif` | bodyweight | core | VALID | bestehender Override |
-| Mountain Climbers |  | `0630.gif` | bodyweight | core | VALID | bestehender Override |
-| Muscle-Up |  | `1401.gif` | bodyweight | back | VALID | bestehender Override |
-| Nackendrücken |  | `0788.gif` | barbell | shoulders | VALID | bestehender Override |
-| Pec Deck (Butterfly) |  | `0596.gif` | machine | chest | VALID | bestehender Override |
-| Pendlay Row |  | `3017.gif` | barbell | back | VALID | bestehender Override |
-| Pistol Squat |  | `1759.gif` | bodyweight | quads | VALID | bestehender Override |
-| Plank |  | `3665.gif` | bodyweight | core | VALID | bestehender Override |
-| Power Clean |  | `0648.gif` | barbell | shoulders | VALID | bestehender Override |
-| Preacher Curl (Maschine) |  | `0592.gif` | machine | biceps | VALID | bestehender Override |
-| Pullover (KH) |  | `0375.gif` | dumbbell | back | VALID | bestehender Override |
-| Push Press (KH) |  | `1700.gif` | dumbbell | shoulders | VALID | bestehender Override |
-| Rad-Intervall |  | `2138.gif` | bodyweight | core | VALID | bestehender Override |
-| Radfahren (outdoor) |  | `2138.gif` | bodyweight | core | VALID | bestehender Override |
-| Renegade Row (Kettlebell) |  | `0521.gif` | kettlebell | back | VALID | bestehender Override |
-| Reverse Cable Fly |  | `0154.gif` | cable | shoulders | VALID | bestehender Override |
-| Reverse Crunch |  | `0872.gif` | bodyweight | core | VALID | bestehender Override |
-| Reverse Curl |  | `0080.gif` | barbell | biceps | VALID | bestehender Override |
-| Reverse Flyes (KH) |  | `0383.gif` | dumbbell | shoulders | VALID | bestehender Override |
-| Rudern einarmig (KH) |  | `0292.gif` | dumbbell | back | VALID | bestehender Override |
-| Rudern vorgebeugt |  | `0027.gif` | barbell | back | VALID | bestehender Override |
-| Rumänisches Kreuzheben |  | `0085.gif` | barbell | hamstrings | VALID | bestehender Override |
-| Rumänisches Kreuzheben (KH) |  | `1459.gif` | dumbbell | hamstrings | VALID | bestehender Override |
-| Russian Twists |  | `0687.gif` | bodyweight | core | VALID | bestehender Override |
-| Schrägbank-Curl (KH) |  | `0318.gif` | dumbbell | biceps | VALID | bestehender Override |
-| Schrägbankdrücken (abwärts) |  | `0033.gif` | barbell | chest | VALID | bestehender Override |
-| Schrägbankdrücken (aufwärts) |  | `0047.gif` | barbell | chest | VALID | bestehender Override |
-| Schrägbankdrücken aufwärts (KH) |  | `0314.gif` | dumbbell | chest | VALID | bestehender Override |
-| Schulterdrücken (KH) |  | `0405.gif` | dumbbell | shoulders | VALID | bestehender Override |
-| Schulterdrücken (Maschine) |  | `0587.gif` | machine | shoulders | VALID | bestehender Override |
-| Schulterdrücken (Smith Machine) |  | `0766.gif` | machine | shoulders | VALID | bestehender Override |
-| Schulterdrücken (stehend) |  | `1457.gif` | barbell | shoulders | VALID | bestehender Override |
-| Schulterdrücken stehend (LH, enger Griff) |  | `1456.gif` | barbell | shoulders | VALID | bestehender Override |
-| Seitheben |  | `0334.gif` | dumbbell | shoulders | VALID | bestehender Override |
-| Seitlicher Ausfallschritt (LH) |  | `1410.gif` | barbell | quads | VALID | bestehender Override |
-| Seitstütz |  | `0705.gif` | bodyweight | core | VALID | bestehender Override |
-| Shrug (KH) |  | `0406.gif` | dumbbell | shoulders | VALID | bestehender Override |
-| Shrug (LH) |  | `0095.gif` | barbell | shoulders | VALID | bestehender Override |
-| Sissy Squats (BW) |  | `1489.gif` | bodyweight | quads | VALID | bestehender Override |
-| Sit-ups |  | `0735.gif` | bodyweight | core | VALID | bestehender Override |
-| Sitzender Kabel-Crunch |  | `0212.gif` | cable | core | VALID | bestehender Override |
-| Sitzendes Trizepsstrecken (KH) |  | `2188.gif` | dumbbell | triceps | VALID | bestehender Override |
-| Sitzendes Wadenheben (KH) |  | `1379.gif` | dumbbell | calves | VALID | bestehender Override |
-| Skull Crusher |  | `0060.gif` | barbell | triceps | VALID | bestehender Override |
-| Smith Machine Squat |  | `0770.gif` | machine | quads | VALID | bestehender Override |
-| Step-Up (KH) |  | `0431.gif` | dumbbell | quads | VALID | bestehender Override |
-| Stepper |  | `2311.gif` | machine | core | VALID | bestehender Override |
-| Sumo-Kreuzheben |  | `0117.gif` | barbell | hamstrings | VALID | bestehender Override |
-| T-Bar Rudern |  | `0606.gif` | barbell | back | VALID | bestehender Override |
-| Tate Press |  | `0436.gif` | dumbbell | triceps | VALID | bestehender Override |
-| Tempo Run |  | `0685.gif` | bodyweight | core | VALID | bestehender Override |
-| Thruster (KH) |  | `0550.gif` | dumbbell | quads | VALID | bestehender Override |
-| Trap-Bar-Kreuzheben |  | `0811.gif` | barbell | back | VALID | bestehender Override |
-| Trizepsdrücken (Kabel) |  | `0241.gif` | cable | triceps | VALID | bestehender Override |
-| Trizepskickback (KH) |  | `0333.gif` | dumbbell | triceps | VALID | bestehender Override |
-| Trizepsstrecker über Kopf (Kabel) |  | `1722.gif` | cable | triceps | VALID | bestehender Override |
-| Wadenheben (BW) |  | `1373.gif` | bodyweight | calves | VALID | bestehender Override |
-| Wadenheben (stehend, LH) |  | `1372.gif` | barbell | calves | VALID | bestehender Override |
-| Wadenpresse (Beinpresse) |  | `1391.gif` | machine | calves | VALID | bestehender Override |
-| Wadenpresse (sitzend) |  | `2335.gif` | machine | calves | VALID | bestehender Override |
-| Wand-Sitz mit Marschieren |  | `0624.gif` | bodyweight | quads | VALID | bestehender Override |
-| Zercher Squat |  | `0127.gif` | barbell | quads | VALID | bestehender Override |
+| 3/4 Sit-Up | 0001 | `0001.gif` | bodyweight | core | VALID | bestehender Override |
+| Arnold Press (KH) | 2137 | `2137.gif` | dumbbell | shoulders | VALID | bestehender Override |
+| Arnold Press (Kettlebell) | 0523 | `0523.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Australian Pull-ups | 0499 | `0499.gif` | bodyweight | back | VALID | bestehender Override |
+| Band Curls | 0968 | `0968.gif` | band | biceps | VALID | bestehender Override |
+| Band Pull-Through | 0991 | `0991.gif` | band | glutes | VALID | bestehender Override |
+| Bankdrücken | 0025 | `0025.gif` | barbell | chest | VALID | bestehender Override |
+| Bankdrücken (KH) | 0289 | `0289.gif` | dumbbell | chest | VALID | bestehender Override |
+| Beinbeuger liegend | 0586 | `0586.gif` | machine | hamstrings | VALID | bestehender Override |
+| Beincurl sitzend | 0599 | `0599.gif` | machine | hamstrings | VALID | bestehender Override |
+| Beinheben auf Flachbank | 0620 | `0620.gif` | bodyweight | core | VALID | bestehender Override |
+| Beinstrecker | 0585 | `0585.gif` | machine | quads | VALID | bestehender Override |
+| Beinstrecker liegend | 0585 | `0585.gif` | machine | quads | VALID | bestehender Override |
+| Bizeps-Curl (KH) | 0294 | `0294.gif` | dumbbell | biceps | VALID | bestehender Override |
+| Bizeps-Curl (LH) | 0031 | `0031.gif` | barbell | biceps | VALID | bestehender Override |
+| Breite Liegestütze | 1311 | `1311.gif` | bodyweight | chest | VALID | bestehender Override |
+| Brustdrücken (Maschine) | 0577 | `0577.gif` | machine | chest | VALID | bestehender Override |
+| Bulgarische Kniebeuge (KH) | 0410 | `0410.gif` | dumbbell | quads | VALID | bestehender Override |
+| Burpee mit Kurzhanteln | 1201 | `1201.gif` | dumbbell | core | VALID | bestehender Override |
+| Burpees | 1160 | `1160.gif` | bodyweight | core | VALID | bestehender Override |
+| Cable Pull-Through | 0196 | `0196.gif` | cable | glutes | VALID | bestehender Override |
+| Cable Woodchopper | 0862 | `0862.gif` | cable | core | VALID | bestehender Override |
+| Chest Supported Row (KH) | 0327 | `0327.gif` | dumbbell | back | VALID | bestehender Override |
+| Crunches (BW) | 0274 | `0274.gif` | bodyweight | core | VALID | bestehender Override |
+| Diamant-Liegestütze | 0283 | `0283.gif` | bodyweight | triceps | VALID | bestehender Override |
+| Dips (Brust) | 0251 | `0251.gif` | bodyweight | chest | VALID | bestehender Override |
+| Dips (Trizeps) | 0814 | `0814.gif` | bodyweight | triceps | VALID | bestehender Override |
+| Easy Run | 0685 | `0685.gif` | bodyweight | core | VALID | bestehender Override |
+| Enges Bankdrücken | 0030 | `0030.gif` | barbell | triceps | VALID | bestehender Override |
+| Floor Press einarmig (LH) | 0065 | `0065.gif` | barbell | triceps | VALID | bestehender Override |
+| Flyes Schrägbank (KH) | 0319 | `0319.gif` | dumbbell | chest | VALID | bestehender Override |
+| Flyes flach (KH) | 0308 | `0308.gif` | dumbbell | chest | VALID | bestehender Override |
+| Freier Lauf | 0685 | `0685.gif` | bodyweight | core | VALID | bestehender Override |
+| Frontheben | 0310 | `0310.gif` | dumbbell | shoulders | VALID | bestehender Override |
+| Gehen / Einlaufen | 0684 | `0684.gif` | bodyweight | core | VALID | bestehender Override |
+| Gehen am Laufband (Steigung) | 3666 | `3666.gif` | machine | core | VALID | bestehender Override |
+| Glute Bridge (BW) | 3013 | `3013.gif` | bodyweight | glutes | VALID | bestehender Override |
+| Goblet Squat | 1760 | `1760.gif` | dumbbell | quads | VALID | bestehender Override |
+| Good Morning | 0044 | `0044.gif` | barbell | hamstrings | VALID | bestehender Override |
+| Hammer Curl | 0313 | `0313.gif` | dumbbell | biceps | VALID | bestehender Override |
+| Hammer Curl Kabel (Seil) | 0165 | `0165.gif` | cable | biceps | VALID | bestehender Override |
+| Handgelenk-Curl | 0401 | `0401.gif` | dumbbell | biceps | VALID | bestehender Override |
+| Handgelenk-Curl (Kabel) | 0247 | `0247.gif` | cable | biceps | VALID | bestehender Override |
+| Handgelenk-Curl (LH) | 0126 | `0126.gif` | barbell | biceps | VALID | bestehender Override |
+| Handgelenk-Curl (umgekehrt) | 0385 | `0385.gif` | dumbbell | biceps | VALID | bestehender Override |
+| Handtuch-Rudern (Türrahmen) | 1773 | `1773.gif` | bodyweight | back | VALID | bestehender Override |
+| Hanging Leg Raises | 0472 | `0472.gif` | bodyweight | core | VALID | bestehender Override |
+| Innere Brustpresse (Maschine) | 1301 | `1301.gif` | machine | chest | VALID | bestehender Override |
+| Intervalle | 0685 | `0685.gif` | bodyweight | core | VALID | bestehender Override |
+| Inverted Row | 0499 | `0499.gif` | bodyweight | back | VALID | bestehender Override |
+| Kabel Cross-Over (Variation) | 0155 | `0155.gif` | cable | chest | VALID | bestehender Override |
+| Kabel Crossover | 1269 | `1269.gif` | cable | chest | VALID | bestehender Override |
+| Kabel Crunch | 0175 | `0175.gif` | cable | core | VALID | bestehender Override |
+| Kabel Curl | 0868 | `0868.gif` | cable | biceps | VALID | bestehender Override |
+| Kabel Reverse Crunch | 0873 | `0873.gif` | cable | core | VALID | bestehender Override |
+| Kabel Reverse Fly liegend | 0240 | `0240.gif` | cable | shoulders | VALID | bestehender Override |
+| Kabel Seitheben | 0178 | `0178.gif` | cable | shoulders | VALID | bestehender Override |
+| Kabelrudern sitzend | 0861 | `0861.gif` | cable | back | VALID | bestehender Override |
+| Kabelzug Flyes unten | 0179 | `0179.gif` | cable | chest | VALID | bestehender Override |
+| Kabelzug Frontheben | 0162 | `0162.gif` | cable | shoulders | VALID | bestehender Override |
+| Kabelzug Latissimus Strecken | 0238 | `0238.gif` | cable | back | VALID | bestehender Override |
+| Kabelzug Rudern (stehend) | 0234 | `0234.gif` | cable | back | VALID | bestehender Override |
+| Kabelzug Rudern EZ | 0218 | `0218.gif` | cable | back | VALID | bestehender Override |
+| Kabelzug Schulterdrücken | 0219 | `0219.gif` | cable | shoulders | VALID | bestehender Override |
+| Kabelzug Tiefrudern | 0180 | `0180.gif` | cable | back | VALID | bestehender Override |
+| Kettlebell Advanced Windmill | 0517 | `0517.gif` | kettlebell | core | VALID | bestehender Override |
+| Kettlebell Alternating Hang Clean | 0518 | `0518.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Alternating Press | 0520 | `0520.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Alternating Press Liegend | 0519 | `0519.gif` | kettlebell | chest | VALID | bestehender Override |
+| Kettlebell Alternating Row | 0522 | `0522.gif` | kettlebell | back | VALID | bestehender Override |
+| Kettlebell Clean & Jerk einarmig | 0537 | `0537.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Clean & Press | 0537 | `0537.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Doppel-Push-Press | 0528 | `0528.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Double Jerk | 0527 | `0527.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Double Snatch | 0529 | `0529.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Double Windmill | 0530 | `0530.gif` | kettlebell | core | VALID | bestehender Override |
+| Kettlebell Figure 8 | 0532 | `0532.gif` | kettlebell | core | VALID | bestehender Override |
+| Kettlebell Floor Press | 1298 | `1298.gif` | kettlebell | chest | VALID | bestehender Override |
+| Kettlebell Plyo-Liegestütze | 0545 | `0545.gif` | kettlebell | chest | VALID | bestehender Override |
+| Kettlebell Push Press einarmig | 0540 | `0540.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Row einarmig | 0541 | `0541.gif` | kettlebell | back | VALID | bestehender Override |
+| Kettlebell Rudern (beide Arme) | 1345 | `1345.gif` | kettlebell | back | VALID | bestehender Override |
+| Kettlebell Schulterdrücken Sitzend (beide Arme) | 1438 | `1438.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Schulterdrücken sitzend | 0546 | `0546.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Schulterdrücken stehend (zwei Kettlebells) | 0553 | `0553.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Seesaw Press | 0547 | `0547.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Snatch | 0542 | `0542.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Swing | 0549 | `0549.gif` | kettlebell | glutes | VALID | bestehender Override |
+| Kettlebell Two Arm Clean | 0552 | `0552.gif` | kettlebell | shoulders | VALID | bestehender Override |
+| Kettlebell Windmill | 0554 | `0554.gif` | kettlebell | core | VALID | bestehender Override |
+| Klimmzug (assistiert) | 0017 | `0017.gif` | machine | back | VALID | bestehender Override |
+| Klimmzüge | 0652 | `0652.gif` | bodyweight | back | VALID | bestehender Override |
+| Klimmzüge (eng/Chin-up) | 1326 | `1326.gif` | bodyweight | back | VALID | bestehender Override |
+| Klimmzüge (weit) | 1429 | `1429.gif` | bodyweight | back | VALID | bestehender Override |
+| Konzentrations-Curl (KH) | 0297 | `0297.gif` | dumbbell | biceps | VALID | bestehender Override |
+| L-Sit | 3419 | `3419.gif` | bodyweight | core | VALID | bestehender Override |
+| Latzug (Kabel) | 0198 | `0198.gif` | cable | back | VALID | bestehender Override |
+| Latzug (eng) | 0673 | `0673.gif` | machine | back | VALID | bestehender Override |
+| Latzug (neutraler Griff) | 0818 | `0818.gif` | cable | back | VALID | bestehender Override |
+| Latzug an der Kabelstange | 0150 | `0150.gif` | cable | back | VALID | bestehender Override |
+| Latzug eng (Band) | 0974 | `0974.gif` | band | back | VALID | bestehender Override |
+| Lauf-Intervall | 0685 | `0685.gif` | bodyweight | core | VALID | bestehender Override |
+| Liegendes Bein-Hüft-Heben | 0865 | `0865.gif` | bodyweight | core | VALID | bestehender Override |
+| Liegestütze | 0662 | `0662.gif` | bodyweight | chest | VALID | bestehender Override |
+| Liegestütze (Knie) | 3211 | `3211.gif` | bodyweight | chest | VALID | bestehender Override |
+| Long Run | 0685 | `0685.gif` | bodyweight | core | VALID | bestehender Override |
+| Mountain Climbers | 0630 | `0630.gif` | bodyweight | core | VALID | bestehender Override |
+| Muscle-Up | 1401 | `1401.gif` | bodyweight | back | VALID | bestehender Override |
+| Nackendrücken | 0788 | `0788.gif` | barbell | shoulders | VALID | bestehender Override |
+| Pec Deck (Butterfly) | 0596 | `0596.gif` | machine | chest | VALID | bestehender Override |
+| Pendlay Row | 3017 | `3017.gif` | barbell | back | VALID | bestehender Override |
+| Plank | 3665 | `3665.gif` | bodyweight | core | VALID | bestehender Override |
+| Preacher Curl (Maschine) | 0592 | `0592.gif` | machine | biceps | VALID | bestehender Override |
+| Pullover (LH) | 0073 | `0073.gif` | barbell | back | VALID | bestehender Override |
+| Push Press (KH) | 1700 | `1700.gif` | dumbbell | shoulders | VALID | bestehender Override |
+| Renegade Row (Kettlebell) | 0521 | `0521.gif` | kettlebell | back | VALID | bestehender Override |
+| Reverse Cable Fly | 0154 | `0154.gif` | cable | shoulders | VALID | bestehender Override |
+| Reverse Crunch | 0872 | `0872.gif` | bodyweight | core | VALID | bestehender Override |
+| Reverse Curl | 0080 | `0080.gif` | barbell | biceps | VALID | bestehender Override |
+| Reverse Flyes (KH) | 0383 | `0383.gif` | dumbbell | shoulders | VALID | bestehender Override |
+| Rudern einarmig (KH) | 0292 | `0292.gif` | dumbbell | back | VALID | bestehender Override |
+| Rudern vorgebeugt | 0027 | `0027.gif` | barbell | back | VALID | bestehender Override |
+| Russian Twists | 0687 | `0687.gif` | bodyweight | core | VALID | bestehender Override |
+| Schrägbank-Curl (KH) | 0318 | `0318.gif` | dumbbell | biceps | VALID | bestehender Override |
+| Schrägbankdrücken (abwärts) | 0033 | `0033.gif` | barbell | chest | VALID | bestehender Override |
+| Schrägbankdrücken (aufwärts) | 0047 | `0047.gif` | barbell | chest | VALID | bestehender Override |
+| Schrägbankdrücken aufwärts (KH) | 0314 | `0314.gif` | dumbbell | chest | VALID | bestehender Override |
+| Schulterdrücken (KH) | 0405 | `0405.gif` | dumbbell | shoulders | VALID | bestehender Override |
+| Schulterdrücken (LH, sitzend) | 0091 | `0091.gif` | barbell | shoulders | VALID | bestehender Override |
+| Schulterdrücken (Maschine) | 0587 | `0587.gif` | machine | shoulders | VALID | bestehender Override |
+| Schulterdrücken (Smith Machine) | 0766 | `0766.gif` | machine | shoulders | VALID | bestehender Override |
+| Schulterdrücken (stehend) | 1457 | `1457.gif` | barbell | shoulders | VALID | bestehender Override |
+| Schulterdrücken stehend (LH, enger Griff) | 1456 | `1456.gif` | barbell | shoulders | VALID | bestehender Override |
+| Seitheben | 0334 | `0334.gif` | dumbbell | shoulders | VALID | bestehender Override |
+| Seitstütz | 0705 | `0705.gif` | bodyweight | core | VALID | bestehender Override |
+| Sissy Squats (BW) | 1489 | `1489.gif` | bodyweight | quads | VALID | bestehender Override |
+| Sit-ups | 0735 | `0735.gif` | bodyweight | core | VALID | bestehender Override |
+| Sitzender Kabel-Crunch | 0212 | `0212.gif` | cable | core | VALID | bestehender Override |
+| Sitzendes Trizepsstrecken (KH) | 2188 | `2188.gif` | dumbbell | triceps | VALID | bestehender Override |
+| Sitzendes Wadenheben (KH) | 1379 | `1379.gif` | dumbbell | calves | VALID | bestehender Override |
+| Skull Crusher | 0060 | `0060.gif` | barbell | triceps | VALID | bestehender Override |
+| Tate Press | 0436 | `0436.gif` | dumbbell | triceps | VALID | bestehender Override |
+| Tempo Run | 0685 | `0685.gif` | bodyweight | core | VALID | bestehender Override |
+| Trizepsdrücken (Kabel) | 0241 | `0241.gif` | cable | triceps | VALID | bestehender Override |
+| Trizepskickback (KH) | 0333 | `0333.gif` | dumbbell | triceps | VALID | bestehender Override |
+| Trizepsstrecker über Kopf (Kabel) | 1722 | `1722.gif` | cable | triceps | VALID | bestehender Override |
+| Upright Row (LH) | 0120 | `0120.gif` | barbell | shoulders | VALID | bestehender Override |
+| Wadenheben (BW) | 1373 | `1373.gif` | bodyweight | calves | VALID | bestehender Override |
+| Wadenheben (stehend, LH) | 1372 | `1372.gif` | barbell | calves | VALID | bestehender Override |
+| Wadenpresse (Beinpresse) | 1391 | `1391.gif` | machine | calves | VALID | bestehender Override |
+| Wadenpresse (sitzend) | 2335 | `2335.gif` | machine | calves | VALID | bestehender Override |
+| Ausfallschritt rückwärts (KH) | 0381 | `0381.gif` | dumbbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='glutes') — fachliche Pruefung empfohlen |
+| Ausfallschritt rückwärts (LH) | 0078 | `0078.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Ausfallschritte (BW) | 3470 | `3470.gif` | bodyweight | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='glutes') — fachliche Pruefung empfohlen |
+| Ausfallschritte (KH) | 0336 | `0336.gif` | dumbbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='glutes') — fachliche Pruefung empfohlen |
+| Ausfallschritte (LH) | 0054 | `0054.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Banded Squats | 1004 | `1004.gif` | band | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='band', target='glutes') — fachliche Pruefung empfohlen |
+| Battle Ropes | 0128 | `0128.gif` | bodyweight | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='rope', target='delts') — fachliche Pruefung empfohlen |
+| Beincurl stehend | 0795 | `0795.gif` | machine | hamstrings | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='hamstrings') — fachliche Pruefung empfohlen |
+| Beinpresse | 0760 | `0760.gif` | machine | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='smith machine', target='glutes') — fachliche Pruefung empfohlen |
+| Crosstrainer | 2141 | `2141.gif` | machine | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='elliptical machine', target='cardiovascular system') — fachliche Pruefung empfohlen |
+| Dip (assistiert) | 0009 | `0009.gif` | machine | triceps | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='leverage machine', target='pectorals') — fachliche Pruefung empfohlen |
+| Fahrradergometer | 2138 | `2138.gif` | machine | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='stationary bike', target='cardiovascular system') — fachliche Pruefung empfohlen |
+| Farmer's Walk | 2133 | `2133.gif` | dumbbell | back | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='quads') — fachliche Pruefung empfohlen |
+| Front Squat | 0042 | `0042.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Gesprungene Ausfallschritte | 3582 | `3582.gif` | bodyweight | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='glutes') — fachliche Pruefung empfohlen |
+| Hack Squat | 0743 | `0743.gif` | machine | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='sled machine', target='glutes') — fachliche Pruefung empfohlen |
+| Hack Squat (LH) | 0046 | `0046.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Hack Squat (Smith) | 0755 | `0755.gif` | machine | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='smith machine', target='glutes') — fachliche Pruefung empfohlen |
+| Handstand-Liegestütze | 0471 | `0471.gif` | bodyweight | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='triceps') — fachliche Pruefung empfohlen |
+| Jump Squat | 0514 | `0514.gif` | bodyweight | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='glutes') — fachliche Pruefung empfohlen |
+| Kettlebell Bent Press | 0524 | `0524.gif` | kettlebell | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='abs') — fachliche Pruefung empfohlen |
+| Kettlebell Bottoms-Up Clean | 0525 | `0525.gif` | kettlebell | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='biceps') — fachliche Pruefung empfohlen |
+| Kettlebell Double Hang Clean | 0526 | `0526.gif` | kettlebell | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='biceps') — fachliche Pruefung empfohlen |
+| Kettlebell Front Squat | 0533 | `0533.gif` | kettlebell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='glutes') — fachliche Pruefung empfohlen |
+| Kettlebell Goblet Squat | 0534 | `0534.gif` | kettlebell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='glutes') — fachliche Pruefung empfohlen |
+| Kettlebell Hang Clean | 0535 | `0535.gif` | kettlebell | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='hamstrings') — fachliche Pruefung empfohlen |
+| Kettlebell Lunge mit Durchreichen | 0536 | `0536.gif` | kettlebell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='glutes') — fachliche Pruefung empfohlen |
+| Kettlebell Pistol Squat | 0544 | `0544.gif` | kettlebell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='glutes') — fachliche Pruefung empfohlen |
+| Kettlebell Thruster | 0550 | `0550.gif` | kettlebell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='delts') — fachliche Pruefung empfohlen |
+| Kettlebell Turkish Get-Up (Squat-Stil) | 0551 | `0551.gif` | kettlebell | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='glutes') — fachliche Pruefung empfohlen |
+| Kniebeuge | 1436 | `1436.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Kreuzheben (KH) | 0300 | `0300.gif` | dumbbell | back | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='glutes') — fachliche Pruefung empfohlen |
+| Kreuzheben (konventionell) | 0032 | `0032.gif` | barbell | back | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Laufband | 0684 | `0684.gif` | machine | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='cardiovascular system') — fachliche Pruefung empfohlen |
+| Low-Bar-Kniebeuge (LH) | 1435 | `1435.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Medizinball-Slam | 1354 | `1354.gif` | bodyweight | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='medicine ball', target='upper back') — fachliche Pruefung empfohlen |
+| Pistol Squat | 1759 | `1759.gif` | bodyweight | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='glutes') — fachliche Pruefung empfohlen |
+| Power Clean | 0648 | `0648.gif` | barbell | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='hamstrings') — fachliche Pruefung empfohlen |
+| Pullover (KH) | 0375 | `0375.gif` | dumbbell | back | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='pectorals') — fachliche Pruefung empfohlen |
+| Rad-Intervall | 2138 | `2138.gif` | bodyweight | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='stationary bike', target='cardiovascular system') — fachliche Pruefung empfohlen |
+| Radfahren (outdoor) | 2138 | `2138.gif` | bodyweight | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='stationary bike', target='cardiovascular system') — fachliche Pruefung empfohlen |
+| Rumänisches Kreuzheben | 0085 | `0085.gif` | barbell | hamstrings | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Rumänisches Kreuzheben (KH) | 1459 | `1459.gif` | dumbbell | hamstrings | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='glutes') — fachliche Pruefung empfohlen |
+| Seitlicher Ausfallschritt (LH) | 1410 | `1410.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| Shrug (KH) | 0406 | `0406.gif` | dumbbell | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='traps') — fachliche Pruefung empfohlen |
+| Shrug (LH) | 0095 | `0095.gif` | barbell | shoulders | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='traps') — fachliche Pruefung empfohlen |
+| Smith Machine Squat | 0770 | `0770.gif` | machine | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='smith machine', target='glutes') — fachliche Pruefung empfohlen |
+| Step-Up (KH) | 0431 | `0431.gif` | dumbbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='dumbbell', target='glutes') — fachliche Pruefung empfohlen |
+| Stepper | 2311 | `2311.gif` | machine | core | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='stepmill machine', target='cardiovascular system') — fachliche Pruefung empfohlen |
+| Sumo-Kreuzheben | 0117 | `0117.gif` | barbell | hamstrings | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
+| T-Bar Rudern | 0606 | `0606.gif` | barbell | back | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='leverage machine', target='upper back') — fachliche Pruefung empfohlen |
+| Thruster (KH) | 0550 | `0550.gif` | dumbbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='kettlebell', target='delts') — fachliche Pruefung empfohlen |
+| Trap-Bar-Kreuzheben | 0811 | `0811.gif` | barbell | back | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='trap bar', target='glutes') — fachliche Pruefung empfohlen |
+| Wand-Sitz mit Marschieren | 0624 | `0624.gif` | bodyweight | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='body weight', target='glutes') — fachliche Pruefung empfohlen |
+| Zercher Squat | 0127 | `0127.gif` | barbell | quads | VALID-METADATA-MISMATCH | bestehender Override | ⚠ Datensatz-Metadaten weichen ab (equipment='barbell', target='glutes') — fachliche Pruefung empfohlen |
 
