@@ -149,10 +149,17 @@
 
     "infrastructure_fixes_applied_this_pr": [
         "ExerciseLibraryData.resolveAlternative(...): Ziel-Spec zusaetzlich auf !isDeactivated geprueft (Sources/DeltiqCore/Programs/ExerciseLibraryData.swift)",
-        "ExerciseSubstitutionEngine.adapt(...): Regel-Zielt-Spec zusaetzlich auf !isDeactivated geprueft (Sources/DeltiqCore/Programs/ExerciseSubstitutionEngine.swift)"
+        "ExerciseSubstitutionEngine.adapt(...): Regel-Zielt-Spec zusaetzlich auf !isDeactivated geprueft (Sources/DeltiqCore/Programs/ExerciseSubstitutionEngine.swift)",
+        "ExerciseTemplateSpec.init(...): isDeactivated-Parameter wurde entgegengenommen, aber nie self.isDeactivated zugewiesen ('return from initializer without initializing all stored properties') -- haette jeden Aufruf im Katalog am Compilieren gehindert. Stammt aus 5b933f2f (nicht aus dieser Session), aber bisher unentdeckt, weil der Branch noch keinen echten CI-Lauf hatte und `swiftc -typecheck` die Definite-Initialization-Pruefung aus SILGen nicht ausfuehrt. Gefangen beim Umstieg auf vollen -wmo-Compile fuer die neuen Tests, sofort behoben (Sources/DeltiqCore/Programs/ExerciseTemplateSpec.swift)."
+    ],
+
+    "regression_tests_added_this_pr": [
+        "EquipmentCompatibilityRegressionTests.testResolveAlternativeNeverSwapsToADeactivatedExercise: iteriert JEDE Quell-Uebung x JEDES EnvironmentType im echten Katalog, haette den Hip-Thrust-(BW)-Fast-Fehler gefangen.",
+        "ExerciseSubstitutionEngineTests.testDeactivatedTargetIsNeverAcceptedEvenIfFullyEquippedAndARuleProposesIt: synthetische Regel mit Ziel 'T-Bar Rudern' (real deaktiviert, equipment-seitig aber erfuellbar) -- isoliert die isDeactivated-Pruefung von der equipmentRequirement-Pruefung.",
+        "Beide lokal verifiziert via vollen 'swiftc -wmo -emit-module'-Compile (0 Fehler); echte XCTest-Ausfuehrung noch ausstehend (kein XCTest-Modul im lokalen Windows-Toolchain, macbox ohne Guthaben) -- steht bei Phase 3/CI noch aus."
     ],
 
     "still_open_for_future_pr": [
-        "Regressionstests (Punkt 8 des Nutzer-Auftrags)"
+        "Echte Testausfuehrung (XCTest/macbox/CI) fuer die zwei neuen Regressionstests -- nur lokal compile-verifiziert, nicht lauffaehig getestet"
     ]
 }
