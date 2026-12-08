@@ -4,8 +4,8 @@
     "applied_this_pr": [
         {
             "exercise": "T-Bar Rudern",
-            "action": "isDeactivated = true (ExerciseLibraryData.swift)",
-            "reason": "Bisheriger Override 0606.gif zeigt eine Hebelmaschine statt Barbell+Landmine (User-bestaetigtes Gegenbeispiel). Kein Datensatz-Kandidat zeigt eine echte Landmine-T-Bar-Row. Sibling 'Rudern vorgebeugt' (equipmentRequirement nur .item(.barbell), keine Landmine) deckt dieselbe Bewegung fuer JEDEN Nutzer ab, der T-Bar Rudern bisher erfuellen konnte (T-Bar-Anforderung ist eine echte Obermenge: Barbell UND Landmine) -- keine Luecke in der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert."
+            "action": "isDeactivated = true (ExerciseLibraryData.swift) UND Override-Eintrag 0606.gif aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (Nachtrag: die Deaktivierung allein liess die falsche Bindung stehen, die bei historischen Logs dieser Uebung weiter die falsche Hebelmaschine gezeigt haette)",
+            "reason": "Bisheriger Override 0606.gif zeigt eine Hebelmaschine statt Barbell+Landmine (User-bestaetigtes Gegenbeispiel). Kein Datensatz-Kandidat zeigt eine echte Landmine-T-Bar-Row. Sibling 'Rudern vorgebeugt' (equipmentRequirement nur .item(.barbell), keine Landmine) deckt dieselbe Bewegung fuer JEDEN Nutzer ab, der T-Bar Rudern bisher erfuellen konnte (T-Bar-Anforderung ist eine echte Obermenge: Barbell UND Landmine) -- keine Luecke in der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert. 0606.gif wird sonst von keiner anderen Uebung genutzt und passt auch zu keiner no-GIF-Uebung (keine Hebelmaschinen-Rudervariante in der Library) -- bleibt unreferenziert."
         },
         {
             "exercise": "Thruster (KH)",
@@ -16,6 +16,11 @@
             "exercise": "Radfahren (outdoor)",
             "action": "Override-Eintrag aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt",
             "reason": "2138.gif ('stationary bike run') zeigt ein stationaeres Indoor-Geraet fuer eine Uebung, deren Name explizit 'outdoor' sagt -- direkter Widerspruch, keine Geschmacksfrage. Dieselbe Datei bleibt korrekt bei 'Fahrradergometer' (Exercise Bike, passender Name) und bei 'Rad-Intervall' (kein Indoor/Outdoor-Widerspruch im Namen, generische Cycling-Darstellung bleibt akzeptabel). Datensatz hat keinen eigenen Outdoor-Cycling-Eintrag -- bleibt ohne GIF statt irrefuehrend."
+        },
+        {
+            "exercise": "Kabelzug Flyes stehend",
+            "action": "Neuer Override-Eintrag 0188.gif (exercise_gif_overrides.json + ExerciseGifOverrides.swift) -- gefunden bei der Pruefung der 18 unreferenzierten lokalen GIF-Dateien (Punkt 2 des Nutzer-Auftrags), keine neue Binaerdatei noetig, da 0188.gif bereits unter Sources/DeltiqUI/ExerciseGifs/ gebuendelt ist.",
+            "reason": "Datensatz-Eintrag 0188 'cable middle fly' (equipment=cable, target=pectorals): Equipment und Zielmuskel exakt passend, und die Mittelhoehe-Variante ist visuell klar von der bereits korrekt vergebenen 'Kabelzug Flyes unten' (0179.gif, Low-to-High) unterschieden -- keine Doppelvergabe."
         }
     ],
 
@@ -99,15 +104,40 @@
         ]
     },
 
+    "unreferenced_local_gif_files_checked": {
+        "_note": "Punkt 2 des Nutzer-Auftrags. 18 lokale GIF-Dateien unter Sources/DeltiqUI/ExerciseGifs/ waren von keinem exercise_gif_overrides.json- oder ExerciseGifResolution.swift-Eintrag referenziert (plus ein 19. durch die T-Bar-Rudern-Korrektur in dieser PR). Jede gegen die ID im hasaneyldrm/exercises-dataset aufgeloest und gegen alle 118 aktuell GIF-losen Uebungen der Library geprueft.",
+        "applied": ["Kabelzug Flyes stehend <- 0188.gif (siehe applied_this_pr)"],
+        "duplicate_of_existing_binding_no_action": [
+            {"gifId": "0631", "datasetName": "muscle up", "note": "Gleiche Bewegung wie bereits korrekt gebundenes 'Muscle-Up' (1401.gif) -- zweite Datensatz-Variante derselben Uebung, kein eigener Verwendungszweck."},
+            {"gifId": "0606", "datasetName": "lever row (Hebelmaschine)", "note": "War bis zu dieser PR an 'T-Bar Rudern' gebunden (vom User als falsch bestaetigt) -- jetzt entfernt, siehe applied_this_pr. Keine Hebelmaschinen-Rudervariante in der Library, die es stattdessen nutzen koennte."}
+        ],
+        "checked_no_safe_match_remains_no_gif": [
+            {"gifId": "0086", "datasetName": "barbell seated behind head military press", "note": "App hat bereits 'Nackendrücken' korrekt gebunden (0788.gif) -- keine zweite GIF-lose Variante dieser Uebung in der Library."},
+            {"gifId": "0174", "datasetName": "cable judo flip", "note": "Keine entsprechende Uebung in der Library."},
+            {"gifId": "0176", "datasetName": "cable kneeling triceps extension", "note": "Library hat nur stehende Kabel-Trizeps-Varianten ohne GIF ('Trizepsdrücken Stange/Seil (Kabel)') -- 'kniend' ist eine andere Koerperposition, kein sicherer 1:1-Treffer."},
+            {"gifId": "0192", "datasetName": "cable one arm lateral raise", "note": "Library hat nur 'Seitheben einarmig (KH)' ohne GIF -- Equipment-Mismatch (Dumbbell statt Cable)."},
+            {"gifId": "0221", "datasetName": "cable side bend crunch (bosu ball)", "note": "Keine entsprechende Uebung in der Library."},
+            {"gifId": "0222", "datasetName": "cable side bend", "note": "Keine entsprechende Uebung in der Library."},
+            {"gifId": "0293", "datasetName": "dumbbell bent over row", "note": "Keine GIF-lose beidarmige Dumbbell-Rudervariante in der Library (nur 'Rudern einarmig vorgebeugt (LH)', Equipment-Mismatch)."},
+            {"gifId": "0295", "datasetName": "dumbbell clean", "note": "Keine Dumbbell-Clean-Uebung in der Library (nur Kettlebell-Varianten, alle bereits gebunden)."},
+            {"gifId": "0305", "datasetName": "dumbbell decline shrug", "note": "Keine Decline-Shrug-Variante in der Library ('Shrug (KH)' ist die flache Variante, bereits gebunden)."},
+            {"gifId": "0323", "datasetName": "dumbbell incline one arm lateral raise", "note": "Library hat 'Seitheben einarmig (KH)' ohne GIF, aber ohne Incline-Qualifier -- Bank-gestuetzte Incline-Variante ist visuell eine andere Bewegung, kein sicherer Treffer (gleiche Fehlerklasse wie die vom Nutzer bemaengelten Mismatches)."},
+            {"gifId": "0325", "datasetName": "dumbbell incline raise", "note": "Gleicher Grund wie 0323."},
+            {"gifId": "0329", "datasetName": "dumbbell incline shrug", "note": "Keine Incline-Shrug-Variante in der Library."},
+            {"gifId": "0338", "datasetName": "dumbbell lying elbow press", "note": "Keine entsprechende Uebung in der Library."},
+            {"gifId": "0340", "datasetName": "dumbbell lying hammer press", "note": "Keine entsprechende Uebung in der Library (alle Dumbbell-Brustpressen bereits anders gebunden)."},
+            {"gifId": "0353", "datasetName": "dumbbell one arm concentration curl (on stability ball)", "note": "Library hat 'Bizeps-Curl sitzend (KH)' ohne GIF, aber das ist ein normaler Sitz-Curl, keine Concentration-Curl-Haltung -- kein sicherer Treffer."},
+            {"gifId": "0362", "datasetName": "dumbbell one arm triceps extension (on bench)", "note": "Library hat 'Trizeps Extension stehend (KH)' ohne GIF, aber stehend statt auf-Bank-gestuetzt -- andere Koerperposition, kein sicherer Treffer."}
+        ]
+    },
+
     "infrastructure_fixes_applied_this_pr": [
         "ExerciseLibraryData.resolveAlternative(...): Ziel-Spec zusaetzlich auf !isDeactivated geprueft (Sources/DeltiqCore/Programs/ExerciseLibraryData.swift)",
         "ExerciseSubstitutionEngine.adapt(...): Regel-Zielt-Spec zusaetzlich auf !isDeactivated geprueft (Sources/DeltiqCore/Programs/ExerciseSubstitutionEngine.swift)"
     ],
 
     "still_open_for_future_pr": [
-        "18 unreferenzierte lokale GIF-Dateien (Punkt 2 des Nutzer-Auftrags) -- noch nicht geprueft",
         "38 'likely-fine'- und 10 'clean-candidate'-Faelle aus der urspruenglichen 110+55-Triage -- Kollisions-/equipmentRequirement-Einzelpruefung vor Automatik-Uebernahme noch ausstehend",
-        "ProgramTemplates.swift -- noch nicht auf hartcodierte Referenzen zu 'T-Bar Rudern' geprüft",
-        "18 unreferenzierte GIF-Dateien + Regressionstests (Punkt 2 und 8 des Nutzer-Auftrags)"
+        "Regressionstests (Punkt 8 des Nutzer-Auftrags)"
     ]
 }
