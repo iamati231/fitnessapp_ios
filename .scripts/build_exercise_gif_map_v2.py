@@ -49,7 +49,6 @@ XCSTRINGS = os.path.join(ROOT, "Sources/DeltiqUI/Resources/Localizable.xcstrings
 OVERRIDES_JSON = os.path.join(ROOT, "exercise_gif_overrides.json")
 GEN_OVERRIDES_SWIFT = os.path.join(ROOT, "Sources/DeltiqCore/Exercises/ExerciseGifOverrides.swift")
 GIFS_DEST_DIR = os.path.join(ROOT, "Sources/DeltiqUI/ExerciseGifs")
-DATASET_JSON_DEFAULT = r"C:\Users\a.isik\Downloads\exercises.json"
 PENDING_LICENSE_JSON = os.path.join(ROOT, "exercise_gif_pending_license.json")
 REPORT_V2_MD = os.path.join(ROOT, "GIF_MATCH_REPORT_V2.md")
 
@@ -57,8 +56,8 @@ REPORT_V2_MD = os.path.join(ROOT, "GIF_MATCH_REPORT_V2.md")
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
-        "--dataset", default=DATASET_JSON_DEFAULT,
-        help=f"Pfad zur lokalen exercises.json (Default: {DATASET_JSON_DEFAULT})",
+        "--dataset", required=True,
+        help="Pfad zur lokalen exercises.json (kein Default -- kein Rechner-spezifischer Pfad im Repo)",
     )
     return parser.parse_args()
 
@@ -364,17 +363,31 @@ def classify(specs, en_names, dataset, bundled_files, existing_overrides):
         # App-Verhalten, v2 fasst das nicht an.
         if name_key in norm_existing_overrides:
             gif = norm_existing_overrides[name_key]
-            if gif in bundled_files:
-                note = "bestehender Override"
-            else:
+            dataset_id = gif[:-4] if gif.endswith(".gif") else ""
+
+            # Audit-Fix: eine Override-Zeile, deren GIF-Datei gar nicht im
+            # Bundle liegt, ist kein VALID -- das ist ein kaputter Verweis,
+            # unabhaengig davon, was das Dataset dazu sagt.
+            if gif not in bundled_files:
                 note = "GIF-Datei fehlt im Bundle (bestehender Override, v2 hat das nicht neu eingefuehrt)"
                 integrity_warnings.append(f"{name}: Override zeigt auf {gif!r}, Datei fehlt im Bundle")
+                rows.append({"name": name, "datasetId": dataset_id, "gif": gif, "equipment": spec["equipment"],
+                             "muscle": spec["primaryMuscle"], "decision": "OVERRIDE-FILE-MISSING", "note": note})
+                continue
+
+            note = "bestehender Override"
 
             # Audit-Fix: Dateiexistenz allein heisst nicht fachlich richtig.
             # Wo die GIF-ID im aktuellen exercises.json auffindbar ist,
             # Equipment/Muskel gegen die App-Spec gegenpruefen statt blind VALID
-            # zu melden.
-            dataset_id = gif[:-4] if gif.endswith(".gif") else ""
+            # zu melden. Aber auch eine Equipment/Muskel-Uebereinstimmung
+            # beweist noch keine korrekte Animation (siehe Review: Thruster
+            # (KH) -> Kettlebell-GIF, Beincurl stehend -> Bodyweight-GIF,
+            # Beinpresse -> Smith-Leg-Press-GIF, T-Bar Rudern -> Lever-
+            # Machine-GIF -- vier bestaetigte Faelle, bei denen Metadaten
+            # VALID-METADATA-MISMATCH ausloesten, aber auch Faelle mit
+            # equip_ok=True sind nicht automatisch korrekt). Dieser Check
+            # bleibt eine grobe Vorfilterung, keine fachliche Freigabe.
             dataset_entry = by_id.get(dataset_id)
             decision = "VALID"
             if dataset_entry is not None:
@@ -485,6 +498,7 @@ def write_report(rows, counts, total, integrity_warnings):
         "# GIF-Match-Report V2 (lokales exercises.json, kein Remote-Download)",
         "",
         f"**{counts['VALID']} VALID · {counts['VALID-METADATA-MISMATCH']} VALID-METADATA-MISMATCH · "
+        f"{counts['OVERRIDE-FILE-MISSING']} OVERRIDE-FILE-MISSING · "
         f"{counts['NEWLY-VALID-FREE']} NEWLY-VALID-FREE · "
         f"{counts['PENDING-LICENSE']} PENDING-LICENSE · {counts['UNSICHER']} UNSICHER · "
         f"{counts['NO-MATCH']} NO-MATCH** (Gesamt {total})",
@@ -540,11 +554,14 @@ def main():
             json.dump(merged, f, ensure_ascii=False, indent=2, sort_keys=True)
             f.write("\n")
 
-    overrides_pairs = build_normalized_pairs(list(merged.items()), "ExerciseGifOverrides.swift")
-    write_swift_table(
-        GEN_OVERRIDES_SWIFT, "ExerciseGifOverrides", overrides_pairs,
-        "// Aus exercise_gif_overrides.json — dort pflegen, nicht hier.",
-    )
+        # Nur bei echten neuen Treffern neu generieren -- sonst produziert ein
+        # reiner Lesevorgang eine inhaltlich identische, aber anders sortierte
+        # Datei und damit Diff-Rauschen in der von Hand gepflegten Quelle.
+        overrides_pairs = build_normalized_pairs(list(merged.items()), "ExerciseGifOverrides.swift")
+        write_swift_table(
+            GEN_OVERRIDES_SWIFT, "ExerciseGifOverrides", overrides_pairs,
+            "// Aus exercise_gif_overrides.json — dort pflegen, nicht hier.",
+        )
 
     # Selbstpruefung: jeder als VALID/NEWLY-VALID-FREE gemeldete Treffer muss
     # (abgesehen von der bereits separat gemeldeten Integritaets-Warnung)
@@ -553,6 +570,8 @@ def main():
     for r in rows:
         if r["decision"] in ("VALID", "VALID-METADATA-MISMATCH", "NEWLY-VALID-FREE") and "fehlt im Bundle" not in r["note"]:
             assert r["gif"] in bundled_files, f"{r['name']}: {r['gif']!r} angeblich gebuendelt, ist es aber nicht"
+        if r["decision"] == "OVERRIDE-FILE-MISSING":
+            assert r["gif"] not in bundled_files, f"{r['name']}: OVERRIDE-FILE-MISSING, aber Datei liegt im Bundle"
 
     pending_sorted = sorted(pending, key=lambda p: p["appName"])
     with open(PENDING_LICENSE_JSON, "w", encoding="utf-8") as f:
@@ -563,6 +582,7 @@ def main():
 
     log("")
     log(f"VALID {counts['VALID']} | VALID-METADATA-MISMATCH {counts['VALID-METADATA-MISMATCH']} | "
+        f"OVERRIDE-FILE-MISSING {counts['OVERRIDE-FILE-MISSING']} | "
         f"NEWLY-VALID-FREE {counts['NEWLY-VALID-FREE']} | "
         f"PENDING-LICENSE {counts['PENDING-LICENSE']} | UNSICHER {counts['UNSICHER']} | "
         f"NO-MATCH {counts['NO-MATCH']} | Gesamt {len(specs)}")
