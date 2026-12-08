@@ -522,7 +522,10 @@ final class LibrarySeederTests: XCTestCase {
 
         let updated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
 
-        XCTAssertEqual(updated, 1)
+        // Dynamisch statt hartkodiert (vgl. testSeedIfNeededIsNoOpWhenSystemTemplatesAlreadyExist):
+        // seedLibraryMissing seedet JEDE Zeile mit isDeactivated=false, der Sync muss also
+        // jede aktuell deaktivierte Spec im echten Katalog einmal umklappen, nicht nur "T-Bar Rudern".
+        XCTAssertEqual(updated, ExerciseLibraryData.all.filter(\.isDeactivated).count)
         XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, true)
     }
 
@@ -548,7 +551,11 @@ final class LibrarySeederTests: XCTestCase {
 
         let updated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
 
-        XCTAssertEqual(updated, 1)
+        // Bidirektional (siehe Doc-Kommentar oben): neben der erzwungenen
+        // "Bankdrücken"-Reaktivierung klappt derselbe Sync-Lauf auch jede andere
+        // Zeile um, deren Spec aktuell isDeactivated=true ist (seedLibraryMissing
+        // seedet alle als false) - dynamisch statt hartkodiert, siehe Test oben.
+        XCTAssertEqual(updated, ExerciseLibraryData.all.filter(\.isDeactivated).count + 1)
         XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, false)
     }
 
