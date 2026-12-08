@@ -25,10 +25,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0032 'barbell deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0085 'barbell romanian deadlift' (score 0.83), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0032 'barbell deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0085 'barbell romanian deadlift' (score 0.83), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Sumo-Kreuzheben",
@@ -43,13 +42,10 @@
     "datasetUebung": "barbell sumo deadlift",
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0117 'barbell sumo deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'hamstrings') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0032 'barbell deadlift' (score 0.96), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0117 'barbell sumo deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'hamstrings') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0032 'barbell deadlift' (score 0.96), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "T-Bar Rudern",
@@ -67,10 +63,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "isDeactivated = true (ExerciseLibraryData.swift) UND Override-Eintrag 0606.gif aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (Nachtrag: die Deaktivierung allein liess die falsche Bindung stehen, die bei historischen Logs dieser Uebung weiter die falsche Hebelmaschine gezeigt haette) -- Bisheriger Override 0606.gif zeigt eine Hebelmaschine statt Barbell+Landmine (User-bestaetigtes Gegenbeispiel). Kein Datensatz-Kandidat zeigt eine echte Landmine-T-Bar-Row. Sibling 'Rudern vorgebeugt' (equipmentRequirement nur .item(.barbell), keine Landmine) deckt dieselbe Bewegung fuer JEDEN Nutzer ab, der T-Bar Rudern bisher erfuellen konnte (T-Bar-Anforderung ist eine echte Obermenge: Barbell UND Landmine) -- keine Luecke in der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert. 0606.gif wird sonst von keiner anderen Uebung genutzt und passt auch zu keiner no-GIF-Uebung (keine Hebelmaschinen-Rudervariante in der Library) -- bleibt unreferenziert."
+    "begruendung": "isDeactivated = true (ExerciseLibraryData.swift) UND Override-Eintrag 0606.gif aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (Nachtrag: die Deaktivierung allein liess die falsche Bindung stehen, die bei historischen Logs dieser Uebung weiter die falsche Hebelmaschine gezeigt haette) -- Bisheriger Override 0606.gif zeigt eine Hebelmaschine statt Barbell+Landmine (User-bestaetigtes Gegenbeispiel). Kein Datensatz-Kandidat zeigt eine echte Landmine-T-Bar-Row. Sibling 'Rudern vorgebeugt' (equipmentRequirement nur .item(.barbell), keine Landmine) deckt dieselbe Bewegung fuer JEDEN Nutzer ab, der T-Bar Rudern bisher erfuellen konnte (T-Bar-Anforderung ist eine echte Obermenge: Barbell UND Landmine) -- keine Luecke in der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert. 0606.gif wird sonst von keiner anderen Uebung genutzt und passt auch zu keiner no-GIF-Uebung (keine Hebelmaschinen-Rudervariante in der Library) -- bleibt unreferenziert. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Shrug (LH)",
@@ -87,11 +82,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0095 'barbell shrug': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='traps', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1018 'band shrug' (score 1.00), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0095 'barbell shrug': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='traps', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1018 'band shrug' (score 1.00), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Kniebeuge",
@@ -200,13 +193,10 @@
     "datasetUebung": "barbell romanian deadlift",
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0085 'barbell romanian deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'hamstrings') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1459 'dumbbell romanian deadlift' (score 1.00), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0085 'barbell romanian deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'hamstrings') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1459 'dumbbell romanian deadlift' (score 1.00), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Ausfallschritte (LH)",
@@ -248,10 +238,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0375 'dumbbell pullover': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='pectorals', muscle_group='latissimus dorsi' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0073 'barbell pullover' (score 1.05), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0375 'dumbbell pullover': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='pectorals', muscle_group='latissimus dorsi' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0073 'barbell pullover' (score 1.05), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Shrug (KH)",
@@ -268,11 +257,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0406 'dumbbell shrug': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='traps', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1018 'band shrug' (score 1.00), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0406 'dumbbell shrug': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='traps', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1018 'band shrug' (score 1.00), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Ausfallschritte (KH)",
@@ -318,13 +305,10 @@
     "datasetUebung": "dumbbell romanian deadlift",
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 1459 'dumbbell romanian deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'hamstrings') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0085 'barbell romanian deadlift' (score 1.00), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 1459 'dumbbell romanian deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'hamstrings') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0085 'barbell romanian deadlift' (score 1.00), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Kreuzheben (KH)",
@@ -345,10 +329,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0300 'dumbbell deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0032 'barbell deadlift' (score 1.00), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0300 'dumbbell deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0032 'barbell deadlift' (score 1.00), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Step-Up (KH)",
@@ -409,11 +392,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0471 'handstand push-up': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='body weight'). Gemeldete Muskel-Abweichung (Dataset-target='triceps', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1311 'wide hand push up' (score 0.91), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0471 'handstand push-up': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='body weight'). Gemeldete Muskel-Abweichung (Dataset-target='triceps', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 1311 'wide hand push up' (score 0.91), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Jump Squat",
@@ -532,11 +513,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Einziger unbeanspruchter Bodyweight-Kandidat (3662 'pike-to-cobra push-up') ist laut Datensatz-Klassifizierung (muscle_group=core, secondary=[core, shoulders, triceps] -- keine Brust/Schulter-Druck-Kennzeichnung) primaer eine Mobility-/Flow-Uebung, keine Kraft-Druckuebung wie die bestehende 'Pike Liegestütze'. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger unbeanspruchter Bodyweight-Kandidat (3662 'pike-to-cobra push-up') ist laut Datensatz-Klassifizierung (muscle_group=core, secondary=[core, shoulders, triceps] -- keine Brust/Schulter-Druck-Kennzeichnung) primaer eine Mobility-/Flow-Uebung, keine Kraft-Druckuebung wie die bestehende 'Pike Liegestütze'. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Hip Thrust (BW)",
@@ -554,10 +533,9 @@
       "Band Pull-Through",
       "Cable Pull-Through",
       "Glute Bridge (BW)",
-      "Glute Bridge (auf Bank)",
       "Kettlebell Swing"
     ],
-    "begruendung": "Hip Thrust (BW) ist in ExerciseLibraryData.alternatives als .noEquipment-Ersatzziel fuer MINDESTENS 5 andere Uebungen hartcodiert: 'Rumänisches Kreuzheben', 'Good Morning', 'Beinbeuger (liegend)', 'Hip Thrust (Maschine)', 'Hip Thrust (KH)'. Deaktivierung haette PlanEnvironmentMigrator.resolveAlternative(...) fuer all diese Faelle lautlos auf eine deaktivierte Zielt-Uebung verweisen lassen -- genau die Art Regression, die der Nutzer-Auftrag ausdruecklich verbietet. Finale Entscheidung: bleibt AKTIV, bleibt ohne GIF (echte Datensatz-Luecke: einzige 'hip thrust'-Dataset-Eintrag ist eine Resistance-Band-Variante, kein Bodyweight-Pendant vorhanden)."
+    "begruendung": "Hip Thrust (BW) ist in ExerciseLibraryData.alternatives als .noEquipment-Ersatzziel fuer MINDESTENS 5 andere Uebungen hartcodiert: 'Rumänisches Kreuzheben', 'Good Morning', 'Beinbeuger (liegend)', 'Hip Thrust (Maschine)', 'Hip Thrust (KH)'. Deaktivierung haette PlanEnvironmentMigrator.resolveAlternative(...) fuer all diese Faelle lautlos auf eine deaktivierte Zielt-Uebung verweisen lassen -- genau die Art Regression, die der Nutzer-Auftrag ausdruecklich verbietet. Finale Entscheidung: bleibt AKTIV, bleibt ohne GIF (echte Datensatz-Luecke: einzige 'hip thrust'-Dataset-Eintrag ist eine Resistance-Band-Variante, kein Bodyweight-Pendant vorhanden). [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Glute Bridge (auf Bank)).]"
   },
   {
     "uebung": "Beinheben (liegend)",
@@ -573,12 +551,9 @@
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)",
-      "Beinheben senkrecht (Dips-Stange)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Einziger echter 'lying leg raise'-Eintrag (0620) ist bereits korrekt an die Schwesteruebung 'Beinheben auf Flachbank' vergeben (andere Geraete-Identitaet: Bank statt Boden). Verbleibende freie Kandidaten (Twisted Leg Raise) sind Oblique-Rotationsvarianten mit anderer Zielmuskulatur. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger echter 'lying leg raise'-Eintrag (0620) ist bereits korrekt an die Schwesteruebung 'Beinheben auf Flachbank' vergeben (andere Geraete-Identitaet: Bank statt Boden). Verbleibende freie Kandidaten (Twisted Leg Raise) sind Oblique-Rotationsvarianten mit anderer Zielmuskulatur. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend), Beinheben senkrecht (Dips-Stange)).]"
   },
   {
     "uebung": "Nordic Curls",
@@ -588,18 +563,14 @@
       "requirement": ".item(.pullUpBar)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Ersatz durch neue Originaluebung 'Glute-Ham Raise (Bodyweight)' (Datensatz 3193 'glute-ham raise'), Altuebung danach deaktivieren",
+    "entscheidung": "Deaktiviert, Ersatz 'Glute-Ham Raise (BW)' aktiv im Katalog (Issue #314)",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "neue_uebung_geplant",
+    "gifStatus": "deaktiviert",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
-      "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Glute-Ham Raise (BW)"
     ],
-    "begruendung": "Kein echter Nordic-Curl im Datensatz (Suche nach 'nordic' ergab keinen Treffer). Fachlich geeigneter Ersatz mit eigener Identitaet: 'Glute-Ham Raise (Bodyweight)' (Datensatz 3193, Bodyweight, Hamstrings) -- in Kraft-/Reha-Literatur die anerkannte Alternativuebung, wenn kein Nordic-Curl-Geraet verfuegbar ist, dieselbe Equipment-Kategorie (Bodyweight) und dasselbe primaere Zielmuskel-Tag (Hamstrings). Wird als neue ExerciseTemplateSpec angelegt; 'Nordic Curls' wird erst deaktiviert, sobald die neue Uebung in Vorlagen/Alternativen eingebunden ist."
+    "begruendung": "Kein echter Nordic-Curl im Datensatz (Suche nach 'nordic' ergab keinen Treffer). Fachlich geeigneter Ersatz mit eigener Identitaet: 'Glute-Ham Raise (Bodyweight)' (Datensatz 3193, Bodyweight, Hamstrings) -- in Kraft-/Reha-Literatur die anerkannte Alternativuebung, wenn kein Nordic-Curl-Geraet verfuegbar ist, dieselbe Equipment-Kategorie (Bodyweight) und dasselbe primaere Zielmuskel-Tag (Hamstrings). Wird als neue ExerciseTemplateSpec angelegt; 'Nordic Curls' wird erst deaktiviert, sobald die neue Uebung in Vorlagen/Alternativen eingebunden ist. [Update Issue #314: 'Glute-Ham Raise (BW)' wurde als neue ExerciseTemplateSpec angelegt und 'Nordic Curls' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
   },
   {
     "uebung": "Beinpresse",
@@ -618,18 +589,14 @@
       "Push-Pull-Legs",
       "Upper-Lower-Split"
     ],
-    "entscheidung": "Ersatz durch neue Originaluebung 'Beinpresse (Smith Machine)' (Datensatz 0760 'smith leg press'), Altuebung danach deaktivieren",
+    "entscheidung": "Deaktiviert, Ersatz 'Smith Machine Leg Press' aktiv im Katalog (Issue #314)",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "neue_uebung_geplant",
+    "gifStatus": "deaktiviert",
     "geeigneteAlternativen": [
-      "Ausfallschritt rückwärts (KH)",
-      "Ausfallschritt rückwärts (LH)",
-      "Ausfallschritte (BW)",
-      "Ausfallschritte (KH)",
-      "Ausfallschritte (LH)"
+      "Smith Machine Leg Press"
     ],
-    "begruendung": "Kein generischer beidbeiniger Leg-Press-Datensatzeintrag vorhanden (siehe bereits dokumentierte Pruefung: alle Eintraege Smith/Sled/Hack/alternierend/einbeinig). 0760 'smith leg press' ist jedoch eine echte, beidbeinige Beinpresse-Bewegung (nur anderes Geraet als die urspruengliche Maschine) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Beinpresse (Smith Machine)', nicht als stillschweigender Ersatz-GIF fuer die bestehende Identitaet (vgl. verworfene Zuordnung 2287 'lever alternate leg press', die wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist). Wird als neue ExerciseTemplateSpec angelegt; 'Beinpresse' wird erst deaktiviert, sobald die neue Uebung eingebunden ist."
+    "begruendung": "Kein generischer beidbeiniger Leg-Press-Datensatzeintrag vorhanden (siehe bereits dokumentierte Pruefung: alle Eintraege Smith/Sled/Hack/alternierend/einbeinig). 0760 'smith leg press' ist jedoch eine echte, beidbeinige Beinpresse-Bewegung (nur anderes Geraet als die urspruengliche Maschine) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Beinpresse (Smith Machine)', nicht als stillschweigender Ersatz-GIF fuer die bestehende Identitaet (vgl. verworfene Zuordnung 2287 'lever alternate leg press', die wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist). Wird als neue ExerciseTemplateSpec angelegt; 'Beinpresse' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Smith Machine Leg Press' wurde als neue ExerciseTemplateSpec angelegt und 'Beinpresse' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
   },
   {
     "uebung": "Hack Squat",
@@ -730,13 +697,10 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Einziger Cable-Beincurl-Kandidat (3235 'cable assisted inverse leg curl') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (invertierte/assistierte Koerperposition statt stehend, benoetigt ein Inversions-Geraet). Kein weiterer Cable-Beincurl-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger Cable-Beincurl-Kandidat (3235 'cable assisted inverse leg curl') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (invertierte/assistierte Koerperposition statt stehend, benoetigt ein Inversions-Geraet). Kein weiterer Cable-Beincurl-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Kabel Rumänisches Kreuzheben",
@@ -751,13 +715,10 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Einziger Cable-Deadlift-Kandidat (0157 'cable deadlift') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (klassisches Kreuzheben vom Boden statt Rumaenisches Kreuzheben als Hip-Hinge-Bewegung -- unterschiedliche Trainingsrolle/Bewegungsumfang). Kein weiterer Cable-RDL-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger Cable-Deadlift-Kandidat (0157 'cable deadlift') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (klassisches Kreuzheben vom Boden statt Rumaenisches Kreuzheben als Hip-Hinge-Bewegung -- unterschiedliche Trainingsrolle/Bewegungsumfang). Kein weiterer Cable-RDL-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Kabel Wadenheben einbeinig",
@@ -772,13 +733,9 @@
     "datasetUebung": "cable standing one leg calf raise",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung",
       "Sitzendes Wadenheben (KH)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1376 'cable standing one leg calf raise')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1376 'cable standing one leg calf raise'). [Issue #314 Qualitaetsaudit: 4 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Banded Squats",
@@ -814,13 +771,12 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
-      "Breite Liegestütze",
-      "Brust-Dehnung (Ball)"
+      "Breite Liegestütze"
     ],
-    "begruendung": "Einziger Band-Push-up-Kandidat (0975 'band close-grip push-up') ist laut Datensatz-Klassifizierung (target=triceps, muscle_group/secondary ohne jede Brust-Nennung) fachlich eine Trizeps-Isolationsvariante, nicht die bestehende brustfokussierte 'Band Liegestütz'. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger Band-Push-up-Kandidat (0975 'band close-grip push-up') ist laut Datensatz-Klassifizierung (target=triceps, muscle_group/secondary ohne jede Brust-Nennung) fachlich eine Trizeps-Isolationsvariante, nicht die bestehende brustfokussierte 'Band Liegestütz'. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Brust-Dehnung (Ball)).]"
   },
   {
     "uebung": "Band Chest Press stehend",
@@ -830,18 +786,14 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Ersatz durch neue Originaluebung 'Band Chest Press einarmig (Rotation)' (Datensatz 0989 'band one arm twisting chest press'), Altuebung danach deaktivieren",
+    "entscheidung": "Deaktiviert, Ersatz 'Band Chest Press einarmig' aktiv im Katalog (Issue #314)",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "neue_uebung_geplant",
+    "gifStatus": "deaktiviert",
     "geeigneteAlternativen": [
-      "Band Liegestütz",
-      "Bankdrücken",
-      "Bankdrücken (KH)",
-      "Breite Liegestütze",
-      "Brust-Dehnung (Ball)"
+      "Band Chest Press einarmig"
     ],
-    "begruendung": "Urspruenglich faelschlich zugeordnetes GIF (3124 'resistance band seated chest press', PR-#316-Review Pkt. 1 -- seated statt stehend) bleibt verworfen. 0989 'band one arm twisting chest press' ist eine echte, stehend ausgefuehrte Band-Druckbewegung fuer die Brust (target=pectorals, Trizeps/Schultern als plausible Synergisten) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Chest Press einarmig (Rotation)'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Chest Press stehend' wird erst deaktiviert, sobald die neue Uebung eingebunden ist."
+    "begruendung": "Urspruenglich faelschlich zugeordnetes GIF (3124 'resistance band seated chest press', PR-#316-Review Pkt. 1 -- seated statt stehend) bleibt verworfen. 0989 'band one arm twisting chest press' ist eine echte, stehend ausgefuehrte Band-Druckbewegung fuer die Brust (target=pectorals, Trizeps/Schultern als plausible Synergisten) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Chest Press einarmig (Rotation)'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Chest Press stehend' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Band Chest Press einarmig' wurde als neue ExerciseTemplateSpec angelegt und 'Band Chest Press stehend' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
   },
   {
     "uebung": "Band Seitheben",
@@ -858,11 +810,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Battle Ropes",
-      "Einarmiges Overhead Carry (KH)"
+      "Battle Ropes"
     ],
-    "begruendung": "Einziger Band-Lateral-Raise-Kandidat (0977 'band front lateral raise') beschreibt laut Uebungsanleitung tatsaechlich ein Frontheben ('lift the band up in front of you' -- sagittale statt frontale Ebene), trotz irrefuehrenden Namens kein echtes Seitheben. Kein weiterer Band-Seitheben-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger Band-Lateral-Raise-Kandidat (0977 'band front lateral raise') beschreibt laut Uebungsanleitung tatsaechlich ein Frontheben ('lift the band up in front of you' -- sagittale statt frontale Ebene), trotz irrefuehrenden Namens kein echtes Seitheben. Kein weiterer Band-Seitheben-Eintrag im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Einarmiges Overhead Carry (KH)).]"
   },
   {
     "uebung": "Band Schulterdrücken",
@@ -879,11 +829,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Seitheben",
-      "Battle Ropes",
-      "Einarmiges Overhead Carry (KH)"
+      "Battle Ropes"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0997 'band shoulder press')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0997 'band shoulder press'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Seitheben, Einarmiges Overhead Carry (KH)).]"
   },
   {
     "uebung": "Band Trizepsdrücken",
@@ -893,18 +841,14 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Ersatz durch neue Originaluebung 'Band Trizeps-Seitstreckung' (Datensatz 0998 'band side triceps extension'), Altuebung danach deaktivieren",
+    "entscheidung": "Deaktiviert, Ersatz 'Band Trizeps-Seitstreckung' aktiv im Katalog (Issue #314)",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "neue_uebung_geplant",
+    "gifStatus": "deaktiviert",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Diamant-Liegestütze",
-      "Dip (assistiert)",
-      "Dips (Trizeps)",
-      "Enges Bankdrücken"
+      "Band Trizeps-Seitstreckung"
     ],
-    "begruendung": "Urspruenglich faelschlich an 'Band Kickback' vergebenes GIF (0998, PR-#316-Review Pkt. 1), inzwischen wieder frei. Fuer 'Band Trizepsdrücken' (Pushdown-Bewegung) kein exaktes Pendant im Datensatz, aber 0998 ist eine Band-Trizeps-Isolationsuebung ohne jegliche Brust-Beteiligung (secondary_muscles nur Shoulders) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Trizeps-Seitstreckung'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Trizepsdrücken' wird erst deaktiviert, sobald die neue Uebung eingebunden ist."
+    "begruendung": "Urspruenglich faelschlich an 'Band Kickback' vergebenes GIF (0998, PR-#316-Review Pkt. 1), inzwischen wieder frei. Fuer 'Band Trizepsdrücken' (Pushdown-Bewegung) kein exaktes Pendant im Datensatz, aber 0998 ist eine Band-Trizeps-Isolationsuebung ohne jegliche Brust-Beteiligung (secondary_muscles nur Shoulders) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Trizeps-Seitstreckung'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Trizepsdrücken' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Band Trizeps-Seitstreckung' wurde als neue ExerciseTemplateSpec angelegt und 'Band Trizepsdrücken' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
   },
   {
     "uebung": "Band Kickback",
@@ -919,13 +863,12 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)",
       "Enges Bankdrücken"
     ],
-    "begruendung": "Kein einziger Band-Kickback-Eintrag im Datensatz vorhanden (der einzige thematisch naheliegende Band-Trizeps-Kandidat 0998 'band side triceps extension' wird fachlich treffender 'Band Trizepsdrücken' zugeordnet, siehe dort). Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Kein einziger Band-Kickback-Eintrag im Datensatz vorhanden (der einzige thematisch naheliegende Band-Trizeps-Kandidat 0998 'band side triceps extension' wird fachlich treffender 'Band Trizepsdrücken' zugeordnet, siehe dort). Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Dip (assistiert)).]"
   },
   {
     "uebung": "Band Beinbeuge liegend",
@@ -940,13 +883,10 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend",
-      "Einbeiniges Kreuzheben (KH)"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Kein einziger Band-Beincurl-Eintrag im gesamten Datensatz vorhanden (ueberprueft: alle 'band'+'curl'-Treffer sind Bizeps-/Unterarm-Uebungen, keine einzige Hamstring-Beincurl-Variante mit Band-Equipment). Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Kein einziger Band-Beincurl-Eintrag im gesamten Datensatz vorhanden (ueberprueft: alle 'band'+'curl'-Treffer sind Bizeps-/Unterarm-Uebungen, keine einzige Hamstring-Beincurl-Variante mit Band-Equipment). Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Rumänisches Kreuzheben, Beincurl stehend, Einbeiniges Kreuzheben (KH)).]"
   },
   {
     "uebung": "Band Rumänisches Kreuzheben",
@@ -961,13 +901,10 @@
     "datasetUebung": "band straight leg deadlift",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend",
-      "Einbeiniges Kreuzheben (KH)"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1010 'band straight leg deadlift')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1010 'band straight leg deadlift'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Beincurl stehend, Einbeiniges Kreuzheben (KH)).]"
   },
   {
     "uebung": "Band Wadenheben",
@@ -982,13 +919,9 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung",
       "Sitzendes Wadenheben (KH)"
     ],
-    "begruendung": "Keiner der Top-Kandidaten ist eine beidbeinige Band-Wadenheben-Variante. Datensatz-ID 0999 ('band single leg calf raise') ist die einzige band-aequippte Wadenheben-Uebung und bereits korrekt an die Schwester-Uebung 'Band Wadenheben einbeinig' vergeben -- keine zweite, beidbeinige Datensatz-Variante vorhanden. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Keiner der Top-Kandidaten ist eine beidbeinige Band-Wadenheben-Variante. Datensatz-ID 0999 ('band single leg calf raise') ist die einzige band-aequippte Wadenheben-Uebung und bereits korrekt an die Schwester-Uebung 'Band Wadenheben einbeinig' vergeben -- keine zweite, beidbeinige Datensatz-Variante vorhanden. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 4 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Kettlebell Goblet Squat",
@@ -1058,12 +991,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "'run (equipment)' -- App nutzt 0684 bereits konsistent fuer JEDE treadmill-kontextuelle Lauf-Uebung (auch 'Gehen / Einlaufen'), waehrend 0685 'run' fuer Outdoor-Lauf steht ('Easy Run', 'Freier Lauf', 'Long Run', 'Tempo Run', 'Lauf-Intervall', 'Intervalle'). 3666 ('walking on incline treadmill') ist zudem bereits korrekt an 'Gehen am Laufband (Steigung)' vergeben -- keine Aenderung noetig."
+    "begruendung": "'run (equipment)' -- App nutzt 0684 bereits konsistent fuer JEDE treadmill-kontextuelle Lauf-Uebung (auch 'Gehen / Einlaufen'), waehrend 0685 'run' fuer Outdoor-Lauf steht ('Easy Run', 'Freier Lauf', 'Long Run', 'Tempo Run', 'Lauf-Intervall', 'Intervalle'). 3666 ('walking on incline treadmill') ist zudem bereits korrekt an 'Gehen am Laufband (Steigung)' vergeben -- keine Aenderung noetig. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Radfahren (outdoor)",
@@ -1079,12 +1009,9 @@
     "gifStatus": "datensatzluecke",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Override-Eintrag aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt -- 2138.gif ('stationary bike run') zeigt ein stationaeres Indoor-Geraet fuer eine Uebung, deren Name explizit 'outdoor' sagt -- direkter Widerspruch, keine Geschmacksfrage. Dieselbe Datei bleibt korrekt bei 'Fahrradergometer' (Exercise Bike, passender Name) und bei 'Rad-Intervall' (kein Indoor/Outdoor-Widerspruch im Namen, generische Cycling-Darstellung bleibt akzeptabel). Datensatz hat keinen eigenen Outdoor-Cycling-Eintrag -- bleibt ohne GIF statt irrefuehrend."
+    "begruendung": "Override-Eintrag aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt -- 2138.gif ('stationary bike run') zeigt ein stationaeres Indoor-Geraet fuer eine Uebung, deren Name explizit 'outdoor' sagt -- direkter Widerspruch, keine Geschmacksfrage. Dieselbe Datei bleibt korrekt bei 'Fahrradergometer' (Exercise Bike, passender Name) und bei 'Rad-Intervall' (kein Indoor/Outdoor-Widerspruch im Namen, generische Cycling-Darstellung bleibt akzeptabel). Datensatz hat keinen eigenen Outdoor-Cycling-Eintrag -- bleibt ohne GIF statt irrefuehrend. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Fahrradergometer",
@@ -1102,12 +1029,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "'stationary bike run v. 3' -- exakter Namens-/Equipment-Treffer fuer Exercise Bike. Automatik-Matcher kennt 'stationary bike' nicht als Equipment-Bucket-Synonym fuer 'machine' -> falsches Mismatch-Flag."
+    "begruendung": "'stationary bike run v. 3' -- exakter Namens-/Equipment-Treffer fuer Exercise Bike. Automatik-Matcher kennt 'stationary bike' nicht als Equipment-Bucket-Synonym fuer 'machine' -> falsches Mismatch-Flag. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Crosstrainer",
@@ -1123,12 +1047,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "'walk elliptical cross trainer' -- exakter Treffer fuer Elliptical. Gleicher Bucket-Grund wie oben."
+    "begruendung": "'walk elliptical cross trainer' -- exakter Treffer fuer Elliptical. Gleicher Bucket-Grund wie oben. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Stepper",
@@ -1146,12 +1067,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "'walking on stepmill' -- exakter Treffer fuer Stair Stepper. Gleicher Bucket-Grund wie oben."
+    "begruendung": "'walking on stepmill' -- exakter Treffer fuer Stair Stepper. Gleicher Bucket-Grund wie oben. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Rad-Intervall",
@@ -1167,12 +1085,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Name enthaelt keinen Indoor/Outdoor-Widerspruch (anders als 'Radfahren (outdoor)') -- generische stationaere Rad-Darstellung fuer ein Cycling-Intervall bleibt akzeptabel."
+    "begruendung": "Name enthaelt keinen Indoor/Outdoor-Widerspruch (anders als 'Radfahren (outdoor)') -- generische stationaere Rad-Darstellung fuer ein Cycling-Intervall bleibt akzeptabel. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Trap-Bar-Kreuzheben",
@@ -1190,10 +1105,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0811 'trap bar deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='trap bar'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0085 'barbell romanian deadlift' (score 0.91), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0811 'trap bar deadlift': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='trap bar'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='hamstrings' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0085 'barbell romanian deadlift' (score 0.91), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Beincurl stehend",
@@ -1208,13 +1122,10 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Einbeiniges Kreuzheben (KH)"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Einziger freier 'standing leg curl'-Kandidat (0795 'standing single leg curl') hat Bodyweight-Equipment statt der benoetigten Maschinen-Kategorie -- Ersatz wuerde die Trainingsplanabdeckung fuer Nutzer:innen mit Beincurl-Maschine brechen. Der einzige Maschinen-Kandidat (0582 'lever kneeling leg curl') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (kniend statt stehend). Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger freier 'standing leg curl'-Kandidat (0795 'standing single leg curl') hat Bodyweight-Equipment statt der benoetigten Maschinen-Kategorie -- Ersatz wuerde die Trainingsplanabdeckung fuer Nutzer:innen mit Beincurl-Maschine brechen. Der einzige Maschinen-Kandidat (0582 'lever kneeling leg curl') wurde bereits in PR-#316-Review Pkt. 1 als fachlich falsch verworfen (kniend statt stehend). Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Einbeiniges Kreuzheben (KH)).]"
   },
   {
     "uebung": "Dip (assistiert)",
@@ -1229,13 +1140,12 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
       "Dips (Trizeps)",
       "Enges Bankdrücken"
     ],
-    "begruendung": "Alle 3 im Datensatz identifizierbaren 'assisted dip'-Kandidaten (0009 bereits in PR-#316-Review Pkt. 1 verworfen; 1451 und neu ueberprueftes 0019) tragen zwar das Tag target=triceps, sind aber laut muscle_group/secondary_muscles (durchgaengig chest/shoulders, niemals triceps) tatsaechlich Brust-Druckbewegungen -- kein echter trizepsfokussierter Assisted Dip im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Alle 3 im Datensatz identifizierbaren 'assisted dip'-Kandidaten (0009 bereits in PR-#316-Review Pkt. 1 verworfen; 1451 und neu ueberprueftes 0019) tragen zwar das Tag target=triceps, sind aber laut muscle_group/secondary_muscles (durchgaengig chest/shoulders, niemals triceps) tatsaechlich Brust-Druckbewegungen -- kein echter trizepsfokussierter Assisted Dip im Datensatz vorhanden. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback).]"
   },
   {
     "uebung": "Pistol Squat",
@@ -1272,12 +1182,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "'medicine ball overhead slam' -- exakter Treffer. Gleicher Equipment-Bucket-Grund wie Battle Ropes."
+    "begruendung": "'medicine ball overhead slam' -- exakter Treffer. Gleicher Equipment-Bucket-Grund wie Battle Ropes. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Farmer's Walk",
@@ -1297,10 +1204,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension",
       "Inverted Row"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 2133 'farmers walk': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='quads', muscle_group='calves' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 3664 'dumbbell side plank with rear fly' (score 0.74), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 2133 'farmers walk': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='dumbbell'). Gemeldete Muskel-Abweichung (Dataset-target='quads', muscle_group='calves' vs. App-Klassifikation 'back') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 3664 'dumbbell side plank with rear fly' (score 0.74), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Battle Ropes",
@@ -1316,12 +1222,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
-      "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
-      "Einarmiges Overhead Carry (KH)"
+      "Arnold Press (Kettlebell)"
     ],
-    "begruendung": "'battling ropes' -- exakter Treffer. App-Equipment 'bodyweight' ist eine grobe Bucket-Wahl fuer 'kein festes Geraet, nur ein Hilfsmittel' -- visuell korrekt."
+    "begruendung": "'battling ropes' -- exakter Treffer. App-Equipment 'bodyweight' ist eine grobe Bucket-Wahl fuer 'kein festes Geraet, nur ein Hilfsmittel' -- visuell korrekt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben, Einarmiges Overhead Carry (KH)).]"
   },
   {
     "uebung": "Ausfallschritt rückwärts (KH)",
@@ -1422,11 +1325,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0524 'kettlebell bent press': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='abs', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0546 'kettlebell seated press' (score 0.98), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0524 'kettlebell bent press': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='abs', muscle_group='shoulders' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0546 'kettlebell seated press' (score 0.98), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Power Clean",
@@ -1443,11 +1344,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0648 'power clean': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='hamstrings', muscle_group='glutes' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0028 'barbell clean and press' (score 0.81), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0648 'power clean': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='barbell'). Gemeldete Muskel-Abweichung (Dataset-target='hamstrings', muscle_group='glutes' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0028 'barbell clean and press' (score 0.81), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Low-Bar-Kniebeuge (LH)",
@@ -1549,12 +1448,9 @@
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0551 'kettlebell turkish get up (squat style)': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='quadriceps' vs. App-Klassifikation 'core') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0534 'kettlebell goblet squat' (score 0.67), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0551 'kettlebell turkish get up (squat style)': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='glutes', muscle_group='quadriceps' vs. App-Klassifikation 'core') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0534 'kettlebell goblet squat' (score 0.67), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Wand-Sitz mit Marschieren",
@@ -1592,11 +1488,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0525 'kettlebell bottoms up clean from the hang position': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='biceps', muscle_group='forearms' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0552 'kettlebell two arm clean' (score 0.80), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0525 'kettlebell bottoms up clean from the hang position': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='biceps', muscle_group='forearms' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0552 'kettlebell two arm clean' (score 0.80), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Kettlebell Double Hang Clean",
@@ -1613,11 +1507,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "'kettlebell double alternating hang clean' -- exakter Treffer. Flag kam vom Muskel-Bucket (Datensatz-Ziel 'biceps', App 'shoulders')."
+    "begruendung": "'kettlebell double alternating hang clean' -- exakter Treffer. Flag kam vom Muskel-Bucket (Datensatz-Ziel 'biceps', App 'shoulders'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Kettlebell Hang Clean",
@@ -1634,11 +1526,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Verifiziert gegen Rohdatensatz 0535 'kettlebell hang clean': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='hamstrings', muscle_group='glutes' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0552 'kettlebell two arm clean' (score 0.86), bietet aber keine bessere Passung."
+    "begruendung": "Verifiziert gegen Rohdatensatz 0535 'kettlebell hang clean': Name und Equipment-Kategorie stimmen exakt ueberein (equipment='kettlebell'). Gemeldete Muskel-Abweichung (Dataset-target='hamstrings', muscle_group='glutes' vs. App-Klassifikation 'shoulders') ist eine Primaer-/Sekundaermuskel-Konvention bei Verbunduebungen, kein visueller GIF-Fehler. Naechstbester Alternativ-Kandidat waere 0552 'kettlebell two arm clean' (score 0.86), bietet aber keine bessere Passung. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Kettlebell Lunge mit Durchreichen",
@@ -1674,13 +1564,12 @@
     "datasetUebung": "chest dip on straight bar",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2462 'chest dip on straight bar'). Hinweis: Top-Kandidat 0251 ('chest dip') ist bereits an 'Dips (Brust)' vergeben -- 2462 ist der naechstbeste, kollisionsfreie Treffer und passt sogar besser zum '(Stange)'-Namenszusatz."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2462 'chest dip on straight bar'). Hinweis: Top-Kandidat 0251 ('chest dip') ist bereits an 'Dips (Brust)' vergeben -- 2462 ist der naechstbeste, kollisionsfreie Treffer und passt sogar besser zum '(Stange)'-Namenszusatz. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Dips weiter Griff (Brust)",
@@ -1695,13 +1584,12 @@
     "datasetUebung": "wide-grip chest dip on high parallel bars",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2363 'wide-grip chest dip on high parallel bars')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2363 'wide-grip chest dip on high parallel bars'). [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Latzug voll (Kabel)",
@@ -1719,10 +1607,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2330 'cable lat pulldown full range of motion')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2330 'cable lat pulldown full range of motion'). [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "TRX Rudern",
@@ -1740,10 +1627,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0808 'suspended row')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0808 'suspended row'). [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Latzug vorn (Maschine)",
@@ -1761,10 +1647,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0579 'lever front pulldown')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0579 'lever front pulldown'). [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Rückenstrecken (Boden)",
@@ -1785,10 +1670,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "Einziger freier Rueckenstrecker-Kandidat (0488 'hyperextension (on bench)') benoetigt eine Bank -- widerspricht der Boden-/Equipment-losen Identitaet dieser Uebung (Home-/No-Equipment-Variante). Kein Bodyweight-Rueckenstrecker ohne Bank im Datensatz frei verfuegbar. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger freier Rueckenstrecker-Kandidat (0488 'hyperextension (on bench)') benoetigt eine Bank -- widerspricht der Boden-/Equipment-losen Identitaet dieser Uebung (Home-/No-Equipment-Variante). Kein Bodyweight-Rueckenstrecker ohne Bank im Datensatz frei verfuegbar. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Smith Press stehend",
@@ -1805,11 +1689,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0774 'smith standing military press')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0774 'smith standing military press'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Hinteres Seitheben (KH)",
@@ -1826,11 +1708,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0378 'dumbbell rear fly')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0378 'dumbbell rear fly'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Reverse Flyes Maschine",
@@ -1847,11 +1727,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0602 'lever seated reverse fly')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0602 'lever seated reverse fly'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Bizeps-Curl alternierend (LH)",
@@ -1868,11 +1746,9 @@
     "geeigneteAlternativen": [
       "Band Curls",
       "Bizeps-Curl (KH)",
-      "Bizeps-Curl (LH)",
-      "Bizeps-Curl Schräg vorgebeugt (LH)",
-      "Bizeps-Curl alternierend (KH)"
+      "Bizeps-Curl (LH)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0023 'barbell alternate biceps curl')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0023 'barbell alternate biceps curl'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Bizeps-Curl Schräg vorgebeugt (LH), Bizeps-Curl alternierend (KH)).]"
   },
   {
     "uebung": "Bizeps-Curl alternierend (KH)",
@@ -1889,11 +1765,9 @@
     "geeigneteAlternativen": [
       "Band Curls",
       "Bizeps-Curl (KH)",
-      "Bizeps-Curl (LH)",
-      "Bizeps-Curl Schräg vorgebeugt (LH)",
-      "Bizeps-Curl alternierend (LH)"
+      "Bizeps-Curl (LH)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0285 'dumbbell alternate biceps curl')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0285 'dumbbell alternate biceps curl'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Bizeps-Curl Schräg vorgebeugt (LH), Bizeps-Curl alternierend (LH)).]"
   },
   {
     "uebung": "Skull Crusher enger Griff (LH)",
@@ -1908,13 +1782,11 @@
     "datasetUebung": null,
     "gifStatus": "offener_blocker",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "Einziger Close-Grip-Kandidat (0035 'barbell decline close grip to skull press') ist laut Datensatz-Klassifizierung (muscle_group=chest, secondary=[chest, shoulders] -- kein Trizeps genannt) fachlich eine Brust-Druckbewegung, keine Trizeps-Isolationsuebung wie der bestehende Skull Crusher. Kein geeigneter Ersatz -- offener Blocker."
+    "begruendung": "Einziger Close-Grip-Kandidat (0035 'barbell decline close grip to skull press') ist laut Datensatz-Klassifizierung (muscle_group=chest, secondary=[chest, shoulders] -- kein Trizeps genannt) fachlich eine Brust-Druckbewegung, keine Trizeps-Isolationsuebung wie der bestehende Skull Crusher. Kein geeigneter Ersatz -- offener Blocker. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Trizepsdrücken Stange (Kabel)",
@@ -1929,13 +1801,11 @@
     "datasetUebung": "cable pushdown",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0201 'cable pushdown')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0201 'cable pushdown'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Trizepsdrücken Seil (Kabel)",
@@ -1950,13 +1820,11 @@
     "datasetUebung": "cable pushdown (with rope attachment)",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0200 'cable pushdown (with rope attachment)')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0200 'cable pushdown (with rope attachment)'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Trizeps Overhead Seil (Kabel)",
@@ -1971,13 +1839,11 @@
     "datasetUebung": "cable overhead triceps extension (rope attachment)",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0194 'cable overhead triceps extension (rope attachment)')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0194 'cable overhead triceps extension (rope attachment)'). [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Handgelenk-Roller",
@@ -1994,11 +1860,9 @@
     "geeigneteAlternativen": [
       "Band Curls",
       "Bizeps-Curl (KH)",
-      "Bizeps-Curl (LH)",
-      "Bizeps-Curl Schräg vorgebeugt (LH)",
-      "Bizeps-Curl alternierend (KH)"
+      "Bizeps-Curl (LH)"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0859 'wrist rollerer'). Hinweis: Datensatz-Equipment 'weighted' statt App-Equipment 'bodyweight' -- App-eigene Equipment-Klassifikation fuer diese Uebung ist separat fragwuerdig (ein Wrist Roller braucht ein Zusatzgewicht), aber ausserhalb des GIF-Audit-Scopes"
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0859 'wrist rollerer'). Hinweis: Datensatz-Equipment 'weighted' statt App-Equipment 'bodyweight' -- App-eigene Equipment-Klassifikation fuer diese Uebung ist separat fragwuerdig (ein Wrist Roller braucht ein Zusatzgewicht), aber ausserhalb des GIF-Audit-Scopes [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Bizeps-Curl Schräg vorgebeugt (LH), Bizeps-Curl alternierend (KH)).]"
   },
   {
     "uebung": "Split Squat",
@@ -2067,10 +1931,9 @@
       "Band Pull-Through",
       "Cable Pull-Through",
       "Glute Bridge (BW)",
-      "Hip Thrust (BW)",
       "Kettlebell Swing"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 3523 'glute bridge two legs on bench (male)')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 3523 'glute bridge two legs on bench (male)'). [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hip Thrust (BW)).]"
   },
   {
     "uebung": "Wadenheben (Stufe)",
@@ -2084,14 +1947,8 @@
     "datasetId": "1490",
     "datasetUebung": "standing calf raise (on a staircase)",
     "gifStatus": "pending_license",
-    "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung"
-    ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1490 'standing calf raise (on a staircase)')."
+    "geeigneteAlternativen": [],
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1490 'standing calf raise (on a staircase)'). [Issue #314 Qualitaetsaudit: 5 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Wadenpresse Schrägpresse",
@@ -2105,14 +1962,8 @@
     "datasetId": "1385",
     "datasetUebung": "lever seated squat calf raise on leg press machine",
     "gifStatus": "pending_license",
-    "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung"
-    ],
-    "begruendung": "Erweiterte Luecken-Pruefung (PR-#316 Review Pkt. 'gesamte Bibliothek'): Exakter Identitaets-Treffer gefunden -- 1385 'lever seated squat calf raise on leg press machine' (equipment=leverage machine, target=calves) ist exakt die beschriebene Uebung ('Wadenheben auf der Beinpresse/Schraegpresse'), keine neue Uebungsidentitaet noetig. Equipment- und Zielmuskel-Tag stimmen; sekundaere Muskeln (Quadrizeps/Hamstrings/Glutes) sind plausible Stabilisatoren der Beinpresse-Position, kein Hinweis auf eine andere Uebung. Wartet wie die uebrigen pending_license-Faelle auf Rechteklaerung."
+    "geeigneteAlternativen": [],
+    "begruendung": "Erweiterte Luecken-Pruefung (PR-#316 Review Pkt. 'gesamte Bibliothek'): Exakter Identitaets-Treffer gefunden -- 1385 'lever seated squat calf raise on leg press machine' (equipment=leverage machine, target=calves) ist exakt die beschriebene Uebung ('Wadenheben auf der Beinpresse/Schraegpresse'), keine neue Uebungsidentitaet noetig. Equipment- und Zielmuskel-Tag stimmen; sekundaere Muskeln (Quadrizeps/Hamstrings/Glutes) sind plausible Stabilisatoren der Beinpresse-Position, kein Hinweis auf eine andere Uebung. Wartet wie die uebrigen pending_license-Faelle auf Rechteklaerung. [Issue #314 Qualitaetsaudit: 5 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Beinheben senkrecht (Dips-Stange)",
@@ -2128,12 +1979,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0826 'vertical leg raise (on parallel bars)')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0826 'vertical leg raise (on parallel bars)'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Beinheben gestreckt (Stütz)",
@@ -2149,12 +1997,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (hängend)",
-      "Beinheben senkrecht (Dips-Stange)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2963 'captains chair straight leg raise')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2963 'captains chair straight leg raise'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (hängend), Beinheben senkrecht (Dips-Stange)).]"
   },
   {
     "uebung": "Plank mit Rotation",
@@ -2170,12 +2015,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0464 'front plank with twist')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0464 'front plank with twist'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Schräger Seitstütz",
@@ -2191,12 +2033,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 3544 'bodyweight incline side plank')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 3544 'bodyweight incline side plank'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Plank (gewichtet)",
@@ -2212,12 +2051,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Erweiterte Luecken-Pruefung (PR-#316 Review Pkt. 'gesamte Bibliothek'): Exakter Identitaets-Treffer gefunden -- 2135 'weighted front plank' (equipment=weighted, target=abs) ist dieselbe Uebung wie 'Plank (gewichtet)', keine neue Uebungsidentitaet noetig. Bisher nicht gefunden, da das urspruengliche Scoring-Verfahren Equipment-Token-Stripping nutzt und 'weighted' sowohl im App- als auch im Datensatz-Namen vorkommt, wodurch der Kern-Namensvergleich ('front plank' vs. 'weighted plank') faelschlich niedrig bewertet wurde. Wartet wie die uebrigen pending_license-Faelle auf Rechteklaerung."
+    "begruendung": "Erweiterte Luecken-Pruefung (PR-#316 Review Pkt. 'gesamte Bibliothek'): Exakter Identitaets-Treffer gefunden -- 2135 'weighted front plank' (equipment=weighted, target=abs) ist dieselbe Uebung wie 'Plank (gewichtet)', keine neue Uebungsidentitaet noetig. Bisher nicht gefunden, da das urspruengliche Scoring-Verfahren Equipment-Token-Stripping nutzt und 'weighted' sowohl im App- als auch im Datensatz-Namen vorkommt, wodurch der Kern-Namensvergleich ('front plank' vs. 'weighted plank') faelschlich niedrig bewertet wurde. Wartet wie die uebrigen pending_license-Faelle auf Rechteklaerung. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Rollout stehend",
@@ -2233,12 +2069,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0796 'standing wheel rollerout'). Hinweis: Datensatz-Equipment 'wheel roller' statt App-Equipment 'bodyweight' -- gleicher Taxonomie-Hinweis wie Handgelenk-Roller"
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0796 'standing wheel rollerout'). Hinweis: Datensatz-Equipment 'wheel roller' statt App-Equipment 'bodyweight' -- gleicher Taxonomie-Hinweis wie Handgelenk-Roller [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Rollout (LH)",
@@ -2254,12 +2087,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0084 'barbell rollerout')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0084 'barbell rollerout'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Crosstrainer (Rad)",
@@ -2275,12 +2105,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2331 'cycle cross trainer'). Hinweis: eigenstaendige Uebung, keine Kollision mit 'Crosstrainer' (2141.gif)"
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 2331 'cycle cross trainer'). Hinweis: eigenstaendige Uebung, keine Kollision mit 'Crosstrainer' (2141.gif) [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Ergometer leicht",
@@ -2296,12 +2123,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0798 'stationary bike walk')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 0798 'stationary bike walk'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Hampelmann",
@@ -2317,12 +2141,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 3223 'star jump (male)')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 3223 'star jump (male)'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Wadendehnung (an der Wand)",
@@ -2336,14 +2157,8 @@
     "datasetId": "1377",
     "datasetUebung": "calf stretch with hands against wall",
     "gifStatus": "pending_license",
-    "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung"
-    ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1377 'calf stretch with hands against wall')."
+    "geeigneteAlternativen": [],
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1377 'calf stretch with hands against wall'). [Issue #314 Qualitaetsaudit: 5 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Wadendehnung Schritt (an der Wand)",
@@ -2357,14 +2172,8 @@
     "datasetId": "1407",
     "datasetUebung": "calf push stretch with hands against wall",
     "gifStatus": "pending_license",
-    "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung"
-    ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1407 'calf push stretch with hands against wall'). Hinweis: eigenstaendige Uebung, keine Kollision mit 'Wadendehnung (an der Wand)' (1377.gif)"
+    "geeigneteAlternativen": [],
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1407 'calf push stretch with hands against wall'). Hinweis: eigenstaendige Uebung, keine Kollision mit 'Wadendehnung (an der Wand)' (1377.gif) [Issue #314 Qualitaetsaudit: 5 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Hüftbeuger-Dehnung (Ball)",
@@ -2400,13 +2209,12 @@
     "datasetUebung": "chest stretch with exercise ball",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1272 'chest stretch with exercise ball')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1272 'chest stretch with exercise ball'). [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Läufer-Dehnung",
@@ -2421,13 +2229,10 @@
     "datasetUebung": "runners stretch",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1585 'runners stretch')."
+    "begruendung": "Fachlich entschieden, Bindung erst nach Rechteklaerung (Dataset 1585 'runners stretch'). [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Band Wadenheben einbeinig",
@@ -2442,13 +2247,9 @@
     "datasetUebung": "band single leg calf raise",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung",
       "Sitzendes Wadenheben (KH)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0999 'band single leg calf raise' abgeglichen (equipment='band', target='calves', secondary_muscles=['ankles', 'feet']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0999 'band single leg calf raise' abgeglichen (equipment='band', target='calves', secondary_muscles=['ankles', 'feet']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 4 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Beinheben gestreckt (hängend)",
@@ -2464,12 +2265,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben senkrecht (Dips-Stange)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0475 'hanging straight leg raise' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0475 'hanging straight leg raise' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben senkrecht (Dips-Stange)).]"
   },
   {
     "uebung": "Beinheben sitzend",
@@ -2485,12 +2283,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0689 'seated leg raise' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0689 'seated leg raise' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Beinpresse 45°",
@@ -2528,11 +2323,9 @@
     "geeigneteAlternativen": [
       "Band Curls",
       "Bizeps-Curl (KH)",
-      "Bizeps-Curl (LH)",
-      "Bizeps-Curl alternierend (KH)",
-      "Bizeps-Curl alternierend (LH)"
+      "Bizeps-Curl (LH)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0072 'barbell prone incline curl' abgeglichen (equipment='barbell', target='biceps', secondary_muscles=['forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0072 'barbell prone incline curl' abgeglichen (equipment='barbell', target='biceps', secondary_muscles=['forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Bizeps-Curl alternierend (KH), Bizeps-Curl alternierend (LH)).]"
   },
   {
     "uebung": "Bizeps-Curl sitzend (KH)",
@@ -2549,11 +2342,9 @@
     "geeigneteAlternativen": [
       "Band Curls",
       "Bizeps-Curl (KH)",
-      "Bizeps-Curl (LH)",
-      "Bizeps-Curl Schräg vorgebeugt (LH)",
-      "Bizeps-Curl alternierend (KH)"
+      "Bizeps-Curl (LH)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0391 'dumbbell seated curl' abgeglichen (equipment='dumbbell', target='biceps', secondary_muscles=['forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0391 'dumbbell seated curl' abgeglichen (equipment='dumbbell', target='biceps', secondary_muscles=['forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Bizeps-Curl Schräg vorgebeugt (LH), Bizeps-Curl alternierend (KH)).]"
   },
   {
     "uebung": "Body Saw (Rolle)",
@@ -2569,12 +2360,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 2204 'roller body saw' abgeglichen (equipment='roller', target='abs', secondary_muscles=['shoulders', 'triceps', 'core']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 2204 'roller body saw' abgeglichen (equipment='roller', target='abs', secondary_muscles=['shoulders', 'triceps', 'core']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Brust-Dehnung hinter Kopf",
@@ -2589,13 +2377,12 @@
     "datasetUebung": "behind head chest stretch",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1259 'behind head chest stretch' abgeglichen (equipment='assisted', target='pectorals', secondary_muscles=['shoulders', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1259 'behind head chest stretch' abgeglichen (equipment='assisted', target='pectorals', secondary_muscles=['shoulders', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Brust-Rücken-Dehnung",
@@ -2610,13 +2397,12 @@
     "datasetUebung": "back pec stretch",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1405 'back pec stretch' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['shoulders', 'chest']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1405 'back pec stretch' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['shoulders', 'chest']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Butt-Ups",
@@ -2632,12 +2418,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0870 'butt-ups' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0870 'butt-ups' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Bärenkrabbeln",
@@ -2653,12 +2436,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3360 'bear crawl' abgeglichen (equipment='body weight', target='cardiovascular system', secondary_muscles=['core', 'shoulders', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3360 'bear crawl' abgeglichen (equipment='body weight', target='cardiovascular system', secondary_muscles=['core', 'shoulders', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Cross-Body Hammer Curl (KH)",
@@ -2675,11 +2455,9 @@
     "geeigneteAlternativen": [
       "Band Curls",
       "Bizeps-Curl (KH)",
-      "Bizeps-Curl (LH)",
-      "Bizeps-Curl Schräg vorgebeugt (LH)",
-      "Bizeps-Curl alternierend (KH)"
+      "Bizeps-Curl (LH)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0298 'dumbbell cross body hammer curl' abgeglichen (equipment='dumbbell', target='biceps', secondary_muscles=['forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0298 'dumbbell cross body hammer curl' abgeglichen (equipment='dumbbell', target='biceps', secondary_muscles=['forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Bizeps-Curl Schräg vorgebeugt (LH), Bizeps-Curl alternierend (KH)).]"
   },
   {
     "uebung": "Crunch schräg",
@@ -2695,12 +2473,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0262 'cross body crunch' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['obliques']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0262 'cross body crunch' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['obliques']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Dead Bug",
@@ -2716,12 +2491,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0276 'dead bug' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0276 'dead bug' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Einarmiges Overhead Carry (KH)",
@@ -2738,11 +2510,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3548 'dumbbell single arm overhead carry' abgeglichen (equipment='dumbbell', target='delts', secondary_muscles=['traps', 'core']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3548 'dumbbell single arm overhead carry' abgeglichen (equipment='dumbbell', target='delts', secondary_muscles=['traps', 'core']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Einbeiniges Kreuzheben (KH)",
@@ -2757,13 +2527,10 @@
     "datasetUebung": "dumbbell single leg deadlift",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1757 'dumbbell single leg deadlift' abgeglichen (equipment='dumbbell', target='glutes', secondary_muscles=['hamstrings', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1757 'dumbbell single leg deadlift' abgeglichen (equipment='dumbbell', target='glutes', secondary_muscles=['hamstrings', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Fahrradcrunch (Band)",
@@ -2779,12 +2546,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0972 'band bicycle crunch' abgeglichen (equipment='band', target='abs', secondary_muscles=['hip flexors', 'obliques']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0972 'band bicycle crunch' abgeglichen (equipment='band', target='abs', secondary_muscles=['hip flexors', 'obliques']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Front-Kniebeuge Clean-Griff (LH)",
@@ -2822,11 +2586,9 @@
     "geeigneteAlternativen": [
       "Band Curls",
       "Bizeps-Curl (KH)",
-      "Bizeps-Curl (LH)",
-      "Bizeps-Curl Schräg vorgebeugt (LH)",
-      "Bizeps-Curl alternierend (KH)"
+      "Bizeps-Curl (LH)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0364 'dumbbell one arm wrist curl' abgeglichen (equipment='dumbbell', target='forearms', secondary_muscles=['biceps', 'brachialis']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0364 'dumbbell one arm wrist curl' abgeglichen (equipment='dumbbell', target='forearms', secondary_muscles=['biceps', 'brachialis']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Bizeps-Curl Schräg vorgebeugt (LH), Bizeps-Curl alternierend (KH)).]"
   },
   {
     "uebung": "Hyperextension",
@@ -2865,12 +2627,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0473 'hanging pike' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors', 'shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0473 'hanging pike' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors', 'shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Jackknife Sit-up",
@@ -2886,12 +2645,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0507 'jackknife sit-up' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0507 'jackknife sit-up' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Kabel Wadenheben stehend",
@@ -2906,13 +2662,9 @@
     "datasetUebung": "cable standing calf raise",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Peroneus-Dehnung",
       "Sitzendes Wadenheben (KH)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1375 'cable standing calf raise' abgeglichen (equipment='cable', target='calves', secondary_muscles=['hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1375 'cable standing calf raise' abgeglichen (equipment='cable', target='calves', secondary_muscles=['hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 4 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Kabelzug Flyes stehend",
@@ -2927,13 +2679,12 @@
     "datasetUebung": "cable middle fly",
     "gifStatus": "gebunden",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "Neuer Override-Eintrag 0188.gif (exercise_gif_overrides.json + ExerciseGifOverrides.swift) -- gefunden bei der Pruefung der 18 unreferenzierten lokalen GIF-Dateien (Punkt 2 des Nutzer-Auftrags), keine neue Binaerdatei noetig, da 0188.gif bereits unter Sources/DeltiqUI/ExerciseGifs/ gebuendelt ist. -- Datensatz-Eintrag 0188 'cable middle fly' (equipment=cable, target=pectorals): Equipment und Zielmuskel exakt passend, und die Mittelhoehe-Variante ist visuell klar von der bereits korrekt vergebenen 'Kabelzug Flyes unten' (0179.gif, Low-to-High) unterschieden -- keine Doppelvergabe."
+    "begruendung": "Neuer Override-Eintrag 0188.gif (exercise_gif_overrides.json + ExerciseGifOverrides.swift) -- gefunden bei der Pruefung der 18 unreferenzierten lokalen GIF-Dateien (Punkt 2 des Nutzer-Auftrags), keine neue Binaerdatei noetig, da 0188.gif bereits unter Sources/DeltiqUI/ExerciseGifs/ gebuendelt ist. -- Datensatz-Eintrag 0188 'cable middle fly' (equipment=cable, target=pectorals): Equipment und Zielmuskel exakt passend, und die Mittelhoehe-Variante ist visuell klar von der bereits korrekt vergebenen 'Kabelzug Flyes unten' (0179.gif, Low-to-High) unterschieden -- keine Doppelvergabe. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Klimmzug Supinationsgriff",
@@ -2951,10 +2702,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0674 'reverse grip pull-up' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['biceps', 'forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0674 'reverse grip pull-up' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['biceps', 'forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Kniebeuge tief (LH)",
@@ -2991,12 +2741,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3636 'high knee against wall' abgeglichen (equipment='body weight', target='cardiovascular system', secondary_muscles=['quadriceps', 'hamstrings', 'glutes', 'calves']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3636 'high knee against wall' abgeglichen (equipment='body weight', target='cardiovascular system', secondary_muscles=['quadriceps', 'hamstrings', 'glutes', 'calves']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Lat-Dehnung (kniend)",
@@ -3014,10 +2761,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1346 'kneeling lat stretch' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['shoulders', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1346 'kneeling lat stretch' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['shoulders', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Liegestütz abwärts",
@@ -3032,13 +2778,12 @@
     "datasetUebung": "decline push-up",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0279 'decline push-up' abgeglichen (equipment='body weight', target='pectorals', secondary_muscles=['triceps', 'shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0279 'decline push-up' abgeglichen (equipment='body weight', target='pectorals', secondary_muscles=['triceps', 'shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Liegestütz aufwärts",
@@ -3055,13 +2800,12 @@
     "datasetUebung": "incline push-up",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Chest Press stehend",
-      "Band Liegestütz",
+      "Band Chest Press einarmig",
       "Bankdrücken",
       "Bankdrücken (KH)",
       "Breite Liegestütze"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0493 'incline push-up' abgeglichen (equipment='body weight', target='pectorals', secondary_muscles=['triceps', 'shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0493 'incline push-up' abgeglichen (equipment='body weight', target='pectorals', secondary_muscles=['triceps', 'shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Liegestütz).]"
   },
   {
     "uebung": "Nacken-Dehnung seitlich",
@@ -3079,10 +2823,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1403 'neck side stretch' abgeglichen (equipment='body weight', target='levator scapulae', secondary_muscles=['trapezius', 'sternocleidomastoid']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1403 'neck side stretch' abgeglichen (equipment='body weight', target='levator scapulae', secondary_muscles=['trapezius', 'sternocleidomastoid']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Oberschenkel-Dehnung",
@@ -3097,13 +2840,10 @@
     "datasetUebung": "hamstring stretch",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1511 'hamstring stretch' abgeglichen (equipment='body weight', target='hamstrings', secondary_muscles=['glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1511 'hamstring stretch' abgeglichen (equipment='body weight', target='hamstrings', secondary_muscles=['glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Overhead Kniebeuge (LH)",
@@ -3139,13 +2879,9 @@
     "datasetUebung": "peroneals stretch",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
       "Sitzendes Wadenheben (KH)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1388 'peroneals stretch' abgeglichen (equipment='rope', target='calves', secondary_muscles=['ankles', 'feet']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1388 'peroneals stretch' abgeglichen (equipment='rope', target='calves', secondary_muscles=['ankles', 'feet']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 4 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Piriformis-Dehnung sitzend",
@@ -3162,11 +2898,9 @@
     "geeigneteAlternativen": [
       "Band Pull-Through",
       "Cable Pull-Through",
-      "Glute Bridge (BW)",
-      "Glute Bridge (auf Bank)",
-      "Hip Thrust (BW)"
+      "Glute Bridge (BW)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 2567 'seated piriformis stretch' abgeglichen (equipment='body weight', target='glutes', secondary_muscles=['hamstrings']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 2567 'seated piriformis stretch' abgeglichen (equipment='body weight', target='glutes', secondary_muscles=['hamstrings']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Glute Bridge (auf Bank), Hip Thrust (BW)).]"
   },
   {
     "uebung": "Reverse Flyes Schräg (KH)",
@@ -3183,11 +2917,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0326 'dumbbell incline rear lateral raise' abgeglichen (equipment='dumbbell', target='delts', secondary_muscles=['traps', 'rhomboids']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0326 'dumbbell incline rear lateral raise' abgeglichen (equipment='dumbbell', target='delts', secondary_muscles=['traps', 'rhomboids']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Rudern einarmig vorgebeugt (LH)",
@@ -3205,10 +2937,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0064 'barbell one arm bent over row' abgeglichen (equipment='barbell', target='upper back', secondary_muscles=['biceps', 'forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0064 'barbell one arm bent over row' abgeglichen (equipment='barbell', target='upper back', secondary_muscles=['biceps', 'forearms']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Russian Twist (gewichtet)",
@@ -3224,12 +2955,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0846 'weighted russian twist' abgeglichen (equipment='weighted', target='abs', secondary_muscles=['obliques', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0846 'weighted russian twist' abgeglichen (equipment='weighted', target='abs', secondary_muscles=['obliques', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Rücken-Dehnung sitzend",
@@ -3247,10 +2975,9 @@
       "Australian Pull-ups",
       "Chest Supported Row (KH)",
       "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)",
-      "Hyperextension"
+      "Handtuch-Rudern (Türrahmen)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0690 'seated lower back stretch' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['glutes', 'hamstrings']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0690 'seated lower back stretch' abgeglichen (equipment='body weight', target='lats', secondary_muscles=['glutes', 'hamstrings']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
   },
   {
     "uebung": "Seilspringen",
@@ -3266,12 +2993,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 2612 'jump rope' abgeglichen (equipment='rope', target='cardiovascular system', secondary_muscles=['calves', 'quadriceps', 'hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 2612 'jump rope' abgeglichen (equipment='rope', target='cardiovascular system', secondary_muscles=['calves', 'quadriceps', 'hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Seitheben einarmig (KH)",
@@ -3288,11 +3012,9 @@
     "geeigneteAlternativen": [
       "Arnold Press (KH)",
       "Arnold Press (Kettlebell)",
-      "Band Schulterdrücken",
-      "Band Seitheben",
       "Battle Ropes"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0355 'dumbbell one arm lateral raise' abgeglichen (equipment='dumbbell', target='delts', secondary_muscles=['trapezius', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0355 'dumbbell one arm lateral raise' abgeglichen (equipment='dumbbell', target='delts', secondary_muscles=['trapezius', 'triceps']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Schulterdrücken, Band Seitheben).]"
   },
   {
     "uebung": "Skater-Sprünge",
@@ -3308,12 +3030,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3361 'skater hops' abgeglichen (equipment='body weight', target='cardiovascular system', secondary_muscles=['quadriceps', 'hamstrings', 'glutes', 'calves']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 3361 'skater hops' abgeglichen (equipment='body weight', target='cardiovascular system', secondary_muscles=['quadriceps', 'hamstrings', 'glutes', 'calves']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "Skull Crusher (KH)",
@@ -3328,13 +3047,11 @@
     "datasetUebung": "dumbbell lying triceps extension",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0351 'dumbbell lying triceps extension' abgeglichen (equipment='dumbbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0351 'dumbbell lying triceps extension' abgeglichen (equipment='dumbbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Steifbeiniges Kreuzheben (KH)",
@@ -3349,13 +3066,10 @@
     "datasetUebung": "dumbbell stiff leg deadlift",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0432 'dumbbell stiff leg deadlift' abgeglichen (equipment='dumbbell', target='glutes', secondary_muscles=['hamstrings', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0432 'dumbbell stiff leg deadlift' abgeglichen (equipment='dumbbell', target='glutes', secondary_muscles=['hamstrings', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "Steifbeiniges Kreuzheben (LH)",
@@ -3370,13 +3084,10 @@
     "datasetUebung": "barbell straight leg deadlift",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Beinbeuge liegend",
-      "Band Rumänisches Kreuzheben",
       "Beinbeuger liegend",
-      "Beincurl sitzend",
-      "Beincurl stehend"
+      "Beincurl sitzend"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0116 'barbell straight leg deadlift' abgeglichen (equipment='barbell', target='hamstrings', secondary_muscles=['glutes', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0116 'barbell straight leg deadlift' abgeglichen (equipment='barbell', target='hamstrings', secondary_muscles=['glutes', 'lower back']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Beinbeuge liegend, Band Rumänisches Kreuzheben, Beincurl stehend).]"
   },
   {
     "uebung": "TRX Fallout",
@@ -3392,12 +3103,9 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0805 'suspended abdominal fallout' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['obliques', 'hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0805 'suspended abdominal fallout' abgeglichen (equipment='body weight', target='abs', secondary_muscles=['obliques', 'hip flexors']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   },
   {
     "uebung": "TRX Split Squat",
@@ -3433,13 +3141,11 @@
     "datasetUebung": "dumbbell standing triceps extension",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0430 'dumbbell standing triceps extension' abgeglichen (equipment='dumbbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0430 'dumbbell standing triceps extension' abgeglichen (equipment='dumbbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Trizeps Overhead Extension sitzend (LH)",
@@ -3454,13 +3160,11 @@
     "datasetUebung": "barbell seated overhead triceps extension",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0092 'barbell seated overhead triceps extension' abgeglichen (equipment='barbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0092 'barbell seated overhead triceps extension' abgeglichen (equipment='barbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Trizeps Overhead Extension stehend (LH)",
@@ -3475,13 +3179,11 @@
     "datasetUebung": "barbell standing overhead triceps extension",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0109 'barbell standing overhead triceps extension' abgeglichen (equipment='barbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0109 'barbell standing overhead triceps extension' abgeglichen (equipment='barbell', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Trizeps-Dehnung",
@@ -3496,13 +3198,11 @@
     "datasetUebung": "overhead triceps stretch",
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
-      "Band Kickback",
-      "Band Trizepsdrücken",
+      "Band Trizeps-Seitstreckung",
       "Diamant-Liegestütze",
-      "Dip (assistiert)",
       "Dips (Trizeps)"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0643 'overhead triceps stretch' abgeglichen (equipment='body weight', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0643 'overhead triceps stretch' abgeglichen (equipment='body weight', target='triceps', secondary_muscles=['shoulders']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 2 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Kickback, Dip (assistiert)).]"
   },
   {
     "uebung": "Wadenheben Esel",
@@ -3516,14 +3216,8 @@
     "datasetId": "0284",
     "datasetUebung": "donkey calf raise",
     "gifStatus": "pending_license",
-    "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung"
-    ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0284 'donkey calf raise' abgeglichen (equipment='body weight', target='calves', secondary_muscles=['hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "geeigneteAlternativen": [],
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0284 'donkey calf raise' abgeglichen (equipment='body weight', target='calves', secondary_muscles=['hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 5 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Wadenpresse 45°",
@@ -3537,14 +3231,8 @@
     "datasetId": "0738",
     "datasetUebung": "sled 45в° calf press",
     "gifStatus": "pending_license",
-    "geeigneteAlternativen": [
-      "Band Wadenheben",
-      "Band Wadenheben einbeinig",
-      "Kabel Wadenheben einbeinig",
-      "Kabel Wadenheben stehend",
-      "Peroneus-Dehnung"
-    ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0738 'sled 45в° calf press' abgeglichen (equipment='sled machine', target='calves', secondary_muscles=['hamstrings']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "geeigneteAlternativen": [],
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 0738 'sled 45в° calf press' abgeglichen (equipment='sled machine', target='calves', secondary_muscles=['hamstrings']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 5 von 5 Alternativen entfernt (noch nicht verfuegbar: Band Wadenheben, Band Wadenheben einbeinig, Kabel Wadenheben einbeinig, Kabel Wadenheben stehend, Peroneus-Dehnung). Verbleibende Abdeckung unzureichend (<2) -- Nachbesserung noetig.]"
   },
   {
     "uebung": "Walking Ausfallschritt",
@@ -3583,11 +3271,8 @@
     "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "3/4 Sit-Up",
-      "Beinheben (liegend)",
-      "Beinheben auf Flachbank",
-      "Beinheben gestreckt (Stütz)",
-      "Beinheben gestreckt (hängend)"
+      "Beinheben auf Flachbank"
     ],
-    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1363 'spine stretch' abgeglichen (equipment='body weight', target='spine', secondary_muscles=['hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt."
+    "begruendung": "PR-#316-Review: gegen Rohdatensatz 1363 'spine stretch' abgeglichen (equipment='body weight', target='spine', secondary_muscles=['hamstrings', 'glutes']). Name, Equipment-Subtyp, Koerperposition und Seitigkeit (ein-/beidseitig) stimmen mit der App-Uebung ueberein -- bestaetigter Treffer, bisher nur mangels Rechteklaerung nicht gebuendelt. [Issue #314 Qualitaetsaudit: 3 von 5 Alternativen entfernt (noch nicht verfuegbar: Beinheben (liegend), Beinheben gestreckt (Stütz), Beinheben gestreckt (hängend)).]"
   }
 ]
