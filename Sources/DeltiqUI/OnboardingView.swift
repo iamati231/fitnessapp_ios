@@ -272,13 +272,14 @@ public struct OnboardingView: View {
             // diese auch am neuen Ort gelten") — der jeweilige Equipment-
             // Schritt (Gym-Hinweis/Home-Gym-Editor/Kein-Equipment-Kurzfrage)
             // verlangt dadurch eine frische Bestaetigung fuer den neuen Ort.
-            .onChange(of: environment) { _, newValue in
-                if newValue == .gym {
-                    equipmentProfile = .gymFull
-                    equipmentProfileConfirmedComplete = true
-                } else {
-                    equipmentProfileConfirmedComplete = false
-                }
+            // Unabhaengiges Review PR #309 Runde 5 (Issue #308): der Gym-Fall
+            // wich bisher vom eigenen Kommentar ab und stempelte `.gymFull`
+            // samt `confirmedComplete = true` direkt hier - die reine
+            // Planungsannahme kommt ausschliesslich ueber
+            // `equipmentPlanningContext` (`EquipmentPlanningResolver`), nie
+            // durch einen vom Ort hergeleiteten, stillen Bestaetigungs-Stempel.
+            .onChange(of: environment) { _, _ in
+                equipmentProfileConfirmedComplete = false
             }
             // DEL-056: Plan-Detail-Sheet. Wird auf Step 3 geoeffnet, wenn der
             // User einen Template-Row antippt. Adopt-Button finalisiert die
@@ -1069,11 +1070,6 @@ public struct OnboardingView: View {
             }
             .padding()
         }
-        .onAppear {
-            guard !equipmentProfileConfirmedComplete else { return }
-            equipmentProfile = .gymFull
-            equipmentProfileConfirmedComplete = true
-        }
         .sheet(isPresented: $showingGymEquipmentSheet) {
             gymEquipmentSheet
         }
@@ -1606,8 +1602,14 @@ public struct OnboardingView: View {
             // IMMER mit — auch vor der vollstaendigen Bestaetigung. Eine
             // unvollstaendige Erfassung liefert dadurch korrekt `.unknown`
             // (siehe PlanEquipmentChecker), nie einen verfruehten Ausschluss
-            // UND nie ein stillschweigendes "passt schon".
-            equipmentProfile: equipmentProfile,
+            // UND nie ein stillschweigendes "passt schon". Unabhaengiges
+            // Review PR #309 Runde 5 (Issue #308): `equipmentPlanningContext.
+            // effectiveProfile` statt des rohen `equipmentProfile`, damit ein
+            // unbestaetigter Gym-User hier dieselbe Annahme (`.gymFull`) fuers
+            // Matching sieht wie Vorschau/Uebernahme (sonst raet das Matching
+            // faelschlich auf ein komplett leeres Profil und bevorzugt
+            // Koerpergewicht-Plaene fuer einen Gym-User ohne jede Bestaetigung).
+            equipmentProfile: equipmentPlanningContext.effectiveProfile,
             enduranceModality: enduranceModality
         )
     }

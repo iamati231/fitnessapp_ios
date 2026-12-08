@@ -1231,9 +1231,18 @@ final class PlanMatchmakerTests: XCTestCase {
         XCTAssertTrue(result.templates.contains { $0.id == "test_pullupbar_only_noequipment" })
     }
 
-    /// Gegenprobe mit Widerstandsband — derselbe Fall, zweites `bewusst
-    /// NICHT ausschliessendes` Item.
-    func testHomeGymUserWithOnlyConfirmedResistanceBandStillSeesBodyweightTemplate() {
+    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308), Punkt 2: korrigiert die
+    /// vorherige (vom Review explizit als falsch identifizierte — Widerstandsband
+    /// wird woertlich als eines der faelschlich inkludierten Items genannt)
+    /// Fassung dieses Tests. Ein Widerstandsband ist, anders als eine einzelne
+    /// Fussschlaufe/ein einzelner Befestigungspunkt, FUER SICH bereits echtes,
+    /// nutzbares Equipment (es gibt selbst-verankerte Band-Uebungen, die
+    /// ausschliesslich `.item(.resistanceBand)` brauchen) — ein reines
+    /// Bodyweight-Template, das selbst KEINE Band-Uebung enthaelt, ist dann
+    /// nicht mehr die beste Empfehlung. Siehe
+    /// `testHomeGymUserWithResistanceBandAndBandTemplateStillSeesIt` fuer die
+    /// Gegenprobe mit einem Template, das die Ausstattung selbst nutzt.
+    func testHomeGymUserWithOnlyConfirmedResistanceBandExcludesBandlessBodyweightTemplate() {
         let bodyweightOnlyDay = DaySpec(
             name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
             exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
@@ -1250,9 +1259,35 @@ final class PlanMatchmakerTests: XCTestCase {
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.templates.contains { $0.id == "test_band_only_noequipment" },
+                      "Ein bestaetigtes Widerstandsband ist echtes Equipment — ein Template ohne jede Band-Uebung ist dann nicht mehr die beste Empfehlung")
+    }
+
+    /// Gegenprobe zu oben: dasselbe bestaetigte Widerstandsband, aber das
+    /// Template nutzt es selbst (eine Band-Uebung) — `referencedItems(in:)`
+    /// enthaelt `.resistanceBand` dann bereits, die Band-Uebung zaehlt nicht
+    /// als "zusaetzliches" Equipment und das Template bleibt empfohlen.
+    func testHomeGymUserWithResistanceBandAndBandTemplateStillSeesIt() {
+        let bandDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Band Pull-Through", sets: 3, repsMin: 10, repsMax: 15)]
+        )
+        let template = ProgramTemplate(
+            id: "test_band_uses_band_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bandDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.resistanceBand] = .available
+        profile.availability[.anchorPoint] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .homeGym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
         XCTAssertFalse(result.isFallback,
-                      "Bestaetigt vorhandenes Widerstandsband darf einen Bodyweight-Plan nicht ausschliessen")
-        XCTAssertTrue(result.templates.contains { $0.id == "test_band_only_noequipment" })
+                      "Ein Template, das die bestaetigte Band-Ausstattung selbst nutzt, muss empfohlen werden")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_band_uses_band_noequipment" })
     }
 
     /// Gegenprobe: ECHTES Equipment (Klimmzugstange UND eine Kurzhantel)
@@ -1282,13 +1317,13 @@ final class PlanMatchmakerTests: XCTestCase {
                       "Echtes Gewicht-Equipment (Kurzhantel) muss den Bodyweight-Plan weiterhin ausschliessen, auch wenn zusaetzlich eine Klimmzugstange vorhanden ist")
     }
 
-    /// Unabhaengiges Review PR #309 Runde 3 (Issue #308): `bodyweightCompatibleItems`
-    /// wird jetzt aus dem Katalog hergeleitet statt handgepflegt. Ein
-    /// Befestigungspunkt gehoert zur selben guenstigen/portablen
-    /// Band-Philosophie wie das Band selbst (Phase 2 Teil 2: Band-Uebungen
-    /// tragen seitdem `equipment: .band`, nicht mehr `.bodyweight`) und darf
-    /// die automatische Bodyweight-Empfehlung deshalb ebenfalls nicht
-    /// ausschliessen.
+    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308): ein Befestigungspunkt
+    /// ALLEIN ist genau wie eine Fussschlaufe ohne Kabelstation funktionslos —
+    /// jede Uebung, die ihn braucht, verlangt per `.all([...])` zusaetzlich ein
+    /// Widerstandsband (siehe `ExerciseLibraryData`), das hier NICHT bestaetigt
+    /// ist. `PlanMatchmaker.hasRealEquipmentBeyond` wertet die volle
+    /// Anforderungs-Baumlogik aus, nicht einzelne Items isoliert, und laesst die
+    /// Bodyweight-Empfehlung deshalb zu.
     func testGymUserWithOnlyConfirmedAnchorPointStillSeesBodyweightTemplate() {
         let bodyweightOnlyDay = DaySpec(
             name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
@@ -1311,12 +1346,18 @@ final class PlanMatchmakerTests: XCTestCase {
         XCTAssertTrue(result.templates.contains { $0.id == "test_anchorpoint_only_noequipment" })
     }
 
-    /// Gegenprobe: eine Fussschlaufe gehoert NICHT zur Bodyweight-/Band-
-    /// Philosophie — sie kommt im Katalog ausschliesslich bei Kabelzug-
-    /// Uebungen (`equipment: .cable`) vor, also unmissverstaendlich "echtes"
-    /// Stations-Equipment. Muss die automatische Bodyweight-Empfehlung
-    /// weiterhin ausschliessen.
-    func testGymUserWithOnlyConfirmedAnkleStrapStillExcludesBodyweightTemplate() {
+    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308), Punkt 2: korrigiert die
+    /// vorherige (vom Review als falsch identifizierte) Fassung dieses Tests, die
+    /// genau das Gegenteil verlangte. Eine Fussschlaufe ALLEIN ist fuer sich
+    /// funktionslos — jede Uebung, die sie braucht, verlangt per `.all([...])`
+    /// IMMER zusaetzlich eine Kabelstation (siehe `ExerciseLibraryData`), die hier
+    /// NICHT bestaetigt ist. "Ein vorhandenes Zubehoerteil allein darf auch nicht
+    /// saemtliche geraetefreie Plaene ausschliessen" (Review-Vorgabe woertlich) —
+    /// ohne Kabelstation bleibt die Fussschlaufe unbenutzbar und darf die
+    /// automatische Bodyweight-Empfehlung deshalb nicht ausschliessen. Siehe
+    /// `testGymUserWithAnkleStrapPlusCableStationExcludesBodyweightTemplate` fuer
+    /// die Gegenprobe MIT Kabelstation.
+    func testGymUserWithOnlyConfirmedAnkleStrapAloneStillSeesBodyweightTemplate() {
         let bodyweightOnlyDay = DaySpec(
             name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
             exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
@@ -1333,8 +1374,35 @@ final class PlanMatchmakerTests: XCTestCase {
             equipmentProfile: profile
         )
         let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
-        XCTAssertFalse(result.templates.contains { $0.id == "test_anklestrap_only_noequipment" },
-                      "Eine Fussschlaufe ist Kabelzug-Zubehoer, kein Bodyweight-Aid — muss den Bodyweight-Plan ausschliessen")
+        XCTAssertFalse(result.isFallback,
+                      "Eine fuer sich funktionslose Fussschlaufe (ohne Kabelstation) darf ein Bodyweight-Template weiterhin zulassen")
+        XCTAssertTrue(result.templates.contains { $0.id == "test_anklestrap_only_noequipment" })
+    }
+
+    /// Gegenprobe zu oben: ERST mit der zugehoerigen Kabelstation wird die
+    /// Fussschlaufe zu echtem, tatsaechlich nutzbarem Equipment (z.B. "Kabel
+    /// Beinbeuge stehend", `.all([.item(.cableStation), .item(.ankleStrap)])`) —
+    /// und muss die automatische Bodyweight-Empfehlung dann weiterhin ausschliessen.
+    func testGymUserWithAnkleStrapPlusCableStationExcludesBodyweightTemplate() {
+        let bodyweightOnlyDay = DaySpec(
+            name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
+            exercises: [ExerciseSpec(name: "Jump Squat", sets: 3, repsMin: 8, repsMax: 12)]
+        )
+        let template = ProgramTemplate(
+            id: "test_anklestrap_plus_cable_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
+            daysPerWeek: 1, days: [bodyweightOnlyDay], targetEnvironment: .noEquipment
+        )
+        var profile = UserEquipmentProfile()
+        profile.availability[.ankleStrap] = .available
+        profile.availability[.cableStation] = .available
+        profile.confirmRemainingAsUnavailable()
+        let answers = QuizAnswers(
+            goal: .hypertrophy, experience: .beginner, preferredDays: 1, environment: .gym,
+            equipmentProfile: profile
+        )
+        let result = PlanMatchmaker.rankPlansDetailed(for: answers, templates: [template])
+        XCTAssertFalse(result.templates.contains { $0.id == "test_anklestrap_plus_cable_noequipment" },
+                      "Fussschlaufe UND Kabelstation zusammen sind echtes, nutzbares Equipment — muss den Bodyweight-Plan ausschliessen")
     }
 
     /// Gegenprobe: bestaetigt NICHTS vorhanden (alles explizit unavailable)

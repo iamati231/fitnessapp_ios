@@ -105,17 +105,19 @@ final class PlanningContextTests: XCTestCase {
 
     // MARK: - Abnahme 3: Equipment-Aufloesung nutzt den bestehenden Resolver
 
-    /// Neues Verhalten: Gym gibt immer confirmed+gymFull zurueck — keine
-    /// Annahme, keine stille Luecke.
-    func testGymEnvironmentWithoutConfirmationUsesGymFullConfirmedNotASilentGap() {
+    /// Unabhaengiges Review PR #309 Runde 5 (Issue #308): Gym ohne Bestaetigung
+    /// liefert gymFull als reine Planungsannahme (`.gymAssumption`), keine
+    /// Bestaetigung — aber immer noch keine stille Luecke (`effectiveProfile`
+    /// ist weiterhin vollstaendig gefuellt, nur eben nicht `.confirmed`).
+    func testGymEnvironmentWithoutConfirmationUsesGymFullAssumptionNotASilentGap() {
         let context = makeValidContext(
             environment: .gym,
             equipmentProfile: UserEquipmentProfile(),
             equipmentProfileConfirmedComplete: false
         )
         let effective = context.effectiveEquipment
-        XCTAssertEqual(effective.source, .confirmed)
-        XCTAssertFalse(effective.isAssumption)
+        XCTAssertEqual(effective.source, .gymAssumption)
+        XCTAssertTrue(effective.isAssumption)
         XCTAssertEqual(effective.effectiveProfile.availability(for: .barbell), .available,
                        "Gym ohne Bestaetigung gibt gymFull zurueck — kein stiller Planungsluecke")
     }

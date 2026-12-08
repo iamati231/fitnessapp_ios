@@ -225,8 +225,9 @@ extension ExerciseRequirement {
     /// Alle `EquipmentItem`s, die irgendwo in diesem Anforderungsbaum
     /// vorkommen (UND wie ODER) — unabhaengig von einem konkreten Profil.
     /// Review PR #309 (Issue #308): Grundlage fuer `PlanMatchmaker.
-    /// bodyweightCompatibleItems`, das diese Items katalogbasiert statt
-    /// handgepflegt herleitet.
+    /// referencedItems(in:)`/`hasRealEquipmentBeyond`, die ein Template auf die
+    /// Items seiner eigenen Uebungen projizieren, statt eine globale,
+    /// katalogweite Liste herzuleiten.
     public var referencedItems: Set<EquipmentItem> {
         switch self {
         case let .item(item, _): return [item]

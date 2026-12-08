@@ -841,10 +841,24 @@ public enum PlanGeneratorInstantiator {
         // loeschen, Tagesfelder zuruecksetzen) - der Context landet exakt im Zustand von VOR
         // diesem Aufruf, keine haengenden strukturellen Aenderungen.
         if rewritten > 0 {
+            // Unabhaengiges Review PR #309 Runde 5 (Issue #308), Punkt 4: ohne diese Zeile
+            // bliebe `plan.generatorInput` dauerhaft auf dem Erzeugungs-Stand eingefroren -
+            // ein SPAETERER Aufruf OHNE eigenes `equipmentProfile` (Zeile oben: `input =
+            // equipmentProfile.map { ... } ?? storedInput`) wuerde dann still wieder auf
+            // dieses laengst ueberholte Profil zurueckfallen, obwohl GENAU DIESER Aufruf das
+            // neue gerade angewandt hat. `generatorInput` ist der aktuelle Berechnungskontext,
+            // kein historisches Archiv (siehe `PlanGeneratorInstantiator.build` - stempelt
+            // genauso den jeweils AKTUELLEN Stand). Nur bei einem tatsaechlich mitgegebenen
+            // Override schreiben - ohne frisches Profil ist `input == storedInput` ohnehin
+            // identisch, ein Schreiben waere ein No-op.
+            if equipmentProfile != nil {
+                plan.generatorInput = input
+            }
             do {
                 try save(context)
             } catch {
                 revert(snapshots, in: context)
+                plan.generatorInput = storedInput
                 throw RecalculateError.saveFailed
             }
         }

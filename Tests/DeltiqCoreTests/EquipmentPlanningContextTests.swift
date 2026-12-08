@@ -22,14 +22,16 @@ final class EquipmentPlanningContextTests: XCTestCase {
 
     // MARK: - Pflicht-Test 1: Gym ohne Anpassung
 
-    /// Neues Verhalten (DEL-Gym-Auto): Gym gibt immer confirmed+gymFull zurueck —
-    /// keine Annahme mehr, kein manueller Bestaetigunsschritt noetig.
-    func testGymWithoutCustomizationIsConfirmedWithGymFullProfile() {
+    /// Unabhaengiges Review PR #309 Runde 5 (Issue #308): `source: .confirmed`
+    /// widersprach dem eigenen Typ-Doc-Kommentar ("NIEMALS als bestaetigt
+    /// dargestellt oder gespeichert") — gymFull OHNE `confirmedComplete` ist
+    /// eine reine Planungsannahme, keine Bestaetigung.
+    func testGymWithoutCustomizationIsAnUnconfirmedAssumptionWithGymFullProfile() {
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
         )
-        XCTAssertEqual(context.source, .confirmed)
-        XCTAssertFalse(context.isAssumption)
+        XCTAssertEqual(context.source, .gymAssumption)
+        XCTAssertTrue(context.isAssumption)
         XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .available)
         XCTAssertEqual(context.effectiveProfile.availability(for: .kettlebell), .available,
                        "Gym = gymFull: alle Items available, auch Kettlebell")
@@ -46,7 +48,7 @@ final class EquipmentPlanningContextTests: XCTestCase {
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: individual, confirmedComplete: false
         )
-        XCTAssertEqual(context.source, .confirmed)
+        XCTAssertEqual(context.source, .gymAssumption)
         XCTAssertEqual(context.effectiveProfile.availability(for: .rack), .available,
                        "gymFull gewinnt — individuelle Korrektur ohne confirmedComplete hat keinen Effekt")
         XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .available)

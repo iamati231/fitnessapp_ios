@@ -118,7 +118,7 @@ public enum PlanMatchmaker {
         // 1) K.O.-Kriterien (Hard Filters).
         let eligible = templates.filter { template in
             envMatches(plan: template.targetEnvironment, user: answers.environment)
-                && bodyweightRecommendationAllowed(plan: template.targetEnvironment, answers: answers)
+                && bodyweightRecommendationAllowed(template: template, answers: answers)
                 && template.daysPerWeek == answers.preferredDays
                 && !template.isSportSpecific
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
@@ -393,35 +393,49 @@ public enum PlanMatchmaker {
     /// ausschliessen — nur "echtes" Gewicht-/Stations-Equipment, das einen
     /// Home-Gym-/Gym-Plan eindeutig zur besseren Wahl macht, tut das.
     ///
-    /// Unabhaengiges Review PR #309 Runde 3 (Issue #308): welche Items dazu
-    /// gehoeren, war bislang ein handgepflegtes 2er-Set (Klimmzugstange/Band)
-    /// — "nicht anhand der tatsaechlich aufgeloesten Uebungen" (Review-Vorgabe
-    /// woertlich). Jetzt aus dem Katalog selbst hergeleitet: jedes
-    /// `EquipmentItem`, das mindestens eine echte `.bodyweight`- ODER
-    /// `.band`-Uebung referenziert, gehoert zur Bodyweight-/Calisthenics-
-    /// Philosophie — der Rest schliesst die Empfehlung weiterhin aus. `.band`
-    /// zaehlt bewusst mit: seit Phase 2 Teil 2 eine eigene, aber weiterhin
-    /// guenstige/portable Kategorie (keine Kabelstation/kein Gewicht-Rack),
-    /// genau wie vorher die handgepflegte Band-Ausnahme es war — ALLE
-    /// Band-Uebungen tragen seitdem `equipment: .band` statt `.bodyweight`,
-    /// ein reiner `.bodyweight`-Filter haette die Band-Ausnahme stillschweigend
-    /// verloren. Haelt sich automatisch aktuell, wenn der Katalog waechst,
-    /// ohne dass diese Liste von Hand nachgepflegt wird.
-    private static var bodyweightCompatibleItems: Set<EquipmentItem> {
-        ExerciseLibraryData.all.reduce(into: Set<EquipmentItem>()) { result, spec in
-            guard spec.equipment == .bodyweight || spec.equipment == .band,
-                  let requirement = spec.equipmentRequirement else { return }
+    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308): ein aus dem GESAMTEN
+    /// Katalog hergeleitetes "kompatible Items"-Set (Runde 3) war selbst noch zu
+    /// grob — es reichte, dass IRGENDEINE `.bodyweight`/`.band`-Uebung irgendwo im
+    /// Katalog ein Item referenziert (z.B. eine Flachbank als Ablage fuer eine
+    /// Koerpergewicht-Variante), damit dieses Item global als "bodyweight-
+    /// vertraeglich" durchging — Rack, Medizinball, Battle Ropes, Flachbank,
+    /// Verstellbank, Widerstandsband landeten so faelschlich alle im selben Topf
+    /// wie Klimmzugstange, obwohl ein bestaetigtes Rack sehr wohl fuer einen
+    /// Gewicht-Plan statt eines geraetefreien Plans spricht. "Die Bewertung muss
+    /// sich auf das konkrete Template und seine tatsaechlich aufgeloesten
+    /// Uebungen beziehen" (Review-Vorgabe woertlich) — keine globale Herleitung
+    /// mehr, sondern direkt die Items DIESES Templates.
+    private static func referencedItems(in template: ProgramTemplate) -> Set<EquipmentItem> {
+        template.days.flatMap(\.exercises).reduce(into: Set<EquipmentItem>()) { result, exercise in
+            guard let requirement = ExerciseLibraryData.byName[exercise.name]?.equipmentRequirement else { return }
             result.formUnion(requirement.referencedItems)
         }
     }
 
-    private static func bodyweightRecommendationAllowed(plan: EnvironmentType, answers: QuizAnswers) -> Bool {
-        guard plan == .noEquipment, answers.environment == .gym || answers.environment == .homeGym else { return true }
+    /// `true` genau dann, wenn der Nutzer kein bestaetigtes Equipment besitzt,
+    /// das eine ECHTE, mit seinem Profil tatsaechlich ausfuehrbare Uebung
+    /// ausserhalb dieses Templates freischaltet. Pruefung ueber die volle
+    /// `ExerciseRequirement.evaluate`-Baumlogik (nicht einzelne Items isoliert)
+    /// — das ist der Grund, warum ein einzelnes, fuer sich funktionsloses
+    /// Zubehoerteil (z.B. eine Fussschlaufe ohne Kabelstation) HIER korrekt
+    /// unschaedlich bleibt: keine Uebung, die eine Fussschlaufe braucht,
+    /// erfuellt `.isSatisfied`, solange die zugehoerige Kabelstation selbst
+    /// `.unavailable` ist (`.all([...])`-UND-Semantik) — ganz ohne eigene
+    /// Sonderbehandlung fuer Zubehoer und ohne neue globale Ausnahmeliste.
+    private static func hasRealEquipmentBeyond(_ template: ProgramTemplate, profile: UserEquipmentProfile) -> Bool {
+        let templateItems = referencedItems(in: template)
+        return ExerciseLibraryData.all.contains { spec in
+            guard let requirement = spec.equipmentRequirement,
+                  requirement.evaluate(against: profile).isSatisfied else { return false }
+            return !requirement.referencedItems.isSubset(of: templateItems)
+        }
+    }
+
+    private static func bodyweightRecommendationAllowed(template: ProgramTemplate, answers: QuizAnswers) -> Bool {
+        guard template.targetEnvironment == .noEquipment,
+              answers.environment == .gym || answers.environment == .homeGym else { return true }
         if let profile = answers.equipmentProfile {
-            let compatibleItems = bodyweightCompatibleItems
-            return !EquipmentItem.allCases.contains {
-                !compatibleItems.contains($0) && profile.availability(for: $0) == .available
-            }
+            return !hasRealEquipmentBeyond(template, profile: profile)
         }
         return !answers.equipmentPreferences.contains { $0 != .bodyweight }
     }

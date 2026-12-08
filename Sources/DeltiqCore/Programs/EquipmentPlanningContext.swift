@@ -63,8 +63,13 @@ public enum EquipmentPlanningResolver {
             return EquipmentPlanningContext(effectiveProfile: individualProfile, source: .confirmed)
         }
         if environment == .gym {
-            // Gym = alle Ausstattungen automatisch bestaetigt; kein manueller Schritt noetig.
-            return EquipmentPlanningContext(effectiveProfile: .gymFull, source: .confirmed)
+            // Unabhaengiges Review PR #309 Runde 5 (Issue #308): `source: .confirmed`
+            // widersprach dem eigenen Doc-Kommentar oben ("NIEMALS als bestaetigt
+            // dargestellt oder gespeichert") UND Issue #308 selbst ("unbekannte
+            // Ausstattung nicht als bestaetigt behandeln", siehe `gymFullExcludedSpecialtyItems`-
+            // Begruendung unten) - eine reine Planungsannahme fuer ein Gym ohne
+            // individuelle Einrichtung ist gerade KEINE Bestaetigung.
+            return EquipmentPlanningContext(effectiveProfile: .gymFull, source: .gymAssumption)
         }
         return EquipmentPlanningContext(effectiveProfile: individualProfile, source: .unconfirmed)
     }

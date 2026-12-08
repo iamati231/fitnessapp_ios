@@ -1504,9 +1504,13 @@ public struct PlanBuilderView: View {
             confirmedComplete: profile.equipmentProfileConfirmedComplete
         )
         let status = PlanEquipmentChecker.check(days: days, against: context.effectiveProfile)
-        // Fuer bestaetigt vollstaendige Profile (Gym oder manuell bestaetigt):
-        // .unknown durch fehlende Katalog-Annotationen ist nicht handlungsbeduerft.
-        if context.source == .confirmed, status.isUnknown { return nil }
+        // Fuer bestaetigt vollstaendige Profile (Gym-Annahme oder manuell
+        // bestaetigt): .unknown durch fehlende Katalog-Annotationen ist nicht
+        // handlungsbeduerftig. Unabhaengiges Review PR #309 Runde 5 (Issue
+        // #308): `!= .unconfirmed` statt `== .confirmed`, seit die Gym-Annahme
+        // jetzt korrekt `.gymAssumption` statt `.confirmed` liefert — beide
+        // Faelle meinte dieser Kommentar schon immer ("Gym ODER manuell").
+        if context.source != .unconfirmed, status.isUnknown { return nil }
         return status
     }
 
