@@ -126,8 +126,12 @@ public enum ExerciseSubstitutionEngine {
                 // Die Regel allein reicht nicht — das vorgeschlagene Ziel
                 // muss selbst annotiert UND gegen das Profil bestaetigt
                 // erfuellt sein, nie nur "existiert im Katalog".
+                // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung jetzt ueber das
+                // gemeinsame Gate (GIF-Bedingungen vorerst wirkungslos, siehe
+                // ExerciseEligibilityGate.isStrictGateActive); keine Schwierigkeits-
+                // Einschraenkung hier, da es vorher auch keine gab.
                 guard let targetSpec = ExerciseLibraryData.byName[rule.targetExerciseName],
-                      !targetSpec.isDeactivated,
+                      ExerciseEligibilityGate.isEligible(targetSpec, equipmentProfile: nil, allowedDifficulties: nil),
                       let targetRequirement = targetSpec.equipmentRequirement,
                       targetRequirement.evaluate(against: profile).isSatisfied
                 else { continue }

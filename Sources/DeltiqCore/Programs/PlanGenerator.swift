@@ -302,9 +302,15 @@ public enum PlanGenerator {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(selection.experience)
+        // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Schwierigkeit jetzt
+        // ueber das gemeinsame Gate (GIF-Bedingungen vorerst wirkungslos, siehe
+        // ExerciseEligibilityGate.isStrictGateActive). Equipment bleibt bewusst
+        // separat darunter -- siehe Doc-Kommentar oben zum "Fail-safe fuer nicht
+        // annotierte Eintraege" (equipmentRequirement == nil -> ausschliessen,
+        // nicht blind durchlassen), eine Policy, die das Gate nicht uebernimmt.
         var equipmentPool = ExerciseLibraryData.all.filter {
-            equipmentSet.contains($0.equipment) && !$0.isCardio && !$0.isDeactivated
-                && allowedDifficulties.contains($0.difficultyLevel)
+            equipmentSet.contains($0.equipment) && !$0.isCardio
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: nil, allowedDifficulties: allowedDifficulties)
         }
         if let profile = equipmentProfile {
             equipmentPool = equipmentPool.filter { spec in
