@@ -61,6 +61,8 @@ public extension EquipmentItem {
         case .rack:           LocalizedStringResource("equipmentItem.rack",           bundle: .fitnessAppUI)
         case .cableStation:   LocalizedStringResource("equipmentItem.cableStation",   bundle: .fitnessAppUI)
         case .machineStation: LocalizedStringResource("equipmentItem.machineStation", bundle: .fitnessAppUI)
+        case .smithMachine:   LocalizedStringResource("equipmentItem.smithMachine",   bundle: .fitnessAppUI)
+        case .gluteHamRaiseMachine: LocalizedStringResource("equipmentItem.gluteHamRaiseMachine", bundle: .fitnessAppUI)
         case .landmine:       LocalizedStringResource("equipmentItem.landmine",       bundle: .fitnessAppUI)
         case .trapBar:        LocalizedStringResource("equipmentItem.trapBar",        bundle: .fitnessAppUI)
         case .battleRopes:    LocalizedStringResource("equipmentItem.battleRopes",    bundle: .fitnessAppUI)
@@ -86,6 +88,8 @@ public extension EquipmentItem {
         case .rack:            return "square.grid.3x3"
         case .cableStation:    return "cable.connector"
         case .machineStation:  return "gearshape"
+        case .smithMachine:        return "arrow.up.and.down"
+        case .gluteHamRaiseMachine: return "angle"
         case .landmine:        return "triangle"
         case .trapBar:         return "hexagon"
         case .battleRopes:     return "waveform"
