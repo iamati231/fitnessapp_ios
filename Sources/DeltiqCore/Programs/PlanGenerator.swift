@@ -141,7 +141,8 @@ public enum PlanGenerator {
             } else {
                 candidates.append(contentsOf: strengthCandidates(
                     for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
-                    equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack, shuffle: shuffle
+                    equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
+                    firstWeekIntensity: input.firstWeekIntensity, shuffle: shuffle
                 ))
             }
         }
@@ -219,7 +220,8 @@ public enum PlanGenerator {
             attempts += 1
             let candidates = strengthCandidates(
                 for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
-                equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack, shuffle: true
+                equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
+                firstWeekIntensity: input.firstWeekIntensity, shuffle: true
             )
             // Phase 5 (Issue #312): `candidates` enthaelt die Kandidaten der GANZEN
             // Woche. Ohne diesen Filter konnte die Alternative fuer einen
@@ -348,7 +350,8 @@ public enum PlanGenerator {
     /// separat dupliziert zu sein — siehe dessen `equipmentProfile`-Doku.
     private static func strengthCandidates(
         for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?,
-        equipmentProfile: UserEquipmentProfile?, experienceTrack: ExperienceTrack?, shuffle: Bool
+        equipmentProfile: UserEquipmentProfile?, experienceTrack: ExperienceTrack?,
+        firstWeekIntensity: FirstWeekIntensity?, shuffle: Bool
     ) -> [Candidate] {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
@@ -358,7 +361,7 @@ public enum PlanGenerator {
         let byMuscle = groupedByMuscle(pool, shuffle: shuffle)
         let muscleOrder = MuscleGroup.allCases
         let (sets, repsMin, repsMax, restSeconds, targetRir) = strengthVolume(
-            for: selection.experience, goal: goal, track: experienceTrack
+            for: selection.experience, goal: goal, track: experienceTrack, firstWeekIntensity: firstWeekIntensity
         )
         // Befund 8 (Issue #310): die alte, rein dauerbasierte Formel konnte das
         // Zeitbudget der Basisauswahl bereits bei kurzen/anspruchsvollen
@@ -920,9 +923,9 @@ public enum PlanGenerator {
     /// (Restbudget, ersetzbare Uebung, Kandidat passt ins Budget) im Analyzer nachzubauen.
     static func repairableGaps(
         days: [DaySpec], pool: [ExerciseTemplateSpec], goal: TrainingGoal,
-        selection: PlanGeneratorTypeSelection, track: ExperienceTrack?
+        selection: PlanGeneratorTypeSelection, track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
     ) -> (muscles: Set<MuscleGroup>, patterns: Set<PlanMovementPattern>) {
-        let volume = strengthVolume(for: selection.experience, goal: goal, track: track)
+        let volume = strengthVolume(for: selection.experience, goal: goal, track: track, firstWeekIntensity: firstWeekIntensity)
         let candidates = days.map {
             Candidate(
                 name: $0.name, localizationKey: $0.localizationKey, exercises: $0.exercises, timeFormat: $0.timeFormat,
@@ -1076,11 +1079,15 @@ public enum PlanGenerator {
     ///
     /// `track == .returner` (Wiedereinstieg nach Pause, `ExperienceTrack`): ein
     /// Satz weniger (mindestens 2) und +1 RIR Puffer - ergaenzt die
-    /// Lastdosierung des `ComebackAdvisor`, ersetzt sie nicht. Starter bleiben
-    /// beim Anfaenger-Volumen (`asExperienceLevel` -> `.beginner`).
+    /// Lastdosierung des `ComebackAdvisor`, ersetzt sie nicht. Dieselbe Dosis
+    /// bekommt, wer im Start-Check eine sanfte erste Woche wuenscht
+    /// (`firstWeekIntensity == .veryEasy`, #318 Punkt 9) - einmal, nie doppelt
+    /// (`ReturnerDosing.applies`). Starter bleiben beim Anfaenger-Volumen
+    /// (`asExperienceLevel` -> `.beginner`).
     /// `internal`: `additionSeconds` (und damit `PlanQualityAnalyzer`) rechnet mit genau diesem Volumen.
     static func strengthVolume(
-        for experience: DifficultyLevel, goal: TrainingGoal, track: ExperienceTrack?
+        for experience: DifficultyLevel, goal: TrainingGoal, track: ExperienceTrack?,
+        firstWeekIntensity: FirstWeekIntensity? = nil
     ) -> (sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, targetRir: Float) {
         let base: (sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int)
         switch experience {
@@ -1089,7 +1096,7 @@ public enum PlanGenerator {
         case .advanced:     base = (4, 6, 10, 100)
         }
         // #318 Punkt 4: dieselbe Regel (`ReturnerDosing`) gilt fuer Vorlagen-Plaene.
-        let isReturner = track == .returner
+        let isReturner = ReturnerDosing.applies(track: track, firstWeekIntensity: firstWeekIntensity)
         let sets = isReturner ? ReturnerDosing.sets(base.sets) : base.sets
         func reserve(_ rir: Float) -> Float { isReturner ? ReturnerDosing.reserve(rir) : rir }
         switch goal {

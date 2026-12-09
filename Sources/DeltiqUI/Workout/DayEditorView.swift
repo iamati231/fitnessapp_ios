@@ -1574,8 +1574,10 @@ public struct DayEditorView: View {
         // irrefuehrend. `timeFormat` ist ein einzelnes Feld pro TrainingDay,
         // ein Tag ist also nie "gemischt": entweder komplett Zeitformat
         // oder komplett normales Satz/Wiederholungs-Training.
+        // #318 Punkt 5: ohne Historie gilt die im Onboarding angegebene Pause.
         if day.timeFormat == nil, deloadEnabled, comebackAssessment == nil,
-           let assessment = AbsenceDeload.assess(in: modelContext) {
+           let assessment = AbsenceDeload.assess(in: modelContext)
+            ?? AbsenceDeload.assessDeclaredPause(in: modelContext) {
             pendingComebackStart = { actuallyStartNewSession() }
             comebackAssessment = assessment
             return

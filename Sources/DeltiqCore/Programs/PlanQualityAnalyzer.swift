@@ -235,7 +235,8 @@ public enum PlanQualityAnalyzer {
             // Reparatur-Schritte, gleiche Zeitrechnung): dann FAIL, sonst begrenzen Zeit/Katalog den Plan.
             let strengthPool = pool.filter(PlanMuscleCoverage.isStrengthStimulus)
             let gaps = PlanGenerator.repairableGaps(
-                days: strengthDays.map(\.spec), pool: pool, goal: goal, selection: selection, track: input.experienceTrack
+                days: strengthDays.map(\.spec), pool: pool, goal: goal, selection: selection, track: input.experienceTrack,
+                firstWeekIntensity: input.firstWeekIntensity
             )
 
             // Reine Konditionierung ist keine Krafttrainings-Abdeckung: ein Muskel, den der Pool nur ueber

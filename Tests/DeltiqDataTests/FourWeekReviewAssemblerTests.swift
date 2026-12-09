@@ -144,6 +144,57 @@ final class FourWeekReviewAssemblerTests: XCTestCase {
         XCTAssertTrue(concerns.contains { if case .goalNoLongerCurrent = $0 { return true }; return false })
     }
 
+    // MARK: - Belastungs-Feedback (#318 Punkt 8)
+
+    /// "Belastung zu hoch" aus dem letzten Check-in wird zum Befund (die UI bietet daran den Deload an).
+    func testExertionTooHardFromTheLatestCheckInBecomesAConcern() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        context.insert(PeriodicCheckIn(
+            date: d(2024, 1, 20),
+            hadComplaints: false,
+            goalStillCurrent: true,
+            exertionFeedback: .tooHard
+        ))
+        try context.save()
+
+        let review = FourWeekReviewAssembler.assemble(in: context, now: d(2024, 2, 1), calendar: utc)
+        guard case .concernsFound(let concerns) = review.outcome else {
+            return XCTFail("erwarteter Befund fehlt: \(review.outcome)")
+        }
+        XCTAssertTrue(concerns.contains(.exertionTooHigh))
+    }
+
+    /// Laeuft schon eine Deload-Woche (eine Uebung wartet auf ihr Original-Gewicht), kommt keine zweite dazu.
+    func testExertionTooHardOffersNoSecondDeloadWhileOneIsRunning() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Review-Plan", programType: "custom", isActive: true)
+        plan.activatedAt = d(2024, 1, 1)
+        context.insert(plan)
+        let day = TrainingDay(name: "Ganzkörper", weekday: 2, type: .fullBody, plan: plan)
+        context.insert(day)
+        let squat = Exercise(
+            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 10,
+            suggestedWeight: 50, orderIndex: 0, targetRir: 2, isCompound: true, day: day
+        )
+        squat.deloadOriginalWeight = 100
+        context.insert(squat)
+        context.insert(PeriodicCheckIn(
+            date: d(2024, 1, 20),
+            hadComplaints: false,
+            goalStillCurrent: true,
+            exertionFeedback: .tooHard
+        ))
+        try context.save()
+        XCTAssertTrue(DeloadManager.isActive(in: context), "Voraussetzung: die Deload-Woche laeuft")
+
+        let review = FourWeekReviewAssembler.assemble(in: context, now: d(2024, 2, 1), calendar: utc)
+        if case .concernsFound(let concerns) = review.outcome {
+            XCTAssertFalse(concerns.contains(.exertionTooHigh), "kein zweiter Deload-Vorschlag waehrend eines laufenden")
+        }
+    }
+
     // MARK: - P9: explizite Planauswahl (Mehrplan-Bedienablauf)
 
     /// Beweist, dass `assemble(in:for:)` TATSÄCHLICH den übergebenen Plan

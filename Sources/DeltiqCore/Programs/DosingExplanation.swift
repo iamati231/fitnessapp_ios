@@ -34,13 +34,24 @@ public enum DosingExplanation {
     /// Nur fuer Wiedereinsteiger: ein Satz weniger, ein RIR mehr (`ReturnerDosing`).
     public static let returnerKey = "plan.dosing.returner"
 
+    /// #318 Punkt 9: dieselbe Dosis fuer alle, die im Start-Check eine sanfte erste Woche wuenschen - und KEIN
+    /// Wiedereinsteiger sind (fuer die steht schon `returnerKey`; die Dosis wird nur einmal angewendet).
+    public static let gentleStartKey = "plan.dosing.gentleStart"
+
     /// Alle Schluessel, die diese Datei liefern kann - Grundlage des Katalog-Abdeckungstests.
     public static let allKeys: [String] =
-        Array(Set(TrainingGoal.allCases.map { DosingExplanation.goalKey(for: $0) })).sorted() + [reserveKey, returnerKey]
+        Array(Set(TrainingGoal.allCases.map { DosingExplanation.goalKey(for: $0) })).sorted()
+            + [reserveKey, returnerKey, gentleStartKey]
 
-    public static func keys(goal: TrainingGoal, experienceTrack: ExperienceTrack?) -> [String] {
+    public static func keys(
+        goal: TrainingGoal, experienceTrack: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
+    ) -> [String] {
         var keys = [goalKey(for: goal), reserveKey]
-        if experienceTrack == .returner { keys.append(returnerKey) }
+        if experienceTrack == .returner {
+            keys.append(returnerKey)
+        } else if ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity) {
+            keys.append(gentleStartKey)
+        }
         return keys
     }
 
@@ -48,13 +59,21 @@ public enum DosingExplanation {
     /// Cardio-Plan hat keine Saetze/Wiederholungen/RIR zu erklaeren und bekommt nichts.
     public static func keys(for input: PlanGeneratorInput) -> [String] {
         guard input.selections.contains(where: { !$0.kind.isCardio }) else { return [] }
-        return keys(goal: input.trainingGoal ?? .functional, experienceTrack: input.experienceTrack)
+        return keys(
+            goal: input.trainingGoal ?? .functional, experienceTrack: input.experienceTrack,
+            firstWeekIntensity: input.firstWeekIntensity
+        )
     }
 
     /// Vorlagen-Vorschau: das erste (Haupt-)Ziel aus `ProgramTemplate.targetGoals`. Zeitformat-Vorlagen
     /// (AMRAP/EMOM/...) und reine Cardio-Vorlagen haben keine Saetze x Wiederholungen zu erklaeren.
-    public static func keys(for template: ProgramTemplate, experienceTrack: ExperienceTrack?) -> [String] {
+    public static func keys(
+        for template: ProgramTemplate, experienceTrack: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
+    ) -> [String] {
         guard template.days.contains(where: \.hasPlainSets) else { return [] }
-        return keys(goal: template.targetGoals.first ?? .hypertrophy, experienceTrack: experienceTrack)
+        return keys(
+            goal: template.targetGoals.first ?? .hypertrophy, experienceTrack: experienceTrack,
+            firstWeekIntensity: firstWeekIntensity
+        )
     }
 }
