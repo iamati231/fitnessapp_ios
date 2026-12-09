@@ -38,42 +38,64 @@ public enum DosingExplanation {
     /// Wiedereinsteiger sind (fuer die steht schon `returnerKey`; die Dosis wird nur einmal angewendet).
     public static let gentleStartKey = "plan.dosing.gentleStart"
 
+    /// #318 Punkt 11: einzelne Uebungen sind vorsichtiger dosiert, weil der Start-Check fuer ihre Muskelgruppe "sehr
+    /// niedrig" ergab (`ReturnerDosing.applyingBaseline`). Nur wenn mindestens eine Uebung des gezeigten Plans betroffen
+    /// ist und KEIN Plan-Satz (Wiedereinstieg/sanfter Start) schon dieselbe Dosis erklaert. Der Text verspricht kein Ende
+    /// der Dosierung - sie bleibt, bis der Plan angepasst wird.
+    public static let baselineKey = "plan.dosing.baseline"
+
     /// Alle Schluessel, die diese Datei liefern kann - Grundlage des Katalog-Abdeckungstests.
     public static let allKeys: [String] =
         Array(Set(TrainingGoal.allCases.map { DosingExplanation.goalKey(for: $0) })).sorted()
-            + [reserveKey, returnerKey, gentleStartKey]
+            + [reserveKey, returnerKey, gentleStartKey, baselineKey]
 
+    /// `baselineDosing`: ob die Baseline-Dosierung im gezeigten Plan eine Uebung betrifft
+    /// (`ReturnerDosing.baselineDoses`); der Plan-Satz geht vor - die Dosis wird nur einmal angewendet und erklaert.
     public static func keys(
-        goal: TrainingGoal, experienceTrack: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
+        goal: TrainingGoal, experienceTrack: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil,
+        baselineDosing: Bool = false
     ) -> [String] {
         var keys = [goalKey(for: goal), reserveKey]
         if experienceTrack == .returner {
             keys.append(returnerKey)
         } else if ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity) {
             keys.append(gentleStartKey)
+        } else if baselineDosing {
+            keys.append(baselineKey)
         }
         return keys
     }
 
     /// Generator-Plan: dasselbe Ziel wie `PlanGenerator.generate` (`trainingGoal ?? .functional`). Ein reiner
-    /// Cardio-Plan hat keine Saetze/Wiederholungen/RIR zu erklaeren und bekommt nichts.
-    public static func keys(for input: PlanGeneratorInput) -> [String] {
+    /// Cardio-Plan hat keine Saetze/Wiederholungen/RIR zu erklaeren und bekommt nichts. `days`: die gezeigten Tage -
+    /// aus ihnen ergibt sich, ob die Baseline-Dosierung eine Uebung betrifft (ohne Tage: nein).
+    public static func keys(for input: PlanGeneratorInput, days: [DaySpec] = []) -> [String] {
         guard input.selections.contains(where: { !$0.kind.isCardio }) else { return [] }
         return keys(
             goal: input.trainingGoal ?? .functional, experienceTrack: input.experienceTrack,
-            firstWeekIntensity: input.firstWeekIntensity
+            firstWeekIntensity: input.firstWeekIntensity,
+            baselineDosing: ReturnerDosing.baselineDoses(
+                days, bands: input.baselineBands, track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity
+            )
         )
     }
 
     /// Vorlagen-Vorschau: das erste (Haupt-)Ziel aus `ProgramTemplate.targetGoals`. Zeitformat-Vorlagen
-    /// (AMRAP/EMOM/...) und reine Cardio-Vorlagen haben keine Saetze x Wiederholungen zu erklaeren.
+    /// (AMRAP/EMOM/...) und reine Cardio-Vorlagen haben keine Saetze x Wiederholungen zu erklaeren. `selection`: die
+    /// gezeigte, schon dosierte Auswahl - mit `bands` ergibt sich daraus, ob die Baseline-Dosierung eine Uebung betrifft.
     public static func keys(
-        for template: ProgramTemplate, experienceTrack: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
+        for template: ProgramTemplate, experienceTrack: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil,
+        selection: ResolvedPlanSelection? = nil, bands: BaselineBands? = nil
     ) -> [String] {
         guard template.days.contains(where: \.hasPlainSets) else { return [] }
         return keys(
             goal: template.targetGoals.first ?? .hypertrophy, experienceTrack: experienceTrack,
-            firstWeekIntensity: firstWeekIntensity
+            firstWeekIntensity: firstWeekIntensity,
+            baselineDosing: selection.map {
+                ReturnerDosing.baselineDoses(
+                    $0.days, bands: bands, track: experienceTrack, firstWeekIntensity: firstWeekIntensity
+                )
+            } ?? false
         )
     }
 }

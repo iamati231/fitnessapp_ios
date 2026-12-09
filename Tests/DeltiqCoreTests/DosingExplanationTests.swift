@@ -31,7 +31,7 @@ final class DosingExplanationTests: XCTestCase {
         XCTAssertEqual(DosingExplanation.goalKey(for: .functional), DosingExplanation.goalKey(for: .hybrid),
                        "functional und hybrid teilen sich das Basis-Volumen des Generators")
         XCTAssertEqual(Set(TrainingGoal.allCases.map { DosingExplanation.goalKey(for: $0) }).count, 5)
-        XCTAssertEqual(DosingExplanation.allKeys.count, 8, "5 Ziel-Saetze + Reserve + Wiedereinstieg + sanfter Start")
+        XCTAssertEqual(DosingExplanation.allKeys.count, 9, "5 Ziel-Saetze + Reserve + Wiedereinstieg + sanfter Start + Baseline")
     }
 
     func testOnlyReturnersGetTheComebackNote() {
@@ -208,12 +208,14 @@ final class DosingExplanationTests: XCTestCase {
 
     func testBothPlanScreensShowTheSentences() throws {
         let wizard = try Self.source("Sources/DeltiqUI/Workout/PlanBuilderView.swift")
-        XCTAssertTrue(wizard.contains("DosingExplanation.keys(for: $0)"), "Wizard-Ergebnis zeigt die Saetze aus der Generator-Eingabe")
+        XCTAssertTrue(wizard.contains("DosingExplanation.keys(for: $0, days: draft?.resolvedDaySpecs ?? [])"),
+                      "Wizard-Ergebnis zeigt die Saetze aus der Generator-Eingabe und - bei Baseline-Dosierung - aus den gezeigten Tagen")
         XCTAssertTrue(wizard.contains("dosingExplanationKeys"))
         let preview = try Self.source("Sources/DeltiqUI/Workout/ProgramTemplatePickerView.swift")
         XCTAssertTrue(
-            preview.contains("DosingExplanation.keys(for: template, experienceTrack: experienceTrack, firstWeekIntensity: firstWeekIntensity)"),
-            "Vorlagen-Vorschau zeigt die Saetze aus `targetGoals` (und den sanften Start, wenn er gewuenscht wurde)"
+            preview.contains("for: template, experienceTrack: experienceTrack, firstWeekIntensity: firstWeekIntensity,")
+                && preview.contains("selection: resolvedSelection, bands: baselineBands"),
+            "Vorlagen-Vorschau zeigt die Saetze aus `targetGoals` (und den sanften Start, wenn er gewuenscht wurde) sowie - bei Baseline-Dosierung - aus der gezeigten Auswahl"
         )
     }
 }

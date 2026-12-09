@@ -507,6 +507,17 @@ public enum PlanGenerator {
             relabelBroadDays(&result, kindLabel: kindLabel, kindKey: kindKey, isMixedEquipment: isMixedEquipment)
         }
         disambiguateDuplicateNames(&result)
+        // #318 Punkt 11: ZULETZT dosiert. Auswahl und Abdeckung bleiben von der Dosierung unabhaengig ("derselbe Plan,
+        // nur vorsichtiger" - wie bei Vorlagen, deren Uebungen die Dosierung auch nie aendert); Einstiegspunkt fuer
+        // `generate`, `targetedAlternatives` und damit Vorschau, Speichern, Neu rechnen und Alternativen. Wer schon
+        // im ganzen Plan dosiert wird (`strengthVolume`), bekommt die Regel nie ein zweites Mal.
+        if !ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity) {
+            for index in result.indices where result[index].timeFormat == nil {
+                result[index].exercises = result[index].exercises.map {
+                    ReturnerDosing.applyingBaseline(to: $0, bands: baselineBands)
+                }
+            }
+        }
         return result
     }
 
@@ -921,14 +932,30 @@ public enum PlanGenerator {
     /// fertigen Tagen. `PlanQualityAnalyzer` macht daraus FAIL (der Generator haette es besser machen
     /// koennen) statt CONFLICT (Zeit/Katalog lassen es nicht zu) - ohne die Reparatur-Bedingungen
     /// (Restbudget, ersetzbare Uebung, Kandidat passt ins Budget) im Analyzer nachzubauen.
+    ///
+    /// #318 Punkt 11: die Baseline-Dosierung kuerzt Saetze erst NACH der Abdeckung (`strengthCandidates`). Die Probe
+    /// rechnet mit der Zeit davor, mit der der Generator entschieden hat - sonst saehe sie die Ersparnis als freies
+    /// Budget und meldete eine Luecke, die der Generator (bewusst) nicht mit der gewonnenen Zeit fuellt.
+    /// shortcut: bei einem Volumen von 3 Saetzen (Anfaenger/Mittel) sieht ein Zusatz mit 2 Saetzen nach der Dosierung
+    /// wie ein dosierter Basis-Satz aus und wird auf 3 hochgerechnet - die Probe sieht dann eher zu wenig als zu viel
+    /// Zeit (im Zweifel CONFLICT statt FAIL). Bei Bedarf die Vor-Dosis-Saetze am Kandidaten mitfuehren.
     static func repairableGaps(
         days: [DaySpec], pool: [ExerciseTemplateSpec], goal: TrainingGoal,
-        selection: PlanGeneratorTypeSelection, track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
+        selection: PlanGeneratorTypeSelection, track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil,
+        baselineBands: BaselineBands? = nil
     ) -> (muscles: Set<MuscleGroup>, patterns: Set<PlanMovementPattern>) {
         let volume = strengthVolume(for: selection.experience, goal: goal, track: track, firstWeekIntensity: firstWeekIntensity)
+        let dosedBands = ReturnerDosing.applies(track: track, firstWeekIntensity: firstWeekIntensity) ? nil : baselineBands
+        func beforeBaselineDosing(_ day: DaySpec) -> [ExerciseSpec] {
+            guard day.timeFormat == nil else { return day.exercises }
+            return day.exercises.map {
+                ReturnerDosing.baselineApplies(to: $0, bands: dosedBands) && $0.sets == ReturnerDosing.sets(volume.sets)
+                    ? $0.withSets(volume.sets) : $0
+            }
+        }
         let candidates = days.map {
             Candidate(
-                name: $0.name, localizationKey: $0.localizationKey, exercises: $0.exercises, timeFormat: $0.timeFormat,
+                name: $0.name, localizationKey: $0.localizationKey, exercises: beforeBaselineDosing($0), timeFormat: $0.timeFormat,
                 timeCapMinutes: $0.timeCapMinutes, hardness: 0, focusMuscle: nil, dayType: $0.type,
                 enduranceSportKind: $0.enduranceSportKind
             )

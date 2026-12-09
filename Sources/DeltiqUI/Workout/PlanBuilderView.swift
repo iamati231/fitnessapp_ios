@@ -1504,7 +1504,7 @@ public struct PlanBuilderView: View {
     /// #318 Punkt 6: Schluessel der Dosierungs-Saetze des gerade gezeigten Vorschlags - aus derselben Eingabe,
     /// aus der er erzeugt wurde (`lastGeneratedInput`), nicht aus der evtl. schon geaenderten Auswahl.
     private var dosingExplanationKeys: [String] {
-        lastGeneratedInput.map { DosingExplanation.keys(for: $0) } ?? []
+        lastGeneratedInput.map { DosingExplanation.keys(for: $0, days: draft?.resolvedDaySpecs ?? []) } ?? []
     }
 
     /// Reines Anzeige-Lookup fuer `resultDayRow`s Badge - bewusst OHNE
