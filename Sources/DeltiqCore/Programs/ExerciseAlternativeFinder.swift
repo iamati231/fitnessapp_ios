@@ -43,21 +43,29 @@ public enum ExerciseAlternativeFinder {
     /// ORIGINAL-Uebung selbst Konditionierung (Notnagel-Pool ohne echte
     /// Krafttraining-Uebung), bleiben ihre Konditionierungs-Geschwister erlaubt.
     /// `baselineBands: nil` (kein Baseline-Test gemacht) = keine Einschraenkung.
+    ///
+    /// Phase 5 (Audit C6): `siblings` = die Uebungen, die der Tag bereits traegt. Ein Kandidat,
+    /// der schon im Tag steht, wird nie angeboten - vorher bot der Dialog fuer die zweite
+    /// Brust-Uebung "Bankdruecken (KH)" an, obwohl der Tag es schon enthielt (der Generator
+    /// verbietet Dubletten im Tag ebenfalls). `[]` = bisheriges Verhalten.
     public static func alternatives(
         for exerciseName: String,
         equipmentPool: Set<Equipment>,
         maxExperience: DifficultyLevel,
         profile: UserEquipmentProfile? = nil,
         baselineBands: BaselineBands? = nil,
+        alongside siblings: [ExerciseSpec] = [],
         limit: Int = 8
     ) -> [ExerciseTemplateSpec] {
         guard let original = ExerciseLibraryData.byName[exerciseName], !original.isCardio else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(maxExperience)
         let originalIsConditioning = original.planPattern == .conditioning
+        let namesInDay = Set(siblings.map(\.name))
         return Array(
             ExerciseLibraryData.all
                 .filter {
                     $0.name != exerciseName
+                        && !namesInDay.contains($0.name)
                         && $0.primaryMuscle == original.primaryMuscle
                         && equipmentPool.contains($0.equipment)
                         && !$0.isCardio
@@ -210,16 +218,31 @@ public enum ExerciseAlternativeFinder {
     /// `ExerciseSpec+DisplayName.swift`s `detailLine`-Kommentar), wird der
     /// Wiederholungs-/Sekunden-Bereich auf einen sinnvollen Default der
     /// Ziel-Uebung zurueckgesetzt statt die alte Zahl falsch umzudeuten.
-    public static func adjustedSpec(replacing original: ExerciseSpec, with target: ExerciseTemplateSpec) -> ExerciseSpec {
+    ///
+    /// Phase 5 (Audit C7): der Default hing frueher an festen Zahlen (30 s bzw. 8-12 Wdh.) und
+    /// ignorierte Ziel und Erfahrung - in einem Ausdauer-Plan (12-18 Wdh.) bekam ein getauschtes
+    /// Crunches 8-12 Wdh., und eine Haltezeit lag unter der generierten (Plank 40-60 s). Jetzt:
+    /// Haltezeit = die erfahrungsabhaengige Vorgabe des Generators (`experience`), Wiederholungen
+    /// = der Bereich der uebrigen Kraft-Uebungen des Tages (`siblings`); ohne Hinweis die alten
+    /// neutralen Defaults.
+    public static func adjustedSpec(
+        replacing original: ExerciseSpec,
+        with target: ExerciseTemplateSpec,
+        alongside siblings: [ExerciseSpec] = [],
+        experience: DifficultyLevel? = nil
+    ) -> ExerciseSpec {
         let originalIsTimeBased = original.isTimeBased
         let (repsMin, repsMax): (Int, Int)
         if target.isTimeBased == originalIsTimeBased {
             (repsMin, repsMax) = (original.repsMin, original.repsMax)
+        } else if target.isTimeBased {
+            let hold = experience.map { PlanGenerator.holdSeconds(for: $0) }
+            (repsMin, repsMax) = hold.map { ($0.min, $0.max) } ?? (30, 30)
         } else {
-            // Kein Datenpunkt aus der Original-Uebung passt hier sinnvoll -
-            // ein neutraler, oft genutzter Default fuer den jeweiligen Typ
-            // (30s Halte-Zeit bzw. 8-12 Wiederholungen).
-            (repsMin, repsMax) = target.isTimeBased ? (30, 30) : (8, 12)
+            let sibling = siblings.first {
+                $0.name != original.name && !$0.isTimeBased && !$0.isCardio && $0.role == .workingSet
+            }
+            (repsMin, repsMax) = sibling.map { ($0.repsMin, $0.repsMax) } ?? (8, 12)
         }
         return ExerciseSpec(
             name: target.name,

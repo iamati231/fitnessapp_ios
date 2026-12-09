@@ -430,4 +430,61 @@ final class PlanDraftTests: XCTestCase {
         XCTAssertFalse(result)
         XCTAssertEqual(draft, before)
     }
+
+    // MARK: - redistributeUnfixedDays mit fixierten Tagen (Phase 5, Audit C8)
+
+    func testRedistributeDropsTheGeneratedDayOfTheLockedTypeInsteadOfTheLastOne() {
+        var draft = PlanDraft(generated: [
+            day("Push", sequenceIndex: 1, type: .push), day("Pull", sequenceIndex: 2, type: .pull), day("Beine", sequenceIndex: 3, type: .legs)
+        ])
+        let legsID = draft.days[2].id
+        draft.setContentFixed(true, for: legsID)
+        // Generator-Reihenfolge: der neue Beintag steht VORNE - frueher belegte er (als einer der
+        // ersten zwei) einen freien Platz, der Plan trug zwei Beintage und "Pull" fehlte.
+        let fresh = [
+            day("Beine neu", sequenceIndex: 1, type: .legs), day("Push neu", sequenceIndex: 2, type: .push), day("Pull neu", sequenceIndex: 3, type: .pull)
+        ]
+
+        XCTAssertTrue(draft.redistributeUnfixedDays(using: fresh))
+
+        XCTAssertEqual(draft.days.map(\.name), ["Push neu", "Pull neu", "Beine"])
+        XCTAssertEqual(draft.days.map(\.type), [.push, .pull, .legs], "jeder Split-Typ kommt genau einmal vor")
+        XCTAssertEqual(draft.days[2].id, legsID)
+    }
+
+    func testRedistributionPoolIndicesPairLoadLevelsWithTheDaysThatWereActuallyUsed() {
+        var draft = PlanDraft(generated: [
+            day("Push", sequenceIndex: 1, type: .push), day("Pull", sequenceIndex: 2, type: .pull), day("Beine", sequenceIndex: 3, type: .legs)
+        ])
+        draft.setContentFixed(true, for: draft.days[2].id)
+
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.legs, .push, .pull]), [1, 2])
+    }
+
+    func testRedistributionKeepsAnExactlySizedPoolUnchangedEvenWhenItContainsTheLockedType() {
+        var draft = PlanDraft(generated: [day("A", sequenceIndex: 1), day("B", sequenceIndex: 2), day("C", sequenceIndex: 3)])
+        draft.setContentFixed(true, for: draft.days[1].id)
+
+        // Genau so viele frische Tage wie freie Plaetze: nichts darf gestrichen werden.
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.push, .push]), [0, 1])
+    }
+
+    func testRedistributionFallsBackToTheFirstDaysWhenNoGeneratedDayHasTheLockedType() {
+        var draft = PlanDraft(generated: [
+            day("Push", sequenceIndex: 1, type: .push), day("Pull", sequenceIndex: 2, type: .pull), day("Beine", sequenceIndex: 3, type: .legs)
+        ])
+        draft.setContentFixed(true, for: draft.days[2].id)
+
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.push, .pull, .fullBody]), [0, 1])
+    }
+
+    func testRedistributionPrefersTheGeneratedDayOnTheLockedWeekPositionForSameTypeWeeks() {
+        var draft = PlanDraft(generated: [
+            day("A", sequenceIndex: 1, type: .fullBody), day("B", sequenceIndex: 2, type: .fullBody), day("C", sequenceIndex: 3, type: .fullBody)
+        ])
+        draft.setContentFixed(true, for: draft.days[1].id)
+
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.fullBody, .fullBody, .fullBody]), [0, 2],
+                       "der gesperrte Tag behaelt seinen Platz - gestrichen wird der generierte Tag derselben Position")
+    }
 }

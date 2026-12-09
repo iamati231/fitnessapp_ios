@@ -53765,6 +53765,29 @@
         }
       }
     },
+    "planBuilder.result.exerciseAlternatives.contentFixed.toast": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Inhalt dieses Tages ist fixiert. Löse die Fixierung, um eine Übung zu ersetzen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day's content is locked. Unlock it to replace an exercise."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu günün içeriği sabitlenmiş. Bir egzersizi değiştirmek için sabitlemeyi kaldır."
+          }
+        }
+      }
+    },
     "planBuilder.result.exerciseAlternatives.title": {
       "extractionState": "manual",
       "localizations": {

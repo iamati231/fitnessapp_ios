@@ -297,6 +297,32 @@ public struct PlanDraft: Sendable, Hashable {
         days.contains { $0.isContentFixed || $0.isPositionFixed }
     }
 
+    /// Phase 5 (Issue #312, Audit C8): WELCHE der frisch generierten Tage die freien
+    /// Plaetze bekommen - Indizes in `newDayTypes` (Generator-Reihenfolge), `nil` wenn nichts
+    /// zu verteilen ist oder der Pool zu klein ist.
+    ///
+    /// Vorher nahm `redistributeUnfixedDays` stur die ersten `replaceableCount` Tage des
+    /// Pools. Bei einem fixierten Tag ("Beine") und einer neuen Woche, deren vordere Tage
+    /// wieder einen "Beine"-Tag enthalten, trug der Plan danach ZWEI Beintage, und der Typ des
+    /// hinten abgeschnittenen Tages (z.B. "Pull") fehlte ganz. Jetzt entfaellt je fixiertem Tag
+    /// ZUERST ein generierter Tag desselben Typs (bevorzugt der an derselben Wochenposition) -
+    /// aber nur, solange der Pool danach noch fuer alle freien Plaetze reicht: ein exakt
+    /// passender Pool wird unveraendert verwendet. Aufrufer, die zusaetzlich pro Tag
+    /// Metadaten fuehren (z.B. Ladestufen), paaren ueber DIESE Indizes statt ueber die Position.
+    public func redistributionPoolIndices(forNewDayTypes newDayTypes: [DayType]) -> [Int]? {
+        let replaceableCount = days.filter { !$0.isContentFixed }.count
+        guard replaceableCount > 0, newDayTypes.count >= replaceableCount else { return nil }
+        var indices = Array(newDayTypes.indices)
+        for (position, locked) in days.enumerated() where locked.isContentFixed {
+            guard indices.count > replaceableCount else { break }
+            let sameSlot = indices.firstIndex { $0 == position && newDayTypes[$0] == locked.type }
+            if let drop = sameSlot ?? indices.firstIndex(where: { newDayTypes[$0] == locked.type }) {
+                indices.remove(at: drop)
+            }
+        }
+        return Array(indices.prefix(replaceableCount))
+    }
+
     /// P3.3-Restaufgabe #205 ("Woche anders verteilen"): ersetzt den INHALT
     /// jedes NICHT content-fixierten Tages durch eine frisch generierte
     /// Alternative aus `newDaySpecs` — anders als `reorder(to:)` (reine
@@ -324,9 +350,8 @@ public struct PlanDraft: Sendable, Hashable {
     /// `AlternativeGenerationResult.noAlternativesAvailable`).
     @discardableResult
     public mutating func redistributeUnfixedDays(using newDaySpecs: [DaySpec]) -> Bool {
-        let replaceableCount = days.filter { !$0.isContentFixed }.count
-        guard replaceableCount > 0, newDaySpecs.count >= replaceableCount else { return false }
-        var pool = newDaySpecs.prefix(replaceableCount).makeIterator()
+        guard let poolIndices = redistributionPoolIndices(forNewDayTypes: newDaySpecs.map(\.type)) else { return false }
+        var pool = poolIndices.map { newDaySpecs[$0] }.makeIterator()
         days = days.map { day in
             guard !day.isContentFixed, let spec = pool.next() else { return day }
             return DraftDay(id: day.id, spec: spec, isContentFixed: false, isPositionFixed: day.isPositionFixed)

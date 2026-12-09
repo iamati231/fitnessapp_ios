@@ -401,4 +401,82 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         }
         XCTAssertTrue(shrankForSomeExercise, "kein Katalogeintrag mit Mindest-Einstufung - Test waere leer")
     }
+
+    // MARK: - Phase 5 (Audit C6a/C7): der Tag und das Ziel bestimmen Angebot und Vorgabe
+
+    func testAlternativesNeverOfferAnExerciseTheDayAlreadyCarries() throws {
+        let pool: Set<Equipment> = [.barbell, .dumbbell, .machine, .cable, .bodyweight]
+        let all = ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced, limit: 500)
+        let carried = try XCTUnwrap(all.first { $0.name == "Bankdrücken (KH)" }, "Testvoraussetzung: Bankdruecken (KH) ist normalerweise eine Alternative")
+
+        let withSibling = ExerciseAlternativeFinder.alternatives(
+            for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced,
+            alongside: [ExerciseSpec(name: "Bankdrücken", sets: 3, repsMin: 8, repsMax: 12), ExerciseSpec(name: carried.name, sets: 3, repsMin: 8, repsMax: 12)], limit: 500
+        )
+
+        XCTAssertFalse(withSibling.contains { $0.name == carried.name }, "eine Uebung, die der Tag schon traegt, darf nicht erneut angeboten werden")
+        XCTAssertEqual(withSibling.count, all.count - 1, "alle uebrigen Kandidaten bleiben erhalten")
+    }
+
+    func testAlternativesAreUnchangedWithoutSiblings() {
+        let pool: Set<Equipment> = [.barbell, .dumbbell, .machine]
+        XCTAssertEqual(
+            ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced),
+            ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced, alongside: [])
+        )
+    }
+
+    func testUnitSwitchToRepsUsesTheRepRangeOfTheDaysOtherStrengthExercises() {
+        // Ausdauer-Tag: 12-18 Wdh. (PlanGenerator.strengthVolume) - ein getauschtes Crunches bekam fest 8-12.
+        let original = ExerciseSpec(name: "Plank", sets: 3, repsMin: 40, repsMax: 60, restSeconds: 45)
+        let siblings = [
+            original,
+            ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
+        ]
+        let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: original, with: ExerciseLibraryData.byName["Crunches (BW)"]!, alongside: siblings
+        )
+        XCTAssertEqual(adjusted.repsMin, 12)
+        XCTAssertEqual(adjusted.repsMax, 18)
+        XCTAssertFalse(adjusted.isTimeBased)
+    }
+
+    func testUnitSwitchToHoldUsesTheGeneratorsExperienceHoldSeconds() {
+        let original = ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
+        for level in [DifficultyLevel.beginner, .intermediate, .advanced] {
+            let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+                replacing: original, with: ExerciseLibraryData.byName["Plank"]!, experience: level
+            )
+            let expected = PlanGenerator.holdSeconds(for: level)
+            XCTAssertEqual(adjusted.repsMin, expected.min, "\(level)")
+            XCTAssertEqual(adjusted.repsMax, expected.max, "\(level)")
+            XCTAssertTrue(adjusted.isTimeBased)
+        }
+    }
+
+    func testUnitSwitchKeepsTheNeutralDefaultsWithoutAnyHint() {
+        let toHold = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 15, repsMax: 20),
+            with: ExerciseLibraryData.byName["Plank"]!
+        )
+        XCTAssertEqual([toHold.repsMin, toHold.repsMax], [30, 30])
+        let toReps = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: ExerciseSpec(name: "Plank", sets: 3, repsMin: 45, repsMax: 45),
+            with: ExerciseLibraryData.byName["Crunches (BW)"]!
+        )
+        XCTAssertEqual([toReps.repsMin, toReps.repsMax], [8, 12])
+    }
+
+    func testUnitSwitchIgnoresTimeBasedAndCardioSiblingsAsRepHints() {
+        let original = ExerciseSpec(name: "Plank", sets: 3, repsMin: 40, repsMax: 60)
+        let siblings = [
+            original,
+            ExerciseSpec(name: "Seitstütz", sets: 3, repsMin: 30, repsMax: 45),
+            ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, isCardio: true)
+        ]
+        let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: original, with: ExerciseLibraryData.byName["Crunches (BW)"]!, alongside: siblings
+        )
+        XCTAssertEqual([adjusted.repsMin, adjusted.repsMax], [8, 12], "Sekunden-Vorgaben duerfen nicht als Wiederholungen uebernommen werden")
+    }
 }

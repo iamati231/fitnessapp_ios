@@ -1791,6 +1791,7 @@ public struct PlanBuilderView: View {
         guard var currentDraft = draft else { return }
         if currentDraft.moveDay(fromOffsets: source, toOffset: destination) {
             draft = currentDraft
+            explanationKey = nil
         } else {
             // Entwurf bleibt unveraendert (siehe `PlanDraft.reorder(to:)`) -
             // die Zeile "springt" dadurch sichtbar an ihren alten Platz
@@ -1807,6 +1808,7 @@ public struct PlanBuilderView: View {
         guard var currentDraft = draft else { return }
         if currentDraft.moveDay(id, toIndex: newIndex) {
             draft = currentDraft
+            explanationKey = nil
         } else {
             showReorderRejectedToast()
         }
@@ -1870,6 +1872,10 @@ public struct PlanBuilderView: View {
         guard var currentDraft = draft else { return }
         guard currentDraft.replaceContent(of: dayID, with: alternative) else { return }
         draft = currentDraft
+        // Audit C9: die Begruendung des Generators ("verteilt harte und leichte Einheiten ...")
+        // beschreibt die generierte Woche - nach einer manuellen Aenderung stimmt sie nicht mehr
+        // (`PlanDraftResultAdapter.makeResult` verlangt das ausdruecklich).
+        explanationKey = nil
     }
 
     /// UI-Ticket ("Plan Bauen Schritt 3: Übungsalternativen"): Cardio- und
@@ -1881,13 +1887,25 @@ public struct PlanBuilderView: View {
     private func presentExerciseAlternatives(
         for exercise: ExerciseSpec, dayID: DraftDayID, exerciseID: DraftExerciseID, dayFormat: WorkoutTimeFormat?
     ) {
+        let day = draft?.days.first { $0.id == dayID }
+        // Audit C5: ein inhaltsfixierter Tag verweigert den Austausch (`PlanDraft.replaceExercise`) -
+        // der Dialog ruft das nicht erst auf, um dann beim Antippen lautlos nichts zu tun.
+        if day?.isContentFixed == true {
+            showFooterToast(
+                String(localized: "planBuilder.result.exerciseAlternatives.contentFixed.toast", bundle: .module),
+                systemImage: "pin.fill"
+            )
+            return
+        }
         let candidates: [ExerciseTemplateSpec] = dayFormat == nil
             ? ExerciseAlternativeFinder.alternatives(
                 for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience,
                 profile: preseededEquipmentProfile,
                 // Phase 5: dieselbe Baseline-Einstufung wie der Generator (`currentInput`),
                 // sonst waere die manuelle Auswahl laxer als der automatische Vorschlag.
-                baselineBands: currentInput.baselineBands
+                baselineBands: currentInput.baselineBands,
+                // Audit C6: nie eine Uebung anbieten, die der Tag schon traegt.
+                alongside: day?.exercises.map(\.spec) ?? []
             )
             : []
         guard !candidates.isEmpty else {
@@ -1925,9 +1943,13 @@ public struct PlanBuilderView: View {
     private func applyExerciseAlternative(_ alternative: ExerciseTemplateSpec, to target: ExerciseAlternativeTarget) {
         guard var currentDraft = draft, let dayIndex = currentDraft.index(of: target.dayID) else { return }
         guard let original = currentDraft.days[dayIndex].exercises.first(where: { $0.id == target.exerciseID })?.spec else { return }
-        let adjusted = ExerciseAlternativeFinder.adjustedSpec(replacing: original, with: alternative)
+        let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: original, with: alternative,
+            alongside: currentDraft.days[dayIndex].exercises.map(\.spec), experience: experience
+        )
         guard currentDraft.replaceExercise(dayID: target.dayID, exerciseID: target.exerciseID, with: adjusted) else { return }
         draft = currentDraft
+        explanationKey = nil
     }
 
     /// P3.3-Restaufgabe #205 ("Woche anders verteilen"): ruft denselben
@@ -1955,13 +1977,20 @@ public struct PlanBuilderView: View {
             return
         }
         let sortedBySequence = generated.days.sorted { $0.spec.sequenceIndex < $1.spec.sequenceIndex }
-        guard currentDraft.redistributeUnfixedDays(using: sortedBySequence.map(\.spec)) else {
+        let specs = sortedBySequence.map(\.spec)
+        // Audit C8: je fixiertem Tag entfaellt ein generierter Tag desselben Typs - die Ladestufen
+        // muessen ueber dieselbe Auswahl gepaart werden, nicht ueber die Position im Pool.
+        guard let poolIndices = currentDraft.redistributionPoolIndices(forNewDayTypes: specs.map(\.type)),
+              currentDraft.redistributeUnfixedDays(using: specs) else {
             showWeekGenerationUnavailableToast()
             return
         }
-        for (id, generatedDay) in zip(affectedIDsInOrder, sortedBySequence) {
-            loadLevelByDayID[id] = generatedDay.loadLevel
+        for (id, poolIndex) in zip(affectedIDsInOrder, poolIndices) {
+            loadLevelByDayID[id] = sortedBySequence[poolIndex].loadLevel
         }
+        // Mit fixierten Tagen ist die haerte-basierte Verteilung des Generators nicht mehr
+        // vollstaendig - die Begruendung "verteilt harte und leichte Einheiten" waere dann falsch.
+        if currentDraft.days.contains(where: \.isContentFixed) { explanationKey = nil }
         draft = currentDraft
     }
 

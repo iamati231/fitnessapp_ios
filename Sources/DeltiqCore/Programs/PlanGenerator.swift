@@ -544,7 +544,9 @@ public enum PlanGenerator {
                             restSeconds: restSeconds, targetRir: targetRir)
     }
 
-    private static func holdSeconds(for experience: DifficultyLevel) -> (min: Int, max: Int) {
+    /// Auch vom `ExerciseAlternativeFinder` genutzt (Einheitenwechsel Wdh. -> Halten), damit eine
+    /// getauschte Haltezeit dieselbe erfahrungsabhaengige Vorgabe bekommt wie eine generierte.
+    static func holdSeconds(for experience: DifficultyLevel) -> (min: Int, max: Int) {
         switch experience {
         case .beginner:     return (20, 30)
         case .intermediate: return (30, 45)
