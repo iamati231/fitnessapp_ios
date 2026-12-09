@@ -770,40 +770,77 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         }
     }
 
-    /// Bekannte, ehrlich offene Luecken kuratierter Vorlagen (Vorlage | Ziel | Befund). Jede ist fuer den Nutzer
-    /// sichtbar (Hinweis) und im Bericht gelistet; ein Eintrag, der nicht mehr auftritt, laesst den Test
-    /// scheitern - die Liste kann nur kleiner werden. Derzeit leer: die letzte Luecke (hybrid_balanced mit
-    /// Ausdauer-Ziel: Gesaess nur indirekt) ist mit dem Slot "Glute Bridge (auf Bank)" geschlossen.
-    private static let knownOpenTemplateGaps: Set<String> = []
+    /// Warum eine Luecke bewusst offen bleibt - Pflichtangabe jedes Pins in `knownOpenTemplateGaps`.
+    private enum GapReason {
+        static let benchmarkWod = "Benchmark-WOD (Cindy, EMOM, Auf Zeit): die Vorlage bleibt ein Metcon in ihrer urspruenglichen Methodik; es werden keine Kraftuebungen allein fuer die Matrix ergaenzt."
+        static let kettlebellMethodology = "Kettlebell-Methodik (Snatch-EMOM, Komplexe, Metcon): die Vorlage bleibt bei ihrer Trainingsform; es werden keine Kraftuebungen allein fuer die Matrix ergaenzt."
+        static let noPullUpBar = "Die Ausstattung der Vorlage hat keine Klimmzugstange (Kurzhanteln/Bank bzw. Kettlebell). Eine Stange waere ein zusaetzliches Pflichtgeraet und schloesse die Vorlage fuer Nutzer ohne Stange aus (Matchmaker-K.O.); fuer Nutzer mit Stange bleibt der Hinweis sichtbar."
+    }
+
+    /// Bekannte, ehrlich offene Luecken kuratierter Vorlagen (Vorlage | Ziel | Befund -> BEGRUENDUNG). Jede ist fuer
+    /// den Nutzer sichtbar (Hinweis) und im Bericht gelistet; ein Eintrag, der nicht mehr auftritt, laesst den Test
+    /// scheitern - die Liste kann nur kleiner werden. Gepinnt ist nur, was die Vorlage nicht ohne Methodik- oder
+    /// Ausstattungsbruch schliessen kann (`GapReason`); alles andere ist im Vorlageninhalt behoben.
+    private static let knownOpenTemplateGaps: [String: String] = {
+        var gaps: [String: String] = [:]
+        func pin(_ reason: String, _ templateID: String, _ goals: [TrainingGoal],
+                 indirectOnly muscles: [MuscleGroup] = [], lacking patterns: [PlanMovementPattern]) {
+            for goal in goals {
+                for muscle in muscles {
+                    gaps[OnboardingPlanMatrixTests.gapKey(templateID, goal, code: "templateIndirectOnlyMuscle", subject: .muscle(muscle))] = reason
+                }
+                for pattern in patterns {
+                    gaps[OnboardingPlanMatrixTests.gapKey(templateID, goal, code: "templateLacksPattern", subject: .pattern(pattern))] = reason
+                }
+            }
+        }
+        for templateID in ["crossfit_bodyweight_rx", "crossfit_bodyweight_scaled"] {
+            pin(GapReason.benchmarkWod, templateID, [.functional], indirectOnly: [.shoulders], lacking: [.hipDominant, .verticalPush])
+            pin(GapReason.benchmarkWod, templateID, [.weightLoss], lacking: [.hipDominant, .verticalPush])
+        }
+        pin(GapReason.benchmarkWod, "crossfit_weighted", [.functional, .weightLoss],
+            indirectOnly: [.hamstrings], lacking: [.horizontalPull, .verticalPull])
+        pin(GapReason.kettlebellMethodology, "kettlebell_advanced", [.functional, .weightLoss],
+            indirectOnly: [.hamstrings], lacking: [.verticalPull, .verticalPush])
+        pin(GapReason.kettlebellMethodology, "kettlebell_complexes", [.functional, .weightLoss],
+            indirectOnly: [.hamstrings], lacking: [.verticalPull])
+        pin(GapReason.noPullUpBar, "kettlebell_beginner", [.functional, .weightLoss], lacking: [.verticalPull])
+        pin(GapReason.noPullUpBar, "home_gym_1x", [.functional, .hypertrophy, .weightLoss], lacking: [.verticalPull])
+        pin(GapReason.noPullUpBar, "home_gym_2x", [.functional, .hypertrophy, .weightLoss], lacking: [.verticalPull])
+        pin(GapReason.noPullUpBar, "home_gym_hero", [.hypertrophy], lacking: [.verticalPull])
+        return gaps
+    }()
 
     private static func gapKey(_ templateID: String, _ goal: TrainingGoal, code: String, subject: PlanCoverageNotice.Subject?) -> String {
         "\(templateID)|\(goal.rawValue)|\(code)[\(subject?.key ?? "-")]"
     }
 
-    /// Jede kuratierte Gym-Vorlage muss fuer ihre EIGENEN Ziele liefern, was das Ziel verlangt (Baseline
-    /// "hoch": geprueft wird der Vorlageninhalt, nicht die Baseline-Einstufung). Vermeidbare Luecken und
-    /// Bewertungsfehler sind keine hinnehmbaren CONFLICTs.
-    func testEveryCuratedGymTemplateCoversWhatItsOwnGoalsRequire() {
+    /// Jede kuratierte Vorlage muss fuer ihre EIGENEN Ziele liefern, was das Ziel verlangt (Baseline "hoch": geprueft
+    /// wird der Vorlageninhalt, nicht die Baseline-Einstufung; Ausstattung: die Standard-Ausstattung des Vorlagen-Orts).
+    /// Vermeidbare Luecken und Bewertungsfehler sind keine hinnehmbaren CONFLICTs - ausser den begruendet gepinnten
+    /// (`knownOpenTemplateGaps`). Objektive Defekte (FAIL) prueft dieses Gate nur fuer die Gym-Vorlagen; fuer ALLE
+    /// Vorlagen deckt sie `testEveryProgramTemplateIsFreeOfObjectiveDefects` ab.
+    func testEveryCuratedTemplateCoversWhatItsOwnGoalsRequire() {
         let classifier = CauseClassifier()
         var violations = Set<String>()
         var seenKnown = Set<String>()
         var checked = 0
-        for template in ProgramTemplates.all where template.targetEnvironment == .gym {
+        for template in ProgramTemplates.all {
             for goal in template.targetGoals {
                 for level in template.targetExperience {
-                    var s = Self.scenario(goal, level, days: template.daysPerWeek, shape: Self.gymAssumption)
+                    var s = Self.scenario(goal, level, days: template.daysPerWeek, shape: Self.baseShape(for: template.targetEnvironment))
                     s.bands = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high)
                     s.bandName = "high"
                     let outcome = Self.resolvedOutcome(template, s, Self.context(s))
                     checked += 1
-                    if !outcome.allIssues.isEmpty {
+                    if template.targetEnvironment == .gym, !outcome.allIssues.isEmpty {
                         violations.insert("FAIL \(template.id)/\(goal.rawValue)/\(level.rawValue): " + outcome.allIssues.map(\.code).joined(separator: ","))
                     }
                     for finding in outcome.limitations {
                         let cause = classifier.cause(of: finding, in: outcome)
                         guard cause == .avoidableTemplateGap || cause == .evaluationError else { continue }
                         let key = Self.gapKey(template.id, goal, code: finding.code, subject: finding.subject)
-                        if Self.knownOpenTemplateGaps.contains(key) {
+                        if Self.knownOpenTemplateGaps[key] != nil {
                             seenKnown.insert(key)
                         } else {
                             violations.insert("\(cause.rawValue): \(key)")
@@ -812,17 +849,18 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                 }
             }
         }
-        print("=== Kuratierte Gym-Vorlagen x eigene Ziele x Stufen: \(checked) geprueft, bekannte offene Luecken: \(seenKnown.sorted())")
-        XCTAssertGreaterThan(checked, 40)
+        print("=== Kuratierte Vorlagen x eigene Ziele x Stufen: \(checked) geprueft, begruendet offene Luecken: \(seenKnown.count)")
+        XCTAssertGreaterThan(checked, 100)
         XCTAssertTrue(violations.isEmpty, "Vorlagen mit vermeidbarer Luecke fuer ihre eigenen Ziele:\n" + violations.sorted().joined(separator: "\n"))
-        XCTAssertEqual(seenKnown, Self.knownOpenTemplateGaps, "eine als offen gelistete Luecke tritt nicht mehr auf (oder umgekehrt) - Liste anpassen")
+        XCTAssertEqual(seenKnown, Set(Self.knownOpenTemplateGaps.keys),
+                       "eine als offen gelistete Luecke tritt nicht mehr auf (oder umgekehrt) - Liste anpassen:\n"
+                           + Set(Self.knownOpenTemplateGaps.keys).symmetricDifference(seenKnown).sorted().joined(separator: "\n"))
     }
 
-    /// Bericht (kein Gate): welche vermeidbaren Luecken die uebrigen kuratierten Vorlagen (Home-Gym, Koerpergewicht,
-    /// Kettlebell, CrossFit ...) fuer ihre EIGENEN Ziele noch haben - mit der Standard-Ausstattung des Orts und "hoher"
-    /// Baseline, damit nur der Vorlageninhalt zaehlt. Die Liste ist die Arbeitsgrundlage der Folgearbeit; die
-    /// kuratierten GYM-Vorlagen sind oben streng gepinnt.
-    func testReportAvoidableGapsOfTheNonGymCuratedTemplates() {
+    /// Bericht (kein Gate): die begruendet offenen Luecken der kuratierten Nicht-Gym-Vorlagen samt Ursachen-Verteilung
+    /// aller Einschraenkungen - mit der Standard-Ausstattung des Orts und "hoher" Baseline, damit nur der Vorlageninhalt
+    /// zaehlt. Die Luecken selbst sind oben gepinnt (`knownOpenTemplateGaps`).
+    func testReportOpenGapsOfTheNonGymCuratedTemplates() {
         let classifier = CauseClassifier()
         var gaps = Set<String>()
         var byCause: [Cause: Int] = [:]

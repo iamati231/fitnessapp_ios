@@ -314,6 +314,34 @@ final class BaselinePlanFilterTests: XCTestCase {
             "veryLow pull with no equipment pool must produce at least one baseline conflict")
     }
 
+    /// #318 Vorlagen-Abdeckung: kettlebell_beginner (auch fuer Anfaenger) traegt das Rumaenische Kreuzheben (KH), das
+    /// der Katalog als intermediate fuehrt (Gate `.low`; home_gym_1x/2x fuer Anfaenger tragen es schon laenger).
+    /// Ab Beinband `.low`/unbekannt bleibt es; bei `.veryLow` greift die Sperre (veryLow nur Anfaenger-Uebungen, siehe
+    /// `effectiveBaselineMinBand`). Fuer den Beinbeuger gibt es mit Kurzhantel/Kettlebell/Koerpergewicht keinen
+    /// Anfaenger-Ersatz: die Uebung faellt weg, der Konflikt ist sichtbar, der Tag bleibt benutzbar (kein kritischer Konflikt).
+    func testKettlebellBeginnerKeepsDumbbellRDLExceptForVeryLowLegs() throws {
+        let template = try XCTUnwrap(ProgramTemplates.all.first { $0.id == "kettlebell_beginner" })
+        let rdl = "Rumänisches Kreuzheben (KH)"
+        func selection(legs: BaselineBand) -> ResolvedPlanSelection {
+            PlanSelectionResolver.resolve(
+                template: template, profile: .gymFull,
+                context: SubstitutionContext(goal: .functional, experienceTrack: .starter)
+            ).withBaselineSubstitution(bands: BaselineBands(push: .low, legs: legs, pull: .low, core: .low, cardio: .unknown))
+        }
+        for legs in [BaselineBand.low, .moderate, .high, .unknown] {
+            let kept = selection(legs: legs)
+            XCTAssertTrue(kept.days.flatMap(\.exercises).contains { $0.name == rdl }, "legs=\(legs): \(rdl) muss bleiben")
+            XCTAssertFalse(kept.baselineConflicts.contains { $0.exerciseName == rdl }, "legs=\(legs): kein Konflikt fuer \(rdl)")
+        }
+        let veryLow = selection(legs: .veryLow)
+        XCTAssertFalse(veryLow.hasCriticalConflict, "veryLow: kein Tag darf leer werden")
+        XCTAssertTrue(veryLow.baselineConflicts.contains { $0.exerciseName == rdl && !$0.isCritical },
+                      "veryLow: der Wegfall muss als nicht-kritischer Konflikt sichtbar sein")
+        let firstDay = try XCTUnwrap(veryLow.days.first { $0.name == "Grundlagen-Zirkel" })
+        XCTAssertEqual(firstDay.exercises.map(\.name), ["Kettlebell Goblet Squat", "Plank"],
+                       "veryLow: Tag 1 behaelt Kniebeuge und Plank, das Kreuzheben entfaellt ohne Ersatz")
+    }
+
     // MARK: - E2E: Preview / substitution consistency
 
     func testNoEmptyTrainingDaysAfterConservativeSubstitution() {

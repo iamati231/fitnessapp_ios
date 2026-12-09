@@ -51609,19 +51609,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Tag · Alles mit Kurzhanteln"
+            "value": "1 Tag · Kurzhanteln & Körpergewicht"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Day · All with Dumbbells"
+            "value": "1 Day · Dumbbells & Bodyweight"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Gün · Dambıl ile Her Şey"
+            "value": "1 Gün · Dambıl ve Vücut Ağırlığı"
           }
         }
       }

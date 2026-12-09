@@ -167,6 +167,9 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Bankdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Rudern einarmig (KH)",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                // #318 Vorlagen-Abdeckung: das Gesaess lief nur indirekt mit (Hypertrophie verlangt es direkt),
+                // der Rumpf gar nicht. Beides ohne Geraet, also fuer jede Home-Gym-Ausstattung ausfuehrbar.
+                ExerciseSpec(name: "Glute Bridge (BW)",            sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Seitheben",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60)
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
@@ -175,7 +178,8 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Chest Supported Row (KH)",     sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60)
+                ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ]),
             DaySpec(name: "Ganzkörper C", localizationKey: "plan.day.fullBodyC", type: .fullBody, sequenceIndex: 3, exercises: [
                 ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",         sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
@@ -208,7 +212,9 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Push & Core", localizationKey: "plan.day.pushAndCore", type: .push, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Liegestütze",                 sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Liegestütz aufwärts",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
+                // #318 Vorlagen-Abdeckung: das vertikale Druecken fehlte (nur Brust-Varianten, die Schulter lief
+                // nur indirekt). Pike Liegestuetze ersetzt die dritte Brust-Variante, gleiche Saetze/Pause.
+                ExerciseSpec(name: "Pike Liegestütze",               sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
                 ExerciseSpec(name: "Diamant-Liegestütze",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60, targetRir: 3.0),
                 ExerciseSpec(name: "Mountain Climbers",            sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60)
@@ -1354,7 +1360,9 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Grundlagen-Zirkel", localizationKey: "plan.day.kbFoundationsCircuit", type: .fullBody, sequenceIndex: 1,
                     exercises: [
-                        ExerciseSpec(name: "Kreuzheben (KH)",       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
+                        // #318 Vorlagen-Abdeckung: das Rumaenische Kreuzheben ist dieselbe Huefte-Beugen-Grundtechnik, belastet
+                        // aber den Beinbeuger direkt (Funktional/Abnehmen verlangen ihn direkt; vorher nur indirekt).
+                        ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                         ExerciseSpec(name: "Kettlebell Goblet Squat",     sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                         ExerciseSpec(name: "Plank",                       sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
                     ]),
@@ -1583,7 +1591,8 @@ public enum ProgramTemplates {
         id: "home_gym_1x",
         name: "Ganzkörper 1× (Home-Gym)",
         localizationKey: "plan.template.homeGym1x.name",
-        tagline: "1 Tag · Alles mit Kurzhanteln",
+        // #318: Glute Bridge und Plank brauchen keine Kurzhanteln - "Alles mit Kurzhanteln" stimmte nicht mehr.
+        tagline: "1 Tag · Kurzhanteln & Körpergewicht",
         taglineKey: "plan.template.homeGym1x.tagline",
         descriptionText: "Eine vollständige Ganzkörper-Einheit pro Woche — für das Home-Gym mit Kurzhanteln und einer Bank.",
         descriptionKey: "plan.template.homeGym1x.description",
@@ -1597,7 +1606,10 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Rudern einarmig (KH)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Schulterdrücken (KH)",      sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Hammer Curl",               sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60)
+                // #318 Vorlagen-Abdeckung: Gesaess direkt (vorher nur indirekt) und Rumpf (fehlte ganz) - ohne Geraet.
+                ExerciseSpec(name: "Glute Bridge (BW)",         sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Hammer Curl",               sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Plank",                     sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
         ],
         targetEnvironment: .homeGym,
@@ -1631,7 +1643,10 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Chest Supported Row (KH)",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Hammer Curl",                      sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
+                // #318 Vorlagen-Abdeckung: Gesaess direkt (vorher nur indirekt: Bulgarische Kniebeuge, RDL) - ohne Geraet.
+                // Ersetzt den Hammer Curl (Arme sind keine der sieben Hauptgruppen; Rudern/Druecken trainieren sie mit):
+                // so bleibt Tag B bei ~29,5 Min. und die Vorlage passt weiter in ein 30-Minuten-Budget.
+                ExerciseSpec(name: "Glute Bridge (BW)",                sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                            sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
         ],
@@ -1693,7 +1708,11 @@ public enum ProgramTemplates {
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Kniebeuge (BW)",       sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
                 ExerciseSpec(name: "Liegestütze",          sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                // #318 Vorlagen-Abdeckung: die Beschreibung verspricht "Drücken, Hüfte" - vertikales Druecken (Schulter
+                // direkt) und die Hueft-Streckung (Gesaess) fehlten. Wie in bodyweight_2x, ohne Geraet.
+                ExerciseSpec(name: "Pike Liegestütze",     sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Ausfallschritte (BW)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Glute Bridge (BW)",    sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Rückenstrecken (Boden)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Plank",                sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
