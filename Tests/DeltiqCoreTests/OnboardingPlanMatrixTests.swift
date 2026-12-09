@@ -857,14 +857,12 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                            + Set(Self.knownOpenTemplateGaps.keys).symmetricDifference(seenKnown).sorted().joined(separator: "\n"))
     }
 
-    /// Bericht (kein Gate): die begruendet offenen Luecken der kuratierten Vorlagen samt Ursachen-Verteilung aller
-    /// Einschraenkungen - mit der Standard-Ausstattung des Orts und "hoher" Baseline, damit nur der Vorlageninhalt
-    /// zaehlt - und die objektiven Defekte (FAIL) der Nicht-Gym-Vorlagen unter dieser Ausstattung (das Gate prueft sie nur
-    /// fuer Gym-Vorlagen). Die Luecken selbst sind oben gepinnt (`knownOpenTemplateGaps`).
-    func testReportOpenGapsAndDefectsOfTheNonGymCuratedTemplates() {
+    /// Bericht (kein Gate): die begruendet offenen Luecken der kuratierten Nicht-Gym-Vorlagen samt Ursachen-Verteilung
+    /// aller Einschraenkungen - mit der Standard-Ausstattung des Orts und "hoher" Baseline, damit nur der Vorlageninhalt
+    /// zaehlt. Die Luecken selbst sind oben gepinnt (`knownOpenTemplateGaps`).
+    func testReportOpenGapsOfTheNonGymCuratedTemplates() {
         let classifier = CauseClassifier()
         var gaps = Set<String>()
-        var defects = Set<String>()
         var byCause: [Cause: Int] = [:]
         var checked = 0
         for template in ProgramTemplates.all where template.targetEnvironment != .gym {
@@ -875,7 +873,6 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                     s.bandName = "high"
                     let outcome = Self.resolvedOutcome(template, s, Self.context(s))
                     checked += 1
-                    for issue in outcome.allIssues { defects.insert("\(template.id)|\(goal.rawValue)|\(issue.code)") }
                     for finding in outcome.limitations {
                         let cause = classifier.cause(of: finding, in: outcome)
                         byCause[cause, default: 0] += 1
@@ -890,7 +887,6 @@ final class OnboardingPlanMatrixTests: XCTestCase {
             + byCause.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key.rawValue < $1.key.rawValue }
                 .map { "\($0.key.rawValue)=\($0.value)" }.joined(separator: ", "))
         for gap in gaps.sorted() { print("    VORLAGEN-LUECKE \(gap)") }
-        for defect in defects.sorted() { print("    VORLAGEN-DEFEKT \(defect)") }
         XCTAssertGreaterThan(checked, 20)
     }
 
