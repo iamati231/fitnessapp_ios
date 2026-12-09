@@ -360,9 +360,20 @@ public enum PlanGenerator {
         // jede Session, deren altes Ergebnis schon ins Budget passte, bleibt
         // bytegleich (siehe Testmatrix in PlanGeneratorTests.swift).
         let exerciseCountByDuration = max(3, min(7, selection.sessionDurationMinutes / 7))
-        let fullCost = estimatedAddSeconds(sets: sets, restSeconds: restSeconds)
+        // Typische Wiederholungsuebung als Referenz fuer die Obergrenze; die tatsaechlichen Kosten
+        // (Haltezeiten, hohe Wiederholungszahlen) prueft der Budget-Waechter in der Auswahl unten.
+        let fullCost = PlanTimeEstimate.strengthSeconds(
+            sets: sets, restSeconds: restSeconds, repsMin: repsMin, repsMax: repsMax, isTimeBased: false
+        )
         let exerciseCountByBudget = max(1, min(7, (selection.sessionDurationMinutes * 60) / fullCost))
         let exerciseCount = min(exerciseCountByDuration, exerciseCountByBudget)
+        let budgetSeconds = selection.sessionDurationMinutes * 60
+        let additionCost: (ExerciseTemplateSpec) -> Int = {
+            additionSeconds(
+                of: $0, sets: sets, experience: selection.experience, repsMin: repsMin, repsMax: repsMax,
+                restSeconds: restSeconds
+            )
+        }
         let kindLabel = germanTypeLabel(selection.kind)
         let kindKey = selection.kind.titleKey
         // Mehrere Gerätearten kombiniert: der Tages-Titel soll den
@@ -405,13 +416,19 @@ public enum PlanGenerator {
             // F2: Equipment-Vielfalt-Bonus pro Tag; CNS-Last-Tracking.
             var usedEquipmentToday: Set<Equipment> = []
             var cnsLoadToday = 0.0
+            var secondsToday = 0
             let maxPicksForAnyMuscle = byMuscle.values.map(\.count).max() ?? 1
             while selectedSpecs.count < exerciseCount, guardCount < dayMuscleOrder.count * maxPicksForAnyMuscle {
                 defer { guardCount += 1 }
                 let muscle = dayMuscleOrder[muscleCursor % dayMuscleOrder.count]
                 muscleCursor += 1
                 guard let group = byMuscle[muscle], !group.isEmpty else { continue }
-                let available = group.filter { c in !selectedSpecs.contains(where: { $0.name == c.name }) }
+                // Review PR #317: nur Uebungen, die nach echter Rechnung (Haltezeiten, hohe Wdh.) noch ins
+                // Budget passen - die erste Uebung eines Tages bleibt immer erlaubt (Mindestinhalt).
+                let available = group.filter { c in
+                    !selectedSpecs.contains(where: { $0.name == c.name })
+                        && (selectedSpecs.isEmpty || secondsToday + additionCost(c) <= budgetSeconds)
+                }
                 guard !available.isEmpty else { continue }
                 let spec = shuffle
                     ? available.randomElement()!
@@ -427,6 +444,7 @@ public enum PlanGenerator {
                 pickedMuscles.append(muscle)
                 usedEquipmentToday.insert(spec.equipment)
                 cnsLoadToday += spec.cnsDemandFactor
+                secondsToday += additionCost(spec)
                 hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
@@ -468,6 +486,7 @@ public enum PlanGenerator {
             )
             result = ensureWeeklyPatternCoverage(
                 result, pool: pool, goal: goal, experience: selection.experience,
+                sessionDurationMinutes: selection.sessionDurationMinutes,
                 repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
             )
         } while result.map({ $0.exercises.map(\.name) }) != namesBeforePass
@@ -630,9 +649,38 @@ public enum PlanGenerator {
     // den sich u.a. `PlanGeneratorInstantiator.recalculate` verlaesst.
     private static let majorMuscleGroups: [MuscleGroup] = [.chest, .back, .shoulders, .quads, .hamstrings, .glutes, .core]
 
-    // Estimates seconds for one additional exercise: set work (30s/set) + rest + per-exercise overhead.
-    private static func estimatedAddSeconds(sets: Int, restSeconds: Int) -> Int {
-        sets * (restSeconds + 30) + 20
+    /// Review PR #317 (P1 "Zeitbudget"): was `spec` als `sets`-Satz-Uebung im Volumen dieser Selection
+    /// kostet - EINE Rechnung mit `PlanQualityAnalyzer` und `PlanMatchmaker` (`PlanTimeEstimate`),
+    /// inklusive Haltezeiten zeitbasierter Uebungen. `internal`: der Analyzer prueft damit, ob dem
+    /// Generator eine Ergaenzung moeglich war.
+    static func additionSeconds(
+        of spec: ExerciseTemplateSpec, sets: Int, experience: DifficultyLevel,
+        repsMin: Int, repsMax: Int, restSeconds: Int
+    ) -> Int {
+        PlanTimeEstimate.strengthSeconds(of: prescription(
+            spec, sets: sets, experience: experience, repsMin: repsMin, repsMax: repsMax,
+            restSeconds: restSeconds, targetRir: 0
+        ))
+    }
+
+    /// Ranking der Ergaenzungs-Kandidaten fuer eine fehlende Muskelgruppe: beste zuerst, bei Gleichstand
+    /// die Poolreihenfolge (wie das fruehere `max(by:)`, das den ERSTEN Hoechstwert lieferte).
+    private static func rankedForCoverage(
+        _ candidates: [ExerciseTemplateSpec], goal: TrainingGoal, isShortSession: Bool
+    ) -> [ExerciseTemplateSpec] {
+        // Mehrgelenksuebungen bevorzugt (Issue #310): eine Kniebeuge/Rumaenisches
+        // Kreuzheben deckt mehr ab als ein Beinstrecker/Beincurl.
+        func score(_ spec: ExerciseTemplateSpec) -> Double {
+            goalFit(spec, goal) - mediaPenalty(for: spec)
+                + (isShortSession && spec.isSystemCompound ? 0.15 : 0.0)
+                + (spec.planPattern.isMultiJoint ? 0.10 : 0.0)
+        }
+        return candidates.enumerated()
+            .sorted { lhs, rhs in
+                let l = score(lhs.element), r = score(rhs.element)
+                return l != r ? l > r : lhs.offset < rhs.offset
+            }
+            .map(\.element)
     }
 
     private static func ensureWeeklyMuscleCoverage(
@@ -648,49 +696,66 @@ public enum PlanGenerator {
         guard !targets.isEmpty else { return result }
 
         var usedNames = Set(result.flatMap { $0.exercises.map(\.name) })
-        let coveredMuscles = Set(usedNames.compactMap { ExerciseLibraryData.byName[$0]?.primaryMuscle })
+        // Review PR #317: dieselbe Abdeckungslogik wie `PlanQualityAnalyzer` (`PlanMuscleCoverage`) -
+        // nur DIREKTE Kraftlast zaehlt, Sekundaermuskeln nie als volles Volumen. Konditionierungsdrills
+        // stehen nur fuer Muskeln im Pool, die sonst GAR keine Kraftuebung haben (`strengthPool`): sie
+        // sind dort das Beste, was der Pool hergibt, und werden nicht ein zweites Mal ergaenzt.
+        let usedTemplates = usedNames.compactMap { ExerciseLibraryData.byName[$0] }
+        let coveredMuscles = PlanMuscleCoverage(templates: usedTemplates).direct
+            .union(usedTemplates.filter { $0.planPattern == .conditioning }.map(\.primaryMuscle))
         let byMuscle = Dictionary(grouping: pool, by: \.primaryMuscle)
 
         let budget = sessionDurationMinutes * 60
-        let fullCost = estimatedAddSeconds(sets: sets, restSeconds: restSeconds)
-        let minCost = estimatedAddSeconds(sets: 2, restSeconds: restSeconds)
         let isShortSession = sessionDurationMinutes <= 30
+        let cost: (ExerciseTemplateSpec, Int) -> Int = {
+            additionSeconds(
+                of: $0, sets: $1, experience: experience, repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds
+            )
+        }
 
-        // Remaining seconds per target day; may start negative if base exercises already fill the slot.
+        // Remaining seconds per target day (echte Summe, nicht Anzahl x Pauschale); may start negative
+        // if base exercises already fill the slot.
         var dayBudget: [Int: Int] = Dictionary(uniqueKeysWithValues: targets.map { idx in
-            (idx, budget - result[idx].exercises.count * fullCost)
+            (idx, budget - result[idx].exercises.reduce(0) { $0 + PlanTimeEstimate.strengthSeconds(of: $1) })
         })
 
         for muscle in majorMuscleGroups where !coveredMuscles.contains(muscle) {
             guard let available = byMuscle[muscle]?.filter({ !usedNames.contains($0.name) }), !available.isEmpty else { continue }
-            let compoundBonus: (ExerciseTemplateSpec) -> Double = isShortSession ? { $0.isSystemCompound ? 0.15 : 0.0 } : { _ in 0.0 }
-            // Mehrgelenksuebungen bevorzugt (Issue #310): eine Kniebeuge/Rumaenisches
-            // Kreuzheben deckt mehr ab als ein Beinstrecker/Beincurl.
-            let multiJointBonus: (ExerciseTemplateSpec) -> Double = { $0.planPattern.isMultiJoint ? 0.10 : 0.0 }
-            let best = available.max {
-                (goalFit($0, goal) - mediaPenalty(for: $0) + compoundBonus($0) + multiJointBonus($0))
-                < (goalFit($1, goal) - mediaPenalty(for: $1) + compoundBonus($1) + multiJointBonus($1))
-            }!
+            let ranked = rankedForCoverage(available, goal: goal, isShortSession: isShortSession)
 
-            // Befund 8 (Issue #310): zuerst das SPARE Zeitbudget nutzen (nur Tage,
-            // die noch mindestens einen 2-Satz-Zusatz fassen) - reicht es nirgends,
-            // wird eine entbehrliche Uebung ERSETZT statt das Budget zu sprengen.
-            if let targetIndex = targets
-                .filter({ (dayBudget[$0] ?? 0) >= minCost })
-                .min(by: { result[$0].exercises.count < result[$1].exercises.count }) {
-                let usedSets = (dayBudget[targetIndex] ?? 0) >= fullCost ? sets : 2
+            // Befund 8 (Issue #310): zuerst das SPARE Zeitbudget nutzen (nur Tage, die noch mindestens
+            // einen 2-Satz-Zusatz fassen) - der beste Kandidat, der irgendwo hineinpasst. Reicht es
+            // nirgends, wird eine entbehrliche Uebung ERSETZT statt das Budget zu sprengen.
+            var placed = false
+            for best in ranked {
+                let minCost = cost(best, 2)
+                guard let targetIndex = targets
+                    .filter({ (dayBudget[$0] ?? 0) >= minCost })
+                    .min(by: { result[$0].exercises.count < result[$1].exercises.count }) else { continue }
+                let usedSets = (dayBudget[targetIndex] ?? 0) >= cost(best, sets) ? sets : 2
                 result[targetIndex].exercises.append(prescription(
                     best, sets: usedSets, experience: experience, repsMin: repsMin, repsMax: repsMax,
                     restSeconds: restSeconds, targetRir: targetRir
                 ))
                 result[targetIndex].hardness += strengthHardness(best, sets: usedSets, experience: experience)
                 usedNames.insert(best.name)
-                dayBudget[targetIndex] = (dayBudget[targetIndex] ?? 0) - estimatedAddSeconds(sets: usedSets, restSeconds: restSeconds)
-            } else if let victim = replaceableExercise(in: result, targets: targets, goal: goal) {
-                replaceExercise(
-                    in: &result, at: victim, with: best, usedNames: &usedNames, experience: experience,
-                    repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
-                )
+                dayBudget[targetIndex] = (dayBudget[targetIndex] ?? 0) - cost(best, usedSets)
+                placed = true
+                break
+            }
+            if !placed, let victim = replaceableExercise(in: result, targets: targets, goal: goal) {
+                let old = result[victim.day].exercises[victim.index]
+                let oldCost = PlanTimeEstimate.strengthSeconds(of: old)
+                let remaining = dayBudget[victim.day] ?? 0
+                // Ersetzen darf den Tag nicht ueber das Budget heben (Haltezeit statt Wiederholungen
+                // kostet mehr): der beste Kandidat, dessen Kosten ins Restbudget passen.
+                if let replacement = ranked.first(where: { cost($0, old.sets) - oldCost <= max(remaining, 0) }) {
+                    dayBudget[victim.day] = remaining - (cost(replacement, old.sets) - oldCost)
+                    replaceExercise(
+                        in: &result, at: victim, with: replacement, usedNames: &usedNames, experience: experience,
+                        repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
+                    )
+                }
             }
         }
         return result
@@ -773,28 +838,82 @@ public enum PlanGenerator {
     /// plus zweites Zugmuster) sind fuer beides gleichzeitig noetig.
     private static func ensureWeeklyPatternCoverage(
         _ candidates: [Candidate], pool: [ExerciseTemplateSpec], goal: TrainingGoal, experience: DifficultyLevel,
-        repsMin: Int, repsMax: Int, restSeconds: Int, targetRir: Float
+        sessionDurationMinutes: Int, repsMin: Int, repsMax: Int, restSeconds: Int, targetRir: Float
     ) -> [Candidate] {
         var result = candidates
         let targets = result.indices.filter { result[$0].timeFormat == nil }
         // Wie `ensureWeeklyMuscleCoverage`: auch der EMOM-Finisher zaehlt als Abdeckung.
         var usedNames = Set(result.flatMap { $0.exercises.map(\.name) })
+        let budget = sessionDurationMinutes * 60
+        var dayBudget: [Int: Int] = Dictionary(uniqueKeysWithValues: targets.map { idx in
+            (idx, budget - result[idx].exercises.reduce(0) { $0 + PlanTimeEstimate.strengthSeconds(of: $1) })
+        })
         for pattern in PlanMovementPattern.fundamentals {
             let covered = Set(usedNames.compactMap { ExerciseLibraryData.byName[$0]?.planPattern })
             guard !covered.contains(pattern) else { continue }
-            let options = pool.filter { $0.planPattern == pattern && !usedNames.contains($0.name) }
             // Deterministisch: hoechster Score, bei Gleichstand der alphabetisch kleinere Name.
-            guard let best = options.min(by: { lhs, rhs in
+            let ranked = pool.filter { $0.planPattern == pattern && !usedNames.contains($0.name) }.sorted { lhs, rhs in
                 let l = goalFit(lhs, goal) - mediaPenalty(for: lhs) + (lhs.isSystemCompound ? 0.20 : 0.0)
                 let r = goalFit(rhs, goal) - mediaPenalty(for: rhs) + (rhs.isSystemCompound ? 0.20 : 0.0)
                 return l != r ? l > r : lhs.name < rhs.name
-            }), let victim = replaceableExercise(in: result, targets: targets, goal: goal) else { continue }
+            }
+            guard !ranked.isEmpty, let victim = replaceableExercise(in: result, targets: targets, goal: goal) else { continue }
+            let old = result[victim.day].exercises[victim.index]
+            let oldCost = PlanTimeEstimate.strengthSeconds(of: old)
+            let remaining = dayBudget[victim.day] ?? 0
+            let cost: (ExerciseTemplateSpec) -> Int = {
+                additionSeconds(
+                    of: $0, sets: old.sets, experience: experience, repsMin: repsMin, repsMax: repsMax,
+                    restSeconds: restSeconds
+                )
+            }
+            // Wie bei der Muskelabdeckung: der Tausch darf den Tag nicht ueber das Budget heben.
+            guard let best = ranked.first(where: { cost($0) - oldCost <= max(remaining, 0) }) else { continue }
+            dayBudget[victim.day] = remaining - (cost(best) - oldCost)
             replaceExercise(
                 in: &result, at: victim, with: best, usedNames: &usedNames, experience: experience,
                 repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
             )
         }
         return result
+    }
+
+    /// Review PR #317: fragt den Generator SELBST, ob er im Endzustand noch eine Luecke schliessen koennte -
+    /// dieselben Reparatur-Schritte (`ensureWeeklyMuscleCoverage`/`ensureWeeklyPatternCoverage`) auf den
+    /// fertigen Tagen. `PlanQualityAnalyzer` macht daraus FAIL (der Generator haette es besser machen
+    /// koennen) statt CONFLICT (Zeit/Katalog lassen es nicht zu) - ohne die Reparatur-Bedingungen
+    /// (Restbudget, ersetzbare Uebung, Kandidat passt ins Budget) im Analyzer nachzubauen.
+    static func repairableGaps(
+        days: [DaySpec], pool: [ExerciseTemplateSpec], goal: TrainingGoal,
+        selection: PlanGeneratorTypeSelection, track: ExperienceTrack?
+    ) -> (muscles: Set<MuscleGroup>, patterns: Set<PlanMovementPattern>) {
+        let volume = strengthVolume(for: selection.experience, goal: goal, track: track)
+        let candidates = days.map {
+            Candidate(
+                name: $0.name, localizationKey: $0.localizationKey, exercises: $0.exercises, timeFormat: $0.timeFormat,
+                timeCapMinutes: $0.timeCapMinutes, hardness: 0, focusMuscle: nil, dayType: $0.type,
+                enduranceSportKind: $0.enduranceSportKind
+            )
+        }
+        var repaired = ensureWeeklyMuscleCoverage(
+            candidates, pool: pool, goal: goal, experience: selection.experience,
+            sessionDurationMinutes: selection.sessionDurationMinutes, sets: volume.sets, repsMin: volume.repsMin,
+            repsMax: volume.repsMax, restSeconds: volume.restSeconds, targetRir: volume.targetRir
+        )
+        repaired = ensureWeeklyPatternCoverage(
+            repaired, pool: pool, goal: goal, experience: selection.experience,
+            sessionDurationMinutes: selection.sessionDurationMinutes, repsMin: volume.repsMin,
+            repsMax: volume.repsMax, restSeconds: volume.restSeconds, targetRir: volume.targetRir
+        )
+        func templates(_ days: [Candidate]) -> [ExerciseTemplateSpec] {
+            days.flatMap { $0.exercises.compactMap { ExerciseLibraryData.byName[$0.name] } }
+        }
+        let before = templates(candidates), after = templates(repaired)
+        return (
+            PlanMuscleCoverage(templates: after).direct.subtracting(PlanMuscleCoverage(templates: before).direct),
+            Set(after.filter(PlanMuscleCoverage.isStrengthStimulus).map(\.planPattern))
+                .subtracting(before.filter(PlanMuscleCoverage.isStrengthStimulus).map(\.planPattern))
+        )
     }
 
     /// README 2.21: bei mehreren Tagen derselben Trainingsart kann
@@ -922,7 +1041,8 @@ public enum PlanGenerator {
     /// Satz weniger (mindestens 2) und +1 RIR Puffer - ergaenzt die
     /// Lastdosierung des `ComebackAdvisor`, ersetzt sie nicht. Starter bleiben
     /// beim Anfaenger-Volumen (`asExperienceLevel` -> `.beginner`).
-    private static func strengthVolume(
+    /// `internal`: `additionSeconds` (und damit `PlanQualityAnalyzer`) rechnet mit genau diesem Volumen.
+    static func strengthVolume(
         for experience: DifficultyLevel, goal: TrainingGoal, track: ExperienceTrack?
     ) -> (sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, targetRir: Float) {
         let base: (sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int)

@@ -595,5 +595,80 @@
       }
     ]
   },
+  "phase4_equipment_gap_horizontal_pull": {
+    "_note": "PR-#317-Review (P2 Equipment-Luecken, 2026-12-09): fehlende horizontale Zugubungen fuer Kurzhanteln ohne Bank, Maschinen und Widerstandsbaender. Befund: im Katalog gab es fuer diese Ausstattungen KEINE Uebung - keine Fehlklassifikation (Equipment-Anforderungen, Bewegungsmuster und Primaermuskel der vorhandenen Rudern sind konsistent). Vorgehen gemaess new_exercise_identity_required_full_library_rule und Produktentscheidung 'keine neuen GIF-Binaerdateien vor der Rechteklaerung': nur Uebungen anlegen, deren GIF bereits gebuendelt ist; alles andere bleibt dokumentierter Folgepunkt in Issue #314. Keine Equipment-Anforderung wurde gelockert, GIF-Strict-Mode bleibt deaktiviert.",
+    "applied": [
+      {
+        "exercise": "Rudern vorgebeugt (KH)",
+        "gifId": "0293",
+        "datasetName": "dumbbell bent over row",
+        "equipment": "zwei Kurzhanteln, keine Bank (equipmentRequirement .item(.dumbbell, minimumCount: 2))",
+        "difficulty": "intermediate (Katalog-Konvention fuer freie Kurzhantel-Verbunduebungen wie Bankdruecken (KH), Schulterdruecken (KH), Rudern einarmig (KH))",
+        "closes": "Home-Gym nur mit Kurzhanteln hatte keine horizontale Zugubung (Rudern einarmig (KH) und Chest Supported Row (KH) brauchen eine Bank)",
+        "supersedes": "unreferenced_local_gif_files_checked: 0293 galt als 'keine GIF-lose beidarmige Dumbbell-Rudervariante in der Library' - die Plan-Abdeckung verlangt jetzt eine eigene neue Uebungsidentitaet."
+      },
+      {
+        "exercise": "T-Bar Rudern (Maschine)",
+        "gifId": "0606",
+        "datasetName": "lever t bar row",
+        "equipment": "Maschinenstation (equipmentRequirement .item(.machineStation))",
+        "difficulty": "intermediate (plattenbeladener Hebel mit vorgebeugter Haltung, wie Hack Squat / Latzug vorn (Maschine))",
+        "closes": "Gym mit ausschliesslich Maschinen hatte keine horizontale Zugubung",
+        "note": "Eigene Uebung, NICHT das deaktivierte 'T-Bar Rudern' (Langhantel + Landmine): 0606.gif zeigt eine Hebelmaschine und bleibt dort entfernt (siehe applied_this_pr)."
+      }
+    ],
+    "still_open_pending_license": [
+      {
+        "gap": "Widerstandsbaender: keine horizontale Zugubung im Katalog",
+        "datasetCandidates": [
+          {
+            "id": "3144",
+            "name": "resistance band seated straight back row"
+          },
+          {
+            "id": "0988",
+            "name": "band one arm standing low row"
+          },
+          {
+            "id": "0990",
+            "name": "band one arm twisting seated row"
+          }
+        ],
+        "state": "GIF nicht gebuendelt -> erst nach Rechteklaerung als neue Uebung anlegen (Issue #314); sichtbar fuer den Nutzer ueber den Katalog-Hinweis des Plans"
+      },
+      {
+        "gap": "Anfaenger mit ausschliesslich Maschinen: keine beginner-taugliche horizontale Zugubung",
+        "datasetCandidates": [
+          {
+            "id": "1350",
+            "name": "lever seated row"
+          },
+          {
+            "id": "0588",
+            "name": "lever narrow grip seated row"
+          },
+          {
+            "id": "0581",
+            "name": "lever high row"
+          }
+        ],
+        "state": "GIF nicht gebuendelt -> Sitzrudermaschine nach Rechteklaerung als beginner-Uebung anlegen (Issue #314). Die gebuendelte T-Bar-Maschine ist .intermediate und wird nicht kuenstlich auf .beginner gesetzt."
+      },
+      {
+        "gap": "Anfaenger mit zwei Kurzhanteln ohne Bank",
+        "state": "Katalog-Konvention: freie Kurzhantel-Verbunduebungen (Bankdruecken, Schulterdruecken, Rudern) sind .intermediate. Eine Umstufung betrifft alle Anfaenger-Pools und das Baseline-Gate und ist eine Produktentscheidung, keine Fehlklassifikation - hier bewusst nicht geaendert."
+      }
+    ],
+    "checked_no_change": [
+      {
+        "exercise": "Standing single leg curl (0795, gebuendelt, unreferenziert)",
+        "reason": "Koerpergewicht-Beinbeuge ohne Widerstand ist kein Hamstring-Kraftreiz; die Uebung wuerde nur die Abdeckungszahl verbessern, nicht das Training. Nicht angelegt. Die Koerpergewicht-Hamstring-Luecke bleibt Nordic Curls (advanced) / Glute-Ham Raise (BW, vorbereitet, pending_license)."
+      },
+      {
+        "exercise": "Handtuch-Rudern (Tuerrahmen)",
+        "reason": "equipmentRequirement .item(.pullUpBar) ist bewusst konservativ (es gibt kein Tuerrahmen-Item); nicht gelockert."
+      }
+    ]
+  },
   "_readme_v3": "2026-12-08, Nutzerantwort zu PR-#316-Review Punkt 1 (Deaktivierungs-Reihenfolge): Die 24 Eintraege in genuine_dataset_gap_keep_as_is (ausser Hip Thrust (BW), separat ueber reversed_decision behandelt) wurden erneut, einzeln gegen den Rohdatensatz UND gegen exercise_gif_overrides.json geprueft -- 'genuine_dataset_gap_keep_as_is' suggerierte faelschlich einen dauerhaften, akzeptierten Zustand, was der Nutzer ausdruecklich ausschliesst ('Keine dauerhafte parallele Haltung von GIF-losen Standardübungen und ihren Ersatzübungen'). Ergebnis: 2 waren bereits korrekt gebunden (Audit-Fehler, siehe verified_false_positive_no_action_needed), 2 haben einen bisher uebersehenen exakten Identitaets-Treffer (siehe pending_license_apply_when_bundled), 4 benoetigen eine neue Uebungsidentitaet (siehe new_exercise_identity_required_full_library_rule, Swift-Umsetzung folgt in dieser PR), 15 der verbleibenden 16 plus 'Band Wadenheben' (urspruenglich aus einem anderen Bucket) sind echte offene Blocker ohne Datensatz-Loesung (siehe open_blocker_no_suitable_replacement). exercise_replacement_matrix_consolidated.json wurde synchron aktualisiert (gifStatus: gebunden / pending_license / neue_uebung_geplant / offener_blocker)."
 }

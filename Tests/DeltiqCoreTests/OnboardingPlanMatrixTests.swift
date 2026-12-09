@@ -145,6 +145,10 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         let days: [DaySpec]
         /// Geschaetzte Dauer je Krafttag in Minuten (siehe `PlanQualityReport.estimatedSessionMinutes`).
         var sessionMinutes: [Int] = []
+        /// Wochen-Abdeckung laut `PlanQualityReport`: direkte Last, NUR indirekte Last, Grundmuster.
+        var directMuscles: Set<MuscleGroup> = []
+        var indirectMuscles: Set<MuscleGroup> = []
+        var patterns: Set<PlanMovementPattern> = []
 
         /// Eine Einschraenkung OHNE Oberflaeche (`userSurface == nil`) - oder ein Abdeckungs-Hinweis ohne
         /// Gegenstand - ist kein hinnehmbarer CONFLICT, sondern ein App-Defekt: der Nutzer erfaehrt nichts.
@@ -195,11 +199,13 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         ).withBaselineSubstitution(bands: s.bands)
         let report = PlanQualityAnalyzer.analyze(
             resolved: resolved, requestedDays: s.days, profile: context.effectiveProfile, bands: s.bands,
-            sessionBudgetMinutes: s.budgetGiven ? s.minutes : nil
+            sessionBudgetMinutes: s.budgetGiven ? s.minutes : nil, goal: s.goal
         )
         return Outcome(
             scenario: s, path: "template:" + template.id, issues: report.issues,
-            limitations: report.limitations, days: resolved.days, sessionMinutes: report.estimatedSessionMinutes
+            limitations: report.limitations, days: resolved.days, sessionMinutes: report.estimatedSessionMinutes,
+            directMuscles: report.coveredMajorMuscles, indirectMuscles: report.indirectMajorMuscles,
+            patterns: report.coveredPatterns
         )
     }
 
@@ -241,12 +247,115 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         }
         return Outcome(
             scenario: s, path: "builder", issues: report.issues, limitations: limitations,
-            days: result.days.map(\.spec), sessionMinutes: report.estimatedSessionMinutes
+            days: result.days.map(\.spec), sessionMinutes: report.estimatedSessionMinutes,
+            directMuscles: report.coveredMajorMuscles, indirectMuscles: report.indirectMajorMuscles,
+            patterns: report.coveredPatterns
         )
     }
 
     static func recommended(_ s: Scenario) -> Outcome {
         templateOutcome(s) ?? builderOutcome(s)
+    }
+
+    // MARK: - CONFLICT-Ursachen (Review PR #317)
+
+    /// Equipment-Luecken, die KEINE physische Grenze sind: der Datensatz kennt eine passende Uebung, ihr GIF ist
+    /// aber noch nicht gebuendelt (Produktentscheidung Issue #314: keine neuen GIF-Binaerdateien vor der
+    /// Rechteklaerung; `exercise_remediation_decisions.json` -> `phase4_equipment_gap_horizontal_pull`).
+    /// Schluessel: `<Profil>|<Gegenstand>`. Ein Eintrag, dessen Luecke der Katalog inzwischen schliesst, laesst
+    /// `testPendingCatalogGapsAreStillGaps` scheitern - die Liste kann nur kleiner werden.
+    static let pendingCatalogGaps: [String: String] = [
+        "Home-Gym nur Baender|pattern.horizontalPull":
+            "Band-Rudern: Datensatz 3144 (resistance band seated straight back row) / 0988 (band one arm standing low row)",
+    ]
+
+    static func pendingGapKey(_ shape: Shape, _ subject: PlanCoverageNotice.Subject) -> String {
+        "\(shape.name)|\(subject.key)"
+    }
+
+    /// Warum ein Befund (CONFLICT) besteht - in der Reihenfolge der Handlungsrelevanz: eine VERMEIDBARE
+    /// Vorlagenluecke liesse sich durch eine bessere Vorlage beheben, die uebrigen Ursachen nicht.
+    enum Cause: String, CaseIterable {
+        case avoidableTemplateGap = "vermeidbare Vorlagenluecke"
+        case evaluationError = "Bewertungsfehler"
+        case time = "Zeitbudget"
+        case baseline = "Baseline"
+        case experienceLevel = "Erfahrungsstufe der Katalog-Uebung"
+        case catalogGapPendingGif = "Katalog-Luecke (GIF ausstehend, #314)"
+        case equipmentLimit = "unvermeidbare Equipment-Grenze"
+        case unconfirmedEquipment = "Equipment unbestaetigt"
+        case distribution = "Tagesverteilung"
+    }
+
+    /// Ordnet Befunde ihrer tatsaechlichen Ursache zu. Eine Abdeckungs-Luecke ist
+    /// - eine VERMEIDBARE Vorlagenluecke, wenn der Katalog fuer Equipment, Stufe und Baseline eine passende
+    ///   Kraftuebung hat (die Vorlage nutzt sie nur nicht),
+    /// - eine Baseline-Folge, wenn erst die Baseline-Einstufung die einzige Kraftuebung entfernt,
+    /// - eine Folge der Erfahrungsstufe, wenn der Katalog die Uebung hat, sie aber hoeher einstuft,
+    /// - eine Katalog-Luecke (GIF ausstehend), wenn der Datensatz eine passende Uebung kennt, deren GIF noch
+    ///   nicht gebuendelt ist (`pendingCatalogGaps`, Issue #314),
+    /// - eine unvermeidbare Equipment-Grenze, wenn es auch ohne Baseline keine gibt.
+    /// Ein Befund, den der Analyzer widerspruechlich meldet (Pool-Luecke trotz Uebung im Pool), ist ein
+    /// Bewertungsfehler.
+    final class CauseClassifier {
+        private typealias PoolCoverage = (muscles: Set<MuscleGroup>, patterns: Set<PlanMovementPattern>)
+        private var cache: [String: PoolCoverage] = [:]
+        private static let unrestricted = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high)
+
+        /// Was der Builder-Pool dieses Szenarios an Kraftuebungen hergibt (ohne Cardio, Dehnung, Konditionierung).
+        private func poolCoverage(_ s: Scenario, relaxedBaseline: Bool, anyExperience: Bool = false) -> PoolCoverage {
+            let key = [s.goal.rawValue, s.level.rawValue, s.shape.name, s.bandName, String(s.days),
+                       relaxedBaseline ? "frei" : "strikt", anyExperience ? "alleStufen" : "stufe"]
+                .joined(separator: "|")
+            if let cached = cache[key] { return cached }
+            let context = OnboardingPlanMatrixTests.context(s)
+            let selections = GoalDrivenPlanSelectionBuilder.makeSelections(
+                goal: s.goal, enduranceModality: s.modality, totalDaysPerWeek: s.days,
+                sessionDurationMinutes: s.minutes, experience: anyExperience ? .advanced : s.level.asDifficultyLevel,
+                equipmentPreferences: context.builderEquipmentPreferences
+            ).filter { !$0.kind.isCardio }
+            let bands = relaxedBaseline ? Self.unrestricted : s.bands
+            let pool = selections.flatMap {
+                PlanGenerator.strengthPool(for: $0, baselineBands: bands, equipmentProfile: context.effectiveProfile)
+            }.filter(PlanMuscleCoverage.isStrengthStimulus)
+            let coverage: PoolCoverage = (Set(pool.map(\.primaryMuscle)), Set(pool.map(\.planPattern)))
+            cache[key] = coverage
+            return coverage
+        }
+
+        private func covers(_ subject: PlanCoverageNotice.Subject, _ coverage: PoolCoverage) -> Bool {
+            switch subject {
+            case let .muscle(muscle): return coverage.muscles.contains(muscle)
+            case let .pattern(pattern): return coverage.patterns.contains(pattern)
+            }
+        }
+
+        func cause(of finding: PlanQualityReport.Finding, in outcome: Outcome) -> Cause {
+            switch finding.code {
+            case "timeTooShortForMuscle", "timeTooShortForPattern": return .time
+            case "baselineEmptiesDay", "baselineConflict": return .baseline
+            case "equipmentUnknown": return .unconfirmedEquipment
+            case "distributionConflict": return .distribution
+            case "emptyPool": return .equipmentLimit
+            case "poolLacksMuscle", "poolLacksPattern", "templateLacksMuscle", "templateIndirectOnlyMuscle", "templateLacksPattern":
+                guard let subject = finding.subject else { return .evaluationError }
+                if covers(subject, poolCoverage(outcome.scenario, relaxedBaseline: false)) {
+                    return finding.code.hasPrefix("template") ? .avoidableTemplateGap : .evaluationError
+                }
+                if covers(subject, poolCoverage(outcome.scenario, relaxedBaseline: true)) { return .baseline }
+                if covers(subject, poolCoverage(outcome.scenario, relaxedBaseline: true, anyExperience: true)) { return .experienceLevel }
+                return OnboardingPlanMatrixTests.pendingCatalogGaps[OnboardingPlanMatrixTests.pendingGapKey(outcome.scenario.shape, subject)] != nil
+                    ? .catalogGapPendingGif : .equipmentLimit
+            default:
+                return .evaluationError
+            }
+        }
+
+        /// Die handlungsrelevanteste Ursache einer Kombination (Reihenfolge von `Cause.allCases`).
+        func primaryCause(of outcome: Outcome) -> Cause? {
+            outcome.limitations.map { cause(of: $0, in: outcome) }
+                .min { (Cause.allCases.firstIndex(of: $0) ?? 0) < (Cause.allCases.firstIndex(of: $1) ?? 0) }
+        }
     }
 
     // MARK: - Berichte
@@ -272,6 +381,15 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         lines.append("    sichtbar ueber: " + codeCounts(outcomes.map { $0.limitations.map { $0.userSurface?.rawValue ?? "UNSICHTBAR" } }))
         lines.append("    CONFLICT-Gegenstand: " + codeCounts(outcomes.map { outcome in
             outcome.limitations.compactMap { finding in finding.subject.map { finding.code + "[" + $0.key + "]" } }
+        }))
+        // Review PR #317: WARUM besteht der CONFLICT - nur eine vermeidbare Vorlagenluecke oder ein Bewertungsfehler
+        // waere durch die App behebbar, Zeit/Baseline/Equipment-Grenze nicht.
+        let classifier = CauseClassifier()
+        lines.append("    CONFLICT-Ursachen (Befunde): " + codeCounts(outcomes.map { outcome in
+            outcome.limitations.map { classifier.cause(of: $0, in: outcome).rawValue }
+        }))
+        lines.append("    CONFLICT-Hauptursache je Kombination: " + codeCounts(outcomes.filter { $0.verdict == .conflict }.map { outcome in
+            classifier.primaryCause(of: outcome).map { [$0.rawValue] } ?? []
         }))
         return lines.joined(separator: "\n")
     }
@@ -307,21 +425,36 @@ final class OnboardingPlanMatrixTests: XCTestCase {
     static func describe(_ days: [DaySpec]) -> String {
         days.map { day in
             let items = day.exercises.map { exercise -> String in
+                let role = exercise.role == .workingSet ? "" : " {\(exercise.role.rawValue)}"
                 if exercise.isCardio {
                     let target = exercise.targetDurationMinutes.map { "\($0) min" }
                         ?? exercise.targetDistanceKm.map { "\($0) km" } ?? "-"
-                    return "\(exercise.name) [\(target)]"
+                    return "\(exercise.name) [\(target)]\(role)"
                 }
-                return "\(exercise.name) \(exercise.sets)x\(exercise.repsMin)-\(exercise.repsMax) @\(exercise.restSeconds)s RIR\(exercise.targetRir)"
+                let unit = exercise.isTimeBased ? " Sek." : " Wdh."
+                return "\(exercise.name) \(exercise.sets)x\(exercise.repsMin)-\(exercise.repsMax)\(unit) @\(exercise.restSeconds)s RIR\(exercise.targetRir)\(role)"
             }
-            return "    \(day.sequenceIndex). \(day.name): " + items.joined(separator: "; ")
+            // Dieselbe Schaetzung wie Generator/Analyzer/Matchmaker (`PlanTimeEstimate`); nil = nicht verlaesslich schaetzbar.
+            let duration = PlanTimeEstimate.seconds(of: day).map { "~\(Int((Double($0) / 60).rounded())) Min." } ?? "Dauer nicht schaetzbar"
+            let format = day.timeFormat.map { " \($0.rawValue)" } ?? ""
+            return "    \(day.sequenceIndex). \(day.name)\(format) [\(duration)]: " + items.joined(separator: "; ")
         }.joined(separator: "\n")
+    }
+
+    static func names<T: RawRepresentable>(_ values: Set<T>) -> String where T.RawValue == String {
+        "[" + values.map(\.rawValue).sorted().joined(separator: ",") + "]"
     }
 
     private func printPersona(_ number: Int, _ title: String, _ outcomes: [Outcome], label: String = "PERSONA") {
         print("=== \(label) \(number): \(title)")
         for outcome in outcomes {
             print("  [\(outcome.verdict.rawValue)] \(outcome.path) \(outcome.reason)")
+            print("    Abdeckung: direkt \(Self.names(outcome.directMuscles)), nur indirekt \(Self.names(outcome.indirectMuscles)), "
+                  + "Muster \(Self.names(outcome.patterns)), Dauer je Krafttag (Min.) \(outcome.sessionMinutes)")
+            let classifier = CauseClassifier()
+            if !outcome.limitations.isEmpty {
+                print("    CONFLICT-Ursachen: " + outcome.limitations.map { "\($0.code)=\(classifier.cause(of: $0, in: outcome).rawValue)" }.joined(separator: ", "))
+            }
             // Was der Nutzer dazu sieht: Hinweis-Gegenstaende (`PlanCoverageNotice`) und Oberflaechen.
             let notices = PlanCoverageNotice.notices(from: outcome.limitations)
             if !notices.isEmpty {
@@ -407,7 +540,8 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                 context: SubstitutionContext(goal: template.targetGoals.first ?? .functional, experienceTrack: .experienced)
             ).withBaselineSubstitution(bands: bands)
             let report = PlanQualityAnalyzer.analyze(
-                resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands
+                resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands,
+                goal: template.targetGoals.first
             )
             print("  [\(report.verdict.rawValue)] \(template.id): \(report.summary)")
             failures += report.issues.map { "\(template.id): \($0.code) \($0.detail)" }
@@ -537,6 +671,174 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         }
     }
 
+    // MARK: - Gezielte Qualitaetsassertions (Review PR #317)
+
+    /// "Kein FAIL" reicht nicht: ein gewoehnliches Gym-Profil mit ausreichend Zeit darf keine VERMEIDBARE
+    /// Abdeckungsluecke haben, die nur als CONFLICT hingenommen wird. Dieser Test prueft den Builder-Pfad
+    /// gezielt und sammelt ALLE Verstoesse in einer Meldung.
+    func testOrdinaryGymBuilderPlansWithEnoughTimeCoverWhatTheGoalRequires() {
+        var violations: [String] = []
+        var checked = 0
+        var strictChecked = 0
+        for goal in TrainingGoal.allCases {
+            for level in ExperienceLevel.allCases {
+                for days in 1...6 {
+                    for minutes in [45, 60, 90] {
+                        let s = Self.scenario(goal, level, days: days, shape: Self.gymAssumption, minutes: minutes)
+                        let outcome = Self.builderOutcome(s)
+                        checked += 1
+                        let label = "\(goal.rawValue)/\(level.rawValue)/\(days)T/\(minutes)Min."
+                        if !outcome.allIssues.isEmpty {
+                            violations.append("FAIL \(label): " + outcome.allIssues.map { "\($0.code): \($0.detail)" }.joined(separator: "; "))
+                            continue
+                        }
+                        // Verteilungskonflikt (mehr Pflicht-Disziplinen als Tage) und leere Pools sind eigene, sichtbare Faelle.
+                        if outcome.limitations.contains(where: { $0.code == "distributionConflict" || $0.code == "emptyPool" }) { continue }
+                        for dayMinutes in outcome.sessionMinutes where dayMinutes > minutes || dayMinutes < 15 {
+                            violations.append("Zeit \(label): Krafttag ~\(dayMinutes) Min. (Vorgabe \(minutes) Min.)")
+                        }
+                        let coverageNotices = outcome.limitations.filter { $0.subject != nil }
+                        // Acht Arbeitsuebungen pro Woche sind das Minimum, um sieben Hauptgruppen UND zwei Zugmuster
+                        // (horizontal, vertikal) abzudecken - ab dort ist jede Luecke vermeidbar.
+                        if Self.strengthExercises(outcome.days).count >= 8 {
+                            strictChecked += 1
+                            let missingDirect = goal.directlyRequiredMuscles.subtracting(outcome.directMuscles).map(\.rawValue).sorted()
+                            let missingPatterns = goal.requiredPatterns.filter { !outcome.patterns.contains($0) }.map(\.rawValue)
+                            if !missingDirect.isEmpty || !missingPatterns.isEmpty || !coverageNotices.isEmpty {
+                                violations.append("Luecke \(label): nicht direkt \(missingDirect), Muster fehlen \(missingPatterns), Hinweise "
+                                    + coverageNotices.map { "\($0.code)[\($0.subject?.key ?? "-")]" }.joined(separator: ",")
+                                    + "\n" + Self.describe(outcome.days))
+                            }
+                        } else if let unexpected = coverageNotices.first(where: { !$0.code.hasPrefix("timeTooShort") }) {
+                            violations.append("Hinweis \(label): \(unexpected.code)[\(unexpected.subject?.key ?? "-")] bei weniger als 8 Arbeitsuebungen")
+                        }
+                    }
+                }
+            }
+        }
+        print("=== Gym-Builder mit ausreichend Zeit: \(checked) Plaene geprueft, \(strictChecked) mit >= 8 Arbeitsuebungen streng bewertet, \(violations.count) Verstoesse")
+        XCTAssertGreaterThan(strictChecked, 100, "der Test muss die Mehrzahl der Plaene streng bewerten")
+        XCTAssertTrue(violations.isEmpty, "\(violations.count) Verstoesse:\n" + violations.prefix(40).joined(separator: "\n"))
+    }
+
+    /// Bekannte, ehrlich offene Luecken kuratierter Vorlagen (Vorlage | Ziel | Befund). Jede ist fuer den Nutzer
+    /// sichtbar (Hinweis) und im Bericht gelistet; ein Eintrag, der nicht mehr auftritt, laesst den Test
+    /// scheitern - die Liste kann nur kleiner werden.
+    private static let knownOpenTemplateGaps: Set<String> = [
+        // Hybrid-Vorlagen sind als Slot-Daten mit Ausweich-Uebungen fuer drei Ausstattungs-Profile gepinnt
+        // (`HybridTemplateSlotParityTests` u.a.): die leichte Beinbeuge-Einheit hat Bulgarische Kniebeuge und
+        // Rumaenisches Kreuzheben, aber keine direkte Gesaess-Uebung. Folgeaufgabe: Slots samt Parity-Tests erweitern.
+        gapKey("hybrid_balanced", .endurance, code: "templateIndirectOnlyMuscle", subject: .muscle(.glutes))
+    ]
+
+    private static func gapKey(_ templateID: String, _ goal: TrainingGoal, code: String, subject: PlanCoverageNotice.Subject?) -> String {
+        "\(templateID)|\(goal.rawValue)|\(code)[\(subject?.key ?? "-")]"
+    }
+
+    /// Jede kuratierte Gym-Vorlage muss fuer ihre EIGENEN Ziele liefern, was das Ziel verlangt (Baseline
+    /// "hoch": geprueft wird der Vorlageninhalt, nicht die Baseline-Einstufung). Vermeidbare Luecken und
+    /// Bewertungsfehler sind keine hinnehmbaren CONFLICTs.
+    func testEveryCuratedGymTemplateCoversWhatItsOwnGoalsRequire() {
+        let classifier = CauseClassifier()
+        var violations = Set<String>()
+        var seenKnown = Set<String>()
+        var checked = 0
+        for template in ProgramTemplates.all where template.targetEnvironment == .gym {
+            for goal in template.targetGoals {
+                for level in template.targetExperience {
+                    var s = Self.scenario(goal, level, days: template.daysPerWeek, shape: Self.gymAssumption)
+                    s.bands = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high)
+                    s.bandName = "high"
+                    let outcome = Self.resolvedOutcome(template, s, Self.context(s))
+                    checked += 1
+                    if !outcome.allIssues.isEmpty {
+                        violations.insert("FAIL \(template.id)/\(goal.rawValue)/\(level.rawValue): " + outcome.allIssues.map(\.code).joined(separator: ","))
+                    }
+                    for finding in outcome.limitations {
+                        let cause = classifier.cause(of: finding, in: outcome)
+                        guard cause == .avoidableTemplateGap || cause == .evaluationError else { continue }
+                        let key = Self.gapKey(template.id, goal, code: finding.code, subject: finding.subject)
+                        if Self.knownOpenTemplateGaps.contains(key) {
+                            seenKnown.insert(key)
+                        } else {
+                            violations.insert("\(cause.rawValue): \(key)")
+                        }
+                    }
+                }
+            }
+        }
+        print("=== Kuratierte Gym-Vorlagen x eigene Ziele x Stufen: \(checked) geprueft, bekannte offene Luecken: \(seenKnown.sorted())")
+        XCTAssertGreaterThan(checked, 40)
+        XCTAssertTrue(violations.isEmpty, "Vorlagen mit vermeidbarer Luecke fuer ihre eigenen Ziele:\n" + violations.sorted().joined(separator: "\n"))
+        XCTAssertEqual(seenKnown, Self.knownOpenTemplateGaps, "eine als offen gelistete Luecke tritt nicht mehr auf (oder umgekehrt) - Liste anpassen")
+    }
+
+    /// Die Abdeckung im Bericht entspricht der gemeinsamen Logik (`PlanMuscleCoverage`), neu berechnet aus den
+    /// tatsaechlichen Arbeitsuebungen des Plans - Analyzer und Generator zaehlen nicht verschieden.
+    func testAnalyzerCoverageMatchesTheSharedCoverageLogicOnGeneratedPlans() {
+        var mismatches: [String] = []
+        let majors = Set(PlanMuscleCoverage.majorMuscles)
+        for goal in TrainingGoal.allCases {
+            for level in ExperienceLevel.allCases {
+                for days in 1...2 {
+                    for minutes in [30, 45, 60] {
+                        let s = Self.scenario(goal, level, days: days, shape: Self.gymAssumption, minutes: minutes)
+                        let outcome = Self.builderOutcome(s)
+                        let working = Self.strengthExercises(outcome.days).compactMap { ExerciseLibraryData.byName[$0.name] }
+                        let coverage = PlanMuscleCoverage(templates: working)
+                        let label = "\(goal.rawValue)/\(level.rawValue)/\(days)T/\(minutes)Min."
+                        if outcome.directMuscles != coverage.direct.intersection(majors) {
+                            mismatches.append("direkt \(label): Bericht \(Self.names(outcome.directMuscles)) vs. \(Self.names(coverage.direct.intersection(majors)))")
+                        }
+                        if outcome.indirectMuscles != coverage.indirect.intersection(majors) {
+                            mismatches.append("indirekt \(label): Bericht \(Self.names(outcome.indirectMuscles)) vs. \(Self.names(coverage.indirect.intersection(majors)))")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(mismatches.isEmpty, mismatches.prefix(20).joined(separator: "\n"))
+    }
+
+    /// Review PR #317 (P1): wer Kniebeugen, Rumaenisches Kreuzheben oder Beinpresse trainiert, belastet das
+    /// Gesaess - die App darf es dann nie als "gar nicht trainiert" melden (hoechstens als "nur indirekt").
+    private func assertGlutesNeverReportedUntrainedWhenLoaded(
+        _ outcome: Outcome, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let coverage = PlanMuscleCoverage(templates: Self.strengthExercises(outcome.days).compactMap { ExerciseLibraryData.byName[$0.name] })
+        guard coverage.load(of: .glutes) != .missing else { return }
+        let untrained = outcome.limitations.filter {
+            $0.subject == .muscle(.glutes) && ["templateLacksMuscle", "poolLacksMuscle", "timeTooShortForMuscle"].contains($0.code)
+        }
+        XCTAssertTrue(untrained.isEmpty, "\(outcome.scenario.label) [\(outcome.path)]: Gesaess belastet, aber als nicht trainiert gemeldet: \(untrained.map(\.code))\n\(Self.describe(outcome.days))", file: file, line: line)
+        XCTAssertEqual(outcome.directMuscles.contains(.glutes), coverage.direct.contains(.glutes), "\(outcome.path): Bericht und gemeinsame Logik weichen ab", file: file, line: line)
+    }
+
+    /// Jede als "GIF ausstehend" gelistete Luecke besteht tatsaechlich noch: kein Katalog-Eintrag deckt den
+    /// Gegenstand fuer dieses Equipment ab (auch nicht ueber die Erfahrungsstufe) - sonst waere die Liste veraltet.
+    func testPendingCatalogGapsAreStillGaps() {
+        let shapes = Dictionary(uniqueKeysWithValues: Self.extendedShapes.map { ($0.name, $0) })
+        for key in Self.pendingCatalogGaps.keys.sorted() {
+            let parts = key.split(separator: "|").map(String.init)
+            guard parts.count == 2, let shape = shapes[parts[0]] else { XCTFail("unbekanntes Profil in \(key)"); continue }
+            let s = Self.scenario(.hypertrophy, .advanced, days: 3, shape: shape)
+            let context = Self.context(s)
+            let selections = GoalDrivenPlanSelectionBuilder.makeSelections(
+                goal: s.goal, enduranceModality: s.modality, totalDaysPerWeek: s.days,
+                sessionDurationMinutes: s.minutes, experience: .advanced,
+                equipmentPreferences: context.builderEquipmentPreferences
+            ).filter { !$0.kind.isCardio }
+            let pool = selections.flatMap {
+                PlanGenerator.strengthPool(
+                    for: $0, baselineBands: BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high),
+                    equipmentProfile: context.effectiveProfile
+                )
+            }.filter(PlanMuscleCoverage.isStrengthStimulus)
+            let covered = Set(pool.map { "pattern." + $0.planPattern.rawValue }).union(pool.map { "muscle." + $0.primaryMuscle.rawValue })
+            XCTAssertFalse(covered.contains(parts[1]), "\(key) ist keine Luecke mehr - Eintrag aus pendingCatalogGaps (und aus exercise_remediation_decisions.json) entfernen")
+        }
+    }
+
     // MARK: - Personas (Issue #311)
 
     func testPersona01GymWeightLossTwoDaysBeginner() {
@@ -546,6 +848,8 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         printPersona(1, "Gym, Abnehmen, 2 Tage, Anfaenger", [recommended, builder])
         assertSound(recommended, days: 2)
         assertSound(builder, days: 2)
+        assertGlutesNeverReportedUntrainedWhenLoaded(recommended)
+        assertGlutesNeverReportedUntrainedWhenLoaded(builder)
         // Regression: der Builder machte aus einem unbestaetigten Gym einen reinen Koerpergewichtsplan.
         XCTAssertNotEqual(Self.equipmentCategories(builder.days), [.bodyweight],
                           "Gym-Annahme muss auch im Builder Geraete nutzen\n\(Self.describe(builder.days))")
@@ -558,6 +862,8 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         printPersona(2, "Gym, Muskelaufbau, 2 Tage, Fortgeschrittener", [recommended, builder])
         assertSound(recommended, days: 2)
         assertSound(builder, days: 2)
+        assertGlutesNeverReportedUntrainedWhenLoaded(recommended)
+        assertGlutesNeverReportedUntrainedWhenLoaded(builder)
     }
 
     func testPersona03HomeGymDumbbellsOneDayHypertrophy() {

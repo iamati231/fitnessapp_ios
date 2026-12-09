@@ -3113,6 +3113,29 @@
       "İstenilen tekrar sayısı kadar tekrarlayın, ardından taraf değiştirin."
     ]
   },
+  "rudern vorgebeugt kh": {
+    "de": [
+      "Stehe schulterbreit, Knie leicht gebeugt, je eine Kurzhantel in den Händen (Handflächen zum Körper).",
+      "Beuge den Oberkörper aus der Hüfte nach vorn, Rücken gerade, Rumpf angespannt.",
+      "Lasse die Arme gestreckt nach unten hängen, Ellbogen leicht gebeugt.",
+      "Ziehe die Hanteln zur unteren Brust und drücke die Schulterblätter zusammen.",
+      "Halte kurz oben und senke die Hanteln kontrolliert in die Ausgangsposition."
+    ],
+    "en": [
+      "Stand with your feet shoulder-width apart, knees slightly bent, holding a dumbbell in each hand with your palms facing your body.",
+      "Hinge forward at the hips, keeping your back straight and your core engaged.",
+      "Let your arms hang straight down towards the floor, elbows slightly bent.",
+      "Pull the dumbbells up towards your lower chest, squeezing your shoulder blades together.",
+      "Pause briefly at the top, then lower the dumbbells slowly back to the starting position."
+    ],
+    "tr": [
+      "Ayaklarınızı omuz genişliğinde açın, dizlerinizi hafifçe bükün ve avuçlarınız vücudunuza bakacak şekilde her elinizde bir dambıl tutun.",
+      "Sırtınızı düz ve karın bölgenizi sıkı tutarak kalçanızdan öne doğru eğilin.",
+      "Kollarınızı dirsekleriniz hafifçe bükülü şekilde yere doğru sarkıtın.",
+      "Dambılları alt göğsünüze doğru çekin ve kürek kemiklerinizi birbirine yaklaştırın.",
+      "Üstte kısa süre durun, ardından dambılları kontrollü şekilde başlangıç pozisyonuna indirin."
+    ]
+  },
   "rumanisches kreuzheben": {
     "de": [
       "Halte eine Langhantel vor den Oberschenkeln.",
@@ -3625,6 +3648,26 @@
       "Kolları gövdenize doğru çekin, kürek kemiklerinizi birbirine doğru sıkıştırın.",
       "Kasılmanın en üst noktasında bir an duraklayın, ardından kolları yavaşça başlangıç ​​pozisyonuna bırakın.",
       "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "t bar rudern maschine": {
+    "de": [
+      "Stelle dich auf die Fußplattform, beuge die Knie leicht und lehne den Oberkörper mit geradem Rücken nach vorn.",
+      "Greife die Griffe der Maschine mit gestreckten Armen.",
+      "Ziehe die Griffe zur Brust, Ellbogen nah am Körper, Schulterblätter zusammen.",
+      "Halte kurz oben und lasse den Hebel kontrolliert zurück."
+    ],
+    "en": [
+      "Stand on the foot platform with your knees slightly bent and lean forward with a straight back.",
+      "Grab the handles with your arms extended.",
+      "Pull the handles towards your chest, keeping your elbows close to your body and squeezing your shoulder blades together.",
+      "Pause briefly at the top, then lower the lever back under control."
+    ],
+    "tr": [
+      "Ayak platformuna çıkın, dizlerinizi hafifçe bükün ve sırtınız düz şekilde öne eğilin.",
+      "Kollarınız uzatılmış halde tutamakları kavrayın.",
+      "Dirseklerinizi vücudunuza yakın tutarak ve kürek kemiklerinizi sıkıştırarak tutamakları göğsünüze doğru çekin.",
+      "Üstte kısa süre durun, ardından kolu kontrollü şekilde geri bırakın."
     ]
   },
   "tempo run": {

@@ -141,6 +141,12 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Chest Supported Row (KH)",         equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.chestSupportedRowDB",
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .item(.adjustableBench)]),
                              movementPattern: .horizontalPull),
+        // PR #317 Review (Equipment-Luecke): beide Kurzhantel-Rudern oben brauchen eine Bank - wer nur zwei
+        // Kurzhanteln besitzt, hatte keine horizontale Zugübung. Das beidarmige vorgebeugte Rudern braucht
+        // keine Bank (Datensatz 0293, bereits gebuendelt, bisher ohne Uebung).
+        ExerciseTemplateSpec(name: "Rudern vorgebeugt (KH)",             equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.dumbbellBentOverRow",
+                             equipmentRequirement: .item(.dumbbell, minimumCount: 2),
+                             movementPattern: .horizontalPull),
         ExerciseTemplateSpec(name: "Pullover (KH)",                      equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.dumbbellPullover",
                              equipmentRequirement: .all([.item(.dumbbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
 
@@ -370,6 +376,13 @@ public enum ExerciseLibraryData {
                              movementPattern: .verticalPull),
         ExerciseTemplateSpec(name: "Kabelrudern sitzend",              equipment: .cable,    primaryMuscle: .back,        difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCableRow",
                              equipmentRequirement: .item(.cableStation),
+                             movementPattern: .horizontalPull),
+        // PR #317 Review (Equipment-Luecke): ein Gym mit nur der Maschinenstation hatte keine horizontale
+        // Zugübung. Die Hebelmaschine (Datensatz 0606, bereits gebuendelt) ist eine eigene Uebung - NICHT das
+        // deaktivierte "T-Bar Rudern" (Langhantel + Landmine), dessen GIF sie fruehrer falsch trug.
+        // Plattenbeladener Hebel mit vorgebeugter Haltung: wie Hack Squat/Latzug-Hebel .intermediate.
+        ExerciseTemplateSpec(name: "T-Bar Rudern (Maschine)",          equipment: .machine,  primaryMuscle: .back, localizationKey: "exercise.name.tBarRowMachine",
+                             equipmentRequirement: .item(.machineStation),
                              movementPattern: .horizontalPull),
 
         // ── MACHINE / CABLE · SHOULDERS ────────────────────────────────────

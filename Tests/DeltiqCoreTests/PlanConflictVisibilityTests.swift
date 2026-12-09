@@ -22,8 +22,8 @@ final class PlanConflictVisibilityTests: XCTestCase {
     /// Alle Einschraenkungs-Codes: die des Analyzers plus `distributionConflict` (Builder-Verteilung, von der Matrix gemeldet).
     private static let knownLimitationCodes: Set<String> = [
         "emptyPool", "poolLacksMuscle", "poolLacksPattern", "timeTooShortForMuscle", "timeTooShortForPattern",
-        "baselineEmptiesDay", "baselineConflict", "equipmentUnknown", "templateLacksMuscle", "templateLacksPattern",
-        "distributionConflict"
+        "baselineEmptiesDay", "baselineConflict", "equipmentUnknown", "templateLacksMuscle", "templateIndirectOnlyMuscle",
+        "templateLacksPattern", "distributionConflict"
     ]
 
     func testEveryKnownLimitationCodeHasAUserSurface() {
@@ -50,13 +50,14 @@ final class PlanConflictVisibilityTests: XCTestCase {
             .init(code: "poolLacksMuscle", detail: "back", subject: .muscle(.back)),
             .init(code: "timeTooShortForPattern", detail: "verticalPull", subject: .pattern(.verticalPull)),
             .init(code: "templateLacksMuscle", detail: "core", subject: .muscle(.core)),
+            .init(code: "templateIndirectOnlyMuscle", detail: "glutes", subject: .muscle(.glutes)),
             .init(code: "poolLacksMuscle", detail: "back (nochmal)", subject: .muscle(.back)),
             .init(code: "baselineConflict", detail: "Tag: Uebung entfernt"),
             .init(code: "equipmentUnknown", detail: "Kabelzug")
         ]
         let notices = PlanCoverageNotice.notices(from: findings)
-        XCTAssertEqual(notices.map(\.cause), [.catalog, .time, .template])
-        XCTAssertEqual(notices.map(\.subject), [.muscle(.back), .pattern(.verticalPull), .muscle(.core)])
+        XCTAssertEqual(notices.map(\.cause), [.catalog, .time, .template, .indirect])
+        XCTAssertEqual(notices.map(\.subject), [.muscle(.back), .pattern(.verticalPull), .muscle(.core), .muscle(.glutes)])
         // Equipment-/Baseline-Konflikte haben eigene Banner in der Vorschau, sie sind keine Abdeckungs-Hinweise.
         XCTAssertEqual(Set(notices.map(\.id)).count, notices.count)
     }
@@ -111,6 +112,20 @@ final class PlanConflictVisibilityTests: XCTestCase {
         XCTAssertTrue(onboarding[cardStart...].prefix(3_500).contains("coverageHint(for: template)"),
                       "Onboarding: die Top-Empfehlung zeigt den Hinweis selbst (\"Fertig\" uebernimmt sie ohne Vorschau)")
         XCTAssertTrue(onboarding.contains("onboarding.plan.coverageNotice.hint"))
+        // Das Ziel entscheidet, welche Muskeln DIREKT trainiert sein muessen - beide Aufrufer muessen es durchreichen.
+        let hintStart = try XCTUnwrap(onboarding.range(of: "private func coverageHint(for template: ProgramTemplate)")?.lowerBound)
+        let hintBody = String(onboarding[hintStart...].prefix(1_800))
+        XCTAssertNotNil(try NSRegularExpression(pattern: #"PlanQualityAnalyzer\.analyze\([^)]*goal: trainingGoal"#)
+            .firstMatch(in: hintBody, range: NSRange(hintBody.startIndex..., in: hintBody)), "Onboarding: der Hinweis kennt das Trainingsziel des Nutzers")
+        XCTAssertNotNil(try NSRegularExpression(pattern: #"forResolved: resolvedSelection[^)]*goal: goal"#)
+            .firstMatch(in: picker, range: NSRange(picker.startIndex..., in: picker)), "Vorlagen-Vorschau: der Hinweis kennt das Trainingsziel")
+
+        // Jede Ursache hat in der Hinweis-Karte einen Fall UND einen Schluessel (ein neuer Fall ohne Text waere unsichtbar).
+        let noticeView = try Self.source("Sources/DeltiqUI/Workout/PlanCoverageNoticeView.swift")
+        for cause in PlanCoverageNotice.Cause.allCases {
+            XCTAssertTrue(noticeView.contains("case .\(cause.rawValue):"), "\(cause): kein Fall in PlanCoverageNoticeView")
+            XCTAssertTrue(noticeView.contains("\"plan.coverageNotice.\(cause.rawValue)\""), "\(cause): Schluessel fehlt als Literal (Dead-Catalog-Audit)")
+        }
     }
 
     func testNoticeStringsExistInEveryLanguage() throws {
@@ -120,7 +135,7 @@ final class PlanConflictVisibilityTests: XCTestCase {
         let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try XCTUnwrap(root["strings"] as? [String: Any])
         let keys = ["plan.coverageNotice.title", "plan.coverageNotice.catalog", "plan.coverageNotice.time",
-                    "plan.coverageNotice.template", "onboarding.plan.coverageNotice.hint"]
+                    "plan.coverageNotice.template", "plan.coverageNotice.indirect", "onboarding.plan.coverageNotice.hint"]
             + PlanMovementPattern.fundamentals.map { "plan.pattern." + $0.rawValue }
         for key in keys {
             let entry = try XCTUnwrap(strings[key] as? [String: Any], "\(key) fehlt im String-Katalog")
@@ -130,7 +145,7 @@ final class PlanConflictVisibilityTests: XCTestCase {
                 XCTAssertFalse((unit?["value"] as? String ?? "").isEmpty, "\(key): \(language) fehlt")
             }
         }
-        for key in ["plan.coverageNotice.catalog", "plan.coverageNotice.time", "plan.coverageNotice.template"] {
+        for key in PlanCoverageNotice.Cause.allCases.map({ "plan.coverageNotice." + $0.rawValue }) {
             let value = ((((strings[key] as? [String: Any])?["localizations"] as? [String: Any])?["de"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
             XCTAssertTrue(value?.contains("%@") ?? false, "\(key): Platzhalter fuer den Gegenstand fehlt")
         }
@@ -138,19 +153,19 @@ final class PlanConflictVisibilityTests: XCTestCase {
 
     // MARK: - Zeitbudget der Vorlagen
 
-    func testEstimatedSessionSecondsFollowsTheBuilderFormulaForStrengthAndTheDurationForCardio() {
+    func testSessionEstimateFollowsTheBuilderFormulaForStrengthAndTheDurationForCardio() {
         let strength = DaySpec(name: "Kraft", type: .fullBody, sequenceIndex: 1, exercises: [
             ExerciseSpec(name: "Kniebeugen", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90),
             ExerciseSpec(name: "Bankdrücken", sets: 4, repsMin: 5, repsMax: 8, restSeconds: 120),
             ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup)
         ])
         // 3 * (90 + 30) + 20 = 380 s, 4 * (120 + 30) + 20 = 620 s, Cardio-Aufwaermen 5 min = 300 s.
-        XCTAssertEqual(PlanQualityAnalyzer.estimatedSessionSeconds(of: strength), 380 + 620 + 300)
+        XCTAssertEqual(PlanTimeEstimate.seconds(of: strength), 380 + 620 + 300)
 
         let emom = DaySpec(name: "EMOM", type: .fullBody, sequenceIndex: 2, exercises: [
             ExerciseSpec(name: "Kettlebell Swing", sets: 10, repsMin: 2, repsMax: 2)
         ], timeFormat: .emom, timeCapMinutes: 10)
-        XCTAssertEqual(PlanQualityAnalyzer.estimatedSessionSeconds(of: emom), 600)
+        XCTAssertEqual(PlanTimeEstimate.seconds(of: emom), 600)
     }
 
     func testMatchmakerOffersNoTemplateThatExceedsAStatedSessionDuration() {
@@ -164,8 +179,10 @@ final class PlanConflictVisibilityTests: XCTestCase {
                     XCTAssertTrue(Set(offered.map(\.id)).isSubset(of: Set(unlimited.map(\.id))), "eine Dauer-Vorgabe darf nichts hinzufuegen")
                     for template in offered {
                         for day in template.days {
+                            let seconds = PlanTimeEstimate.seconds(of: day)
+                            XCTAssertNotNil(seconds, "\(template.id)/\(day.name): nicht schaetzbare Tage duerfen bei einer Dauer-Vorgabe nie angeboten werden")
                             XCTAssertLessThanOrEqual(
-                                PlanQualityAnalyzer.estimatedSessionSeconds(of: day), minutes * 60,
+                                seconds ?? .max, minutes * 60,
                                 "\(template.id)/\(day.name) dauert laenger als die vorgegebenen \(minutes) Min."
                             )
                         }

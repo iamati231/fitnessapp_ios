@@ -6,10 +6,15 @@ import Foundation
 /// (`PlanGenerator.strengthPool`): Equipment, Baseline-Band, Deaktivierung,
 /// `equipmentRequirement`, Dehnung und Konditionierung stecken so in EINER Pruefung.
 ///
+/// Review PR #317: Abdeckung (`PlanMuscleCoverage`: direkt / relevant indirekt / fehlend, je Trainingsziel
+/// verschieden streng) und Zeit (`PlanTimeEstimate`) sind EINE Rechnung fuer Generator, Analyzer und
+/// `PlanMatchmaker`.
+///
 /// Ergebnis-Semantik (fuer die Phase-4-Matrix):
 /// - `issues` und `limitations` leer -> `.pass`
 /// - nur `limitations` (Zeitbudget zu klein fuer volle Abdeckung, oder der Katalog
-///   hat fuer Equipment/Stufe keine Uebung fuer eine Muskelgruppe/ein Muster)
+///   hat fuer Equipment/Stufe keine Uebung fuer eine Muskelgruppe/ein Muster, oder eine
+///   kuratierte Vorlage trainiert es nicht direkt)
 ///   -> `.conflict`: weder Generator noch Katalog koennen es besser, der Nutzer muss
 ///   es sehen
 /// - sonst -> `.fail`: der Generator haette es besser machen koennen
@@ -38,9 +43,13 @@ public struct PlanQualityReport: Sendable {
     public let limitations: [Finding]
     /// Summe der Uebungen aller Krafttage (ohne EMOM/Cardio).
     public let weeklyExerciseCount: Int
+    /// Hauptmuskelgruppen mit DIREKTER Kraftlast (Primaermuskel einer Arbeitsuebung; Aufwaermen,
+    /// Dehnung, Cardio und reine Konditionierung zaehlen nicht).
     public let coveredMajorMuscles: Set<MuscleGroup>
+    /// Hauptmuskelgruppen, die NUR indirekt belastet werden (Sekundaermuskel einer Mehrgelenksuebung).
+    public let indirectMajorMuscles: Set<MuscleGroup>
     public let coveredPatterns: Set<PlanMovementPattern>
-    /// Geschaetzte Dauer je Krafttag in Minuten (`sets * (rest + 30s) + 20s` je Uebung).
+    /// Geschaetzte Dauer je Krafttag in Minuten (`PlanTimeEstimate`); Tage ohne verlaessliche Schaetzung fehlen.
     public let estimatedSessionMinutes: [Int]
 
     public var verdict: Verdict {
@@ -55,31 +64,7 @@ public struct PlanQualityReport: Sendable {
 }
 
 public enum PlanQualityAnalyzer {
-    private static let majorMuscles: [MuscleGroup] = [.chest, .back, .shoulders, .quads, .hamstrings, .glutes, .core]
-
-    /// Geschaetzte Dauer EINES Trainingstags in Sekunden - EINE Rechnung fuer Analyzer und
-    /// `PlanMatchmaker` (Vorlagen-Zeitbudget). Kraft-Arbeitssaetze: `sets * (Pause + 30 s) + 20 s`
-    /// je Uebung (Aufwaerm-/Ausklang-Eintraege zaehlen nicht, wie beim Builder); Cardio-Eintraege:
-    /// ihre Dauervorgabe; Zeitformat-Tage: der Zeitdeckel bzw. die Intervall-Abschnitte.
-    /// shortcut: Tage ohne Zeit-/Dauervorgabe (z.B. Zirkel ohne Deckel) zaehlen 0 s - sie koennen
-    /// kein Budget verletzen, bis ein Katalogplan eine Rundenzeit mitbringt.
-    public static func estimatedSessionSeconds(of day: DaySpec) -> Int {
-        if day.timeFormat == .enduranceIntervals {
-            let rounds = day.enduranceIntervalRounds ?? 0
-            return (day.enduranceWarmupDurationSeconds ?? 0) + (day.enduranceCooldownDurationSeconds ?? 0)
-                + rounds * ((day.enduranceWorkDurationSeconds ?? 0) + (day.enduranceRestDurationSeconds ?? 0))
-        }
-        if day.timeFormat != nil { return (day.timeCapMinutes ?? 0) * 60 }
-        var seconds = 0
-        for exercise in day.exercises {
-            if exercise.isCardio {
-                seconds += (exercise.targetDurationMinutes ?? 0) * 60
-            } else if exercise.role == .workingSet {
-                seconds += exercise.sets * (exercise.restSeconds + 30) + 20
-            }
-        }
-        return seconds
-    }
+    private static let majorMuscles = PlanMuscleCoverage.majorMuscles
 
     /// Wochen-Abdeckung (Muskeln/Muster) wird nur bei GENAU EINER Kraft-Selection
     /// bewertet - der Generator repariert pro Selection, bei mehreren Selections ist
@@ -93,7 +78,8 @@ public enum PlanQualityAnalyzer {
         return PlanQualityReport(
             issues: strength.issues + cardio.issues, limitations: strength.limitations + cardio.limitations,
             weeklyExerciseCount: strength.weeklyExerciseCount, coveredMajorMuscles: strength.coveredMajorMuscles,
-            coveredPatterns: strength.coveredPatterns, estimatedSessionMinutes: strength.estimatedSessionMinutes
+            indirectMajorMuscles: strength.indirectMajorMuscles, coveredPatterns: strength.coveredPatterns,
+            estimatedSessionMinutes: strength.estimatedSessionMinutes
         )
     }
 
@@ -135,7 +121,7 @@ public enum PlanQualityAnalyzer {
         let emptyReport = { (issues: [PlanQualityReport.Finding], limitations: [PlanQualityReport.Finding]) in
             PlanQualityReport(
                 issues: issues, limitations: limitations, weeklyExerciseCount: 0, coveredMajorMuscles: [],
-                coveredPatterns: [], estimatedSessionMinutes: []
+                indirectMajorMuscles: [], coveredPatterns: [], estimatedSessionMinutes: []
             )
         }
         guard !selections.isEmpty else { return emptyReport([], []) }
@@ -161,6 +147,7 @@ public enum PlanQualityAnalyzer {
         // nur Pool-/Katalog-Pruefungen, keine Satz-/Pausen-/Budget-/Abdeckungs-Pruefung.
         let workingDays = strengthDays.filter { $0.spec.timeFormat == nil }
         let budgetSeconds = (selections.map(\.sessionDurationMinutes).max() ?? 0) * 60
+        let goal = input.trainingGoal ?? .functional
 
         var issues: [PlanQualityReport.Finding] = []
         var limitations: [PlanQualityReport.Finding] = []
@@ -202,13 +189,20 @@ public enum PlanQualityAnalyzer {
                 coverageTemplates.append(template)
                 guard isWorkingDay else { continue }
                 usedTemplates.append(template)
-                seconds += exercise.sets * (exercise.restSeconds + 30) + 20
+                seconds += PlanTimeEstimate.strengthSeconds(of: exercise)
                 if exercise.isTimeBased {
                     if exercise.repsMin < 10 || exercise.repsMax > 120 {
                         issues.append(.init(code: "holdOutOfRange", detail: "\(label): \(exercise.name) Haltezeit \(exercise.repsMin)-\(exercise.repsMax)s"))
                     }
-                } else if exercise.repsMax > 30 {
-                    issues.append(.init(code: "repsOutOfRange", detail: "\(label): \(exercise.name) \(exercise.repsMin)-\(exercise.repsMax) Wdh."))
+                } else {
+                    if exercise.repsMax > 30 {
+                        issues.append(.init(code: "repsOutOfRange", detail: "\(label): \(exercise.name) \(exercise.repsMin)-\(exercise.repsMax) Wdh."))
+                    }
+                    if let problem = goal.prescriptionProblem(
+                        repsMax: exercise.repsMax, restSeconds: exercise.restSeconds, targetRir: exercise.targetRir
+                    ) {
+                        issues.append(.init(code: "prescriptionOffGoal", detail: "\(label): \(exercise.name) \(problem) (Ziel \(goal.rawValue))"))
+                    }
                 }
                 if exercise.repsMax <= exercise.repsMin {
                     issues.append(.init(code: "noProgressionRange", detail: "\(label): \(exercise.name) ohne Wdh.-Bereich"))
@@ -231,60 +225,63 @@ public enum PlanQualityAnalyzer {
             sessionMinutes.append(seconds / 60)
         }
 
-        let coveredMuscles = Set(coverageTemplates.map(\.primaryMuscle))
-        let coveredPatterns = Set(coverageTemplates.map(\.planPattern))
-        let coveredMajors = coveredMuscles.intersection(majorMuscles)
+        let coverage = PlanMuscleCoverage(templates: coverageTemplates)
+        let coveredMajors = coverage.direct.intersection(majorMuscles)
+        let indirectMajors = coverage.indirect.intersection(majorMuscles)
+        let coveredPatterns = Set(coverageTemplates.filter(PlanMuscleCoverage.isStrengthStimulus).map(\.planPattern))
 
-        if selections.count == 1, !workingDays.isEmpty {
-            let goal = input.trainingGoal ?? .functional
-            let dayNames = workingDays.map { $0.spec.exercises.map(\.name) }
-            let canReplace = PlanGenerator.replaceablePosition(in: dayNames, goal: goal) != nil
-            // Gleiche Rechnung wie `ensureWeeklyMuscleCoverage`, konservativ (Endzustand):
-            // ein Tag mit Platz fuer einen weiteren 2-Satz-Zusatz haette ergaenzt werden koennen.
-            let hasSpareBudget = workingDays.contains { day in
-                guard let first = day.spec.exercises.first else { return false }
-                let sets = day.spec.exercises.map(\.sets).max() ?? first.sets
-                let fullCost = sets * (first.restSeconds + 30) + 20
-                let minCost = 2 * (first.restSeconds + 30) + 20
-                return budgetSeconds - day.spec.exercises.count * fullCost >= minCost
-            }
+        if selections.count == 1, let selection = selections.first, !workingDays.isEmpty {
+            // Der Generator selbst sagt, ob er im Endzustand noch eine Luecke schliessen koennte (gleiche
+            // Reparatur-Schritte, gleiche Zeitrechnung): dann FAIL, sonst begrenzen Zeit/Katalog den Plan.
+            let strengthPool = pool.filter(PlanMuscleCoverage.isStrengthStimulus)
+            let gaps = PlanGenerator.repairableGaps(
+                days: strengthDays.map(\.spec), pool: pool, goal: goal, selection: selection, track: input.experienceTrack
+            )
 
-            let poolMuscles = Set(pool.map(\.primaryMuscle))
-            for muscle in majorMuscles where !poolMuscles.contains(muscle) {
-                limitations.append(.init(
-                    code: "poolLacksMuscle", detail: "\(muscle.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog",
-                    subject: .muscle(muscle)
-                ))
-            }
-            for muscle in majorMuscles where poolMuscles.contains(muscle) && !coveredMajors.contains(muscle) {
-                let detail = "\(muscle.rawValue) fehlt bei \(usedTemplates.count) Wochenuebungen"
-                if hasSpareBudget || canReplace {
-                    issues.append(.init(code: "missingMuscle", detail: detail))
-                } else {
-                    limitations.append(.init(code: "timeTooShortForMuscle", detail: detail, subject: .muscle(muscle)))
+            // Reine Konditionierung ist keine Krafttrainings-Abdeckung: ein Muskel, den der Pool nur ueber
+            // Burpees & Co. erreicht, hat fuer den Nutzer KEINE Krafttrainings-Uebung im Katalog.
+            let poolMuscles = Set(strengthPool.map(\.primaryMuscle))
+            for muscle in majorMuscles {
+                let satisfied = coverage.isSatisfied(muscle, goal: goal)
+                if !poolMuscles.contains(muscle) {
+                    if !satisfied {
+                        limitations.append(.init(
+                            code: "poolLacksMuscle", detail: "\(muscle.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog",
+                            subject: .muscle(muscle)
+                        ))
+                    }
+                } else if coverage.load(of: muscle) != .direct {
+                    let load = coverage.load(of: muscle) == .indirect ? "nur indirekt" : "fehlt"
+                    let detail = "\(muscle.rawValue) \(load) bei \(usedTemplates.count) Wochenuebungen"
+                    if gaps.muscles.contains(muscle) {
+                        issues.append(.init(code: "missingMuscle", detail: detail))
+                    } else if !satisfied {
+                        limitations.append(.init(code: "timeTooShortForMuscle", detail: detail, subject: .muscle(muscle)))
+                    }
                 }
             }
 
-            let poolPatterns = Set(pool.map(\.planPattern))
-            for pattern in PlanMovementPattern.fundamentals where !poolPatterns.contains(pattern) {
-                limitations.append(.init(
-                    code: "poolLacksPattern", detail: "\(pattern.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog",
-                    subject: .pattern(pattern)
-                ))
-            }
-            for pattern in PlanMovementPattern.fundamentals where poolPatterns.contains(pattern) && !coveredPatterns.contains(pattern) {
-                let detail = "\(pattern.rawValue) fehlt bei \(usedTemplates.count) Wochenuebungen"
-                if canReplace {
-                    issues.append(.init(code: "missingPattern", detail: detail))
-                } else {
-                    limitations.append(.init(code: "timeTooShortForPattern", detail: detail, subject: .pattern(pattern)))
+            let poolPatterns = Set(strengthPool.map(\.planPattern))
+            for pattern in goal.requiredPatterns {
+                if !poolPatterns.contains(pattern) {
+                    limitations.append(.init(
+                        code: "poolLacksPattern", detail: "\(pattern.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog",
+                        subject: .pattern(pattern)
+                    ))
+                } else if !coveredPatterns.contains(pattern) {
+                    let detail = "\(pattern.rawValue) fehlt bei \(usedTemplates.count) Wochenuebungen"
+                    if gaps.patterns.contains(pattern) {
+                        issues.append(.init(code: "missingPattern", detail: detail))
+                    } else {
+                        limitations.append(.init(code: "timeTooShortForPattern", detail: detail, subject: .pattern(pattern)))
+                    }
                 }
             }
         }
 
         return PlanQualityReport(
             issues: issues, limitations: limitations, weeklyExerciseCount: usedTemplates.count,
-            coveredMajorMuscles: coveredMajors, coveredPatterns: coveredPatterns,
+            coveredMajorMuscles: coveredMajors, indirectMajorMuscles: indirectMajors, coveredPatterns: coveredPatterns,
             estimatedSessionMinutes: sessionMinutes
         )
     }
@@ -295,18 +292,26 @@ public enum PlanQualityAnalyzer {
     /// FAIL sind harte Defekte (Equipment verletzt, Baseline-Band verletzt, leerer/doppelter Tag,
     /// unbekannte Uebung, Dehnung als Arbeitssatz, unsinnige Saetze/Pausen/RIR/Haltezeit);
     /// Limitierungen (CONFLICT) sind unbestaetigtes Equipment, durch die Baseline entfernte
-    /// Uebungen und Hauptmuskelgruppen/Grundmuster, die das Template nicht direkt trainiert.
+    /// Uebungen und Hauptmuskelgruppen/Grundmuster, die das Template nicht (direkt) trainiert.
     /// Zeitformat-Tage (AMRAP/EMOM/Zirkel) tragen ihre eigene Semantik: dort keine Satz-/Wdh.-/
     /// Pausen-Pruefung.
     ///
+    /// Review PR #317: nur ARBEITSSAETZE zaehlen als Abdeckung (Aufwaermen, Ausklang, Dehnung, Cardio und
+    /// reine Konditionierung nicht), und nur direkte Last deckt eine Muskelgruppe voll ab - ein Muskel,
+    /// der nur als Sekundaermuskel mitlaeuft, ist `templateIndirectOnlyMuscle`, sobald `goal` ihn direkt
+    /// verlangt (`TrainingGoal.directlyRequiredMuscles`); fehlt er ganz, `templateLacksMuscle`.
+    /// `goal` `nil` = Ziel unbekannt: gleiche Muskel-/Muster-Anforderung wie `.hybrid`, indirekte Last genuegt.
+    ///
     /// `sessionBudgetMinutes`: die vom Nutzer VORGEGEBENE Einheitsdauer (nil = keine Vorgabe, dann
-    /// gibt es kein Budget zu bewerten). Eine angebotene Vorlage, deren Tag (`estimatedSessionSeconds`)
-    /// das Budget ueberschreitet, ist ein FAIL (`overBudget`): der `PlanMatchmaker` haette sie bei
-    /// gegebener Dauer nicht anbieten duerfen - anders als beim Builder gibt es hier keine Ausnahme
-    /// fuer Tage mit nur einer Uebung, eine Vorlage ist nicht an das Budget anpassbar.
+    /// gibt es kein Budget zu bewerten). Eine angebotene Vorlage, deren Tag (`PlanTimeEstimate`)
+    /// das Budget ueberschreitet, ist ein FAIL (`overBudget`), ebenso ein Tag ohne verlaessliche
+    /// Schaetzung (`unestimableDuration`): der `PlanMatchmaker` haette sie bei gegebener Dauer nicht
+    /// anbieten duerfen - anders als beim Builder gibt es hier keine Ausnahme fuer Tage mit nur einer
+    /// Uebung, eine Vorlage ist nicht an das Budget anpassbar.
     public static func analyze(
         resolved selection: ResolvedPlanSelection, requestedDays: Int,
-        profile: UserEquipmentProfile, bands: BaselineBands, sessionBudgetMinutes: Int? = nil
+        profile: UserEquipmentProfile, bands: BaselineBands, sessionBudgetMinutes: Int? = nil,
+        goal: TrainingGoal? = nil
     ) -> PlanQualityReport {
         var issues: [PlanQualityReport.Finding] = []
         var limitations: [PlanQualityReport.Finding] = []
@@ -340,13 +345,12 @@ public enum PlanQualityAnalyzer {
             if !hasOwnFormat, Set(workingNames).count != workingNames.count {
                 issues.append(.init(code: "duplicateInDay", detail: "\(label): Uebung doppelt"))
             }
-            var seconds = 0
             for exercise in day.exercises {
                 guard let template = ExerciseLibraryData.byName[exercise.name] else {
                     issues.append(.init(code: "unknownExercise", detail: "\(label): \(exercise.name) nicht im Katalog"))
                     continue
                 }
-                coverageTemplates.append(template)
+                if exercise.role == .workingSet { coverageTemplates.append(template) }
                 if template.planPattern == .stretch, exercise.role == .workingSet {
                     issues.append(.init(code: "stretchAsWorkingSet", detail: "\(label): \(exercise.name)"))
                 }
@@ -357,7 +361,6 @@ public enum PlanQualityAnalyzer {
                 }
                 guard !hasOwnFormat, !exercise.isCardio, exercise.role == .workingSet else { continue }
                 workingTemplates.append(template)
-                seconds += exercise.sets * (exercise.restSeconds + 30) + 20
                 if exercise.isTimeBased {
                     if exercise.repsMin < 10 || exercise.repsMax > 120 {
                         issues.append(.init(code: "holdOutOfRange", detail: "\(label): \(exercise.name) Haltezeit \(exercise.repsMin)-\(exercise.repsMax)s"))
@@ -375,11 +378,15 @@ public enum PlanQualityAnalyzer {
                     issues.append(.init(code: "setsOutOfRange", detail: "\(label): \(exercise.name) \(exercise.sets) Saetze"))
                 }
             }
-            if !hasOwnFormat { sessionMinutes.append(seconds / 60) }
+            let estimated = PlanTimeEstimate.seconds(of: day)
+            if !hasOwnFormat, let estimated { sessionMinutes.append(estimated / 60) }
             if let budget = sessionBudgetMinutes {
-                let estimated = estimatedSessionSeconds(of: day)
-                if estimated > budget * 60 {
-                    issues.append(.init(code: "overBudget", detail: "\(label): ~\(estimated / 60) Min. > \(budget) Min. Vorgabe"))
+                if let estimated {
+                    if estimated > budget * 60 {
+                        issues.append(.init(code: "overBudget", detail: "\(label): ~\(estimated / 60) Min. > \(budget) Min. Vorgabe"))
+                    }
+                } else {
+                    issues.append(.init(code: "unestimableDuration", detail: "\(label): Dauer nicht verlaesslich schaetzbar, passt nicht automatisch in \(budget) Min."))
                 }
             }
         }
@@ -398,17 +405,29 @@ public enum PlanQualityAnalyzer {
             limitations.append(.init(code: "baselineConflict", detail: "\(conflict.dayName): \(conflict.exerciseName) entfernt"))
         }
 
-        let coveredMuscles = Set(coverageTemplates.map(\.primaryMuscle))
-        let coveredPatterns = Set(coverageTemplates.map(\.planPattern))
-        for muscle in majorMuscles where !coveredMuscles.contains(muscle) {
-            limitations.append(.init(code: "templateLacksMuscle", detail: muscle.rawValue, subject: .muscle(muscle)))
+        let coverage = PlanMuscleCoverage(templates: coverageTemplates)
+        let coveredPatterns = Set(coverageTemplates.filter(PlanMuscleCoverage.isStrengthStimulus).map(\.planPattern))
+        let directlyRequired = goal?.directlyRequiredMuscles ?? TrainingGoal.hybrid.directlyRequiredMuscles
+        for muscle in majorMuscles {
+            switch coverage.load(of: muscle) {
+            case .direct:
+                break
+            case .indirect:
+                // `goal == nil`: Ziel unbekannt - indirekte Last genuegt, kein Hinweis.
+                if goal != nil, directlyRequired.contains(muscle) {
+                    limitations.append(.init(code: "templateIndirectOnlyMuscle", detail: muscle.rawValue, subject: .muscle(muscle)))
+                }
+            case .missing:
+                limitations.append(.init(code: "templateLacksMuscle", detail: muscle.rawValue, subject: .muscle(muscle)))
+            }
         }
-        for pattern in PlanMovementPattern.fundamentals where !coveredPatterns.contains(pattern) {
+        for pattern in (goal ?? .hybrid).requiredPatterns where !coveredPatterns.contains(pattern) {
             limitations.append(.init(code: "templateLacksPattern", detail: pattern.rawValue, subject: .pattern(pattern)))
         }
         return PlanQualityReport(
             issues: issues, limitations: limitations, weeklyExerciseCount: workingTemplates.count,
-            coveredMajorMuscles: coveredMuscles.intersection(majorMuscles), coveredPatterns: coveredPatterns,
+            coveredMajorMuscles: coverage.direct.intersection(majorMuscles),
+            indirectMajorMuscles: coverage.indirect.intersection(majorMuscles), coveredPatterns: coveredPatterns,
             estimatedSessionMinutes: sessionMinutes
         )
     }

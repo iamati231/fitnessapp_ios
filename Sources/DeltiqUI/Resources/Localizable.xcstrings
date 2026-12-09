@@ -24933,6 +24933,29 @@
         }
       }
     },
+    "exercise.name.dumbbellBentOverRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rudern vorgebeugt (KH)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbell Bent-Over Row"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbell Bent-Over Row"
+          }
+        }
+      }
+    },
     "exercise.name.dumbbellBurpee": {
       "extractionState": "manual",
       "localizations": {
@@ -29299,6 +29322,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "T-Bar Row"
+          }
+        }
+      }
+    },
+    "exercise.name.tBarRowMachine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T-Bar Rudern (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever T-Bar Row"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever T-Bar Row"
           }
         }
       }
@@ -77898,19 +77944,42 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Wird in diesem Plan nicht direkt trainiert."
+            "value": "%@: Wird in diesem Plan nicht trainiert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: This plan does not train it directly."
+            "value": "%@: This plan does not train it."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Bu plan bunu doğrudan çalıştırmıyor."
+            "value": "%@: Bu plan bunu çalıştırmıyor."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.indirect": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Wird in diesem Plan nur indirekt mittrainiert, nicht gezielt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: This plan only works it indirectly, not on purpose."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Bu plan bunu yalnızca dolaylı olarak çalıştırıyor, hedefli değil."
           }
         }
       }

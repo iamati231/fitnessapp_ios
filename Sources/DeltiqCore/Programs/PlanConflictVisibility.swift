@@ -35,7 +35,7 @@ public extension PlanQualityReport.Finding {
         case "baselineConflict", "baselineEmptiesDay":
             return .templatePreviewBaselineBanner
         case "poolLacksMuscle", "poolLacksPattern", "timeTooShortForMuscle", "timeTooShortForPattern",
-             "templateLacksMuscle", "templateLacksPattern":
+             "templateLacksMuscle", "templateIndirectOnlyMuscle", "templateLacksPattern":
             return .coverageNotice
         default:
             return nil
@@ -58,13 +58,16 @@ public struct PlanCoverageNotice: Sendable, Hashable, Identifiable {
         }
     }
 
-    public enum Cause: String, Sendable, Hashable {
+    public enum Cause: String, Sendable, Hashable, CaseIterable {
         /// Der Katalog hat fuer Equipment/Stufe/Baseline keine Uebung dafuer.
         case catalog
         /// Das Zeitbudget einer Einheit reicht nicht fuer volle Abdeckung.
         case time
-        /// Ein kuratierter Plan trainiert es von sich aus nicht direkt.
+        /// Ein kuratierter Plan trainiert es von sich aus GAR nicht.
         case template
+        /// Ein kuratierter Plan belastet es nur indirekt (Sekundaermuskel einer Mehrgelenksuebung),
+        /// das Trainingsziel verlangt aber direkte Arbeit (`TrainingGoal.directlyRequiredMuscles`).
+        case indirect
     }
 
     public let subject: Subject
@@ -81,6 +84,7 @@ public struct PlanCoverageNotice: Sendable, Hashable, Identifiable {
             switch finding.code {
             case "poolLacksMuscle", "poolLacksPattern": cause = .catalog
             case "timeTooShortForMuscle", "timeTooShortForPattern": cause = .time
+            case "templateIndirectOnlyMuscle": cause = .indirect
             default: cause = .template
             }
             let notice = PlanCoverageNotice(subject: subject, cause: cause)
@@ -95,13 +99,15 @@ public struct PlanCoverageNotice: Sendable, Hashable, Identifiable {
     }
 
     /// Vorlage (`TemplatePreviewView`/Onboarding-Karte): dieselbe Analyse wie die Testmatrix,
-    /// auf der Auswahl, die Vorschau und Speichern gemeinsam verwenden.
+    /// auf der Auswahl, die Vorschau und Speichern gemeinsam verwenden. `goal`: das Trainingsziel des
+    /// Nutzers - es entscheidet, welche Muskeln direkt trainiert sein muessen (`nil` = unbekannt).
     public static func notices(
         forResolved selection: ResolvedPlanSelection, requestedDays: Int,
-        profile: UserEquipmentProfile, bands: BaselineBands?
+        profile: UserEquipmentProfile, bands: BaselineBands?, goal: TrainingGoal? = nil
     ) -> [PlanCoverageNotice] {
         let report = PlanQualityAnalyzer.analyze(
-            resolved: selection, requestedDays: requestedDays, profile: profile, bands: bands ?? .conservative
+            resolved: selection, requestedDays: requestedDays, profile: profile, bands: bands ?? .conservative,
+            goal: goal
         )
         return notices(from: report.limitations)
     }

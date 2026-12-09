@@ -1096,6 +1096,7 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | `exercise.name.dragonFlag` | Dragon Flag | Dragon Flag | Dragon Flag |
 | `exercise.name.dumbbellArnoldPress` | Arnold Press (KH) | Dumbbell Arnold Press | Dumbbell Arnold Press |
 | `exercise.name.dumbbellBenchPress` | Bankdrücken (KH) | Dumbbell Bench Press | Dumbbell Bench Press |
+| `exercise.name.dumbbellBentOverRow` | Rudern vorgebeugt (KH) | Dumbbell Bent-Over Row | Dumbbell Bent-Over Row |
 | `exercise.name.dumbbellBurpee` | Burpee mit Kurzhanteln | Dumbbell Burpee | Dumbbell Burpee |
 | `exercise.name.dumbbellCalfRaise` | Wadenheben (KH) | Dumbbell Calf Raise | Dumbbell Calf Raise |
 | `exercise.name.dumbbellDeadlift` | Kreuzheben (KH) | Dumbbell Deadlift | Dumbbell Deadlift |
@@ -1243,6 +1244,7 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | `exercise.name.sumoDeadlift` | Sumo-Kreuzheben | Sumo Deadlift | Sumo Deadlift |
 | `exercise.name.swimming` | Schwimmen | Swimming | Yüzme |
 | `exercise.name.tBarRow` | T-Bar Rudern | T-Bar Row | T-Bar Row |
+| `exercise.name.tBarRowMachine` | T-Bar Rudern (Maschine) | Lever T-Bar Row | Lever T-Bar Row |
 | `exercise.name.tatePress` | Tate Press | Tate Press | Tate Press |
 | `exercise.name.tibialisRaise` | Tibialis Raise | Tibialis Raise | Tibialis Raise |
 | `exercise.name.towelRowDoorframe` | Handtuch-Rudern (Türrahmen) | Towel Row (Doorframe) | Towel Row |

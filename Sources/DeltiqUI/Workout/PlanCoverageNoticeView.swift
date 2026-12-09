@@ -46,6 +46,7 @@ struct PlanCoverageNoticeView: View {
         case .catalog:  key = "plan.coverageNotice.catalog"
         case .time:     key = "plan.coverageNotice.time"
         case .template: key = "plan.coverageNotice.template"
+        case .indirect: key = "plan.coverageNotice.indirect"
         }
         return String(format: String(localized: String.LocalizationValue(key), bundle: .module), subject)
     }

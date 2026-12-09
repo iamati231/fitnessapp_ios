@@ -30,7 +30,7 @@ public struct QuizAnswers: Sendable, Equatable {
     /// Phase 4 (Issue #311): die vom Nutzer VORGEGEBENE Einheitsdauer in Minuten. `nil` = keine
     /// Vorgabe (heute der Onboarding-Normalfall: dort wird keine Dauer abgefragt) - dann gibt es
     /// kein Budget, das eine Vorlage verletzen koennte. Mit Vorgabe fliegt jede Vorlage raus,
-    /// deren laengster Tag laenger dauert (`PlanQualityAnalyzer.estimatedSessionSeconds`); der
+    /// deren laengster Tag laenger dauert oder nicht verlaesslich schaetzbar ist (`PlanTimeEstimate`); der
     /// Builder-CTA bleibt dann der Weg zu einem Plan im Zeitbudget.
     public let sessionMinutes: Int?
 
@@ -195,9 +195,14 @@ public enum PlanMatchmaker {
 
     /// Phase 4 (Issue #311): ohne Vorgabe passt jede Vorlage; mit Vorgabe muss JEDER Tag der
     /// Basis-Variante hineinpassen (Substitutionen tauschen Uebungen, nie Saetze/Pausen).
+    /// Review PR #317: ein Tag ohne verlaessliche Dauerschaetzung (`PlanTimeEstimate.seconds(of:)` ist
+    /// `nil`, z.B. Zirkel "bis zum Versagen") passt NICHT automatisch.
     static func fitsSessionBudget(template: ProgramTemplate, minutes: Int?) -> Bool {
         guard let minutes else { return true }
-        return template.days.allSatisfy { PlanQualityAnalyzer.estimatedSessionSeconds(of: $0) <= minutes * 60 }
+        return template.days.allSatisfy { day in
+            guard let seconds = PlanTimeEstimate.seconds(of: day) else { return false }
+            return seconds <= minutes * 60
+        }
     }
 
     /// Szenario 8 (PLAN_MATCHING_AND_EQUIPMENT_COMBINED.md): trennt

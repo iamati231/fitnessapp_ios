@@ -461,7 +461,7 @@ public struct TemplatePreviewView: View {
     private var coverageNoticeBanner: some View {
         let notices = PlanCoverageNotice.notices(
             forResolved: resolvedSelection, requestedDays: template.daysPerWeek,
-            profile: userEquipmentProfile, bands: baselineBands
+            profile: userEquipmentProfile, bands: baselineBands, goal: goal
         )
         if !notices.isEmpty {
             PlanCoverageNoticeView(notices: notices)

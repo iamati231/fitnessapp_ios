@@ -1652,7 +1652,8 @@ public struct OnboardingView: View {
             context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
         ).withBaselineSubstitution(bands: bands)
         let report = PlanQualityAnalyzer.analyze(
-            resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands
+            resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands,
+            goal: trainingGoal
         )
         if !report.limitations.isEmpty {
             Label(String(localized: "onboarding.plan.coverageNotice.hint", bundle: .module), systemImage: "info.circle.fill")
