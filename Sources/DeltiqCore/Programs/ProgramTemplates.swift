@@ -218,9 +218,10 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Seitstütz",                   sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60, targetRir: 3.0)
             ]),
             DaySpec(name: "Ganzkörper HIIT", localizationKey: "plan.day.fullBodyHIIT", type: .fullBody, sequenceIndex: 3, exercises: [
-                // Burpees sind im Katalog zeitbasiert (`isTimeBased`, per Test festgeschrieben):
-                // repsMin/repsMax tragen Sekunden - "8-12" wurde als "8-12 Sek." angezeigt.
-                ExerciseSpec(name: "Burpees",                      sets: 3, repsMin: 20, repsMax: 30, restSeconds: 90),
+                // Katalog-Standard der Burpees ist zeitbasiert (`isTimeBased`, per Test festgeschrieben) -
+                // diese Vorgabe sind aber Wiederholungen: ohne explizite Einheit wurde "8-12" als
+                // "8-12 Sek." angezeigt und gespeichert.
+                ExerciseSpec(name: "Burpees",                      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90, isTimeBased: false),
                 ExerciseSpec(name: "Breite Liegestütze",          sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Jump Squat",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Mountain Climbers",            sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60),
@@ -1213,7 +1214,7 @@ public enum ProgramTemplates {
                     timeFormat: .amrap, timeCapMinutes: 20),
             DaySpec(name: "EMOM Intensität", localizationKey: "plan.day.emomIntensityRx", type: .fullBody, sequenceIndex: 2,
                     exercises: [
-                        ExerciseSpec(name: "Burpees",                       sets: 1, repsMin: 15, repsMax: 15),
+                        ExerciseSpec(name: "Burpees",                       sets: 1, repsMin: 15, repsMax: 15, isTimeBased: false),
                         ExerciseSpec(name: "Gesprungene Ausfallschritte",   sets: 1, repsMin: 20, repsMax: 20)
                     ],
                     timeFormat: .emom, timeCapMinutes: 12),
@@ -1253,7 +1254,7 @@ public enum ProgramTemplates {
                     timeFormat: .amrap, timeCapMinutes: 20),
             DaySpec(name: "EMOM Intensität (Scaled)", localizationKey: "plan.day.emomIntensityScaled", type: .fullBody, sequenceIndex: 2,
                     exercises: [
-                        ExerciseSpec(name: "Burpees",              sets: 1, repsMin: 8,  repsMax: 8),
+                        ExerciseSpec(name: "Burpees",              sets: 1, repsMin: 8,  repsMax: 8, isTimeBased: false),
                         ExerciseSpec(name: "Ausfallschritte (BW)", sets: 1, repsMin: 12, repsMax: 12)
                     ],
                     timeFormat: .emom, timeCapMinutes: 12),
@@ -1304,7 +1305,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Auf Zeit: Thruster & Burpees", localizationKey: "plan.day.crossfitWeightedForTime", type: .fullBody, sequenceIndex: 3,
                     exercises: [
                         ExerciseSpec(name: "Thruster (KH)", sets: 3, repsMin: 12, repsMax: 12),
-                        ExerciseSpec(name: "Burpees",        sets: 3, repsMin: 12, repsMax: 12)
+                        ExerciseSpec(name: "Burpees",        sets: 3, repsMin: 12, repsMax: 12, isTimeBased: false)
                     ],
                     timeFormat: .forTime)
         ],
@@ -1401,7 +1402,7 @@ public enum ProgramTemplates {
                         ExerciseSpec(name: "Kettlebell Swing",        sets: 1, repsMin: 20, repsMax: 20),
                         ExerciseSpec(name: "Kettlebell Goblet Squat", sets: 1, repsMin: 15, repsMax: 15),
                         ExerciseSpec(name: "Liegestütze",             sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Burpees",                  sets: 1, repsMin: 5,  repsMax: 5)
+                        ExerciseSpec(name: "Burpees",                  sets: 1, repsMin: 5,  repsMax: 5, isTimeBased: false)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 20)
         ],

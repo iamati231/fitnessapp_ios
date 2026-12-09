@@ -50,6 +50,19 @@ public struct ExerciseSpec: Sendable, Hashable {
     /// nil für Kraft, Rad, und manuell angelegte Einheiten.
     public let coachingRationale: String?
 
+    /// Einheit von `repsMin`/`repsMax` fuer DIESE Vorgabe, wenn sie vom Katalog-Standard der
+    /// Uebung abweicht: `true` = Sekunden, `false` = Wiederholungen, `nil` = Katalog-Standard.
+    /// Dieselbe Uebung wird je nach Vorgabe verschieden dosiert (Burpees: 12 Wdh. in einem
+    /// Auf-Zeit-Tag, 30 Sek. als Intervall) - die Einheit haengt an der Vorgabe, nicht allein am
+    /// Namen. Anzeigen, Qualitaetspruefung und `ProgramInstantiator` lesen `isTimeBased`, nie den
+    /// Katalog direkt.
+    public let explicitIsTimeBased: Bool?
+
+    /// Die tatsaechliche Einheit dieser Vorgabe: Sekunden (`true`) oder Wiederholungen (`false`).
+    public var isTimeBased: Bool {
+        explicitIsTimeBased ?? ExerciseLibraryData.byName[name]?.isTimeBased ?? false
+    }
+
     public init(
         name: String,
         sets: Int,
@@ -63,7 +76,8 @@ public struct ExerciseSpec: Sendable, Hashable {
         targetPaceMinutesPerKm: Double? = nil,
         role: ExerciseRole = .workingSet,
         enduranceSportKind: TrainingTypeKind? = nil,
-        coachingRationale: String? = nil
+        coachingRationale: String? = nil,
+        isTimeBased: Bool? = nil
     ) {
         self.name = name
         self.sets = sets
@@ -78,6 +92,7 @@ public struct ExerciseSpec: Sendable, Hashable {
         self.role = role
         self.enduranceSportKind = enduranceSportKind
         self.coachingRationale = coachingRationale
+        self.explicitIsTimeBased = isTimeBased
     }
 
     /// Equipment-Vielfalt Phase 1 Task i1 fix: returns a copy with only
@@ -89,6 +104,7 @@ public struct ExerciseSpec: Sendable, Hashable {
                      restSeconds: restSeconds, targetRir: targetRir, isCardio: isCardio,
                      targetDistanceKm: targetDistanceKm, targetDurationMinutes: targetDurationMinutes,
                      targetPaceMinutesPerKm: targetPaceMinutesPerKm, role: role,
-                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale)
+                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
+                     isTimeBased: explicitIsTimeBased)
     }
 }

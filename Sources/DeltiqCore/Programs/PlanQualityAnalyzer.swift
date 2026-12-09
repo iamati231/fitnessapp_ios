@@ -170,7 +170,7 @@ public enum PlanQualityAnalyzer {
                 guard isWorkingDay else { continue }
                 usedTemplates.append(template)
                 seconds += exercise.sets * (exercise.restSeconds + 30) + 20
-                if template.isTimeBased {
+                if exercise.isTimeBased {
                     if exercise.repsMin < 10 || exercise.repsMax > 120 {
                         issues.append(.init(code: "holdOutOfRange", detail: "\(label): \(exercise.name) Haltezeit \(exercise.repsMin)-\(exercise.repsMax)s"))
                     }
@@ -313,7 +313,7 @@ public enum PlanQualityAnalyzer {
                 guard !hasOwnFormat, !exercise.isCardio, exercise.role == .workingSet else { continue }
                 workingTemplates.append(template)
                 seconds += exercise.sets * (exercise.restSeconds + 30) + 20
-                if template.isTimeBased {
+                if exercise.isTimeBased {
                     if exercise.repsMin < 10 || exercise.repsMax > 120 {
                         issues.append(.init(code: "holdOutOfRange", detail: "\(label): \(exercise.name) Haltezeit \(exercise.repsMin)-\(exercise.repsMax)s"))
                     }

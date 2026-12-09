@@ -191,7 +191,7 @@ public enum ExerciseAlternativeFinder {
     /// Wiederholungs-/Sekunden-Bereich auf einen sinnvollen Default der
     /// Ziel-Uebung zurueckgesetzt statt die alte Zahl falsch umzudeuten.
     public static func adjustedSpec(replacing original: ExerciseSpec, with target: ExerciseTemplateSpec) -> ExerciseSpec {
-        let originalIsTimeBased = ExerciseLibraryData.byName[original.name]?.isTimeBased ?? false
+        let originalIsTimeBased = original.isTimeBased
         let (repsMin, repsMax): (Int, Int)
         if target.isTimeBased == originalIsTimeBased {
             (repsMin, repsMax) = (original.repsMin, original.repsMax)

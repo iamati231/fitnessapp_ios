@@ -286,7 +286,7 @@ public enum ProgramInstantiator {
             orderIndex: orderIndex,
             targetRir: spec.targetRir,
             isCardio: spec.isCardio,
-            isTimeBased: timeBasedNames.contains(spec.name),
+            isTimeBased: spec.explicitIsTimeBased ?? timeBasedNames.contains(spec.name),
             isCompound: compoundNames.contains(spec.name),
             targetDistanceKm: spec.targetDistanceKm,
             targetDurationMinutes: spec.targetDurationMinutes,

@@ -722,16 +722,37 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         XCTAssertTrue(report.issues.isEmpty, "\(report.summary)")
     }
 
-    func testBodyweightMasteryHiitDayCarriesSecondsForTimeBasedBurpees() throws {
-        // Regression: "Burpees 3 x 8-12" wurde als "8-12 Sek." angezeigt (Burpees sind im Katalog zeitbasiert).
+    func testBodyweightMasteryHiitBurpeesKeepTheirAuthoredRepPrescription() throws {
+        // Regression: "Burpees 3 x 8-12" wurde als "8-12 Sek." angezeigt, weil die Einheit nur am
+        // Katalognamen hing (Burpees sind im Katalog zeitbasiert). Die Vorlage schreibt Wiederholungen vor:
+        // Die Einheit steht jetzt an der Vorgabe (`ExerciseSpec.isTimeBased`), die Zahlen bleiben die der
+        // Vorlage - und der Katalog-Standard wird NICHT pauschal umgestellt.
         let template = try XCTUnwrap(ProgramTemplates.all.first { $0.id == "bodyweight_mastery" })
         let burpees = template.days.flatMap(\.exercises).filter { $0.name == "Burpees" }
         XCTAssertFalse(burpees.isEmpty)
-        XCTAssertTrue(ExerciseLibraryData.byName["Burpees"]?.isTimeBased ?? false)
+        XCTAssertTrue(ExerciseLibraryData.byName["Burpees"]?.isTimeBased ?? false, "Katalog-Standard bleibt zeitbasiert")
         for spec in burpees {
-            XCTAssertGreaterThanOrEqual(spec.repsMin, 10, "Burpees tragen Sekunden: \(spec.repsMin)-\(spec.repsMax)")
-            XCTAssertLessThanOrEqual(spec.repsMax, 120)
+            XCTAssertFalse(spec.isTimeBased, "diese Vorgabe sind Wiederholungen: \(spec.repsMin)-\(spec.repsMax)")
+            XCTAssertEqual(spec.repsMin, 8)
+            XCTAssertEqual(spec.repsMax, 12)
         }
+    }
+
+    func testAnalyzerReadsTheUnitFromThePrescriptionNotFromTheCatalogName() {
+        func holdIssue(for spec: ExerciseSpec) -> Bool {
+            let days = [DaySpec(name: "HIIT", type: .fullBody, sequenceIndex: 1, exercises: [spec])]
+            let selection = ResolvedPlanSelection(
+                templateID: "synthetic", variantProfile: nil, days: days, equipmentStatus: .available,
+                appliedAdaptation: nil, consideredButUnresolvedAdaptations: [], ruleSetVersion: "test",
+                equipmentSnapshot: .gymFull
+            )
+            let report = PlanQualityAnalyzer.analyze(resolved: selection, requestedDays: 1, profile: .gymFull, bands: .conservative)
+            return report.issues.contains { $0.code == "holdOutOfRange" }
+        }
+        XCTAssertFalse(holdIssue(for: ExerciseSpec(name: "Burpees", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90, isTimeBased: false)),
+                       "8-12 Wiederholungen sind keine zu kurze Haltezeit")
+        XCTAssertTrue(holdIssue(for: ExerciseSpec(name: "Burpees", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90)),
+                      "ohne explizite Einheit gilt der zeitbasierte Katalog-Standard: 8-12 Sekunden sind zu kurz")
     }
 
     func testTemplateAnalysisTreatsABaselineEmptiedDayAsVisibleConflictNotAGeneratorFailure() {
