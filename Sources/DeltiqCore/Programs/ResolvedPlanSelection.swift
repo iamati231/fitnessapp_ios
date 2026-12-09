@@ -139,8 +139,14 @@ extension ResolvedPlanSelection {
     /// das auf `days` - die EINE Auswahl, die Vorschau UND Instanziierung verwenden; zuletzt aufrufen, damit sie
     /// auf den endgueltigen Uebungen steht. Tage mit Zeitformat (AMRAP/EMOM/Zirkel/...) bleiben unveraendert.
     /// Nicht fuer Generator-Plaene aufrufen: `PlanGenerator` dosiert sie schon selbst.
-    public func withReturnerDosing(for track: ExperienceTrack?) -> ResolvedPlanSelection {
-        guard track == .returner else { return self }
+    ///
+    /// #318 Punkt 9: dieselbe Dosis bekommt, wer im Start-Check eine sanfte erste Woche wuenscht
+    /// (`firstWeekIntensity == .veryEasy`) - EINE Anwendung fuer beides (`ReturnerDosing.applies`), nie doppelt.
+    /// Nur das Onboarding uebergibt den Wunsch; ohne ihn (`nil`) gilt allein der Track.
+    public func withReturnerDosing(
+        for track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
+    ) -> ResolvedPlanSelection {
+        guard ReturnerDosing.applies(track: track, firstWeekIntensity: firstWeekIntensity) else { return self }
         return ResolvedPlanSelection(
             templateID: templateID, variantProfile: variantProfile,
             days: days.map { $0.hasPlainSets ? $0.withExercises($0.exercises.map(ReturnerDosing.apply(to:))) : $0 },

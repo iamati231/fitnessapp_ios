@@ -295,6 +295,7 @@ public struct OnboardingView: View {
                         userEquipmentProfile: equipmentPlanningContext.effectiveProfile,
                         goal: trainingGoal,
                         experienceTrack: resolvedExperienceTrack,
+                        firstWeekIntensity: onboardingFirstWeekIntensity,
                         isEquipmentAssumption: equipmentPlanningContext.isAssumption,
                         baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) }
                     ) { selection in
@@ -405,6 +406,7 @@ public struct OnboardingView: View {
                 preseededExperience: (resolvedExperienceTrack ?? .experienced).asExperienceLevel.asDifficultyLevel,
                 preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile,
                 preseededExperienceTrack: resolvedExperienceTrack,
+                preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
                 onGenerated: { input, result in
                     customPlanInput = input
                     customPlanResult = result
@@ -1018,6 +1020,13 @@ public struct OnboardingView: View {
     private var resolvedExperienceTrack: ExperienceTrack? {
         guard let trainingHistoryAnswer else { return nil }
         return ExperienceTrackResolver.track(for: trainingHistoryAnswer, priorExperience: priorExperienceDuration)
+    }
+
+    /// #318 Punkt 9: "Wie anstrengend darf die erste Woche sein?" aus dem Start-Check - `nil`, solange der Check nicht
+    /// gemacht wurde. `.veryEasy` dosiert den Plan, der aus diesem Onboarding entsteht, wie einen Wiedereinsteiger-Plan
+    /// (`ReturnerDosing.applies`); nur hier und nie aus dem Profil, weil der Wunsch zu GENAU diesem Plan gehoert.
+    private var onboardingFirstWeekIntensity: FirstWeekIntensity? {
+        baselineAssessmentResult?.desiredFirstWeekIntensity
     }
 
     // MARK: - Step 4: Equipment-Erfassung (Smart-Onboarding-Epic Phase 3/6)
@@ -1654,7 +1663,7 @@ public struct OnboardingView: View {
             template: template, profile: profile,
             context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
         ).withBaselineSubstitution(bands: bands)
-            .withReturnerDosing(for: resolvedExperienceTrack)
+            .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity)
         let report = PlanQualityAnalyzer.analyze(
             resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands,
             goal: trainingGoal
@@ -2282,7 +2291,7 @@ public struct OnboardingView: View {
                     template: template, profile: currentEffectiveProfile,
                     context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
                 ).withBaselineSubstitution(bands: bands ?? .conservative)
-                    .withReturnerDosing(for: resolvedExperienceTrack)
+                    .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity)
             }
             // Audit-Fix (Save-Fehler): instantiate() hing bisher komplett am
             // impliziten Autosave - anders als der customPlanInput-Zweig

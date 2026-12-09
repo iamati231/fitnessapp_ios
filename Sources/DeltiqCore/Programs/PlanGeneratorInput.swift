@@ -158,6 +158,12 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// JSON-Key) behaelt das bisherige Verhalten exakt bei.
     public let experienceTrack: ExperienceTrack?
 
+    /// #318 Punkt 9: "Wie anstrengend darf die erste Woche sein?" aus dem Start-Check. `.veryEasy` dosiert wie bei
+    /// einem Wiedereinsteiger (`ReturnerDosing`: ein Satz weniger, ein RIR mehr) - einmal, nie zusaetzlich zum
+    /// Wiedereinsteiger-Track. Wird nur vom Onboarding gesetzt (der Wunsch gehoert zu dem Plan, der dort entsteht);
+    /// `nil` (alle anderen Wege, Bestandsplaene, fehlender JSON-Key) laesst das Verhalten exakt wie bisher.
+    public let firstWeekIntensity: FirstWeekIntensity?
+
     public init(
         selections: [PlanGeneratorTypeSelection],
         equipmentPreferences: Set<Equipment>,
@@ -166,7 +172,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         trainingGoal: TrainingGoal? = nil,
         baselineBands: BaselineBands? = nil,
         equipmentProfile: UserEquipmentProfile? = nil,
-        experienceTrack: ExperienceTrack? = nil
+        experienceTrack: ExperienceTrack? = nil,
+        firstWeekIntensity: FirstWeekIntensity? = nil
     ) {
         self.selections = selections
         self.equipmentPreferences = equipmentPreferences
@@ -176,6 +183,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.baselineBands = baselineBands
         self.equipmentProfile = equipmentProfile
         self.experienceTrack = experienceTrack
+        self.firstWeekIntensity = firstWeekIntensity
     }
 
     /// Issue #51: returns a copy with baseline bands injected.
@@ -188,7 +196,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             trainingGoal: trainingGoal,
             baselineBands: bands,
             equipmentProfile: equipmentProfile,
-            experienceTrack: experienceTrack
+            experienceTrack: experienceTrack,
+            firstWeekIntensity: firstWeekIntensity
         )
     }
 
@@ -247,7 +256,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             trainingGoal: trainingGoal,
             baselineBands: baselineBands,
             equipmentProfile: profile,
-            experienceTrack: experienceTrack
+            experienceTrack: experienceTrack,
+            firstWeekIntensity: firstWeekIntensity
         )
     }
 
@@ -264,7 +274,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             trainingGoal: trainingGoal,
             baselineBands: newBands ?? baselineBands,
             equipmentProfile: equipmentProfile,
-            experienceTrack: newTrack ?? experienceTrack
+            experienceTrack: newTrack ?? experienceTrack,
+            firstWeekIntensity: firstWeekIntensity
         )
     }
 

@@ -142,6 +142,11 @@ public struct PlanBuilderView: View {
     /// `UserBodyProfile.experienceTrack` zurueck.
     private let preseededExperienceTrack: ExperienceTrack?
 
+    /// #318 Punkt 9: der Wunsch "sanfte erste Woche" aus dem Start-Check des Onboardings. Nur dort gesetzt (er gehoert
+    /// zu dem Plan, der im Onboarding entsteht); `nil` im eigenstaendigen "+"-Einstieg - dort wird er nie aus dem
+    /// Profil nachgeladen.
+    private let preseededFirstWeekIntensity: FirstWeekIntensity?
+
     /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
     /// Gym-Nutzer muesste sonst jede Ausstattung im Wizard einzeln antippen,
@@ -182,6 +187,7 @@ public struct PlanBuilderView: View {
         preseededExperience: DifficultyLevel? = nil,
         preseededEquipmentProfile: UserEquipmentProfile? = nil,
         preseededExperienceTrack: ExperienceTrack? = nil,
+        preseededFirstWeekIntensity: FirstWeekIntensity? = nil,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
     ) {
@@ -190,6 +196,7 @@ public struct PlanBuilderView: View {
         self.preseededBaselineBands = preseededBaselineBands
         self.preseededEquipmentProfile = preseededEquipmentProfile
         self.preseededExperienceTrack = preseededExperienceTrack
+        self.preseededFirstWeekIntensity = preseededFirstWeekIntensity
         self.hasExplicitEquipmentPreferences = initialInput != nil
         self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
         if let initialInput {
@@ -1459,7 +1466,8 @@ public struct PlanBuilderView: View {
             // so an untested user does not silently receive .moderate-gated exercises.
             baselineBands: preseededBaselineBands ?? .conservative,
             equipmentProfile: preseededEquipmentProfile,
-            experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack
+            experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
+            firstWeekIntensity: preseededFirstWeekIntensity
         )
     }
 

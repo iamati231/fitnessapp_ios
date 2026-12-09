@@ -304,6 +304,9 @@ public struct TemplatePreviewView: View {
     /// nie faelschlich aktiv.
     public let goal: TrainingGoal
     public let experienceTrack: ExperienceTrack?
+    /// #318 Punkt 9: der Wunsch "sanfte erste Woche" aus dem Start-Check - nur das Onboarding uebergibt ihn (er gehoert
+    /// zu dem Plan, der dort entsteht), alle anderen Aufrufer lassen `nil`.
+    public let firstWeekIntensity: FirstWeekIntensity?
     /// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
     /// §1/§5): `true` ausschließlich, wenn `userEquipmentProfile` die reine
     /// Gym-Planungsannahme ist (`EquipmentPlanningContext.isAssumption`),
@@ -334,6 +337,7 @@ public struct TemplatePreviewView: View {
         userEquipmentProfile: UserEquipmentProfile = UserEquipmentProfile(),
         goal: TrainingGoal = .hybrid,
         experienceTrack: ExperienceTrack? = nil,
+        firstWeekIntensity: FirstWeekIntensity? = nil,
         isEquipmentAssumption: Bool = false,
         baselineBands: BaselineBands? = nil,
         onAdopt: @escaping (ResolvedPlanSelection) -> Void
@@ -343,6 +347,7 @@ public struct TemplatePreviewView: View {
         self.userEquipmentProfile = userEquipmentProfile
         self.goal = goal
         self.experienceTrack = experienceTrack
+        self.firstWeekIntensity = firstWeekIntensity
         self.isEquipmentAssumption = isEquipmentAssumption
         self.baselineBands = baselineBands
         self.onAdopt = onAdopt
@@ -401,7 +406,7 @@ public struct TemplatePreviewView: View {
         // #318 Punkt 4: Wiedereinsteiger bekommen dieselbe Dosierung wie bei Generator-Plaenen - hier, damit
         // Vorschau und gespeicherter Plan dieselben Saetze/RIR zeigen.
         return raw.withBaselineSubstitution(bands: baselineBands ?? .conservative)
-            .withReturnerDosing(for: experienceTrack)
+            .withReturnerDosing(for: experienceTrack, firstWeekIntensity: firstWeekIntensity)
     }
 
     /// Punkt 5/7/8: zeigt den tatsaechlichen Pruefstatus der oben gewaehlten
@@ -654,7 +659,10 @@ public struct TemplatePreviewView: View {
                     .font(.callout)
                     .foregroundStyle(Color.Deltiq.textSecondary)
                 // #318 Punkt 6: warum diese Wiederholungen/Pausen/Reserve (aus `targetGoals`).
-                ForEach(DosingExplanation.keys(for: template, experienceTrack: experienceTrack), id: \.self) { key in
+                ForEach(
+                    DosingExplanation.keys(for: template, experienceTrack: experienceTrack, firstWeekIntensity: firstWeekIntensity),
+                    id: \.self
+                ) { key in
                     Text(String(localized: String.LocalizationValue(key), bundle: .module))
                         .font(.caption)
                         .foregroundStyle(Color.Deltiq.textSecondary)

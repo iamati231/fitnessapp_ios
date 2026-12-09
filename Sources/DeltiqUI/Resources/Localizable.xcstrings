@@ -49993,6 +49993,29 @@
         }
       }
     },
+    "plan.dosing.gentleStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sanfter Start: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve – passend zu deinem Wunsch nach einer leichten ersten Woche. Die Sätze kannst du im Plan jederzeit anpassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle start: one set fewer per exercise (at least two) and one more rep in reserve – matching your wish for an easy first week. You can adjust the sets in the plan at any time."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yumuşak başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; hafif bir ilk hafta isteğine uygun. Setleri planda istediğin zaman değiştirebilirsin."
+          }
+        }
+      }
+    },
     "plan.dosing.hypertrophy": {
       "extractionState": "manual",
       "localizations": {

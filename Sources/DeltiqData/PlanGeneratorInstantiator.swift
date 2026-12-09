@@ -361,7 +361,8 @@ public enum PlanGeneratorInstantiator {
                 trainingGoal: input.trainingGoal,
                 baselineBands: input.baselineBands,
                 equipmentProfile: equipmentProfile,
-                experienceTrack: input.experienceTrack
+                experienceTrack: input.experienceTrack,
+                firstWeekIntensity: input.firstWeekIntensity
             )
             : input
         plan.generationSource = generationSource
