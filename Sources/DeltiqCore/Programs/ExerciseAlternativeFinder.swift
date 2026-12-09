@@ -50,9 +50,9 @@ public enum ExerciseAlternativeFinder {
                         && $0.primaryMuscle == original.primaryMuscle
                         && equipmentPool.contains($0.equipment)
                         && !$0.isCardio
-                        && allowedDifficulties.contains($0.difficultyLevel)
-                        && (profile == nil
-                            || ($0.equipmentRequirement != nil && $0.equipmentRequirement!.evaluate(against: profile!).isSatisfied))
+                        // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Equipment/
+                        // Schwierigkeit jetzt ueber das gemeinsame Gate statt Inline-Logik.
+                        && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
                 }
                 .sorted { $0.name < $1.name }
                 .prefix(limit)
@@ -159,10 +159,10 @@ public enum ExerciseAlternativeFinder {
                     // nil = noch nicht annotiert, NIE "keine Anforderung"
                     // (ExerciseTemplateSpec.swift equipmentRequirement-Doku)
                     || ($0.equipmentRequirement.map(\.requiresNoPhysicalItem) ?? false))
-                && (allowedDifficulties == nil || allowedDifficulties!.contains($0.difficultyLevel))
                 && (movementPattern == nil || $0.movementPattern == movementPattern)
-                && (profile == nil
-                    || ($0.equipmentRequirement != nil && $0.equipmentRequirement!.evaluate(against: profile!).isSatisfied))
+                // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Equipment/
+                // Schwierigkeit jetzt ueber das gemeinsame Gate statt Inline-Logik.
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
         }
     }
 

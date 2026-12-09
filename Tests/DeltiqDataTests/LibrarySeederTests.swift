@@ -507,5 +507,70 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(updated, 1)
         XCTAssertEqual(log.exerciseNameSnapshot, "Mein Bankdruecken-Variant")
     }
+
+    // MARK: - Issue #314: syncDeactivationFlagsIfNeeded
+
+    /// Simuliert einen Bestandsnutzer, dessen Library VOR der T-Bar-Rudern-
+    /// Deaktivierung geseedet wurde - `seedLibraryMissing` setzt `isDeactivated`
+    /// nie (immer `false`), unabhaengig vom aktuellen Spec-Wert in
+    /// `ExerciseLibraryData.all`, genau wie eine echte Bestandszeile vor dem
+    /// ersten Sync.
+    func testSyncDeactivationFlagsDeactivatesExistingRowWhenSpecBecameDeactivated() {
+        seedLibraryMissing([])
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "T-Bar Rudern" })
+        XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, false, "Fixture-Annahme: Bestandszeile startet aktiv")
+
+        let updated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+
+        // Dynamisch statt hartkodiert (vgl. testSeedIfNeededIsNoOpWhenSystemTemplatesAlreadyExist):
+        // seedLibraryMissing seedet JEDE Zeile mit isDeactivated=false, der Sync muss also
+        // jede aktuell deaktivierte Spec im echten Katalog einmal umklappen, nicht nur "T-Bar Rudern".
+        XCTAssertEqual(updated, ExerciseLibraryData.all.filter(\.isDeactivated).count)
+        XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, true)
+    }
+
+    func testSyncDeactivationFlagsIsIdempotent() {
+        seedLibraryMissing([])
+        LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+        let secondPassUpdated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+        XCTAssertEqual(secondPassUpdated, 0, "zweiter Aufruf darf nichts mehr finden")
+    }
+
+    /// Bidirektional, kein Einmal-Backfill wie die uebrigen Funktionen in
+    /// dieser Datei: eine Zeile, die lokal als deaktiviert markiert ist,
+    /// obwohl die aktuelle Spec das nicht mehr vorsieht (z.B. eine fruehere
+    /// Deaktivierung wurde in einem spaeteren PR zurueckgenommen), muss
+    /// wieder re-aktiviert werden.
+    func testSyncDeactivationFlagsReactivatesRowNoLongerFlaggedInSpec() {
+        seedLibraryMissing([])
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Bankdrücken" })
+        guard let template = try? context.fetch(descriptor).first else {
+            return XCTFail("'Bankdrücken' fehlt im Katalog")
+        }
+        template.isDeactivated = true
+
+        let updated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+
+        // Bidirektional (siehe Doc-Kommentar oben): neben der erzwungenen
+        // "Bankdrücken"-Reaktivierung klappt derselbe Sync-Lauf auch jede andere
+        // Zeile um, deren Spec aktuell isDeactivated=true ist (seedLibraryMissing
+        // seedet alle als false) - dynamisch statt hartkodiert, siehe Test oben.
+        XCTAssertEqual(updated, ExerciseLibraryData.all.filter(\.isDeactivated).count + 1)
+        XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, false)
+    }
+
+    /// Das Fetch-Predicate filtert auf `isCustom == false` - eine Custom-
+    /// Uebung mit zufaelligem Namensgleichstand darf der Sync nie anfassen.
+    func testSyncDeactivationFlagsNeverTouchesCustomTemplates() {
+        seedLibraryMissing([])
+        context.insert(ExerciseTemplate(name: "T-Bar Rudern", equipment: .barbell, primaryMuscle: .back, isCustom: true, isDeactivated: false))
+
+        _ = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+
+        let customDescriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.isCustom == true })
+        let customTemplates = (try? context.fetch(customDescriptor)) ?? []
+        XCTAssertEqual(customTemplates.count, 1)
+        XCTAssertEqual(customTemplates.first?.isDeactivated, false, "Custom-Uebung mit gleichem Namen darf vom Sync nicht beeinflusst werden")
+    }
 }
 #endif

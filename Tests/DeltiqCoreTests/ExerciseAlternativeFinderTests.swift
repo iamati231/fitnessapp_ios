@@ -202,25 +202,31 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     // MARK: - Phase-2-Spezifikation (Issue #308): alternatives(...) profile-aware
 
     /// Vorher pruefte `alternatives` ausschliesslich die grobe `Equipment`-
-    /// Kategorie - der manuelle "Übung ersetzen"-Dialog haette "T-Bar Rudern"
-    /// (braucht eine Landmine) auch ohne bestaetigte Landmine vorgeschlagen,
-    /// obwohl der automatische Generator sie bereits korrekt ausschliesst
-    /// (`PlanGeneratorTests.testEquipmentProfileExcludesExercisesRequiringConfirmedUnavailableSpecialtyItems`).
+    /// Kategorie - der manuelle "Übung ersetzen"-Dialog haette "Trap-Bar-
+    /// Kreuzheben" (braucht eine Trap-Bar) auch ohne bestaetigte Trap-Bar
+    /// vorgeschlagen, obwohl der automatische Generator sie bereits korrekt
+    /// ausschliesst (`PlanGeneratorTests.testEquipmentProfileExcludesExercisesRequiringConfirmedUnavailableSpecialtyItems`).
+    /// Nutzt bewusst NICHT mehr "T-Bar Rudern" als Beispiel: Issue #314 hat
+    /// diese Uebung deaktiviert (keine fachlich korrekte GIF-Animation im
+    /// Datensatz verfuegbar), seitdem faellt sie ueber den `!$0.isDeactivated`-
+    /// Filter in `ExerciseAlternativeFinder` immer heraus, unabhaengig vom
+    /// Equipment-Profil - sie kann die Confirmed-Equipment-Gating-Pruefung
+    /// hier also nicht mehr sinnvoll demonstrieren.
     func testAlternativesExcludesSpecialtyItemExerciseWithoutConfirmedEquipment() {
         var profile = UserEquipmentProfile()
         profile.availability[.barbell] = .available
         profile.confirmRemainingAsUnavailable()
-        let withoutLandmine = ExerciseAlternativeFinder.alternatives(
+        let withoutTrapBar = ExerciseAlternativeFinder.alternatives(
             for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
         )
-        XCTAssertFalse(withoutLandmine.contains { $0.name == "T-Bar Rudern" },
-                       "'T-Bar Rudern' braucht eine Landmine, die hier bestaetigt nicht verfuegbar ist")
-        profile.availability[.landmine] = .available
-        let withLandmine = ExerciseAlternativeFinder.alternatives(
+        XCTAssertFalse(withoutTrapBar.contains { $0.name == "Trap-Bar-Kreuzheben" },
+                       "'Trap-Bar-Kreuzheben' braucht eine Trap-Bar, die hier bestaetigt nicht verfuegbar ist")
+        profile.availability[.trapBar] = .available
+        let withTrapBar = ExerciseAlternativeFinder.alternatives(
             for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
         )
-        XCTAssertTrue(withLandmine.contains { $0.name == "T-Bar Rudern" },
-                      "'T-Bar Rudern' muss mit bestaetigter Landmine als Alternative erscheinen")
+        XCTAssertTrue(withTrapBar.contains { $0.name == "Trap-Bar-Kreuzheben" },
+                      "'Trap-Bar-Kreuzheben' muss mit bestaetigter Trap-Bar als Alternative erscheinen")
     }
 
     /// `profile: nil` (Default) muss das bisherige, rein kategoriebasierte
@@ -230,7 +236,25 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         let result = ExerciseAlternativeFinder.alternatives(
             for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced
         )
-        XCTAssertTrue(result.contains { $0.name == "T-Bar Rudern" },
-                      "ohne Profil (nil) darf die Landmine-Anforderung nicht greifen")
+        XCTAssertTrue(result.contains { $0.name == "Trap-Bar-Kreuzheben" },
+                      "ohne Profil (nil) darf die Trap-Bar-Anforderung nicht greifen")
+    }
+
+    /// Getrennt von den beiden Tests oben: beweist den `!$0.isDeactivated`-
+    /// Filter isoliert, unabhaengig vom Equipment-Profil. "T-Bar Rudern" ist
+    /// seit Issue #314 deaktiviert (keine fachlich korrekte GIF verfuegbar)
+    /// und braucht ebenfalls Barbell+Landmine - mit BEIDEN bestaetigt
+    /// verfuegbar wuerde die reine Equipment-Pruefung sie durchlassen; sie
+    /// darf trotzdem nie als Alternative erscheinen.
+    func testAlternativesNeverIncludesADeactivatedExerciseEvenWithFullyConfirmedEquipment() {
+        var profile = UserEquipmentProfile()
+        profile.availability[.barbell] = .available
+        profile.availability[.landmine] = .available
+        profile.confirmRemainingAsUnavailable()
+        let result = ExerciseAlternativeFinder.alternatives(
+            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
+        )
+        XCTAssertFalse(result.contains { $0.name == "T-Bar Rudern" },
+                       "'T-Bar Rudern' ist deaktiviert und darf trotz bestaetigter Landmine nie als Alternative erscheinen")
     }
 }

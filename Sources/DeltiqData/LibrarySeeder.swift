@@ -73,7 +73,8 @@ public enum LibrarySeeder {
                 // mit annotiertem Key bekommen multilinguale Anzeige,
                 // alle anderen fallen auf das deutsche `name` zurueck.
                 localizationKey: spec.localizationKey,
-                isSystemProvided: true
+                isSystemProvided: true,
+                isDeactivated: spec.isDeactivated
             )
             context.insert(template)
         }
@@ -143,10 +144,49 @@ public enum LibrarySeeder {
                 technicalComplexityFactor: spec.technicalComplexityFactor,
                 recoveryClass: spec.recoveryClass,
                 localizationKey: spec.localizationKey,
-                isSystemProvided: true
+                isSystemProvided: true,
+                isDeactivated: spec.isDeactivated
             )
             context.insert(template)
             updated += 1
+        }
+        return updated
+    }
+
+    /// Issue #314: synchronisiert `isDeactivated` von `ExerciseLibraryData.all`
+    /// auf bereits persistierte System-Templates.
+    ///
+    /// Anders als die uebrigen Backfills in dieser Datei: KEIN Nil-Gate,
+    /// sondern ein Resync bei JEDEM Start. Die GIF-Bibliotheks-Bereinigung
+    /// (#314) deaktiviert Uebungen schrittweise ueber mehrere PRs hinweg —
+    /// ein einmaliger Backfill wuerde eine spaetere Spec-Aenderung an einer
+    /// bereits einmal synchronisierten Zeile nie wieder nachziehen. Guenstig
+    /// genug fuer jeden App-Start: identischer Fetch wie
+    /// `backfillNewLibraryEntriesIfNeeded` oben, Schreibzugriff nur bei
+    /// tatsaechlicher Abweichung.
+    ///
+    /// Returns: Anzahl der tatsaechlich geaenderten Zeilen.
+    @discardableResult
+    public static func syncDeactivationFlagsIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false }
+        )
+        let existingTemplates: [ExerciseTemplate]
+        do {
+            existingTemplates = try context.fetch(descriptor)
+        } catch {
+            return 0
+        }
+        guard !existingTemplates.isEmpty else { return 0 }
+
+        let deactivatedNames = Set(ExerciseLibraryData.all.filter(\.isDeactivated).map(\.name))
+        var updated = 0
+        for template in existingTemplates {
+            let shouldBeDeactivated = deactivatedNames.contains(template.name)
+            if template.isDeactivated != shouldBeDeactivated {
+                template.isDeactivated = shouldBeDeactivated
+                updated += 1
+            }
         }
         return updated
     }

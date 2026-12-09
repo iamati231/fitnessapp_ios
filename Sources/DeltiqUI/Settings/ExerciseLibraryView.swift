@@ -450,6 +450,9 @@ public struct ExerciseLibraryView: View {
         list = list.filter {
             $0.isCustom || ExerciseMediaProvider.gifFileName(forExerciseName: $0.name) != nil
         }
+        // Issue #314: deaktivierte System-Übungen (fachlich geprüft, Ersatz
+        // steht noch aus oder wurde bereits zugewiesen) nicht mehr anbieten.
+        list = list.filter { $0.isCustom || !$0.isDeactivated }
         // DEL-048 (portiert): Env-Filter VOR der Suche. Custom-Übungen
         // sind ausgenommen — die hat der User bewusst angelegt.
         if let env = planEnvironment, filterToPlanEnv {

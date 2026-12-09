@@ -44,6 +44,8 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
             "Dips (Brust)",
             "Dips (Trizeps)",
             "Nordic Curls",
+            // "Glute-Ham Raise (BW)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
+            // nicht .pullUpBar (Issue #314, unabhaengiges Review).
         ]
 
         var failures: [String] = []
@@ -79,6 +81,8 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
             "Dips (Brust)",
             "Dips (Trizeps)",
             "Nordic Curls",
+            // "Glute-Ham Raise (BW)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
+            // nicht .pullUpBar (Issue #314, unabhaengiges Review).
         ]
 
         var failures: [String] = []

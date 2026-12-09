@@ -53,9 +53,20 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Pendlay Row",                      equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.pendlayRow",
                              equipmentRequirement: .item(.barbell),
                              movementPattern: .horizontalPull),
+        // Issue #314: kein Datensatz-GIF zeigt tatsaechlich einen T-Bar-Row
+        // mit Landmine (bisheriger Override 0606.gif war eine Hebelmaschine,
+        // vom User per Gegenbeispiel bestaetigt falsch). "Rudern vorgebeugt"
+        // (Zeile 49, equipmentRequirement .item(.barbell), kein Landmine-
+        // Zusatz) deckt dieselbe Bewegung+Equipment-Klasse fuer JEDEN Nutzer
+        // ab, der T-Bar Rudern bisher erfuellen konnte (dessen Anforderung
+        // ist eine echte Obermenge: Barbell UND Landmine) — keine Luecke in
+        // der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert
+        // (einzige Fundstelle ausserhalb dieser Spec-Zeile: der Kommentar in
+        // PlanGenerator.swift).
         ExerciseTemplateSpec(name: "T-Bar Rudern",                     equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.tBarRow",
                              equipmentRequirement: .all([.item(.barbell), .item(.landmine)]),
-                             movementPattern: .horizontalPull),
+                             movementPattern: .horizontalPull,
+                             isDeactivated: true),
 
         // ── BARBELL · SHOULDERS ────────────────────────────────────────────
         // DEL-098: Overhead Press = moderater Compound mit axialer Komponente
@@ -288,9 +299,31 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([])),
         ExerciseTemplateSpec(name: "Beinheben (liegend)",              equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegRaise",
                              equipmentRequirement: .all([])),
+        // Issue #314 (PR-#316-Review, Nachbesserung): Reaktiviert -- "Glute-Ham Raise (BW)"
+        // verlangt die Spezialitaet `.gluteHamRaiseMachine` (nicht equipment-kompatibel zur
+        // Originaluebung) UND hat noch kein GIF (pending_license). Beide Bedingungen fuer eine
+        // Deaktivierung (vollstaendig verfuegbarer UND equipment-kompatibler Ersatz) sind nicht
+        // erfuellt -- Nutzer behalten "Nordic Curls" bis der Ersatz tatsaechlich bereitsteht.
         ExerciseTemplateSpec(name: "Nordic Curls",                     equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced, localizationKey: "exercise.name.nordicCurls",
                              // shortcut: .pullUpBar als Proxy für "Fußfixierung" — kein passenderes EquipmentItem vorhanden
                              equipmentRequirement: .item(.pullUpBar)),
+        // Issue #314: Ersatz fuer Nordic Curls -- Datensatz-ID 3193 "glute-ham raise" (Bodyweight,
+        // Hamstrings), in Kraft-/Reha-Literatur die anerkannte Alternative ohne Nordic-Curl-
+        // spezifisches Geraet. Eigene Identitaet (keine GIF-Zuordnung der alten Uebung).
+        // P1-Review (Issue #314): eigenes `.gluteHamRaiseMachine` statt des vorherigen
+        // `.machineStation`-Proxys -- eine beliebige Maschine (Beinpresse/Kabelzug) deckt
+        // die noetige Fussfixierung einer echten GHD-Bank nicht ab.
+        // DEL-098: bodyweight (kein axialer/systemic Load wie ein Hip-Hinge-Lift), aber
+        // berüchtigt fuer extreme exzentrische Hamstring-Belastung (hoher localMuscleDamage,
+        // .advanced wegen Technik/Balance ueber die volle exzentrische Phase) -- kalibriert
+        // zwischen Klimmzuege (0.65 local/.medium) und Front Squat (0.80 local/.high).
+        // Review-Nachbesserung (Issue #314): als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Nordic Curls" bleibt bis dahin die aktive Uebung.
+        ExerciseTemplateSpec(name: "Glute-Ham Raise (BW)",             equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced,
+                             systemicFatigueFactor: 0.30, localMuscleDamageFactor: 0.70, cnsDemandFactor: 0.40, axialLoadFactor: 0.10, technicalComplexityFactor: 0.55, recoveryClass: .high,
+                             localizationKey: "exercise.name.gluteHamRaiseBodyweight",
+                             equipmentRequirement: .item(.gluteHamRaiseMachine),
+                             isDeactivated: true),
 
         // ── BODYWEIGHT · CORE ──────────────────────────────────────────────
         // DEL-098: Iso-Core wie Plank / Seitstuetz = analog zu Wall Sit. Burpees
@@ -356,17 +389,37 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.cableStation)),
 
         // ── MACHINE / CABLE · LEGS ─────────────────────────────────────────
+        // Issue #314 (PR-#316-Review): kein generischer beidbeiniger Leg-Press-GIF im Rohdatensatz
+        // (alle Eintraege Smith/Sled/Hack/alternierend/einbeinig).
+        // Review-Nachbesserung (Issue #314): Reaktiviert -- "Smith Machine Leg Press" verlangt
+        // `.smithMachine` (Spezialitaet, seit diesem Review aus gymFull ausgeschlossen) statt des
+        // hier genuegenden `.machineStation` (Standard) UND hat noch kein GIF (pending_license).
+        // Eine normale Beinpresse darf nicht zwingend eine Smith Machine voraussetzen -- "Beinpresse"
+        // bleibt die aktive, equipment-kompatible Uebung.
         ExerciseTemplateSpec(name: "Beinpresse",                       equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
                              localizationKey: "exercise.name.legpress",
                              equipmentRequirement: .item(.machineStation)),
+        // Issue #314: Ersatz fuer Beinpresse -- Datensatz-ID 0760 "smith leg press", echte
+        // beidbeinige Beinpresse-Bewegung, nur anderes Geraet (bewusst NICHT 2287 "lever alternate
+        // leg press", das wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist).
+        // P1-Review (Issue #314): eigenes `.smithMachine` statt des vorherigen `.machineStation`
+        // -- braucht namensgemaess eine echte Smith Machine, keine beliebige Maschine.
+        // Review-Nachbesserung (Issue #314): als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Beinpresse" bleibt bis dahin die aktive Uebung.
+        ExerciseTemplateSpec(name: "Smith Machine Leg Press",          equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
+                             localizationKey: "exercise.name.smithMachineLegPress",
+                             equipmentRequirement: .item(.smithMachine),
+                             isDeactivated: true),
         ExerciseTemplateSpec(name: "Beinstrecker",                     equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.legExtension",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Beinbeuger liegend",               equipment: .machine,  primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegCurl",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Hack Squat",                       equipment: .machine,  primaryMuscle: .quads, localizationKey: "exercise.name.hackSquat",
                              equipmentRequirement: .item(.machineStation)),
+        // P1-Review (Issue #314): eigenes `.smithMachine` statt `.machineStation` -- siehe
+        // "Smith Machine Leg Press" oben, dieselbe Begruendung (konkretes Geraet im Namen).
         ExerciseTemplateSpec(name: "Smith Machine Squat",              equipment: .machine,  primaryMuscle: .quads, localizationKey: "exercise.name.smithMachineSquat",
-                             equipmentRequirement: .item(.machineStation)),
+                             equipmentRequirement: .item(.smithMachine)),
         ExerciseTemplateSpec(name: "Wadenpresse (sitzend)",            equipment: .machine,  primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCalfRaise",
                              equipmentRequirement: .item(.machineStation)),
 
@@ -411,16 +464,47 @@ public enum ExerciseLibraryData {
         // Unabhaengiges Review PR #309 (Issue #308): "Anchor the band behind
         // you at chest height" — braucht einen festen Befestigungspunkt,
         // nicht jedes Band hat einen passenden in Reichweite.
+        // Issue #314 (PR-#316-Review): urspruenglich faelschlich an "seated chest press" (3124)
+        // gebundenes GIF (Pkt. 1, seated statt stehend) wurde entfernt. Kein weiteres stehendes,
+        // beidarmiges Pendant im Rohdatensatz.
+        // Review-Nachbesserung (Issue #314): Reaktiviert -- "Band Chest Press einarmig" hat noch
+        // kein GIF (pending_license), bleibt also kein vollstaendig verfuegbarer Ersatz. "Band
+        // Chest Press stehend" bleibt die aktive Uebung, bis das GIF tatsaechlich bereitsteht.
         ExerciseTemplateSpec(name: "Band Chest Press stehend",         equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandStandingChestPress",
                              equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        // Issue #314: Ersatz fuer Band Chest Press stehend -- Datensatz-ID 0989 "band one arm
+        // twisting chest press", echte stehende Band-Druckbewegung fuer die Brust, einarmig mit
+        // Rotationskomponente (daher .intermediate statt .beginner -- zusaetzliche Anti-Rotations-
+        // Stabilitaetsanforderung).
+        // Review-Nachbesserung (Issue #314): als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Band Chest Press stehend" bleibt bis dahin aktiv.
+        ExerciseTemplateSpec(name: "Band Chest Press einarmig",        equipment: .band,     primaryMuscle: .chest,       localizationKey: "exercise.name.bandOneArmChestPress",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)]),
+                             isDeactivated: true),
         ExerciseTemplateSpec(name: "Band Seitheben",                   equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandLateralRaise",
                              equipmentRequirement: .item(.resistanceBand)),
         ExerciseTemplateSpec(name: "Band Schulterdrücken",             equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandOverheadPress",
                              equipmentRequirement: .item(.resistanceBand)),
         // Unabhaengiges Review PR #309 (Issue #308): "Anchor the band above
         // head height" — Befestigungspunkt noetig, siehe Band Chest Press.
+        // Issue #314 (PR-#316-Review): urspruenglich faelschlich an "band side triceps extension"
+        // (0998) gebundenes GIF (Pkt. 1, an "Band Kickback" statt hierher vergeben) wurde dort
+        // entfernt. Kein echtes Pushdown-Pendant im Rohdatensatz.
+        // Review-Nachbesserung (Issue #314): Reaktiviert -- "Band Trizeps-Seitstreckung" hat noch
+        // kein GIF (pending_license), bleibt also kein vollstaendig verfuegbarer Ersatz. "Band
+        // Trizepsdruecken" bleibt die aktive Uebung, bis das GIF tatsaechlich bereitsteht.
         ExerciseTemplateSpec(name: "Band Trizepsdrücken",              equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsPushdown",
                              equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        // Issue #314: Ersatz fuer Band Trizepsdrücken -- Datensatz-ID 0998 "band side triceps
+        // extension", reine Band-Trizeps-Isolation ohne Brust-Beteiligung (secondary_muscles nur
+        // shoulders). Kein Befestigungspunkt noetig: laut Originalanleitung haelt die Person das Band
+        // mit beiden Haenden und erzeugt die Spannung selbst (anders als z.B. "Band Chest Press
+        // einarmig", das explizit "attach the band to a sturdy anchor point" verlangt).
+        // Review-Nachbesserung (Issue #314): als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Band Trizepsdruecken" bleibt bis dahin aktiv.
+        ExerciseTemplateSpec(name: "Band Trizeps-Seitstreckung",       equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandSideTricepsExtension",
+                             equipmentRequirement: .item(.resistanceBand),
+                             isDeactivated: true),
         // "Anchor the band low in front of you" — ebenfalls Befestigungspunkt.
         ExerciseTemplateSpec(name: "Band Kickback",                    equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsKickback",
                              equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
@@ -667,8 +751,10 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
         ExerciseTemplateSpec(name: "Hack Squat (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellHackSquat",
                              equipmentRequirement: .item(.barbell)),
+        // P1-Review (Issue #314): eigenes `.smithMachine` statt `.machineStation` -- siehe
+        // "Smith Machine Leg Press" oben, dieselbe Begruendung (konkretes Geraet im Namen).
         ExerciseTemplateSpec(name: "Hack Squat (Smith)", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.smithHackSquat",
-                             equipmentRequirement: .item(.machineStation)),
+                             equipmentRequirement: .item(.smithMachine)),
         ExerciseTemplateSpec(name: "Reverse Crunch", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseCrunch",
                              equipmentRequirement: .all([])),
         // Unabhaengiges Review PR #309 (Issue #308): DE-Anleitung verlangt
@@ -1230,12 +1316,21 @@ public enum ExerciseLibraryData {
     ) -> AlternativeResolution {
         // Find the source spec to check its native equipment.
         let sourceSpec = all.first { $0.name == name }
-        if let sourceSpec, isCompatible(sourceSpec, with: env) {
+        // Issue #314: eine deaktivierte Quelluebung darf NIE stayCompatible
+        // liefern, auch wenn ihr Equipment zur Umgebung passt - sonst bleibt
+        // der Nutzer stillschweigend auf einer fachlich als falsch erkannten
+        // Uebung (z.B. fehlende/falsche GIF) haengen, obwohl unten ein
+        // aktiver Ersatz gefunden werden koennte. Faellt stattdessen in den
+        // alternatives-Lookup durch; findet der keinen Ersatz, bleibt es bei
+        // `.keep` (Uebung bleibt sichtbar/nutzbar, UI zeigt Warn-Indicator) -
+        // Trainingshistorie/PRs/Plaene werden dadurch nicht angetastet.
+        if let sourceSpec, !sourceSpec.isDeactivated, isCompatible(sourceSpec, with: env) {
             return .stayCompatible
         }
 
         guard let altName = alternatives[name]?[env],
               let altSpec = all.first(where: { $0.name == altName }),
+              !altSpec.isDeactivated,
               isCompatible(altSpec, with: env)
         else {
             return .keep

@@ -103,12 +103,17 @@ final class EquipmentPlanningContextTests: XCTestCase {
     /// `gymFull` iterierte bislang blind ueber `EquipmentItem.allCases` und
     /// bestaetigte damit auch die vier erst in Phase 2 (Issue #308)
     /// hinzugefuegten Spezialgeraete automatisch — das widerspricht "unbekannte
-    /// Ausstattung nicht als bestaetigt behandeln". Diese vier muessen
+    /// Ausstattung nicht als bestaetigt behandeln". Diese muessen
     /// `.unknown` bleiben, alle anderen (das urspruengliche DEL-Gym-Auto-Set)
     /// unveraendert `.available`.
+    ///
+    /// P1-Review (Issue #314): smithMachine/gluteHamRaiseMachine sind dieselbe
+    /// Kategorie Spezialgeraet (insbesondere die GHD-Maschine darf nicht fuer
+    /// jedes Gym vorausgesetzt werden) — derselben Ausschlussliste hinzugefuegt.
     func testGymFullLeavesPhase2SpecialtyItemsUnknownButKeepsStandardItemsAvailable() {
         let profile = UserEquipmentProfile.gymFull
-        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall] {
+        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall,
+                                     .smithMachine, .gluteHamRaiseMachine] {
             XCTAssertEqual(profile.availability(for: item), .unknown,
                            "\(item) ist ein Spezialgeraet — gymFull darf es nicht automatisch bestaetigen")
         }
@@ -126,7 +131,8 @@ final class EquipmentPlanningContextTests: XCTestCase {
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
         )
-        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall] {
+        for item: EquipmentItem in [.landmine, .trapBar, .battleRopes, .medicineBall,
+                                     .smithMachine, .gluteHamRaiseMachine] {
             XCTAssertEqual(context.effectiveProfile.availability(for: item), .unknown,
                            "\(item) darf fuer einen unbestaetigten Gym-Nutzer nicht automatisch confirmed sein")
         }

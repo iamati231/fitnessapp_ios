@@ -103,6 +103,18 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// Movement pattern used for substitution category matching. See `MovementPattern`.
     public let movementPattern: MovementPattern?
 
+    /// Issue #314: True, sobald eine fachliche Pruefung ergeben hat, dass
+    /// diese Uebung (fehlende oder fachlich falsch zugeordnete GIF-
+    /// Animation) nicht mehr fuer NEUE Plan-/Picker-Auswahl angeboten
+    /// werden soll. Wird vom `LibrarySeeder` auf
+    /// `ExerciseTemplate.isDeactivated` propagiert und gated dort nur die
+    /// Kandidaten-Pools fuer neue Auswahl — Trainingshistorie, PRs und
+    /// bestehende Nutzerplaene referenzieren weiterhin die stabile
+    /// `ExerciseTemplate.id` und sind davon unberuehrt. Default `false`:
+    /// alle bestehenden Library-Eintraege bleiben aktiv, bis ein Eintrag
+    /// nach Abschluss der Ersatzpruefung einzeln umgeschaltet wird.
+    public let isDeactivated: Bool
+
     /// Issue #51 R3: nur eine Handvoll Uebungen tragen ein explizites
     /// `baselineMinBand` — alle anderen liefen bislang UNGEFILTERT durch
     /// jede Baseline-Pruefung, auch objektiv anspruchsvolle
@@ -153,7 +165,8 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         localizationKey: String? = nil,
         equipmentRequirement: ExerciseRequirement? = nil,
         baselineMinBand: BaselineBand? = nil,
-        movementPattern: MovementPattern? = nil
+        movementPattern: MovementPattern? = nil,
+        isDeactivated: Bool = false
     ) {
         // Modul-2-Audit (P2, dormant): `.unknown` ist nur als Nutzer-Zustand
         // sinnvoll (Test uebersprungen). Als REQUIRED-Seite wuerde es die
@@ -180,5 +193,6 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         self.equipmentRequirement = equipmentRequirement
         self.baselineMinBand = baselineMinBand
         self.movementPattern = movementPattern
+        self.isDeactivated = isDeactivated
     }
 }

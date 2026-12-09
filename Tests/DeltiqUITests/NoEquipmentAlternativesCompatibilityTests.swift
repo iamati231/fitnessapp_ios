@@ -21,6 +21,8 @@ final class NoEquipmentAlternativesCompatibilityTests: XCTestCase {
     }
 
     func testNoEquipmentAlternativesNeverPointToPullUpBarExercises() {
+        // Hinweis: "Glute-Ham Raise (BW)" (Nachfolger von "Nordic Curls") steht bewusst NICHT hier --
+        // benoetigt .machineStation statt .pullUpBar (Issue #314, unabhaengiges Review).
         let requiresFixation = ["Australian Pull-ups", "Klimmzüge", "Klimmzüge (weit)",
                                 "Klimmzüge (eng/Chin-up)", "Nordic Curls",
                                 "Handtuch-Rudern (Türrahmen)"]

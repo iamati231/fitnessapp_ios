@@ -140,6 +140,10 @@ public struct RootView: View {
             // Bestandsnutzer dauerhaft unsichtbar im Bibliotheks-Picker.
             // Idempotent — Diff gegen bereits vorhandene System-Namen.
             LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: modelContext)
+            // Issue #314: synchronisiert isDeactivated bei JEDEM Start neu
+            // (kein Nil-Gate — siehe Doc dort), da die GIF-Bibliotheks-
+            // Bereinigung Uebungen schrittweise ueber mehrere PRs deaktiviert.
+            LibrarySeeder.syncDeactivationFlagsIfNeeded(in: modelContext)
             // Issue #29: schreibt enduranceSportKind auf bestehende System-
             // Templates nach, die vor diesem Feld angelegt wurden. Idempotent.
             LibrarySeeder.backfillEnduranceSportKindIfNeeded(in: modelContext)

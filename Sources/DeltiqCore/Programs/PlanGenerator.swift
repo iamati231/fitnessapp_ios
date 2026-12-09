@@ -286,15 +286,10 @@ public enum PlanGenerator {
     /// Geraet nie bestaetigt hat. `equipmentProfile` ist `nil` fuer
     /// Bestandsplaene ohne dieses Feld (siehe `PlanGeneratorInput`-Doku) — dann
     /// bleibt das bisherige, rein kategoriebasierte Verhalten unveraendert.
-    /// Phase-2-Spezifikation (Issue #308), "fehlende/unannotierte
-    /// EquipmentRequirements nicht stillschweigend als uneingeschraenkt
-    /// verfuegbar behandeln": der komplette Katalog ist durchannotiert (siehe
-    /// `ExerciseLibraryData` — jeder Eintrag hat ein explizites
-    /// `equipmentRequirement`, auch wenn es nur `.all([])` ist), daher ist dies
-    /// nur ein Fail-safe fuer kuenftige, noch nicht annotierte Eintraege: ohne
-    /// `equipmentRequirement` wird eine Uebung ausgeschlossen statt (wie vorher)
-    /// blind durchgelassen — dieselbe Policy wie
-    /// `ExerciseAlternativeFinder.findAccessibleAlternative`.
+    /// P1-Review (Issue #314): die Equipment-Pruefung (inkl. Fail-safe fuer
+    /// fehlendes `equipmentRequirement` bei bekanntem Profil) lebt jetzt
+    /// vollstaendig im gemeinsamen Gate (`ExerciseEligibilityGate`) statt hier
+    /// separat dupliziert zu sein — siehe dessen `equipmentProfile`-Doku.
     private static func strengthCandidates(
         for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?,
         equipmentProfile: UserEquipmentProfile?, shuffle: Bool
@@ -302,14 +297,13 @@ public enum PlanGenerator {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(selection.experience)
-        var equipmentPool = ExerciseLibraryData.all.filter {
-            equipmentSet.contains($0.equipment) && !$0.isCardio && allowedDifficulties.contains($0.difficultyLevel)
-        }
-        if let profile = equipmentProfile {
-            equipmentPool = equipmentPool.filter { spec in
-                guard let requirement = spec.equipmentRequirement else { return false }
-                return requirement.evaluate(against: profile).isSatisfied
-            }
+        // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Schwierigkeit/
+        // Equipment jetzt vollstaendig ueber das gemeinsame Gate (GIF-
+        // Bedingungen vorerst wirkungslos, siehe
+        // ExerciseEligibilityGate.isStrictGateActive).
+        let equipmentPool = ExerciseLibraryData.all.filter {
+            equipmentSet.contains($0.equipment) && !$0.isCardio
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: equipmentProfile, allowedDifficulties: allowedDifficulties)
         }
         let pool: [ExerciseTemplateSpec]
         if let bands = baselineBands {

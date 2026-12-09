@@ -1,0 +1,5731 @@
+[
+  {
+    "name": "Kreuzheben (konventionell)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0032.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "back",
+    "enName": "Conventional Deadlift",
+    "candidates": [
+      {
+        "datasetId": "0085",
+        "datasetName": "barbell romanian deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.832,
+        "nameRatio": 0.632,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0066",
+        "datasetName": "barbell one arm side deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.819,
+        "nameRatio": 0.619,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1756",
+        "datasetName": "barbell single leg deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.8,
+        "nameRatio": 0.6,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "single"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Sumo-Kreuzheben",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0117.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "hamstrings",
+    "enName": "Sumo Deadlift",
+    "candidates": [
+      {
+        "datasetId": "0117",
+        "datasetName": "barbell sumo deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0032",
+        "datasetName": "barbell deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.962,
+        "nameRatio": 0.762,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0811",
+        "datasetName": "trap bar deadlift",
+        "equipment": "trap bar",
+        "target": "glutes",
+        "score": 0.962,
+        "nameRatio": 0.762,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "trap"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "T-Bar Rudern",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0606.gif",
+    "currentLikelyOk": false,
+    "equipment": "barbell",
+    "muscle": "back",
+    "enName": "T-Bar Row",
+    "candidates": [
+      {
+        "datasetId": "1435",
+        "datasetName": "barbell low bar squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.927,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0027",
+        "datasetName": "barbell bent over row",
+        "equipment": "barbell",
+        "target": "upper back",
+        "score": 0.886,
+        "nameRatio": 0.636,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1345",
+        "datasetName": "kettlebell two arm row",
+        "equipment": "kettlebell",
+        "target": "upper back",
+        "score": 0.85,
+        "nameRatio": 0.8,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "kettlebell"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shrug (LH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0095.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "shoulders",
+    "enName": "Barbell Shrug",
+    "candidates": [
+      {
+        "datasetId": "0095",
+        "datasetName": "barbell shrug",
+        "equipment": "barbell",
+        "target": "traps",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1018",
+        "datasetName": "band shrug",
+        "equipment": "band",
+        "target": "traps",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0220",
+        "datasetName": "cable shrug",
+        "equipment": "cable",
+        "target": "traps",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "cable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kniebeuge",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "1436.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Back Squat",
+    "candidates": [
+      {
+        "datasetId": "0046",
+        "datasetName": "barbell hack squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.1,
+        "nameRatio": 0.9,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0026",
+        "datasetName": "barbell bench squat",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 1.012,
+        "nameRatio": 0.762,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0786",
+        "datasetName": "squat jerk",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 0.95,
+        "nameRatio": 0.7,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Front Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0042.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Front Squat",
+    "candidates": [
+      {
+        "datasetId": "0042",
+        "datasetName": "barbell front squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0024",
+        "datasetName": "barbell bench front squat",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 1.036,
+        "nameRatio": 0.786,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0533",
+        "datasetName": "kettlebell front squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "kettlebell"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Zercher Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0127.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Zercher Squat",
+    "candidates": [
+      {
+        "datasetId": "0127",
+        "datasetName": "barbell zercher squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1545",
+        "datasetName": "barbell full zercher squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.039,
+        "nameRatio": 0.839,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0026",
+        "datasetName": "barbell bench squat",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 1.0,
+        "nameRatio": 0.75,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Rumänisches Kreuzheben",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0085.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "hamstrings",
+    "enName": "Romanian Deadlift",
+    "candidates": [
+      {
+        "datasetId": "0085",
+        "datasetName": "barbell romanian deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1459",
+        "datasetName": "dumbbell romanian deadlift",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0116",
+        "datasetName": "barbell straight leg deadlift",
+        "equipment": "barbell",
+        "target": "hamstrings",
+        "score": 0.882,
+        "nameRatio": 0.632,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Ausfallschritte (LH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0054.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Barbell Lunges",
+    "candidates": [
+      {
+        "datasetId": "0054",
+        "datasetName": "barbell lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.109,
+        "nameRatio": 0.909,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0336",
+        "datasetName": "dumbbell lunge",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 0.909,
+        "nameRatio": 0.909,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0078",
+        "datasetName": "barbell rear lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.825,
+        "nameRatio": 0.625,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Pullover (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0375.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "back",
+    "enName": "Dumbbell Pullover",
+    "candidates": [
+      {
+        "datasetId": "0375",
+        "datasetName": "dumbbell pullover",
+        "equipment": "dumbbell",
+        "target": "pectorals",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0073",
+        "datasetName": "barbell pullover",
+        "equipment": "barbell",
+        "target": "lats",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2285",
+        "datasetName": "lever pullover",
+        "equipment": "leverage machine",
+        "target": "lats",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shrug (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0406.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "shoulders",
+    "enName": "Dumbbell Shrug",
+    "candidates": [
+      {
+        "datasetId": "0406",
+        "datasetName": "dumbbell shrug",
+        "equipment": "dumbbell",
+        "target": "traps",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1018",
+        "datasetName": "band shrug",
+        "equipment": "band",
+        "target": "traps",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0095",
+        "datasetName": "barbell shrug",
+        "equipment": "barbell",
+        "target": "traps",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Ausfallschritte (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0336.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "quads",
+    "enName": "Dumbbell Lunges",
+    "candidates": [
+      {
+        "datasetId": "0336",
+        "datasetName": "dumbbell lunge",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.109,
+        "nameRatio": 0.909,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0054",
+        "datasetName": "barbell lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.909,
+        "nameRatio": 0.909,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2796",
+        "datasetName": "dumbbell step-up lunge",
+        "equipment": "dumbbell",
+        "target": "quads",
+        "score": 0.882,
+        "nameRatio": 0.632,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Rumänisches Kreuzheben (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "1459.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "hamstrings",
+    "enName": "Dumbbell Romanian Deadlift",
+    "candidates": [
+      {
+        "datasetId": "1459",
+        "datasetName": "dumbbell romanian deadlift",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0085",
+        "datasetName": "barbell romanian deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0300",
+        "datasetName": "dumbbell deadlift",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 0.84,
+        "nameRatio": 0.64,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kreuzheben (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0300.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "back",
+    "enName": "Dumbbell Deadlift",
+    "candidates": [
+      {
+        "datasetId": "0300",
+        "datasetName": "dumbbell deadlift",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0032",
+        "datasetName": "barbell deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0157",
+        "datasetName": "cable deadlift",
+        "equipment": "cable",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "cable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Step-Up (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0431.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "quads",
+    "enName": "Dumbbell Step-Up",
+    "candidates": [
+      {
+        "datasetId": "0431",
+        "datasetName": "dumbbell step-up",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1008",
+        "datasetName": "band step-up",
+        "equipment": "band",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0114",
+        "datasetName": "barbell step-up",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Thruster (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0550.gif",
+    "currentLikelyOk": false,
+    "equipment": "dumbbell",
+    "muscle": "quads",
+    "enName": "Dumbbell Thruster",
+    "candidates": [
+      {
+        "datasetId": "3305",
+        "datasetName": "barbell thruster",
+        "equipment": "barbell",
+        "target": "delts",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0376",
+        "datasetName": "dumbbell raise",
+        "equipment": "dumbbell",
+        "target": "delts",
+        "score": 0.662,
+        "nameRatio": 0.462,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0406",
+        "datasetName": "dumbbell shrug",
+        "equipment": "dumbbell",
+        "target": "traps",
+        "score": 0.662,
+        "nameRatio": 0.462,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Handstand-Liegestütze",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0471.gif",
+    "currentLikelyOk": true,
+    "equipment": "bodyweight",
+    "muscle": "shoulders",
+    "enName": "Handstand Push-Up",
+    "candidates": [
+      {
+        "datasetId": "0471",
+        "datasetName": "handstand push-up",
+        "equipment": "body weight",
+        "target": "triceps",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1311",
+        "datasetName": "wide hand push up",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.906,
+        "nameRatio": 0.706,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "wide"
+        ]
+      },
+      {
+        "datasetId": "3302",
+        "datasetName": "handstand",
+        "equipment": "body weight",
+        "target": "triceps",
+        "score": 0.892,
+        "nameRatio": 0.692,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Jump Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0514.gif",
+    "currentLikelyOk": true,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "Jump Squat",
+    "candidates": [
+      {
+        "datasetId": "0514",
+        "datasetName": "jump squat",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0513",
+        "datasetName": "jump squat v. 2",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 1.033,
+        "nameRatio": 0.833,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0053",
+        "datasetName": "barbell jump squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Ausfallschritte (BW)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "3470.gif",
+    "currentLikelyOk": true,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "Bodyweight Lunges",
+    "candidates": [
+      {
+        "datasetId": "0054",
+        "datasetName": "barbell lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.909,
+        "nameRatio": 0.909,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0336",
+        "datasetName": "dumbbell lunge",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 0.909,
+        "nameRatio": 0.909,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1688",
+        "datasetName": "lunge with twist",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.745,
+        "nameRatio": 0.545,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Gesprungene Ausfallschritte",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "3582.gif",
+    "currentLikelyOk": true,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "Jumping Lunges",
+    "candidates": [
+      {
+        "datasetId": "3582",
+        "datasetName": "lunge with jump",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 0.89,
+        "nameRatio": 0.69,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1460",
+        "datasetName": "walking lunge",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3223",
+        "datasetName": "star jump (male)",
+        "equipment": "body weight",
+        "target": "cardiovascular system",
+        "score": 0.771,
+        "nameRatio": 0.571,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kniebeuge (BW)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "Bodyweight Squat",
+    "candidates": [
+      {
+        "datasetId": "1004",
+        "datasetName": "band squat",
+        "equipment": "band",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0413",
+        "datasetName": "dumbbell squat",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0770",
+        "datasetName": "smith squat",
+        "equipment": "smith machine",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "smith"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Pike Liegestütze",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "shoulders",
+    "enName": "Pike Push-up",
+    "candidates": [
+      {
+        "datasetId": "0717",
+        "datasetName": "side push-up",
+        "equipment": "body weight",
+        "target": "triceps",
+        "score": 1.033,
+        "nameRatio": 0.833,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1296",
+        "datasetName": "exercise ball pike push up",
+        "equipment": "stability ball",
+        "target": "pectorals",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1273",
+        "datasetName": "clap push up",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.95,
+        "nameRatio": 0.75,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Hip Thrust (BW)",
+    "decision": "NO-MATCH",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "glutes",
+    "enName": "Bodyweight Hip Thrust",
+    "candidates": [
+      {
+        "datasetId": "1466",
+        "datasetName": "twist hip lift",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 0.833,
+        "nameRatio": 0.583,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0814",
+        "datasetName": "triceps dip",
+        "equipment": "body weight",
+        "target": "triceps",
+        "score": 0.771,
+        "nameRatio": 0.571,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1753",
+        "datasetName": "three bench dip",
+        "equipment": "body weight",
+        "target": "triceps",
+        "score": 0.76,
+        "nameRatio": 0.56,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Beinheben (liegend)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Lying Leg Raise",
+    "candidates": [
+      {
+        "datasetId": "0865",
+        "datasetName": "lying leg-hip raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 1.132,
+        "nameRatio": 0.882,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0472",
+        "datasetName": "hanging leg raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 1.062,
+        "nameRatio": 0.812,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0620",
+        "datasetName": "lying leg raise flat bench",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.982,
+        "nameRatio": 0.732,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Nordic Curls",
+    "decision": "NO-MATCH",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "hamstrings",
+    "enName": "Nordic Curls",
+    "candidates": [
+      {
+        "datasetId": "1352",
+        "datasetName": "lower back curl",
+        "equipment": "body weight",
+        "target": "spine",
+        "score": 0.793,
+        "nameRatio": 0.593,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1428",
+        "datasetName": "wrist circles",
+        "equipment": "body weight",
+        "target": "forearms",
+        "score": 0.76,
+        "nameRatio": 0.56,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0795",
+        "datasetName": "standing single leg curl",
+        "equipment": "body weight",
+        "target": "hamstrings",
+        "score": 0.75,
+        "nameRatio": 0.5,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "single",
+          "standing"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Beinpresse",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0760.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "quads",
+    "enName": "Leg Press",
+    "candidates": [
+      {
+        "datasetId": "0739",
+        "datasetName": "sled 45в° leg press",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 1.057,
+        "nameRatio": 0.857,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "sled"
+        ]
+      },
+      {
+        "datasetId": "2289",
+        "datasetName": "lever calf press",
+        "equipment": "leverage machine",
+        "target": "calves",
+        "score": 0.937,
+        "nameRatio": 0.737,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "0577",
+        "datasetName": "lever chest press",
+        "equipment": "leverage machine",
+        "target": "pectorals",
+        "score": 0.9,
+        "nameRatio": 0.7,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hack Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0743.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "quads",
+    "enName": "Hack Squat",
+    "candidates": [
+      {
+        "datasetId": "0755",
+        "datasetName": "smith hack squat",
+        "equipment": "smith machine",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "smith"
+        ]
+      },
+      {
+        "datasetId": "0750",
+        "datasetName": "smith chair squat",
+        "equipment": "smith machine",
+        "target": "quads",
+        "score": 1.012,
+        "nameRatio": 0.762,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "smith"
+        ]
+      },
+      {
+        "datasetId": "0046",
+        "datasetName": "barbell hack squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Smith Machine Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0770.gif",
+    "currentLikelyOk": true,
+    "equipment": "machine",
+    "muscle": "quads",
+    "enName": "Smith Machine Squat",
+    "candidates": [
+      {
+        "datasetId": "3142",
+        "datasetName": "smith sumo squat",
+        "equipment": "smith machine",
+        "target": "glutes",
+        "score": 0.962,
+        "nameRatio": 0.762,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0750",
+        "datasetName": "smith chair squat",
+        "equipment": "smith machine",
+        "target": "quads",
+        "score": 0.886,
+        "nameRatio": 0.636,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0743",
+        "datasetName": "sled hack squat",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "sled"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kabel-Kniebeuge (Gegengewicht)",
+    "decision": "NO-MATCH",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "quads",
+    "enName": "Counterbalanced Cable Squat",
+    "candidates": [
+      {
+        "datasetId": "1644",
+        "datasetName": "cable squatting curl",
+        "equipment": "cable",
+        "target": "biceps",
+        "score": 0.771,
+        "nameRatio": 0.571,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0068",
+        "datasetName": "barbell one leg squat",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 0.697,
+        "nameRatio": 0.647,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1643",
+        "datasetName": "cable seated overhead curl",
+        "equipment": "cable",
+        "target": "biceps",
+        "score": 0.688,
+        "nameRatio": 0.488,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "seated"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kabel Ausfallschritt rückwärts",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "quads",
+    "enName": "Cable Reverse Lunge",
+    "candidates": [
+      {
+        "datasetId": "0873",
+        "datasetName": "cable reverse crunch",
+        "equipment": "cable",
+        "target": "abs",
+        "score": 0.941,
+        "nameRatio": 0.741,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0206",
+        "datasetName": "cable reverse curl",
+        "equipment": "cable",
+        "target": "biceps",
+        "score": 0.92,
+        "nameRatio": 0.72,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1413",
+        "datasetName": "cable reverse one arm curl",
+        "equipment": "cable",
+        "target": "biceps",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kabel Beinbeuge stehend",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "hamstrings",
+    "enName": "Standing Cable Leg Curl",
+    "candidates": [
+      {
+        "datasetId": "0229",
+        "datasetName": "cable standing inner curl",
+        "equipment": "cable",
+        "target": "biceps",
+        "score": 1.033,
+        "nameRatio": 0.833,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3235",
+        "datasetName": "cable assisted inverse leg curl",
+        "equipment": "cable",
+        "target": "hamstrings",
+        "score": 0.917,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "assisted"
+        ]
+      },
+      {
+        "datasetId": "0227",
+        "datasetName": "cable standing fly",
+        "equipment": "cable",
+        "target": "pectorals",
+        "score": 0.89,
+        "nameRatio": 0.69,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kabel Rumänisches Kreuzheben",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "hamstrings",
+    "enName": "Cable Romanian Deadlift",
+    "candidates": [
+      {
+        "datasetId": "0085",
+        "datasetName": "barbell romanian deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1459",
+        "datasetName": "dumbbell romanian deadlift",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0157",
+        "datasetName": "cable deadlift",
+        "equipment": "cable",
+        "target": "glutes",
+        "score": 0.84,
+        "nameRatio": 0.64,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kabel Wadenheben einbeinig",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "calves",
+    "enName": "Single-Leg Cable Calf Raise",
+    "candidates": [
+      {
+        "datasetId": "1376",
+        "datasetName": "cable standing one leg calf raise",
+        "equipment": "cable",
+        "target": "calves",
+        "score": 1.083,
+        "nameRatio": 0.833,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "standing"
+        ]
+      },
+      {
+        "datasetId": "0999",
+        "datasetName": "band single leg calf raise",
+        "equipment": "band",
+        "target": "calves",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0409",
+        "datasetName": "dumbbell single leg calf raise",
+        "equipment": "dumbbell",
+        "target": "calves",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Banded Squats",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "1004.gif",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "quads",
+    "enName": "Banded Squats",
+    "candidates": [
+      {
+        "datasetId": "0124",
+        "datasetName": "barbell wide squat",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 0.746,
+        "nameRatio": 0.696,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "wide"
+        ]
+      },
+      {
+        "datasetId": "1003",
+        "datasetName": "band squat row",
+        "equipment": "band",
+        "target": "glutes",
+        "score": 0.745,
+        "nameRatio": 0.545,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0026",
+        "datasetName": "barbell bench squat",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 0.717,
+        "nameRatio": 0.667,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Band Liegestütz",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "chest",
+    "enName": "Banded Push-Up",
+    "candidates": [
+      {
+        "datasetId": "0806",
+        "datasetName": "suspended push-up",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.824,
+        "nameRatio": 0.774,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "suspended"
+        ]
+      },
+      {
+        "datasetId": "1274",
+        "datasetName": "deep push up",
+        "equipment": "dumbbell",
+        "target": "pectorals",
+        "score": 0.819,
+        "nameRatio": 0.769,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0970",
+        "datasetName": "band assisted pull-up",
+        "equipment": "band",
+        "target": "lats",
+        "score": 0.8,
+        "nameRatio": 0.6,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "assisted",
+          "band"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Band Chest Press stehend",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "chest",
+    "enName": "Standing Band Chest Press",
+    "candidates": [
+      {
+        "datasetId": "3758",
+        "datasetName": "lever standing chest press",
+        "equipment": "leverage machine",
+        "target": "pectorals",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "3124",
+        "datasetName": "resistance band seated chest press",
+        "equipment": "resistance band",
+        "target": "pectorals",
+        "score": 1.039,
+        "nameRatio": 0.789,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "resistance",
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "0989",
+        "datasetName": "band one arm twisting chest press",
+        "equipment": "band",
+        "target": "pectorals",
+        "score": 0.958,
+        "nameRatio": 0.708,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Band Seitheben",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "shoulders",
+    "enName": "Band Lateral Raise",
+    "candidates": [
+      {
+        "datasetId": "0977",
+        "datasetName": "band front lateral raise",
+        "equipment": "band",
+        "target": "delts",
+        "score": 1.062,
+        "nameRatio": 0.812,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0178",
+        "datasetName": "cable lateral raise",
+        "equipment": "cable",
+        "target": "delts",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "cable"
+        ]
+      },
+      {
+        "datasetId": "0334",
+        "datasetName": "dumbbell lateral raise",
+        "equipment": "dumbbell",
+        "target": "delts",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Band Schulterdrücken",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "shoulders",
+    "enName": "Band Overhead Press",
+    "candidates": [
+      {
+        "datasetId": "1012",
+        "datasetName": "band twisting overhead press",
+        "equipment": "band",
+        "target": "delts",
+        "score": 1.007,
+        "nameRatio": 0.757,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0997",
+        "datasetName": "band shoulder press",
+        "equipment": "band",
+        "target": "delts",
+        "score": 0.893,
+        "nameRatio": 0.643,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0091",
+        "datasetName": "barbell seated overhead press",
+        "equipment": "barbell",
+        "target": "delts",
+        "score": 0.85,
+        "nameRatio": 0.8,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "seated"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Band Trizepsdrücken",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "triceps",
+    "enName": "Band Triceps Pushdown",
+    "candidates": [
+      {
+        "datasetId": "0241",
+        "datasetName": "cable triceps pushdown (v-bar)",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.892,
+        "nameRatio": 0.842,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "cable"
+        ]
+      },
+      {
+        "datasetId": "0998",
+        "datasetName": "band side triceps extension",
+        "equipment": "band",
+        "target": "triceps",
+        "score": 0.829,
+        "nameRatio": 0.579,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1723",
+        "datasetName": "cable one arm tricep pushdown",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.819,
+        "nameRatio": 0.769,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "cable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Band Kickback",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "triceps",
+    "enName": "Band Triceps Kickback",
+    "candidates": [
+      {
+        "datasetId": "1728",
+        "datasetName": "cable two arm tricep kickback",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.819,
+        "nameRatio": 0.769,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "cable"
+        ]
+      },
+      {
+        "datasetId": "0394",
+        "datasetName": "dumbbell seated kickback",
+        "equipment": "dumbbell",
+        "target": "triceps",
+        "score": 0.76,
+        "nameRatio": 0.71,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "0998",
+        "datasetName": "band side triceps extension",
+        "equipment": "band",
+        "target": "triceps",
+        "score": 0.724,
+        "nameRatio": 0.474,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Band Beinbeuge liegend",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "hamstrings",
+    "enName": "Lying Band Leg Curl",
+    "candidates": [
+      {
+        "datasetId": "0586",
+        "datasetName": "lever lying leg curl",
+        "equipment": "leverage machine",
+        "target": "hamstrings",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "0582",
+        "datasetName": "lever kneeling leg curl",
+        "equipment": "leverage machine",
+        "target": "hamstrings",
+        "score": 0.889,
+        "nameRatio": 0.839,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "kneeling",
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "3195",
+        "datasetName": "lever lying two-one leg curl",
+        "equipment": "leverage machine",
+        "target": "hamstrings",
+        "score": 0.828,
+        "nameRatio": 0.778,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Band Rumänisches Kreuzheben",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "hamstrings",
+    "enName": "Band Romanian Deadlift",
+    "candidates": [
+      {
+        "datasetId": "0085",
+        "datasetName": "barbell romanian deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1459",
+        "datasetName": "dumbbell romanian deadlift",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1010",
+        "datasetName": "band straight leg deadlift",
+        "equipment": "band",
+        "target": "spine",
+        "score": 0.832,
+        "nameRatio": 0.632,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Band Wadenheben",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "band",
+    "muscle": "calves",
+    "enName": "Band Calf Raise",
+    "candidates": [
+      {
+        "datasetId": "1017",
+        "datasetName": "band y-raise",
+        "equipment": "band",
+        "target": "delts",
+        "score": 0.906,
+        "nameRatio": 0.706,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0999",
+        "datasetName": "band single leg calf raise",
+        "equipment": "band",
+        "target": "calves",
+        "score": 0.895,
+        "nameRatio": 0.645,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "single"
+        ]
+      },
+      {
+        "datasetId": "0978",
+        "datasetName": "band front raise",
+        "equipment": "band",
+        "target": "delts",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Goblet Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0534.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "quads",
+    "enName": "Kettlebell Goblet Squat",
+    "candidates": [
+      {
+        "datasetId": "0534",
+        "datasetName": "kettlebell goblet squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1760",
+        "datasetName": "dumbbell goblet squat",
+        "equipment": "dumbbell",
+        "target": "quads",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0533",
+        "datasetName": "kettlebell front squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 0.896,
+        "nameRatio": 0.696,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Front Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0533.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "quads",
+    "enName": "Kettlebell Front Squat",
+    "candidates": [
+      {
+        "datasetId": "0533",
+        "datasetName": "kettlebell front squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0042",
+        "datasetName": "barbell front squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0534",
+        "datasetName": "kettlebell goblet squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 0.896,
+        "nameRatio": 0.696,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Laufband",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0684.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "core",
+    "enName": "Treadmill",
+    "candidates": [
+      {
+        "datasetId": "3666",
+        "datasetName": "walking on incline treadmill",
+        "equipment": "leverage machine",
+        "target": "cardiovascular system",
+        "score": 0.686,
+        "nameRatio": 0.486,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "incline"
+        ]
+      },
+      {
+        "datasetId": "0578",
+        "datasetName": "lever deadlift",
+        "equipment": "leverage machine",
+        "target": "glutes",
+        "score": 0.671,
+        "nameRatio": 0.471,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "0752",
+        "datasetName": "smith deadlift",
+        "equipment": "smith machine",
+        "target": "glutes",
+        "score": 0.671,
+        "nameRatio": 0.471,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "smith"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Radfahren (outdoor)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "2138.gif",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Outdoor Cycling",
+    "candidates": [
+      {
+        "datasetId": "1326",
+        "datasetName": "chin-up",
+        "equipment": "body weight",
+        "target": "lats",
+        "score": 0.655,
+        "nameRatio": 0.455,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2271",
+        "datasetName": "left hook. boxing",
+        "equipment": "body weight",
+        "target": "delts",
+        "score": 0.652,
+        "nameRatio": 0.452,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0630",
+        "datasetName": "mountain climber",
+        "equipment": "body weight",
+        "target": "cardiovascular system",
+        "score": 0.652,
+        "nameRatio": 0.452,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Fahrradergometer",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "2138.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "core",
+    "enName": "Exercise Bike",
+    "candidates": [
+      {
+        "datasetId": "0756",
+        "datasetName": "smith hip raise",
+        "equipment": "smith machine",
+        "target": "abs",
+        "score": 0.795,
+        "nameRatio": 0.545,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "smith"
+        ]
+      },
+      {
+        "datasetId": "0573",
+        "datasetName": "lever back extension",
+        "equipment": "leverage machine",
+        "target": "spine",
+        "score": 0.719,
+        "nameRatio": 0.519,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "0764",
+        "datasetName": "smith reverse-grip press",
+        "equipment": "smith machine",
+        "target": "pectorals",
+        "score": 0.716,
+        "nameRatio": 0.516,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "reverse",
+          "smith"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Crosstrainer",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "2141.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "core",
+    "enName": "Elliptical",
+    "candidates": [
+      {
+        "datasetId": "1348",
+        "datasetName": "lever reverse grip vertical row",
+        "equipment": "leverage machine",
+        "target": "upper back",
+        "score": 0.657,
+        "nameRatio": 0.457,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever",
+          "reverse"
+        ]
+      },
+      {
+        "datasetId": "3147",
+        "datasetName": "pelvic tilt",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.621,
+        "nameRatio": 0.571,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1015",
+        "datasetName": "band vertical pallof press",
+        "equipment": "band",
+        "target": "abs",
+        "score": 0.566,
+        "nameRatio": 0.516,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "band"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Stepper",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "2311.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "core",
+    "enName": "Stair Stepper",
+    "candidates": [
+      {
+        "datasetId": "0750",
+        "datasetName": "smith chair squat",
+        "equipment": "smith machine",
+        "target": "quads",
+        "score": 0.7,
+        "nameRatio": 0.5,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "smith"
+        ]
+      },
+      {
+        "datasetId": "3758",
+        "datasetName": "lever standing chest press",
+        "equipment": "leverage machine",
+        "target": "pectorals",
+        "score": 0.685,
+        "nameRatio": 0.485,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever",
+          "standing"
+        ]
+      },
+      {
+        "datasetId": "0017",
+        "datasetName": "assisted pull-up",
+        "equipment": "leverage machine",
+        "target": "lats",
+        "score": 0.683,
+        "nameRatio": 0.483,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "assisted"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rad-Intervall",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "2138.gif",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Cycling Interval",
+    "candidates": [
+      {
+        "datasetId": "3665",
+        "datasetName": "power point plank",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.735,
+        "nameRatio": 0.485,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0282",
+        "datasetName": "decline sit-up",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.717,
+        "nameRatio": 0.467,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "decline"
+        ]
+      },
+      {
+        "datasetId": "3239",
+        "datasetName": "kneeling plank tap shoulder (male)",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.708,
+        "nameRatio": 0.458,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "kneeling"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Trap-Bar-Kreuzheben",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0811.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "back",
+    "enName": "Trap Bar Deadlift",
+    "candidates": [
+      {
+        "datasetId": "0085",
+        "datasetName": "barbell romanian deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.906,
+        "nameRatio": 0.706,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0116",
+        "datasetName": "barbell straight leg deadlift",
+        "equipment": "barbell",
+        "target": "hamstrings",
+        "score": 0.884,
+        "nameRatio": 0.684,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0032",
+        "datasetName": "barbell deadlift",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.84,
+        "nameRatio": 0.64,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Beincurl stehend",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0795.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "hamstrings",
+    "enName": "Standing Leg Curl",
+    "candidates": [
+      {
+        "datasetId": "0586",
+        "datasetName": "lever lying leg curl",
+        "equipment": "leverage machine",
+        "target": "hamstrings",
+        "score": 1.024,
+        "nameRatio": 0.774,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "lever",
+          "lying"
+        ]
+      },
+      {
+        "datasetId": "0582",
+        "datasetName": "lever kneeling leg curl",
+        "equipment": "leverage machine",
+        "target": "hamstrings",
+        "score": 1.015,
+        "nameRatio": 0.765,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "kneeling",
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "0599",
+        "datasetName": "lever seated leg curl",
+        "equipment": "leverage machine",
+        "target": "hamstrings",
+        "score": 1.0,
+        "nameRatio": 0.75,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "lever",
+          "seated"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Dip (assistiert)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0009.gif",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "triceps",
+    "enName": "Assisted Dip",
+    "candidates": [
+      {
+        "datasetId": "0572",
+        "datasetName": "lever assisted chin-up",
+        "equipment": "leverage machine",
+        "target": "lats",
+        "score": 0.986,
+        "nameRatio": 0.786,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "1451",
+        "datasetName": "lever seated dip",
+        "equipment": "leverage machine",
+        "target": "triceps",
+        "score": 0.977,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever",
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "0017",
+        "datasetName": "assisted pull-up",
+        "equipment": "leverage machine",
+        "target": "lats",
+        "score": 0.914,
+        "nameRatio": 0.714,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Pistol Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "1759.gif",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "Pistol Squat",
+    "candidates": [
+      {
+        "datasetId": "0544",
+        "datasetName": "kettlebell pistol squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "kettlebell"
+        ]
+      },
+      {
+        "datasetId": "2368",
+        "datasetName": "split squats",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 1.0,
+        "nameRatio": 0.75,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1489",
+        "datasetName": "sissy squat",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 0.946,
+        "nameRatio": 0.696,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Medizinball-Slam",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "1354.gif",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Medicine Ball Slam",
+    "candidates": [
+      {
+        "datasetId": "3203",
+        "datasetName": "prisoner half sit-up (male)",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.715,
+        "nameRatio": 0.465,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2462",
+        "datasetName": "chest dip on straight bar",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.665,
+        "nameRatio": 0.465,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1368",
+        "datasetName": "ankle circles",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.652,
+        "nameRatio": 0.452,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Farmer's Walk",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "2133.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "back",
+    "enName": "Farmer's Walk",
+    "candidates": [
+      {
+        "datasetId": "2133",
+        "datasetName": "farmers walk",
+        "equipment": "dumbbell",
+        "target": "quads",
+        "score": 1.16,
+        "nameRatio": 0.96,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3664",
+        "datasetName": "dumbbell side plank with rear fly",
+        "equipment": "dumbbell",
+        "target": "upper back",
+        "score": 0.736,
+        "nameRatio": 0.486,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3888",
+        "datasetName": "dumbbell one arm snatch",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 0.719,
+        "nameRatio": 0.519,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Battle Ropes",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0128.gif",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "shoulders",
+    "enName": "Battle Ropes",
+    "candidates": [
+      {
+        "datasetId": "3361",
+        "datasetName": "skater hops",
+        "equipment": "body weight",
+        "target": "cardiovascular system",
+        "score": 0.809,
+        "nameRatio": 0.609,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0870",
+        "datasetName": "butt-ups",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.8,
+        "nameRatio": 0.6,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1368",
+        "datasetName": "ankle circles",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.76,
+        "nameRatio": 0.56,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Ausfallschritt rückwärts (KH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0381.gif",
+    "currentLikelyOk": true,
+    "equipment": "dumbbell",
+    "muscle": "quads",
+    "enName": "Dumbbell Rear Lunge",
+    "candidates": [
+      {
+        "datasetId": "0381",
+        "datasetName": "dumbbell rear lunge",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0078",
+        "datasetName": "barbell rear lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0336",
+        "datasetName": "dumbbell lunge",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Ausfallschritt rückwärts (LH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0078.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Barbell Rear Lunge",
+    "candidates": [
+      {
+        "datasetId": "0078",
+        "datasetName": "barbell rear lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0077",
+        "datasetName": "barbell rear lunge v. 2",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.033,
+        "nameRatio": 0.833,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0381",
+        "datasetName": "dumbbell rear lunge",
+        "equipment": "dumbbell",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Seitlicher Ausfallschritt (LH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "1410.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Barbell Lateral Lunge",
+    "candidates": [
+      {
+        "datasetId": "1410",
+        "datasetName": "barbell lateral lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0078",
+        "datasetName": "barbell rear lunge",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.896,
+        "nameRatio": 0.696,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2798",
+        "datasetName": "barbell squat jump step rear lunge",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 0.814,
+        "nameRatio": 0.564,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Pistol Squat",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0544.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "quads",
+    "enName": "Kettlebell Pistol Squat",
+    "candidates": [
+      {
+        "datasetId": "0544",
+        "datasetName": "kettlebell pistol squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0533",
+        "datasetName": "kettlebell front squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 0.809,
+        "nameRatio": 0.609,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2368",
+        "datasetName": "split squats",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 0.8,
+        "nameRatio": 0.75,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Bent Press",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0524.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "shoulders",
+    "enName": "Kettlebell Bent Press",
+    "candidates": [
+      {
+        "datasetId": "0524",
+        "datasetName": "kettlebell bent press",
+        "equipment": "kettlebell",
+        "target": "abs",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0546",
+        "datasetName": "kettlebell seated press",
+        "equipment": "kettlebell",
+        "target": "delts",
+        "score": 0.977,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "0520",
+        "datasetName": "kettlebell alternating press",
+        "equipment": "kettlebell",
+        "target": "delts",
+        "score": 0.917,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "alternating"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Power Clean",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0648.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "shoulders",
+    "enName": "Power Clean",
+    "candidates": [
+      {
+        "datasetId": "0648",
+        "datasetName": "power clean",
+        "equipment": "barbell",
+        "target": "hamstrings",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0028",
+        "datasetName": "barbell clean and press",
+        "equipment": "barbell",
+        "target": "quads",
+        "score": 0.815,
+        "nameRatio": 0.615,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1255",
+        "datasetName": "barbell decline pullover",
+        "equipment": "barbell",
+        "target": "pectorals",
+        "score": 0.793,
+        "nameRatio": 0.593,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "decline"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Low-Bar-Kniebeuge (LH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "1435.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Barbell Low Bar Squat",
+    "candidates": [
+      {
+        "datasetId": "1435",
+        "datasetName": "barbell low bar squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1434",
+        "datasetName": "smith low bar squat",
+        "equipment": "smith machine",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "smith"
+        ]
+      },
+      {
+        "datasetId": "1436",
+        "datasetName": "barbell high bar squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 0.941,
+        "nameRatio": 0.741,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Hack Squat (LH)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0046.gif",
+    "currentLikelyOk": true,
+    "equipment": "barbell",
+    "muscle": "quads",
+    "enName": "Barbell Hack Squat",
+    "candidates": [
+      {
+        "datasetId": "0046",
+        "datasetName": "barbell hack squat",
+        "equipment": "barbell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0743",
+        "datasetName": "sled hack squat",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "sled"
+        ]
+      },
+      {
+        "datasetId": "0755",
+        "datasetName": "smith hack squat",
+        "equipment": "smith machine",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "smith"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hack Squat (Smith)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0755.gif",
+    "currentLikelyOk": true,
+    "equipment": "machine",
+    "muscle": "quads",
+    "enName": "Smith Hack Squat",
+    "candidates": [
+      {
+        "datasetId": "0743",
+        "datasetName": "sled hack squat",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 0.969,
+        "nameRatio": 0.769,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "sled"
+        ]
+      },
+      {
+        "datasetId": "0755",
+        "datasetName": "smith hack squat",
+        "equipment": "smith machine",
+        "target": "glutes",
+        "score": 0.969,
+        "nameRatio": 0.769,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0741",
+        "datasetName": "sled closer hack squat",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 0.927,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "sled"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Thruster",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0550.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "quads",
+    "enName": "Kettlebell Thruster",
+    "candidates": [
+      {
+        "datasetId": "0550",
+        "datasetName": "kettlebell thruster",
+        "equipment": "kettlebell",
+        "target": "delts",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3305",
+        "datasetName": "barbell thruster",
+        "equipment": "barbell",
+        "target": "delts",
+        "score": 1.0,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3361",
+        "datasetName": "skater hops",
+        "equipment": "body weight",
+        "target": "cardiovascular system",
+        "score": 0.526,
+        "nameRatio": 0.526,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Turkish Get-Up (Squat-Stil)",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0551.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "core",
+    "enName": "Kettlebell Turkish Get-Up (Squat Style)",
+    "candidates": [
+      {
+        "datasetId": "0551",
+        "datasetName": "kettlebell turkish get up (squat style)",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0534",
+        "datasetName": "kettlebell goblet squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 0.674,
+        "nameRatio": 0.474,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0544",
+        "datasetName": "kettlebell pistol squat",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 0.674,
+        "nameRatio": 0.474,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Wand-Sitz mit Marschieren",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0624.gif",
+    "currentLikelyOk": true,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "March Sit (Wall)",
+    "candidates": [
+      {
+        "datasetId": "0624",
+        "datasetName": "march sit (wall)",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0691",
+        "datasetName": "seated side crunch (wall)",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.795,
+        "nameRatio": 0.595,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "1355",
+        "datasetName": "one arm against wall",
+        "equipment": "body weight",
+        "target": "lats",
+        "score": 0.788,
+        "nameRatio": 0.588,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Bottoms-Up Clean",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0525.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "shoulders",
+    "enName": "Kettlebell Bottoms-Up Clean",
+    "candidates": [
+      {
+        "datasetId": "0552",
+        "datasetName": "kettlebell two arm clean",
+        "equipment": "kettlebell",
+        "target": "delts",
+        "score": 0.802,
+        "nameRatio": 0.552,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0525",
+        "datasetName": "kettlebell bottoms up clean from the hang position",
+        "equipment": "kettlebell",
+        "target": "biceps",
+        "score": 0.782,
+        "nameRatio": 0.582,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0138",
+        "datasetName": "bottoms-up",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.769,
+        "nameRatio": 0.769,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Double Hang Clean",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0526.gif",
+    "currentLikelyOk": false,
+    "equipment": "kettlebell",
+    "muscle": "shoulders",
+    "enName": "Kettlebell Double Hang Clean",
+    "candidates": [
+      {
+        "datasetId": "0535",
+        "datasetName": "kettlebell hang clean",
+        "equipment": "kettlebell",
+        "target": "hamstrings",
+        "score": 0.941,
+        "nameRatio": 0.741,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0518",
+        "datasetName": "kettlebell alternating hang clean",
+        "equipment": "kettlebell",
+        "target": "forearms",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "alternating"
+        ]
+      },
+      {
+        "datasetId": "0552",
+        "datasetName": "kettlebell two arm clean",
+        "equipment": "kettlebell",
+        "target": "delts",
+        "score": 0.85,
+        "nameRatio": 0.6,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Hang Clean",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0535.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "shoulders",
+    "enName": "Kettlebell Hang Clean",
+    "candidates": [
+      {
+        "datasetId": "0535",
+        "datasetName": "kettlebell hang clean",
+        "equipment": "kettlebell",
+        "target": "hamstrings",
+        "score": 1.2,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0552",
+        "datasetName": "kettlebell two arm clean",
+        "equipment": "kettlebell",
+        "target": "delts",
+        "score": 0.859,
+        "nameRatio": 0.609,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0518",
+        "datasetName": "kettlebell alternating hang clean",
+        "equipment": "kettlebell",
+        "target": "forearms",
+        "score": 0.825,
+        "nameRatio": 0.625,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "alternating"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kettlebell Lunge mit Durchreichen",
+    "decision": "VALID-METADATA-MISMATCH",
+    "currentGif": "0536.gif",
+    "currentLikelyOk": true,
+    "equipment": "kettlebell",
+    "muscle": "quads",
+    "enName": "Kettlebell Lunge with Pass-Through",
+    "candidates": [
+      {
+        "datasetId": "0536",
+        "datasetName": "kettlebell lunge pass through",
+        "equipment": "kettlebell",
+        "target": "glutes",
+        "score": 1.078,
+        "nameRatio": 0.878,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0196",
+        "datasetName": "cable pull through (with rope)",
+        "equipment": "cable",
+        "target": "glutes",
+        "score": 0.667,
+        "nameRatio": 0.667,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": [
+          "cable"
+        ]
+      },
+      {
+        "datasetId": "1688",
+        "datasetName": "lunge with twist",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.667,
+        "nameRatio": 0.667,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Dips Brust (Stange)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "chest",
+    "enName": "Chest Dip (Bar)",
+    "candidates": [
+      {
+        "datasetId": "0251",
+        "datasetName": "chest dip",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 1.068,
+        "nameRatio": 0.818,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2462",
+        "datasetName": "chest dip on straight bar",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.934,
+        "nameRatio": 0.684,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3669",
+        "datasetName": "standing archer",
+        "equipment": "body weight",
+        "target": "upper back",
+        "score": 0.843,
+        "nameRatio": 0.643,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "standing"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Dips weiter Griff (Brust)",
+    "decision": "NO-MATCH",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "chest",
+    "enName": "Wide-Grip Chest Dip",
+    "candidates": [
+      {
+        "datasetId": "0251",
+        "datasetName": "chest dip",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.893,
+        "nameRatio": 0.643,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2363",
+        "datasetName": "wide-grip chest dip on high parallel bars",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.883,
+        "nameRatio": 0.633,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1429",
+        "datasetName": "wide grip pull-up",
+        "equipment": "body weight",
+        "target": "lats",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Latzug voll (Kabel)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "back",
+    "enName": "Cable Lat Pulldown (Full ROM)",
+    "candidates": [
+      {
+        "datasetId": "2330",
+        "datasetName": "cable lat pulldown full range of motion",
+        "equipment": "cable",
+        "target": "lats",
+        "score": 1.028,
+        "nameRatio": 0.778,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0150",
+        "datasetName": "cable bar lateral pulldown",
+        "equipment": "cable",
+        "target": "lats",
+        "score": 0.884,
+        "nameRatio": 0.634,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0197",
+        "datasetName": "cable pulldown (pro lat bar)",
+        "equipment": "cable",
+        "target": "lats",
+        "score": 0.884,
+        "nameRatio": 0.634,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "TRX Rudern",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "back",
+    "enName": "Suspended Row (TRX)",
+    "candidates": [
+      {
+        "datasetId": "0808",
+        "datasetName": "suspended row",
+        "equipment": "body weight",
+        "target": "upper back",
+        "score": 1.117,
+        "nameRatio": 0.867,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0806",
+        "datasetName": "suspended push-up",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.847,
+        "nameRatio": 0.647,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0807",
+        "datasetName": "suspended reverse crunch",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.834,
+        "nameRatio": 0.634,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "reverse"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Latzug vorn (Maschine)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "back",
+    "enName": "Machine Front Pulldown",
+    "candidates": [
+      {
+        "datasetId": "0579",
+        "datasetName": "lever front pulldown",
+        "equipment": "leverage machine",
+        "target": "lats",
+        "score": 1.25,
+        "nameRatio": 1.0,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "3563",
+        "datasetName": "cable one arm pulldown",
+        "equipment": "cable",
+        "target": "lats",
+        "score": 0.85,
+        "nameRatio": 0.8,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "cable"
+        ]
+      },
+      {
+        "datasetId": "0673",
+        "datasetName": "reverse grip machine lat pulldown",
+        "equipment": "leverage machine",
+        "target": "lats",
+        "score": 0.814,
+        "nameRatio": 0.564,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "reverse"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rückenstrecken (Boden)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "back",
+    "enName": "Floor Back Extension",
+    "candidates": [
+      {
+        "datasetId": "1314",
+        "datasetName": "back extension on exercise ball",
+        "equipment": "stability ball",
+        "target": "spine",
+        "score": 0.915,
+        "nameRatio": 0.865,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0488",
+        "datasetName": "hyperextension (on bench)",
+        "equipment": "body weight",
+        "target": "spine",
+        "score": 0.901,
+        "nameRatio": 0.651,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0573",
+        "datasetName": "lever back extension",
+        "equipment": "leverage machine",
+        "target": "spine",
+        "score": 0.874,
+        "nameRatio": 0.824,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Smith Press stehend",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "shoulders",
+    "enName": "Smith Machine Standing Press",
+    "candidates": [
+      {
+        "datasetId": "0774",
+        "datasetName": "smith standing military press",
+        "equipment": "smith machine",
+        "target": "delts",
+        "score": 0.901,
+        "nameRatio": 0.651,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3758",
+        "datasetName": "lever standing chest press",
+        "equipment": "leverage machine",
+        "target": "pectorals",
+        "score": 0.9,
+        "nameRatio": 0.7,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      },
+      {
+        "datasetId": "0587",
+        "datasetName": "lever military press",
+        "equipment": "leverage machine",
+        "target": "delts",
+        "score": 0.838,
+        "nameRatio": 0.588,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hinteres Seitheben (KH)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "dumbbell",
+    "muscle": "shoulders",
+    "enName": "Dumbbell Rear Delt Fly",
+    "candidates": [
+      {
+        "datasetId": "0378",
+        "datasetName": "dumbbell rear fly",
+        "equipment": "dumbbell",
+        "target": "delts",
+        "score": 1.012,
+        "nameRatio": 0.762,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2292",
+        "datasetName": "dumbbell rear delt raise",
+        "equipment": "dumbbell",
+        "target": "delts",
+        "score": 0.964,
+        "nameRatio": 0.714,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1328",
+        "datasetName": "dumbbell lying rear delt row",
+        "equipment": "dumbbell",
+        "target": "upper back",
+        "score": 0.95,
+        "nameRatio": 0.75,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lying"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Reverse Flyes Maschine",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "shoulders",
+    "enName": "Machine Reverse Fly",
+    "candidates": [
+      {
+        "datasetId": "0993",
+        "datasetName": "band reverse fly",
+        "equipment": "band",
+        "target": "delts",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0383",
+        "datasetName": "dumbbell reverse fly",
+        "equipment": "dumbbell",
+        "target": "delts",
+        "score": 1.05,
+        "nameRatio": 1.0,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0602",
+        "datasetName": "lever seated reverse fly",
+        "equipment": "leverage machine",
+        "target": "delts",
+        "score": 1.009,
+        "nameRatio": 0.759,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever",
+          "seated"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Bizeps-Curl alternierend (LH)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "barbell",
+    "muscle": "biceps",
+    "enName": "Barbell Alternating Curl",
+    "candidates": [
+      {
+        "datasetId": "0023",
+        "datasetName": "barbell alternate biceps curl",
+        "equipment": "barbell",
+        "target": "biceps",
+        "score": 1.007,
+        "nameRatio": 0.757,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0968",
+        "datasetName": "band alternating biceps curl",
+        "equipment": "band",
+        "target": "biceps",
+        "score": 0.871,
+        "nameRatio": 0.821,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "band"
+        ]
+      },
+      {
+        "datasetId": "0636",
+        "datasetName": "olympic barbell hammer curl",
+        "equipment": "olympic barbell",
+        "target": "biceps",
+        "score": 0.843,
+        "nameRatio": 0.593,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Bizeps-Curl alternierend (KH)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "dumbbell",
+    "muscle": "biceps",
+    "enName": "Dumbbell Alternating Curl",
+    "candidates": [
+      {
+        "datasetId": "0285",
+        "datasetName": "dumbbell alternate biceps curl",
+        "equipment": "dumbbell",
+        "target": "biceps",
+        "score": 1.007,
+        "nameRatio": 0.757,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1647",
+        "datasetName": "dumbbell alternate preacher curl",
+        "equipment": "dumbbell",
+        "target": "biceps",
+        "score": 0.917,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0297",
+        "datasetName": "dumbbell concentration curl",
+        "equipment": "dumbbell",
+        "target": "biceps",
+        "score": 0.897,
+        "nameRatio": 0.647,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Skull Crusher enger Griff (LH)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "barbell",
+    "muscle": "triceps",
+    "enName": "Barbell Close-Grip Skull Crusher",
+    "candidates": [
+      {
+        "datasetId": "1721",
+        "datasetName": "barbell reverse grip skullcrusher",
+        "equipment": "barbell",
+        "target": "triceps",
+        "score": 1.066,
+        "nameRatio": 0.816,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "reverse"
+        ]
+      },
+      {
+        "datasetId": "0035",
+        "datasetName": "barbell decline close grip to skull press",
+        "equipment": "barbell",
+        "target": "triceps",
+        "score": 0.917,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "decline"
+        ]
+      },
+      {
+        "datasetId": "0060",
+        "datasetName": "barbell lying triceps extension skull crusher",
+        "equipment": "barbell",
+        "target": "triceps",
+        "score": 0.873,
+        "nameRatio": 0.623,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "lying"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Trizepsdrücken Stange (Kabel)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "triceps",
+    "enName": "Cable Pushdown (Bar)",
+    "candidates": [
+      {
+        "datasetId": "0201",
+        "datasetName": "cable pushdown",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 1.05,
+        "nameRatio": 0.8,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0241",
+        "datasetName": "cable triceps pushdown (v-bar)",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.956,
+        "nameRatio": 0.706,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1723",
+        "datasetName": "cable one arm tricep pushdown",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.879,
+        "nameRatio": 0.629,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Trizepsdrücken Seil (Kabel)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "triceps",
+    "enName": "Cable Pushdown (Rope)",
+    "candidates": [
+      {
+        "datasetId": "0201",
+        "datasetName": "cable pushdown",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 1.012,
+        "nameRatio": 0.762,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0207",
+        "datasetName": "cable reverse-grip pushdown",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.897,
+        "nameRatio": 0.647,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "reverse"
+        ]
+      },
+      {
+        "datasetId": "0205",
+        "datasetName": "cable rear pulldown",
+        "equipment": "cable",
+        "target": "lats",
+        "score": 0.892,
+        "nameRatio": 0.692,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Trizeps Overhead Seil (Kabel)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "cable",
+    "muscle": "triceps",
+    "enName": "Cable Overhead Triceps Ext. (Rope)",
+    "candidates": [
+      {
+        "datasetId": "0194",
+        "datasetName": "cable overhead triceps extension (rope attachment)",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.996,
+        "nameRatio": 0.746,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1724",
+        "datasetName": "cable rope high pulley overhead tricep extension",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.966,
+        "nameRatio": 0.716,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1722",
+        "datasetName": "cable high pulley overhead tricep extension",
+        "equipment": "cable",
+        "target": "triceps",
+        "score": 0.96,
+        "nameRatio": 0.71,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Handgelenk-Roller",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "biceps",
+    "enName": "Wrist Roller",
+    "candidates": [
+      {
+        "datasetId": "0859",
+        "datasetName": "wrist rollerer",
+        "equipment": "weighted",
+        "target": "forearms",
+        "score": 0.923,
+        "nameRatio": 0.923,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1428",
+        "datasetName": "wrist circles",
+        "equipment": "body weight",
+        "target": "forearms",
+        "score": 0.92,
+        "nameRatio": 0.72,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3295",
+        "datasetName": "front lever reps",
+        "equipment": "body weight",
+        "target": "upper back",
+        "score": 0.771,
+        "nameRatio": 0.571,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Split Squat",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "Split Squat",
+    "candidates": [
+      {
+        "datasetId": "2368",
+        "datasetName": "split squats",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 1.207,
+        "nameRatio": 0.957,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1489",
+        "datasetName": "sissy squat",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 0.977,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0809",
+        "datasetName": "suspended split squat",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 0.938,
+        "nameRatio": 0.688,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "suspended"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Beinpresse 45° weiter Stand",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "quads",
+    "enName": "45° Wide-Stance Leg Press",
+    "candidates": [
+      {
+        "datasetId": "0740",
+        "datasetName": "sled 45в° leg wide press",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 1.029,
+        "nameRatio": 0.829,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "sled"
+        ]
+      },
+      {
+        "datasetId": "1463",
+        "datasetName": "sled 45° leg press (side pov)",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 0.956,
+        "nameRatio": 0.756,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "sled"
+        ]
+      },
+      {
+        "datasetId": "1425",
+        "datasetName": "sled 45 degrees one leg press",
+        "equipment": "sled machine",
+        "target": "glutes",
+        "score": 0.95,
+        "nameRatio": 0.75,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "sled"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Glute Bridge (auf Bank)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "glutes",
+    "enName": "Glute Bridge (on Bench)",
+    "candidates": [
+      {
+        "datasetId": "3561",
+        "datasetName": "glute bridge march",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 1.019,
+        "nameRatio": 0.769,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3523",
+        "datasetName": "glute bridge two legs on bench (male)",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 1.0,
+        "nameRatio": 0.75,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3013",
+        "datasetName": "low glute bridge on floor",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 0.946,
+        "nameRatio": 0.696,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Wadenheben (Stufe)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "calves",
+    "enName": "Calf Raise (Staircase)",
+    "candidates": [
+      {
+        "datasetId": "1490",
+        "datasetName": "standing calf raise (on a staircase)",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.991,
+        "nameRatio": 0.741,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "standing"
+        ]
+      },
+      {
+        "datasetId": "1373",
+        "datasetName": "bodyweight standing calf raise",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.85,
+        "nameRatio": 0.6,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "standing"
+        ]
+      },
+      {
+        "datasetId": "1398",
+        "datasetName": "standing calves calf stretch",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.833,
+        "nameRatio": 0.583,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "standing"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Wadenpresse Schrägpresse",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "calves",
+    "enName": "Leg Press Calf Raise",
+    "candidates": [
+      {
+        "datasetId": "1391",
+        "datasetName": "sled calf press on leg press",
+        "equipment": "sled machine",
+        "target": "calves",
+        "score": 1.041,
+        "nameRatio": 0.791,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": [
+          "sled"
+        ]
+      },
+      {
+        "datasetId": "1384",
+        "datasetName": "hack one leg calf raise",
+        "equipment": "sled machine",
+        "target": "calves",
+        "score": 0.994,
+        "nameRatio": 0.744,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1393",
+        "datasetName": "smith one leg floor calf raise",
+        "equipment": "smith machine",
+        "target": "calves",
+        "score": 0.977,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "smith"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Beinheben senkrecht (Dips-Stange)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Vertical Leg Raise",
+    "candidates": [
+      {
+        "datasetId": "0689",
+        "datasetName": "seated leg raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.956,
+        "nameRatio": 0.706,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "0826",
+        "datasetName": "vertical leg raise (on parallel bars)",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.929,
+        "nameRatio": 0.679,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0472",
+        "datasetName": "hanging leg raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.879,
+        "nameRatio": 0.629,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Beinheben gestreckt (Stütz)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Captain's Chair Straight Leg Raise",
+    "candidates": [
+      {
+        "datasetId": "2963",
+        "datasetName": "captains chair straight leg raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 1.235,
+        "nameRatio": 0.985,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0474",
+        "datasetName": "hanging straight leg hip raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 1.031,
+        "nameRatio": 0.781,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0475",
+        "datasetName": "hanging straight leg raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.983,
+        "nameRatio": 0.733,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Plank mit Rotation",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Plank with Twist",
+    "candidates": [
+      {
+        "datasetId": "0464",
+        "datasetName": "front plank with twist",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 1.092,
+        "nameRatio": 0.842,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1688",
+        "datasetName": "lunge with twist",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 1.062,
+        "nameRatio": 0.812,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3665",
+        "datasetName": "power point plank",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.856,
+        "nameRatio": 0.606,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Schräger Seitstütz",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Incline Side Plank",
+    "candidates": [
+      {
+        "datasetId": "3544",
+        "datasetName": "bodyweight incline side plank",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 1.016,
+        "nameRatio": 0.766,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0282",
+        "datasetName": "decline sit-up",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.875,
+        "nameRatio": 0.625,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "decline"
+        ]
+      },
+      {
+        "datasetId": "0493",
+        "datasetName": "incline push-up",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Plank (gewichtet)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Weighted Plank",
+    "candidates": [
+      {
+        "datasetId": "3544",
+        "datasetName": "bodyweight incline side plank",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.901,
+        "nameRatio": 0.651,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "incline"
+        ]
+      },
+      {
+        "datasetId": "3665",
+        "datasetName": "power point plank",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.895,
+        "nameRatio": 0.645,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "2802",
+        "datasetName": "twisted leg raise",
+        "equipment": "body weight",
+        "target": "abs",
+        "score": 0.766,
+        "nameRatio": 0.516,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Rollout stehend",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Standing Wheel Rollout",
+    "candidates": [
+      {
+        "datasetId": "1364",
+        "datasetName": "standing pelvic tilt",
+        "equipment": "body weight",
+        "target": "spine",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0796",
+        "datasetName": "standing wheel rollerout",
+        "equipment": "wheel roller",
+        "target": "abs",
+        "score": 0.85,
+        "nameRatio": 0.8,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3669",
+        "datasetName": "standing archer",
+        "equipment": "body weight",
+        "target": "upper back",
+        "score": 0.849,
+        "nameRatio": 0.649,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Rollout (LH)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "barbell",
+    "muscle": "core",
+    "enName": "Barbell Rollout",
+    "candidates": [
+      {
+        "datasetId": "0084",
+        "datasetName": "barbell rollerout",
+        "equipment": "barbell",
+        "target": "abs",
+        "score": 1.125,
+        "nameRatio": 0.875,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0857",
+        "datasetName": "wheel rollerout",
+        "equipment": "wheel roller",
+        "target": "abs",
+        "score": 0.925,
+        "nameRatio": 0.875,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0083",
+        "datasetName": "barbell rollerout from bench",
+        "equipment": "barbell",
+        "target": "abs",
+        "score": 0.769,
+        "nameRatio": 0.519,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Crosstrainer (Rad)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "core",
+    "enName": "Cross Trainer (Cycling)",
+    "candidates": [
+      {
+        "datasetId": "2331",
+        "datasetName": "cycle cross trainer",
+        "equipment": "leverage machine",
+        "target": "cardiovascular system",
+        "score": 1.1,
+        "nameRatio": 0.9,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0600",
+        "datasetName": "lever seated leg raise crunch",
+        "equipment": "leverage machine",
+        "target": "abs",
+        "score": 0.705,
+        "nameRatio": 0.455,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever",
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "1300",
+        "datasetName": "lever decline chest press",
+        "equipment": "leverage machine",
+        "target": "pectorals",
+        "score": 0.7,
+        "nameRatio": 0.5,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "decline",
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Ergometer leicht",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "machine",
+    "muscle": "core",
+    "enName": "Stationary Bike (Easy)",
+    "candidates": [
+      {
+        "datasetId": "0798",
+        "datasetName": "stationary bike walk",
+        "equipment": "leverage machine",
+        "target": "cardiovascular system",
+        "score": 1.05,
+        "nameRatio": 0.85,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "3758",
+        "datasetName": "lever standing chest press",
+        "equipment": "leverage machine",
+        "target": "pectorals",
+        "score": 0.7,
+        "nameRatio": 0.5,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever",
+          "standing"
+        ]
+      },
+      {
+        "datasetId": "0573",
+        "datasetName": "lever back extension",
+        "equipment": "leverage machine",
+        "target": "spine",
+        "score": 0.671,
+        "nameRatio": 0.471,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "lever"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hampelmann",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "core",
+    "enName": "Star Jump",
+    "candidates": [
+      {
+        "datasetId": "3223",
+        "datasetName": "star jump (male)",
+        "equipment": "body weight",
+        "target": "cardiovascular system",
+        "score": 0.983,
+        "nameRatio": 0.783,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0514",
+        "datasetName": "jump squat",
+        "equipment": "body weight",
+        "target": "glutes",
+        "score": 0.937,
+        "nameRatio": 0.737,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": true,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1472",
+        "datasetName": "forward jump",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Wadendehnung (an der Wand)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "calves",
+    "enName": "Calf Stretch (Wall)",
+    "candidates": [
+      {
+        "datasetId": "1390",
+        "datasetName": "seated calf stretch (male)",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.982,
+        "nameRatio": 0.732,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "seated"
+        ]
+      },
+      {
+        "datasetId": "1377",
+        "datasetName": "calf stretch with hands against wall",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.892,
+        "nameRatio": 0.642,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1378",
+        "datasetName": "calf stretch with rope",
+        "equipment": "rope",
+        "target": "calves",
+        "score": 0.874,
+        "nameRatio": 0.824,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Wadendehnung Schritt (an der Wand)",
+    "decision": "NO-MATCH",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "calves",
+    "enName": "Calf Push Stretch (Wall)",
+    "candidates": [
+      {
+        "datasetId": "1407",
+        "datasetName": "calf push stretch with hands against wall",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.948,
+        "nameRatio": 0.698,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1377",
+        "datasetName": "calf stretch with hands against wall",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.905,
+        "nameRatio": 0.655,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1390",
+        "datasetName": "seated calf stretch (male)",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.902,
+        "nameRatio": 0.652,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": [
+          "seated"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hüftbeuger-Dehnung (Ball)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "quads",
+    "enName": "Hip Flexor Stretch (Ball)",
+    "candidates": [
+      {
+        "datasetId": "1512",
+        "datasetName": "all fours squad stretch",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 0.946,
+        "nameRatio": 0.696,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1559",
+        "datasetName": "exercise ball hip flexor stretch",
+        "equipment": "stability ball",
+        "target": "glutes",
+        "score": 0.878,
+        "nameRatio": 0.878,
+        "equipmentExact": false,
+        "equipmentBucketOk": false,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1548",
+        "datasetName": "chair leg extended stretch",
+        "equipment": "body weight",
+        "target": "quads",
+        "score": 0.821,
+        "nameRatio": 0.571,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  },
+  {
+    "name": "Brust-Dehnung (Ball)",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "chest",
+    "enName": "Chest Stretch (Ball)",
+    "candidates": [
+      {
+        "datasetId": "1167",
+        "datasetName": "dynamic chest stretch (male)",
+        "equipment": "body weight",
+        "target": "pectorals",
+        "score": 0.977,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1405",
+        "datasetName": "back pec stretch",
+        "equipment": "body weight",
+        "target": "lats",
+        "score": 0.906,
+        "nameRatio": 0.706,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1390",
+        "datasetName": "seated calf stretch (male)",
+        "equipment": "body weight",
+        "target": "calves",
+        "score": 0.867,
+        "nameRatio": 0.667,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": [
+          "seated"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Läufer-Dehnung",
+    "decision": "UNSICHER",
+    "currentGif": "",
+    "currentLikelyOk": false,
+    "equipment": "bodyweight",
+    "muscle": "hamstrings",
+    "enName": "Runner's Stretch",
+    "candidates": [
+      {
+        "datasetId": "1585",
+        "datasetName": "runners stretch",
+        "equipment": "body weight",
+        "target": "hamstrings",
+        "score": 1.218,
+        "nameRatio": 0.968,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": true,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "1403",
+        "datasetName": "neck side stretch",
+        "equipment": "body weight",
+        "target": "levator scapulae",
+        "score": 0.927,
+        "nameRatio": 0.727,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      },
+      {
+        "datasetId": "0817",
+        "datasetName": "triceps stretch",
+        "equipment": "body weight",
+        "target": "triceps",
+        "score": 0.91,
+        "nameRatio": 0.71,
+        "equipmentExact": true,
+        "equipmentBucketOk": true,
+        "muscleOk": false,
+        "gifBundled": false,
+        "variantFlags": []
+      }
+    ]
+  }
+]

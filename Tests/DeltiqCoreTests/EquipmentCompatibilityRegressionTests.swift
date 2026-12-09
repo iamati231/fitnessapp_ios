@@ -68,6 +68,84 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
         XCTAssertEqual(result, .stayCompatible, "Liegestütze braucht keine Alternative — ist schon kompatibel")
     }
 
+    /// Regression fuer einen Fast-Fehler bei der GIF-Bibliotheks-Bereinigung
+    /// (Issue #314): "Hip Thrust (BW)" waere beinahe deaktiviert worden,
+    /// obwohl es als .noEquipment-Ziel in `alternatives` fuer mehrere
+    /// Quell-Uebungen hardcodiert ist — PlanEnvironmentMigrator haette
+    /// lautlos auf eine deaktivierte Uebung verwiesen. resolveAlternative
+    /// gated jetzt zusaetzlich auf !isDeactivated; dieser Test prueft die
+    /// Zusicherung gegen JEDE Quell-Uebung und JEDES EnvironmentType im
+    /// echten Katalog, nicht nur den einen damals gefundenen Fall.
+    func testResolveAlternativeNeverSwapsToADeactivatedExercise() {
+        for spec in ExerciseLibraryData.all {
+            for env in EnvironmentType.allCases {
+                if case .swap(let altSpec) = ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: env) {
+                    XCTAssertFalse(altSpec.isDeactivated,
+                                   "'\(spec.name)' -> \(env) swapped auf deaktivierte Uebung '\(altSpec.name)'")
+                }
+            }
+        }
+    }
+
+    /// Gegenstueck zum Test oben, diesmal die QUELLE statt des ZIELS: eine
+    /// deaktivierte Uebung darf nie `.stayCompatible` liefern, nur weil ihr
+    /// Equipment zur Umgebung passt - sonst bliebe ein Nutzer stillschweigend
+    /// auf einer fachlich als falsch erkannten Uebung (fehlende/falsche GIF)
+    /// haengen, ohne Warn-Indicator und ohne Versuch, einen aktiven Ersatz zu
+    /// finden. "T-Bar Rudern" (equipment: .barbell, kompatibel mit .gym) hat
+    /// keinen Eintrag in `alternatives` -> muss auf `.keep` fallen, nicht auf
+    /// `.stayCompatible`.
+    func testResolveAlternativeNeverReturnsStayCompatibleForADeactivatedSource() {
+        // Issue #314 (Qualitaetssicherung, unabhaengiges Review): neben dem
+        // bestehenden Fall ("T-Bar Rudern") konkret auch die 4 im Zuge dieses
+        // Issues als "vorbereitet" deaktivierten neuen Ersatzuebungen pruefen
+        // (Review-Nachbesserung: die 4 juengeren Namen wurden reaktiviert,
+        // ihre Nachfolger stattdessen deaktiviert) -- nicht nur per
+        // generischem Sweep oben, sondern mit expliziten Namen, damit ein
+        // kuenftiges versehentliches Reaktivieren eines einzelnen Namens
+        // sofort auffaellt statt im generischen Test unterzugehen.
+        let deactivatedSources = ["T-Bar Rudern", "Glute-Ham Raise (BW)", "Smith Machine Leg Press",
+                                   "Band Trizeps-Seitstreckung", "Band Chest Press einarmig"]
+        for name in deactivatedSources {
+            XCTAssertTrue(ExerciseLibraryData.byName[name]?.isDeactivated == true,
+                           "'\(name)' wird hier als deaktiviert erwartet -- Katalog-Eintrag pruefen")
+            for env in EnvironmentType.allCases {
+                let result = ExerciseLibraryData.resolveAlternative(forExerciseName: name, targetEnvironment: env)
+                XCTAssertNotEqual(result, .stayCompatible,
+                                   "'\(name)' ist deaktiviert - darf bei \(env) nie .stayCompatible liefern")
+            }
+        }
+    }
+
+    /// Reaktivierungs-Kehrseite (Issue #314, QA-Vorgabe woertlich: "konkrete
+    /// Deaktivierungs- und Reaktivierungsinvarianten testen"): eine neue,
+    /// noch nicht GIF-fertige Ersatzuebung darf laut Epic-Prinzip erst
+    /// deaktiviert werden, wenn sie selbst vollstaendig im Katalog verfuegbar
+    /// ist -- bis dahin bleibt die urspruengliche Uebung aktiv ("vorbereitet"
+    /// statt stillschweigend ersetzt, Review-Nachbesserung Issue #314).
+    /// Prueft das als konkrete, benannte Paarung statt generisch - ein
+    /// kuenftiger Verstoss (Original versehentlich auch deaktiviert, oder
+    /// Name vertippt) faellt damit sofort auf.
+    func testEachDeactivatedExerciseHasAnActiveSuccessorAlreadyInCatalog() {
+        let successorPairs = [
+            (old: "Glute-Ham Raise (BW)", new: "Nordic Curls"),
+            (old: "Smith Machine Leg Press", new: "Beinpresse"),
+            (old: "Band Trizeps-Seitstreckung", new: "Band Trizepsdrücken"),
+            (old: "Band Chest Press einarmig", new: "Band Chest Press stehend"),
+        ]
+        for pair in successorPairs {
+            guard let oldSpec = ExerciseLibraryData.byName[pair.old] else {
+                XCTFail("'\(pair.old)' fehlt im Katalog"); continue
+            }
+            guard let newSpec = ExerciseLibraryData.byName[pair.new] else {
+                XCTFail("Nachfolger '\(pair.new)' von '\(pair.old)' fehlt im Katalog"); continue
+            }
+            XCTAssertTrue(oldSpec.isDeactivated, "'\(pair.old)' sollte deaktiviert sein")
+            XCTAssertFalse(newSpec.isDeactivated,
+                            "Nachfolger '\(pair.new)' von '\(pair.old)' darf nicht ebenfalls deaktiviert sein")
+        }
+    }
+
     // MARK: - 3. Gym-kompatibel bei allen Environments
 
     func testLiegestuetzeIsCompatibleWithGym() {
