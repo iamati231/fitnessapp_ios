@@ -54,10 +54,7 @@ public enum DosingExplanation {
     /// Vorlagen-Vorschau: das erste (Haupt-)Ziel aus `ProgramTemplate.targetGoals`. Zeitformat-Vorlagen
     /// (AMRAP/EMOM/...) und reine Cardio-Vorlagen haben keine Saetze x Wiederholungen zu erklaeren.
     public static func keys(for template: ProgramTemplate, experienceTrack: ExperienceTrack?) -> [String] {
-        let hasStrengthSets = template.days.contains { day in
-            day.timeFormat == nil && day.exercises.contains { !$0.isCardio && $0.role == .workingSet }
-        }
-        guard hasStrengthSets else { return [] }
+        guard template.days.contains(where: \.hasPlainSets) else { return [] }
         return keys(goal: template.targetGoals.first ?? .hypertrophy, experienceTrack: experienceTrack)
     }
 }

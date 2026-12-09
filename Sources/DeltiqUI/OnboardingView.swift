@@ -2281,6 +2281,7 @@ public struct OnboardingView: View {
                     template: template, profile: currentEffectiveProfile,
                     context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
                 ).withBaselineSubstitution(bands: bands ?? .conservative)
+                    .withReturnerDosing(for: resolvedExperienceTrack)
             }
             // Audit-Fix (Save-Fehler): instantiate() hing bisher komplett am
             // impliziten Autosave - anders als der customPlanInput-Zweig

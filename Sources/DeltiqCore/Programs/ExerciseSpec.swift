@@ -118,4 +118,15 @@ public struct ExerciseSpec: Sendable, Hashable {
                      enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
                      isTimeBased: isTimeBased)
     }
+
+    /// #318 Punkt 4: Kopie nur mit anderer Satzanzahl - fuer `ReturnerDosing`; alles uebrige (auch die Einheit
+    /// der Vorgabe) bleibt unveraendert.
+    func withSets(_ sets: Int) -> ExerciseSpec {
+        ExerciseSpec(name: name, sets: sets, repsMin: repsMin, repsMax: repsMax,
+                     restSeconds: restSeconds, targetRir: targetRir, isCardio: isCardio,
+                     targetDistanceKm: targetDistanceKm, targetDurationMinutes: targetDurationMinutes,
+                     targetPaceMinutesPerKm: targetPaceMinutesPerKm, role: role,
+                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
+                     isTimeBased: explicitIsTimeBased)
+    }
 }
