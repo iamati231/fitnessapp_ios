@@ -92,7 +92,13 @@ public extension UserEquipmentProfile {
         // oben — ein Kabelzug/eine Rack-Saeule ist ueblich, eine passende
         // Fussschlaufe bzw. ein fester Band-Ankerpunkt an genau diesem
         // Geraet ist es nicht zwingend.
-        .ankleStrap, .anchorPoint
+        .ankleStrap, .anchorPoint,
+        // P1-Review (Issue #314): dieselbe Vorsicht erneut — eine Smith
+        // Machine ist in vielen, aber nicht jedem "ueblichen" Studio
+        // vorhanden; eine Glute-Ham-Raise-Maschine/-Bank ist deutlich
+        // seltener und darf erst recht nicht fuer jedes Gym vorausgesetzt
+        // werden (Vorgabe woertlich: "insbesondere die GHD-Maschine").
+        .smithMachine, .gluteHamRaiseMachine
     ]
 
     /// Alle `EquipmentItem`-Faelle AUSSER `gymFullExcludedSpecialtyItems` auf
