@@ -249,6 +249,11 @@ public enum ProgramInstantiator {
         if unique.count == expectedCount {
             return unique
         }
+        // Audit A7: mehr Wunschtage als der Plan Trainingstage hat (z.B. weil eine Auswahl mangels
+        // Kandidaten entfiel) - die ersten Wunschtage bleiben, statt ALLE zu verwerfen.
+        if unique.count > expectedCount {
+            return Array(unique.prefix(expectedCount))
+        }
         // Fallback bei UI-Bug: Defaults nehmen.
         return defaultWeekdays(for: expectedCount)
     }

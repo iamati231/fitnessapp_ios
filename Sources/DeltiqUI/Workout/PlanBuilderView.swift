@@ -731,6 +731,15 @@ public struct PlanBuilderView: View {
         isPreSeededFlow ? configByKind.values.reduce(0) { $0 + $1.daysPerWeek } : totalDaysPerWeek
     }
 
+    /// Audit B5: "Feste Wochentage" mit zu wenigen/vielen Tagen liess "Weiter" zu - die Auswahl wurde
+    /// spaeter still durch Standardtage ersetzt. Das Raster (mit der Aufforderung) steht in BEIDEN Pfaden
+    /// im Ausruestungs-/Rhythmus-Schritt, deshalb haengt nur dessen "Weiter" daran.
+    private var hasCompleteWeekdayChoice: Bool {
+        PlanGeneratorInput.hasCompleteWeekdayChoice(
+            usesFixedWeekdays: usesFixedWeekdays, chosenCount: fixedWeekdays.count, dayCount: totalSelectedDays
+        )
+    }
+
     private var typesStep: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -2389,7 +2398,10 @@ public struct PlanBuilderView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(step == .types && (isPreSeededFlow ? selectedKinds.isEmpty : !canAdvanceFromGoalStep))
+                .disabled(
+                    (step == .types && (isPreSeededFlow ? selectedKinds.isEmpty : !canAdvanceFromGoalStep))
+                        || (step == .equipment && !hasCompleteWeekdayChoice)
+                )
             }
         }
     }

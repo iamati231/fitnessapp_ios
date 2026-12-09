@@ -149,6 +149,12 @@ public final class TrainingPlan {
         }
     }
 
+    /// Audit A8: der Plan stammt aus dem Assistenten, seine gespeicherte Vorgabe ist aber nicht mehr
+    /// lesbar (z.B. Backup einer neueren App-Version). Ohne dieses Flag verschwand "Neu rechnen" spurlos.
+    public var hasUnreadableGeneratorInput: Bool {
+        generatorInputRaw != nil && generatorInput == nil
+    }
+
     public var generationSource: GenerationSource {
         get { GenerationSource(rawValue: generationSourceRaw) ?? .manual }
         set { generationSourceRaw = newValue.rawValue }

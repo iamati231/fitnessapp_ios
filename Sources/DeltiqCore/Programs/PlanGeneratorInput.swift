@@ -251,6 +251,30 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         )
     }
 
+    /// Audit A4: Kopie mit dem AKTUELLEN Baseline-/Erfahrungsstand des Nutzers. `nil` heisst "keine neue
+    /// Aussage" und laesst den gespeicherten Wert stehen (nie ein Zuruecksetzen) - ohne diese Auffrischung
+    /// ignorierte "Neu rechnen" einen seit der Erzeugung neu gemachten Start-Check und einen geaenderten
+    /// Track dauerhaft.
+    public func refreshing(baselineBands newBands: BaselineBands?, experienceTrack newTrack: ExperienceTrack?) -> PlanGeneratorInput {
+        PlanGeneratorInput(
+            selections: selections,
+            equipmentPreferences: equipmentPreferences,
+            usesFixedWeekdays: usesFixedWeekdays,
+            fixedWeekdays: fixedWeekdays,
+            trainingGoal: trainingGoal,
+            baselineBands: newBands ?? baselineBands,
+            equipmentProfile: equipmentProfile,
+            experienceTrack: newTrack ?? experienceTrack
+        )
+    }
+
+    /// Audit B5: "Feste Wochentage" ist erst dann eine vollstaendige Antwort, wenn genau so viele Tage
+    /// gewaehlt sind, wie der Plan Trainingstage hat. Sonst verwirft `ProgramInstantiator` die gesamte
+    /// Auswahl still und nimmt Standardtage.
+    public static func hasCompleteWeekdayChoice(usesFixedWeekdays: Bool, chosenCount: Int, dayCount: Int) -> Bool {
+        !usesFixedWeekdays || chosenCount == dayCount
+    }
+
     public var totalDaysPerWeek: Int {
         selections.reduce(0) { $0 + $1.daysPerWeek }
     }

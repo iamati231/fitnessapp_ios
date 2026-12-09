@@ -231,5 +231,121 @@ final class GeneratedPlanRecalcRegressionTests: XCTestCase {
         XCTAssertTrue(days.allSatisfy { $0.enduranceSportKind == .running },
                       "die Sportart eines Cardio-Tages muss den Weg ueber den Entwurf ueberleben")
     }
+
+    // MARK: - Audit A3: Wizard-Anpassungen ueberleben "Neu rechnen"
+
+    /// Wizard-Weg: Generator -> `PlanDraft` -> (Nutzer-Edit) -> `PlanDraftResultAdapter` -> `build(result:)`.
+    private func adoptViaDraft(_ planInput: PlanGeneratorInput, edit: (inout PlanDraft) -> Void = { _ in }) throws -> TrainingPlan {
+        let generated = PlanGenerator.generate(from: planInput)
+        var draft = PlanDraft(generated: generated.days.map(\.spec))
+        edit(&draft)
+        let sorted = generated.days.sorted { $0.spec.sequenceIndex < $1.spec.sequenceIndex }
+        let levels = Dictionary(uniqueKeysWithValues: zip(draft.days, sorted).map { ($0.id, $1.loadLevel) })
+        let result = try XCTUnwrap(
+            try PlanDraftResultAdapter.makeResult(from: draft, loadLevels: levels, explanationKey: nil)
+        )
+        return try XCTUnwrap(PlanGeneratorInstantiator.build(
+            from: planInput, in: context, environment: .gym, equipmentProfile: UserEquipmentProfile(), result: result
+        ))
+    }
+
+    func testAnUneditedDraftAdoptionStaysFullyRecalculable() throws {
+        let plan = try adoptViaDraft(input(.barbell, days: 3))
+        XCTAssertTrue(workoutDays(of: plan).allSatisfy { $0.generationFingerprint != nil })
+        XCTAssertEqual(try PlanGeneratorInstantiator.recalculate(plan, in: context).rewrittenCount, 3)
+    }
+
+    func testAnExerciseSwapMadeInTheWizardSurvivesRecalculate() throws {
+        let swapped = ExerciseSpec(name: "Wizard-Test-Uebung", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90)
+        let plan = try adoptViaDraft(input(.barbell, days: 3)) { draft in
+            let first = draft.days[0]
+            draft.replaceExercise(dayID: first.id, exerciseID: first.exercises[0].id, with: swapped)
+        }
+        let customised = try XCTUnwrap(workoutDays(of: plan).first { $0.exercises.contains { $0.name == "Wizard-Test-Uebung" } })
+        XCTAssertNil(customised.generationFingerprint, "ein im Wizard veraenderter Tag ist ein User-Edit")
+        XCTAssertEqual(workoutDays(of: plan).filter { $0.generationFingerprint != nil }.count, 2)
+
+        let summary = try PlanGeneratorInstantiator.recalculate(plan, in: context)
+        XCTAssertEqual(summary.rewrittenCount, 2, "nur die unveraenderten Tage werden neu geschrieben")
+        XCTAssertTrue(customised.activeExercises.contains { $0.name == "Wizard-Test-Uebung" },
+                      "\"Neu rechnen\" darf die Wizard-Anpassung nicht zuruecksetzen")
+    }
+
+    func testDaysMovedInTheWizardKeepTheirOrderOnRecalculate() throws {
+        let planInput = input(.barbell, days: 3)
+        let generated = PlanGenerator.generate(from: planInput).days.sorted { $0.spec.sequenceIndex < $1.spec.sequenceIndex }
+        let plan = try adoptViaDraft(planInput) { draft in
+            draft.moveDay(draft.days[1].id, toIndex: 2) // Tag 2 und 3 tauschen
+        }
+        let namesBefore = PlanNavigator.sortByWeekdayMondayFirst(workoutDays(of: plan)).map(\.name)
+        XCTAssertEqual(namesBefore, [generated[0].spec.name, generated[2].spec.name, generated[1].spec.name])
+
+        let summary = try PlanGeneratorInstantiator.recalculate(plan, in: context)
+        XCTAssertEqual(summary.rewrittenCount, 1, "nur der unverschobene Tag 1 ist noch unangetastet")
+        XCTAssertEqual(PlanNavigator.sortByWeekdayMondayFirst(workoutDays(of: plan)).map(\.name), namesBefore)
+    }
+
+    // MARK: - Audit A4: Neu rechnen frischt Baseline und Track auf
+
+    func testRecalculateRefreshesBaselineAndTrackAndStoresThem() throws {
+        let plan = try buildPlan()
+        XCTAssertNil(plan.generatorInput?.baselineBands)
+        let bands = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .unknown)
+
+        let summary = try PlanGeneratorInstantiator.recalculate(plan, in: context, baselineBands: bands, experienceTrack: .returner)
+
+        XCTAssertEqual(summary.rewrittenCount, 3)
+        XCTAssertEqual(plan.generatorInput?.baselineBands, bands, "der neue Start-Check muss dauerhaft im Plan stehen")
+        XCTAssertEqual(plan.generatorInput?.experienceTrack, .returner)
+    }
+
+    func testRecalculateWithoutNewStateKeepsTheStoredBaselineAndTrack() throws {
+        let stored = PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)],
+            equipmentPreferences: [], usesFixedWeekdays: false,
+            baselineBands: .conservative, experienceTrack: .experienced
+        )
+        let plan = try XCTUnwrap(PlanGeneratorInstantiator.build(
+            from: stored, in: context, environment: .gym, equipmentProfile: UserEquipmentProfile()
+        ))
+
+        try PlanGeneratorInstantiator.recalculate(plan, in: context)
+
+        XCTAssertEqual(plan.generatorInput?.baselineBands, .conservative, "kein neuer Check -> der gespeicherte Stand bleibt")
+        XCTAssertEqual(plan.generatorInput?.experienceTrack, .experienced)
+    }
+
+    // MARK: - Audit A7: ueberzaehlige Wunsch-Wochentage
+
+    func testSurplusFixedWeekdaysKeepTheFirstChosenDaysInsteadOfFallingBackToDefaults() throws {
+        // Di, Do, Sa, So fuer einen Plan mit drei Trainingstagen (Apple-Kalender: 1 = So ... 7 = Sa).
+        let planInput = PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)],
+            equipmentPreferences: [], usesFixedWeekdays: true, fixedWeekdays: [3, 5, 7, 1]
+        )
+        let plan = try XCTUnwrap(PlanGeneratorInstantiator.build(
+            from: planInput, in: context, environment: .gym, equipmentProfile: UserEquipmentProfile()
+        ))
+        XCTAssertEqual(Set(workoutDays(of: plan).map(\.weekday)), [3, 5, 7])
+    }
+
+    // MARK: - Audit A8: nicht lesbare Vorgabe
+
+    func testAnUnreadableGeneratorInputFailsVisiblyInsteadOfDoingNothing() throws {
+        let plan = try buildPlan()
+        plan.generatorInputRaw = "{ not json"
+        XCTAssertTrue(plan.hasUnreadableGeneratorInput)
+        XCTAssertThrowsError(try PlanGeneratorInstantiator.recalculate(plan, in: context)) { error in
+            XCTAssertEqual(error as? PlanGeneratorInstantiator.RecalculateError, .inputUnreadable)
+        }
+    }
+
+    func testAPlanWithoutGeneratorInputIsNotReportedAsUnreadable() throws {
+        let plan = TrainingPlan(name: "Manuell")
+        context.insert(plan)
+        XCTAssertFalse(plan.hasUnreadableGeneratorInput)
+        let summary = try PlanGeneratorInstantiator.recalculate(plan, in: context)
+        XCTAssertEqual(summary.rewrittenCount, 0)
+    }
 }
 #endif
