@@ -68,6 +68,11 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
 
     public var isAdapted: Bool { appliedAdaptation != nil }
 
+    /// `true`, wenn die Baseline-Filterung einen Trainingstag komplett geleert hat. Ein solcher
+    /// Plan darf nicht uebernommen werden - weder per Vorschau-Button (gesperrt) noch per
+    /// direktem "Fertig" im Onboarding (Audit B3).
+    public var hasCriticalConflict: Bool { baselineConflicts.contains(where: \.isCritical) }
+
     /// Smart-Onboarding-Epic Phase 5.4: "Before saving, recheck against the
     /// current equipment snapshot and reject stale/incompatible selection."
     /// Ein einfacher Wertevergleich reicht — `UserEquipmentProfile` ist
