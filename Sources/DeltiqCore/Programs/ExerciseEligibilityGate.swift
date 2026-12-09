@@ -38,9 +38,12 @@ public enum ExerciseEligibility: Sendable, Equatable {
 /// Dimension hier nicht einschraenken", NICHT "automatisch erfuellt".
 public enum ExerciseEligibilityGate {
     /// - Parameters:
-    ///   - equipmentProfile: `nil` prueft Equipment nicht. Ein `spec` ganz
-    ///     ohne `equipmentRequirement` gilt als erfuellt (nichts zu pruefen) —
-    ///     unabhaengig vom Profil.
+    ///   - equipmentProfile: `nil` prueft Equipment nicht (Profil unbekannt,
+    ///     z.B. Bestandsplaene ohne dieses Feld). Ist ein Profil bekannt, gilt
+    ///     ein `spec` OHNE `equipmentRequirement` als NICHT erfuellt (P1-Review,
+    ///     Issue #314) — derselbe Fail-safe fuer kuenftige, noch nicht
+    ///     annotierte Katalog-Eintraege, der zuvor separat in `PlanGenerator`/
+    ///     `ExerciseSubstitutionEngine` dupliziert war, jetzt EINMAL hier.
     ///   - allowedDifficulties: vom Aufrufer bereits aus Ziel/Erfahrung/
     ///     Baseline-Band hergeleitete Menge (siehe
     ///     `ExerciseAlternativeFinder.baselineSubstitute`, `difficultiesAtOrBelow`)
@@ -51,17 +54,14 @@ public enum ExerciseEligibilityGate {
     ///     DeltiqCore bleibt bundlefrei/Windows-testbar (siehe
     ///     `ExerciseTemplateSpec`-Doku), die physische Datei liegt im
     ///     DeltiqUI-Bundle (`ExerciseGifBundleResource`, das DeltiqCore nicht
-    ///     importieren kann). shortcut: Default `{ _ in true }` heisst
-    ///     "hier nicht geprueft" — Produktions-Call-Sites MUESSEN
-    ///     `{ ExerciseGifBundleResource.url(forGifFileName: $0) != nil }`
-    ///     injizieren, sonst bleibt Bedingung 3 unwirksam; bis dahin bleibt das
-    ///     strikte Gate nicht produktiv (siehe `isStrictGateActive`).
+    ///     importieren kann). Default = `gifFileIsBundledProvider` (siehe
+    ///     dort) statt eines hartkodierten Platzhalters.
     public static func evaluate(
         _ spec: ExerciseTemplateSpec,
         equipmentProfile: UserEquipmentProfile?,
         allowedDifficulties: Set<DifficultyLevel>?,
         gifFileName: (String) -> String? = { ExerciseMediaProvider.gifFileName(forExerciseName: $0) },
-        gifFileIsBundled: (String) -> Bool = { _ in true }
+        gifFileIsBundled: (String) -> Bool = { ExerciseEligibilityGate.gifFileIsBundledProvider($0) }
     ) -> ExerciseEligibility {
         guard !spec.isDeactivated else { return .ineligible(.deactivated) }
 
@@ -70,9 +70,13 @@ public enum ExerciseEligibilityGate {
         // liefert eine Uebung ohne GIF-Mapping fruehzeitig `.noGifMapping`
         // (von isEligible als "nicht strikt, also eligible" behandelt) und die
         // Schwierigkeits-/Equipment-Pruefung wird nie erreicht.
-        if let profile = equipmentProfile, let requirement = spec.equipmentRequirement,
-           !requirement.evaluate(against: profile).isSatisfied {
-            return .ineligible(.equipmentUnmet)
+        // P1-Review (Issue #314): ein bekanntes Profil + fehlendes
+        // `equipmentRequirement` gilt als NICHT erfuellt (Fail-safe), nicht
+        // mehr als "nichts zu pruefen, also erfuellt" -- siehe Parameter-Doku.
+        if let profile = equipmentProfile {
+            guard let requirement = spec.equipmentRequirement,
+                  requirement.evaluate(against: profile).isSatisfied
+            else { return .ineligible(.equipmentUnmet) }
         }
 
         if let allowed = allowedDifficulties, !allowed.contains(spec.difficultyLevel) {
@@ -84,6 +88,17 @@ public enum ExerciseEligibilityGate {
 
         return .eligible
     }
+
+    /// P1-Review (Issue #314): echte Bundle-Verfuegbarkeit statt eines
+    /// hartkodierten Platzhalters. DeltiqCore kann `ExerciseGifBundleResource`
+    /// (DeltiqUI) nicht importieren (s.o., "DeltiqCore bleibt bundlefrei") --
+    /// DeltiqUI setzt diesen Hook EINMAL beim App-Start (`DeltiqApp.init`).
+    /// Bleibt er ungesetzt (DeltiqCoreTests, ein kuenftiges CLI-Tool ohne
+    /// UI-Layer), gilt weiterhin "nicht geprueft" -- dieselbe Policy wie
+    /// zuvor der feste Default. `nonisolated(unsafe)`: wird genau einmal
+    /// beim App-Start gesetzt, vor jeder nebenlaeufigen Nutzung (gleiches
+    /// Muster wie `StrengthProgressDiagnostics._buffer`).
+    nonisolated(unsafe) public static var gifFileIsBundledProvider: (String) -> Bool = { _ in true }
 
     /// PR-#316-Review Punkt 3 / Vorgabe woertlich ("Das strikte Gate erst
     /// produktiv aktivieren, wenn die Coverage-Tests erfolgreich sind"):
@@ -103,12 +118,19 @@ public enum ExerciseEligibilityGate {
     /// `isStrictGateActive` schon produktiv sind (1/4/5 immer; 2/3 nur wenn
     /// `isStrictGateActive`). Das ist die Funktion, die Call-Sites tatsaechlich
     /// aufrufen sollen, nicht `evaluate` direkt.
+    ///
+    /// P1-Review (Issue #314): `isStrictGateActive` ist hier zusaetzlich ein
+    /// INJIZIERBARER Parameter (Default = die globale Konstante oben) — macht
+    /// strikten und nicht-strikten Modus unabhaengig voneinander testbar, ohne
+    /// globalen Zustand fuer einen Test umzuschalten (Coverage-Tests koennen
+    /// `isStrictGateActive: true` explizit uebergeben).
     public static func isEligible(
         _ spec: ExerciseTemplateSpec,
         equipmentProfile: UserEquipmentProfile?,
         allowedDifficulties: Set<DifficultyLevel>?,
+        isStrictGateActive: Bool = ExerciseEligibilityGate.isStrictGateActive,
         gifFileName: (String) -> String? = { ExerciseMediaProvider.gifFileName(forExerciseName: $0) },
-        gifFileIsBundled: (String) -> Bool = { _ in true }
+        gifFileIsBundled: (String) -> Bool = { ExerciseEligibilityGate.gifFileIsBundledProvider($0) }
     ) -> Bool {
         switch evaluate(spec, equipmentProfile: equipmentProfile, allowedDifficulties: allowedDifficulties,
                          gifFileName: gifFileName, gifFileIsBundled: gifFileIsBundled) {
