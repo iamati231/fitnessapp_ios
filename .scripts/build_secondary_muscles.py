@@ -1,7 +1,9 @@
 """Generiert ExerciseSecondaryMuscles.swift aus exercises.json und exercise_gif_overrides.json.
 
-Matching via GIF-Dateiname (gemeinsamer Schlüssel):
-  overrides.json:  "Kreuzheben (konventionell)" -> "0032-ila4NZS.gif"
+Matching via die fuehrende Exercise-ID (gemeinsamer Schluessel) -- NICHT ueber den
+vollen GIF-Dateinamen, denn overrides.json nutzt den stabilen Id-Namen ohne den von
+exercises.json vergebenen Hash-Suffix:
+  overrides.json:  "Kreuzheben (konventionell)" -> "0032.gif"
   exercises.json:  gif_url = "videos/0032-ila4NZS.gif"
 
 Lauf:
@@ -50,6 +52,12 @@ MUSCLE_MAP = {
     "ankle stabilizers":  "calves",
 }
 
+def gif_id(filename: str) -> str:
+    """Fuehrende Exercise-ID vor einem optionalen '-hash'-Suffix, ohne Extension."""
+    stem = os.path.basename(filename).split("-", 1)[0]
+    return stem[:-4] if stem.endswith(".gif") else stem
+
+
 def normalize(name: str) -> str:
     """Gleiche Normalisierung wie ExerciseMediaProvider.normalizedKey(for:) in Swift."""
     nfkd = unicodedata.normalize("NFKD", name)
@@ -92,16 +100,15 @@ def main():
         gif_url = ex.get("gif_url", "")
         if not gif_url:
             continue
-        gif_file = os.path.basename(gif_url)  # "videos/0032-ila4NZS.gif" -> "0032-ila4NZS.gif"
         sec = ex.get("secondary_muscles", [])
         if sec:
-            gif_to_secondary[gif_file] = sec
+            gif_to_secondary[gif_id(gif_url)] = sec
 
     # German exercise name -> secondary MuscleGroup cases
     entries: list[tuple[str, list[str]]] = []
     matched = 0
     for de_name, gif_file in overrides.items():
-        sec_raw = gif_to_secondary.get(gif_file, [])
+        sec_raw = gif_to_secondary.get(gif_id(gif_file), [])
         if not sec_raw:
             continue
         mapped = map_muscles(sec_raw)
