@@ -24,8 +24,10 @@ final class BaselineSubstitutionInstantiationTests: XCTestCase {
             let bands = BaselineBands(push: band, legs: band, pull: band, core: band, cardio: band)
             for template in ProgramTemplates.all {
                 let plan = ProgramInstantiator.instantiate(template, in: context, baselineBands: bands)
-                for day in plan.days where day.type != .rest {
-                    let names = day.activeExercises.map(\.name)
+                // Gewollte Wiederholungen (Aufwaerm-/Ausklang-Eintraege, L/R-Paare in Zeitformat-Tagen)
+                // zaehlen nicht - dieselbe Regel wie im `PlanQualityAnalyzer`.
+                for day in plan.days where day.type != .rest && day.timeFormat == nil {
+                    let names = day.activeExercises.filter { $0.role == .workingSet }.map(\.name)
                     XCTAssertEqual(Set(names).count, names.count,
                                    "\(template.id)/\(day.name)/\(band): Uebung doppelt in \(names)")
                 }

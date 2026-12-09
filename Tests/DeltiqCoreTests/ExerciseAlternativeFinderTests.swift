@@ -283,7 +283,9 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     }
 
     /// Ende-zu-Ende ueber den echten Template-Pfad: nach der Baseline-Substitution traegt kein
-    /// Katalog-Tag dieselbe Uebung zweimal, in keiner Einstufung.
+    /// Katalog-Tag dieselbe Uebung zweimal als Arbeitssatz, in keiner Einstufung. Gewollte
+    /// Wiederholungen bleiben ausgenommen (wie im `PlanQualityAnalyzer`): Aufwaerm-/Ausklang-
+    /// Eintraege gleichen Namens ("Gehen / Einlaufen") und Links-/Rechts-Paare in Zeitformat-Tagen.
     func testBaselineSubstitutionNeverIntroducesADuplicateExerciseIntoATemplateDay() {
         let profile = UserEquipmentProfile.gymFull
         for template in ProgramTemplates.all {
@@ -293,8 +295,8 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
                     template: template, profile: profile,
                     context: SubstitutionContext(goal: template.targetGoals.first ?? .functional, experienceTrack: .experienced)
                 ).withBaselineSubstitution(bands: bands)
-                for day in resolved.days {
-                    let names = day.exercises.map(\.name)
+                for day in resolved.days where day.timeFormat == nil {
+                    let names = day.exercises.filter { $0.role == .workingSet }.map(\.name)
                     XCTAssertEqual(Set(names).count, names.count,
                                    "\(template.id)/\(day.name)/\(band): Uebung doppelt in \(names)")
                 }
