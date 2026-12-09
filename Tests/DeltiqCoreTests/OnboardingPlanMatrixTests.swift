@@ -191,12 +191,12 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         ).templates
     }
 
-    /// Loest ein Template wie die Vorschau auf (Equipment-Aufloesung, dann Baseline-Substitution).
+    /// Loest ein Template wie die Vorschau auf (Equipment-Aufloesung, Baseline-Substitution, Wiedereinsteiger-Dosierung).
     private static func resolvedOutcome(_ template: ProgramTemplate, _ s: Scenario, _ context: EquipmentPlanningContext) -> Outcome {
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: context.effectiveProfile,
             context: SubstitutionContext(goal: s.goal, experienceTrack: s.track)
-        ).withBaselineSubstitution(bands: s.bands)
+        ).withBaselineSubstitution(bands: s.bands).withReturnerDosing(for: s.track)
         let report = PlanQualityAnalyzer.analyze(
             resolved: resolved, requestedDays: s.days, profile: context.effectiveProfile, bands: s.bands,
             sessionBudgetMinutes: s.budgetGiven ? s.minutes : nil, goal: s.goal
@@ -1131,6 +1131,23 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         }
         XCTAssertLessThan(weeklySets(returnerBuilder), weeklySets(starterBuilder), "Wiedereinsteiger = weniger Wochenvolumen")
         XCTAssertGreaterThan(averageRir(returnerBuilder), averageRir(starterBuilder), "Wiedereinsteiger = mehr RIR-Puffer")
+
+        // #318 Punkt 4: auch die empfohlene VORLAGE ist fuer Wiedereinsteiger dosiert (vorher nur der Builder) -
+        // ein Satz weniger und mehr RIR-Puffer als dieselbe Vorlage ohne Dosierung, Uebung fuer Uebung.
+        guard !recommended.isBuilder,
+              let template = ProgramTemplates.all.first(where: { "template:" + $0.id == recommended.path }) else {
+            return XCTFail("Persona 14 erwartet eine empfohlene Vorlage, ist: \(recommended.path)")
+        }
+        let undosed = PlanSelectionResolver.resolve(
+            template: template, profile: Self.context(returner).effectiveProfile,
+            context: SubstitutionContext(goal: returner.goal, experienceTrack: returner.track)
+        ).withBaselineSubstitution(bands: returner.bands)
+        let before = Self.strengthExercises(undosed.days), after = Self.strengthExercises(recommended.days)
+        XCTAssertEqual(after.map(\.name), before.map(\.name), "die Dosierung aendert keine Uebung")
+        XCTAssertLessThan(after.map(\.sets).reduce(0, +), before.map(\.sets).reduce(0, +), "Vorlage fuer Wiedereinsteiger = weniger Saetze")
+        XCTAssertTrue(zip(before, after).allSatisfy { $0.sets >= $1.sets && $1.targetRir >= $0.targetRir }, "nie mehr Saetze, nie weniger RIR")
+        func meanRir(_ exercises: [ExerciseSpec]) -> Float { exercises.map(\.targetRir).reduce(0, +) / Float(max(1, exercises.count)) }
+        XCTAssertGreaterThan(meanRir(after), meanRir(before), "Vorlage fuer Wiedereinsteiger = mehr RIR-Puffer")
     }
 
     func testPersona15GymWeightLossTwoDaysFifteenMinutes() {
