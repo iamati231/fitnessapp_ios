@@ -241,13 +241,32 @@ public extension ProgramTemplate {
                 // real authored `targetRir`; an alternative inherits the SAME
                 // per-slot tuning as its default (design intent), not a generic
                 // fallback value.
-                let originalRir = day.exercises[exerciseIndex].targetRir
+                let authored = day.exercises[exerciseIndex]
+                let originalRir = authored.targetRir
+                // Phase 5: dasselbe gilt fuer die Einheit - eine im Template ausdruecklich als Wdh.
+                // (oder Sek.) geschriebene Vorgabe darf die Aufloesung nicht auf den Katalog-Standard
+                // zuruecksetzen.
+                let authoredUnit = authored.explicitIsTimeBased
 
                 switch TemplateSlotResolver.resolve(slot: slot, against: profile) {
                 case let .default(spec):
-                    exercises.append(spec.withTargetRir(originalRir))
+                    exercises.append(spec.withTargetRir(originalRir).withExplicitUnit(authoredUnit))
                 case let .alternative(spec, usedName):
-                    exercises.append(spec.withTargetRir(originalRir))
+                    if let target = ExerciseLibraryData.byName[usedName] {
+                        // Der Slot traegt EINEN Wdh.-Bereich fuer alle Kandidaten. Wechselt die Einheit
+                        // (Wadenheben 12-15 Wdh. -> Farmer's Walk), wird die Dosis neu ausgedrueckt
+                        // statt als "12-15 Sekunden" gespeichert - wie beim Uebungstausch im Builder.
+                        let slotSpec = ExerciseSpec(
+                            name: slot.defaultExerciseName, sets: slot.sets, repsMin: slot.repsMin,
+                            repsMax: slot.repsMax, restSeconds: slot.restSeconds, targetRir: originalRir,
+                            isTimeBased: authoredUnit
+                        )
+                        exercises.append(ExerciseAlternativeFinder.adjustedSpec(
+                            replacing: slotSpec, with: target, experience: .intermediate
+                        ))
+                    } else {
+                        exercises.append(spec.withTargetRir(originalRir))
+                    }
                     usedAlternatives.append(SlotAlternativeUsage(
                         dayIndex: dayIndex, exerciseIndex: exerciseIndex,
                         originalName: slot.defaultExerciseName, usedName: usedName
@@ -263,7 +282,7 @@ public extension ProgramTemplate {
                     exercises.append(ExerciseSpec(
                         name: slot.defaultExerciseName, sets: slot.sets,
                         repsMin: slot.repsMin, repsMax: slot.repsMax, restSeconds: slot.restSeconds,
-                        targetRir: originalRir
+                        targetRir: originalRir, isTimeBased: authoredUnit
                     ))
                     gaps.append(PlanEquipmentGap(
                         exerciseName: slot.defaultExerciseName,

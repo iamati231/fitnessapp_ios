@@ -125,6 +125,13 @@ final class PlanPreviewSaveConsistencyTests: XCTestCase {
                             + " -> \(exercise.sets)x\(exercise.repsMin)-\(exercise.repsMax)/\(exercise.restSeconds)s/RIR\(exercise.targetRir)"
                     ))
                 }
+                // Phase 5: Sekunden oder Wiederholungen - die Einheit der Vorschau-Vorgabe steht so im Plan.
+                if exercise.isTimeBased != exerciseSpec.isTimeBased {
+                    found.append((
+                        "unit",
+                        "\(label) '\(exercise.name)': \(exerciseSpec.isTimeBased ? "Sek." : "Wdh.") -> \(exercise.isTimeBased ? "Sek." : "Wdh.")"
+                    ))
+                }
                 if exercise.isCardio != exerciseSpec.isCardio
                     || exercise.targetDistanceKm != exerciseSpec.targetDistanceKm
                     || exercise.targetDurationMinutes != exerciseSpec.targetDurationMinutes

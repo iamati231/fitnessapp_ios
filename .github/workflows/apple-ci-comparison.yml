@@ -106,7 +106,8 @@ jobs:
       # je Kombination, die 15 Personas mit den tatsaechlich erzeugten Tagen, Beispielplaene). Dieser Schritt
       # fuehrt genau diese Klassen noch einmal OHNE --parallel aus (Ausgabe live, wenige Sekunden) und legt
       # den Bericht in die Job-Zusammenfassung. Phase 5 (#312): auch die Preview-/Save-Konsistenz (je
-      # Auswahlform: Anzahl geprueft, Abweichungen). Nicht blockierend: das Gate bleibt der Schritt oben.
+      # Auswahlform: Anzahl geprueft, Abweichungen), die festen Wochentage (alle 127 Mengen) und die
+      # Einheit je Vorgabe. Nicht blockierend: das Gate bleibt der Schritt oben.
       - name: Plan-Qualitaetsbericht (Onboarding-Matrix, Beispielplaene)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -115,7 +116,7 @@ jobs:
           # Review PR #317: unter `bash -e` bricht eine fehlschlagende Pipeline das Skript VOR der Zusammenfassung
           # ab - ausgerechnet bei einem FAIL fehlte sie. Exit-Code merken, Zusammenfassung schreiben, dann beenden.
           set +e
-          swift test --filter 'OnboardingPlanMatrixTests|PlanQualityTests|PlanConflictVisibilityTests|PlanPreviewSaveConsistencyTests' 2>&1 | tee plan-quality-report.log
+          swift test --filter 'OnboardingPlanMatrixTests|PlanQualityTests|PlanConflictVisibilityTests|PlanPreviewSaveConsistencyTests|FixedWeekdayCoverageTests|PrescriptionUnitConsistencyTests|PrescriptionUnitLifecycleTests' 2>&1 | tee plan-quality-report.log
           rc=${PIPESTATUS[0]}
           set -e
           {

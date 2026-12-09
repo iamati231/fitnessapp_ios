@@ -1025,7 +1025,9 @@ public enum PlanGenerator {
             defer { guardCount += 1 }
             let muscle = muscleOrder[muscleCursor % muscleOrder.count]
             muscleCursor += 1
-            guard let group = byMuscle[muscle], let spec = group.first else { continue }
+            // Phase 5: "12" sind Wiederholungen pro Minute - eine Zeit-Uebung (Plank, Farmer's Walk) im
+            // gemischten Pool waere dort "12 Sekunden" (die Einheit folgt dem Katalog).
+            guard let group = byMuscle[muscle], let spec = group.first(where: { !$0.isTimeBased }) else { continue }
             if exercises.contains(where: { $0.name == spec.name }) { continue }
             exercises.append(ExerciseSpec(name: spec.name, sets: 1, repsMin: 12, repsMax: 12))
             hardness += strengthHardness(spec, sets: rounds, experience: experience)

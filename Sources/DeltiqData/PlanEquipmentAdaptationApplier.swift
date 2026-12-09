@@ -59,7 +59,10 @@ public enum PlanEquipmentAdaptationApplier {
                     isCardio: exercise.isCardio,
                     targetDistanceKm: exercise.targetDistanceKm,
                     targetDurationMinutes: exercise.targetDurationMinutes,
-                    role: exercise.role
+                    role: exercise.role,
+                    // Phase 5: die gespeicherte Einheit der Vorgabe (Burpees als Wdh. in einem Auf-Zeit-Tag),
+                    // nicht der Katalog-Standard - sonst zeigt der Anpassungs-Entwurf "10-12 Sek.".
+                    isTimeBased: exercise.isTimeBased
                 )
             }
         return DaySpec(
