@@ -1591,7 +1591,8 @@ public enum ProgramTemplates {
         id: "home_gym_1x",
         name: "Ganzkörper 1× (Home-Gym)",
         localizationKey: "plan.template.homeGym1x.name",
-        tagline: "1 Tag · Alles mit Kurzhanteln",
+        // #318: Glute Bridge und Plank brauchen keine Kurzhanteln - "Alles mit Kurzhanteln" stimmte nicht mehr.
+        tagline: "1 Tag · Kurzhanteln & Körpergewicht",
         taglineKey: "plan.template.homeGym1x.tagline",
         descriptionText: "Eine vollständige Ganzkörper-Einheit pro Woche — für das Home-Gym mit Kurzhanteln und einer Bank.",
         descriptionKey: "plan.template.homeGym1x.description",
