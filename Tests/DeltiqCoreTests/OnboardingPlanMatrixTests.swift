@@ -818,6 +818,55 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         XCTAssertEqual(seenKnown, Self.knownOpenTemplateGaps, "eine als offen gelistete Luecke tritt nicht mehr auf (oder umgekehrt) - Liste anpassen")
     }
 
+    /// Bericht (kein Gate): welche vermeidbaren Luecken die uebrigen kuratierten Vorlagen (Home-Gym, Koerpergewicht,
+    /// Kettlebell, CrossFit ...) fuer ihre EIGENEN Ziele noch haben - mit der Standard-Ausstattung des Orts und "hoher"
+    /// Baseline, damit nur der Vorlageninhalt zaehlt. Die Liste ist die Arbeitsgrundlage der Folgearbeit; die
+    /// kuratierten GYM-Vorlagen sind oben streng gepinnt.
+    func testReportAvoidableGapsOfTheNonGymCuratedTemplates() {
+        let classifier = CauseClassifier()
+        var gaps = Set<String>()
+        var byCause: [Cause: Int] = [:]
+        var checked = 0
+        for template in ProgramTemplates.all where template.targetEnvironment != .gym {
+            for goal in template.targetGoals {
+                for level in template.targetExperience {
+                    var s = Self.scenario(goal, level, days: template.daysPerWeek, shape: Self.baseShape(for: template.targetEnvironment))
+                    s.bands = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high)
+                    s.bandName = "high"
+                    let outcome = Self.resolvedOutcome(template, s, Self.context(s))
+                    checked += 1
+                    for finding in outcome.limitations {
+                        let cause = classifier.cause(of: finding, in: outcome)
+                        byCause[cause, default: 0] += 1
+                        if cause == .avoidableTemplateGap || cause == .evaluationError {
+                            gaps.insert("\(template.id)|\(goal.rawValue)|\(finding.code)[\(finding.subject?.key ?? "-")] -> \(cause.rawValue)")
+                        }
+                    }
+                }
+            }
+        }
+        print("=== Uebrige kuratierte Vorlagen x eigene Ziele x Stufen: \(checked) geprueft, Ursachen der Einschraenkungen: "
+            + byCause.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key.rawValue < $1.key.rawValue }
+                .map { "\($0.key.rawValue)=\($0.value)" }.joined(separator: ", "))
+        for gap in gaps.sorted() { print("    VORLAGEN-LUECKE \(gap)") }
+        XCTAssertGreaterThan(checked, 20)
+    }
+
+    /// Bericht (kein Gate): geschaetzte Dauer je Tag aller kuratierten Vorlagen (Basistage, gemeinsame Schaetzung
+    /// `PlanTimeEstimate`). Zeigt vor allem die Zeitformat-Tage, die vorher 0 s ergaben; "nicht schaetzbar" = Einheit ohne
+    /// verlaessliche Dauer (gilt bei vorgegebenem Zeitbudget nie automatisch als passend).
+    func testReportCuratedTemplateDayDurations() {
+        for template in ProgramTemplates.all {
+            let parts = template.days.map { day -> String in
+                let label = day.timeFormat?.rawValue ?? "Kraft"
+                guard let seconds = PlanTimeEstimate.seconds(of: day) else { return "\(day.name) [\(label)]: nicht schaetzbar" }
+                return "\(day.name) [\(label)]: \((seconds + 30) / 60) Min."
+            }
+            print("VORLAGEN-DAUER \(template.id): " + parts.joined(separator: "; "))
+        }
+        XCTAssertFalse(ProgramTemplates.all.isEmpty)
+    }
+
     /// Die Abdeckung im Bericht entspricht der gemeinsamen Logik (`PlanMuscleCoverage`), neu berechnet aus den
     /// tatsaechlichen Arbeitsuebungen des Plans - Analyzer und Generator zaehlen nicht verschieden.
     func testAnalyzerCoverageMatchesTheSharedCoverageLogicOnGeneratedPlans() {
