@@ -257,4 +257,88 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         XCTAssertFalse(result.contains { $0.name == "T-Bar Rudern" },
                        "'T-Bar Rudern' ist deaktiviert und darf trotz bestaetigter Landmine nie als Alternative erscheinen")
     }
+
+    // MARK: - Issue #311: Baseline-Substitution darf keine Dubletten im Tag erzeugen
+
+    /// Die Onboarding-Matrix (CI-Lauf 48316809382) fand 58 Template-Kombinationen
+    /// (upper_lower, veryLow), in denen zwei gesperrte Uebungen derselben Muskelgruppe
+    /// dieselbe "erste passende" Ersatzuebung bekamen: "Unterkoerper A (Kraft): Uebung doppelt".
+    func testBaselineSubstituteSkipsNamesTheDayAlreadyCarries() throws {
+        let everything = Set(Equipment.allCases)
+        let veryLow = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .veryLow)
+        let blocked = ExerciseLibraryData.all.filter { candidate in
+            guard !candidate.isCardio, !candidate.isDeactivated,
+                  let minBand = candidate.effectiveBaselineMinBand else { return false }
+            return !veryLow.band(for: candidate.primaryMuscle).meetsMinimum(minBand)
+        }
+        let original = try XCTUnwrap(blocked.first)
+        let spec = ExerciseSpec(name: original.name, sets: 3, repsMin: 8, repsMax: 12)
+
+        let first = try XCTUnwrap(ExerciseAlternativeFinder.baselineSubstitute(spec, bands: veryLow, equipmentPool: everything))
+        let second = try XCTUnwrap(ExerciseAlternativeFinder.baselineSubstitute(
+            spec, bands: veryLow, equipmentPool: everything, avoiding: [first.name]
+        ), "es gibt mehr als einen zugaenglichen Ersatz - ohne ihn waere die Matrix-Kombination ein Konflikt")
+        XCTAssertNotEqual(first.name, second.name)
+        XCTAssertNotEqual(second.name, original.name)
+    }
+
+    /// Ende-zu-Ende ueber den echten Template-Pfad: nach der Baseline-Substitution traegt kein
+    /// Katalog-Tag dieselbe Uebung zweimal als Arbeitssatz, in keiner Einstufung. Gewollte
+    /// Wiederholungen bleiben ausgenommen (wie im `PlanQualityAnalyzer`): Aufwaerm-/Ausklang-
+    /// Eintraege gleichen Namens ("Gehen / Einlaufen") und Links-/Rechts-Paare in Zeitformat-Tagen.
+    func testBaselineSubstitutionNeverIntroducesADuplicateExerciseIntoATemplateDay() {
+        let profile = UserEquipmentProfile.gymFull
+        for template in ProgramTemplates.all {
+            for band in [BaselineBand.veryLow, .low, .moderate] {
+                let bands = BaselineBands(push: band, legs: band, pull: band, core: band, cardio: band)
+                let resolved = PlanSelectionResolver.resolve(
+                    template: template, profile: profile,
+                    context: SubstitutionContext(goal: template.targetGoals.first ?? .functional, experienceTrack: .experienced)
+                ).withBaselineSubstitution(bands: bands)
+                for day in resolved.days where day.timeFormat == nil {
+                    let names = day.exercises.filter { $0.role == .workingSet }.map(\.name)
+                    XCTAssertEqual(Set(names).count, names.count,
+                                   "\(template.id)/\(day.name)/\(band): Uebung doppelt in \(names)")
+                }
+            }
+        }
+    }
+
+    /// Review PR #317: in Zeitformat-Tagen sind gleichnamige Paare gewollt (EMOM-Snatch zweimal,
+    /// Windmill links/rechts). Die Dubletten-Vermeidung darf sie bei einer Baseline-Sperre nicht in zwei
+    /// verschiedene Uebungen aufspalten oder eine Seite streichen: beide Seiten bekommen denselben Ersatz.
+    func testBaselineSubstitutionKeepsSameNamePairsOfTimedDaysTogether() {
+        let veryLow = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .veryLow)
+        var pairsChecked = 0
+        for template in ProgramTemplates.all {
+            let resolved = PlanSelectionResolver.resolve(
+                template: template, profile: .gymFull,
+                context: SubstitutionContext(goal: template.targetGoals.first ?? .functional, experienceTrack: .experienced)
+            )
+            let substituted = resolved.withBaselineSubstitution(bands: veryLow)
+            var pool = Set<Equipment>(resolved.days.flatMap { day in
+                day.exercises.compactMap { ExerciseLibraryData.byName[$0.name]?.equipment }
+            })
+            pool.insert(.bodyweight)
+            for (before, after) in zip(resolved.days, substituted.days) where before.timeFormat != nil {
+                for (name, occurrences) in Dictionary(grouping: before.exercises, by: \.name) where occurrences.count > 1 {
+                    pairsChecked += 1
+                    let expected = ExerciseAlternativeFinder.baselineSubstitute(
+                        occurrences[0], bands: veryLow, equipmentPool: pool,
+                        profile: resolved.equipmentSnapshot, avoiding: []
+                    )
+                    let label = "\(template.id)/\(before.name)/\(name)"
+                    if let expected {
+                        XCTAssertGreaterThanOrEqual(
+                            after.exercises.filter { $0.name == expected.name }.count, occurrences.count,
+                            "\(label): beide Seiten des Paares brauchen denselben Ersatz '\(expected.name)'")
+                    } else {
+                        XCTAssertFalse(after.exercises.contains { $0.name == name },
+                                       "\(label): ohne Ersatz darf keine Seite stehen bleiben")
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(pairsChecked, 2, "kettlebell_advanced (Snatch) und kettlebell_complexes (Windmill) muessen erfasst sein")
+    }
 }

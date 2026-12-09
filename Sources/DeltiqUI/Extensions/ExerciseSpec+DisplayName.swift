@@ -24,14 +24,6 @@ func localizedExerciseName(_ name: String) -> String {
     return name
 }
 
-/// README 2.9 Phase 6: `ExerciseSpec` has no own `isTimeBased` field — the
-/// `ProgramInstantiator` only derives that via a name lookup against
-/// `ExerciseLibraryData` once it materializes the spec. For a preview that
-/// still sits before instantiation, do the same lookup here.
-private func isTimeBasedSpec(_ name: String) -> Bool {
-    ExerciseLibraryData.all.first(where: { $0.name == name })?.isTimeBased ?? false
-}
-
 /// DEL-118: format string for the detail line (sets × reps × rest) via
 /// xcstrings. A timed day (`dayFormat != nil`) shows only the per-round
 /// target instead — sets × reps × rest makes no sense for an AMRAP/EMOM/
@@ -39,7 +31,7 @@ private func isTimeBasedSpec(_ name: String) -> Bool {
 func detailLine(for exercise: ExerciseSpec, dayFormat: WorkoutTimeFormat?) -> String {
     if let dayFormat {
         return timedFormatCircuitLabel(
-            repsMin: exercise.repsMin, isTimeBased: isTimeBasedSpec(exercise.name),
+            repsMin: exercise.repsMin, isTimeBased: exercise.isTimeBased,
             sets: exercise.sets, format: dayFormat
         )
     }
@@ -49,10 +41,12 @@ func detailLine(for exercise: ExerciseSpec, dayFormat: WorkoutTimeFormat?) -> St
     let repsText = exercise.repsMin == exercise.repsMax
         ? "\(exercise.repsMin)"
         : "\(exercise.repsMin)-\(exercise.repsMax)"
-    // Templates/generator specs have no per-ExerciseSpec `isTimeBased` flag —
-    // we uniformly use the reps variant. Time-based lifts (e.g. Plank) carry
-    // seconds in repsMin/Max.
-    let key = exercise.sets == 1 ? "workout.detail.reps.one" : "workout.detail.reps.other"
+    // Die Einheit gehoert zur Vorgabe (`ExerciseSpec.isTimeBased`: explizit gesetzt oder
+    // Katalog-Standard) - dieselbe Quelle wie `ProgramInstantiator`, damit Vorschau und
+    // gespeicherter Plan (`DayEditorView.detailLine`) dieselbe Einheit zeigen. Frueher zeigte
+    // die Vorschau fuer jede Uebung "Wdh", auch fuer Haltezeiten (Plank "30-45 Wdh").
+    let baseKey = exercise.isTimeBased ? "workout.detail.seconds" : "workout.detail.reps"
+    let key = exercise.sets == 1 ? "\(baseKey).one" : "\(baseKey).other"
     let template = String(localized: String.LocalizationValue(key), bundle: .module)
     return template
         .replacingOccurrences(of: "%1$lld", with: "\(exercise.sets)")

@@ -80,11 +80,21 @@ public enum ExerciseAlternativeFinder {
     /// Ersatz gefunden werden konnte — kontrollierter Konflikt, die Uebung
     /// wird vom Aufrufer uebersprungen (kein stilles Zurueckgeben einer
     /// nachweislich ungeeigneten Uebung).
+    ///
+    /// `taken`: Namen, die der Tag bereits traegt (Originale UND schon gewaehlte
+    /// Ersatzuebungen) - ein Ersatz darf nie eine Dublette im selben Tag erzeugen.
+    /// Ohne diesen Parameter lieferte `findAccessibleAlternative` ("erste passende
+    /// Katalog-Uebung") fuer zwei gesperrte Uebungen derselben Muskelgruppe
+    /// dieselbe Ersatzuebung (Issue #311, Onboarding-Matrix: upper_lower/veryLow,
+    /// "Unterkoerper A (Kraft): Uebung doppelt"). Der Aufrufer reicht den Stand
+    /// pro Tag weiter (`ResolvedPlanSelection.withBaselineSubstitution`,
+    /// `ProgramInstantiator.instantiate`); `[]` = bisheriges Verhalten.
     public static func baselineSubstitute(
         _ spec: ExerciseSpec,
         bands: BaselineBands,
         equipmentPool: Set<Equipment>,
-        profile: UserEquipmentProfile? = nil
+        profile: UserEquipmentProfile? = nil,
+        avoiding taken: Set<String> = []
     ) -> ExerciseSpec? {
         guard let libSpec = ExerciseLibraryData.byName[spec.name],
               !libSpec.isCardio,
@@ -109,7 +119,8 @@ public enum ExerciseAlternativeFinder {
                                                equipment: equipmentPool,
                                                allowedDifficulties: allowedDifficulties,
                                                movementPattern: libSpec.movementPattern,
-                                               profile: profile) {
+                                               profile: profile,
+                                               taken: taken) {
             return adjustedSpec(replacing: spec, with: alt)
         }
         // Pass 2: strict bodyweight fallback — only exercises needing NO physical item
@@ -120,7 +131,8 @@ public enum ExerciseAlternativeFinder {
                                                strictBodyweight: true,
                                                allowedDifficulties: allowedDifficulties,
                                                movementPattern: libSpec.movementPattern,
-                                               profile: profile) {
+                                               profile: profile,
+                                               taken: taken) {
             return adjustedSpec(replacing: spec, with: alt)
         }
         return nil
@@ -146,10 +158,12 @@ public enum ExerciseAlternativeFinder {
         strictBodyweight: Bool = false,
         allowedDifficulties: Set<DifficultyLevel>? = nil,
         movementPattern: MovementPattern? = nil,
-        profile: UserEquipmentProfile? = nil
+        profile: UserEquipmentProfile? = nil,
+        taken: Set<String> = []
     ) -> ExerciseTemplateSpec? {
         return ExerciseLibraryData.all.first {
             $0.name != name
+                && !taken.contains($0.name)
                 && $0.primaryMuscle == muscle
                 && equipment.contains($0.equipment)
                 && !$0.isCardio
@@ -177,7 +191,7 @@ public enum ExerciseAlternativeFinder {
     /// Wiederholungs-/Sekunden-Bereich auf einen sinnvollen Default der
     /// Ziel-Uebung zurueckgesetzt statt die alte Zahl falsch umzudeuten.
     public static func adjustedSpec(replacing original: ExerciseSpec, with target: ExerciseTemplateSpec) -> ExerciseSpec {
-        let originalIsTimeBased = ExerciseLibraryData.byName[original.name]?.isTimeBased ?? false
+        let originalIsTimeBased = original.isTimeBased
         let (repsMin, repsMax): (Int, Int)
         if target.isTimeBased == originalIsTimeBased {
             (repsMin, repsMax) = (original.repsMin, original.repsMax)

@@ -364,6 +364,7 @@ public struct TemplatePreviewView: View {
                 heroCard
                 equipmentStatusBanner
                 baselineConflictBanner
+                coverageNoticeBanner
                 ForEach(orderedDays, id: \.sequenceIndex) { day in
                     dayCard(day)
                 }
@@ -451,6 +452,20 @@ public struct TemplatePreviewView: View {
             title: String(localized: "picker.plan.equipment.gymAssumption.title", bundle: .module),
             detail: String(localized: "picker.plan.equipment.gymAssumption.detail", bundle: .module)
         )
+    }
+
+    /// Phase 4 (Issue #311): was dieser Plan fuer dieses Equipment/diese Baseline NICHT abdeckt
+    /// (`PlanConflictSurface.coverageNotice`) - dieselbe Analyse wie die Testmatrix, auf derselben
+    /// Auswahl, die Vorschau und Speichern teilen.
+    @ViewBuilder
+    private var coverageNoticeBanner: some View {
+        let notices = PlanCoverageNotice.notices(
+            forResolved: resolvedSelection, requestedDays: template.daysPerWeek,
+            profile: userEquipmentProfile, bands: baselineBands, goal: goal
+        )
+        if !notices.isEmpty {
+            PlanCoverageNoticeView(notices: notices)
+        }
     }
 
     /// Issue #51 P2: shown when baseline substitution removed exercises because

@@ -100,7 +100,10 @@ def main():
         gif_url = ex.get("gif_url", "")
         if not gif_url:
             continue
-        sec = ex.get("secondary_muscles", [])
+        # PR #317 Review: auch das "target"-Feld zaehlt - bei Kniebeuge/Ausfallschritt/Kreuzheben ist das
+        # Gesaess dort Ziel-Muskel und fehlt in "secondary_muscles". Der Primaermuskel der App-Uebung wird
+        # beim Lesen herausgefiltert (`ExerciseSecondaryMuscles.filtered`).
+        sec = ([ex["target"]] if ex.get("target") else []) + ex.get("secondary_muscles", [])
         if sec:
             gif_to_secondary[gif_id(gif_url)] = sec
 

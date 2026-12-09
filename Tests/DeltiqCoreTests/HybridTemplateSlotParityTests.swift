@@ -181,10 +181,11 @@ final class HybridTemplateSlotParityTests: XCTestCase {
             ),
             DayExpectation(
                 dayIndex: 4, dayLabel: "Strength Legs (Light)",
-                base: ["Bulgarische Kniebeuge (KH)", "Rumänisches Kreuzheben", "Wadenheben (stehend, LH)", "Plank"],
-                dumbbellOnly: ["Bulgarische Kniebeuge (KH)", "Rumänisches Kreuzheben (KH)", "Ausfallschritte (KH)", "Plank"],
-                // "Wadenheben (stehend, LH)" has no KB alternative → gap; default name kept.
-                kettlebellOnly: ["Kettlebell Goblet Squat", "Rumänisches Kreuzheben", "Wadenheben (stehend, LH)", "Plank"]
+                base: ["Bulgarische Kniebeuge (KH)", "Rumänisches Kreuzheben", "Glute Bridge (auf Bank)", "Wadenheben (stehend, LH)", "Plank"],
+                dumbbellOnly: ["Bulgarische Kniebeuge (KH)", "Rumänisches Kreuzheben (KH)", "Glute Bridge (auf Bank)", "Ausfallschritte (KH)", "Plank"],
+                // "Wadenheben (stehend, LH)" has no KB alternative → gap; default name kept. "Glute Bridge (auf Bank)"
+                // braucht kein Geraet → in jedem Profil derselbe Name.
+                kettlebellOnly: ["Kettlebell Goblet Squat", "Rumänisches Kreuzheben", "Glute Bridge (auf Bank)", "Wadenheben (stehend, LH)", "Plank"]
             )
         ], expectedKettlebellGaps: ["Trizepsdrücken (Kabel)", "Rudern vorgebeugt", "Bizeps-Curl (KH)", "Wadenheben (stehend, LH)", "Kreuzheben (konventionell)", "Rumänisches Kreuzheben"])
     }

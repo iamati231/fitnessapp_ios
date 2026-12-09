@@ -24933,6 +24933,29 @@
         }
       }
     },
+    "exercise.name.dumbbellBentOverRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rudern vorgebeugt (KH)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbell Bent-Over Row"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbell Bent-Over Row"
+          }
+        }
+      }
+    },
     "exercise.name.dumbbellBurpee": {
       "extractionState": "manual",
       "localizations": {
@@ -29299,6 +29322,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "T-Bar Row"
+          }
+        }
+      }
+    },
+    "exercise.name.tBarRowMachine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T-Bar Rudern (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever T-Bar Row"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever T-Bar Row"
           }
         }
       }
@@ -77819,6 +77865,282 @@
           "stringUnit": {
             "state": "translated",
             "value": "Glute-ham raise makinesi"
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweise zu diesem Plan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes on this plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu plan hakkında notlar"
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.catalog": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Dafür gibt es mit deiner Ausstattung keine passende Übung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: There is no suitable exercise for your equipment."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Ekipmanınla bunun için uygun bir hareket yok."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.time": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Passt nicht mehr in deine Einheitsdauer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: No longer fits into your session length."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Antrenman süresine artık sığmıyor."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.template": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Wird in diesem Plan nicht trainiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: This plan does not train it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Bu plan bunu çalıştırmıyor."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.indirect": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Wird in diesem Plan nur indirekt mittrainiert, nicht gezielt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: This plan only works it indirectly, not on purpose."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Bu plan bunu yalnızca dolaylı olarak çalıştırıyor, hedefli değil."
+          }
+        }
+      }
+    },
+    "onboarding.plan.coverageNotice.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweise zu diesem Plan – tippe für Details"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes on this plan – tap for details"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu plan hakkında notlar – ayrıntılar için dokun"
+          }
+        }
+      }
+    },
+    "plan.pattern.horizontalPush": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontales Drücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal pushing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatay itiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.verticalPush": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertikales Drücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical pushing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikey itiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.horizontalPull": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontales Ziehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal pulling"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatay çekiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.verticalPull": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertikales Ziehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical pulling"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikey çekiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.hipDominant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hüftdominante Übungen (z. B. Kreuzheben)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip-dominant lifts (e.g. deadlift)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalça baskın hareketler (ör. deadlift)"
+          }
+        }
+      }
+    },
+    "plan.pattern.kneeDominant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kniedominante Übungen (z. B. Kniebeuge)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knee-dominant lifts (e.g. squat)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diz baskın hareketler (ör. squat)"
           }
         }
       }

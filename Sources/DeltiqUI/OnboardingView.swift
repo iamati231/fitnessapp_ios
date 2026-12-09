@@ -390,9 +390,13 @@ public struct OnboardingView: View {
                 // (Coaching-Step) und `weeklyGoal` ("wie oft pro Woche") -
                 // der Builder fragte Ziel UND Tage nochmal komplett von Null
                 // ab, obwohl beide Antworten hier bereits vorliegen.
+                // Phase 4 (Issue #311): Vorbelegung aus dem EFFEKTIVEN Planungskontext
+                // (`builderEquipmentPreferences`), nicht aus `derivedLegacyEquipment` -
+                // das ist bis zur Bestaetigung leer und machte aus dem Builder fuer
+                // einen unbestaetigten Gym-Nutzer einen Koerpergewichtsplan.
                 PlanBuilderView(initialInput: PlanGeneratorInput(
                     selections: [],
-                    equipmentPreferences: derivedLegacyEquipment,
+                    equipmentPreferences: equipmentPlanningContext.builderEquipmentPreferences,
                     usesFixedWeekdays: false
                 ), preseededEnduranceModality: enduranceModality,
                 preseededGoal: trainingGoal,
@@ -1634,6 +1638,30 @@ public struct OnboardingView: View {
         rankedPlanResult.templates
     }
 
+    /// Phase 4 (Issue #311): "Fertig" uebernimmt diese Top-Empfehlung auch OHNE Vorschau (siehe
+    /// `templateToAdopt`). Hat der Plan fuer dieses Equipment/diese Baseline Einschraenkungen (unbestaetigtes
+    /// Equipment, durch die Baseline entfernte Uebungen, nicht trainierte Muskelgruppen/Grundmuster), sagt die
+    /// Karte das selbst - die Details stehen in der Vorschau. Dieselbe Analyse wie die Testmatrix
+    /// (`PlanQualityAnalyzer`), auf derselben Auswahl wie Vorschau und Speichern.
+    @ViewBuilder
+    private func coverageHint(for template: ProgramTemplate) -> some View {
+        let profile = equipmentPlanningContext.effectiveProfile
+        let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
+        let resolved = PlanSelectionResolver.resolve(
+            template: template, profile: profile,
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+        ).withBaselineSubstitution(bands: bands)
+        let report = PlanQualityAnalyzer.analyze(
+            resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands,
+            goal: trainingGoal
+        )
+        if !report.limitations.isEmpty {
+            Label(String(localized: "onboarding.plan.coverageNotice.hint", bundle: .module), systemImage: "info.circle.fill")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Color.blue)
+        }
+    }
+
     /// Grosse Hero-Karte fuer den Top-Match: Name/Tagline + 2-3 einzelne
     /// Checkmark-Begruendungszeilen (UX-Fix "Umbrueche und Badge-Saettigung":
     /// vorher EINE kommagetrennte Zeile — jetzt klar lesbare Einzelzeilen
@@ -1670,6 +1698,7 @@ public struct OnboardingView: View {
                     }
                 }
                 recommendationReasonLines(reasons, template: template)
+                coverageHint(for: template)
                 firstWeekPreview(template)
             }
             .padding(16)

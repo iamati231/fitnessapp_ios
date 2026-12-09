@@ -84,7 +84,9 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Glute Bridge (auf Bank)",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2),
                 ExerciseSpec(name: "Kabelrudern sitzend",        sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2),
                 ExerciseSpec(name: "Schulterdrücken (KH)",       sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
-                ExerciseSpec(name: "Seitheben",                  sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
+                // Review PR #317: Beinbeuger direkt statt Seitheben - der Plan hatte nur indirekte Beinbeuger-Last
+                // (Kniebeuge/Kreuzheben), Hypertrophie verlangt sie direkt. Die Schultern tragen Schulterdruecken.
+                ExerciseSpec(name: "Beinbeuger liegend",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
                 ExerciseSpec(name: "Trizepsdrücken (Kabel)",    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ])
         ],
@@ -120,7 +122,7 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Rudern vorgebeugt",            sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Bizeps-Curl (LH)",              sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
                 ExerciseSpec(name: "Skull Crusher",                sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Laufband",            sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true)
+                ExerciseSpec(name: "Laufband",            sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
             ]),
             DaySpec(name: "Fatburn B", localizationKey: "plan.day.fatBurnB", type: .fullBody, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 150),
@@ -128,15 +130,16 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Latzug (Kabel)",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
                 ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Fahrradergometer",    sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true)
+                ExerciseSpec(name: "Fahrradergometer",    sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
             ]),
             DaySpec(name: "Fatburn C", localizationKey: "plan.day.fatBurnC", type: .fullBody, sequenceIndex: 3, exercises: [
                 ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Kabelrudern sitzend",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Bankdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Seitheben",                    sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
+                // Review PR #317: Schulterdruecken statt Seitheben - dem Plan fehlte das vertikale Druecken.
+                ExerciseSpec(name: "Schulterdrücken (KH)",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Schrägbank-Curl (KH)",             sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Stepper",             sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true)
+                ExerciseSpec(name: "Stepper",             sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
             ])
         ],
         targetEnvironment: .gym,
@@ -218,7 +221,10 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Seitstütz",                   sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60, targetRir: 3.0)
             ]),
             DaySpec(name: "Ganzkörper HIIT", localizationKey: "plan.day.fullBodyHIIT", type: .fullBody, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Burpees",                      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                // Katalog-Standard der Burpees ist zeitbasiert (`isTimeBased`, per Test festgeschrieben) -
+                // diese Vorgabe sind aber Wiederholungen: ohne explizite Einheit wurde "8-12" als
+                // "8-12 Sek." angezeigt und gespeichert.
+                ExerciseSpec(name: "Burpees",                      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90, isTimeBased: false),
                 ExerciseSpec(name: "Breite Liegestütze",          sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Jump Squat",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Mountain Climbers",            sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60),
@@ -558,7 +564,9 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
                 ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 1.0),
                 ExerciseSpec(name: "Beinbeuger liegend",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 0.5),
-                ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90,  targetRir: 0),
+                // Review PR #317: Glute Bridge statt Beinstrecker - die Quadrizeps tragen Kniebeuge und Beinpresse,
+                // das Gesaess lief nur indirekt mit (Hypertrophie verlangt es direkt).
+                ExerciseSpec(name: "Glute Bridge (auf Bank)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
                 ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
             ])
         ],
@@ -597,7 +605,10 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
                 ExerciseSpec(name: "Kniebeuge",                    sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
                 ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 1, repsMin: 5,  repsMax: 5,  restSeconds: 210)
+                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 1, repsMin: 5,  repsMax: 5,  restSeconds: 210),
+                // Review PR #317: das klassische 5x5 hat kein vertikales Ziehen; der Latzug ergaenzt es,
+                // ohne den Tag laenger als Workout A zu machen.
+                ExerciseSpec(name: "Latzug (Kabel)",               sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120)
             ]),
             DaySpec(name: "Workout A", localizationKey: "plan.day.workoutA", type: .fullBody, sequenceIndex: 3, exercises: [
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
@@ -665,13 +676,18 @@ public enum ProgramTemplates {
             DaySpec(name: "Unterkörper & Core", localizationKey: "plan.day.lowerAndCore", type: .legs, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Kniebeuge",                    sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 150, targetRir: 2.5),
                 ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Beinbeuger liegend",                 sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
+                // Review PR #317: Rumaenisches Kreuzheben statt Beinbeuger-Isolation - echte Hueftstreckung
+                // (Fussball-Athletik braucht Sprint-/Sprungkraft aus der hinteren Kette).
+                ExerciseSpec(name: "Rumänisches Kreuzheben",             sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60,  targetRir: 3.5)
             ]),
             DaySpec(name: "Oberkörper & Explosivität", localizationKey: "plan.day.upperAndPower", type: .upper, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                // Review PR #317: der Oberkoerpertag hatte weder vertikales Druecken noch horizontales Ziehen.
+                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Rudern vorgebeugt",           sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Seitstütz",                   sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60,  targetRir: 3.5),
                 ExerciseSpec(name: "Jump Squat",                     sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 120, targetRir: 3.5)
             ])
@@ -869,6 +885,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
                 ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
                 ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
             ])
@@ -922,6 +939,7 @@ public enum ProgramTemplates {
                 DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
                     ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                     ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",     sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
                     ExerciseSpec(name: "Ausfallschritte (KH)",            sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 2.0),
                     ExerciseSpec(name: "Plank",                           sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
                 ])
@@ -952,6 +970,7 @@ public enum ProgramTemplates {
                 DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
                     ExerciseSpec(name: "Kettlebell Goblet Squat",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
                     ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",                  sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
                     ExerciseSpec(name: "Wadenheben (stehend, LH)",        sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
                     ExerciseSpec(name: "Plank",                           sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
                 ])
@@ -988,6 +1007,10 @@ public enum ProgramTemplates {
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
                 TemplateSlot(defaultExerciseName: "Rumänisches Kreuzheben", reviewedAlternatives: ["Rumänisches Kreuzheben (KH)"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
+                // Review PR #317: Ausdauer-Ziel verlangt direkte Gesaess-Last - ohne diesen Slot trainierte die Einheit
+                // das Gesaess nur indirekt (Bulgarische Kniebeuge/RDL). Ohne Geraet, daher in jeder Variante gleich.
+                TemplateSlot(defaultExerciseName: "Glute Bridge (auf Bank)", reviewedAlternatives: [],
+                             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 TemplateSlot(defaultExerciseName: "Wadenheben (stehend, LH)", reviewedAlternatives: ["Ausfallschritte (KH)"],
                              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
                 TemplateSlot(defaultExerciseName: "Plank", reviewedAlternatives: [],
@@ -1211,7 +1234,7 @@ public enum ProgramTemplates {
                     timeFormat: .amrap, timeCapMinutes: 20),
             DaySpec(name: "EMOM Intensität", localizationKey: "plan.day.emomIntensityRx", type: .fullBody, sequenceIndex: 2,
                     exercises: [
-                        ExerciseSpec(name: "Burpees",                       sets: 1, repsMin: 15, repsMax: 15),
+                        ExerciseSpec(name: "Burpees",                       sets: 1, repsMin: 15, repsMax: 15, isTimeBased: false),
                         ExerciseSpec(name: "Gesprungene Ausfallschritte",   sets: 1, repsMin: 20, repsMax: 20)
                     ],
                     timeFormat: .emom, timeCapMinutes: 12),
@@ -1251,7 +1274,7 @@ public enum ProgramTemplates {
                     timeFormat: .amrap, timeCapMinutes: 20),
             DaySpec(name: "EMOM Intensität (Scaled)", localizationKey: "plan.day.emomIntensityScaled", type: .fullBody, sequenceIndex: 2,
                     exercises: [
-                        ExerciseSpec(name: "Burpees",              sets: 1, repsMin: 8,  repsMax: 8),
+                        ExerciseSpec(name: "Burpees",              sets: 1, repsMin: 8,  repsMax: 8, isTimeBased: false),
                         ExerciseSpec(name: "Ausfallschritte (BW)", sets: 1, repsMin: 12, repsMax: 12)
                     ],
                     timeFormat: .emom, timeCapMinutes: 12),
@@ -1302,7 +1325,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Auf Zeit: Thruster & Burpees", localizationKey: "plan.day.crossfitWeightedForTime", type: .fullBody, sequenceIndex: 3,
                     exercises: [
                         ExerciseSpec(name: "Thruster (KH)", sets: 3, repsMin: 12, repsMax: 12),
-                        ExerciseSpec(name: "Burpees",        sets: 3, repsMin: 12, repsMax: 12)
+                        ExerciseSpec(name: "Burpees",        sets: 3, repsMin: 12, repsMax: 12, isTimeBased: false)
                     ],
                     timeFormat: .forTime)
         ],
@@ -1399,7 +1422,7 @@ public enum ProgramTemplates {
                         ExerciseSpec(name: "Kettlebell Swing",        sets: 1, repsMin: 20, repsMax: 20),
                         ExerciseSpec(name: "Kettlebell Goblet Squat", sets: 1, repsMin: 15, repsMax: 15),
                         ExerciseSpec(name: "Liegestütze",             sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Burpees",                  sets: 1, repsMin: 5,  repsMax: 5)
+                        ExerciseSpec(name: "Burpees",                  sets: 1, repsMin: 5,  repsMax: 5, isTimeBased: false)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 20)
         ],
@@ -1497,11 +1520,17 @@ public enum ProgramTemplates {
         daysPerWeek: 1,
         days: [
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
+                // Review PR #317: die Beschreibung verspricht "alle grossen Muskelgruppen" - vorher fehlten Beinbeuger/
+                // Gesaess (direkt), vertikales Ziehen und der Core. Rumaenisches Kreuzheben, Latzug und Plank
+                // ersetzen Bizeps-Curl und ergaenzen; die Einheit liegt bei rund 45 Minuten (2 724 s nach PlanTimeEstimate).
                 ExerciseSpec(name: "Beinpresse",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
+                ExerciseSpec(name: "Rumänisches Kreuzheben", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Bankdrücken",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Kabelrudern sitzend",    sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Latzug (Kabel)",         sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Schulterdrücken (KH)",   sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",        sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60)
+                ExerciseSpec(name: "Glute Bridge (auf Bank)", sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Plank",                  sets: 2, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
         ],
         targetEnvironment: .gym,
@@ -1537,7 +1566,9 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Latzug (eng)",                      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Schulterdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Bizeps-Curl (LH)",                  sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
-                ExerciseSpec(name: "Trizepskickback (KH)",              sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 2.5)
+                // Review PR #317: Glute Bridge statt Trizepskickback - das Gesaess lief nur indirekt mit
+                // (Kniebeuge, Kreuzheben), Hypertrophie verlangt es direkt.
+                ExerciseSpec(name: "Glute Bridge (auf Bank)",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5)
             ])
         ],
         targetEnvironment: .gym,
