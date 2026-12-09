@@ -400,6 +400,7 @@ public struct OnboardingView: View {
                 preseededBaselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
                 preseededExperience: (resolvedExperienceTrack ?? .experienced).asExperienceLevel.asDifficultyLevel,
                 preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile,
+                preseededExperienceTrack: resolvedExperienceTrack,
                 onGenerated: { input, result in
                     customPlanInput = input
                     customPlanResult = result

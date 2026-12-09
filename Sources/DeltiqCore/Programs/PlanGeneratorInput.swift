@@ -150,6 +150,14 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// `PlanGenerator.strengthCandidates`-Filter).
     public let equipmentProfile: UserEquipmentProfile?
 
+    /// Phase 3 Teil 2 (Issue #310, "Erfahrung und Wiedereinstieg"): der aus dem
+    /// Onboarding hergeleitete `ExperienceTrack` (Starter/Wiedereinsteiger/
+    /// Erfahren). `PlanGenerator` dosiert damit das Kraftvolumen - ein
+    /// Wiedereinsteiger bekommt einen Satz weniger und mehr RIR-Puffer als ein
+    /// Anfaenger derselben Schwierigkeitsstufe. `nil` (Bestandsplaene, fehlender
+    /// JSON-Key) behaelt das bisherige Verhalten exakt bei.
+    public let experienceTrack: ExperienceTrack?
+
     public init(
         selections: [PlanGeneratorTypeSelection],
         equipmentPreferences: Set<Equipment>,
@@ -157,7 +165,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         fixedWeekdays: [Int] = [],
         trainingGoal: TrainingGoal? = nil,
         baselineBands: BaselineBands? = nil,
-        equipmentProfile: UserEquipmentProfile? = nil
+        equipmentProfile: UserEquipmentProfile? = nil,
+        experienceTrack: ExperienceTrack? = nil
     ) {
         self.selections = selections
         self.equipmentPreferences = equipmentPreferences
@@ -166,6 +175,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.trainingGoal = trainingGoal
         self.baselineBands = baselineBands
         self.equipmentProfile = equipmentProfile
+        self.experienceTrack = experienceTrack
     }
 
     /// Issue #51: returns a copy with baseline bands injected.
@@ -177,7 +187,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
             baselineBands: bands,
-            equipmentProfile: equipmentProfile
+            equipmentProfile: equipmentProfile,
+            experienceTrack: experienceTrack
         )
     }
 
@@ -235,7 +246,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
             baselineBands: baselineBands,
-            equipmentProfile: profile
+            equipmentProfile: profile,
+            experienceTrack: experienceTrack
         )
     }
 

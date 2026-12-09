@@ -703,12 +703,14 @@ final class PlanGeneratorTests: XCTestCase {
         let longCount = longResult.days.first?.spec.exercises.count ?? 0
         XCTAssertGreaterThan(longCount, shortCount,
                               "a 100-minute intermediate session must get more exercises than a 15-minute one")
-        // Issue #51 / Zeitbudget-Review: 15 Minuten (Budget 900s) werden von
-        // den 3 Basis-Exercises (3*380s=1140s) bereits erschöpft — kein Platz
-        // für top-ups (min 260s). Ergebnis: 3 Exercises, keine Gruppe ergänzt.
-        // Der 100-Minuten-Tag (exerciseCount=7, Puffer 3340s) trifft bereits
-        // alle erreichbaren Kettlebell-Gruppen und bleibt bei 7.
-        XCTAssertEqual(shortCount, 3)
+        // Befund 8 (Issue #310): die Basisauswahl respektiert das Zeitbudget
+        // jetzt VOR der Auswahl (statt es erst danach zu ueberschreiten) — 15
+        // Minuten (Budget 900s, 380s/Uebung) erlauben nur 2 statt der alten,
+        // dauer-unabhaengigen Mindestzahl 3 (3*380s=1140s haette das Budget
+        // bereits ueberschritten). Der 100-Minuten-Tag (exerciseCount=7,
+        // Puffer 3340s) trifft weiterhin alle erreichbaren Kettlebell-Gruppen
+        // und bleibt bei 7.
+        XCTAssertEqual(shortCount, 2)
         XCTAssertEqual(longCount, 7)
     }
 
@@ -740,11 +742,13 @@ final class PlanGeneratorTests: XCTestCase {
     /// Existing intermediate/advanced duration-scaling behavior (already
     /// working per the bug report) must be unaffected by this fix.
     ///
-    /// Issue #51 / Zeitbudget-Review: 15 Minuten (Budget 900s, Basis 1140s)
-    /// sind erschöpft — 0 top-ups, 3 Exercises. Der 100-Minuten-Tag
-    /// (exerciseCount=7, Puffer 3340s) trifft bereits chest/back/shoulders/
-    /// biceps/triceps/quads/hamstrings und ergänzt Core (7 → 8).
-    /// Grund-Garantie "länger = mehr Exercises" bleibt erhalten (3 < 8).
+    /// Befund 8 (Issue #310): 15 Minuten (Budget 900s, 380s/Uebung) erlauben
+    /// jetzt nur 2 statt der alten, dauer-unabhaengigen Mindestzahl 3 (siehe
+    /// `testIntermediateKettlebellLongSessionGetsMoreExercisesThanShortOne`
+    /// fuer dieselbe Rechnung). Der 100-Minuten-Tag (exerciseCount=7, Puffer
+    /// 3340s) trifft bereits chest/back/shoulders/biceps/triceps/quads/
+    /// hamstrings und ergänzt Core (7 → 8). Grund-Garantie "länger = mehr
+    /// Exercises" bleibt erhalten (2 < 8).
     func testIntermediateDumbbellDurationScalingIsUnaffected() {
         let shortResult = PlanGenerator.generate(from: input(
             [selection(.dumbbell, days: 1, minutes: 15, experience: .intermediate)]
@@ -752,7 +756,7 @@ final class PlanGeneratorTests: XCTestCase {
         let longResult = PlanGenerator.generate(from: input(
             [selection(.dumbbell, days: 1, minutes: 100, experience: .intermediate)]
         ))
-        XCTAssertEqual(shortResult.days.first?.spec.exercises.count, 3)
+        XCTAssertEqual(shortResult.days.first?.spec.exercises.count, 2)
         XCTAssertEqual(longResult.days.first?.spec.exercises.count, 8)
     }
 
@@ -1209,8 +1213,18 @@ final class PlanGeneratorTests: XCTestCase {
         case .intermediate: allowed = [.beginner, .intermediate]
         case .advanced:     allowed = [.beginner, .intermediate, .advanced]
         }
+        // Phase 3 Teil 2 (Issue #310, Befund D1): Dehnungen ("Oberschenkel-Dehnung",
+        // "Laeufer-Dehnung") zaehlen NICHT als erreichbare Muskelgruppe - der
+        // Generator darf sie nicht mehr als Arbeitssatz waehlen, weil eine statische
+        // Dehnung mit "3x10-12" keine Beinbeuger-Kraftabdeckung ist. Vorher galt
+        // fuer Koerpergewicht Beinbeuger faelschlich als "abgedeckt". Echte
+        // Katalog-Luecken (Koerpergewicht-Beinbeuger bis Mittelstufe) meldet
+        // `PlanQualityTests.testAnalyzerReportsTheBodyweightHamstringGapAsACatalogLimitationNotAStretch`.
         let reachable = Set(ExerciseLibraryData.all
-            .filter { equipment.contains($0.equipment) && !$0.isCardio && allowed.contains($0.difficultyLevel) }
+            .filter {
+                equipment.contains($0.equipment) && !$0.isCardio && allowed.contains($0.difficultyLevel)
+                    && $0.planPattern != .stretch
+            }
             .map(\.primaryMuscle))
         return reachable.intersection(Self.testMajorMuscleGroups)
     }
@@ -1286,16 +1300,20 @@ final class PlanGeneratorTests: XCTestCase {
 
     /// TB-1: 15 und 20 Minuten — Zeitbudget ist durch die Basis-Exercises
     /// erschöpft, keine top-ups.
-    /// 15 min: Budget 900s, 3 Basis-Exercises 3*380s=1140s (bereits darüber) → 0 top-ups.
-    /// 20 min: Budget 1200s, Puffer 60s — min top-up 2*120+20=260s > 60s → 0 top-ups.
+    /// 15 min: Budget 900s — Befund 8 (Issue #310) begrenzt die Basisauswahl
+    /// jetzt VORAB auf 2 Exercises (900/380s), statt sie wie zuvor auf 3 zu
+    /// setzen und danach das Budget bereits zu überschreiten (3*380s=1140s).
+    /// 20 min: Budget 1200s, Basis bleibt bei 3 (3*380s=1140s passt knapp),
+    /// Puffer 60s — min top-up 2*120+20=260s > 60s → 0 top-ups.
     func testTimeBudgetExhaustedAtFifteenAndTwentyMinutes() {
         for minutes in [15, 20] {
+            let expectedCount = minutes == 15 ? 2 : 3
             for days in [1, 2] {
                 let result = PlanGenerator.generate(from: input(
                     [selection(.dumbbell, days: days, minutes: minutes)]
                 ))
                 for day in result.days where day.spec.timeFormat == nil {
-                    XCTAssertEqual(day.spec.exercises.count, 3,
+                    XCTAssertEqual(day.spec.exercises.count, expectedCount,
                         "\(days)d/\(minutes)min: Zeitbudget erschöpft, kein top-up erwartet, erhalten \(day.spec.exercises.count)")
                 }
             }
@@ -1409,5 +1427,51 @@ final class PlanGeneratorTests: XCTestCase {
         """
         let decoded = try! JSONDecoder().decode(PlanGeneratorInput.self, from: Data(legacyJSON.utf8))
         XCTAssertNil(decoded.equipmentProfile)
+    }
+
+    // MARK: - Phase 3 (Issue #310): Fachliche Trainingsqualitaet
+
+    /// "Zielabhaengige Trainingsgestaltung" / "Trainingsvolumen, Intensitaet
+    /// und Regeneration": unterschiedliche Trainingsziele muessen nicht nur
+    /// die Uebungsauswahl, sondern auch Wiederholungsbereich und Ziel-RIR
+    /// unterscheidbar beeinflussen - Kraft naeher am Muskelversagen mit
+    /// niedrigeren Wiederholungen, Fettabbau mit mehr Puffer und mehr
+    /// Wiederholungen.
+    func testTrainingGoalProducesDistinctRepRangesAndRir() {
+        let strengthResult = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [selection(.barbell, days: 1, experience: .intermediate)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength
+        ))
+        let weightLossResult = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [selection(.barbell, days: 1, experience: .intermediate)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .weightLoss
+        ))
+        guard let strengthExercise = strengthResult.days.first?.spec.exercises.first,
+              let weightLossExercise = weightLossResult.days.first?.spec.exercises.first else {
+            return XCTFail("beide Ziele sollten mindestens eine Uebung erzeugen")
+        }
+        XCTAssertLessThan(strengthExercise.repsMax, weightLossExercise.repsMin,
+            "Kraft-Ziel sollte durchgaengig niedrigere Wiederholungen als Fettabbau-Ziel haben")
+        XCTAssertLessThan(strengthExercise.targetRir, weightLossExercise.targetRir,
+            "Kraft-Ziel sollte naeher am Muskelversagen (niedrigerer RIR) liegen als Fettabbau-Ziel")
+    }
+
+    /// "Sinnvolle Wochenstruktur fuer 1-7 Trainingstage": ab 4 Tagen muss der
+    /// generierte Split mehrere unterschiedliche `DaySpec.type`-Werte zeigen
+    /// (Push/Pull/Legs) statt der zuvor immer gleichen `.fullBody`-Einordnung.
+    /// 1-3 Tage bleiben bewusst unveraendert beim Ganzkoerper-Typ (siehe
+    /// `splitDayType` in `PlanGenerator.swift`).
+    func testFourOrMoreDaysProduceARecognizableSplitStructure() {
+        let sixDayResult = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [selection(.barbell, days: 6, experience: .advanced)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength
+        ))
+        let dayTypes = Set(sixDayResult.days.map(\.spec.type))
+        XCTAssertTrue(dayTypes.isSuperset(of: [.push, .pull, .legs]),
+            "6-Tage-Plan sollte Push/Pull/Legs-Typen zeigen, erhalten: \(dayTypes)")
+
+        let twoDayResult = PlanGenerator.generate(from: input([selection(.barbell, days: 2)]))
+        XCTAssertTrue(twoDayResult.days.allSatisfy { $0.spec.type == .fullBody },
+            "1-3 Tage bleiben unveraendert beim Ganzkoerper-Typ")
     }
 }
