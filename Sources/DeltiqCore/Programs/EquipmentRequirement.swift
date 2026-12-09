@@ -35,6 +35,17 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case rack
     case cableStation
     case machineStation
+    /// P1-Review (Issue #314): eine Smith Machine ist eine spezifische,
+    /// gefuehrte Langhantel-Station — nicht durch eine beliebige
+    /// `.machineStation` abgedeckt (ein Gym mit Beinpresse/Kabelzug/Rudermaschine
+    /// hat deswegen noch lange keine Smith Machine). Betrifft alle Uebungen,
+    /// die im Namen explizit "Smith Machine"/"(Smith)" tragen.
+    case smithMachine
+    /// P1-Review (Issue #314): eine Glute-Ham-Raise-Bank/-Maschine (GHD) fixiert
+    /// die Fuesse fuer eine kontrollierte Kniebeuge-/Huefstreckung — ebenfalls
+    /// nicht durch eine beliebige `.machineStation` abgedeckt (vorher als
+    /// Proxy genutzt, siehe `ExerciseLibraryData`s "Glute-Ham Raise (BW)").
+    case gluteHamRaiseMachine
     /// Phase 2 (PR #307-Nachfolge, Issue #308): schliesst 4 der 17 in
     /// PLAN_EQUIPMENT_MATCHING_AUDIT.md Abschnitt 13.1 dokumentierten
     /// Annotations-Luecken — ausschliesslich fuer Uebungen, die bereits
@@ -66,7 +77,7 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
         switch self {
         case .dumbbell, .kettlebell: return true
         case .barbell, .resistanceBand, .pullUpBar, .flatBench, .adjustableBench, .rack, .cableStation, .machineStation,
-             .landmine, .trapBar, .battleRopes, .medicineBall, .ankleStrap, .anchorPoint:
+             .smithMachine, .gluteHamRaiseMachine, .landmine, .trapBar, .battleRopes, .medicineBall, .ankleStrap, .anchorPoint:
             return false
         }
     }

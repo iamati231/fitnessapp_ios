@@ -310,12 +310,17 @@ public enum ExerciseLibraryData {
         // Issue #314: Ersatz fuer Nordic Curls -- Datensatz-ID 3193 "glute-ham raise" (Bodyweight,
         // Hamstrings), in Kraft-/Reha-Literatur die anerkannte Alternative ohne Nordic-Curl-
         // spezifisches Geraet. Eigene Identitaet (keine GIF-Zuordnung der alten Uebung).
-        ExerciseTemplateSpec(name: "Glute-Ham Raise (BW)",             equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced, localizationKey: "exercise.name.gluteHamRaiseBodyweight",
-                             // Unabhaengiges Review (Issue #314): ein Pull-up-Bar fixiert nicht sicher die
-                             // Fuesse wie eine echte GHD-Bank/Maschine -- .machineStation (wie Hack Squat/
-                             // Smith Squat) ist der naechstliegende vorhandene Proxy fuer "Geraet mit
-                             // Fussfixierung", kein Pull-up-Bar-Ersatz.
-                             equipmentRequirement: .item(.machineStation)),
+        // P1-Review (Issue #314): eigenes `.gluteHamRaiseMachine` statt des vorherigen
+        // `.machineStation`-Proxys -- eine beliebige Maschine (Beinpresse/Kabelzug) deckt
+        // die noetige Fussfixierung einer echten GHD-Bank nicht ab.
+        // DEL-098: bodyweight (kein axialer/systemic Load wie ein Hip-Hinge-Lift), aber
+        // berüchtigt fuer extreme exzentrische Hamstring-Belastung (hoher localMuscleDamage,
+        // .advanced wegen Technik/Balance ueber die volle exzentrische Phase) -- kalibriert
+        // zwischen Klimmzuege (0.65 local/.medium) und Front Squat (0.80 local/.high).
+        ExerciseTemplateSpec(name: "Glute-Ham Raise (BW)",             equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced,
+                             systemicFatigueFactor: 0.30, localMuscleDamageFactor: 0.70, cnsDemandFactor: 0.40, axialLoadFactor: 0.10, technicalComplexityFactor: 0.55, recoveryClass: .high,
+                             localizationKey: "exercise.name.gluteHamRaiseBodyweight",
+                             equipmentRequirement: .item(.gluteHamRaiseMachine)),
 
         // ── BODYWEIGHT · CORE ──────────────────────────────────────────────
         // DEL-098: Iso-Core wie Plank / Seitstuetz = analog zu Wall Sit. Burpees
@@ -391,17 +396,21 @@ public enum ExerciseLibraryData {
         // Issue #314: Ersatz fuer Beinpresse -- Datensatz-ID 0760 "smith leg press", echte
         // beidbeinige Beinpresse-Bewegung, nur anderes Geraet (bewusst NICHT 2287 "lever alternate
         // leg press", das wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist).
+        // P1-Review (Issue #314): eigenes `.smithMachine` statt des vorherigen `.machineStation`
+        // -- braucht namensgemaess eine echte Smith Machine, keine beliebige Maschine.
         ExerciseTemplateSpec(name: "Smith Machine Leg Press",          equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
                              localizationKey: "exercise.name.smithMachineLegPress",
-                             equipmentRequirement: .item(.machineStation)),
+                             equipmentRequirement: .item(.smithMachine)),
         ExerciseTemplateSpec(name: "Beinstrecker",                     equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.legExtension",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Beinbeuger liegend",               equipment: .machine,  primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegCurl",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Hack Squat",                       equipment: .machine,  primaryMuscle: .quads, localizationKey: "exercise.name.hackSquat",
                              equipmentRequirement: .item(.machineStation)),
+        // P1-Review (Issue #314): eigenes `.smithMachine` statt `.machineStation` -- siehe
+        // "Smith Machine Leg Press" oben, dieselbe Begruendung (konkretes Geraet im Namen).
         ExerciseTemplateSpec(name: "Smith Machine Squat",              equipment: .machine,  primaryMuscle: .quads, localizationKey: "exercise.name.smithMachineSquat",
-                             equipmentRequirement: .item(.machineStation)),
+                             equipmentRequirement: .item(.smithMachine)),
         ExerciseTemplateSpec(name: "Wadenpresse (sitzend)",            equipment: .machine,  primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCalfRaise",
                              equipmentRequirement: .item(.machineStation)),
 
@@ -725,8 +734,10 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
         ExerciseTemplateSpec(name: "Hack Squat (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellHackSquat",
                              equipmentRequirement: .item(.barbell)),
+        // P1-Review (Issue #314): eigenes `.smithMachine` statt `.machineStation` -- siehe
+        // "Smith Machine Leg Press" oben, dieselbe Begruendung (konkretes Geraet im Namen).
         ExerciseTemplateSpec(name: "Hack Squat (Smith)", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.smithHackSquat",
-                             equipmentRequirement: .item(.machineStation)),
+                             equipmentRequirement: .item(.smithMachine)),
         ExerciseTemplateSpec(name: "Reverse Crunch", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseCrunch",
                              equipmentRequirement: .all([])),
         // Unabhaengiges Review PR #309 (Issue #308): DE-Anleitung verlangt
