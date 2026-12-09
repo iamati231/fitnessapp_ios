@@ -749,7 +749,12 @@ public enum DataExportService {
             "swapped_from_original",
             // Paket 2 (Sportart-Unterscheidung): additive Spalte, gleiches
             // Muster wie bei den Tagen.
-            "endurance_sport_kind"
+            "endurance_sport_kind",
+            // Phase 5 (#312): additive Spalten. Ziel-Pace und Coaching-
+            // Begruendung (Lauf-Coach-Plaene) fehlten im Backup — nach dem
+            // Restore war die Pace weg, und weil sie im Tages-Fingerprint
+            // steckt, ueberspringt "Neu rechnen" den Tag als editiert.
+            "target_pace_minutes_per_km", "coaching_rationale"
         ])
         for e in items {
             // Imperatives Append statt großem Array-Literal — Swift's
@@ -794,6 +799,10 @@ public enum DataExportService {
             // DEL-225: Referenz auf die Original-Übung als Export-ID.
             row.append(e.swappedFromOriginal.map { id($0) } ?? "")
             row.append(e.enduranceSportKindRaw ?? "")
+            // 4 Nachkommastellen: der Fingerprint hasht die Pace als volle
+            // Double-Beschreibung, 2 Stellen (Gewichts-Konvention) verschoeben ihn.
+            row.append(CSVWriter.decimal(e.targetPaceMinutesPerKm, fractionDigits: 4))
+            row.append(e.coachingRationale ?? "")
             w.appendRow(row)
         }
         return w.data()

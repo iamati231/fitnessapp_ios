@@ -159,6 +159,11 @@ public struct RootView: View {
             // aus `name` nach `customName` migriert, damit die System-Name/
             // User-Name Trennung sauber wird. Idempotent.
             LibrarySeeder.backfillCustomNamesIfNeeded(in: modelContext)
+            // Phase 5 (#312): Wizard-Tage mit Fingerprint-Stempel aus der Formel
+            // vor #227 umstempeln, damit "Neu rechnen" sie nicht als editiert
+            // ueberspringt. MUSS NACH backfillCustomNamesIfNeeded laufen
+            // (`customName` steckt im Fingerprint). Idempotent.
+            LibrarySeeder.restampLegacyGenerationFingerprintsIfNeeded(in: modelContext)
             // DEL-149: Foreign-Locale-Exercise-Name-Repair. Eintraege die
             // unter einer anderen Locale gespeichert wurden (z.B. "Koşu
             // Bandı" statt "Laufband"), werden via Reverse-Lookup auf den

@@ -75,6 +75,34 @@ final class PlanGeneratorTargetedAlternativesTests: XCTestCase {
         }
     }
 
+    /// Phase 5 (Issue #312): die Alternative fuer einen Tag eines 6-Tage-Splits
+    /// (Push/Pull/Legs x2) muss aus DEMSELBEN Split-Platz stammen. Frueher zog
+    /// `targetedAlternatives` zufaellig aus den Kandidaten der ganzen Woche - der
+    /// Push-Tag bekam dann z.B. den Inhalt/Titel eines Beintags, trug aber weiter
+    /// `type: .push`. Der Fokus-Teil des `localizationKey` (vor dem `#`-Suffix)
+    /// haengt allein an den Muskelgruppen des Kandidaten und trennt die Slots.
+    func testAlternativesForASplitDayComeFromTheSameSplitSlot() throws {
+        let planInput = input([selection(.barbell, days: 6)])
+        let generated = PlanGenerator.generate(from: planInput)
+        func focus(_ spec: DaySpec) -> String? {
+            spec.localizationKey?.split(separator: "#").first.map(String.init)
+        }
+
+        var daysWithAlternatives = 0
+        for generatedDay in generated.days {
+            let day = generatedDay.spec
+            guard case let .alternatives(alternatives) = PlanGenerator.targetedAlternatives(
+                for: day, input: planInput, count: 3
+            ) else { continue }
+            daysWithAlternatives += 1
+            for alternative in alternatives {
+                XCTAssertEqual(alternative.type, day.type)
+                XCTAssertEqual(focus(alternative), focus(day), "\(day.name) bekam den Inhalt eines anderen Split-Platzes: \(alternative.name)")
+            }
+        }
+        XCTAssertGreaterThan(daysWithAlternatives, 0, "der Test waere sonst leer")
+    }
+
     func testCardioDayHasNoAlternatives() throws {
         let planInput = input([selection(.running, days: 2)])
         let generated = PlanGenerator.generate(from: planInput)

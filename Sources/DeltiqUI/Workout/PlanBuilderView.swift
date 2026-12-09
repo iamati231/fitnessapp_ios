@@ -1784,13 +1784,12 @@ public struct PlanBuilderView: View {
     }
 
     /// `.onMove`-Handler fuer die Tages-`List` - `destination` ist (wie bei
-    /// `Array.move(fromOffsets:toOffset:)`, siehe `PlanEditorView.moveDays`
-    /// fuer das identische Muster) bereits der Ziel-Index NACH der Entnahme,
-    /// exakt die Semantik, die `PlanDraft.moveDay(_:toIndex:)` erwartet.
+    /// `Array.move(fromOffsets:toOffset:)`) eine Einfuegestelle im Array VOR
+    /// der Entnahme, NICHT der Endindex; die Umrechnung macht
+    /// `PlanDraft.moveDay(fromOffsets:toOffset:)` (Phase 5, Issue #312).
     private func moveDraftDays(from source: IndexSet, to destination: Int) {
-        guard var currentDraft = draft, let sourceIndex = source.first else { return }
-        let movedDay = currentDraft.days[sourceIndex]
-        if currentDraft.moveDay(movedDay.id, toIndex: destination) {
+        guard var currentDraft = draft else { return }
+        if currentDraft.moveDay(fromOffsets: source, toOffset: destination) {
             draft = currentDraft
         } else {
             // Entwurf bleibt unveraendert (siehe `PlanDraft.reorder(to:)`) -
@@ -1855,15 +1854,21 @@ public struct PlanBuilderView: View {
 
     /// Ersetzt NUR den Inhalt von `dayID` (`PlanDraft.replaceContent`,
     /// verweigert bereits selbst bei `isContentFixed`) - alle anderen Tage
-    /// bleiben unangetastet (Abnahme B04). `loadLevelByDayID`s bisheriger
-    /// Eintrag fuer diesen Tag bezog sich auf die ALTEN Uebungen und wird
-    /// deshalb entfernt statt stehen gelassen - ein veralteter Belastungs-
-    /// Badge waere schlimmer als der bereits unterstuetzte "nicht bewertet"-
-    /// Zustand (siehe `loadLevel(for:)`-Doku).
+    /// bleiben unangetastet (Abnahme B04).
+    ///
+    /// Phase 5 (Issue #312): `loadLevelByDayID`s Eintrag fuer diesen Tag bleibt
+    /// STEHEN. Frueher wurde er entfernt - `PlanAdoptionReadiness` meldet dann
+    /// `.missingLoadLevel`, "Plan uebernehmen" war gesperrt und die einzige
+    /// Wiederherstellung ("Neuen Vorschlag") verwarf die gerade gewaehlte
+    /// Alternative: eine Tages-Alternative liess sich nie uebernehmen (derselbe
+    /// Fehler wie bei `applyExerciseAlternative`, dort schon behoben). Die
+    /// Alternative stammt aus demselben Split-Platz (`targetedAlternatives`
+    /// filtert danach) und hat dieselbe Volumenvorgabe - die bisherige
+    /// Einstufung ist dadurch nur geringfuegig ungenau; die woechentliche
+    /// Neueinstufung folgt mit "Woche anders verteilen".
     private func applyAlternative(_ alternative: DaySpec, to dayID: DraftDayID) {
         guard var currentDraft = draft else { return }
         guard currentDraft.replaceContent(of: dayID, with: alternative) else { return }
-        loadLevelByDayID.removeValue(forKey: dayID)
         draft = currentDraft
     }
 
@@ -1879,7 +1884,10 @@ public struct PlanBuilderView: View {
         let candidates: [ExerciseTemplateSpec] = dayFormat == nil
             ? ExerciseAlternativeFinder.alternatives(
                 for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience,
-                profile: preseededEquipmentProfile
+                profile: preseededEquipmentProfile,
+                // Phase 5: dieselbe Baseline-Einstufung wie der Generator (`currentInput`),
+                // sonst waere die manuelle Auswahl laxer als der automatische Vorschlag.
+                baselineBands: currentInput.baselineBands
             )
             : []
         guard !candidates.isEmpty else {

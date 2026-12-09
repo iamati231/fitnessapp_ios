@@ -68,6 +68,53 @@ final class PlanDraftTests: XCTestCase {
         XCTAssertEqual(resolved.circuitMode, .toFailure)
     }
 
+    /// Phase 5 (Issue #312): A (Position 0) zwischen B und C fallen lassen. SwiftUIs
+    /// `.onMove` liefert dafuer `toOffset: 2` (Einfuegestelle VOR der Entnahme) -
+    /// der Builder reichte das frueher als Endindex durch und setzte A ans Ende.
+    func testMoveDayFromOffsetsUsesSwiftUIInsertionPointSemantics() {
+        var draft = PlanDraft(generated: [day("A", sequenceIndex: 1), day("B", sequenceIndex: 2), day("C", sequenceIndex: 3)])
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 0), toOffset: 2))
+        XCTAssertEqual(draft.days.map(\.name), ["B", "A", "C"])
+
+        // Ganz ans Ende (Einfuegestelle = count) und wieder nach oben.
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 0), toOffset: 3))
+        XCTAssertEqual(draft.days.map(\.name), ["A", "C", "B"])
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 2), toOffset: 0))
+        XCTAssertEqual(draft.days.map(\.name), ["B", "A", "C"])
+
+        // Auf dieselbe Stelle fallen lassen ist ein No-op (Einfuegestelle direkt vor/hinter sich selbst).
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 1), toOffset: 1))
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 1), toOffset: 2))
+        XCTAssertEqual(draft.days.map(\.name), ["B", "A", "C"])
+
+        XCTAssertFalse(draft.moveDay(fromOffsets: IndexSet(integer: 9), toOffset: 0), "ungueltiger Quellindex")
+        XCTAssertFalse(draft.moveDay(fromOffsets: IndexSet(), toOffset: 0))
+    }
+
+    /// Phase 5 (Issue #312): `DraftDay` spiegelt jedes `DaySpec`-Feld - auch die
+    /// tagesweiten Ausdauer-Felder, die frueher beim Weg ueber den Entwurf
+    /// verloren gingen (u.a. die Sportart jedes generierten Cardio-Tages).
+    func testDraftRoundTripPreservesEveryDaySpecField() {
+        let spec = DaySpec(
+            name: "Intervalle", localizationKey: "plan.day.intervals", type: .cardio, sequenceIndex: 1,
+            exercises: [exercise("Intervalle")], timeFormat: .enduranceIntervals, timeCapMinutes: 40,
+            circuitRounds: 3, circuitRestSeconds: 60, circuitMode: .toFailure,
+            enduranceWarmupDurationSeconds: 600, enduranceCooldownDurationSeconds: 300,
+            enduranceIntervalRounds: 6, enduranceWorkDurationSeconds: 180,
+            enduranceWorkDistanceKm: nil, enduranceRestDurationSeconds: 90, enduranceSportKind: .running
+        )
+        var draft = PlanDraft(generated: [spec])
+        XCTAssertEqual(draft.resolvedDaySpecs, [spec])
+
+        // Auch nach Inhaltsersatz/Umverteilung bleiben die Felder des NEUEN Inhalts erhalten.
+        let replacement = DaySpec(
+            name: "Lange Fahrt", type: .cardio, sequenceIndex: 1, exercises: [exercise("Lange Fahrt")],
+            enduranceWorkDistanceKm: 40, enduranceSportKind: .cycling
+        )
+        XCTAssertTrue(draft.replaceContent(of: draft.days[0].id, with: replacement))
+        XCTAssertEqual(draft.resolvedDaySpecs, [replacement])
+    }
+
     // MARK: - moveDay (Reorder)
 
     func testMoveDayReordersAndPreservesStableID() {

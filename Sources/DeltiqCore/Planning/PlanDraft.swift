@@ -52,6 +52,18 @@ public struct DraftDay: Sendable, Hashable, Identifiable {
     public var circuitRounds: Int?
     public var circuitRestSeconds: Int?
     public var circuitMode: CircuitRoundMode?
+    /// Phase 5 (Issue #312, Preview-/Save-Konsistenz): die sieben tagesweiten
+    /// Ausdauer-Felder von `DaySpec` wurden hier frueher NICHT gespiegelt - der
+    /// Weg Generator -> Entwurf -> `resolvedDaySpecs` -> Speichern verlor dadurch
+    /// u.a. `enduranceSportKind` jedes generierten Cardio-Tages (der Tag kennt
+    /// seine Sportart nie aus dem Namen, siehe `DaySpec.enduranceSportKind`).
+    public var enduranceWarmupDurationSeconds: Int?
+    public var enduranceCooldownDurationSeconds: Int?
+    public var enduranceIntervalRounds: Int?
+    public var enduranceWorkDurationSeconds: Int?
+    public var enduranceWorkDistanceKm: Double?
+    public var enduranceRestDurationSeconds: Int?
+    public var enduranceSportKind: TrainingTypeKind?
     public var exercises: [DraftExercise]
     /// Tagesinhalt (Uebungen) bleibt bei Neuberechnung/gezielter Alternative
     /// unangetastet — der Tag darf trotzdem weiterhin die Position wechseln.
@@ -83,6 +95,13 @@ public struct DraftDay: Sendable, Hashable, Identifiable {
         self.circuitRounds = spec.circuitRounds
         self.circuitRestSeconds = spec.circuitRestSeconds
         self.circuitMode = spec.circuitMode
+        self.enduranceWarmupDurationSeconds = spec.enduranceWarmupDurationSeconds
+        self.enduranceCooldownDurationSeconds = spec.enduranceCooldownDurationSeconds
+        self.enduranceIntervalRounds = spec.enduranceIntervalRounds
+        self.enduranceWorkDurationSeconds = spec.enduranceWorkDurationSeconds
+        self.enduranceWorkDistanceKm = spec.enduranceWorkDistanceKm
+        self.enduranceRestDurationSeconds = spec.enduranceRestDurationSeconds
+        self.enduranceSportKind = spec.enduranceSportKind
         self.exercises = spec.exercises.map { DraftExercise(spec: $0) }
         self.isContentFixed = isContentFixed
         self.isPositionFixed = isPositionFixed
@@ -104,7 +123,14 @@ public struct DraftDay: Sendable, Hashable, Identifiable {
             timeCapMinutes: timeCapMinutes,
             circuitRounds: circuitRounds,
             circuitRestSeconds: circuitRestSeconds,
-            circuitMode: circuitMode
+            circuitMode: circuitMode,
+            enduranceWarmupDurationSeconds: enduranceWarmupDurationSeconds,
+            enduranceCooldownDurationSeconds: enduranceCooldownDurationSeconds,
+            enduranceIntervalRounds: enduranceIntervalRounds,
+            enduranceWorkDurationSeconds: enduranceWorkDurationSeconds,
+            enduranceWorkDistanceKm: enduranceWorkDistanceKm,
+            enduranceRestDurationSeconds: enduranceRestDurationSeconds,
+            enduranceSportKind: enduranceSportKind
         )
     }
 }
@@ -205,6 +231,18 @@ public struct PlanDraft: Sendable, Hashable {
         let clampedIndex = max(0, min(newIndex, proposedIDs.count))
         proposedIDs.insert(id, at: clampedIndex)
         return reorder(to: proposedIDs)
+    }
+
+    /// Phase 5 (Issue #312): Adapter fuer SwiftUIs `.onMove`/`Array.move(fromOffsets:
+    /// toOffset:)`. Dessen `toOffset` ist eine Einfuegestelle im Array VOR der
+    /// Entnahme (ein Tag von Position 0 "nach Tag 2" ziehen liefert 2), waehrend
+    /// `moveDay(_:toIndex:)` den ENDINDEX nach der Entnahme erwartet (1). Der
+    /// Builder reichte den Wert bisher unveraendert durch - jeder Zug nach UNTEN
+    /// landete dadurch einen Platz zu weit hinten.
+    @discardableResult
+    public mutating func moveDay(fromOffsets source: IndexSet, toOffset destination: Int) -> Bool {
+        guard let sourceIndex = source.first, days.indices.contains(sourceIndex) else { return false }
+        return moveDay(days[sourceIndex].id, toIndex: destination > sourceIndex ? destination - 1 : destination)
     }
 
     /// Ersetzt den Inhalt eines Tages — die gezielte EINZEL-Alternative statt

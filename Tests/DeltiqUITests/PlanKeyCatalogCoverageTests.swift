@@ -1,5 +1,8 @@
 import XCTest
 import DeltiqCore
+#if canImport(SwiftData)
+import DeltiqData
+#endif
 
 /// Phase 5 (#312, Lokalisierung DE/EN/TR): Schluessel, die der Core als DATEN
 /// traegt (`ProgramTemplate`/`DaySpec`, vom Generator erzeugte Tag-Keys), kennt
@@ -104,4 +107,16 @@ final class PlanKeyCatalogCoverageTests: XCTestCase {
         XCTAssertGreaterThan(checkedDays, 1000, "Die Matrix muss tatsaechlich Tage erzeugen")
         XCTAssertTrue(failures.isEmpty, "Generierte Tag-Keys ohne Katalog-Eintrag:\n" + failures.sorted().joined(separator: "\n"))
     }
+
+    #if canImport(SwiftData)
+    /// Die Plan-Namen der "Plan bauen"-Huelle und des Leer-Plans stehen als Keys auf dem
+    /// persistierten `TrainingPlan` (nicht im Core-Template-Katalog) — ohne Eintrag zeigte
+    /// die Plan-Liste den rohen Key bzw. EN/TR dauerhaft den deutschen Namen.
+    func testPersistedPlanNameKeysResolveInGermanEnglishAndTurkish() throws {
+        let strings = try catalog()
+        for key in [TrainingPlan.generatedPlanLocalizationKey, TrainingPlan.blankPlanLocalizationKey] {
+            XCTAssertEqual(problems(of: key, in: strings), [], "'\(key)' muss in de/en/tr vorhanden sein")
+        }
+    }
+    #endif
 }

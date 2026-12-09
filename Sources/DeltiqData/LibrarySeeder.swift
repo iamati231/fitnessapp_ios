@@ -418,6 +418,14 @@ public enum LibrarySeeder {
         var updated = 0
         for plan in pending {
             guard let template = templatesByID[plan.programType] else {
+                // Wizard-Plaene vor Einfuehrung des Katalog-Schluessels: der
+                // unveraenderte System-Name bekommt ihn nachtraeglich, damit
+                // EN/TR "Custom Plan"/"Özel Plan" statt Deutsch sehen.
+                if plan.programType == TrainingPlan.generatedProgramType,
+                   plan.name == TrainingPlan.generatedPlanName {
+                    plan.localizationKey = TrainingPlan.generatedPlanLocalizationKey
+                    updated += 1
+                }
                 continue   // Custom-Plan ohne Template-Origin — Skip
             }
             // Konservatives Match: nur wenn der User den Plan-Namen NICHT
@@ -523,6 +531,12 @@ public enum LibrarySeeder {
         for plan in pendingPlans {
             let isSystemDefault: Bool = {
                 guard let template = templatesByID[plan.programType] else {
+                    // Wizard-Plan ("Plan bauen"): synthetische Huelle, bewusst
+                    // nicht in `ProgramTemplates.all` — sein Name ist ein
+                    // System-Default, keine Nutzer-Umbenennung.
+                    if plan.programType == TrainingPlan.generatedProgramType {
+                        return plan.name == TrainingPlan.generatedPlanName
+                    }
                     // Custom-Plan ohne Template-Origin: nur der noch
                     // unbenannte Leer-Plan traegt einen System-Namen. Ohne
                     // diese Ausnahme wuerde sein deutscher Name beim naechsten
@@ -549,6 +563,13 @@ public enum LibrarySeeder {
             // unser Auto-Rest-Day "Ruhetag". Alles andere ist Custom.
             let isSystemDefault: Bool = {
                 if day.type == .rest && day.name == "Ruhetag" { return true }
+                // Wizard-Tage: Name stammt aus dem generierten `DaySpec`, ein
+                // Template-Origin existiert nicht. `generatorSequenceIndex`
+                // ist der Erzeugungs-Beweis (nur `build` stempelt ihn); ohne
+                // diese Ausnahme friert der Name als `customName` fest — und
+                // weil `customName` im Fingerprint steckt, sieht "Neu rechnen"
+                // danach jeden Tag als editiert.
+                if day.generatorSequenceIndex != nil { return true }
                 guard let plan = day.plan,
                       let template = templatesByID[plan.programType] else { return false }
                 return template.days.contains { $0.name == day.name }
@@ -559,7 +580,58 @@ public enum LibrarySeeder {
             }
         }
 
+        // ─── Altbestand: von diesem Pass frueher eingefrorene Wizard-Namen ──
+        // Vor obiger Ausnahme hat jeder App-Start Wizard-Plaene/-Tage
+        // festgeschrieben (`customName == name`). Verlustfrei rueckbaubar:
+        // `customName` ist dann nur eine Kopie des System-Namens, `name`
+        // bleibt unveraendert. Eine echte Umbenennung (`customName != name`)
+        // bleibt unangetastet. Nicht in `updated` eingerechnet (zaehlt nur
+        // neu GESETZTE customNames).
+        let generatedType = TrainingPlan.generatedProgramType
+        let frozenPlans = (try? context.fetch(FetchDescriptor<TrainingPlan>(
+            predicate: #Predicate { $0.programType == generatedType && $0.customName != nil }
+        ))) ?? []
+        for plan in frozenPlans where plan.customName == plan.name {
+            plan.customName = nil
+        }
+        let frozenDays = (try? context.fetch(FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.generatorSequenceIndex != nil && $0.customName != nil }
+        ))) ?? []
+        for day in frozenDays where day.customName == day.name {
+            day.customName = nil
+        }
+
         return updated
+    }
+
+    /// Phase 5 (#312): stempelt Wizard-Tage um, deren `generationFingerprint`
+    /// aus der Formel VOR #227 stammt (ohne `isCompound`/`smartProgressionEnabled`/
+    /// `progressionStep`/`cardioEquipment` pro Uebung). Ohne diesen Pass sieht
+    /// "Neu rechnen" jeden vor dem 2026-11-29 erzeugten Plan als komplett
+    /// editiert und meldet still "nichts umgeschrieben".
+    ///
+    /// Verlustfrei und konservativ: umgestempelt wird NUR, wenn der Stempel
+    /// exakt der Legacy-Formel ueber den LIVE-Inhalt entspricht (= seit der
+    /// Erzeugung nichts an den damals erfassten Feldern geaendert). Ein
+    /// tatsaechlich editierter Tag passt auf keine der beiden Formeln und
+    /// bleibt "editiert". MUSS NACH `backfillCustomNamesIfNeeded` laufen —
+    /// `customName` steckt im Fingerprint. Idempotent.
+    ///
+    /// Returns: Anzahl umgestempelter Tage.
+    @discardableResult
+    public static func restampLegacyGenerationFingerprintsIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.generationFingerprint != nil }
+        )
+        var restamped = 0
+        for day in (try? context.fetch(descriptor)) ?? [] {
+            guard let stamp = day.generationFingerprint else { continue }
+            let current = day.currentContentFingerprint
+            guard stamp != current, stamp == day.legacyContentFingerprintBeforeExerciseEditorFields else { continue }
+            day.generationFingerprint = current
+            restamped += 1
+        }
+        return restamped
     }
 
     /// DEL-150: One-Shot-Backfill fuer spontane (ad-hoc) Workouts.

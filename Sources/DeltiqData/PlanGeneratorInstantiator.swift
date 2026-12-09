@@ -698,7 +698,18 @@ public enum PlanGeneratorInstantiator {
         // geaendertes Equipment haette nie einen Effekt. `nil` (kein Aufrufer
         // uebergibt ein frisches Profil) aendert nichts am bisherigen
         // Verhalten - derselbe eingefrorene Stand wird weiterverwendet.
-        let input = equipmentProfile.map { storedInput.withEquipmentProfile($0) } ?? storedInput
+        //
+        // Phase 5 (#312): Neuableitung von `kind`/`equipmentPool` NUR bei tatsaechlich
+        // geaendertem Profil. `PlanEditorView` uebergibt IMMER das aktuelle globale Profil -
+        // ohne diese Bedingung wuerde jedes "Neu rechnen" die vom Nutzer gewaehlte Trainingsart
+        // ueberschreiben (ein bewusst als Koerpergewicht gebauter Plan eines Gym-Nutzers wuerde
+        // beim ersten Mal zum Langhantelplan) und das dauerhaft in `generatorInput` festschreiben.
+        let input: PlanGeneratorInput
+        if let equipmentProfile, equipmentProfile != storedInput.equipmentProfile {
+            input = storedInput.withEquipmentProfile(equipmentProfile)
+        } else {
+            input = storedInput
+        }
 
         // Nachbesserung (zweite Korrekturrunde, Punkt A): `recalculate` bleibt bewusst auf dem
         // geteilten Context (siehe Typ-Doku Punkt 1) - ein ERFOLGREICHER Save wuerde deshalb
@@ -1128,8 +1139,9 @@ public enum PlanGeneratorInstantiator {
     /// (`build(environment:...)`), siehe dortige Dokumentation.
     private static func makeTemplate(from result: PlanGenerator.Result, environment: EnvironmentType) -> ProgramTemplate {
         ProgramTemplate(
-            id: "planBuilder.generated",
-            name: "Individueller Plan",
+            id: TrainingPlan.generatedProgramType,
+            name: TrainingPlan.generatedPlanName,
+            localizationKey: TrainingPlan.generatedPlanLocalizationKey,
             tagline: "",
             descriptionText: "",
             focus: "",

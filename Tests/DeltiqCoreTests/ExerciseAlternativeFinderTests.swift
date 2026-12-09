@@ -341,4 +341,64 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(pairsChecked, 2, "kettlebell_advanced (Snatch) und kettlebell_complexes (Windmill) muessen erfasst sein")
     }
+
+    // MARK: - Phase 5 (Issue #312): dieselben Pool-Regeln wie der Generator
+
+    /// Phase 3 hat Dehnungen und Konditionierungsdrills aus Kraftplaenen entfernt
+    /// (`PlanGenerator.strengthPool`) - der manuelle "Übung ersetzen"-Dialog bot sie
+    /// trotzdem als Alternative an (z.B. eine Dehnung fuer eine Kniebeuge).
+    func testAlternativesNeverOfferStretchesOrConditioningDrillsForAStrengthExercise() {
+        let everything = Set(Equipment.allCases)
+        XCTAssertTrue(ExerciseLibraryData.all.contains { $0.planPattern == .stretch },
+                      "ohne Dehnungen im Katalog waere dieser Test leer")
+        for original in ExerciseLibraryData.all where !original.isCardio && original.planPattern.isStrengthStimulus {
+            let result = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: everything, maxExperience: .advanced, limit: 10_000
+            )
+            XCTAssertTrue(result.allSatisfy { $0.planPattern.isStrengthStimulus },
+                          "\(original.name): Dehnung/Konditionierung darf keine Alternative sein")
+        }
+    }
+
+    /// Ein Notnagel-Pool ohne echte Krafttraining-Uebung (Original ist selbst
+    /// Konditionierung) behaelt seine Geschwister - sonst gaebe es dort nie eine Alternative.
+    func testAConditioningExerciseKeepsItsConditioningSiblings() throws {
+        let everything = Set(Equipment.allCases)
+        let conditioning = ExerciseLibraryData.all.filter {
+            !$0.isCardio && !$0.isDeactivated && $0.planPattern == .conditioning
+        }
+        let original = try XCTUnwrap(conditioning.first { candidate in
+            conditioning.contains { $0.name != candidate.name && $0.primaryMuscle == candidate.primaryMuscle }
+        })
+        let result = ExerciseAlternativeFinder.alternatives(
+            for: original.name, equipmentPool: everything, maxExperience: .advanced, limit: 10_000
+        )
+        XCTAssertTrue(result.contains { $0.planPattern == .conditioning })
+    }
+
+    /// `baselineBands` filtert wie `PlanGenerator.strengthPool`: niemand bekommt manuell eine
+    /// Uebung angeboten, deren Mindest-Einstufung er nicht erfuellt; ohne Bands (nil) bleibt
+    /// das bisherige Verhalten unveraendert.
+    func testAlternativesRespectTheBaselineBands() {
+        let everything = Set(Equipment.allCases)
+        let veryLow = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .veryLow)
+        var shrankForSomeExercise = false
+        for original in ExerciseLibraryData.all where !original.isCardio {
+            let unrestricted = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: everything, maxExperience: .advanced, limit: 10_000
+            )
+            let restricted = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: everything, maxExperience: .advanced,
+                baselineBands: veryLow, limit: 10_000
+            )
+            for spec in restricted {
+                if let minBand = spec.effectiveBaselineMinBand {
+                    XCTAssertTrue(veryLow.band(for: spec.primaryMuscle).meetsMinimum(minBand),
+                                  "\(spec.name) verlangt \(minBand), der Nutzer erfuellt das nicht")
+                }
+            }
+            if restricted.count < unrestricted.count { shrankForSomeExercise = true }
+        }
+        XCTAssertTrue(shrankForSomeExercise, "kein Katalogeintrag mit Mindest-Einstufung - Test waere leer")
+    }
 }

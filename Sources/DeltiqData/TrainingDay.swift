@@ -154,20 +154,41 @@ public final class TrainingDay {
     /// `ExerciseEditorView` editierbar und wuerden sonst von "neu rechnen"
     /// kommentarlos verworfen.
     public var currentContentFingerprint: String {
+        contentFingerprint(includingExerciseEditorFields: true)
+    }
+
+    /// Formel VOR #227 (16fd3188, 2026-11-29): ohne die vier Editor-Felder pro
+    /// Uebung (`isCompound`, `smartProgressionEnabled`, `progressionStep`,
+    /// `cardioEquipment`). Jeder davor gestempelte `generationFingerprint`
+    /// stammt aus dieser Formel; ohne Umstempeln
+    /// (`LibrarySeeder.restampLegacyGenerationFingerprintsIfNeeded`) saehe
+    /// "Neu rechnen" jeden solchen Tag als editiert und uebersprang ihn
+    /// stillschweigend. shortcut: nur die letzte Formel-Generation — aeltere
+    /// Stempel bleiben "editiert" (konservativ, kein Datenverlust); jede
+    /// kuenftige Formel-Aenderung braucht hier eine weitere Legacy-Variante.
+    var legacyContentFingerprintBeforeExerciseEditorFields: String {
+        contentFingerprint(includingExerciseEditorFields: false)
+    }
+
+    private func contentFingerprint(includingExerciseEditorFields: Bool) -> String {
         let exercisePart = activeExercises
             .sorted { $0.orderIndex < $1.orderIndex }
             .map { ex -> String in
-                let parts: [String] = [
+                var parts: [String] = [
                     ex.name, ex.customName ?? "-", "\(ex.orderIndex)",
                     "\(ex.sets)", "\(ex.repsMin)", "\(ex.repsMax)", "\(ex.restSeconds)",
                     "\(ex.targetRir)",
                     ex.targetDistanceKm.map { "\($0)" } ?? "-",
                     ex.targetDurationMinutes.map { "\($0)" } ?? "-",
                     ex.targetPaceMinutesPerKm.map { "\($0)" } ?? "-",
-                    ex.enduranceSportKindRaw ?? "-",
-                    "\(ex.isCompound)", "\(ex.smartProgressionEnabled)", "\(ex.progressionStep)",
-                    ex.cardioEquipmentRaw ?? "-"
+                    ex.enduranceSportKindRaw ?? "-"
                 ]
+                if includingExerciseEditorFields {
+                    parts.append(contentsOf: [
+                        "\(ex.isCompound)", "\(ex.smartProgressionEnabled)", "\(ex.progressionStep)",
+                        ex.cardioEquipmentRaw ?? "-"
+                    ])
+                }
                 return parts.joined(separator: "|")
             }
             .joined(separator: ";")

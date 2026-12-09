@@ -34,15 +34,26 @@ public enum ExerciseAlternativeFinder {
     /// nil` (kein Profil bekannt, z.B. Bestandsplaene) behaelt das bisherige,
     /// rein kategoriebasierte Verhalten bei - dieselbe Konvention wie
     /// `findAccessibleAlternative` weiter unten.
+    ///
+    /// Phase 5 (Issue #312, "Übungsalternativen"): dieselben Pool-Regeln wie der
+    /// automatische Generator (`PlanGenerator.strengthPool`) - vorher bot der
+    /// manuelle Dialog fuer eine Kniebeuge u.a. eine "Quadrizeps-Dehnung" oder
+    /// einen Konditionierungsdrill an, obwohl Phase 3 genau diese aus Kraftplaenen
+    /// entfernt hat, und ignorierte die Baseline-Einstufung des Nutzers. Ist die
+    /// ORIGINAL-Uebung selbst Konditionierung (Notnagel-Pool ohne echte
+    /// Krafttraining-Uebung), bleiben ihre Konditionierungs-Geschwister erlaubt.
+    /// `baselineBands: nil` (kein Baseline-Test gemacht) = keine Einschraenkung.
     public static func alternatives(
         for exerciseName: String,
         equipmentPool: Set<Equipment>,
         maxExperience: DifficultyLevel,
         profile: UserEquipmentProfile? = nil,
+        baselineBands: BaselineBands? = nil,
         limit: Int = 8
     ) -> [ExerciseTemplateSpec] {
         guard let original = ExerciseLibraryData.byName[exerciseName], !original.isCardio else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(maxExperience)
+        let originalIsConditioning = original.planPattern == .conditioning
         return Array(
             ExerciseLibraryData.all
                 .filter {
@@ -50,6 +61,9 @@ public enum ExerciseAlternativeFinder {
                         && $0.primaryMuscle == original.primaryMuscle
                         && equipmentPool.contains($0.equipment)
                         && !$0.isCardio
+                        && $0.planPattern != .stretch
+                        && ($0.planPattern != .conditioning || originalIsConditioning)
+                        && meetsBaseline($0, bands: baselineBands)
                         // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Equipment/
                         // Schwierigkeit jetzt ueber das gemeinsame Gate statt Inline-Logik.
                         && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
@@ -57,6 +71,12 @@ public enum ExerciseAlternativeFinder {
                 .sorted { $0.name < $1.name }
                 .prefix(limit)
         )
+    }
+
+    /// Dieselbe Pruefung wie `PlanGenerator.strengthPool` (Baseline-Filter).
+    private static func meetsBaseline(_ spec: ExerciseTemplateSpec, bands: BaselineBands?) -> Bool {
+        guard let bands, let minBand = spec.effectiveBaselineMinBand else { return true }
+        return bands.band(for: spec.primaryMuscle).meetsMinimum(minBand)
     }
 
     /// Dasselbe Prinzip wie `PlanGenerator.difficultiesAtOrBelow` - bewusst

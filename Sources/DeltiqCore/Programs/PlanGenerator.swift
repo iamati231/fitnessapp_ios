@@ -221,7 +221,16 @@ public enum PlanGenerator {
                 for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
                 equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack, shuffle: true
             )
-            guard let picked = candidates.randomElement() else { break }
+            // Phase 5 (Issue #312): `candidates` enthaelt die Kandidaten der GANZEN
+            // Woche. Ohne diesen Filter konnte die Alternative fuer einen
+            // Push-Tag der Inhalt eines Beintags sein - `type: day.type` (unten)
+            // haette den Tag trotzdem weiter "Push" genannt. Gleicher Platz in
+            // der Woche = gleicher Split-Typ UND gleiche Tagesform (Kraft vs.
+            // Zeitformat-Finisher); gibt es keinen, bleibt es beim alten Pool.
+            let sameSlot = candidates.filter {
+                $0.dayType == day.type && ($0.timeFormat == nil) == (day.timeFormat == nil)
+            }
+            guard let picked = (sameSlot.isEmpty ? candidates : sameSlot).randomElement() else { break }
             let pickedNames = Set(picked.exercises.map(\.name))
             guard !pickedNames.isEmpty, !seenExerciseSets.contains(pickedNames) else { continue }
             seenExerciseSets.insert(pickedNames)
