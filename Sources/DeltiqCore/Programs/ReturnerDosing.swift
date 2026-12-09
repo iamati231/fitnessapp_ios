@@ -12,6 +12,14 @@ public enum ReturnerDosing {
     public static let rirBuffer: Float = 1.0
     public static let maxRIR: Float = 4.0
 
+    /// #318 Punkt 9: EINE Entscheidung fuer Generator, Vorlagen und Erklaerungstext. Dosiert wird fuer Wiedereinsteiger
+    /// ODER wer im Start-Check eine sanfte erste Woche wuenscht (`FirstWeekIntensity.veryEasy`) - nie doppelt: wer beides
+    /// ist, bekommt die Regel einmal. `comfortablyChallenging` und `knowMyBody` aendern nichts. Der Wunsch gilt nur fuer
+    /// den Plan, der aus dem Onboarding entsteht (dort wird er durchgereicht), nicht fuer spaetere Plaene.
+    public static func applies(track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity?) -> Bool {
+        track == .returner || firstWeekIntensity == .veryEasy
+    }
+
     /// Ein Satz weniger, aber nie unter zwei - und nie MEHR als vorher (eine Ein-Satz-Uebung bleibt eine).
     public static func sets(_ sets: Int) -> Int {
         sets > 2 ? sets - 1 : sets

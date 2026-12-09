@@ -8,13 +8,14 @@ final class DosingExplanationTests: XCTestCase {
 
     private func input(
         goal: TrainingGoal?, track: ExperienceTrack? = nil, kinds: [TrainingTypeKind] = [.barbell],
-        experience: DifficultyLevel = .intermediate
+        experience: DifficultyLevel = .intermediate, intensity: FirstWeekIntensity? = nil
     ) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: kinds.map {
                 PlanGeneratorTypeSelection(kind: $0, daysPerWeek: 3, sessionDurationMinutes: 60, experience: experience)
             },
-            equipmentPreferences: [], usesFixedWeekdays: false, trainingGoal: goal, experienceTrack: track
+            equipmentPreferences: [], usesFixedWeekdays: false, trainingGoal: goal, experienceTrack: track,
+            firstWeekIntensity: intensity
         )
     }
 
@@ -30,15 +31,49 @@ final class DosingExplanationTests: XCTestCase {
         XCTAssertEqual(DosingExplanation.goalKey(for: .functional), DosingExplanation.goalKey(for: .hybrid),
                        "functional und hybrid teilen sich das Basis-Volumen des Generators")
         XCTAssertEqual(Set(TrainingGoal.allCases.map { DosingExplanation.goalKey(for: $0) }).count, 5)
-        XCTAssertEqual(DosingExplanation.allKeys.count, 7, "5 Ziel-Saetze + Reserve + Wiedereinstieg")
+        XCTAssertEqual(DosingExplanation.allKeys.count, 8, "5 Ziel-Saetze + Reserve + Wiedereinstieg + sanfter Start")
     }
 
     func testOnlyReturnersGetTheComebackNote() {
         let others: [ExperienceTrack?] = [nil, .starter, .experienced]
         for track in others {
             XCTAssertFalse(DosingExplanation.keys(goal: .strength, experienceTrack: track).contains(DosingExplanation.returnerKey))
+            // auch mit dem Wunsch "sanft": der Wiedereinstiegs-Satz gehoert allein dem Track
+            XCTAssertFalse(DosingExplanation.keys(goal: .strength, experienceTrack: track, firstWeekIntensity: .veryEasy)
+                .contains(DosingExplanation.returnerKey))
         }
         XCTAssertEqual(DosingExplanation.keys(goal: .strength, experienceTrack: .returner).last, DosingExplanation.returnerKey)
+    }
+
+    /// #318 Punkt 9: wer eine sanfte erste Woche wuenscht, bekommt die Dosis - und ihren Satz. Wer ohnehin Wiedereinsteiger
+    /// ist, bekommt die Dosis nur einmal und deshalb nur den Wiedereinstiegs-Satz; die anderen Antworten sagen nichts.
+    func testAGentleFirstWeekGetsItsOwnSentenceUnlessTheComebackSentenceAlreadyCoversIt() {
+        let gentleKey = DosingExplanation.gentleStartKey
+        let tracks: [ExperienceTrack?] = [nil, .starter, .experienced]
+        for track in tracks {
+            XCTAssertEqual(DosingExplanation.keys(goal: .strength, experienceTrack: track, firstWeekIntensity: .veryEasy).last, gentleKey)
+        }
+        let both = DosingExplanation.keys(goal: .strength, experienceTrack: .returner, firstWeekIntensity: .veryEasy)
+        XCTAssertEqual(both.last, DosingExplanation.returnerKey)
+        XCTAssertFalse(both.contains(gentleKey), "dieselbe Dosis wird nur einmal angewendet und nur einmal erklaert")
+
+        let silent: [FirstWeekIntensity?] = [nil, .comfortablyChallenging, .knowMyBody]
+        for intensity in silent {
+            XCTAssertFalse(DosingExplanation.keys(goal: .strength, experienceTrack: .experienced, firstWeekIntensity: intensity).contains(gentleKey))
+        }
+
+        XCTAssertEqual(DosingExplanation.keys(for: input(goal: .hypertrophy, intensity: .veryEasy)).last, gentleKey, "Generator-Plan")
+        XCTAssertFalse(DosingExplanation.keys(for: input(goal: .hypertrophy)).contains(gentleKey))
+        XCTAssertEqual(
+            DosingExplanation.keys(for: input(goal: .endurance, kinds: [.running], intensity: .veryEasy)), [],
+            "ein reiner Laufplan hat auch bei sanftem Start keine Saetze zu erklaeren"
+        )
+        let strengthTemplate = ProgramTemplates.all.first { template in template.days.contains(where: \.hasPlainSets) }
+        if let template = strengthTemplate {
+            XCTAssertEqual(DosingExplanation.keys(for: template, experienceTrack: .experienced, firstWeekIntensity: .veryEasy).last, gentleKey, "Vorlage")
+        } else {
+            XCTFail("der Katalog hat Kraft-Vorlagen")
+        }
     }
 
     func testGeneratorInputsFollowTheGeneratorsGoalFallbackAndCardioOnlyPlansGetNothing() {
@@ -126,6 +161,22 @@ final class DosingExplanationTests: XCTestCase {
         }
     }
 
+    /// Der Satz zum sanften Start ("ein Satz weniger, mindestens zwei, und eine Wiederholung mehr Reserve") beschreibt
+    /// dieselbe Dosis, die der Generator fuer `.veryEasy` verordnet - bei jeder Erfahrung und jedem Ziel.
+    func testTheGentleSentenceDescribesTheGeneratorsDose() throws {
+        for experience in DifficultyLevel.allCases {
+            for goal in TrainingGoal.allCases {
+                let label = "\(experience)/\(goal)"
+                let normal = PlanGenerator.generate(from: input(goal: goal, experience: experience)).days.flatMap(\.spec.exercises)
+                let gentle = PlanGenerator.generate(from: input(goal: goal, experience: experience, intensity: .veryEasy)).days.flatMap(\.spec.exercises)
+                let normalFirst = try XCTUnwrap(normal.first { !$0.isCardio }, "\(label): kein Kraft-Plan")
+                let gentleFirst = try XCTUnwrap(gentle.first { !$0.isCardio }, "\(label): kein Kraft-Plan")
+                XCTAssertEqual(gentleFirst.sets, max(2, normalFirst.sets - 1), "\(label): Saetze")
+                XCTAssertEqual(gentleFirst.targetRir, min(4.0, normalFirst.targetRir + 1.0), "\(label): RIR")
+            }
+        }
+    }
+
     // MARK: - Katalog und Verdrahtung (die UI-Tests laufen im GitHub-CI nicht - dieser Quelltext-Scan schon)
 
     private static func source(_ relativePath: String) throws -> String {
@@ -160,7 +211,9 @@ final class DosingExplanationTests: XCTestCase {
         XCTAssertTrue(wizard.contains("DosingExplanation.keys(for: $0)"), "Wizard-Ergebnis zeigt die Saetze aus der Generator-Eingabe")
         XCTAssertTrue(wizard.contains("dosingExplanationKeys"))
         let preview = try Self.source("Sources/DeltiqUI/Workout/ProgramTemplatePickerView.swift")
-        XCTAssertTrue(preview.contains("DosingExplanation.keys(for: template, experienceTrack: experienceTrack)"),
-                      "Vorlagen-Vorschau zeigt die Saetze aus `targetGoals`")
+        XCTAssertTrue(
+            preview.contains("DosingExplanation.keys(for: template, experienceTrack: experienceTrack, firstWeekIntensity: firstWeekIntensity)"),
+            "Vorlagen-Vorschau zeigt die Saetze aus `targetGoals` (und den sanften Start, wenn er gewuenscht wurde)"
+        )
     }
 }

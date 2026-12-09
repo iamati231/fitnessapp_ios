@@ -269,6 +269,21 @@ public struct FourWeekReviewView: View {
                     .modifier(DeltiqSecondaryButtonModifier())
                 }
             }
+        case .exertionTooHigh:
+            // Issue #318 (Punkt 8): "Belastung zu hoch" aus dem Check-in - dieselbe Aktion (und derselbe
+            // Bestaetigungsdialog) wie beim gemessenen Lastanstieg, nur mit der eigenen Begruendung.
+            DeltiqCard(accentEdge: true) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(loc("fourWeekReview.concern.exertion.title")).font(.headline)
+                    Text(loc("fourWeekReview.concern.exertion.subtitle"))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.Deltiq.textSecondary)
+                    Button(loc("fourWeekReview.concern.deload.action")) {
+                        showingDeloadConfirm = true
+                    }
+                    .modifier(DeltiqSecondaryButtonModifier())
+                }
+            }
         case .comebackSuggested(let prescription):
             DeltiqCard(accentEdge: true) {
                 VStack(alignment: .leading, spacing: 10) {

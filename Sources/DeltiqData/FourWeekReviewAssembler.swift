@@ -92,7 +92,8 @@ public enum FourWeekReviewAssembler {
             participation: participation,
             latestCheckIn: latestCheckInFeedback(in: context, since: blockStart, asOf: now),
             deloadRecommended: shouldRecommendDeload(in: context, now: now, calendar: calendar),
-            comebackSignal: comebackSignal
+            comebackSignal: comebackSignal,
+            deloadAlreadyActive: DeloadManager.isActive(in: context)
         ))
     }
 

@@ -2720,7 +2720,9 @@ public struct DashboardView: View {
     private func interceptForComeback(_ continuation: @escaping () -> Void) -> Bool {
         guard deloadEnabled else { return false }
         guard comebackAssessment == nil else { return false }
-        guard let assessment = AbsenceDeload.assess(in: modelContext) else { return false }
+        // #318 Punkt 5: ohne Historie gilt die im Onboarding angegebene Pause.
+        guard let assessment = AbsenceDeload.assess(in: modelContext)
+                ?? AbsenceDeload.assessDeclaredPause(in: modelContext) else { return false }
         pendingComebackStart = continuation
         comebackAssessment = assessment
         return true
