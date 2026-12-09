@@ -94,8 +94,8 @@ final class ReturnerDosingTests: XCTestCase {
     // MARK: - Paritaet mit dem Generator
 
     /// Das Abnahmekriterium aus #318: Wiedereinsteiger-Vorlage und Wiedereinsteiger-Generatorplan gleicher Erfahrung
-    /// haben dieselbe Satz-/RIR-Reduktion. Gleicher Ausgangspunkt: die Dosis des NORMALEN Generatorplans als Vorlage
-    /// durch `withReturnerDosing` geschickt muss genau die Dosis des Wiedereinsteiger-Generatorplans ergeben.
+    /// haben dieselbe Satz-/RIR-Reduktion. Gleicher Ausgangspunkt: der NORMALE Generatorplan als Vorlage durch
+    /// `withReturnerDosing` geschickt muss dieselbe Dosis ergeben wie der Wiedereinsteiger-Generatorplan.
     func testReturnerTemplateAndReturnerGeneratorPlanReduceIdentically() {
         func input(_ goal: TrainingGoal, _ experience: DifficultyLevel, _ track: ExperienceTrack?) -> PlanGeneratorInput {
             PlanGeneratorInput(
@@ -103,8 +103,13 @@ final class ReturnerDosingTests: XCTestCase {
                 equipmentPreferences: [], usesFixedWeekdays: false, trainingGoal: goal, experienceTrack: track
             )
         }
-        func doses(_ days: [DaySpec]) -> Set<String> {
-            Set(days.flatMap(\.exercises).filter { !$0.isCardio }.map { "\($0.sets)x RIR \($0.targetRir)" })
+        /// Hoechste Satzzahl + RIR-Werte eines Plans. Die RIR ist im ganzen Plan einheitlich. Die Satzzahl nicht ganz:
+        /// Zusatz-Uebungen der Muskel-Abdeckung bekommen bei knappem Zeitbudget 2 Saetze - die Basis-Uebungen tragen aber
+        /// immer die volle Zahl, und die ist das Maximum (das Budget entscheidet nur, WELCHE Uebungen dazukommen).
+        func summary(_ days: [DaySpec]) -> String {
+            let working = days.flatMap(\.exercises).filter { !$0.isCardio && $0.role == .workingSet }
+            XCTAssertEqual(Set(working.map(\.targetRir)).count, 1, "eine einheitliche Reserve je Plan")
+            return "max \(working.map(\.sets).max() ?? 0) Saetze, RIR \(Set(working.map(\.targetRir)).sorted())"
         }
         var compared = 0
         for experience in DifficultyLevel.allCases {
@@ -117,8 +122,8 @@ final class ReturnerDosingTests: XCTestCase {
                     equipmentSnapshot: UserEquipmentProfile()
                 ).withReturnerDosing(for: .returner)
 
-                XCTAssertEqual(doses(template.days), doses(generatorReturner), "\(experience)/\(goal)")
-                XCTAssertEqual(doses(template.days).count, 1, "\(experience)/\(goal): eine einheitliche Dosis")
+                XCTAssertEqual(summary(template.days), summary(generatorReturner), "\(experience)/\(goal)")
+                XCTAssertNotEqual(summary(template.days), summary(normal), "\(experience)/\(goal): die Dosierung veraendert etwas")
                 compared += 1
             }
         }
