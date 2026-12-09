@@ -34,5 +34,24 @@ final class BaselineSubstitutionInstantiationTests: XCTestCase {
             }
         }
     }
+
+    /// Review PR #317: ein Zeitformat-Tag mit gleichnamigem Paar (kettlebell_advanced "Heavy Pull: EMOM
+    /// Snatch": Snatch zweimal) behaelt beide Seiten mit demselben Ersatz - oder verliert beide, wenn es
+    /// keinen Ersatz gibt, aber nie nur eine.
+    func testInstantiatingKeepsTheSameNamePairOfATimedDayTogether() throws {
+        let container = try ModelContainer(
+            for: Schema(AppSchema.types),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let template = try XCTUnwrap(ProgramTemplates.all.first { $0.id == "kettlebell_advanced" })
+        for band in [BaselineBand.veryLow, .low, .moderate] {
+            let bands = BaselineBands(push: band, legs: band, pull: band, core: band, cardio: band)
+            let plan = ProgramInstantiator.instantiate(template, in: container.mainContext, baselineBands: bands)
+            let day = try XCTUnwrap(plan.days.first { $0.name == "Heavy Pull: EMOM Snatch" })
+            let names = day.activeExercises.map(\.name)
+            XCTAssertTrue(names.isEmpty || (names.count == 2 && Set(names).count == 1),
+                          "\(band): das Paar bleibt zusammen oder faellt zusammen - war: \(names)")
+        }
+    }
 }
 #endif

@@ -185,8 +185,10 @@ public enum ProgramInstantiator {
 
             // Issue #311: pro Tag mitfuehren, was schon vorkommt (Originale + bereits
             // gewaehlte Ersatzuebungen), damit die Baseline-Substitution keine Dublette
-            // erzeugt - siehe `ExerciseAlternativeFinder.baselineSubstitute(avoiding:)`.
+            // erzeugt - siehe `ExerciseAlternativeFinder.baselineSubstitute(avoiding:)`. Ausgenommen:
+            // Zeitformat-Tage - dort sind gleichnamige Paare gewollt (Snatch zweimal, Windmill links/rechts).
             var takenNames = Set(daySpec.exercises.map(\.name))
+            let dedupes = daySpec.timeFormat == nil
             for (orderIndex, exerciseSpec) in daySpec.exercises.enumerated() {
                 // Issue #51: Baseline-gesperrte Uebungen ersetzen. Gibt
                 // baselineSubstitute nil zurueck (kein Ersatz), wird die
@@ -195,7 +197,8 @@ public enum ProgramInstantiator {
                 let effectiveSpec: ExerciseSpec?
                 if let bands = baselineBands {
                     effectiveSpec = ExerciseAlternativeFinder.baselineSubstitute(
-                        exerciseSpec, bands: bands, equipmentPool: equipmentPool, avoiding: takenNames)
+                        exerciseSpec, bands: bands, equipmentPool: equipmentPool,
+                        avoiding: dedupes ? takenNames : [])
                 } else {
                     effectiveSpec = exerciseSpec
                 }

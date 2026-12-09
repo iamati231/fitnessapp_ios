@@ -93,10 +93,14 @@ extension ResolvedPlanSelection {
             // Issue #311: pro Tag mitfuehren, was schon vorkommt (Originale + bereits
             // gewaehlte Ersatzuebungen) - sonst bekommen zwei gesperrte Uebungen
             // derselben Muskelgruppe dieselbe "erste passende" Ersatzuebung.
+            // Ausgenommen: Zeitformat-Tage (EMOM, Zirkel) - dort sind gleichnamige Paare gewollt
+            // (Kettlebell Snatch zweimal, Windmill links/rechts) und beide Seiten brauchen denselben Ersatz.
             var taken = Set(day.exercises.map(\.name))
+            let dedupes = day.timeFormat == nil
             let adjusted = day.exercises.compactMap { spec -> ExerciseSpec? in
                 let result = ExerciseAlternativeFinder.baselineSubstitute(
-                    spec, bands: bands, equipmentPool: pool, profile: equipmentSnapshot, avoiding: taken)
+                    spec, bands: bands, equipmentPool: pool, profile: equipmentSnapshot,
+                    avoiding: dedupes ? taken : [])
                 if let result {
                     taken.insert(result.name)
                 } else {

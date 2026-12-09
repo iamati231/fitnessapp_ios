@@ -303,4 +303,42 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
             }
         }
     }
+
+    /// Review PR #317: in Zeitformat-Tagen sind gleichnamige Paare gewollt (EMOM-Snatch zweimal,
+    /// Windmill links/rechts). Die Dubletten-Vermeidung darf sie bei einer Baseline-Sperre nicht in zwei
+    /// verschiedene Uebungen aufspalten oder eine Seite streichen: beide Seiten bekommen denselben Ersatz.
+    func testBaselineSubstitutionKeepsSameNamePairsOfTimedDaysTogether() {
+        let veryLow = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .veryLow)
+        var pairsChecked = 0
+        for template in ProgramTemplates.all {
+            let resolved = PlanSelectionResolver.resolve(
+                template: template, profile: .gymFull,
+                context: SubstitutionContext(goal: template.targetGoals.first ?? .functional, experienceTrack: .experienced)
+            )
+            let substituted = resolved.withBaselineSubstitution(bands: veryLow)
+            var pool = Set<Equipment>(resolved.days.flatMap { day in
+                day.exercises.compactMap { ExerciseLibraryData.byName[$0.name]?.equipment }
+            })
+            pool.insert(.bodyweight)
+            for (before, after) in zip(resolved.days, substituted.days) where before.timeFormat != nil {
+                for (name, occurrences) in Dictionary(grouping: before.exercises, by: \.name) where occurrences.count > 1 {
+                    pairsChecked += 1
+                    let expected = ExerciseAlternativeFinder.baselineSubstitute(
+                        occurrences[0], bands: veryLow, equipmentPool: pool,
+                        profile: resolved.equipmentSnapshot, avoiding: []
+                    )
+                    let label = "\(template.id)/\(before.name)/\(name)"
+                    if let expected {
+                        XCTAssertGreaterThanOrEqual(
+                            after.exercises.filter { $0.name == expected.name }.count, occurrences.count,
+                            "\(label): beide Seiten des Paares brauchen denselben Ersatz '\(expected.name)'")
+                    } else {
+                        XCTAssertFalse(after.exercises.contains { $0.name == name },
+                                       "\(label): ohne Ersatz darf keine Seite stehen bleiben")
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(pairsChecked, 2, "kettlebell_advanced (Snatch) und kettlebell_complexes (Windmill) muessen erfasst sein")
+    }
 }
