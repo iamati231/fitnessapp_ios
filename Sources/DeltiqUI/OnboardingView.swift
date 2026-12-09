@@ -2180,6 +2180,9 @@ public struct OnboardingView: View {
         if let track = resolvedExperienceTrack {
             profile.experienceTrack = track
         }
+        // #318 Punkt 5: die Pausenlaenge steuert die Stufe der ersten Rueckfrage am Trainingsstart, solange es keine
+        // Historie gibt (`AbsenceDeload.assessDeclaredPause`). Keine lange Pause = eine fruehere Antwort verfaellt.
+        AbsenceDeload.declarePause(trainingHistoryAnswer == .longBreakAfterTraining ? pauseLength : nil)
         // Start-Check-Epic: nur bei echtem Ergebnis schreiben (Test,
         // Selbsteinschaetzung ODER bewusst "uebersprungen" mit Sicherheits-
         // Flag) — bei "Spaeter machen" bleibt `baselineAssessmentResult`

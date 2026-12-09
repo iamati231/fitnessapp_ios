@@ -13940,6 +13940,29 @@
         }
       }
     },
+    "comeback.prompt.subtitle.declared": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast beim Start angegeben, dass dein letztes Krafttraining mindestens %lld Tage her ist. Soll ich die Gewichte für den Wiedereinstieg senken?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You said at the start that your last strength session was at least %lld days ago. Should I lower the weights for your return?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıçta son kuvvet antrenmanının en az %lld gün önce olduğunu belirttin. Dönüş için ağırlıkları düşürmemi ister misin?"
+          }
+        }
+      }
+    },
     "comeback.prompt.title": {
       "extractionState": "manual",
       "localizations": {

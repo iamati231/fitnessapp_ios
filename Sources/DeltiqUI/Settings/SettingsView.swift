@@ -462,6 +462,7 @@ public struct SettingsView: View {
         // gelesen oder geschrieben (verifiziert), reine Altlast.
         for key in ["deload_until", "lastDataExportAt",
                     AbsenceDeload.lastAppliedKey, AbsenceDeload.suppressedUntilGapKey,
+                    AbsenceDeload.declaredPauseKey,
                     AppTourStatus.initialInvitationHandledKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }

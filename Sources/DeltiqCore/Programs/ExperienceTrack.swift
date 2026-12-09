@@ -122,14 +122,28 @@ public enum TrainingHistoryAnswer: String, Sendable, Codable, CaseIterable, Hash
 }
 
 /// Epic §4.3, Folgefrage A — nur bei `.longBreakAfterTraining`: wie lang die
-/// aktuelle Pause ist. Kalibriert spaeter die Laenge der Wiedereinstiegs-
-/// Rampe (Epic §5.3, `RampPlanner` — nicht Teil dieser Phase); NICHT zu
-/// verwechseln mit der Lastreduktion, die `ComebackAdvisor.prescription(
-/// forGapDays:)` anhand der tatsaechlichen Tageszahl berechnet.
+/// aktuelle Pause ist. Der `RampPlanner` des Epics existiert nicht; die Antwort
+/// wirkt ueber `lowerBoundGapDays` auf die Lastreduktion der ERSTEN Rueckfrage
+/// am Trainingsstart (#318 Punkt 5, `AbsenceDeload.assessDeclaredPause`) - und
+/// nur dort, solange es keine Historie gibt, aus der sich die Luecke messen
+/// liesse. Danach rechnet `ComebackAdvisor.prescription(forGapDays:)` mit der
+/// tatsaechlichen Tageszahl.
 public enum PauseLength: String, Sendable, Codable, CaseIterable, Hashable {
     case sixToTwelveWeeks
     case threeToTwelveMonths
     case overOneYear
+
+    /// Mindestens so viele Tage liegt das letzte Krafttraining zurueck: die UNTERGRENZE der Antwort (6 Wochen,
+    /// 3 Monate, 1 Jahr). Durch die Stufentabelle des `ComebackAdvisor` ergibt das nie mehr Reduktion, als die Antwort
+    /// belegt - "3-12 Monate" ist die Stufe ab 90 Tagen, nicht die ab 180, und "ueber 1 Jahr" der Wiedertest-Hinweis.
+    /// Die Grenzen sind die Stufengrenzen der Tabelle (42 liegt in 30...59, 90 beginnt 90...179).
+    public var lowerBoundGapDays: Int {
+        switch self {
+        case .sixToTwelveWeeks:    return 6 * 7
+        case .threeToTwelveMonths: return 90
+        case .overOneYear:         return 365
+        }
+    }
 }
 
 /// Epic §4.3, Folgefrage B — nur bei `.trainingIrregularly`: seit wann
