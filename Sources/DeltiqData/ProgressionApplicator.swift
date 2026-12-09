@@ -48,9 +48,11 @@ public enum ProgressionApplicator {
     /// "sehr schwer" oder "zerstoert" markiert hat (Erschoepfungs-Schutz).
     ///
     /// Issue #318: Schwelle = Plan-Override > Ziel-RIR der Uebung > Compound-/Isolation-Standard;
-    /// reine Koerpergewicht-Uebungen (alle Saetze ohne Zusatzgewicht) schreiben nie ein Gewicht; im Fenster
-    /// nach einer Absenz-Reduktion wird ein Abwaerts-Verdikt zum Halten. `defaults` ist nur fuer Tests
-    /// austauschbar (Zeitstempel der Absenz-Reduktion).
+    /// reine Koerpergewicht-Uebungen (alle Saetze ohne Zusatzgewicht) schreiben nie ein Gewicht; das
+    /// Abwaerts-Verdikt einer TATSAECHLICH reduzierten Uebung wird im Fenster nach einer Absenz-Reduktion zum
+    /// Halten - ausser bei deutlichem oder wiederholtem Versagen (`ComebackAdvisor.holdsDeloadAsReturnNoise`);
+    /// eine Reduktion erhoeht nie ein Gewicht. `defaults` ist nur fuer Tests austauschbar (Zeitstempel der
+    /// Absenz-Reduktion).
     @discardableResult
     public static func apply(
         to session: WorkoutSession,
@@ -75,10 +77,12 @@ public enum ProgressionApplicator {
                 exercise.suggestedWeight = updated
                 newWeight = updated
             case .deload(let by):
-                // Defensive: kein negatives Gewicht; minimum auf step-size
-                // halten. (Reine Koerpergewicht-Uebungen landen seit #318 gar
-                // nicht mehr hier - `evaluatedAction(for:in:gate:)` filtert sie.)
-                let updated = max(by, (baseWeight ?? 0) - by)
+                // Eine Schrittweite weniger, nie unter eine Schrittweite - und NIE mehr als vorher: liegt das
+                // Gewicht nicht ueber der Schrittweite, gibt es nichts Niedrigeres (Halten, kein Outcome).
+                // Vorher machte `max(by, base - by)` aus 2,0 kg bei Schrittweite 2,5 ein "Deload" auf 2,5 kg.
+                // (Reine Koerpergewicht-Uebungen landen seit #318 gar nicht mehr hier -
+                // `evaluatedAction(for:in:gate:)` filtert sie.)
+                guard let updated = ProgressionEvaluator.weightAfterDeload(from: baseWeight ?? 0, step: by) else { continue }
                 exercise.suggestedWeight = updated
                 newWeight = updated
             case .hold:
@@ -131,8 +135,10 @@ public enum ProgressionApplicator {
     private struct SessionGate {
         /// DEL-057: Session-Feeling "sehr schwer"/"zerstoert" verbietet jede Steigerung.
         let feelingVetoesIncrease: Bool
-        /// Issue #318: die Session liegt im Fenster nach einer Absenz-Reduktion - kein zweiter Abzug.
-        let inReturnWindow: Bool
+        /// Issue #318: Zeitpunkt der Absenz-Reduktion, WENN die Session in ihrem Fenster liegt - sonst `nil`.
+        /// Das Fenster allein haelt nichts fest: ob ein Abwaerts-Verdikt Rueckkehr-Rauschen ist, entscheidet
+        /// `isReturnNoise` pro Uebung.
+        let returnWindowStart: Date?
 
         init(session: WorkoutSession, defaults: UserDefaults) {
             if let raw = session.sessionFeeling, let feeling = SessionFeeling(rawValue: raw) {
@@ -141,11 +147,13 @@ public enum ProgressionApplicator {
                 feelingVetoesIncrease = false
             }
             let storedAppliedAt = defaults.double(forKey: AbsenceDeload.lastAppliedKey)
-            inReturnWindow = ComebackAdvisor.isWithinReturnWindow(
-                lastAppliedAt: storedAppliedAt > 0 ? Date(timeIntervalSince1970: storedAppliedAt) : nil,
+            let lastAppliedAt: Date? = storedAppliedAt > 0 ? Date(timeIntervalSince1970: storedAppliedAt) : nil
+            let inWindow = ComebackAdvisor.isWithinReturnWindow(
+                lastAppliedAt: lastAppliedAt,
                 at: session.endTime,
                 windowDays: AbsenceDeload.reapplyCooldownDays
             )
+            returnWindowStart = inWindow ? lastAppliedAt : nil
         }
     }
 
@@ -213,14 +221,71 @@ public enum ProgressionApplicator {
             action = .hold
         }
 
-        // Issue #318 (Doppelreduktion): die Comeback-Last ist schon der reduzierte neue Stand. Im Fenster
-        // nach einer Absenz-Reduktion gilt ein Abwaerts-Verdikt als Rueckkehr-Rauschen - Halten statt
-        // zweitem Abzug. Aufwaerts-Verdikte bleiben moeglich.
-        if gate.inReturnWindow, case .deload = action {
-            action = .hold
+        if case .deload(let step) = action {
+            let liftedWeight = lastLoggedWeight(in: exerciseLogs) ?? 0
+            if ProgressionEvaluator.weightAfterDeload(from: liftedWeight, step: step) == nil {
+                // Nichts Niedrigeres moeglich (Last <= Schrittweite): ein Abwaerts-Verdikt darf nie ein Gewicht
+                // ERHOEHEN. Aus den Logs entschieden (nicht aus `suggestedWeight`), damit das Replay nach `apply`
+                // dasselbe sagt.
+                action = .hold
+            } else if let windowStart = gate.returnWindowStart,
+                      isReturnNoise(exercise, in: session, windowStart: windowStart,
+                                    sessionSets: inputSets, liftedWeight: liftedWeight) {
+                // Issue #318 (Doppelreduktion): die Comeback-Last ist schon der reduzierte neue Stand - ein knapp
+                // verfehlter Satz einer tatsaechlich reduzierten Uebung ist Rueckkehr-Rauschen: Halten statt
+                // zweitem Abzug. Aufwaerts-Verdikte bleiben moeglich, ebenso die Reduktion bei echter Ueberlastung.
+                action = .hold
+            }
         }
 
         return (action, exerciseLogs)
+    }
+
+    /// Issue #318 (Punkt 3): Rueckkehr-Rauschen oder echte Ueberlastung? Die Antwort steckt in der eigenen
+    /// Historie der Uebung - es braucht keinen zusaetzlichen Zustand (die Entscheidungsregel steht in
+    /// `ComebackAdvisor.holdsDeloadAsReturnNoise`):
+    ///   * Last vor der Absenz = hoechstes Gewicht der Uebung in der letzten Session VOR der Reduktion.
+    ///   * frueheres Versagen = in einer Session seit der Reduktion (vor dieser) wurde die Untergrenze schon
+    ///     bis zum Versagen verfehlt.
+    /// Nur die Logs der Uebung werden gelesen, und nur im seltenen Fall eines Abwaerts-Verdikts im Fenster.
+    private static func isReturnNoise(
+        _ exercise: Exercise,
+        in session: WorkoutSession,
+        windowStart: Date,
+        sessionSets: [ProgressionInputSet],
+        liftedWeight: Double
+    ) -> Bool {
+        var latestEnd: Date?
+        var weightBeforeAbsence: Double?
+        var missedMinimumEarlier = false
+        for log in exercise.logs {
+            guard let other = log.session, other.isCompleted, !other.isRestDay,
+                  other.persistentModelID != session.persistentModelID else { continue }
+            if other.endTime < windowStart {
+                // Die Logs einer Session teilen sich ihr `endTime`: das hoechste Gewicht der LETZTEN Vor-Pausen-Session.
+                if let end = latestEnd, other.endTime < end { continue }
+                if other.endTime == latestEnd {
+                    weightBeforeAbsence = max(weightBeforeAbsence ?? 0, log.weight)
+                } else {
+                    latestEnd = other.endTime
+                    weightBeforeAbsence = log.weight
+                }
+            } else if other.endTime < session.endTime,
+                      ProgressionEvaluator.missedMinimumAtFailure(
+                          ProgressionInputSet(setIndex: log.setIndex, reps: log.reps, rir: log.rir),
+                          lowerReps: exercise.repsMin
+                      ) {
+                missedMinimumEarlier = true
+            }
+        }
+        return ComebackAdvisor.holdsDeloadAsReturnNoise(
+            inReturnWindow: true,
+            liftedWeight: liftedWeight,
+            weightBeforeAbsence: weightBeforeAbsence,
+            sessionSets: sessionSets,
+            lowerReps: exercise.repsMin,
+            missedMinimumInEarlierSession: missedMinimumEarlier
+        )
     }
 
     /// Wenn `suggestedWeight` nicht gesetzt war, nehmen wir das hoechste

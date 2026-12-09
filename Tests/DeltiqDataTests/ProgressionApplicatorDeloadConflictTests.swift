@@ -137,6 +137,39 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         XCTAssertEqual(squat.deloadOriginalWeight, 100)
     }
 
+    /// Review PR #320: das Minimum 2,5 kg machte aus Gewichten bis 2,5 kg ein "reduziertes" Gewicht UEBER dem
+    /// Original - und fror dafuer sogar einen Snapshot ein. Eine Reduktion erhoeht nie.
+    func testStartDeloadNeverRaisesAWeightAtOrBelowTheSmallestStep() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "P", programType: "custom", isActive: true)
+        context.insert(plan)
+        let day = TrainingDay(name: "A", weekday: 2, type: .chest, plan: plan)
+        context.insert(day)
+        func lift(_ name: String, _ weight: Double) -> Exercise {
+            let exercise = Exercise(
+                name: name, exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+                suggestedWeight: weight, orderIndex: 0, targetRir: 2, isCompound: false, day: day
+            )
+            context.insert(exercise)
+            return exercise
+        }
+        let light = lift("Fliegende", 2.0)
+        let exactlyOneStep = lift("Seitheben", 2.5)
+        let heavy = lift("Kniebeuge", 100)
+        try context.save()
+
+        let adjusted = try DeloadManager.startDeload(in: context)
+
+        XCTAssertEqual(adjusted, 1, "nur die Uebung, die sich wirklich senken laesst")
+        XCTAssertEqual(light.suggestedWeight, 2.0, "vorher: 2,5 kg - ein 'Deload', der das Gewicht erhoehte")
+        XCTAssertNil(light.deloadOriginalWeight, "kein Snapshot fuer eine unveraenderte Uebung")
+        XCTAssertEqual(exactlyOneStep.suggestedWeight, 2.5)
+        XCTAssertNil(exactlyOneStep.deloadOriginalWeight)
+        XCTAssertEqual(heavy.suggestedWeight, 50)
+        XCTAssertEqual(heavy.deloadOriginalWeight, 100)
+    }
+
     func testIncreaseWeightIsVetoedToHoldWhileAnExerciseHasAPendingDeloadSnapshot() throws {
         let container = try makeContainer()
         let context = container.mainContext

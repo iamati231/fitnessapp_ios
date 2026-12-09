@@ -69,7 +69,8 @@ final class ProgressionTargetRIRTests: XCTestCase {
         }
     }
 
-    // MARK: - Fenster nach einer Absenz-Reduktion (Doppelreduktion)
+    // MARK: - Fenster nach einer Absenz-Reduktion (Doppelreduktion) - nur die Zeit-Bedingung;
+    // die Entscheidung pro Uebung (reduziert? knapp oder deutlich? wiederholt?) steht in ReturnWindowDeloadTests.
 
     private let applied = Date(timeIntervalSince1970: 1_700_000_000)
     private let day: TimeInterval = 86_400

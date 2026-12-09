@@ -7,7 +7,9 @@ import DeltiqCore
 /// Issue #318: die Applicator-Seite der Progressions-Regeln.
 ///   * Schwelle = Plan-Override > Ziel-RIR der Uebung > Compound-/Isolation-Standard
 ///   * Koerpergewicht-Guard: ohne Zusatzgewicht wird nie ein Gewicht geschrieben
-///   * Doppelreduktion: im Fenster nach einer Absenz-Reduktion wird ein Abwaerts-Verdikt zum Halten
+///   * Doppelreduktion: im Fenster nach einer Absenz-Reduktion wird das Abwaerts-Verdikt einer TATSAECHLICH
+///     reduzierten Uebung bei knappem Verfehlen zum Halten - nicht bei deutlichem oder wiederholtem Versagen
+///   * eine Reduktion erhoeht nie ein Gewicht (auch nicht unterhalb der Schrittweite)
 /// Jede Regel gilt fuer `apply` UND das Replay `evaluateOnly` - beide teilen sich einen Kern.
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
@@ -64,6 +66,24 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
 
     private func sets(_ count: Int = 3, weight: Double, reps: Int, rir: Float) -> [LogSpec] {
         Array(repeating: (weight: weight, reps: reps, rir: rir), count: count)
+    }
+
+    /// Eine FRUEHERE, abgeschlossene Session derselben Uebung - die Historie, aus der die Doppelreduktions-Regel
+    /// liest (Last vor der Pause, fruehere Fehlversuche seit der Reduktion).
+    private func addEarlierSession(
+        _ scene: Scene, for exercise: Exercise, endedAt end: Date, logs: [LogSpec]
+    ) throws {
+        let earlier = WorkoutSession(
+            startTime: end.addingTimeInterval(-3600), endTime: end, isCompleted: true, day: scene.day
+        )
+        scene.context.insert(earlier)
+        for (index, log) in logs.enumerated() {
+            scene.context.insert(ExerciseLog(
+                setIndex: index, weight: log.weight, reps: log.reps, rir: log.rir,
+                exercise: exercise, session: earlier
+            ))
+        }
+        try scene.context.save()
     }
 
     /// Ein eigener, leerer UserDefaults-Suite (Zeitstempel der Absenz-Reduktion optional gesetzt) - nie `.standard`.
@@ -158,17 +178,115 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
 
     // MARK: - Doppelreduktion nach einem Absenz-Deload
 
-    /// Ticket-Szenario 1: Rueckkehr nach 30 Tagen, 15 % Comeback-Reduktion, in Session 1 zu wenig Wiederholungen:
-    /// KEIN zweiter Abzug auf das schon reduzierte Gewicht.
-    func testDownwardVerdictInsideTheWindowAfterAnAbsenceDeloadBecomesHold() throws {
+    /// Ticket-Szenario 1: Rueckkehr nach 30 Tagen, die Uebung wurde tatsaechlich reduziert (100 -> 85 kg), in
+    /// Session 1 knapp zu wenig Wiederholungen: KEIN zweiter Abzug auf das schon reduzierte Gewicht.
+    func testAMildMissOnAnExerciseTheAbsenceDeloadReducedBecomesHold() throws {
         let end = Date()
         let scene = try makeScene(sessionEnd: end)
         let squat = try addExercise(scene, suggestedWeight: 85, targetRir: 2, logs: sets(weight: 85, reps: 3, rir: 0))
+        try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-33 * 86_400),
+                              logs: sets(weight: 100, reps: 6, rir: 2))
         let defaults = makeDefaults(lastAppliedAt: end.addingTimeInterval(-3 * 86_400))
 
         XCTAssertTrue(ProgressionApplicator.evaluateOnly(for: scene.session, defaults: defaults).isEmpty)
         XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults).isEmpty)
         XCTAssertEqual(squat.suggestedWeight, 85, "die Comeback-Last ist der neue Stand, kein zweiter Abzug")
+    }
+
+    /// Review PR #320: das Fenster schuetzt nur Uebungen, die TATSAECHLICH reduziert wurden. Vorher hielt es
+    /// jedes Abwaerts-Verdikt aller Uebungen fest - auch das einer Uebung, die die Absenz-Reduktion nie beruehrt hat.
+    func testAnExerciseTheAbsenceDeloadDidNotReduceKeepsItsDownwardVerdict() throws {
+        let end = Date()
+        let defaults = makeDefaults(lastAppliedAt: end.addingTimeInterval(-3 * 86_400))
+
+        // (a) keine Historie vor der Pause - z. B. eine neu in den Plan genommene Uebung
+        let fresh = try makeScene(sessionEnd: end)
+        let newLift = try addExercise(fresh, suggestedWeight: 85, targetRir: 2, logs: sets(weight: 85, reps: 3, rir: 0))
+        XCTAssertEqual(ProgressionApplicator.apply(to: fresh.session, in: fresh.context, defaults: defaults).map(\.action),
+                       [.deload(by: 2.5)])
+        XCTAssertEqual(newLift.suggestedWeight, 82.5)
+
+        // (b) dasselbe Gewicht wie vor der Pause: die Reduktion hat diese Uebung nicht beruehrt
+        let unchanged = try makeScene(sessionEnd: end)
+        let sameLoad = try addExercise(unchanged, suggestedWeight: 85, targetRir: 2, logs: sets(weight: 85, reps: 3, rir: 0))
+        try addEarlierSession(unchanged, for: sameLoad, endedAt: end.addingTimeInterval(-33 * 86_400),
+                              logs: sets(weight: 85, reps: 6, rir: 2))
+        XCTAssertEqual(ProgressionApplicator.apply(to: unchanged.session, in: unchanged.context, defaults: defaults).map(\.action),
+                       [.deload(by: 2.5)])
+        XCTAssertEqual(sameLoad.suggestedWeight, 82.5)
+    }
+
+    /// Dieselbe Session, zwei Uebungen: die reduzierte wird gehalten, die nicht reduzierte wird gesenkt.
+    func testTheGuardDecidesPerExerciseInTheSameSession() throws {
+        let end = Date()
+        let scene = try makeScene(sessionEnd: end)
+        let squat = try addExercise(scene, name: "Kniebeuge", suggestedWeight: 85, targetRir: 2,
+                                    logs: sets(weight: 85, reps: 3, rir: 0))
+        let bench = try addExercise(scene, name: "Bankdrücken", suggestedWeight: 60, targetRir: 2,
+                                    logs: sets(weight: 60, reps: 3, rir: 0))
+        try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-33 * 86_400),
+                              logs: sets(weight: 100, reps: 6, rir: 2))
+        let defaults = makeDefaults(lastAppliedAt: end.addingTimeInterval(-3 * 86_400))
+
+        let outcomes = ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults)
+
+        XCTAssertEqual(outcomes.map(\.exerciseName), ["Bankdrücken"])
+        XCTAssertEqual(outcomes.map(\.action), [.deload(by: 2.5)])
+        XCTAssertEqual(squat.suggestedWeight, 85, "reduziert und knapp verfehlt: Rueckkehr-Schwaeche, gehalten")
+        XCTAssertEqual(bench.suggestedWeight, 57.5, "nicht reduziert: das normale Abwaerts-Verdikt")
+    }
+
+    /// Review PR #320: deutliches Versagen (hoechstens die Haelfte der Mindestwiederholungen) ist echte
+    /// Ueberlastung - die Reduktion bleibt auch fuer eine reduzierte Uebung im Fenster moeglich.
+    func testAClearFailureInsideTheWindowStillLowersAReducedExercise() throws {
+        let end = Date()
+        let scene = try makeScene(sessionEnd: end)
+        let squat = try addExercise(scene, suggestedWeight: 85, targetRir: 2, logs: sets(weight: 85, reps: 2, rir: 0))
+        try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-33 * 86_400),
+                              logs: sets(weight: 100, reps: 6, rir: 2))
+        let defaults = makeDefaults(lastAppliedAt: end.addingTimeInterval(-3 * 86_400))
+
+        let replay = ProgressionApplicator.evaluateOnly(for: scene.session, defaults: defaults)
+        let outcomes = ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults)
+
+        XCTAssertEqual(outcomes.map(\.action), [.deload(by: 2.5)], "2 Wiederholungen bei mindestens 5 und Versagen: keine Rueckkehr-Schwaeche mehr")
+        XCTAssertEqual(squat.suggestedWeight, 82.5)
+        XCTAssertEqual(replay.map(\.action), outcomes.map(\.action), "das Replay zeigt, was apply schreibt")
+        XCTAssertEqual(ProgressionApplicator.evaluateOnly(for: scene.session, defaults: defaults).map(\.action), outcomes.map(\.action),
+                       "auch nach apply sagt das Replay dasselbe - die Entscheidung haengt an den Logs, nicht am geaenderten Gewicht")
+    }
+
+    /// Review PR #320: wiederholtes Versagen seit der Reduktion ist echte Ueberlastung. Das erste knappe Verfehlen
+    /// bleibt Rueckkehr-Schwaeche (Halten, siehe oben) - erst das zweite senkt.
+    func testARepeatedMissSinceTheReductionLowersTheExerciseAgain() throws {
+        let end = Date()
+        let scene = try makeScene(sessionEnd: end)
+        let squat = try addExercise(scene, suggestedWeight: 85, targetRir: 2, logs: sets(weight: 85, reps: 3, rir: 0))
+        try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-36 * 86_400),
+                              logs: sets(weight: 100, reps: 6, rir: 2))
+        try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-3 * 86_400),
+                              logs: sets(weight: 85, reps: 3, rir: 0))
+        let defaults = makeDefaults(lastAppliedAt: end.addingTimeInterval(-6 * 86_400))
+
+        let outcomes = ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults)
+
+        XCTAssertEqual(outcomes.map(\.action), [.deload(by: 2.5)], "zweites Verfehlen seit der Reduktion: echte Ueberlastung")
+        XCTAssertEqual(squat.suggestedWeight, 82.5)
+    }
+
+    /// Gegenprobe: eine fruehere Session im Fenster OHNE Fehlversuch macht das heutige Verfehlen nicht zum "wiederholten".
+    func testAnEarlierSessionWithoutAMissDoesNotCountAsRepeatedFailure() throws {
+        let end = Date()
+        let scene = try makeScene(sessionEnd: end)
+        let squat = try addExercise(scene, suggestedWeight: 85, targetRir: 2, logs: sets(weight: 85, reps: 3, rir: 0))
+        try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-36 * 86_400),
+                              logs: sets(weight: 100, reps: 6, rir: 2))
+        try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-3 * 86_400),
+                              logs: sets(weight: 85, reps: 6, rir: 1))
+        let defaults = makeDefaults(lastAppliedAt: end.addingTimeInterval(-6 * 86_400))
+
+        XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults).isEmpty)
+        XCTAssertEqual(squat.suggestedWeight, 85)
     }
 
     /// Ticket-Szenario 2: schafft der Nutzer nach der Rueckkehr die volle Wiederholungszahl, bleibt ein Aufwaerts-Verdikt moeglich.
@@ -212,6 +330,52 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
 
         XCTAssertEqual(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults).count, 1)
         XCTAssertEqual(squat.suggestedWeight, 82.5)
+    }
+
+    // MARK: - Eine Reduktion erhoeht nie ein Gewicht
+
+    /// Review PR #320: `max(Schritt, Gewicht - Schritt)` machte aus 2,0 kg bei Schrittweite 2,5 ein "Deload" auf 2,5 kg.
+    func testADeloadNeverRaisesAWeightBelowTheProgressionStep() throws {
+        let scene = try makeScene()
+        let fly = try addExercise(scene, name: "Fliegende", suggestedWeight: 2, targetRir: 2, isCompound: false,
+                                  logs: sets(weight: 2, reps: 3, rir: 0))
+        let defaults = makeDefaults()
+
+        XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults).isEmpty,
+                      "nichts Niedrigeres moeglich: Halten statt Pseudo-Deload")
+        XCTAssertEqual(fly.suggestedWeight, 2, "vorher: 2,5 kg - ein 'Deload', der das Gewicht erhoehte")
+        XCTAssertTrue(ProgressionApplicator.evaluateOnly(for: scene.session, defaults: defaults).isEmpty,
+                      "auch im Replay kein Abwaerts-Hinweis")
+    }
+
+    func testADeloadAtExactlyOneStepStaysPut() throws {
+        let scene = try makeScene()
+        let raise = try addExercise(scene, name: "Seitheben", suggestedWeight: 2.5, targetRir: 2, isCompound: false,
+                                    logs: sets(weight: 2.5, reps: 3, rir: 0))
+        XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).isEmpty)
+        XCTAssertEqual(raise.suggestedWeight, 2.5)
+    }
+
+    /// Gegenprobe: knapp ueber einer Schrittweite wird weiter gesenkt - bis auf eine Schrittweite, nie darunter.
+    func testADeloadJustAboveTheStepStillLowersTheWeightToOneStep() throws {
+        let scene = try makeScene()
+        let curl = try addExercise(scene, name: "Curl", suggestedWeight: 4, targetRir: 2, isCompound: false,
+                                   logs: sets(weight: 4, reps: 3, rir: 0))
+        XCTAssertEqual(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).map(\.action),
+                       [.deload(by: 2.5)])
+        XCTAssertEqual(curl.suggestedWeight, 2.5)
+    }
+
+    /// Die Schrittweite ist die der Uebung: bei 1,25 kg liegt 2,0 kg ueber der Schrittweite und wird auf 1,25 gesenkt.
+    func testTheFloorFollowsTheExercisesOwnProgressionStep() throws {
+        let scene = try makeScene()
+        let lateral = try addExercise(scene, name: "Seitheben Kabel", suggestedWeight: 2, targetRir: 2, isCompound: false,
+                                      logs: sets(weight: 2, reps: 3, rir: 0))
+        lateral.progressionStep = 1.25
+
+        XCTAssertEqual(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).map(\.action),
+                       [.deload(by: 1.25)])
+        XCTAssertEqual(lateral.suggestedWeight, 1.25)
     }
 
     // MARK: - Replay und apply bleiben gleich

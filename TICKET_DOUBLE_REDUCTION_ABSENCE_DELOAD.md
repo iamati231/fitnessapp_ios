@@ -4,11 +4,32 @@
 **Umgesetzt mit #318 (Punkt 3)** als Zeitfenster-Variante von **Option B**, ohne neuen Zustand.
 
 `ProgressionApplicator` liest den vorhandenen Zeitstempel `AbsenceDeload.lastAppliedKey`. Liegt der letzte
-Absence-Deload weniger als `AbsenceDeload.reapplyCooldownDays` (14) Tage vor dem Ende der Session, wird ein
-Abwärts-Verdikt (`.deload`) zum Halten (`ComebackAdvisor.isWithinReturnWindow`). Aufwärts-Verdikte und Sessions
-ohne Absence-Deload laufen unverändert — das sind die drei Verifikationsszenarien unten, getestet in
-`ProgressionApplicatorTargetRIRTests`. Der Zeitstempel ist der Marker des Schreibers selbst; die Frage nach
-dem „letzten Schreiber“ aus Option B stellt sich dadurch nicht.
+Absence-Deload weniger als `AbsenceDeload.reapplyCooldownDays` (14) Tage vor dem Ende der Session
+(`ComebackAdvisor.isWithinReturnWindow`), wird ein Abwärts-Verdikt (`.deload`) zum Halten — **aber nur pro Übung
+und nur bei Rückkehr-Schwäche** (`ComebackAdvisor.holdsDeloadAsReturnNoise`). Die erste Fassung hielt im ganzen
+Fenster *jedes* Abwärts-Verdikt aller Übungen fest; das widersprach dem Abschnitt „Warum nicht einfach sperren?“
+(echte Überlastung muss weiter gesenkt werden). Gehalten wird nur, wenn **alles** zutrifft:
+
+1. Die Session liegt im Fenster.
+2. **Diese Übung wurde tatsächlich reduziert**: ihre Last liegt unter der Last der letzten Session vor der
+   Absence-Reduktion (aus den `ExerciseLog`s der Übung abgeleitet, kein neuer Zustand). Ohne Vor-Pausen-Historie
+   oder bei gleicher/höherer Last gilt das Abwärts-Verdikt wie immer.
+3. Das Versagen ist **nicht deutlich**: kein Satz bis zum Versagen bei höchstens der Hälfte der Mindestwiederholungen
+   (`ComebackAdvisor.isClearFailure`; 5er-Untergrenze: 2 oder weniger, 8er-Untergrenze: 4 oder weniger).
+4. Das Versagen ist **nicht wiederholt**: in keiner früheren Session seit der Reduktion wurde die Untergrenze schon
+   bis zum Versagen verfehlt. Das erste knappe Verfehlen ist Rückkehr-Schwäche, das zweite echte Überlastung.
+
+Aufwärts-Verdikte und Sessions ohne Absence-Deload laufen unverändert. Die Entscheidung hängt an den Logs und am
+Zeitstempel, nicht am geänderten `suggestedWeight` — `evaluateOnly` (Replay) sagt nach `apply` dasselbe. Die
+Szenarien unten sind getestet in `ReturnWindowDeloadTests` (Regel) und `ProgressionApplicatorTargetRIRTests`
+(Verdrahtung). Der Zeitstempel ist der Marker des Schreibers selbst; die Frage nach dem „letzten Schreiber“ aus
+Option B stellt sich dadurch nicht.
+
+Mit demselben Review: **eine Reduktion erhöht nie ein Gewicht.** `ProgressionEvaluator.weightAfterDeload` (eine
+Schrittweite weniger, nie unter eine Schrittweite, `nil` bei Gewicht ≤ Schrittweite) ersetzt das alte
+`max(Schritt, Gewicht − Schritt)` im Applicator, das aus 2,0 kg bei Schrittweite 2,5 ein „Deload“ auf 2,5 kg machte.
+Dasselbe gilt für `ComebackAdvisor.reducedWeight` (Ergebnis ≤ Ausgangsgewicht) und `DeloadManager.startDeload`
+(Übung bleibt unberührt, wenn sich nichts senken lässt).
 
 Nicht umgesetzt: Option A (Session-Zähler, weiterer Shared-State) und Option C (RIR-Puffer statt
 Gewichtssperre). Offen, falls ein 14-Tage-Fenster fachlich nicht genügt (z. B. bei seltenem Training, wenn nur
@@ -111,6 +132,11 @@ Belastungstoleranz, nicht Maximalkraft).
   Wiederholungszahl: **normales Aufwärtsverdikt möglich**.
 - Nutzer ohne Absence-Deload schafft zu wenig Reps: **normales Abwärtsverdikt
   bleibt erhalten** (kein übermäßiger Schutz).
+- Übung, die die Absence-Reduktion nicht berührt hat (keine Vor-Pausen-Historie oder gleiches Gewicht), im selben
+  Fenster: **normales Abwärtsverdikt**; die reduzierte Übung derselben Session bleibt gehalten.
+- Reduzierte Übung, Versagen deutlich unter der Untergrenze (≤ Hälfte): **Reduktion bleibt möglich**.
+- Reduzierte Übung, zweites Verfehlen seit der Reduktion: **Reduktion bleibt möglich**.
+- Gewicht ≤ Schrittweite (auch < 2,5 kg): **kein „Deload“, der das Gewicht erhöht**.
 
 ## Referenzen
 
