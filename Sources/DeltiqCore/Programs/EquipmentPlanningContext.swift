@@ -44,6 +44,16 @@ public struct EquipmentPlanningContext: Sendable, Equatable {
     /// "Equipment angepasst" / "Equipment fehlt" zeigen muss (Vorgabe: nie
     /// "Equipment bestätigt" / "Alle Geräte vorhanden" für eine Annahme).
     public var isAssumption: Bool { source == .gymAssumption }
+
+    /// Phase 4 (Issue #311): grobe `Equipment`-Kategorien, mit denen der Plan-Builder
+    /// im Onboarding vorbelegt wird. Abgeleitet aus dem EFFEKTIVEN Profil (inkl.
+    /// Gym-Planungsannahme) - nicht aus der rohen, bis zur Bestaetigung leeren
+    /// Legacy-Projektion: ein Gym-Nutzer ohne individuelle Einrichtung bekam sonst
+    /// vom Builder einen reinen Koerpergewichtsplan, waehrend Matching und Vorschau
+    /// fuer ihn ein vollstaendiges Studio annahmen (Persona "Gym, Abnehmen, 2 Tage").
+    public var builderEquipmentPreferences: Set<Equipment> {
+        effectiveProfile.legacyEquipmentPreferences
+    }
 }
 
 public enum EquipmentPlanningResolver {

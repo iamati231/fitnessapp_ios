@@ -390,9 +390,13 @@ public struct OnboardingView: View {
                 // (Coaching-Step) und `weeklyGoal` ("wie oft pro Woche") -
                 // der Builder fragte Ziel UND Tage nochmal komplett von Null
                 // ab, obwohl beide Antworten hier bereits vorliegen.
+                // Phase 4 (Issue #311): Vorbelegung aus dem EFFEKTIVEN Planungskontext
+                // (`builderEquipmentPreferences`), nicht aus `derivedLegacyEquipment` -
+                // das ist bis zur Bestaetigung leer und machte aus dem Builder fuer
+                // einen unbestaetigten Gym-Nutzer einen Koerpergewichtsplan.
                 PlanBuilderView(initialInput: PlanGeneratorInput(
                     selections: [],
-                    equipmentPreferences: derivedLegacyEquipment,
+                    equipmentPreferences: equipmentPlanningContext.builderEquipmentPreferences,
                     usesFixedWeekdays: false
                 ), preseededEnduranceModality: enduranceModality,
                 preseededGoal: trainingGoal,

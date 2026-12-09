@@ -52,7 +52,52 @@ public enum PlanQualityAnalyzer {
     /// bewertet - der Generator repariert pro Selection, bei mehreren Selections ist
     /// ein `DaySpec` ohne Herkunfts-ID keiner mehr eindeutig zuzuordnen (siehe
     /// `PlanGenerator.matchingSelection`). Alle Uebungs-/Tages-Pruefungen laufen immer.
+    /// Ausdauer-Selections (Laufen/Radfahren) werden separat gegen ihre Tage geprueft
+    /// (Phase 4): Tagesanzahl je Sportart, Sportart-Kennzeichnung, Dauer-/Streckenziel.
     public static func analyze(_ result: PlanGenerator.Result, input: PlanGeneratorInput) -> PlanQualityReport {
+        let strength = analyzeStrength(result, input: input)
+        let cardio = cardioFindings(result, input: input)
+        return PlanQualityReport(
+            issues: strength.issues + cardio.issues, limitations: strength.limitations + cardio.limitations,
+            weeklyExerciseCount: strength.weeklyExerciseCount, coveredMajorMuscles: strength.coveredMajorMuscles,
+            coveredPatterns: strength.coveredPatterns, estimatedSessionMinutes: strength.estimatedSessionMinutes
+        )
+    }
+
+    private static func cardioFindings(
+        _ result: PlanGenerator.Result, input: PlanGeneratorInput
+    ) -> (issues: [PlanQualityReport.Finding], limitations: [PlanQualityReport.Finding]) {
+        let selections = input.selections.filter { $0.kind.isCardio }
+        guard !selections.isEmpty else { return ([], []) }
+        let cardioDays = result.days.map(\.spec).filter { $0.exercises.contains(where: \.isCardio) }
+        var issues: [PlanQualityReport.Finding] = []
+        let allowedKinds = Set(selections.map(\.kind))
+        for kind in TrainingTypeKind.allCases where allowedKinds.contains(kind) {
+            let requested = selections.filter { $0.kind == kind }.reduce(0) { $0 + $1.daysPerWeek }
+            let actual = cardioDays.filter { $0.enduranceSportKind == kind }.count
+            if actual != requested {
+                issues.append(.init(code: "cardioDayCountMismatch", detail: "\(kind.rawValue): \(actual) Tage statt \(requested)"))
+            }
+        }
+        for day in cardioDays {
+            if let sport = day.enduranceSportKind, !allowedKinds.contains(sport) {
+                issues.append(.init(code: "cardioSportMismatch", detail: "\(day.name): \(sport.rawValue) nicht gewaehlt"))
+            } else if day.enduranceSportKind == nil {
+                issues.append(.init(code: "cardioSportMismatch", detail: "\(day.name): ohne Sportart"))
+            }
+            // Ohne Zeitformat braucht jede Cardio-Uebung ein Dauer- oder Streckenziel, sonst
+            // zeigt die UI einen Lauf ohne jede Vorgabe.
+            guard day.timeFormat == nil else { continue }
+            for exercise in day.exercises where exercise.isCardio {
+                if (exercise.targetDurationMinutes ?? 0) <= 0, (exercise.targetDistanceKm ?? 0) <= 0 {
+                    issues.append(.init(code: "cardioWithoutTarget", detail: "\(day.name): \(exercise.name)"))
+                }
+            }
+        }
+        return (issues, [])
+    }
+
+    private static func analyzeStrength(_ result: PlanGenerator.Result, input: PlanGeneratorInput) -> PlanQualityReport {
         let selections = input.selections.filter { !$0.kind.isCardio }
         let emptyReport = { (issues: [PlanQualityReport.Finding], limitations: [PlanQualityReport.Finding]) in
             PlanQualityReport(
@@ -201,6 +246,118 @@ public enum PlanQualityAnalyzer {
         return PlanQualityReport(
             issues: issues, limitations: limitations, weeklyExerciseCount: usedTemplates.count,
             coveredMajorMuscles: coveredMajors, coveredPatterns: coveredPatterns,
+            estimatedSessionMinutes: sessionMinutes
+        )
+    }
+
+    /// Phase 4 (Issue #311): Katalog-Pfad. Bewertet den aus einer `ProgramTemplate` aufgeloesten
+    /// Plan (nach Equipment-Substitution UND Baseline-Substitution) gegen das Profil, das die
+    /// Vorschau gesehen hat. Handgeschriebene Templates tragen weder Sessiondauer noch Pool:
+    /// FAIL sind harte Defekte (Equipment verletzt, Baseline-Band verletzt, leerer/doppelter Tag,
+    /// unbekannte Uebung, Dehnung als Arbeitssatz, unsinnige Saetze/Pausen/RIR/Haltezeit);
+    /// Limitierungen (CONFLICT) sind unbestaetigtes Equipment, durch die Baseline entfernte
+    /// Uebungen und Hauptmuskelgruppen/Grundmuster, die das Template nicht direkt trainiert.
+    /// Zeitformat-Tage (AMRAP/EMOM/Zirkel) tragen ihre eigene Semantik: dort keine Satz-/Wdh.-/
+    /// Pausen-Pruefung.
+    public static func analyze(
+        resolved selection: ResolvedPlanSelection, requestedDays: Int,
+        profile: UserEquipmentProfile, bands: BaselineBands
+    ) -> PlanQualityReport {
+        var issues: [PlanQualityReport.Finding] = []
+        var limitations: [PlanQualityReport.Finding] = []
+        let days = selection.days
+        if days.isEmpty {
+            issues.append(.init(code: "emptyPlan", detail: "\(selection.templateID): keine Tage"))
+        } else if days.count != requestedDays {
+            issues.append(.init(code: "dayCountMismatch", detail: "\(days.count) Tage statt \(requestedDays)"))
+        }
+
+        var workingTemplates: [ExerciseTemplateSpec] = []
+        var coverageTemplates: [ExerciseTemplateSpec] = []
+        var sessionMinutes: [Int] = []
+        // Ein durch die Baseline geleerter Tag ist KEIN Generatorfehler: die Vorschau zeigt
+        // ihn als kritischen `BaselineConflict` und blockiert die Uebernahme.
+        let blockedDayNames = Set(selection.baselineConflicts.filter(\.isCritical).map(\.dayName))
+        for day in days {
+            let label = day.name
+            let names = day.exercises.map(\.name)
+            if names.isEmpty {
+                if blockedDayNames.contains(label) {
+                    limitations.append(.init(code: "baselineEmptiesDay", detail: label))
+                } else {
+                    issues.append(.init(code: "emptyDay", detail: label))
+                }
+            }
+            let hasOwnFormat = day.timeFormat != nil
+            // Aufwaerm-/Ausklang-Eintraege gleichen Namens ("Gehen / Einlaufen") und Zeitformate mit
+            // Links-/Rechts-Paaren (Kettlebell Windmill) sind gewollt - nur Arbeitssaetze zaehlen.
+            let workingNames = day.exercises.filter { $0.role == .workingSet }.map(\.name)
+            if !hasOwnFormat, Set(workingNames).count != workingNames.count {
+                issues.append(.init(code: "duplicateInDay", detail: "\(label): Uebung doppelt"))
+            }
+            var seconds = 0
+            for exercise in day.exercises {
+                guard let template = ExerciseLibraryData.byName[exercise.name] else {
+                    issues.append(.init(code: "unknownExercise", detail: "\(label): \(exercise.name) nicht im Katalog"))
+                    continue
+                }
+                coverageTemplates.append(template)
+                if template.planPattern == .stretch, exercise.role == .workingSet {
+                    issues.append(.init(code: "stretchAsWorkingSet", detail: "\(label): \(exercise.name)"))
+                }
+                // Cardio-Eintraege nimmt `ExerciseAlternativeFinder.baselineSubstitute` bewusst aus.
+                if !template.isCardio, let minBand = template.effectiveBaselineMinBand,
+                   !bands.band(for: template.primaryMuscle).meetsMinimum(minBand) {
+                    issues.append(.init(code: "bandViolation", detail: "\(label): \(exercise.name) braucht Band \(minBand.rawValue)"))
+                }
+                guard !hasOwnFormat, !exercise.isCardio, exercise.role == .workingSet else { continue }
+                workingTemplates.append(template)
+                seconds += exercise.sets * (exercise.restSeconds + 30) + 20
+                if template.isTimeBased {
+                    if exercise.repsMin < 10 || exercise.repsMax > 120 {
+                        issues.append(.init(code: "holdOutOfRange", detail: "\(label): \(exercise.name) Haltezeit \(exercise.repsMin)-\(exercise.repsMax)s"))
+                    }
+                } else if exercise.repsMax > 30 {
+                    issues.append(.init(code: "repsOutOfRange", detail: "\(label): \(exercise.name) \(exercise.repsMin)-\(exercise.repsMax) Wdh."))
+                }
+                if !(30...240).contains(exercise.restSeconds) {
+                    issues.append(.init(code: "restOutOfRange", detail: "\(label): \(exercise.name) Pause \(exercise.restSeconds)s"))
+                }
+                if exercise.targetRir < 0 || exercise.targetRir > 4 {
+                    issues.append(.init(code: "rirOutOfRange", detail: "\(label): \(exercise.name) RIR \(exercise.targetRir)"))
+                }
+                if !(1...6).contains(exercise.sets) {
+                    issues.append(.init(code: "setsOutOfRange", detail: "\(label): \(exercise.name) \(exercise.sets) Saetze"))
+                }
+            }
+            if !hasOwnFormat { sessionMinutes.append(seconds / 60) }
+        }
+
+        // Dieselbe Pruefung wie Matching/Vorschau (`PlanEquipmentChecker`), jetzt auf den
+        // FINALEN Tagen: die Baseline-Substitution darf kein ungeprueftes Equipment einfuehren.
+        switch PlanEquipmentChecker.check(days: days, against: profile) {
+        case .available:
+            break
+        case let .unavailable(gaps):
+            issues.append(.init(code: "equipmentUnavailable", detail: gaps.prefix(3).map(\.exerciseName).joined(separator: ", ")))
+        case let .unknown(gaps):
+            limitations.append(.init(code: "equipmentUnknown", detail: gaps.prefix(3).map(\.exerciseName).joined(separator: ", ")))
+        }
+        for conflict in selection.baselineConflicts where !conflict.isCritical {
+            limitations.append(.init(code: "baselineConflict", detail: "\(conflict.dayName): \(conflict.exerciseName) entfernt"))
+        }
+
+        let coveredMuscles = Set(coverageTemplates.map(\.primaryMuscle))
+        let coveredPatterns = Set(coverageTemplates.map(\.planPattern))
+        for muscle in majorMuscles where !coveredMuscles.contains(muscle) {
+            limitations.append(.init(code: "templateLacksMuscle", detail: muscle.rawValue))
+        }
+        for pattern in PlanMovementPattern.fundamentals where !coveredPatterns.contains(pattern) {
+            limitations.append(.init(code: "templateLacksPattern", detail: pattern.rawValue))
+        }
+        return PlanQualityReport(
+            issues: issues, limitations: limitations, weeklyExerciseCount: workingTemplates.count,
+            coveredMajorMuscles: coveredMuscles.intersection(majorMuscles), coveredPatterns: coveredPatterns,
             estimatedSessionMinutes: sessionMinutes
         )
     }

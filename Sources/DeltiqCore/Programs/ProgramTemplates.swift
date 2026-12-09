@@ -218,7 +218,9 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Seitstütz",                   sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60, targetRir: 3.0)
             ]),
             DaySpec(name: "Ganzkörper HIIT", localizationKey: "plan.day.fullBodyHIIT", type: .fullBody, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Burpees",                      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                // Burpees sind im Katalog zeitbasiert (`isTimeBased`, per Test festgeschrieben):
+                // repsMin/repsMax tragen Sekunden - "8-12" wurde als "8-12 Sek." angezeigt.
+                ExerciseSpec(name: "Burpees",                      sets: 3, repsMin: 20, repsMax: 30, restSeconds: 90),
                 ExerciseSpec(name: "Breite Liegestütze",          sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Jump Squat",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Mountain Climbers",            sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60),
