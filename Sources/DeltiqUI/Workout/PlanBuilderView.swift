@@ -1493,6 +1493,12 @@ public struct PlanBuilderView: View {
         lastGeneratedInput = input
     }
 
+    /// #318 Punkt 6: Schluessel der Dosierungs-Saetze des gerade gezeigten Vorschlags - aus derselben Eingabe,
+    /// aus der er erzeugt wurde (`lastGeneratedInput`), nicht aus der evtl. schon geaenderten Auswahl.
+    private var dosingExplanationKeys: [String] {
+        lastGeneratedInput.map { DosingExplanation.keys(for: $0) } ?? []
+    }
+
     /// Reines Anzeige-Lookup fuer `resultDayRow`s Badge - bewusst OHNE
     /// `.medium`-Default (Nachbesserung, "kein stilles .medium fuer
     /// fehlende Zuordnung"). `nil` heisst "fuer diesen Tag nicht bewertet"
@@ -1675,6 +1681,18 @@ public struct PlanBuilderView: View {
                         Section {
                             PlanCoverageNoticeView(notices: notices)
                         }
+                    }
+
+                    // #318 Punkt 6: warum diese Saetze/Wiederholungen/Pausen/Reserve (nichts fuer reine Cardio-Plaene).
+                    if !dosingExplanationKeys.isEmpty {
+                        Section {
+                            ForEach(dosingExplanationKeys, id: \.self) { key in
+                                Text(String(localized: String.LocalizationValue(key), bundle: .module))
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .listRowBackground(Color.deltiqOrange.opacity(0.08))
                     }
 
                     if let builderEquipmentStatus {

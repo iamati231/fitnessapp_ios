@@ -713,17 +713,21 @@ public struct ExerciseEditorView: View {
         .listRowSeparatorTint(Color.Deltiq.divider)
     }
 
-    /// Footer-Wording erklaert die RIR-Schwelle. Wird je nach Compound-Toggle
-    /// dynamisch angepasst, damit der User direkt sieht, wann die App
-    /// progressed.
+    /// Footer-Wording erklaert die RIR-Schwelle, ab der die App steigert. Issue #318: es nennt die EFFEKTIVE
+    /// Schwelle - dieselbe Aufloesung wie die Auswertung (`ProgressionEvaluator.requiredRIR`) - und sagt, ob
+    /// sie aus dem Ziel-RIR der Uebung oder aus der Plan-Einstellung kommt.
     private var progressionFooterText: String {
-        // DEL-151: lokalisiert via String-Catalog — vorher hartcodierte
-        // deutsche Literale, die auf TR/EN-iPhones deutsch stehen blieben.
-        if exercise.isCompound {
-            return String(localized: "editor.exercise.smartProgressionFooterCompound", bundle: .module)
-        } else {
-            return String(localized: "editor.exercise.smartProgressionFooterIsolation", bundle: .module)
-        }
+        // DEL-151: lokalisiert via String-Catalog.
+        let planOverride = exercise.day?.plan?.progressionTargetRIROverride
+        let threshold = ProgressionEvaluator.requiredRIR(
+            planOverride: planOverride,
+            exerciseTargetRIR: exercise.targetRir,
+            isCompound: exercise.isCompound
+        )
+        let format = planOverride == nil
+            ? String(localized: "editor.exercise.smartProgressionFooter", bundle: .module)
+            : String(localized: "editor.exercise.smartProgressionFooterPlanOverride", bundle: .module)
+        return String(format: format, threshold.formattedRIR)
     }
 
     /// Picker bindet auf das `ProgressionStep`-enum, persistiert wird der

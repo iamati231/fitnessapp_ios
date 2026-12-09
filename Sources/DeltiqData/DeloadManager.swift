@@ -81,9 +81,13 @@ public enum DeloadManager {
                           exercise.deloadOriginalWeight == nil,
                           let original = exercise.suggestedWeight,
                           original > 0 else { continue }
+                    let reduced = max((original * factor / 2.5).rounded() * 2.5, 2.5)
+                    // Eine Reduktion erhoeht nie: bei Gewichten bis 2,5 kg (kleinster Plattensprung) gibt es nichts
+                    // Niedrigeres - die Uebung bleibt unberuehrt und bekommt keinen Snapshot. Vorher machte das
+                    // Minimum 2,5 aus 2,0 kg ein "reduziertes" Gewicht von 2,5 kg.
+                    guard reduced < original else { continue }
                     exercise.deloadOriginalWeight = original
-                    let reduced = (original * factor / 2.5).rounded() * 2.5
-                    exercise.suggestedWeight = max(reduced, 2.5)
+                    exercise.suggestedWeight = reduced
                     changed.append((exercise, original))
                 }
             }

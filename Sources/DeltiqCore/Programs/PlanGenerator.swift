@@ -1088,20 +1088,19 @@ public enum PlanGenerator {
         case .intermediate: base = (3, 8, 12, 90)
         case .advanced:     base = (4, 6, 10, 100)
         }
-        let sets = track == .returner ? max(2, base.sets - 1) : base.sets
-        let rirBuffer: Float = track == .returner ? 1.0 : 0.0
+        // #318 Punkt 4: dieselbe Regel (`ReturnerDosing`) gilt fuer Vorlagen-Plaene.
+        let isReturner = track == .returner
+        let sets = isReturner ? ReturnerDosing.sets(base.sets) : base.sets
+        func reserve(_ rir: Float) -> Float { isReturner ? ReturnerDosing.reserve(rir) : rir }
         switch goal {
         case .strength:
-            return (sets, max(3, base.repsMin - 3), max(5, base.repsMax - 4), base.restSeconds + 30,
-                    min(4.0, 1.0 + rirBuffer))
+            return (sets, max(3, base.repsMin - 3), max(5, base.repsMax - 4), base.restSeconds + 30, reserve(1.0))
         case .hypertrophy, .functional, .hybrid:
-            return (sets, base.repsMin, base.repsMax, base.restSeconds, min(4.0, 2.0 + rirBuffer))
+            return (sets, base.repsMin, base.repsMax, base.restSeconds, reserve(2.0))
         case .weightLoss:
-            return (sets, base.repsMin + 3, base.repsMax + 3, max(45, base.restSeconds - 30),
-                    min(4.0, 3.0 + rirBuffer))
+            return (sets, base.repsMin + 3, base.repsMax + 3, max(45, base.restSeconds - 30), reserve(3.0))
         case .endurance:
-            return (sets, base.repsMin + 6, base.repsMax + 8, max(30, base.restSeconds - 45),
-                    min(4.0, 3.5 + rirBuffer))
+            return (sets, base.repsMin + 6, base.repsMax + 8, max(30, base.restSeconds - 45), reserve(3.5))
         }
     }
 

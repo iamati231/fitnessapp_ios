@@ -20931,48 +20931,48 @@
         }
       }
     },
-    "editor.exercise.smartProgressionFooterCompound": {
+    "editor.exercise.smartProgressionFooter": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compound: Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz noch mindestens 2 Wiederholungen übrig hattest (RIR ≥ 2), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement."
+            "value": "Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz mindestens RIR %@ erreichst (so viele Wiederholungen hattest du noch übrig), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement. Die Schwelle ist das Ziel-RIR dieser Übung."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compound: When you hit the upper rep limit in every set AND still had at least 2 reps in reserve in the last set (RIR ≥ 2), the weight automatically increases by your set increment next time."
+            "value": "When you hit the upper rep limit in every set AND reach at least RIR %@ in the last set (that many reps still in reserve), the weight automatically increases by your set increment next time. The threshold is this exercise's target RIR."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bileşik: Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az 2 tekrar daha yapabilecek durumdaysan (RIR ≥ 2), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir."
+            "value": "Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az RIR %@ değerine ulaşırsan (o kadar tekrar daha yapabilecek durumdaysan), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir. Eşik, bu hareketin hedef RIR değeridir."
           }
         }
       }
     },
-    "editor.exercise.smartProgressionFooterIsolation": {
+    "editor.exercise.smartProgressionFooterPlanOverride": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isolation: Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz noch mindestens 1 Wiederholung übrig hattest (RIR ≥ 1), steigt das Gewicht beim nächsten Mal um das eingestellte Inkrement."
+            "value": "Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz mindestens RIR %@ erreichst (so viele Wiederholungen hattest du noch übrig), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement. Die Schwelle kommt aus den Plan-Einstellungen (Progressions-Ziel-RIR) und gilt für alle Übungen des Plans."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isolation: When you hit the upper rep limit in every set AND still had at least 1 rep in reserve in the last set (RIR ≥ 1), the weight increases by your set increment next time."
+            "value": "When you hit the upper rep limit in every set AND reach at least RIR %@ in the last set (that many reps still in reserve), the weight automatically increases by your set increment next time. The threshold comes from the plan settings (Progression Target RIR) and applies to every exercise in the plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İzolasyon: Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az 1 tekrar daha yapabilecek durumdaysan (RIR ≥ 1), ağırlık bir sonraki sefer ayarladığın artış kadar yükselir."
+            "value": "Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az RIR %@ değerine ulaşırsan (o kadar tekrar daha yapabilecek durumdaysan), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir. Eşik plan ayarlarından (İlerleme Hedef RIR) gelir ve plandaki tüm hareketler için geçerlidir."
           }
         }
       }
@@ -49897,6 +49897,167 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld hareket • %2$@"
+          }
+        }
+      }
+    },
+    "plan.dosing.balanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allround: mittlere bis höhere Wiederholungen und mittlere Pausen für ein ausgewogenes Training."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All-round: moderate to higher reps and medium rests for balanced training."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genel: orta ve yüksek tekrar ile orta dinlenme; dengeli bir antrenman."
+          }
+        }
+      }
+    },
+    "plan.dosing.endurance": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausdauer: viele Wiederholungen und kurze Pausen, damit Muskeln und Kreislauf lange arbeiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endurance: many reps and short rests, so muscles and circulation keep working for longer."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dayanıklılık: çok tekrar ve kısa dinlenme; kaslar ve dolaşım uzun süre çalışır."
+          }
+        }
+      }
+    },
+    "plan.dosing.hypertrophy": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskelaufbau: mittlere Wiederholungszahlen und moderate Pausen – genug Spannung bei guter Erholung zwischen den Sätzen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muscle gain: moderate reps and moderate rests – enough tension with good recovery between sets."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kas gelişimi: orta tekrar sayısı ve orta dinlenme; setler arasında iyi toparlanmayla yeterli gerilim."
+          }
+        }
+      }
+    },
+    "plan.dosing.reserve": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Übung hat eine Ziel-Reserve (RIR). Schaffst du bei einer Gewichtsübung in allen Sätzen die obere Wiederholungszahl mit mindestens dieser Reserve, schlägt die App mehr Gewicht vor."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every exercise has a target reserve (RIR). If you hit the top rep count in all sets of a weighted exercise with at least that reserve, the app suggests more weight."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her egzersizin bir hedef rezervi (RIR) vardır. Ağırlıklı bir egzersizde tüm setlerde üst tekrar sayısını en az bu rezervle tamamlarsan uygulama daha fazla ağırlık önerir."
+          }
+        }
+      }
+    },
+    "plan.dosing.returner": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedereinstieg: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve, bis du wieder im Rhythmus bist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comeback: one set fewer per exercise (at least two) and one more rep in reserve until you are back in rhythm."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; ritmine geri dönene kadar."
+          }
+        }
+      }
+    },
+    "plan.dosing.strength": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kraft: wenige Wiederholungen pro Satz und längere Pausen, damit schwere Sätze sauber gelingen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength: few reps per set and longer rests, so heavy sets stay clean."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuvvet: set başına az tekrar ve daha uzun dinlenme; ağır setler temiz kalır."
+          }
+        }
+      }
+    },
+    "plan.dosing.weightLoss": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fettabbau: eher höhere Wiederholungen und kürzere Pausen für mehr Trainingsdichte pro Einheit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat loss: higher reps and shorter rests for more training density per session."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yağ yakımı: daha yüksek tekrar ve daha kısa dinlenme; seans başına daha yoğun antrenman."
           }
         }
       }
