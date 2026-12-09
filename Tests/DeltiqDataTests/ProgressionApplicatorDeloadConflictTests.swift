@@ -243,11 +243,13 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         XCTAssertEqual(squat.suggestedWeight, 102.5)
     }
 
-    /// Bug-Fix: ein `.deload`, dessen Ergebnis unter 0 fallen wuerde, muss an
-    /// der Step-Size geflootet werden (analog zu `DeloadManager.swift`s
-    /// `max(reduced, 2.5)`) statt auf 0 — ein Arbeitsgewicht von 0 kg ist fuer
-    /// Strength-Uebungen keine sinnvolle Vorgabe.
-    func testDeloadFloorsAtStepSizeInsteadOfZeroWhenResultWouldBeNonPositive() throws {
+    /// Bug-Fix #225: ein Abwaerts-Verdikt darf nie auf 0 (oder darunter) fallen - ein Arbeitsgewicht von 0 kg
+    /// ist fuer Strength-Uebungen keine sinnvolle Vorgabe. Damals wurde bei 2 kg und Schrittweite 2,5 auf die
+    /// Schrittweite "geflootet" (also auf 2,5 kg). Das war eine ERHOEHUNG im Namen einer Reduktion; seit dem
+    /// Review von PR #320 gilt: Liegt das Gewicht nicht ueber der Schrittweite, gibt es nichts Niedrigeres -
+    /// die Vorgabe bleibt, es gibt keinen Abwaerts-Hinweis. Der Boden bei einer Schrittweite gilt weiter, wenn
+    /// sich noch etwas senken laesst (4 kg -> 2,5 kg: `ProgressionApplicatorTargetRIRTests`).
+    func testDeloadBelowTheStepSizeKeepsTheWeightInsteadOfZeroingOrRaisingIt() throws {
         let container = try makeContainer()
         let context = container.mainContext
 
@@ -270,14 +272,10 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
 
         let outcomes = ProgressionApplicator.apply(to: session, in: context)
 
-        XCTAssertEqual(outcomes.count, 1)
-        guard case .deload(let by) = outcomes.first?.action else {
-            return XCTFail("catastrophisches Scheitern muss .deload ausloesen: \(outcomes)")
-        }
-        XCTAssertEqual(by, curl.progressionStep)
+        XCTAssertTrue(outcomes.isEmpty, "nichts Niedrigeres moeglich: Halten statt Pseudo-Deload: \(outcomes)")
         XCTAssertEqual(
-            curl.suggestedWeight, by,
-            "2 kg - 2,5 kg Step waere negativ — muss auf die Step-Size geflootet werden, nicht auf 0"
+            curl.suggestedWeight, 2,
+            "2 kg - 2,5 kg Schrittweite waere negativ: weder auf 0 fallen noch auf 2,5 kg steigen"
         )
     }
 
