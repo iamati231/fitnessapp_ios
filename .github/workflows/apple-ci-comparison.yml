@@ -111,7 +111,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          swift test --filter 'OnboardingPlanMatrixTests|PlanQualityTests' 2>&1 | tee plan-quality-report.log
+          swift test --filter 'OnboardingPlanMatrixTests|PlanQualityTests|PlanConflictVisibilityTests' 2>&1 | tee plan-quality-report.log
           {
             echo '## Plan-Qualitaetsbericht'
             echo '```'

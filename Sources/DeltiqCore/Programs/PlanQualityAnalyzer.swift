@@ -17,6 +17,15 @@ public struct PlanQualityReport: Sendable {
     public struct Finding: Sendable, Hashable {
         public let code: String
         public let detail: String
+        /// Nur bei Abdeckungs-Befunden (fehlende Muskelgruppe/fehlendes Grundmuster) gesetzt -
+        /// `PlanCoverageNotice` macht daraus den nutzersichtbaren Hinweis.
+        public let subject: PlanCoverageNotice.Subject?
+
+        init(code: String, detail: String, subject: PlanCoverageNotice.Subject? = nil) {
+            self.code = code
+            self.detail = detail
+            self.subject = subject
+        }
     }
 
     public enum Verdict: String, Sendable {
@@ -47,6 +56,30 @@ public struct PlanQualityReport: Sendable {
 
 public enum PlanQualityAnalyzer {
     private static let majorMuscles: [MuscleGroup] = [.chest, .back, .shoulders, .quads, .hamstrings, .glutes, .core]
+
+    /// Geschaetzte Dauer EINES Trainingstags in Sekunden - EINE Rechnung fuer Analyzer und
+    /// `PlanMatchmaker` (Vorlagen-Zeitbudget). Kraft-Arbeitssaetze: `sets * (Pause + 30 s) + 20 s`
+    /// je Uebung (Aufwaerm-/Ausklang-Eintraege zaehlen nicht, wie beim Builder); Cardio-Eintraege:
+    /// ihre Dauervorgabe; Zeitformat-Tage: der Zeitdeckel bzw. die Intervall-Abschnitte.
+    /// shortcut: Tage ohne Zeit-/Dauervorgabe (z.B. Zirkel ohne Deckel) zaehlen 0 s - sie koennen
+    /// kein Budget verletzen, bis ein Katalogplan eine Rundenzeit mitbringt.
+    public static func estimatedSessionSeconds(of day: DaySpec) -> Int {
+        if day.timeFormat == .enduranceIntervals {
+            let rounds = day.enduranceIntervalRounds ?? 0
+            return (day.enduranceWarmupDurationSeconds ?? 0) + (day.enduranceCooldownDurationSeconds ?? 0)
+                + rounds * ((day.enduranceWorkDurationSeconds ?? 0) + (day.enduranceRestDurationSeconds ?? 0))
+        }
+        if day.timeFormat != nil { return (day.timeCapMinutes ?? 0) * 60 }
+        var seconds = 0
+        for exercise in day.exercises {
+            if exercise.isCardio {
+                seconds += (exercise.targetDurationMinutes ?? 0) * 60
+            } else if exercise.role == .workingSet {
+                seconds += exercise.sets * (exercise.restSeconds + 30) + 20
+            }
+        }
+        return seconds
+    }
 
     /// Wochen-Abdeckung (Muskeln/Muster) wird nur bei GENAU EINER Kraft-Selection
     /// bewertet - der Generator repariert pro Selection, bei mehreren Selections ist
@@ -218,27 +251,33 @@ public enum PlanQualityAnalyzer {
 
             let poolMuscles = Set(pool.map(\.primaryMuscle))
             for muscle in majorMuscles where !poolMuscles.contains(muscle) {
-                limitations.append(.init(code: "poolLacksMuscle", detail: "\(muscle.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog"))
+                limitations.append(.init(
+                    code: "poolLacksMuscle", detail: "\(muscle.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog",
+                    subject: .muscle(muscle)
+                ))
             }
             for muscle in majorMuscles where poolMuscles.contains(muscle) && !coveredMajors.contains(muscle) {
                 let detail = "\(muscle.rawValue) fehlt bei \(usedTemplates.count) Wochenuebungen"
                 if hasSpareBudget || canReplace {
                     issues.append(.init(code: "missingMuscle", detail: detail))
                 } else {
-                    limitations.append(.init(code: "timeTooShortForMuscle", detail: detail))
+                    limitations.append(.init(code: "timeTooShortForMuscle", detail: detail, subject: .muscle(muscle)))
                 }
             }
 
             let poolPatterns = Set(pool.map(\.planPattern))
             for pattern in PlanMovementPattern.fundamentals where !poolPatterns.contains(pattern) {
-                limitations.append(.init(code: "poolLacksPattern", detail: "\(pattern.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog"))
+                limitations.append(.init(
+                    code: "poolLacksPattern", detail: "\(pattern.rawValue): keine Uebung fuer dieses Equipment/diese Stufe im Katalog",
+                    subject: .pattern(pattern)
+                ))
             }
             for pattern in PlanMovementPattern.fundamentals where poolPatterns.contains(pattern) && !coveredPatterns.contains(pattern) {
                 let detail = "\(pattern.rawValue) fehlt bei \(usedTemplates.count) Wochenuebungen"
                 if canReplace {
                     issues.append(.init(code: "missingPattern", detail: detail))
                 } else {
-                    limitations.append(.init(code: "timeTooShortForPattern", detail: detail))
+                    limitations.append(.init(code: "timeTooShortForPattern", detail: detail, subject: .pattern(pattern)))
                 }
             }
         }
@@ -259,9 +298,15 @@ public enum PlanQualityAnalyzer {
     /// Uebungen und Hauptmuskelgruppen/Grundmuster, die das Template nicht direkt trainiert.
     /// Zeitformat-Tage (AMRAP/EMOM/Zirkel) tragen ihre eigene Semantik: dort keine Satz-/Wdh.-/
     /// Pausen-Pruefung.
+    ///
+    /// `sessionBudgetMinutes`: die vom Nutzer VORGEGEBENE Einheitsdauer (nil = keine Vorgabe, dann
+    /// gibt es kein Budget zu bewerten). Eine angebotene Vorlage, deren Tag (`estimatedSessionSeconds`)
+    /// das Budget ueberschreitet, ist ein FAIL (`overBudget`): der `PlanMatchmaker` haette sie bei
+    /// gegebener Dauer nicht anbieten duerfen - anders als beim Builder gibt es hier keine Ausnahme
+    /// fuer Tage mit nur einer Uebung, eine Vorlage ist nicht an das Budget anpassbar.
     public static func analyze(
         resolved selection: ResolvedPlanSelection, requestedDays: Int,
-        profile: UserEquipmentProfile, bands: BaselineBands
+        profile: UserEquipmentProfile, bands: BaselineBands, sessionBudgetMinutes: Int? = nil
     ) -> PlanQualityReport {
         var issues: [PlanQualityReport.Finding] = []
         var limitations: [PlanQualityReport.Finding] = []
@@ -331,6 +376,12 @@ public enum PlanQualityAnalyzer {
                 }
             }
             if !hasOwnFormat { sessionMinutes.append(seconds / 60) }
+            if let budget = sessionBudgetMinutes {
+                let estimated = estimatedSessionSeconds(of: day)
+                if estimated > budget * 60 {
+                    issues.append(.init(code: "overBudget", detail: "\(label): ~\(estimated / 60) Min. > \(budget) Min. Vorgabe"))
+                }
+            }
         }
 
         // Dieselbe Pruefung wie Matching/Vorschau (`PlanEquipmentChecker`), jetzt auf den
@@ -350,10 +401,10 @@ public enum PlanQualityAnalyzer {
         let coveredMuscles = Set(coverageTemplates.map(\.primaryMuscle))
         let coveredPatterns = Set(coverageTemplates.map(\.planPattern))
         for muscle in majorMuscles where !coveredMuscles.contains(muscle) {
-            limitations.append(.init(code: "templateLacksMuscle", detail: muscle.rawValue))
+            limitations.append(.init(code: "templateLacksMuscle", detail: muscle.rawValue, subject: .muscle(muscle)))
         }
         for pattern in PlanMovementPattern.fundamentals where !coveredPatterns.contains(pattern) {
-            limitations.append(.init(code: "templateLacksPattern", detail: pattern.rawValue))
+            limitations.append(.init(code: "templateLacksPattern", detail: pattern.rawValue, subject: .pattern(pattern)))
         }
         return PlanQualityReport(
             issues: issues, limitations: limitations, weeklyExerciseCount: workingTemplates.count,

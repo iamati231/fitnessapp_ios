@@ -60,6 +60,20 @@ final class OnboardingPlanMatrixTests: XCTestCase {
     )
     static let laterDecide = Shape(name: "Home-Gym (spaeter entscheiden)", environment: .homeGym, profile: UserEquipmentProfile(), confirmed: false)
 
+    // Randprofile (Abnahme-Nachbesserung Phase 4): minimale Ausstattung, wie reale Nutzer sie haben.
+    static let singleDumbbell = Shape(
+        name: "Home-Gym eine Kurzhantel", environment: .homeGym,
+        profile: profile([.dumbbell], counts: [.dumbbell: 1]), confirmed: true
+    )
+    static let flatBenchOnly = Shape(
+        name: "Home-Gym nur Flachbank", environment: .homeGym,
+        profile: profile([.flatBench]), confirmed: true
+    )
+    static let kettlebellOnly = Shape(
+        name: "Home-Gym nur Kettlebell", environment: .homeGym,
+        profile: profile([.kettlebell], counts: [.kettlebell: 1]), confirmed: true
+    )
+
     /// Standard-Ausstattung je Trainingsort fuer die 378 Grundkombinationen.
     static func baseShape(for environment: EnvironmentType) -> Shape {
         switch environment {
@@ -71,7 +85,8 @@ final class OnboardingPlanMatrixTests: XCTestCase {
 
     static let extendedShapes: [Shape] = [
         gymAssumption, machinesOnly, cableOnly, homeGym, bandsOnly, barbellNoRack,
-        dumbbellsOnly, dumbbellKettlebell, laterDecide, noEquipment
+        dumbbellsOnly, dumbbellKettlebell, laterDecide, noEquipment,
+        singleDumbbell, flatBenchOnly, kettlebellOnly
     ]
 
     static let bandVariants: [(name: String, bands: BaselineBands)] = [
@@ -89,11 +104,15 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         var shape: Shape
         var modality: EnduranceModality?
         var minutes: Int = 45
+        /// `true` = der Nutzer hat diese Dauer VORGEGEBEN (Builder-Schritt "Dauer"): dann gilt sie auch
+        /// fuer angebotene Vorlagen (`QuizAnswers.sessionMinutes`, `overBudget`). `false` = Standard ohne
+        /// Vorgabe (heute der Onboarding-Normalfall) - kein Budget, das eine Vorlage verletzen koennte.
+        var budgetGiven = false
         var bands: BaselineBands = .conservative
         var bandName: String = "conservative"
 
         var label: String {
-            "\(goal.rawValue)/\(shape.name)/\(level.rawValue)/\(track.rawValue)/\(days)d/\(minutes)min/\(bandName)"
+            "\(goal.rawValue)/\(shape.name)/\(level.rawValue)/\(track.rawValue)/\(days)d/\(minutes)min\(budgetGiven ? "(Vorgabe)" : "")/\(bandName)"
                 + (modality.map { "/\($0.rawValue)" } ?? "")
         }
     }
@@ -127,9 +146,21 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         /// Geschaetzte Dauer je Krafttag in Minuten (siehe `PlanQualityReport.estimatedSessionMinutes`).
         var sessionMinutes: [Int] = []
 
-        var verdict: PlanQualityReport.Verdict { issues.isEmpty ? (limitations.isEmpty ? .pass : .conflict) : .fail }
+        /// Eine Einschraenkung OHNE Oberflaeche (`userSurface == nil`) - oder ein Abdeckungs-Hinweis ohne
+        /// Gegenstand - ist kein hinnehmbarer CONFLICT, sondern ein App-Defekt: der Nutzer erfaehrt nichts.
+        var invisibleConflicts: [PlanQualityReport.Finding] {
+            limitations.filter { $0.userSurface == nil || ($0.userSurface == .coverageNotice && $0.subject == nil) }
+        }
+        /// Alle FAIL-Befunde: Plan-Defekte plus unsichtbare Konflikte.
+        var allIssues: [PlanQualityReport.Finding] {
+            issues + invisibleConflicts.map {
+                PlanQualityReport.Finding(code: "invisibleConflict", detail: "\($0.code): \($0.detail)")
+            }
+        }
+        var verdict: PlanQualityReport.Verdict { allIssues.isEmpty ? (limitations.isEmpty ? .pass : .conflict) : .fail }
         var reason: String {
-            (issues.map { "FAIL:" + $0.code } + limitations.map { "LIMIT:" + $0.code }).joined(separator: " ")
+            (allIssues.map { "FAIL:" + $0.code }
+                + limitations.map { "LIMIT:" + $0.code + "@" + ($0.userSurface?.rawValue ?? "UNSICHTBAR") }).joined(separator: " ")
         }
         var isBuilder: Bool { path == "builder" }
     }
@@ -145,7 +176,8 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         QuizAnswers(
             goal: s.goal, experience: s.level, preferredDays: s.days, environment: s.shape.environment,
             equipmentPreferences: s.shape.confirmed ? s.shape.profile.legacyEquipmentPreferences : [],
-            equipmentProfile: context.effectiveProfile, enduranceModality: s.modality
+            equipmentProfile: context.effectiveProfile, enduranceModality: s.modality,
+            sessionMinutes: s.budgetGiven ? s.minutes : nil
         )
     }
 
@@ -162,7 +194,8 @@ final class OnboardingPlanMatrixTests: XCTestCase {
             context: SubstitutionContext(goal: s.goal, experienceTrack: s.track)
         ).withBaselineSubstitution(bands: s.bands)
         let report = PlanQualityAnalyzer.analyze(
-            resolved: resolved, requestedDays: s.days, profile: context.effectiveProfile, bands: s.bands
+            resolved: resolved, requestedDays: s.days, profile: context.effectiveProfile, bands: s.bands,
+            sessionBudgetMinutes: s.budgetGiven ? s.minutes : nil
         )
         return Outcome(
             scenario: s, path: "template:" + template.id, issues: report.issues,
@@ -234,7 +267,12 @@ final class OnboardingPlanMatrixTests: XCTestCase {
             "=== \(title): \(outcomes.count) Kombinationen -> PASS \(pass), CONFLICT \(conflict), FAIL \(fail) (Template-Pfad \(templates), Builder-Pfad \(outcomes.count - templates))"
         ]
         lines.append("    LIMIT-Codes: " + codeCounts(outcomes.map { $0.limitations.map(\.code) }))
-        lines.append("    FAIL-Codes:  " + codeCounts(outcomes.map { $0.issues.map(\.code) }))
+        lines.append("    FAIL-Codes:  " + codeCounts(outcomes.map { $0.allIssues.map(\.code) }))
+        // CONFLICT ist KEINE erfolgreiche Abdeckung, solange der Nutzer ihn nicht sieht: hier steht, WO er ihn sieht.
+        lines.append("    sichtbar ueber: " + codeCounts(outcomes.map { $0.limitations.map { $0.userSurface?.rawValue ?? "UNSICHTBAR" } }))
+        lines.append("    CONFLICT-Gegenstand: " + codeCounts(outcomes.map { outcome in
+            outcome.limitations.compactMap { finding in finding.subject.map { finding.code + "[" + $0.key + "]" } }
+        }))
         return lines.joined(separator: "\n")
     }
 
@@ -243,7 +281,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         guard !failed.isEmpty else { return nil }
         var byCode: [String: [(Outcome, String)]] = [:]
         for outcome in failed {
-            for issue in outcome.issues { byCode[issue.code, default: []].append((outcome, issue.detail)) }
+            for issue in outcome.allIssues { byCode[issue.code, default: []].append((outcome, issue.detail)) }
         }
         var lines = ["\(title): \(failed.count) von \(outcomes.count) Kombinationen mit FAIL"]
         for code in byCode.keys.sorted() {
@@ -280,10 +318,15 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         }.joined(separator: "\n")
     }
 
-    private func printPersona(_ number: Int, _ title: String, _ outcomes: [Outcome]) {
-        print("=== PERSONA \(number): \(title)")
+    private func printPersona(_ number: Int, _ title: String, _ outcomes: [Outcome], label: String = "PERSONA") {
+        print("=== \(label) \(number): \(title)")
         for outcome in outcomes {
             print("  [\(outcome.verdict.rawValue)] \(outcome.path) \(outcome.reason)")
+            // Was der Nutzer dazu sieht: Hinweis-Gegenstaende (`PlanCoverageNotice`) und Oberflaechen.
+            let notices = PlanCoverageNotice.notices(from: outcome.limitations)
+            if !notices.isEmpty {
+                print("    Hinweise fuer den Nutzer: " + notices.map { $0.id }.joined(separator: ", "))
+            }
             print(Self.describe(outcome.days))
         }
     }
@@ -374,6 +417,10 @@ final class OnboardingPlanMatrixTests: XCTestCase {
 
     // MARK: - Erweiterungen: Equipment-Profile, Dauern, Baseline-Bands, Tracks, Ausdauerdisziplinen
 
+    /// Alle Trainingsdauern, die der Builder-Schritt "Dauer" sinnvoll anbietet (15...120 Min., Schritt 5):
+    /// die kurzen Randdauern 15/20 Minuten, die ueblichen 30/45/60 und die lange 90.
+    static let sessionDurations = [15, 20, 30, 45, 60, 90]
+
     func testExtendedMatrixEquipmentProfilesAndSessionDurations() {
         var outcomes: [Outcome] = []
         for shape in Self.extendedShapes {
@@ -382,16 +429,48 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                     for level in ExperienceLevel.allCases {
                         let base = Self.scenario(goal, level, days: days, shape: shape)
                         if let template = Self.templateOutcome(base) { outcomes.append(template) }
-                        for minutes in [15, 30, 45, 60, 90] {
+                        for minutes in Self.sessionDurations {
                             var s = base
                             s.minutes = minutes
+                            s.budgetGiven = true
                             outcomes.append(Self.builderOutcome(s))
                         }
                     }
                 }
             }
         }
-        report("Erweiterung: 10 Equipment-Profile x Dauern", outcomes)
+        report("Erweiterung: 13 Equipment-Profile x 6 Dauern", outcomes)
+    }
+
+    func testExtendedMatrixOfferedTemplatesRespectTheStatedDuration() {
+        // Hat der Nutzer eine Dauer vorgegeben, gilt das Zeitbudget AUCH fuer angebotene kuratierte Vorlagen:
+        // der Matchmaker bietet keine an, deren laengster Tag es ueberschreitet (sonst `overBudget` = FAIL);
+        // wo keine passt, bleibt der Builder-CTA. Gegenprobe: ohne Vorgabe werden mindestens so viele angeboten.
+        var withBudget: [Outcome] = []
+        var offeredWithBudget = 0
+        var offeredWithoutBudget = 0
+        for shape in [Self.gymAssumption, Self.homeGym, Self.noEquipment, Self.dumbbellsOnly, Self.kettlebellOnly] {
+            for days in 1...7 {
+                for goal in TrainingGoal.allCases {
+                    for level in ExperienceLevel.allCases {
+                        let base = Self.scenario(goal, level, days: days, shape: shape)
+                        offeredWithoutBudget += Self.offeredOutcomes(base).count
+                        for minutes in Self.sessionDurations {
+                            var s = base
+                            s.minutes = minutes
+                            s.budgetGiven = true
+                            let offered = Self.offeredOutcomes(s)
+                            offeredWithBudget += offered.count
+                            withBudget += offered
+                        }
+                    }
+                }
+            }
+        }
+        print("=== Vorlagen vs. vorgegebene Dauer: \(offeredWithBudget) angebotene Vorlagen bei Vorgabe (6 Dauern), "
+              + "ohne Vorgabe waeren es \(offeredWithoutBudget * Self.sessionDurations.count)")
+        XCTAssertLessThanOrEqual(offeredWithBudget, offeredWithoutBudget * Self.sessionDurations.count)
+        report("Erweiterung: angebotene Vorlagen x vorgegebene Dauer", withBudget)
     }
 
     func testExtendedMatrixBaselineBands() {
@@ -662,6 +741,78 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         XCTAssertEqual(builder.sessionMinutes.count, 2, "beide Tage muessen bewertet sein: \(builder.sessionMinutes)")
         XCTAssertTrue(builder.sessionMinutes.allSatisfy { $0 <= 15 }, "jede Einheit muss in 15 Minuten passen: \(builder.sessionMinutes)")
         XCTAssertTrue(builder.sessionMinutes.allSatisfy { $0 >= 5 }, "15 Minuten duerfen nicht zu einer Alibi-Einheit werden: \(builder.sessionMinutes)")
+    }
+
+    // MARK: - 20-Minuten-Einheiten und Equipment-Randprofile (Abnahme-Nachbesserung Phase 4)
+
+    func testTwentyMinuteSessionsFitTheBudgetAndStayMeaningful() {
+        var outcomes: [Outcome] = []
+        for goal in TrainingGoal.allCases where goal != .endurance {
+            for days in 1...5 {
+                var s = Self.scenario(goal, .intermediate, days: days, shape: Self.gymAssumption, minutes: 20)
+                s.budgetGiven = true
+                let builder = Self.builderOutcome(s)
+                outcomes.append(builder)
+                assertSound(builder, days: days)
+                XCTAssertTrue(builder.sessionMinutes.allSatisfy { $0 <= 20 },
+                              "\(s.label): jede Einheit muss in 20 Minuten passen: \(builder.sessionMinutes)")
+                XCTAssertTrue(builder.sessionMinutes.allSatisfy { $0 >= 7 },
+                              "\(s.label): 20 Minuten duerfen nicht zu einer Alibi-Einheit werden: \(builder.sessionMinutes)")
+            }
+        }
+        report("20-Minuten-Einheiten (Gym, alle Ziele ausser Ausdauer, 1-5 Tage)", outcomes)
+    }
+
+    /// Randprofil-Hilfe: Plan fuer eine minimal ausgestattete Person - beide Pfade, Equipment-Kategorien
+    /// auf die Ausstattung beschraenkt, nichts ausserhalb des bestaetigten Profils.
+    @discardableResult
+    private func assertEdgeProfile(
+        _ number: Int, _ title: String, shape: Shape, allowed: Set<Equipment>, days: Int,
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> [Outcome] {
+        let s = Self.scenario(.hypertrophy, .intermediate, days: days, shape: shape)
+        let outcomes = [Self.recommended(s), Self.builderOutcome(s)]
+        printPersona(number, title, outcomes, label: "RANDPROFIL")
+        for outcome in outcomes {
+            assertSound(outcome, days: days, file: file, line: line)
+            assertNoStretchOrUnavailableEquipment(outcome, profile: shape.profile, file: file, line: line)
+            XCTAssertTrue(Self.equipmentCategories(outcome.days).isSubset(of: allowed),
+                          "\(shape.name): nur \(allowed) erlaubt\n\(Self.describe(outcome.days))", file: file, line: line)
+            XCTAssertFalse(Self.strengthExercises(outcome.days).isEmpty,
+                           "\(shape.name): ohne Arbeitssaetze ist es kein Trainingsplan\n\(Self.describe(outcome.days))", file: file, line: line)
+        }
+        return outcomes
+    }
+
+    func testEdgeProfileSingleDumbbellNeverNeedsAPair() {
+        // Eine Kurzhantel (Anzahl 1): Uebungen mit `.item(.dumbbell, minimumCount: 2)` (41 im Katalog) sind
+        // ausgeschlossen - `assertNoStretchOrUnavailableEquipment` prueft genau diese Anforderung je Uebung.
+        for days in [1, 3, 5] {
+            let outcomes = assertEdgeProfile(16, "Home-Gym, nur eine Kurzhantel, \(days) Tage", shape: Self.singleDumbbell,
+                                             allowed: [.dumbbell, .bodyweight], days: days)
+            XCTAssertTrue(
+                Self.equipmentCategories(outcomes[1].days).contains(.dumbbell),
+                "die eine Kurzhantel muss genutzt werden\n\(Self.describe(outcomes[1].days))"
+            )
+        }
+    }
+
+    func testEdgeProfileFlatBenchOnlyStaysBodyweight() {
+        // Eine Flachbank allein ist kein Gewicht: nur Koerpergewicht, Bank-Uebungen sind erlaubt, alles andere nicht.
+        for days in [2, 4] {
+            assertEdgeProfile(17, "Home-Gym, nur Flachbank, \(days) Tage", shape: Self.flatBenchOnly, allowed: [.bodyweight], days: days)
+        }
+    }
+
+    func testEdgeProfileKettlebellOnly() {
+        for days in [2, 4] {
+            let outcomes = assertEdgeProfile(18, "Home-Gym, nur Kettlebell, \(days) Tage", shape: Self.kettlebellOnly,
+                                             allowed: [.kettlebell, .bodyweight], days: days)
+            XCTAssertTrue(
+                Self.equipmentCategories(outcomes[1].days).contains(.kettlebell),
+                "die Kettlebell muss genutzt werden\n\(Self.describe(outcomes[1].days))"
+            )
+        }
     }
 
     // MARK: - Eigenpruefung der Katalog-Pfad-Analyse und der Onboarding-Vorbelegung

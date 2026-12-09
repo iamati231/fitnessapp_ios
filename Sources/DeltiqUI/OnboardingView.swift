@@ -1638,6 +1638,29 @@ public struct OnboardingView: View {
         rankedPlanResult.templates
     }
 
+    /// Phase 4 (Issue #311): "Fertig" uebernimmt diese Top-Empfehlung auch OHNE Vorschau (siehe
+    /// `templateToAdopt`). Hat der Plan fuer dieses Equipment/diese Baseline Einschraenkungen (unbestaetigtes
+    /// Equipment, durch die Baseline entfernte Uebungen, nicht trainierte Muskelgruppen/Grundmuster), sagt die
+    /// Karte das selbst - die Details stehen in der Vorschau. Dieselbe Analyse wie die Testmatrix
+    /// (`PlanQualityAnalyzer`), auf derselben Auswahl wie Vorschau und Speichern.
+    @ViewBuilder
+    private func coverageHint(for template: ProgramTemplate) -> some View {
+        let profile = equipmentPlanningContext.effectiveProfile
+        let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
+        let resolved = PlanSelectionResolver.resolve(
+            template: template, profile: profile,
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+        ).withBaselineSubstitution(bands: bands)
+        let report = PlanQualityAnalyzer.analyze(
+            resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands
+        )
+        if !report.limitations.isEmpty {
+            Label(String(localized: "onboarding.plan.coverageNotice.hint", bundle: .module), systemImage: "info.circle.fill")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Color.blue)
+        }
+    }
+
     /// Grosse Hero-Karte fuer den Top-Match: Name/Tagline + 2-3 einzelne
     /// Checkmark-Begruendungszeilen (UX-Fix "Umbrueche und Badge-Saettigung":
     /// vorher EINE kommagetrennte Zeile — jetzt klar lesbare Einzelzeilen
@@ -1674,6 +1697,7 @@ public struct OnboardingView: View {
                     }
                 }
                 recommendationReasonLines(reasons, template: template)
+                coverageHint(for: template)
                 firstWeekPreview(template)
             }
             .padding(16)

@@ -1523,6 +1523,13 @@ public struct PlanBuilderView: View {
         return status
     }
 
+    /// Phase 4 (Issue #311): Abdeckungs-Einschraenkungen des gerade angezeigten (ggf. bearbeiteten)
+    /// Ergebnisses - dieselbe Analyse, die die Testmatrix bewertet (`PlanCoverageNotice`).
+    private var coverageNotices: [PlanCoverageNotice] {
+        guard let result = currentResult else { return [] }
+        return PlanCoverageNotice.notices(for: result, input: currentInput)
+    }
+
     @ViewBuilder
     private func builderEquipmentStatusRow(_ status: PlanEquipmentStatus) -> some View {
         let (icon, tint, titleKey): (String, Color, String) = switch status {
@@ -1651,6 +1658,14 @@ public struct PlanBuilderView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .listRowBackground(Color.deltiqOrange.opacity(0.08))
+                    }
+
+                    // Phase 4 (Issue #311): was dieser Plan fuer Equipment/Zeitbudget NICHT abdeckt
+                    // (`PlanConflictSurface.coverageNotice`) - sonst erfaehrt der Nutzer es nirgends.
+                    if case let notices = coverageNotices, !notices.isEmpty {
+                        Section {
+                            PlanCoverageNoticeView(notices: notices)
+                        }
                     }
 
                     if let builderEquipmentStatus {

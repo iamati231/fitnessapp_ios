@@ -27,6 +27,12 @@ public struct QuizAnswers: Sendable, Equatable {
     /// Ausdauerziel oder noch nicht erfasst). Radfahrer bekommen keine
     /// reinen Lauftemplates; fuer sie greift der dynamische Builder-Fallback.
     public let enduranceModality: EnduranceModality?
+    /// Phase 4 (Issue #311): die vom Nutzer VORGEGEBENE Einheitsdauer in Minuten. `nil` = keine
+    /// Vorgabe (heute der Onboarding-Normalfall: dort wird keine Dauer abgefragt) - dann gibt es
+    /// kein Budget, das eine Vorlage verletzen koennte. Mit Vorgabe fliegt jede Vorlage raus,
+    /// deren laengster Tag laenger dauert (`PlanQualityAnalyzer.estimatedSessionSeconds`); der
+    /// Builder-CTA bleibt dann der Weg zu einem Plan im Zeitbudget.
+    public let sessionMinutes: Int?
 
     public init(
         goal: TrainingGoal,
@@ -35,7 +41,8 @@ public struct QuizAnswers: Sendable, Equatable {
         environment: EnvironmentType,
         equipmentPreferences: Set<Equipment> = [],
         equipmentProfile: UserEquipmentProfile? = nil,
-        enduranceModality: EnduranceModality? = nil
+        enduranceModality: EnduranceModality? = nil,
+        sessionMinutes: Int? = nil
     ) {
         self.goal = goal
         self.experience = experience
@@ -44,6 +51,7 @@ public struct QuizAnswers: Sendable, Equatable {
         self.equipmentPreferences = equipmentPreferences
         self.equipmentProfile = equipmentProfile
         self.enduranceModality = enduranceModality
+        self.sessionMinutes = sessionMinutes
     }
 }
 
@@ -125,6 +133,7 @@ public enum PlanMatchmaker {
                 && experienceTrackMatches(template: template, track: experienceTrack)
                 && goalCompatible(answers.goal, with: template)
                 && modalityMatches(template: template, modality: answers.enduranceModality, goal: answers.goal)
+                && fitsSessionBudget(template: template, minutes: answers.sessionMinutes)
         }
 
         // Kein passender Plan → UI zeigt dynamischen Plan-Builder-CTA.
@@ -182,6 +191,13 @@ public enum PlanMatchmaker {
             }
             .map { $0.plan }
         return RankedPlanResult(templates: ranked, isFallback: false)
+    }
+
+    /// Phase 4 (Issue #311): ohne Vorgabe passt jede Vorlage; mit Vorgabe muss JEDER Tag der
+    /// Basis-Variante hineinpassen (Substitutionen tauschen Uebungen, nie Saetze/Pausen).
+    static func fitsSessionBudget(template: ProgramTemplate, minutes: Int?) -> Bool {
+        guard let minutes else { return true }
+        return template.days.allSatisfy { PlanQualityAnalyzer.estimatedSessionSeconds(of: $0) <= minutes * 60 }
     }
 
     /// Szenario 8 (PLAN_MATCHING_AND_EQUIPMENT_COMBINED.md): trennt

@@ -1,0 +1,108 @@
+import Foundation
+
+/// Phase 4 (Issue #311): WO der Nutzer eine Einschraenkung eines Plans
+/// (`PlanQualityReport.limitations`) tatsaechlich sieht.
+///
+/// Ein CONFLICT der Testmatrix zaehlt nur dann als "Nutzer ist informiert", wenn sein
+/// Befund eine Oberflaeche hat. Ein Befund OHNE Oberflaeche (`PlanQualityReport.Finding.
+/// userSurface == nil`) ist kein hinnehmbarer Konflikt, sondern ein App-Defekt: die
+/// Matrix wertet ihn als `invisibleConflict` (FAIL). Die Zuordnung steht hier an EINER
+/// Stelle; `PlanConflictVisibilityTests` prueft sie gegen den UI-Quelltext.
+public enum PlanConflictSurface: String, Sendable, CaseIterable, Hashable {
+    /// `PlanBuilderView`: roter Hinweis plus gesperrte Uebernahme (`planBuilder.result.distributionConflict`).
+    case builderDistributionConflict
+    /// `PlanBuilderView`: Leer-Zustand statt eines Plans (`planBuilder.result.empty.*`).
+    case builderEmptyState
+    /// `TemplatePreviewView.equipmentStatusBanner` (Equipment unbekannt/Annahme).
+    case templatePreviewEquipmentBanner
+    /// `TemplatePreviewView.baselineConflictBanner` (ein kritischer Konflikt sperrt die Uebernahme).
+    case templatePreviewBaselineBanner
+    /// `PlanCoverageNoticeView`: Builder-Ergebnis, Vorlagen-Vorschau; auf der Onboarding-Karte
+    /// als Hinweiszeile (dort fuehrt "Fertig" ohne Vorschau direkt zur Top-Empfehlung).
+    case coverageNotice
+}
+
+public extension PlanQualityReport.Finding {
+    /// `nil` = der Nutzer sieht diese Einschraenkung nirgends.
+    var userSurface: PlanConflictSurface? {
+        switch code {
+        case "distributionConflict":
+            return .builderDistributionConflict
+        case "emptyPool":
+            return .builderEmptyState
+        case "equipmentUnknown":
+            return .templatePreviewEquipmentBanner
+        case "baselineConflict", "baselineEmptiesDay":
+            return .templatePreviewBaselineBanner
+        case "poolLacksMuscle", "poolLacksPattern", "timeTooShortForMuscle", "timeTooShortForPattern",
+             "templateLacksMuscle", "templateLacksPattern":
+            return .coverageNotice
+        default:
+            return nil
+        }
+    }
+}
+
+/// Eine nutzersichtbare Abdeckungs-Einschraenkung: "Rücken fehlt, weil ...". Reine Daten -
+/// DeltiqUI rendert daraus lokalisierten Text (`PlanCoverageNoticeView`).
+public struct PlanCoverageNotice: Sendable, Hashable, Identifiable {
+    public enum Subject: Sendable, Hashable {
+        case muscle(MuscleGroup)
+        case pattern(PlanMovementPattern)
+
+        var key: String {
+            switch self {
+            case let .muscle(muscle): return "muscle." + muscle.rawValue
+            case let .pattern(pattern): return "pattern." + pattern.rawValue
+            }
+        }
+    }
+
+    public enum Cause: String, Sendable, Hashable {
+        /// Der Katalog hat fuer Equipment/Stufe/Baseline keine Uebung dafuer.
+        case catalog
+        /// Das Zeitbudget einer Einheit reicht nicht fuer volle Abdeckung.
+        case time
+        /// Ein kuratierter Plan trainiert es von sich aus nicht direkt.
+        case template
+    }
+
+    public let subject: Subject
+    public let cause: Cause
+    public var id: String { cause.rawValue + "-" + subject.key }
+
+    /// Alle Abdeckungs-Befunde als Hinweise, in Befund-Reihenfolge, ohne Duplikate.
+    public static func notices(from limitations: [PlanQualityReport.Finding]) -> [PlanCoverageNotice] {
+        var seen = Set<String>()
+        var result: [PlanCoverageNotice] = []
+        for finding in limitations {
+            guard finding.userSurface == .coverageNotice, let subject = finding.subject else { continue }
+            let cause: Cause
+            switch finding.code {
+            case "poolLacksMuscle", "poolLacksPattern": cause = .catalog
+            case "timeTooShortForMuscle", "timeTooShortForPattern": cause = .time
+            default: cause = .template
+            }
+            let notice = PlanCoverageNotice(subject: subject, cause: cause)
+            if seen.insert(notice.id).inserted { result.append(notice) }
+        }
+        return result
+    }
+
+    /// Builder-Ergebnis (`PlanBuilderView`): dieselbe Analyse wie die Testmatrix.
+    public static func notices(for result: PlanGenerator.Result, input: PlanGeneratorInput) -> [PlanCoverageNotice] {
+        notices(from: PlanQualityAnalyzer.analyze(result, input: input).limitations)
+    }
+
+    /// Vorlage (`TemplatePreviewView`/Onboarding-Karte): dieselbe Analyse wie die Testmatrix,
+    /// auf der Auswahl, die Vorschau und Speichern gemeinsam verwenden.
+    public static func notices(
+        forResolved selection: ResolvedPlanSelection, requestedDays: Int,
+        profile: UserEquipmentProfile, bands: BaselineBands?
+    ) -> [PlanCoverageNotice] {
+        let report = PlanQualityAnalyzer.analyze(
+            resolved: selection, requestedDays: requestedDays, profile: profile, bands: bands ?? .conservative
+        )
+        return notices(from: report.limitations)
+    }
+}
