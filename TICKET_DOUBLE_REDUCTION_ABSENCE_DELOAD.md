@@ -1,8 +1,20 @@
 # DEL-??? Doppelreduktion nach Absence-Deload verhindern
 
 ## Status
-Offen — kein Code geändert, kein Guard eingebaut. Dieses Ticket dient der
-fachlichen Klärung, bevor eine Implementierung beginnt.
+**Umgesetzt mit #318 (Punkt 3)** als Zeitfenster-Variante von **Option B**, ohne neuen Zustand.
+
+`ProgressionApplicator` liest den vorhandenen Zeitstempel `AbsenceDeload.lastAppliedKey`. Liegt der letzte
+Absence-Deload weniger als `AbsenceDeload.reapplyCooldownDays` (14) Tage vor dem Ende der Session, wird ein
+Abwärts-Verdikt (`.deload`) zum Halten (`ComebackAdvisor.isWithinReturnWindow`). Aufwärts-Verdikte und Sessions
+ohne Absence-Deload laufen unverändert — das sind die drei Verifikationsszenarien unten, getestet in
+`ProgressionApplicatorTargetRIRTests`. Der Zeitstempel ist der Marker des Schreibers selbst; die Frage nach
+dem „letzten Schreiber“ aus Option B stellt sich dadurch nicht.
+
+Nicht umgesetzt: Option A (Session-Zähler, weiterer Shared-State) und Option C (RIR-Puffer statt
+Gewichtssperre). Offen, falls ein 14-Tage-Fenster fachlich nicht genügt (z. B. bei seltenem Training, wenn nur
+eine Session ins Fenster fällt) — dann ist ein Zähler (A) die nächste Stufe.
+
+Der Rest dieses Dokuments ist der ursprüngliche Klärungsstand (Historie).
 
 ## Problem
 
