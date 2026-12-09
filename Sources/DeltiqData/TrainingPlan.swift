@@ -149,6 +149,12 @@ public final class TrainingPlan {
         }
     }
 
+    /// Audit A8: der Plan stammt aus dem Assistenten, seine gespeicherte Vorgabe ist aber nicht mehr
+    /// lesbar (z.B. Backup einer neueren App-Version). Ohne dieses Flag verschwand "Neu rechnen" spurlos.
+    public var hasUnreadableGeneratorInput: Bool {
+        generatorInputRaw != nil && generatorInput == nil
+    }
+
     public var generationSource: GenerationSource {
         get { GenerationSource(rawValue: generationSourceRaw) ?? .manual }
         set { generationSourceRaw = newValue.rawValue }
@@ -201,5 +207,17 @@ extension TrainingPlan {
     /// beim naechsten App-Start als `customName` fest).
     public static let blankPlanName = "Neuer Plan"
     public static let blankPlanLocalizationKey = "plans.new"
+
+    /// `programType`, System-Name und Katalog-Schluessel der synthetischen
+    /// "Plan bauen"-Huelle (`PlanGeneratorInstantiator.makeTemplate`). Beide
+    /// Seiten muessen dasselbe Tripel kennen: die Namens-Backfills in
+    /// `LibrarySeeder` duerfen einen Wizard-Plan (und seine Tage) nicht als
+    /// Nutzer-Umbenennung werten — sonst friert der deutsche Name beim
+    /// naechsten App-Start als `customName` fest (EN/TR sehen dauerhaft
+    /// Deutsch) und `recalculate` ueberspringt jeden Tag, weil `customName`
+    /// im Fingerprint steckt.
+    public static let generatedProgramType = "planBuilder.generated"
+    public static let generatedPlanName = "Individueller Plan"
+    public static let generatedPlanLocalizationKey = "plan.generated.name"
 }
 #endif

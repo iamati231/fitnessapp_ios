@@ -1795,6 +1795,9 @@ public enum DataImportService {
             if let sportKindRaw = row.optionalString("endurance_sport_kind") {
                 e.enduranceSportKindRaw = sportKindRaw
             }
+            // Phase 5 (#312): additive Spalten, aeltere ZIPs ohne sie -> nil.
+            e.targetPaceMinutesPerKm = row.double("target_pace_minutes_per_km")
+            e.coachingRationale = row.optionalString("coaching_rationale")
             // DEL-208: Deload-Zustand normalisieren. Wurde das Backup mitten
             // in einer Deload-Woche (DEL-200) erstellt, enthält
             // suggested_weight_kg das HALBIERTE Gewicht und

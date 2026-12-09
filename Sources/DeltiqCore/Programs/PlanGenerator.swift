@@ -221,7 +221,16 @@ public enum PlanGenerator {
                 for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
                 equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack, shuffle: true
             )
-            guard let picked = candidates.randomElement() else { break }
+            // Phase 5 (Issue #312): `candidates` enthaelt die Kandidaten der GANZEN
+            // Woche. Ohne diesen Filter konnte die Alternative fuer einen
+            // Push-Tag der Inhalt eines Beintags sein - `type: day.type` (unten)
+            // haette den Tag trotzdem weiter "Push" genannt. Gleicher Platz in
+            // der Woche = gleicher Split-Typ UND gleiche Tagesform (Kraft vs.
+            // Zeitformat-Finisher); gibt es keinen, bleibt es beim alten Pool.
+            let sameSlot = candidates.filter {
+                $0.dayType == day.type && ($0.timeFormat == nil) == (day.timeFormat == nil)
+            }
+            guard let picked = (sameSlot.isEmpty ? candidates : sameSlot).randomElement() else { break }
             let pickedNames = Set(picked.exercises.map(\.name))
             guard !pickedNames.isEmpty, !seenExerciseSets.contains(pickedNames) else { continue }
             seenExerciseSets.insert(pickedNames)
@@ -535,7 +544,9 @@ public enum PlanGenerator {
                             restSeconds: restSeconds, targetRir: targetRir)
     }
 
-    private static func holdSeconds(for experience: DifficultyLevel) -> (min: Int, max: Int) {
+    /// Auch vom `ExerciseAlternativeFinder` genutzt (Einheitenwechsel Wdh. -> Halten), damit eine
+    /// getauschte Haltezeit dieselbe erfahrungsabhaengige Vorgabe bekommt wie eine generierte.
+    static func holdSeconds(for experience: DifficultyLevel) -> (min: Int, max: Int) {
         switch experience {
         case .beginner:     return (20, 30)
         case .intermediate: return (30, 45)
@@ -1014,7 +1025,9 @@ public enum PlanGenerator {
             defer { guardCount += 1 }
             let muscle = muscleOrder[muscleCursor % muscleOrder.count]
             muscleCursor += 1
-            guard let group = byMuscle[muscle], let spec = group.first else { continue }
+            // Phase 5: "12" sind Wiederholungen pro Minute - eine Zeit-Uebung (Plank, Farmer's Walk) im
+            // gemischten Pool waere dort "12 Sekunden" (die Einheit folgt dem Katalog).
+            guard let group = byMuscle[muscle], let spec = group.first(where: { !$0.isTimeBased }) else { continue }
             if exercises.contains(where: { $0.name == spec.name }) { continue }
             exercises.append(ExerciseSpec(name: spec.name, sets: 1, repsMin: 12, repsMax: 12))
             hardness += strengthHardness(spec, sets: rounds, experience: experience)

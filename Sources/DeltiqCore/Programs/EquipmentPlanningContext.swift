@@ -124,6 +124,15 @@ public extension UserEquipmentProfile {
         return profile
     }
 
+    /// Audit B4: Startwert fuer "Ausstattung anpassen" im Gym-Pfad des Onboardings. Ein noch
+    /// unberuehrtes Profil startet mit der ueblichen Studio-Ausstattung (wie der Einstellungs-Editor);
+    /// ein leerer Editor machte aus einem unveraenderten "Fertig" ein Profil ohne jedes Geraet
+    /// (`confirmRemainingAsUnavailable`) und damit einen Koerpergewichtsplan fuer ein Gym.
+    /// Bereits Angetipptes (auch eine nicht bestaetigte Teilauswahl) bleibt unveraendert.
+    func seededForGymEditor() -> UserEquipmentProfile {
+        availability.isEmpty ? .gymFull : self
+    }
+
     /// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
     /// §4): zentral definierte, explizit dokumentierte Annahme für ein
     /// ÜBLICHES kommerzielles Fitnessstudio — keine Spezialgeräte, keine

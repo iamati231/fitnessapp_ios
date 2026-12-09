@@ -375,9 +375,16 @@ public enum PlanGeneratorInstantiator {
         // den gespeicherten `generatorSequenceIndex` verlassen duerfen -
         // `recalculate` tut das bewusst NICHT mehr (siehe dort).
         let orderedDays = PlanNavigator.sortByWeekdayMondayFirst(plan.days.filter { $0.type != .rest })
+        // Audit A3: ein im Wizard veraenderter Tag (verschoben, Uebung getauscht) ist ein User-Edit. Nur
+        // Tage, die exakt der unveraenderten Generator-Ausgabe entsprechen (`sequenceIndex` steckt im
+        // Vergleich - ein verschobener Tag passt nicht mehr), bekommen den Erzeugungs-Fingerprint; alle
+        // anderen bleiben ohne Stempel und werden von "Neu rechnen" nie ueberschrieben.
+        let pristineSpecs = Set((precomputed == nil ? result : PlanGenerator.generate(from: input)).days.map(\.spec))
         for (day, generated) in zip(orderedDays, result.days) {
             day.generatorSequenceIndex = generated.spec.sequenceIndex
-            day.generationFingerprint = day.currentContentFingerprint
+            if pristineSpecs.contains(generated.spec) {
+                day.generationFingerprint = day.currentContentFingerprint
+            }
         }
 
         do {
@@ -577,6 +584,8 @@ public enum PlanGeneratorInstantiator {
         /// MIT committen (siehe Typ-Doku "Nachbesserung, zweite Korrekturrunde" Punkt A). KEINE
         /// Mutation hat stattgefunden.
         case independentChangesPending
+        /// Audit A8: `generatorInputRaw` ist gesetzt, laesst sich aber nicht mehr decodieren. KEINE Mutation.
+        case inputUnreadable
     }
 
     /// Nachbesserung (P2.3-Review): Rueckgabe von `recalculate` — getrennt
@@ -687,9 +696,13 @@ public enum PlanGeneratorInstantiator {
     public static func recalculate(
         _ plan: TrainingPlan,
         in context: ModelContext,
-        equipmentProfile: UserEquipmentProfile? = nil
+        equipmentProfile: UserEquipmentProfile? = nil,
+        baselineBands: BaselineBands? = nil,
+        experienceTrack: ExperienceTrack? = nil
     ) throws -> RecalculateSummary {
         guard let storedInput = plan.generatorInput else {
+            // Audit A8: eine nicht mehr lesbare Vorgabe ist KEIN "kein Assistenten-Plan" - sichtbar scheitern.
+            if plan.hasUnreadableGeneratorInput { throw RecalculateError.inputUnreadable }
             return RecalculateSummary(rewrittenCount: 0, skippedDueToHistoryCount: 0)
         }
         // Phase-2-Spezifikation (Issue #308), Punkt 10: ohne diese Zeile wuerde
@@ -698,7 +711,21 @@ public enum PlanGeneratorInstantiator {
         // geaendertes Equipment haette nie einen Effekt. `nil` (kein Aufrufer
         // uebergibt ein frisches Profil) aendert nichts am bisherigen
         // Verhalten - derselbe eingefrorene Stand wird weiterverwendet.
-        let input = equipmentProfile.map { storedInput.withEquipmentProfile($0) } ?? storedInput
+        //
+        // Phase 5 (#312): Neuableitung von `kind`/`equipmentPool` NUR bei tatsaechlich
+        // geaendertem Profil. `PlanEditorView` uebergibt IMMER das aktuelle globale Profil -
+        // ohne diese Bedingung wuerde jedes "Neu rechnen" die vom Nutzer gewaehlte Trainingsart
+        // ueberschreiben (ein bewusst als Koerpergewicht gebauter Plan eines Gym-Nutzers wuerde
+        // beim ersten Mal zum Langhantelplan) und das dauerhaft in `generatorInput` festschreiben.
+        var input: PlanGeneratorInput
+        if let equipmentProfile, equipmentProfile != storedInput.equipmentProfile {
+            input = storedInput.withEquipmentProfile(equipmentProfile)
+        } else {
+            input = storedInput
+        }
+        // Audit A4: Baseline und Erfahrungs-Track wurden nie aufgefrischt - ein seit der Erzeugung neu
+        // gemachter Start-Check blieb fuer "Neu rechnen" unsichtbar. `nil` laesst den Stand stehen.
+        input = input.refreshing(baselineBands: baselineBands, experienceTrack: experienceTrack)
 
         // Nachbesserung (zweite Korrekturrunde, Punkt A): `recalculate` bleibt bewusst auf dem
         // geteilten Context (siehe Typ-Doku Punkt 1) - ein ERFOLGREICHER Save wuerde deshalb
@@ -852,7 +879,7 @@ public enum PlanGeneratorInstantiator {
             // genauso den jeweils AKTUELLEN Stand). Nur bei einem tatsaechlich mitgegebenen
             // Override schreiben - ohne frisches Profil ist `input == storedInput` ohnehin
             // identisch, ein Schreiben waere ein No-op.
-            if equipmentProfile != nil {
+            if input != storedInput {
                 plan.generatorInput = input
             }
             do {
@@ -1128,8 +1155,9 @@ public enum PlanGeneratorInstantiator {
     /// (`build(environment:...)`), siehe dortige Dokumentation.
     private static func makeTemplate(from result: PlanGenerator.Result, environment: EnvironmentType) -> ProgramTemplate {
         ProgramTemplate(
-            id: "planBuilder.generated",
-            name: "Individueller Plan",
+            id: TrainingPlan.generatedProgramType,
+            name: TrainingPlan.generatedPlanName,
+            localizationKey: TrainingPlan.generatedPlanLocalizationKey,
             tagline: "",
             descriptionText: "",
             focus: "",

@@ -422,7 +422,9 @@ public struct OnboardingView: View {
                 BaselineCheckFlowView(
                     entryMode: baselineEntryMode,
                     goal: trainingGoal,
-                    equipmentPreferences: derivedLegacyEquipment
+                    // Audit B6: effektiver Planungskontext statt der bis zur Bestaetigung leeren
+                    // Legacy-Projektion - sonst fragte der Pull-Pfad ein Gym nach der Klimmzugstange.
+                    equipmentPreferences: equipmentPlanningContext.builderEquipmentPreferences
                 ) { result in
                     if let result {
                         baselineAssessmentResult = result
@@ -1058,6 +1060,7 @@ public struct OnboardingView: View {
                     gymEquipmentConfirmedCard
                 } else {
                     Button {
+                        equipmentProfile = equipmentProfile.seededForGymEditor()
                         showingGymEquipmentSheet = true
                     } label: {
                         Label {
@@ -2036,7 +2039,18 @@ public struct OnboardingView: View {
             guard let skipped = Step(rawValue: prev.rawValue - 1) else { return }
             prev = skipped
         }
+        // Audit B1: Ziel, Tage, Ausstattung oder Check koennen sich auf dem Rueckweg aendern - eine
+        // vorher gewaehlte Vorlage/Builder-Auswahl passt dann nicht mehr und wuerde bei "Fertig"
+        // trotzdem uebernommen (statt der neuen Empfehlung).
+        if step == .preferencesAndPlan { discardPlanSelection() }
         step = prev
+    }
+
+    private func discardPlanSelection() {
+        clearSelectedTemplate()
+        clearCustomPlan()
+        resolvedPlanSelection = nil
+        selectedWeekdays = []
     }
 
     // MARK: - Validation
@@ -2211,6 +2225,12 @@ public struct OnboardingView: View {
             profileDidSave = true
         } catch {
             profileDidSave = false
+            // Audit B7: ein beabsichtigter Plan entfaellt hier still (beide Zweige unten haengen
+            // an `profileDidSave`) - der Nutzer bekommt denselben Dashboard-Hinweis wie bei einem
+            // Plan-Speicherfehler.
+            if selectedTemplate != nil || customPlanInput != nil || rankedTemplates.first != nil {
+                OnboardingPlanCreationNotice.markFailed()
+            }
         }
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
@@ -2270,18 +2290,26 @@ public struct OnboardingView: View {
             // umgeschaltet haben), aber auch kein stilles Verschwinden -
             // `OnboardingPlanCreationNotice.markFailed()` informiert im
             // sichtbaren Folgekontext (DashboardView).
-            let plan = ProgramInstantiator.instantiate(
-                template,
-                in: modelContext,
-                selectedWeekdays: selectedWeekdays.isEmpty ? nil : selectedWeekdays,
-                resolvedSelection: freshSelection,
-                baselineBands: nil  // baseline already applied to freshSelection
-            )
-            do {
-                try modelContext.save()
-            } catch {
-                modelContext.delete(plan) // cascade: Tage + Uebungen gehen mit
+            // Audit B3: die Vorschau sperrt "Diesen Plan waehlen" bei einem kritischen Konflikt
+            // (leerer Trainingstag), das direkte "Fertig" uebernahm die Top-Empfehlung trotzdem.
+            // Kein Plan mit leerem Tag: stattdessen derselbe sichtbare Hinweis wie bei einem
+            // Speicherfehler.
+            if freshSelection.hasCriticalConflict {
                 OnboardingPlanCreationNotice.markFailed()
+            } else {
+                let plan = ProgramInstantiator.instantiate(
+                    template,
+                    in: modelContext,
+                    selectedWeekdays: selectedWeekdays.isEmpty ? nil : selectedWeekdays,
+                    resolvedSelection: freshSelection,
+                    baselineBands: nil  // baseline already applied to freshSelection
+                )
+                do {
+                    try modelContext.save()
+                } catch {
+                    modelContext.delete(plan) // cascade: Tage + Uebungen gehen mit
+                    OnboardingPlanCreationNotice.markFailed()
+                }
             }
         } else if profileDidSave, let customPlanInput, let customPlanResult {
             // DEL-243: der im Builder-

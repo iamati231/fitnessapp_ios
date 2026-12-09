@@ -731,6 +731,15 @@ public struct PlanBuilderView: View {
         isPreSeededFlow ? configByKind.values.reduce(0) { $0 + $1.daysPerWeek } : totalDaysPerWeek
     }
 
+    /// Audit B5: "Feste Wochentage" mit zu wenigen/vielen Tagen liess "Weiter" zu - die Auswahl wurde
+    /// spaeter still durch Standardtage ersetzt. Das Raster (mit der Aufforderung) steht in BEIDEN Pfaden
+    /// im Ausruestungs-/Rhythmus-Schritt, deshalb haengt nur dessen "Weiter" daran.
+    private var hasCompleteWeekdayChoice: Bool {
+        PlanGeneratorInput.hasCompleteWeekdayChoice(
+            usesFixedWeekdays: usesFixedWeekdays, chosenCount: fixedWeekdays.count, dayCount: totalSelectedDays
+        )
+    }
+
     private var typesStep: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -1784,14 +1793,14 @@ public struct PlanBuilderView: View {
     }
 
     /// `.onMove`-Handler fuer die Tages-`List` - `destination` ist (wie bei
-    /// `Array.move(fromOffsets:toOffset:)`, siehe `PlanEditorView.moveDays`
-    /// fuer das identische Muster) bereits der Ziel-Index NACH der Entnahme,
-    /// exakt die Semantik, die `PlanDraft.moveDay(_:toIndex:)` erwartet.
+    /// `Array.move(fromOffsets:toOffset:)`) eine Einfuegestelle im Array VOR
+    /// der Entnahme, NICHT der Endindex; die Umrechnung macht
+    /// `PlanDraft.moveDay(fromOffsets:toOffset:)` (Phase 5, Issue #312).
     private func moveDraftDays(from source: IndexSet, to destination: Int) {
-        guard var currentDraft = draft, let sourceIndex = source.first else { return }
-        let movedDay = currentDraft.days[sourceIndex]
-        if currentDraft.moveDay(movedDay.id, toIndex: destination) {
+        guard var currentDraft = draft else { return }
+        if currentDraft.moveDay(fromOffsets: source, toOffset: destination) {
             draft = currentDraft
+            explanationKey = nil
         } else {
             // Entwurf bleibt unveraendert (siehe `PlanDraft.reorder(to:)`) -
             // die Zeile "springt" dadurch sichtbar an ihren alten Platz
@@ -1808,6 +1817,7 @@ public struct PlanBuilderView: View {
         guard var currentDraft = draft else { return }
         if currentDraft.moveDay(id, toIndex: newIndex) {
             draft = currentDraft
+            explanationKey = nil
         } else {
             showReorderRejectedToast()
         }
@@ -1855,16 +1865,26 @@ public struct PlanBuilderView: View {
 
     /// Ersetzt NUR den Inhalt von `dayID` (`PlanDraft.replaceContent`,
     /// verweigert bereits selbst bei `isContentFixed`) - alle anderen Tage
-    /// bleiben unangetastet (Abnahme B04). `loadLevelByDayID`s bisheriger
-    /// Eintrag fuer diesen Tag bezog sich auf die ALTEN Uebungen und wird
-    /// deshalb entfernt statt stehen gelassen - ein veralteter Belastungs-
-    /// Badge waere schlimmer als der bereits unterstuetzte "nicht bewertet"-
-    /// Zustand (siehe `loadLevel(for:)`-Doku).
+    /// bleiben unangetastet (Abnahme B04).
+    ///
+    /// Phase 5 (Issue #312): `loadLevelByDayID`s Eintrag fuer diesen Tag bleibt
+    /// STEHEN. Frueher wurde er entfernt - `PlanAdoptionReadiness` meldet dann
+    /// `.missingLoadLevel`, "Plan uebernehmen" war gesperrt und die einzige
+    /// Wiederherstellung ("Neuen Vorschlag") verwarf die gerade gewaehlte
+    /// Alternative: eine Tages-Alternative liess sich nie uebernehmen (derselbe
+    /// Fehler wie bei `applyExerciseAlternative`, dort schon behoben). Die
+    /// Alternative stammt aus demselben Split-Platz (`targetedAlternatives`
+    /// filtert danach) und hat dieselbe Volumenvorgabe - die bisherige
+    /// Einstufung ist dadurch nur geringfuegig ungenau; die woechentliche
+    /// Neueinstufung folgt mit "Woche anders verteilen".
     private func applyAlternative(_ alternative: DaySpec, to dayID: DraftDayID) {
         guard var currentDraft = draft else { return }
         guard currentDraft.replaceContent(of: dayID, with: alternative) else { return }
-        loadLevelByDayID.removeValue(forKey: dayID)
         draft = currentDraft
+        // Audit C9: die Begruendung des Generators ("verteilt harte und leichte Einheiten ...")
+        // beschreibt die generierte Woche - nach einer manuellen Aenderung stimmt sie nicht mehr
+        // (`PlanDraftResultAdapter.makeResult` verlangt das ausdruecklich).
+        explanationKey = nil
     }
 
     /// UI-Ticket ("Plan Bauen Schritt 3: Übungsalternativen"): Cardio- und
@@ -1876,10 +1896,25 @@ public struct PlanBuilderView: View {
     private func presentExerciseAlternatives(
         for exercise: ExerciseSpec, dayID: DraftDayID, exerciseID: DraftExerciseID, dayFormat: WorkoutTimeFormat?
     ) {
+        let day = draft?.days.first { $0.id == dayID }
+        // Audit C5: ein inhaltsfixierter Tag verweigert den Austausch (`PlanDraft.replaceExercise`) -
+        // der Dialog ruft das nicht erst auf, um dann beim Antippen lautlos nichts zu tun.
+        if day?.isContentFixed == true {
+            showFooterToast(
+                String(localized: "planBuilder.result.exerciseAlternatives.contentFixed.toast", bundle: .module),
+                systemImage: "pin.fill"
+            )
+            return
+        }
         let candidates: [ExerciseTemplateSpec] = dayFormat == nil
             ? ExerciseAlternativeFinder.alternatives(
                 for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience,
-                profile: preseededEquipmentProfile
+                profile: preseededEquipmentProfile,
+                // Phase 5: dieselbe Baseline-Einstufung wie der Generator (`currentInput`),
+                // sonst waere die manuelle Auswahl laxer als der automatische Vorschlag.
+                baselineBands: currentInput.baselineBands,
+                // Audit C6: nie eine Uebung anbieten, die der Tag schon traegt.
+                alongside: day?.exercises.map(\.spec) ?? []
             )
             : []
         guard !candidates.isEmpty else {
@@ -1917,9 +1952,13 @@ public struct PlanBuilderView: View {
     private func applyExerciseAlternative(_ alternative: ExerciseTemplateSpec, to target: ExerciseAlternativeTarget) {
         guard var currentDraft = draft, let dayIndex = currentDraft.index(of: target.dayID) else { return }
         guard let original = currentDraft.days[dayIndex].exercises.first(where: { $0.id == target.exerciseID })?.spec else { return }
-        let adjusted = ExerciseAlternativeFinder.adjustedSpec(replacing: original, with: alternative)
+        let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: original, with: alternative,
+            alongside: currentDraft.days[dayIndex].exercises.map(\.spec), experience: experience
+        )
         guard currentDraft.replaceExercise(dayID: target.dayID, exerciseID: target.exerciseID, with: adjusted) else { return }
         draft = currentDraft
+        explanationKey = nil
     }
 
     /// P3.3-Restaufgabe #205 ("Woche anders verteilen"): ruft denselben
@@ -1947,13 +1986,20 @@ public struct PlanBuilderView: View {
             return
         }
         let sortedBySequence = generated.days.sorted { $0.spec.sequenceIndex < $1.spec.sequenceIndex }
-        guard currentDraft.redistributeUnfixedDays(using: sortedBySequence.map(\.spec)) else {
+        let specs = sortedBySequence.map(\.spec)
+        // Audit C8: je fixiertem Tag entfaellt ein generierter Tag desselben Typs - die Ladestufen
+        // muessen ueber dieselbe Auswahl gepaart werden, nicht ueber die Position im Pool.
+        guard let poolIndices = currentDraft.redistributionPoolIndices(forNewDayTypes: specs.map(\.type)),
+              currentDraft.redistributeUnfixedDays(using: specs) else {
             showWeekGenerationUnavailableToast()
             return
         }
-        for (id, generatedDay) in zip(affectedIDsInOrder, sortedBySequence) {
-            loadLevelByDayID[id] = generatedDay.loadLevel
+        for (id, poolIndex) in zip(affectedIDsInOrder, poolIndices) {
+            loadLevelByDayID[id] = sortedBySequence[poolIndex].loadLevel
         }
+        // Mit fixierten Tagen ist die haerte-basierte Verteilung des Generators nicht mehr
+        // vollstaendig - die Begruendung "verteilt harte und leichte Einheiten" waere dann falsch.
+        if currentDraft.days.contains(where: \.isContentFixed) { explanationKey = nil }
         draft = currentDraft
     }
 
@@ -2352,7 +2398,10 @@ public struct PlanBuilderView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(step == .types && (isPreSeededFlow ? selectedKinds.isEmpty : !canAdvanceFromGoalStep))
+                .disabled(
+                    (step == .types && (isPreSeededFlow ? selectedKinds.isEmpty : !canAdvanceFromGoalStep))
+                        || (step == .equipment && !hasCompleteWeekdayChoice)
+                )
             }
         }
     }

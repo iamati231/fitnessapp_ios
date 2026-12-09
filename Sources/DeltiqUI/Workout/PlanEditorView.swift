@@ -519,8 +519,11 @@ public struct PlanEditorView: View {
         // gibt), statt das in der Gesamtzahl verschwinden zu lassen.
         let message: String
         do {
+            // Audit A4: auch der aktuelle Start-Check und Erfahrungs-Track fliessen ein (`nil` = unveraendert).
             let summary = try PlanGeneratorInstantiator.recalculate(
-                plan, in: modelContext, equipmentProfile: equipmentPlanningContext?.effectiveProfile
+                plan, in: modelContext, equipmentProfile: equipmentPlanningContext?.effectiveProfile,
+                baselineBands: userProfiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) },
+                experienceTrack: userProfiles.first?.experienceTrack
             )
             // Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
             // dritter, unabhaengiger Baustein fuer `skippedDueToUnresolvableEquipmentCount` -
@@ -747,7 +750,9 @@ public struct PlanEditorView: View {
     /// Eintrag, deshalb zeigt der Header ab jetzt IMMER dieses Menu (nicht
     /// mehr `nil`, wenn weder Neu-rechnen noch Reorder zutrifft).
     private var planMenuAction: DeltiqHeaderAction? {
-        let showsRecalculate = plan.generatorInput != nil
+        // Audit A8: auch bei nicht mehr lesbarer Vorgabe zeigen - `recalculate` meldet dann den Fehler
+        // sichtbar, statt dass der Menuepunkt spurlos fehlt.
+        let showsRecalculate = plan.generatorInputRaw != nil
         #if os(iOS)
         let isEditing = editMode?.wrappedValue.isEditing == true
         let showsReorder = !isReadOnly && !plan.days.isEmpty

@@ -2653,5 +2653,63 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             "aus einer verworfenen Zeile darf kein WaterEntry entstehen"
         )
     }
+
+    // MARK: - Phase 5 (#312): Ziel-Pace + Coaching-Begruendung im Backup
+
+    /// `Exercise.targetPaceMinutesPerKm` und `.coachingRationale` fehlten im Export. Nach einem
+    /// Restore war die Pace weg — und weil sie im Tages-Fingerprint steckt, passte der Fingerprint
+    /// des wiederhergestellten Tages nicht mehr zu seinem Stempel: "Neu rechnen" ueberspringt ihn
+    /// als editiert. Der Test haelt deshalb beides fest: die Werte selbst UND die Fingerprint-
+    /// Gleichheit nach dem Roundtrip.
+    func testTargetPaceAndCoachingRationaleSurviveRoundtripWithoutBreakingTheFingerprint() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+        let plan = TrainingPlan(name: "Lauf-Plan", programType: "custom", isActive: true)
+        ctx.insert(plan)
+        let day = TrainingDay(name: "Tempo", weekday: 3, type: .custom, plan: plan, generatorSequenceIndex: 1)
+        ctx.insert(day)
+        let run = Exercise(name: "Laufband", sets: 1, day: day)
+        run.isCardio = true
+        run.targetDistanceKm = 8
+        run.targetPaceMinutesPerKm = 5.3333
+        run.coachingRationale = "Locker, mit Komma und\nZeilenumbruch"
+        ctx.insert(run)
+        day.generationFingerprint = day.currentContentFingerprint
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        let importedRun = try XCTUnwrap(try target.mainContext.fetch(FetchDescriptor<Exercise>()).first { $0.name == "Laufband" })
+        XCTAssertEqual(importedRun.targetPaceMinutesPerKm, 5.3333)
+        XCTAssertEqual(importedRun.coachingRationale, "Locker, mit Komma und\nZeilenumbruch")
+        let importedDay = try XCTUnwrap(try target.mainContext.fetch(FetchDescriptor<TrainingDay>()).first)
+        XCTAssertEqual(importedDay.generationFingerprint, importedDay.currentContentFingerprint,
+                       "ohne Pace im Backup passt der Stempel nicht mehr — \"Neu rechnen\" saehe den Tag als editiert")
+    }
+
+    /// Aeltere Backups kennen die beiden Spalten nicht — der Import muss sie als "nicht gesetzt" lesen.
+    func testBackupWithoutPaceColumnsStillImportsWithNilPace() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+        let plan = TrainingPlan(name: "Alt-Plan", programType: "custom", isActive: true)
+        ctx.insert(plan)
+        let day = TrainingDay(name: "Push", weekday: 2, type: .push, plan: plan)
+        ctx.insert(day)
+        ctx.insert(Exercise(name: "Bankdrücken", sets: 3, day: day))
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+        let imported = try XCTUnwrap(try target.mainContext.fetch(FetchDescriptor<Exercise>()).first)
+        XCTAssertNil(imported.targetPaceMinutesPerKm)
+        XCTAssertNil(imported.coachingRationale)
+    }
 }
 #endif

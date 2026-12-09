@@ -472,7 +472,7 @@ public struct TemplatePreviewView: View {
     /// no accessible alternative was found. Adoption is still allowed — the user
     /// sees exactly what plan they will get (preview = save contract).
     private var isCriticallyBlocked: Bool {
-        resolvedSelection.baselineConflicts.contains(where: \.isCritical)
+        resolvedSelection.hasCriticalConflict
     }
 
     @ViewBuilder

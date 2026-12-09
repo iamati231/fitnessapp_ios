@@ -341,4 +341,142 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(pairsChecked, 2, "kettlebell_advanced (Snatch) und kettlebell_complexes (Windmill) muessen erfasst sein")
     }
+
+    // MARK: - Phase 5 (Issue #312): dieselben Pool-Regeln wie der Generator
+
+    /// Phase 3 hat Dehnungen und Konditionierungsdrills aus Kraftplaenen entfernt
+    /// (`PlanGenerator.strengthPool`) - der manuelle "Übung ersetzen"-Dialog bot sie
+    /// trotzdem als Alternative an (z.B. eine Dehnung fuer eine Kniebeuge).
+    func testAlternativesNeverOfferStretchesOrConditioningDrillsForAStrengthExercise() {
+        let everything = Set(Equipment.allCases)
+        XCTAssertTrue(ExerciseLibraryData.all.contains { $0.planPattern == .stretch },
+                      "ohne Dehnungen im Katalog waere dieser Test leer")
+        for original in ExerciseLibraryData.all where !original.isCardio && original.planPattern.isStrengthStimulus {
+            let result = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: everything, maxExperience: .advanced, limit: 10_000
+            )
+            XCTAssertTrue(result.allSatisfy { $0.planPattern.isStrengthStimulus },
+                          "\(original.name): Dehnung/Konditionierung darf keine Alternative sein")
+        }
+    }
+
+    /// Ein Notnagel-Pool ohne echte Krafttraining-Uebung (Original ist selbst
+    /// Konditionierung) behaelt seine Geschwister - sonst gaebe es dort nie eine Alternative.
+    func testAConditioningExerciseKeepsItsConditioningSiblings() throws {
+        let everything = Set(Equipment.allCases)
+        let conditioning = ExerciseLibraryData.all.filter {
+            !$0.isCardio && !$0.isDeactivated && $0.planPattern == .conditioning
+        }
+        let original = try XCTUnwrap(conditioning.first { candidate in
+            conditioning.contains { $0.name != candidate.name && $0.primaryMuscle == candidate.primaryMuscle }
+        })
+        let result = ExerciseAlternativeFinder.alternatives(
+            for: original.name, equipmentPool: everything, maxExperience: .advanced, limit: 10_000
+        )
+        XCTAssertTrue(result.contains { $0.planPattern == .conditioning })
+    }
+
+    /// `baselineBands` filtert wie `PlanGenerator.strengthPool`: niemand bekommt manuell eine
+    /// Uebung angeboten, deren Mindest-Einstufung er nicht erfuellt; ohne Bands (nil) bleibt
+    /// das bisherige Verhalten unveraendert.
+    func testAlternativesRespectTheBaselineBands() {
+        let everything = Set(Equipment.allCases)
+        let veryLow = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .veryLow)
+        var shrankForSomeExercise = false
+        for original in ExerciseLibraryData.all where !original.isCardio {
+            let unrestricted = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: everything, maxExperience: .advanced, limit: 10_000
+            )
+            let restricted = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: everything, maxExperience: .advanced,
+                baselineBands: veryLow, limit: 10_000
+            )
+            for spec in restricted {
+                if let minBand = spec.effectiveBaselineMinBand {
+                    XCTAssertTrue(veryLow.band(for: spec.primaryMuscle).meetsMinimum(minBand),
+                                  "\(spec.name) verlangt \(minBand), der Nutzer erfuellt das nicht")
+                }
+            }
+            if restricted.count < unrestricted.count { shrankForSomeExercise = true }
+        }
+        XCTAssertTrue(shrankForSomeExercise, "kein Katalogeintrag mit Mindest-Einstufung - Test waere leer")
+    }
+
+    // MARK: - Phase 5 (Audit C6a/C7): der Tag und das Ziel bestimmen Angebot und Vorgabe
+
+    func testAlternativesNeverOfferAnExerciseTheDayAlreadyCarries() throws {
+        let pool: Set<Equipment> = [.barbell, .dumbbell, .machine, .cable, .bodyweight]
+        let all = ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced, limit: 500)
+        let carried = try XCTUnwrap(all.first { $0.name == "Bankdrücken (KH)" }, "Testvoraussetzung: Bankdruecken (KH) ist normalerweise eine Alternative")
+
+        let withSibling = ExerciseAlternativeFinder.alternatives(
+            for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced,
+            alongside: [ExerciseSpec(name: "Bankdrücken", sets: 3, repsMin: 8, repsMax: 12), ExerciseSpec(name: carried.name, sets: 3, repsMin: 8, repsMax: 12)], limit: 500
+        )
+
+        XCTAssertFalse(withSibling.contains { $0.name == carried.name }, "eine Uebung, die der Tag schon traegt, darf nicht erneut angeboten werden")
+        XCTAssertEqual(withSibling.count, all.count - 1, "alle uebrigen Kandidaten bleiben erhalten")
+    }
+
+    func testAlternativesAreUnchangedWithoutSiblings() {
+        let pool: Set<Equipment> = [.barbell, .dumbbell, .machine]
+        XCTAssertEqual(
+            ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced),
+            ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced, alongside: [])
+        )
+    }
+
+    func testUnitSwitchToRepsUsesTheRepRangeOfTheDaysOtherStrengthExercises() {
+        // Ausdauer-Tag: 12-18 Wdh. (PlanGenerator.strengthVolume) - ein getauschtes Crunches bekam fest 8-12.
+        let original = ExerciseSpec(name: "Plank", sets: 3, repsMin: 40, repsMax: 60, restSeconds: 45)
+        let siblings = [
+            original,
+            ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
+        ]
+        let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: original, with: ExerciseLibraryData.byName["Crunches (BW)"]!, alongside: siblings
+        )
+        XCTAssertEqual(adjusted.repsMin, 12)
+        XCTAssertEqual(adjusted.repsMax, 18)
+        XCTAssertFalse(adjusted.isTimeBased)
+    }
+
+    func testUnitSwitchToHoldUsesTheGeneratorsExperienceHoldSeconds() {
+        let original = ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
+        for level in [DifficultyLevel.beginner, .intermediate, .advanced] {
+            let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+                replacing: original, with: ExerciseLibraryData.byName["Plank"]!, experience: level
+            )
+            let expected = PlanGenerator.holdSeconds(for: level)
+            XCTAssertEqual(adjusted.repsMin, expected.min, "\(level)")
+            XCTAssertEqual(adjusted.repsMax, expected.max, "\(level)")
+            XCTAssertTrue(adjusted.isTimeBased)
+        }
+    }
+
+    func testUnitSwitchKeepsTheNeutralDefaultsWithoutAnyHint() {
+        let toHold = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 15, repsMax: 20),
+            with: ExerciseLibraryData.byName["Plank"]!
+        )
+        XCTAssertEqual([toHold.repsMin, toHold.repsMax], [30, 30])
+        let toReps = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: ExerciseSpec(name: "Plank", sets: 3, repsMin: 45, repsMax: 45),
+            with: ExerciseLibraryData.byName["Crunches (BW)"]!
+        )
+        XCTAssertEqual([toReps.repsMin, toReps.repsMax], [8, 12])
+    }
+
+    func testUnitSwitchIgnoresTimeBasedAndCardioSiblingsAsRepHints() {
+        let original = ExerciseSpec(name: "Plank", sets: 3, repsMin: 40, repsMax: 60)
+        let siblings = [
+            original,
+            ExerciseSpec(name: "Seitstütz", sets: 3, repsMin: 30, repsMax: 45),
+            ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, isCardio: true)
+        ]
+        let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+            replacing: original, with: ExerciseLibraryData.byName["Crunches (BW)"]!, alongside: siblings
+        )
+        XCTAssertEqual([adjusted.repsMin, adjusted.repsMax], [8, 12], "Sekunden-Vorgaben duerfen nicht als Wiederholungen uebernommen werden")
+    }
 }

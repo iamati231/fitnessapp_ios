@@ -107,4 +107,15 @@ public struct ExerciseSpec: Sendable, Hashable {
                      enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
                      isTimeBased: explicitIsTimeBased)
     }
+
+    /// Kopie mit ersetzter expliziter Einheit - `ProgramTemplate.resolvedSlots` holt damit die Einheit
+    /// der im Template geschriebenen Vorgabe zurueck (ein Slot kennt nur Name und Zahlen).
+    func withExplicitUnit(_ isTimeBased: Bool?) -> ExerciseSpec {
+        ExerciseSpec(name: name, sets: sets, repsMin: repsMin, repsMax: repsMax,
+                     restSeconds: restSeconds, targetRir: targetRir, isCardio: isCardio,
+                     targetDistanceKm: targetDistanceKm, targetDurationMinutes: targetDurationMinutes,
+                     targetPaceMinutesPerKm: targetPaceMinutesPerKm, role: role,
+                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
+                     isTimeBased: isTimeBased)
+    }
 }
