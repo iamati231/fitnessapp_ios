@@ -30407,6 +30407,52 @@
         }
       }
     },
+    "fourWeekReview.concern.exertion.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast die Belastung der letzten Wochen als zu hoch empfunden. Eine Deload-Woche mit reduzierten Gewichten kann helfen, wieder frisch zu werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You found the training load of the last few weeks too high. A deload week with reduced weights can help you recover."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son haftalardaki antrenman yükünü fazla buldun. Azaltılmış ağırlıklarla bir deload haftası toparlanmana yardımcı olabilir."
+          }
+        }
+      }
+    },
+    "fourWeekReview.concern.exertion.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Belastung war dir zu hoch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The load felt too high"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antrenman yükü sana fazla geldi"
+          }
+        }
+      }
+    },
     "fourWeekReview.concern.goal.subtitle": {
       "extractionState": "manual",
       "localizations": {
