@@ -32,6 +32,18 @@ public enum ProgressionEvaluator {
     public static let defaultRIRForCompound: Float = 2
     public static let defaultRIRForIsolation: Float = 1
 
+    /// Issue #318: die EINE Stelle, die die Progressionsschwelle bestimmt (Auswertung UND Footer-Text).
+    /// Prioritaet: 1. ausdruecklicher Plan-Override, 2. Ziel-RIR der Uebung, 3. Compound-/Isolation-Standard.
+    /// Ein Kraftplan (Ziel-RIR 1) steigert so bei RIR >= 1, ein Abnehmen-Plan (Ziel-RIR 3) erst bei RIR >= 3 -
+    /// vorher nahm die Schwelle das Ziel-RIR gar nicht zur Kenntnis (nur 2 bzw. 1).
+    public static func requiredRIR(
+        planOverride: Float?,
+        exerciseTargetRIR: Float?,
+        isCompound: Bool
+    ) -> Float {
+        planOverride ?? exerciseTargetRIR ?? (isCompound ? defaultRIRForCompound : defaultRIRForIsolation)
+    }
+
     /// Auswertung pro Uebung.
     ///
     /// - Parameter loggedSets: Tatsaechlich geloggte Saetze dieser Uebung in
@@ -48,15 +60,17 @@ public enum ProgressionEvaluator {
     ///   Reserve verlangt.
     /// - Parameter incrementStep: `progressionStep` der Plan-Uebung (kg).
     /// - Parameter targetRIROverride: Wenn vom User in den Plan-Settings
-    ///   gesetzt, ueberschreibt sie den compound/isolation-Default. Nil =
-    ///   Auto je nach `isCompound`.
+    ///   gesetzt, schlaegt sie jede andere Schwelle. Nil = Auto.
+    /// - Parameter exerciseTargetRIR: Ziel-RIR der Plan-Uebung (Issue #318). Ohne Override ist
+    ///   sie die Schwelle; nil = Compound-/Isolation-Standard (`requiredRIR`).
     public static func evaluate(
         loggedSets: [ProgressionInputSet],
         targetRepsRange: ClosedRange<Int>,
         targetSetCount: Int,
         isCompound: Bool,
         incrementStep: Double,
-        targetRIROverride: Float? = nil
+        targetRIROverride: Float? = nil,
+        exerciseTargetRIR: Float? = nil
     ) -> ProgressionAction {
         // Ohne Daten kein Update — defensive Default, der User merkt's nicht.
         guard !loggedSets.isEmpty else { return .hold }
@@ -91,9 +105,12 @@ public enum ProgressionEvaluator {
         //    sicher zu erhoehen. Niedriges RIR (User ging zum Versagen)
         //    = naechstes Mal erstmal sauber durchziehen, BEVOR mehr drauf
         //    kommt.
-        let requiredRIR = targetRIROverride
-            ?? (isCompound ? defaultRIRForCompound : defaultRIRForIsolation)
-        let formWasSafe = lastSet.rir >= requiredRIR
+        let threshold = requiredRIR(
+            planOverride: targetRIROverride,
+            exerciseTargetRIR: exerciseTargetRIR,
+            isCompound: isCompound
+        )
+        let formWasSafe = lastSet.rir >= threshold
 
         if hasEnoughSets && allHitUpper && formWasSafe {
             return .increaseWeight(by: incrementStep)

@@ -46,90 +46,28 @@ public enum ProgressionApplicator {
     /// DEL-057: liest `session.sessionFeeling` und veto'd jede
     /// `.increaseWeight`-Action zu `.hold`, wenn der User das Workout als
     /// "sehr schwer" oder "zerstoert" markiert hat (Erschoepfungs-Schutz).
+    ///
+    /// Issue #318: Schwelle = Plan-Override > Ziel-RIR der Uebung > Compound-/Isolation-Standard;
+    /// reine Koerpergewicht-Uebungen (alle Saetze ohne Zusatzgewicht) schreiben nie ein Gewicht; im Fenster
+    /// nach einer Absenz-Reduktion wird ein Abwaerts-Verdikt zum Halten. `defaults` ist nur fuer Tests
+    /// austauschbar (Zeitstempel der Absenz-Reduktion).
     @discardableResult
     public static func apply(
         to session: WorkoutSession,
-        in context: ModelContext
+        in context: ModelContext,
+        defaults: UserDefaults = .standard
     ) -> [ProgressionOutcome] {
         guard let day = session.day else { return [] }
-        // `activeExercises` filtert DEL-049-Archive aus. Cardio + TimeBased
-        // werden im Inner-Loop noch mal explizit gechecked.
-        let exercises = day.activeExercises
-
-        // DEL-057: Session-Feeling-Veto vorab abfragen, damit wir es im
-        // Loop nicht jedes Mal neu auswerten.
-        let feelingVetoActive: Bool = {
-            guard let raw = session.sessionFeeling,
-                  let feeling = SessionFeeling(rawValue: raw)
-            else { return false }
-            return feeling.vetoesProgression
-        }()
-
+        let gate = SessionGate(session: session, defaults: defaults)
         var outcomes: [ProgressionOutcome] = []
 
-        for exercise in exercises {
-            // Opt-In Toggle pro Uebung — DEL-052 Akzeptanzkriterium 1.
-            guard exercise.smartProgressionEnabled else { continue }
-            // Cardio + TimeBased: kein Gewichts-Tracking. Skip.
-            guard !exercise.isCardio, !exercise.isTimeBased else { continue }
-            // DEL-087: Warmup + Cooldown haben semantisch keinen Progressions-
-            // Reiz — sie sind Vorbereitung bzw. Recovery, nicht Hypertrophie.
-            guard !exercise.role.skipsProgression else { continue }
-
-            // Saetze dieser Uebung aus der Session-Liste filtern. Snapshot-
-            // first (DEL-051) damit auch nullify'd-Logs gefasst werden —
-            // sollte hier aber irrelevant sein, da die Session frisch ist.
-            let exerciseLogs = session.logs.filter { log in
-                if log.exercise?.persistentModelID == exercise.persistentModelID {
-                    return true
-                }
-                // Fallback fuer den theoretischen Fall, dass der Backref
-                // mid-session genullt wurde: Snapshot-Name vergleichen.
-                return log.resolvedExerciseName == exercise.name
-            }
-            guard !exerciseLogs.isEmpty else { continue }
-
-            // In ProgressionInputSet projizieren.
-            let inputSets = exerciseLogs.map { log in
-                ProgressionInputSet(
-                    setIndex: log.setIndex,
-                    reps: log.reps,
-                    rir: log.rir
-                )
-            }
-
-            // User-Override vom Plan ziehen (kann nil sein → Default).
-            let override = exercise.day?.plan?.progressionTargetRIROverride
-
-            var action = ProgressionEvaluator.evaluate(
-                loggedSets: inputSets,
-                targetRepsRange: exercise.repsMin...max(exercise.repsMin, exercise.repsMax),
-                targetSetCount: exercise.sets,
-                isCompound: exercise.isCompound,
-                incrementStep: exercise.progressionStep,
-                targetRIROverride: override
-            )
-
-            // DEL-057 Erschoepfungs-Veto. Deload bleibt erlaubt (Sicherheits-
-            // Netz), nur `.increaseWeight` wird zu `.hold` umgebogen.
-            if feelingVetoActive, case .increaseWeight = action {
-                action = .hold
-            }
-
-            // F08-Fund (Dok. 03 §5: "nicht dieselbe Uebung gleichzeitig
-            // steigern und reduzieren"): waehrend `DeloadManager` ein
-            // reduziertes Gewicht fuer diese Uebung eingefroren haelt
-            // (`deloadOriginalWeight != nil`), darf Progression es nicht
-            // ueberschreiben — sonst wird der Deload sofort unterlaufen UND
-            // `endDeload()` wuerde den waehrenddessen erarbeiteten
-            // Fortschritt beim Zurueckschreiben des alten Originals wieder
-            // verwerfen. Deload selbst bleibt erlaubt (Sicherheitsnetz).
-            if exercise.deloadOriginalWeight != nil, case .increaseWeight = action {
-                action = .hold
-            }
+        // `activeExercises` filtert DEL-049-Archive aus.
+        for exercise in day.activeExercises {
+            guard let evaluation = evaluatedAction(for: exercise, in: session, gate: gate) else { continue }
+            let action = evaluation.action
 
             // Auswirkungen auf das suggestedWeight schreiben.
-            let baseWeight = exercise.suggestedWeight ?? lastLoggedWeight(in: exerciseLogs)
+            let baseWeight = exercise.suggestedWeight ?? lastLoggedWeight(in: evaluation.logs)
             var newWeight: Double? = exercise.suggestedWeight
             switch action {
             case .increaseWeight(let by):
@@ -138,10 +76,8 @@ public enum ProgressionApplicator {
                 newWeight = updated
             case .deload(let by):
                 // Defensive: kein negatives Gewicht; minimum auf step-size
-                // halten (Bodyweight-Uebungen koennen suggestedWeight nil
-                // lassen — die landen aber gar nicht hier, weil weight==0
-                // ist und der Algorithmus den catastrophic-Fall durch das
-                // Rep-Limit auswertet).
+                // halten. (Reine Koerpergewicht-Uebungen landen seit #318 gar
+                // nicht mehr hier - `evaluatedAction(for:in:gate:)` filtert sie.)
                 let updated = max(by, (baseWeight ?? 0) - by)
                 exercise.suggestedWeight = updated
                 newWeight = updated
@@ -165,63 +101,126 @@ public enum ProgressionApplicator {
     }
 
     /// Read-only Variante fuer WorkoutSummary-Replay. Gleicher Algorithmus
-    /// wie `apply`, aber OHNE Mutation der `Exercise.suggestedWeight`. UI
-    /// nutzt das, um die Celebration auch beim Wiederoeffnen einer frisch
-    /// abgeschlossenen Session korrekt zu rendern, ohne den Wert ein
-    /// zweites Mal weiterzuschieben.
+    /// wie `apply` (derselbe Kern: `evaluatedAction(for:in:gate:)`), aber OHNE Mutation der
+    /// `Exercise.suggestedWeight`. UI nutzt das, um die Celebration auch beim Wiederoeffnen einer frisch
+    /// abgeschlossenen Session korrekt zu rendern, ohne den Wert ein zweites Mal weiterzuschieben.
     public static func evaluateOnly(
-        for session: WorkoutSession
+        for session: WorkoutSession,
+        defaults: UserDefaults = .standard
     ) -> [ProgressionOutcome] {
         guard let day = session.day else { return [] }
-        let feelingVetoActive: Bool = {
-            guard let raw = session.sessionFeeling,
-                  let feeling = SessionFeeling(rawValue: raw)
-            else { return false }
-            return feeling.vetoesProgression
-        }()
+        let gate = SessionGate(session: session, defaults: defaults)
         var outcomes: [ProgressionOutcome] = []
         for exercise in day.activeExercises {
-            guard exercise.smartProgressionEnabled,
-                  !exercise.isCardio, !exercise.isTimeBased
-            else { continue }
-            let exerciseLogs = session.logs.filter { log in
-                if log.exercise?.persistentModelID == exercise.persistentModelID {
-                    return true
-                }
-                return log.resolvedExerciseName == exercise.name
-            }
-            guard !exerciseLogs.isEmpty else { continue }
-            let inputSets = exerciseLogs.map {
-                ProgressionInputSet(setIndex: $0.setIndex, reps: $0.reps, rir: $0.rir)
-            }
-            let override = exercise.day?.plan?.progressionTargetRIROverride
-            var action = ProgressionEvaluator.evaluate(
-                loggedSets: inputSets,
-                targetRepsRange: exercise.repsMin...max(exercise.repsMin, exercise.repsMax),
-                targetSetCount: exercise.sets,
-                isCompound: exercise.isCompound,
-                incrementStep: exercise.progressionStep,
-                targetRIROverride: override
-            )
-            if feelingVetoActive, case .increaseWeight = action {
-                action = .hold
-            }
-            // Spiegelt denselben Deload-Veto wie `apply` (siehe dessen
-            // Dokumentation) — sonst wuerde dieses Replay eine Steigerung
-            // feiern, die `apply` tatsaechlich nie geschrieben hat.
-            if exercise.deloadOriginalWeight != nil, case .increaseWeight = action {
-                action = .hold
-            }
-            if case .hold = action { continue }
+            guard let evaluation = evaluatedAction(for: exercise, in: session, gate: gate) else { continue }
+            if case .hold = evaluation.action { continue }
             outcomes.append(
                 ProgressionOutcome(
                     exerciseName: exercise.name,
-                    action: action,
+                    action: evaluation.action,
                     newSuggestedWeight: exercise.suggestedWeight
                 )
             )
         }
         return outcomes
+    }
+
+    // MARK: - Gemeinsamer Kern
+
+    /// Was fuer die GANZE Session gilt - einmal vor der Schleife ausgewertet.
+    private struct SessionGate {
+        /// DEL-057: Session-Feeling "sehr schwer"/"zerstoert" verbietet jede Steigerung.
+        let feelingVetoesIncrease: Bool
+        /// Issue #318: die Session liegt im Fenster nach einer Absenz-Reduktion - kein zweiter Abzug.
+        let inReturnWindow: Bool
+
+        init(session: WorkoutSession, defaults: UserDefaults) {
+            if let raw = session.sessionFeeling, let feeling = SessionFeeling(rawValue: raw) {
+                feelingVetoesIncrease = feeling.vetoesProgression
+            } else {
+                feelingVetoesIncrease = false
+            }
+            let storedAppliedAt = defaults.double(forKey: AbsenceDeload.lastAppliedKey)
+            inReturnWindow = ComebackAdvisor.isWithinReturnWindow(
+                lastAppliedAt: storedAppliedAt > 0 ? Date(timeIntervalSince1970: storedAppliedAt) : nil,
+                at: session.endTime,
+                windowDays: AbsenceDeload.reapplyCooldownDays
+            )
+        }
+    }
+
+    /// Die Auswertung einer Plan-Uebung nach allen Filtern und Vetos - der EINE Kern von `apply` und
+    /// `evaluateOnly` (die beiden mussten vorher von Hand gleich gehalten werden; so fehlte dem Replay
+    /// z. B. der Warm-up-/Cool-down-Filter). `nil` = die Uebung wird nicht ausgewertet.
+    private static func evaluatedAction(
+        for exercise: Exercise,
+        in session: WorkoutSession,
+        gate: SessionGate
+    ) -> (action: ProgressionAction, logs: [ExerciseLog])? {
+        // Opt-In Toggle pro Uebung — DEL-052 Akzeptanzkriterium 1.
+        guard exercise.smartProgressionEnabled else { return nil }
+        // Cardio + TimeBased: kein Gewichts-Tracking. Skip.
+        guard !exercise.isCardio, !exercise.isTimeBased else { return nil }
+        // DEL-087: Warmup + Cooldown haben semantisch keinen Progressions-
+        // Reiz — sie sind Vorbereitung bzw. Recovery, nicht Hypertrophie.
+        guard !exercise.role.skipsProgression else { return nil }
+
+        // Saetze dieser Uebung aus der Session-Liste filtern. Snapshot-
+        // first (DEL-051) damit auch nullify'd-Logs gefasst werden.
+        let exerciseLogs = session.logs.filter { log in
+            if log.exercise?.persistentModelID == exercise.persistentModelID {
+                return true
+            }
+            // Fallback fuer den theoretischen Fall, dass der Backref
+            // mid-session genullt wurde: Snapshot-Name vergleichen.
+            return log.resolvedExerciseName == exercise.name
+        }
+        guard !exerciseLogs.isEmpty else { return nil }
+        // Issue #318 (Koerpergewicht-Guard): ohne Zusatzgewicht in irgendeinem Satz gibt es kein Gewicht
+        // zu steigern - sonst wuerde bei der Obergrenze `0 + Schritt` als Vorgabe fuer Liegestuetze stehen.
+        guard exerciseLogs.contains(where: { $0.weight > 0 }) else { return nil }
+
+        let inputSets = exerciseLogs.map { log in
+            ProgressionInputSet(setIndex: log.setIndex, reps: log.reps, rir: log.rir)
+        }
+
+        var action = ProgressionEvaluator.evaluate(
+            loggedSets: inputSets,
+            targetRepsRange: exercise.repsMin...max(exercise.repsMin, exercise.repsMax),
+            targetSetCount: exercise.sets,
+            isCompound: exercise.isCompound,
+            incrementStep: exercise.progressionStep,
+            // User-Override vom Plan (kann nil sein) vor dem Ziel-RIR der Uebung.
+            targetRIROverride: exercise.day?.plan?.progressionTargetRIROverride,
+            exerciseTargetRIR: exercise.targetRir
+        )
+
+        // DEL-057 Erschoepfungs-Veto. Deload bleibt erlaubt (Sicherheits-
+        // Netz), nur `.increaseWeight` wird zu `.hold` umgebogen.
+        if gate.feelingVetoesIncrease, case .increaseWeight = action {
+            action = .hold
+        }
+
+        // F08-Fund (Dok. 03 §5: "nicht dieselbe Uebung gleichzeitig
+        // steigern und reduzieren"): waehrend `DeloadManager` ein
+        // reduziertes Gewicht fuer diese Uebung eingefroren haelt
+        // (`deloadOriginalWeight != nil`), darf Progression es nicht
+        // ueberschreiben — sonst wird der Deload sofort unterlaufen UND
+        // `endDeload()` wuerde den waehrenddessen erarbeiteten
+        // Fortschritt beim Zurueckschreiben des alten Originals wieder
+        // verwerfen. Deload selbst bleibt erlaubt (Sicherheitsnetz).
+        if exercise.deloadOriginalWeight != nil, case .increaseWeight = action {
+            action = .hold
+        }
+
+        // Issue #318 (Doppelreduktion): die Comeback-Last ist schon der reduzierte neue Stand. Im Fenster
+        // nach einer Absenz-Reduktion gilt ein Abwaerts-Verdikt als Rueckkehr-Rauschen - Halten statt
+        // zweitem Abzug. Aufwaerts-Verdikte bleiben moeglich.
+        if gate.inReturnWindow, case .deload = action {
+            action = .hold
+        }
+
+        return (action, exerciseLogs)
     }
 
     /// Wenn `suggestedWeight` nicht gesetzt war, nehmen wir das hoechste

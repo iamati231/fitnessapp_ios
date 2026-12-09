@@ -20931,48 +20931,48 @@
         }
       }
     },
-    "editor.exercise.smartProgressionFooterCompound": {
+    "editor.exercise.smartProgressionFooter": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compound: Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz noch mindestens 2 Wiederholungen übrig hattest (RIR ≥ 2), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement."
+            "value": "Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz mindestens RIR %@ erreichst (so viele Wiederholungen hattest du noch übrig), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement. Die Schwelle ist das Ziel-RIR dieser Übung."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compound: When you hit the upper rep limit in every set AND still had at least 2 reps in reserve in the last set (RIR ≥ 2), the weight automatically increases by your set increment next time."
+            "value": "When you hit the upper rep limit in every set AND reach at least RIR %@ in the last set (that many reps still in reserve), the weight automatically increases by your set increment next time. The threshold is this exercise's target RIR."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bileşik: Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az 2 tekrar daha yapabilecek durumdaysan (RIR ≥ 2), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir."
+            "value": "Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az RIR %@ değerine ulaşırsan (o kadar tekrar daha yapabilecek durumdaysan), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir. Eşik, bu hareketin hedef RIR değeridir."
           }
         }
       }
     },
-    "editor.exercise.smartProgressionFooterIsolation": {
+    "editor.exercise.smartProgressionFooterPlanOverride": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isolation: Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz noch mindestens 1 Wiederholung übrig hattest (RIR ≥ 1), steigt das Gewicht beim nächsten Mal um das eingestellte Inkrement."
+            "value": "Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz mindestens RIR %@ erreichst (so viele Wiederholungen hattest du noch übrig), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement. Die Schwelle kommt aus den Plan-Einstellungen (Progressions-Ziel-RIR) und gilt für alle Übungen des Plans."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isolation: When you hit the upper rep limit in every set AND still had at least 1 rep in reserve in the last set (RIR ≥ 1), the weight increases by your set increment next time."
+            "value": "When you hit the upper rep limit in every set AND reach at least RIR %@ in the last set (that many reps still in reserve), the weight automatically increases by your set increment next time. The threshold comes from the plan settings (Progression Target RIR) and applies to every exercise in the plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İzolasyon: Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az 1 tekrar daha yapabilecek durumdaysan (RIR ≥ 1), ağırlık bir sonraki sefer ayarladığın artış kadar yükselir."
+            "value": "Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az RIR %@ değerine ulaşırsan (o kadar tekrar daha yapabilecek durumdaysan), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir. Eşik plan ayarlarından (İlerleme Hedef RIR) gelir ve plandaki tüm hareketler için geçerlidir."
           }
         }
       }

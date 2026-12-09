@@ -130,9 +130,11 @@ public enum ComebackAdvisor {
     /// Zusaetzlich gilt: `ProgressionEvaluator` urteilt gegen die untere
     /// Wiederholungsgrenze und vergibt ein Abwaerts-Verdikt, sobald ein Satz
     /// darunter liegt — wer nach der Pause mit reduzierter Last weniger
-    /// Wiederholungen schafft, bekommt derzeit also eine weitere Absenkung
-    /// obendrauf. Dieser Schutz ist NICHT aktiv. Beides gehoert in ein eigenes
-    /// Ticket, nicht in halb gebaute Felder, die niemand liest.
+    /// Wiederholungen schafft, bekaeme also eine weitere Absenkung obendrauf.
+    /// Issue #318: dieser Teil ist geschlossen — `isWithinReturnWindow` macht
+    /// aus dem Abwaerts-Verdikt im Fenster nach einer Absenz-Reduktion ein
+    /// Halten (`ProgressionApplicator`). Die Reduktion von Saetzen und ein
+    /// groesserer RIR-Puffer gehoeren weiter in ein eigenes Ticket.
     public static func prescription(forGapDays gapDays: Int) -> Prescription {
         // DEL-241: Die isolationFactor-Werte sind identisch zu
         // `isolationFactor(forCompoundFactor:)` — ein Test haelt das fest,
@@ -150,6 +152,22 @@ public enum ComebackAdvisor {
             // Wiedertest hin.
             return Prescription(compoundFactor: 1.0, isolationFactor: 1.0, needsRetest: true)
         }
+    }
+
+    /// Issue #318 (Ticket "Doppelreduktion nach Absence-Deload"): liegt `date` im Fenster nach einer
+    /// angewendeten Absenz-Reduktion? Dann ist ein Abwaerts-Verdikt der Progression Rueckkehr-Rauschen
+    /// (die Comeback-Last IST schon der reduzierte neue Stand) und wird zum Halten. Aufwaerts-Verdikte
+    /// bleiben unberuehrt, und ohne Absenz-Reduktion (`lastAppliedAt == nil`) aendert sich nichts.
+    /// Ein Zeitpunkt VOR der Reduktion (z. B. eine alte Session im Replay) liegt nicht im Fenster.
+    /// Das Fenster ist die Spanne, in der `AbsenceDeload` ohnehin keine zweite Reduktion anbietet.
+    public static func isWithinReturnWindow(
+        lastAppliedAt: Date?,
+        at date: Date,
+        windowDays: Int
+    ) -> Bool {
+        guard let lastAppliedAt, windowDays > 0 else { return false }
+        let elapsed = date.timeIntervalSince(lastAppliedAt)
+        return elapsed >= 0 && elapsed < Double(windowDays) * 86_400
     }
 
     // MARK: - DEL-241 Isolation wird milder reduziert
