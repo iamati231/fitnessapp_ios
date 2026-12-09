@@ -26,6 +26,25 @@ final class ExerciseSecondaryMusclesTests: XCTestCase {
         }
     }
 
+    /// Unabhaengige Pruefung PR #317: die 13 handgepflegten Schluessel oben liessen sieben Zeilen durch (Beinpresse 45°,
+    /// Walking Ausfallschritt, Kreuzheben-KH-Varianten, tiefe/Front-Kniebeuge ...) - ein Builder-Plan, dessen einzige
+    /// Beinpresse "Beinpresse 45°" ist, galt dann als "Gesaess nicht trainiert". Die Regel gilt deshalb fuer den GANZEN
+    /// aktiven Katalog: jede Kniebeuge-/Ausfallschritt-/Beinpressen-/Kreuzheben-Variante belastet das Gesaess.
+    func testEverySquatLungeLegPressAndDeadliftVariantInTheCatalogLoadsTheGlutes() {
+        let family = ["kniebeuge", "squat", "ausfallschritt", "beinpresse", "kreuzheben", "good morning"]
+        // Keine Gesaess-Last im Sinn der Regel: Quadrizeps-Isolation, Wadenheben an der Beinpresse, Rumpf-/Mobilitaetsuebung.
+        let exempt: Set<String> = ["Sissy Squats (BW)", "Wadenpresse (Beinpresse)", "Kettlebell Turkish Get-Up (Squat-Stil)"]
+        let missing = ExerciseLibraryData.all.filter { spec in
+            guard !spec.isDeactivated, !spec.isCardio, spec.primaryMuscle != .glutes, !exempt.contains(spec.name) else {
+                return false
+            }
+            let key = ExerciseMediaProvider.normalizedKey(for: spec.name)
+            guard family.contains(where: { key.contains($0) }) else { return false }
+            return !(ExerciseSecondaryMuscles.byNormalizedName[key]?.contains(.glutes) ?? false)
+        }.map(\.name)
+        XCTAssertEqual(missing, [], "Kniebeuge-/Ausfallschritt-/Beinpressen-/Kreuzheben-Varianten ohne Gesaess als Sekundaermuskel")
+    }
+
     /// Jede aktive Mehrgelenks-Kraftuebung traegt einen Eintrag - sonst waere ihre indirekte Last unsichtbar.
     /// Ausnahme: Sissy Squats sind eine Quadrizeps-Isolation im Mehrgelenks-Muster.
     func testEveryActiveMultiJointStrengthExerciseHasASecondaryEntry() {

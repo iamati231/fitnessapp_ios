@@ -1522,7 +1522,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
                 // Review PR #317: die Beschreibung verspricht "alle grossen Muskelgruppen" - vorher fehlten Beinbeuger/
                 // Gesaess (direkt), vertikales Ziehen und der Core. Rumaenisches Kreuzheben, Latzug und Plank
-                // ersetzen Bizeps-Curl und ergaenzen; die Einheit bleibt bei rund 42 Minuten.
+                // ersetzen Bizeps-Curl und ergaenzen; die Einheit liegt bei rund 45 Minuten (2 724 s nach PlanTimeEstimate).
                 ExerciseSpec(name: "Beinpresse",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
                 ExerciseSpec(name: "Rumänisches Kreuzheben", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Bankdrücken",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
