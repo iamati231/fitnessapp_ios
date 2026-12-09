@@ -90,10 +90,16 @@ extension ResolvedPlanSelection {
         pool.insert(.bodyweight)
         var conflicts = baselineConflicts
         let adjustedDays = days.map { day in
+            // Issue #311: pro Tag mitfuehren, was schon vorkommt (Originale + bereits
+            // gewaehlte Ersatzuebungen) - sonst bekommen zwei gesperrte Uebungen
+            // derselben Muskelgruppe dieselbe "erste passende" Ersatzuebung.
+            var taken = Set(day.exercises.map(\.name))
             let adjusted = day.exercises.compactMap { spec -> ExerciseSpec? in
                 let result = ExerciseAlternativeFinder.baselineSubstitute(
-                    spec, bands: bands, equipmentPool: pool, profile: equipmentSnapshot)
-                if result == nil {
+                    spec, bands: bands, equipmentPool: pool, profile: equipmentSnapshot, avoiding: taken)
+                if let result {
+                    taken.insert(result.name)
+                } else {
                     conflicts.append(BaselineConflict(dayName: day.name, exerciseName: spec.name))
                 }
                 return result

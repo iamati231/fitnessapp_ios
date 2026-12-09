@@ -183,6 +183,10 @@ public enum ProgramInstantiator {
             )
             context.insert(day)
 
+            // Issue #311: pro Tag mitfuehren, was schon vorkommt (Originale + bereits
+            // gewaehlte Ersatzuebungen), damit die Baseline-Substitution keine Dublette
+            // erzeugt - siehe `ExerciseAlternativeFinder.baselineSubstitute(avoiding:)`.
+            var takenNames = Set(daySpec.exercises.map(\.name))
             for (orderIndex, exerciseSpec) in daySpec.exercises.enumerated() {
                 // Issue #51: Baseline-gesperrte Uebungen ersetzen. Gibt
                 // baselineSubstitute nil zurueck (kein Ersatz), wird die
@@ -191,11 +195,12 @@ public enum ProgramInstantiator {
                 let effectiveSpec: ExerciseSpec?
                 if let bands = baselineBands {
                     effectiveSpec = ExerciseAlternativeFinder.baselineSubstitute(
-                        exerciseSpec, bands: bands, equipmentPool: equipmentPool)
+                        exerciseSpec, bands: bands, equipmentPool: equipmentPool, avoiding: takenNames)
                 } else {
                     effectiveSpec = exerciseSpec
                 }
                 guard let effectiveSpec else { continue }
+                takenNames.insert(effectiveSpec.name)
                 // DEL-098: Wenn der Name in der Library bekannt ist, nehmen
                 // wir die handgepflegten Faktoren. Sonst greifen die
                 // Defaults aus `Exercise.init` ("moderate Isolation").
