@@ -107,20 +107,25 @@ final class TemplateSlotResolverTests: XCTestCase {
 
     // MARK: - P1-Review (Issue #314): deaktivierte Uebungen duerfen nie gewinnen
 
-    /// "Beinpresse" ist im Katalog deaktiviert (zugunsten von "Smith Machine
-    /// Leg Press"), ihre equipmentRequirement (.machineStation) ist unter
-    /// `fullProfile` aber erfuellt. Vor diesem Fix haette der Resolver sie
-    /// trotzdem als `.default` gewaehlt.
+    /// "Smith Machine Leg Press" ist im Katalog als vorbereitet markiert
+    /// (isDeactivated, Review-Nachbesserung Issue #314: "Beinpresse" selbst
+    /// wurde reaktiviert), ihre equipmentRequirement (.smithMachine) ist hier
+    /// aber erfuellt. Vor diesem Fix haette der Resolver sie trotzdem als
+    /// `.default` gewaehlt.
     func testResolveNeverPicksADeactivatedDefaultEvenWhenItsEquipmentIsSatisfied() {
-        let result = TemplateSlotResolver.resolve(slot: slot("Beinpresse"), against: fullProfile)
+        var profile = fullProfile
+        profile.availability[.smithMachine] = .available
+        let result = TemplateSlotResolver.resolve(slot: slot("Smith Machine Leg Press"), against: profile)
         guard case .unresolved = result else {
-            return XCTFail("\"Beinpresse\" ist deaktiviert -- darf nie gewinnen, auch bei erfuelltem Equipment, ist: \(result)")
+            return XCTFail("\"Smith Machine Leg Press\" ist deaktiviert -- darf nie gewinnen, auch bei erfuelltem Equipment, ist: \(result)")
         }
     }
 
     func testResolveSkipsADeactivatedDefaultAndUsesTheNextSatisfiedAlternative() {
+        var profile = fullProfile
+        profile.availability[.smithMachine] = .available
         let result = TemplateSlotResolver.resolve(
-            slot: slot("Beinpresse", alternatives: ["Bankdrücken (KH)"]), against: fullProfile)
+            slot: slot("Smith Machine Leg Press", alternatives: ["Bankdrücken (KH)"]), against: profile)
         guard case let .alternative(spec, usedName) = result else {
             return XCTFail("deaktivierter Default muss uebersprungen werden, erste erfuellte Alternative erwartet, ist: \(result)")
         }

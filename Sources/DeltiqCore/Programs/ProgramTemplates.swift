@@ -23,7 +23,7 @@ public enum ProgramTemplates {
         daysPerWeek: 3,
         days: [
             DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Smith Machine Leg Press",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
+                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
                 ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150),
                 ExerciseSpec(name: "Kabelrudern sitzend",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
@@ -287,7 +287,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Beine B", localizationKey: "plan.day.legsB", type: .legs, sequenceIndex: 6, exercises: [
                 ExerciseSpec(name: "Front Squat",                  sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
                 ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Smith Machine Leg Press",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Beinbeuger liegend",                 sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
                 ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
                 ExerciseSpec(name: "Wadenpresse (sitzend)",        sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
@@ -360,7 +360,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Beine B", localizationKey: "plan.day.legsB", type: .legs, sequenceIndex: 6, exercises: [
                 ExerciseSpec(name: "Front Squat",                      sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
                 ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Smith Machine Leg Press",                       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Beinpresse",                       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Beinbeuger liegend",               sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
                 ExerciseSpec(name: "Beinstrecker",                     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
                 ExerciseSpec(name: "Wadenpresse (sitzend)",            sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
@@ -419,7 +419,7 @@ public enum ProgramTemplates {
             ]),
             DaySpec(name: "Unterkörper B (Volumen)", localizationKey: "plan.day.lowerBVolume", type: .lower, sequenceIndex: 4, exercises: [
                 ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 3, repsMin: 3,  repsMax: 5,  restSeconds: 210),
-                ExerciseSpec(name: "Smith Machine Leg Press",                   sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Beinpresse",                   sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Beinbeuger liegend",                 sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
                 ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
@@ -468,7 +468,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Beine A", localizationKey: "plan.day.legsA", type: .legs, sequenceIndex: 3, exercises: [
                 ExerciseSpec(name: "Kniebeuge",                    sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 1.5),
                 ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Smith Machine Leg Press",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 1.0),
+                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 1.0),
                 ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75,  targetRir: 0),
                 ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
             ]),
@@ -556,7 +556,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Beine", localizationKey: "plan.day.legs", type: .legs, sequenceIndex: 5, exercises: [
                 ExerciseSpec(name: "Kniebeuge",                    sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 1.5),
                 ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Smith Machine Leg Press",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 1.0),
+                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 1.0),
                 ExerciseSpec(name: "Beinbeuger liegend",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 0.5),
                 ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90,  targetRir: 0),
                 ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
@@ -1497,7 +1497,7 @@ public enum ProgramTemplates {
         daysPerWeek: 1,
         days: [
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Smith Machine Leg Press",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
+                ExerciseSpec(name: "Beinpresse",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
                 ExerciseSpec(name: "Bankdrücken",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Kabelrudern sitzend",    sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Schulterdrücken (KH)",   sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
@@ -1532,7 +1532,7 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Rumänisches Kreuzheben",  sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5)
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Smith Machine Leg Press",                        sets: 4, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Beinpresse",                        sets: 4, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)",   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Latzug (eng)",                      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Schulterdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),

@@ -98,12 +98,14 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
     func testResolveAlternativeNeverReturnsStayCompatibleForADeactivatedSource() {
         // Issue #314 (Qualitaetssicherung, unabhaengiges Review): neben dem
         // bestehenden Fall ("T-Bar Rudern") konkret auch die 4 im Zuge dieses
-        // Issues neu deaktivierten Quell-Uebungen pruefen -- nicht nur per
+        // Issues als "vorbereitet" deaktivierten neuen Ersatzuebungen pruefen
+        // (Review-Nachbesserung: die 4 juengeren Namen wurden reaktiviert,
+        // ihre Nachfolger stattdessen deaktiviert) -- nicht nur per
         // generischem Sweep oben, sondern mit expliziten Namen, damit ein
         // kuenftiges versehentliches Reaktivieren eines einzelnen Namens
         // sofort auffaellt statt im generischen Test unterzugehen.
-        let deactivatedSources = ["T-Bar Rudern", "Nordic Curls", "Beinpresse",
-                                   "Band Trizepsdrücken", "Band Chest Press stehend"]
+        let deactivatedSources = ["T-Bar Rudern", "Glute-Ham Raise (BW)", "Smith Machine Leg Press",
+                                   "Band Trizeps-Seitstreckung", "Band Chest Press einarmig"]
         for name in deactivatedSources {
             XCTAssertTrue(ExerciseLibraryData.byName[name]?.isDeactivated == true,
                            "'\(name)' wird hier als deaktiviert erwartet -- Katalog-Eintrag pruefen")
@@ -116,18 +118,20 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
     }
 
     /// Reaktivierungs-Kehrseite (Issue #314, QA-Vorgabe woertlich: "konkrete
-    /// Deaktivierungs- und Reaktivierungsinvarianten testen"): die Deaktivierung
-    /// einer alten Uebung darf laut Epic-Prinzip nur erfolgen, wenn ihre
-    /// Nachfolge-Uebung bereits vollstaendig im Katalog verfuegbar (aktiv) ist.
+    /// Deaktivierungs- und Reaktivierungsinvarianten testen"): eine neue,
+    /// noch nicht GIF-fertige Ersatzuebung darf laut Epic-Prinzip erst
+    /// deaktiviert werden, wenn sie selbst vollstaendig im Katalog verfuegbar
+    /// ist -- bis dahin bleibt die urspruengliche Uebung aktiv ("vorbereitet"
+    /// statt stillschweigend ersetzt, Review-Nachbesserung Issue #314).
     /// Prueft das als konkrete, benannte Paarung statt generisch - ein
-    /// kuenftiger Verstoss (Nachfolger versehentlich auch deaktiviert, oder
+    /// kuenftiger Verstoss (Original versehentlich auch deaktiviert, oder
     /// Name vertippt) faellt damit sofort auf.
     func testEachDeactivatedExerciseHasAnActiveSuccessorAlreadyInCatalog() {
         let successorPairs = [
-            (old: "Nordic Curls", new: "Glute-Ham Raise (BW)"),
-            (old: "Beinpresse", new: "Smith Machine Leg Press"),
-            (old: "Band Trizepsdrücken", new: "Band Trizeps-Seitstreckung"),
-            (old: "Band Chest Press stehend", new: "Band Chest Press einarmig"),
+            (old: "Glute-Ham Raise (BW)", new: "Nordic Curls"),
+            (old: "Smith Machine Leg Press", new: "Beinpresse"),
+            (old: "Band Trizeps-Seitstreckung", new: "Band Trizepsdrücken"),
+            (old: "Band Chest Press einarmig", new: "Band Chest Press stehend"),
         ]
         for pair in successorPairs {
             guard let oldSpec = ExerciseLibraryData.byName[pair.old] else {

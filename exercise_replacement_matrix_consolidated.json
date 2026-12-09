@@ -60,12 +60,9 @@
     "datasetUebung": null,
     "gifStatus": "deaktiviert",
     "geeigneteAlternativen": [
-      "Australian Pull-ups",
-      "Chest Supported Row (KH)",
-      "Farmer's Walk",
-      "Handtuch-Rudern (Türrahmen)"
+      "Rudern vorgebeugt"
     ],
-    "begruendung": "isDeactivated = true (ExerciseLibraryData.swift) UND Override-Eintrag 0606.gif aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (Nachtrag: die Deaktivierung allein liess die falsche Bindung stehen, die bei historischen Logs dieser Uebung weiter die falsche Hebelmaschine gezeigt haette) -- Bisheriger Override 0606.gif zeigt eine Hebelmaschine statt Barbell+Landmine (User-bestaetigtes Gegenbeispiel). Kein Datensatz-Kandidat zeigt eine echte Landmine-T-Bar-Row. Sibling 'Rudern vorgebeugt' (equipmentRequirement nur .item(.barbell), keine Landmine) deckt dieselbe Bewegung fuer JEDEN Nutzer ab, der T-Bar Rudern bisher erfuellen konnte (T-Bar-Anforderung ist eine echte Obermenge: Barbell UND Landmine) -- keine Luecke in der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert. 0606.gif wird sonst von keiner anderen Uebung genutzt und passt auch zu keiner no-GIF-Uebung (keine Hebelmaschinen-Rudervariante in der Library) -- bleibt unreferenziert. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).]"
+    "begruendung": "isDeactivated = true (ExerciseLibraryData.swift) UND Override-Eintrag 0606.gif aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (Nachtrag: die Deaktivierung allein liess die falsche Bindung stehen, die bei historischen Logs dieser Uebung weiter die falsche Hebelmaschine gezeigt haette) -- Bisheriger Override 0606.gif zeigt eine Hebelmaschine statt Barbell+Landmine (User-bestaetigtes Gegenbeispiel). Kein Datensatz-Kandidat zeigt eine echte Landmine-T-Bar-Row. Sibling 'Rudern vorgebeugt' (equipmentRequirement nur .item(.barbell), keine Landmine, Datensatz 0027.gif) deckt dieselbe Bewegung fuer JEDEN Nutzer ab, der T-Bar Rudern bisher erfuellen konnte (T-Bar-Anforderung ist eine echte Obermenge: Barbell UND Landmine) -- keine Luecke in der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert. 0606.gif wird sonst von keiner anderen Uebung genutzt und passt auch zu keiner no-GIF-Uebung (keine Hebelmaschinen-Rudervariante in der Library) -- bleibt unreferenziert. [Issue #314 Qualitaetsaudit: 1 von 5 Alternativen entfernt (noch nicht verfuegbar: Hyperextension).] [Review-Nachbesserung: 'geeigneteAlternativen' widersprach bisher dieser eigenen Begruendung (Australian Pull-ups/Chest Supported Row/Farmer's Walk/Handtuch-Rudern waren fachlich ungeeignete Relikte einer frueheren Pruefung) -- auf 'Rudern vorgebeugt' korrigiert.]"
   },
   {
     "uebung": "Shrug (LH)",
@@ -538,14 +535,14 @@
       "requirement": ".item(.pullUpBar)"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Deaktiviert, Ersatz 'Glute-Ham Raise (BW)' aktiv im Katalog (Issue #314)",
+    "entscheidung": "Reaktiviert (Review-Nachbesserung, Issue #314): 'Glute-Ham Raise (BW)' bleibt pending_license (kein GIF) und verlangt zudem die Spezialitaet .gluteHamRaiseMachine -- kein equipment-kompatibler, vollstaendig verfuegbarer Ersatz",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "deaktiviert",
+    "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "Glute-Ham Raise (BW)"
     ],
-    "begruendung": "Kein echter Nordic-Curl im Datensatz (Suche nach 'nordic' ergab keinen Treffer). Fachlich geeigneter Ersatz mit eigener Identitaet: 'Glute-Ham Raise (Bodyweight)' (Datensatz 3193, Bodyweight, Hamstrings) -- in Kraft-/Reha-Literatur die anerkannte Alternativuebung, wenn kein Nordic-Curl-Geraet verfuegbar ist, dieselbe Equipment-Kategorie (Bodyweight) und dasselbe primaere Zielmuskel-Tag (Hamstrings). Wird als neue ExerciseTemplateSpec angelegt; 'Nordic Curls' wird erst deaktiviert, sobald die neue Uebung in Vorlagen/Alternativen eingebunden ist. [Update Issue #314: 'Glute-Ham Raise (BW)' wurde als neue ExerciseTemplateSpec angelegt und 'Nordic Curls' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
+    "begruendung": "Kein echter Nordic-Curl im Datensatz (Suche nach 'nordic' ergab keinen Treffer). Fachlich geeigneter Ersatz mit eigener Identitaet: 'Glute-Ham Raise (Bodyweight)' (Datensatz 3193, Bodyweight, Hamstrings) -- in Kraft-/Reha-Literatur die anerkannte Alternativuebung, wenn kein Nordic-Curl-Geraet verfuegbar ist, dieselbe Equipment-Kategorie (Bodyweight) und dasselbe primaere Zielmuskel-Tag (Hamstrings). Wird als neue ExerciseTemplateSpec angelegt; 'Nordic Curls' wird erst deaktiviert, sobald die neue Uebung in Vorlagen/Alternativen eingebunden ist. [Update Issue #314: 'Glute-Ham Raise (BW)' wurde als neue ExerciseTemplateSpec angelegt und 'Nordic Curls' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.] [Review-Nachbesserung: Deaktivierung war verfrueht -- 'Glute-Ham Raise (BW)' hat noch kein GIF. 'Nordic Curls' reaktiviert und als aktive Uebung belassen, 'Glute-Ham Raise (BW)' als vorbereitet markiert (isDeactivated), bis das GIF tatsaechlich lizenziert ist.]"
   },
   {
     "uebung": "Beinpresse",
@@ -564,14 +561,14 @@
       "Push-Pull-Legs",
       "Upper-Lower-Split"
     ],
-    "entscheidung": "Deaktiviert, Ersatz 'Smith Machine Leg Press' aktiv im Katalog (Issue #314)",
+    "entscheidung": "Reaktiviert (Review-Nachbesserung, Issue #314): 'Smith Machine Leg Press' verlangt die Spezialitaet .smithMachine statt .machineStation (nicht equipment-kompatibel: eine normale Beinpresse darf keine Smith Machine voraussetzen) und bleibt zudem pending_license (kein GIF)",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "deaktiviert",
+    "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "Smith Machine Leg Press"
     ],
-    "begruendung": "Kein generischer beidbeiniger Leg-Press-Datensatzeintrag vorhanden (siehe bereits dokumentierte Pruefung: alle Eintraege Smith/Sled/Hack/alternierend/einbeinig). 0760 'smith leg press' ist jedoch eine echte, beidbeinige Beinpresse-Bewegung (nur anderes Geraet als die urspruengliche Maschine) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Beinpresse (Smith Machine)', nicht als stillschweigender Ersatz-GIF fuer die bestehende Identitaet (vgl. verworfene Zuordnung 2287 'lever alternate leg press', die wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist). Wird als neue ExerciseTemplateSpec angelegt; 'Beinpresse' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Smith Machine Leg Press' wurde als neue ExerciseTemplateSpec angelegt und 'Beinpresse' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
+    "begruendung": "Kein generischer beidbeiniger Leg-Press-Datensatzeintrag vorhanden (siehe bereits dokumentierte Pruefung: alle Eintraege Smith/Sled/Hack/alternierend/einbeinig). 0760 'smith leg press' ist jedoch eine echte, beidbeinige Beinpresse-Bewegung (nur anderes Geraet als die urspruengliche Maschine) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Beinpresse (Smith Machine)', nicht als stillschweigender Ersatz-GIF fuer die bestehende Identitaet (vgl. verworfene Zuordnung 2287 'lever alternate leg press', die wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist). Wird als neue ExerciseTemplateSpec angelegt; 'Beinpresse' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Smith Machine Leg Press' wurde als neue ExerciseTemplateSpec angelegt und 'Beinpresse' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.] [Review-Nachbesserung: Deaktivierung war verfrueht -- die 8 betroffenen Trainingsvorlagen wurden dadurch strenger in ihrer Geraete-Anforderung (Smith Machine statt beliebige Maschinenstation). 'Beinpresse' reaktiviert und in allen 8 Vorlagen wiederhergestellt, 'Smith Machine Leg Press' als vorbereitet markiert (isDeactivated), bis das GIF tatsaechlich lizenziert ist.]"
   },
   {
     "uebung": "Hack Squat",
@@ -755,14 +752,14 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Deaktiviert, Ersatz 'Band Chest Press einarmig' aktiv im Katalog (Issue #314)",
+    "entscheidung": "Reaktiviert (Review-Nachbesserung, Issue #314): 'Band Chest Press einarmig' bleibt pending_license (kein GIF) -- kein vollstaendig verfuegbarer Ersatz",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "deaktiviert",
+    "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "Band Chest Press einarmig"
     ],
-    "begruendung": "Urspruenglich faelschlich zugeordnetes GIF (3124 'resistance band seated chest press', PR-#316-Review Pkt. 1 -- seated statt stehend) bleibt verworfen. 0989 'band one arm twisting chest press' ist eine echte, stehend ausgefuehrte Band-Druckbewegung fuer die Brust (target=pectorals, Trizeps/Schultern als plausible Synergisten) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Chest Press einarmig (Rotation)'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Chest Press stehend' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Band Chest Press einarmig' wurde als neue ExerciseTemplateSpec angelegt und 'Band Chest Press stehend' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
+    "begruendung": "Urspruenglich faelschlich zugeordnetes GIF (3124 'resistance band seated chest press', PR-#316-Review Pkt. 1 -- seated statt stehend) bleibt verworfen. 0989 'band one arm twisting chest press' ist eine echte, stehend ausgefuehrte Band-Druckbewegung fuer die Brust (target=pectorals, Trizeps/Schultern als plausible Synergisten) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Chest Press einarmig (Rotation)'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Chest Press stehend' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Band Chest Press einarmig' wurde als neue ExerciseTemplateSpec angelegt und 'Band Chest Press stehend' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.] [Review-Nachbesserung: Deaktivierung war verfrueht -- 'Band Chest Press einarmig' hat noch kein GIF. 'Band Chest Press stehend' reaktiviert, 'Band Chest Press einarmig' als vorbereitet markiert (isDeactivated), bis das GIF tatsaechlich lizenziert ist.]"
   },
   {
     "uebung": "Band Seitheben",
@@ -806,14 +803,14 @@
       "requirement": ".all([.item(.resistanceBand), .item(.anchorPoint)])"
     },
     "betroffeneTrainingsvorlagen": [],
-    "entscheidung": "Deaktiviert, Ersatz 'Band Trizeps-Seitstreckung' aktiv im Katalog (Issue #314)",
+    "entscheidung": "Reaktiviert (Review-Nachbesserung, Issue #314): 'Band Trizeps-Seitstreckung' bleibt pending_license (kein GIF) -- kein vollstaendig verfuegbarer Ersatz",
     "datasetId": null,
     "datasetUebung": null,
-    "gifStatus": "deaktiviert",
+    "gifStatus": "pending_license",
     "geeigneteAlternativen": [
       "Band Trizeps-Seitstreckung"
     ],
-    "begruendung": "Urspruenglich faelschlich an 'Band Kickback' vergebenes GIF (0998, PR-#316-Review Pkt. 1), inzwischen wieder frei. Fuer 'Band Trizepsdrücken' (Pushdown-Bewegung) kein exaktes Pendant im Datensatz, aber 0998 ist eine Band-Trizeps-Isolationsuebung ohne jegliche Brust-Beteiligung (secondary_muscles nur Shoulders) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Trizeps-Seitstreckung'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Trizepsdrücken' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Band Trizeps-Seitstreckung' wurde als neue ExerciseTemplateSpec angelegt und 'Band Trizepsdrücken' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.]"
+    "begruendung": "Urspruenglich faelschlich an 'Band Kickback' vergebenes GIF (0998, PR-#316-Review Pkt. 1), inzwischen wieder frei. Fuer 'Band Trizepsdrücken' (Pushdown-Bewegung) kein exaktes Pendant im Datensatz, aber 0998 ist eine Band-Trizeps-Isolationsuebung ohne jegliche Brust-Beteiligung (secondary_muscles nur Shoulders) -- fachlich geeigneter Ersatz mit eigener Identitaet 'Band Trizeps-Seitstreckung'. Wird als neue ExerciseTemplateSpec angelegt; 'Band Trizepsdrücken' wird erst deaktiviert, sobald die neue Uebung eingebunden ist. [Update Issue #314: 'Band Trizeps-Seitstreckung' wurde als neue ExerciseTemplateSpec angelegt und 'Band Trizepsdrücken' deaktiviert; dies ist jetzt die einzige empfohlene Alternative statt der vorherigen generischen Geraete-Liste.] [Review-Nachbesserung: Deaktivierung war verfrueht -- 'Band Trizeps-Seitstreckung' hat noch kein GIF. 'Band Trizepsdruecken' reaktiviert, 'Band Trizeps-Seitstreckung' als vorbereitet markiert (isDeactivated), bis das GIF tatsaechlich lizenziert ist.]"
   },
   {
     "uebung": "Band Kickback",

@@ -13,15 +13,19 @@ final class DeactivationReplacementCoverageTests: XCTestCase {
     /// in exercise_replacement_matrix_consolidated.json (dort pflegen, hier nur
     /// synchron halten) -- jeweils nur die fachlich entschiedene(n) Ersatzuebung(en),
     /// nicht die volle (oft laengere) Alternativen-Liste der Matrix.
+    ///
+    /// Review-Nachbesserung (Issue #314): "Nordic Curls", "Beinpresse", "Band
+    /// Chest Press stehend" und "Band Trizepsdruecken" waren verfrueht deaktiviert
+    /// (ihre Ersatzuebungen sind equipment-inkompatibel und/oder pending_license)
+    /// -- reaktiviert. Die 4 neu angelegten Ersatzuebungen stehen stattdessen hier
+    /// als "vorbereitet" (isDeactivated), bis ihr GIF tatsaechlich lizenziert ist;
+    /// die urspruengliche Uebung bleibt bis dahin die aktive, equipment-kompatible.
     private static let replacementsByDeactivatedName: [String: [String]] = [
-        "T-Bar Rudern": [
-            "Australian Pull-ups", "Chest Supported Row (KH)",
-            "Farmer's Walk", "Handtuch-Rudern (Türrahmen)"
-        ],
-        "Nordic Curls": ["Glute-Ham Raise (BW)"],
-        "Beinpresse": ["Smith Machine Leg Press"],
-        "Band Chest Press stehend": ["Band Chest Press einarmig"],
-        "Band Trizepsdrücken": ["Band Trizeps-Seitstreckung"]
+        "T-Bar Rudern": ["Rudern vorgebeugt"],
+        "Glute-Ham Raise (BW)": ["Nordic Curls"],
+        "Smith Machine Leg Press": ["Beinpresse"],
+        "Band Chest Press einarmig": ["Band Chest Press stehend"],
+        "Band Trizeps-Seitstreckung": ["Band Trizepsdrücken"]
     ]
 
     /// Noch offene Faelle: die Ersatzuebung(en) sind fachlich entschieden,
@@ -29,21 +33,22 @@ final class DeactivationReplacementCoverageTests: XCTestCase {
     /// (Rechteklaerung laeuft). Jeder Eintrag MUSS entfernt werden, sobald
     /// mindestens eine seiner Ersatzuebungen ein echtes GIF-Mapping hat --
     /// `testAllowlistedCasesAreStillActuallyPending` erzwingt das.
+    ///
+    /// "T-Bar Rudern" steht NICHT hier: sein Ersatz "Rudern vorgebeugt" hat
+    /// bereits ein echtes GIF-Mapping (Datensatz 0027.gif).
     private static let pendingLicenseAllowlist: Set<String> = [
-        // Beinpresse -> Smith Machine Leg Press: Datensatz 0760 fachlich
-        // zugeordnet, GIF noch nicht gebuendelt.
-        "Beinpresse",
-        // Nordic Curls -> Glute-Ham Raise (BW): Datensatz 3193 fachlich
-        // zugeordnet, GIF noch nicht gebuendelt.
-        "Nordic Curls",
-        // Band Chest Press stehend -> Band Chest Press einarmig: Datensatz
-        // 0989 fachlich zugeordnet, GIF noch nicht gebuendelt.
-        "Band Chest Press stehend",
-        // Band Trizepsdruecken -> Band Trizeps-Seitstreckung: Datensatz 0998
-        // fachlich zugeordnet (Matrix-Begruendung: "nutzt 0998 als eigene
-        // Identitaet"), GIF trotzdem noch nicht gebuendelt -- PR-#316-Review
-        // Punkt 3 bestaetigt dies als echte, noch offene Luecke.
-        "Band Trizepsdrücken"
+        // Smith Machine Leg Press -> Beinpresse: Beinpresse hat (wie zuvor der
+        // Deaktivierung) noch kein eigenes GIF-Mapping.
+        "Smith Machine Leg Press",
+        // Glute-Ham Raise (BW) -> Nordic Curls: Nordic Curls hat (wie zuvor der
+        // Deaktivierung) noch kein eigenes GIF-Mapping.
+        "Glute-Ham Raise (BW)",
+        // Band Chest Press einarmig -> Band Chest Press stehend: noch kein
+        // GIF-Mapping.
+        "Band Chest Press einarmig",
+        // Band Trizeps-Seitstreckung -> Band Trizepsdruecken: noch kein
+        // GIF-Mapping.
+        "Band Trizeps-Seitstreckung"
     ]
 
     private func hasGifMapping(_ name: String) -> Bool {
