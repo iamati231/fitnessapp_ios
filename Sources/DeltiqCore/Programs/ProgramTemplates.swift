@@ -305,16 +305,16 @@ public enum ProgramTemplates {
         targetGoals: [.hypertrophy, .strength]
     )
 
-    // MARK: - 6. Push-Pull-Legs + Arme & Core (7 days)
+    // MARK: - 6. Push-Pull-Legs + Aktive Erholung (7 days)
     //
-    // Echtes 7-Tage-Template: PPL-Doppel (6 Tage) plus ein dedizierter
-    // Arm- und Core-Tag — keine stille Reduktion auf 6 Tage (Issue #51).
+    // Echtes 7-Tage-Template: PPL-Doppel (6 Tage) plus ein leichter
+    // Aktiv-Erholungstag — keine stille Reduktion auf 6 Tage (Issue #51).
     // Ausschließlich für Fortgeschrittene mit nachweislicher Regenerations-
     // fähigkeit; mittleres/hohes Volumen, RIR bewusst nicht fixiert.
 
     private static let pushPullLegs7x = ProgramTemplate(
         id: "push_pull_legs_7x",
-        name: "PPL + Arme & Core",
+        name: "PPL + Aktive Erholung",
         localizationKey: "plan.template.pushPullLegs7x.name",
         tagline: "7 Tage · Kraft & Aktive Erholung",
         taglineKey: "plan.template.pushPullLegs7x.tagline",

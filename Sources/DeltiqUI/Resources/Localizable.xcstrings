@@ -78144,6 +78144,144 @@
           }
         }
       }
+    },
+    "plan.day.fullBody1x": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut"
+          }
+        }
+      }
+    },
+    "plan.day.activeRecovery7x": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Erholung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active Recovery"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif Dinlenme"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PPL + Aktive Erholung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PPL + Active Recovery"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PPL + Aktif Dinlenme"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage · Kraft & Aktive Erholung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Days · Strength & Active Recovery"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Gün · Güç ve Aktif Dinlenme"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hypertrophie"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hypertrophy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hipertrofi"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-Tage-Push-Pull-Legs (alle Muskelgruppen 2× wöchentlich) plus ein leichter Aktiv-Erholungstag am 7. Tag — nur für Fortgeschrittene mit nachgewiesener Regenerationsfähigkeit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-day push-pull-legs (every muscle group twice a week) plus a light active-recovery day on day 7 — only for advanced lifters with proven recovery capacity."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 günlük push-pull-legs (her kas grubu haftada 2 kez) artı 7. günde hafif bir aktif dinlenme günü — yalnızca toparlanma kapasitesi kanıtlanmış ileri seviye sporcular için."
+          }
+        }
+      }
     }
   }
 }
