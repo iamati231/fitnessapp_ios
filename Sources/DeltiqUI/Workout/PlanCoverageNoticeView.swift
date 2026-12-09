@@ -37,7 +37,9 @@ struct PlanCoverageNoticeView: View {
         case let .muscle(muscle):
             subject = String(localized: muscle.localizedName)
         case let .pattern(pattern):
-            subject = String(localized: String.LocalizationValue("plan.pattern." + pattern.rawValue), bundle: .module)
+            // Erst ein String, dann LocalizationValue: ein interpolierter Literal direkt darin waere der Schluessel "plan.pattern.%@".
+            let patternKey = "plan.pattern.\(pattern.rawValue)"
+            subject = String(localized: String.LocalizationValue(patternKey), bundle: .module)
         }
         let key: String
         switch notice.cause {
