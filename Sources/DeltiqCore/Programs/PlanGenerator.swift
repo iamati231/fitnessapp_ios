@@ -768,11 +768,16 @@ public enum PlanGenerator {
     /// goalFit, kein Mehrgelenksmuster). Ersetzen laesst die Uebungsanzahl und
     /// Satzzahl unveraendert - kein Tag wird dadurch leer oder laenger.
     ///
-    /// `internal` und namensbasiert (statt auf `Candidate`): `PlanQualityAnalyzer`
-    /// prueft mit genau dieser Funktion, ob dem Generator eine Reparatur moeglich
-    /// war - gibt sie im Endergebnis `nil` zurueck, ist eine fehlende Muskelgruppe/
-    /// ein fehlendes Muster eine Zeit-/Umfangs-Einschraenkung, kein Generator-Fehler.
-    static func replaceablePosition(in dayNames: [[String]], goal: TrainingGoal) -> (day: Int, index: Int)? {
+    /// `keeping`: der Muskel des Ersatzes. Eine Uebung DIESES Muskels darf auch dann weichen, wenn sie
+    /// seine einzige ist - der Ersatz belastet ihn weiterhin direkt (Schulter-Isolation -> Schulterdruecken
+    /// gewinnt ein Muster, ohne eine Gruppe zu verlieren). Das Grundmuster bleibt geschuetzt.
+    ///
+    /// `internal` und namensbasiert (statt auf `Candidate`), damit die Regeln ohne Kandidatenzustand
+    /// pruefbar bleiben; ob dem Generator im Endzustand noch eine Reparatur moeglich war, beantwortet
+    /// `repairableGaps`.
+    static func replaceablePosition(
+        in dayNames: [[String]], goal: TrainingGoal, keeping muscle: MuscleGroup? = nil
+    ) -> (day: Int, index: Int)? {
         var muscleCount: [MuscleGroup: Int] = [:]
         var patternCount: [PlanMovementPattern: Int] = [:]
         for names in dayNames {
@@ -788,7 +793,7 @@ public enum PlanGenerator {
                 guard let template = ExerciseLibraryData.byName[name] else { continue }
                 let pattern = template.planPattern
                 let muscleIsExpendable = !majorMuscleGroups.contains(template.primaryMuscle)
-                    || (muscleCount[template.primaryMuscle] ?? 0) >= 2
+                    || (muscleCount[template.primaryMuscle] ?? 0) >= 2 || template.primaryMuscle == muscle
                 let patternIsExpendable = !pattern.isFundamental || (patternCount[pattern] ?? 0) >= 2
                 guard muscleIsExpendable, patternIsExpendable else { continue }
                 let value = goalFit(template, goal) + (template.isSystemCompound ? 0.30 : 0.0)
@@ -800,9 +805,9 @@ public enum PlanGenerator {
     }
 
     private static func replaceableExercise(
-        in days: [Candidate], targets: [Int], goal: TrainingGoal
+        in days: [Candidate], targets: [Int], goal: TrainingGoal, keeping muscle: MuscleGroup? = nil
     ) -> (day: Int, index: Int)? {
-        replaceablePosition(in: targets.map { days[$0].exercises.map(\.name) }, goal: goal)
+        replaceablePosition(in: targets.map { days[$0].exercises.map(\.name) }, goal: goal, keeping: muscle)
             .map { (day: targets[$0.day], index: $0.index) }
     }
 
@@ -829,13 +834,17 @@ public enum PlanGenerator {
 
     /// Phase 3 Teil 2 (Issue #310): "horizontales und vertikales Druecken und
     /// Ziehen, knie- und huefdominante Muster". Fehlt der Woche ein Grundmuster,
-    /// das der Pool hergibt, wird eine entbehrliche Uebung durch eine
-    /// Mehrgelenksuebung dieses Musters ERSETZT - nie ergaenzt (Anzahl und
-    /// Zeitbudget bleiben unveraendert). Gibt es keine entbehrliche Uebung (jede
-    /// grosse Muskelgruppe und jedes Grundmuster steht nur einmal), bleibt das
-    /// Muster offen: Muskelabdeckung geht vor, der `PlanQualityAnalyzer` meldet es
-    /// als Einschraenkung. Mindestens acht Wochenuebungen (sieben Muskelgruppen
-    /// plus zweites Zugmuster) sind fuer beides gleichzeitig noetig.
+    /// das der Pool hergibt, wird eine Uebung durch eine Mehrgelenksuebung dieses
+    /// Musters ERSETZT - nie ergaenzt (Anzahl und Zeitbudget bleiben unveraendert).
+    /// Zuerst weicht eine entbehrliche Uebung beliebigen Muskels; gibt es keine
+    /// (jede grosse Muskelgruppe und jedes Grundmuster steht nur einmal), tauscht
+    /// der Generator innerhalb DESSELBEN Muskels (Schulter-Isolation ->
+    /// Schulterdruecken, Beinstrecker -> Kniebeuge): die Gruppe bleibt direkt
+    /// belastet, das Muster kommt dazu. Bleibt auch dann nichts uebrig (der Tag ist
+    /// voll und jeder Muskel traegt sein Muster selbst), bleibt das Muster offen:
+    /// Muskelabdeckung geht vor, der `PlanQualityAnalyzer` meldet es als
+    /// Einschraenkung. Mindestens acht Wochenuebungen (sieben Muskelgruppen plus
+    /// zweites Zugmuster) sind fuer beides gleichzeitig noetig.
     private static func ensureWeeklyPatternCoverage(
         _ candidates: [Candidate], pool: [ExerciseTemplateSpec], goal: TrainingGoal, experience: DifficultyLevel,
         sessionDurationMinutes: Int, repsMin: Int, repsMax: Int, restSeconds: Int, targetRir: Float
@@ -857,21 +866,36 @@ public enum PlanGenerator {
                 let r = goalFit(rhs, goal) - mediaPenalty(for: rhs) + (rhs.isSystemCompound ? 0.20 : 0.0)
                 return l != r ? l > r : lhs.name < rhs.name
             }
-            guard !ranked.isEmpty, let victim = replaceableExercise(in: result, targets: targets, goal: goal) else { continue }
-            let old = result[victim.day].exercises[victim.index]
-            let oldCost = PlanTimeEstimate.strengthSeconds(of: old)
-            let remaining = dayBudget[victim.day] ?? 0
-            let cost: (ExerciseTemplateSpec) -> Int = {
-                additionSeconds(
-                    of: $0, sets: old.sets, experience: experience, repsMin: repsMin, repsMax: repsMax,
+            guard !ranked.isEmpty else { continue }
+            // Mehrkosten des Tauschs (Haltezeit statt Wiederholungen kostet mehr); er darf den Tag nicht
+            // ueber das Budget heben - wie bei der Muskelabdeckung.
+            func delta(_ spec: ExerciseTemplateSpec, at victim: (day: Int, index: Int)) -> Int {
+                let old = result[victim.day].exercises[victim.index]
+                return additionSeconds(
+                    of: spec, sets: old.sets, experience: experience, repsMin: repsMin, repsMax: repsMax,
                     restSeconds: restSeconds
-                )
+                ) - PlanTimeEstimate.strengthSeconds(of: old)
             }
-            // Wie bei der Muskelabdeckung: der Tausch darf den Tag nicht ueber das Budget heben.
-            guard let best = ranked.first(where: { cost($0) - oldCost <= max(remaining, 0) }) else { continue }
-            dayBudget[victim.day] = remaining - (cost(best) - oldCost)
+            func fits(_ spec: ExerciseTemplateSpec, at victim: (day: Int, index: Int)) -> Bool {
+                delta(spec, at: victim) <= max(dayBudget[victim.day] ?? 0, 0)
+            }
+            var swap: (victim: (day: Int, index: Int), best: ExerciseTemplateSpec)?
+            if let victim = replaceableExercise(in: result, targets: targets, goal: goal),
+               let best = ranked.first(where: { fits($0, at: victim) }) {
+                swap = (victim, best)
+            } else {
+                for best in ranked {
+                    guard let victim = replaceableExercise(
+                        in: result, targets: targets, goal: goal, keeping: best.primaryMuscle
+                    ), fits(best, at: victim) else { continue }
+                    swap = (victim, best)
+                    break
+                }
+            }
+            guard let swap else { continue }
+            dayBudget[swap.victim.day] = (dayBudget[swap.victim.day] ?? 0) - delta(swap.best, at: swap.victim)
             replaceExercise(
-                in: &result, at: victim, with: best, usedNames: &usedNames, experience: experience,
+                in: &result, at: swap.victim, with: swap.best, usedNames: &usedNames, experience: experience,
                 repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
             )
         }

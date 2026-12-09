@@ -309,8 +309,12 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                 .joined(separator: "|")
             if let cached = cache[key] { return cached }
             let context = OnboardingPlanMatrixTests.context(s)
+            // Ein Ausdauer-Szenario hat im Builder KEINE Kraft-Selection (nur Cardio) - eine Vorlage mit Ausdauer-Ziel
+            // (hybrid_balanced) wird aber trotzdem nach ihren Kraft-Tagen bewertet. Ob der Katalog dafuer eine Uebung
+            // hat, zeigt der Kraft-Pool derselben Ausstattung; ohne ihn wuerde jede solche Luecke als "unvermeidbare
+            // Equipment-Grenze" gelten.
             let selections = GoalDrivenPlanSelectionBuilder.makeSelections(
-                goal: s.goal, enduranceModality: s.modality, totalDaysPerWeek: s.days,
+                goal: s.goal == .endurance ? .functional : s.goal, enduranceModality: s.modality, totalDaysPerWeek: s.days,
                 sessionDurationMinutes: s.minutes, experience: anyExperience ? .advanced : s.level.asDifficultyLevel,
                 equipmentPreferences: context.builderEquipmentPreferences
             ).filter { !$0.kind.isCardio }
@@ -468,6 +472,16 @@ final class OnboardingPlanMatrixTests: XCTestCase {
 
     private static func strengthExercises(_ days: [DaySpec]) -> [ExerciseSpec] {
         days.filter { $0.timeFormat == nil }.flatMap(\.exercises).filter { !$0.isCardio && $0.role == .workingSet }
+    }
+
+    /// Genau EIN Krafttag, und die Restzeit reicht nicht fuer eine weitere typische Uebung dieses Plans
+    /// (mittlere Dauer seiner Arbeitsuebungen, `PlanTimeEstimate`): der Tag ist voll.
+    private static func isFullSingleStrengthDay(_ outcome: Outcome, minutes: Int) -> Bool {
+        let strengthDays = outcome.days.filter { $0.timeFormat == nil && !strengthExercises([$0]).isEmpty }
+        let exercises = strengthExercises(outcome.days)
+        guard strengthDays.count == 1, !exercises.isEmpty else { return false }
+        let used = exercises.reduce(0) { $0 + PlanTimeEstimate.strengthSeconds(of: $1) }
+        return minutes * 60 - used < used / exercises.count
     }
 
     private static func equipmentCategories(_ days: [DaySpec]) -> Set<Equipment> {
@@ -680,6 +694,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         var violations: [String] = []
         var checked = 0
         var strictChecked = 0
+        var fullSingleDay = 0
         for goal in TrainingGoal.allCases {
             for level in ExperienceLevel.allCases {
                 for days in 1...6 {
@@ -699,8 +714,12 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                         }
                         let coverageNotices = outcome.limitations.filter { $0.subject != nil }
                         // Acht Arbeitsuebungen pro Woche sind das Minimum, um sieben Hauptgruppen UND zwei Zugmuster
-                        // (horizontal, vertikal) abzudecken - ab dort ist jede Luecke vermeidbar.
-                        if Self.strengthExercises(outcome.days).count >= 8 {
+                        // (horizontal, vertikal) abzudecken - ab dort ist jede Luecke vermeidbar. Ausnahme: ein EINZIGER
+                        // Krafttag, der das Zeitbudget schon fuellt - die Reparaturschritte des Generators tauschen nur
+                        // innerhalb eines Muskels, eine andere Auswahl der acht Uebungen ist dort Sache der Zeit.
+                        if Self.strengthExercises(outcome.days).count >= 8, Self.isFullSingleStrengthDay(outcome, minutes: minutes) {
+                            fullSingleDay += 1
+                        } else if Self.strengthExercises(outcome.days).count >= 8 {
                             strictChecked += 1
                             let missingDirect = goal.directlyRequiredMuscles.subtracting(outcome.directMuscles).map(\.rawValue).sorted()
                             let missingPatterns = goal.requiredPatterns.filter { !outcome.patterns.contains($0) }.map(\.rawValue)
@@ -716,20 +735,46 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                 }
             }
         }
-        print("=== Gym-Builder mit ausreichend Zeit: \(checked) Plaene geprueft, \(strictChecked) mit >= 8 Arbeitsuebungen streng bewertet, \(violations.count) Verstoesse")
+        print("=== Gym-Builder mit ausreichend Zeit: \(checked) Plaene geprueft, \(strictChecked) mit >= 8 Arbeitsuebungen streng bewertet, "
+              + "\(fullSingleDay) einzelne volle Krafttage ausgenommen, \(violations.count) Verstoesse")
         XCTAssertGreaterThan(strictChecked, 100, "der Test muss die Mehrzahl der Plaene streng bewerten")
+        XCTAssertLessThan(fullSingleDay * 10, checked, "die Ausnahme darf nur ein kleiner Randfall bleiben")
         XCTAssertTrue(violations.isEmpty, "\(violations.count) Verstoesse:\n" + violations.prefix(40).joined(separator: "\n"))
+    }
+
+    /// Review PR #317: ein einzelner Krafttag, dem nur ein Grundmuster fehlt, weil sein Muskel nur eine Isolation trug
+    /// (Schulter-Shrug, Beinstrecker, Power Clean), gewinnt das Muster durch einen Tausch im selben Muskel - der
+    /// Analyzer meldet dann weder "Zeit reicht nicht" noch ein FAIL, und Muskeln, Zeit und Equipment bleiben intakt.
+    func testSingleStrengthDayGetsItsMissingPatternBySameMuscleSwap() {
+        let cases: [(TrainingGoal, ExperienceLevel, Int, [PlanMovementPattern])] = [
+            (.hypertrophy, .beginner, 60, [.verticalPush]),
+            (.hypertrophy, .beginner, 90, [.verticalPush]),
+            (.strength, .beginner, 90, [.verticalPush]),
+            (.strength, .advanced, 90, [.verticalPush, .kneeDominant]),
+            (.weightLoss, .beginner, 45, [.verticalPush])
+        ]
+        for (goal, level, minutes, patterns) in cases {
+            let s = Self.scenario(goal, level, days: 1, shape: Self.gymAssumption, minutes: minutes)
+            let outcome = Self.builderOutcome(s)
+            let label = "\(goal.rawValue)/\(level.rawValue)/1T/\(minutes)Min."
+            let described = "\n" + Self.describe(outcome.days)
+            XCTAssertTrue(outcome.allIssues.isEmpty, "\(label): \(outcome.reason)" + described)
+            for pattern in patterns {
+                XCTAssertTrue(outcome.patterns.contains(pattern), "\(label): \(pattern.rawValue) fehlt" + described)
+            }
+            XCTAssertFalse(outcome.limitations.contains { finding in finding.code == "timeTooShortForPattern" && patterns.contains { finding.subject == .pattern($0) } },
+                           "\(label): das Muster ist abgedeckt, \"Zeit reicht nicht\" waere falsch" + described)
+            XCTAssertTrue(goal.directlyRequiredMuscles.isSubset(of: outcome.directMuscles), "\(label): ein Tausch darf keinen Muskel kosten" + described)
+            XCTAssertTrue(outcome.sessionMinutes.allSatisfy { $0 <= minutes }, "\(label): Zeitbudget \(outcome.sessionMinutes)" + described)
+            assertNoStretchOrUnavailableEquipment(outcome, profile: UserEquipmentProfile.gymFull)
+        }
     }
 
     /// Bekannte, ehrlich offene Luecken kuratierter Vorlagen (Vorlage | Ziel | Befund). Jede ist fuer den Nutzer
     /// sichtbar (Hinweis) und im Bericht gelistet; ein Eintrag, der nicht mehr auftritt, laesst den Test
-    /// scheitern - die Liste kann nur kleiner werden.
-    private static let knownOpenTemplateGaps: Set<String> = [
-        // Hybrid-Vorlagen sind als Slot-Daten mit Ausweich-Uebungen fuer drei Ausstattungs-Profile gepinnt
-        // (`HybridTemplateSlotParityTests` u.a.): die leichte Beinbeuge-Einheit hat Bulgarische Kniebeuge und
-        // Rumaenisches Kreuzheben, aber keine direkte Gesaess-Uebung. Folgeaufgabe: Slots samt Parity-Tests erweitern.
-        gapKey("hybrid_balanced", .endurance, code: "templateIndirectOnlyMuscle", subject: .muscle(.glutes))
-    ]
+    /// scheitern - die Liste kann nur kleiner werden. Derzeit leer: die letzte Luecke (hybrid_balanced mit
+    /// Ausdauer-Ziel: Gesaess nur indirekt) ist mit dem Slot "Glute Bridge (auf Bank)" geschlossen.
+    private static let knownOpenTemplateGaps: Set<String> = []
 
     private static func gapKey(_ templateID: String, _ goal: TrainingGoal, code: String, subject: PlanCoverageNotice.Subject?) -> String {
         "\(templateID)|\(goal.rawValue)|\(code)[\(subject?.key ?? "-")]"

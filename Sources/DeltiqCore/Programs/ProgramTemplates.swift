@@ -885,6 +885,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
                 ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
                 ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
             ])
@@ -938,6 +939,7 @@ public enum ProgramTemplates {
                 DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
                     ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                     ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",     sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
                     ExerciseSpec(name: "Ausfallschritte (KH)",            sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 2.0),
                     ExerciseSpec(name: "Plank",                           sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
                 ])
@@ -968,6 +970,7 @@ public enum ProgramTemplates {
                 DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
                     ExerciseSpec(name: "Kettlebell Goblet Squat",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
                     ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",                  sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
                     ExerciseSpec(name: "Wadenheben (stehend, LH)",        sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
                     ExerciseSpec(name: "Plank",                           sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
                 ])
@@ -1004,6 +1007,10 @@ public enum ProgramTemplates {
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
                 TemplateSlot(defaultExerciseName: "Rumänisches Kreuzheben", reviewedAlternatives: ["Rumänisches Kreuzheben (KH)"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
+                // Review PR #317: Ausdauer-Ziel verlangt direkte Gesaess-Last - ohne diesen Slot trainierte die Einheit
+                // das Gesaess nur indirekt (Bulgarische Kniebeuge/RDL). Ohne Geraet, daher in jeder Variante gleich.
+                TemplateSlot(defaultExerciseName: "Glute Bridge (auf Bank)", reviewedAlternatives: [],
+                             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 TemplateSlot(defaultExerciseName: "Wadenheben (stehend, LH)", reviewedAlternatives: ["Ausfallschritte (KH)"],
                              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
                 TemplateSlot(defaultExerciseName: "Plank", reviewedAlternatives: [],

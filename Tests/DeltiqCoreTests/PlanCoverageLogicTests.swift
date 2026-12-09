@@ -225,6 +225,44 @@ final class PlanCoverageLogicTests: XCTestCase {
         XCTAssertTrue(report.limitations.contains { $0.code == "templateLacksMuscle" && $0.subject == .muscle(.glutes) })
     }
 
+    // MARK: - Muster-Reparatur durch Tausch im selben Muskel
+
+    /// Der reale Einzeltag-Plan (Muskelaufbau, Anfaenger, 1 Tag, Gym), dem das vertikale Druecken fehlte: jede
+    /// grosse Muskelgruppe und jedes vorhandene Grundmuster steht genau einmal - keine Uebung ist "entbehrlich".
+    private static let singleDayPlanMissingVerticalPush = [[
+        "Flyes flach (KH)", "Banded Squats", "Beinbeuger liegend", "Dip (assistiert)", "Glute Bridge (BW)",
+        "Handtuch-Rudern (Türrahmen)", "Klimmzug (assistiert)", "Shrug (LH)", "Plank"
+    ]]
+
+    func testSameMuscleSwapFreesTheLoneIsolationOfAMuscleButNeverASoleFundamentalPattern() {
+        let names = Self.singleDayPlanMissingVerticalPush
+        XCTAssertNil(PlanGenerator.replaceablePosition(in: names, goal: .hypertrophy),
+                     "ohne Ersatz-Muskel ist nichts entbehrlich: jede Gruppe und jedes Muster steht einmal")
+        let shrug = PlanGenerator.replaceablePosition(in: names, goal: .hypertrophy, keeping: .shoulders)
+        XCTAssertEqual(shrug?.day, 0)
+        XCTAssertEqual(shrug.map { names[$0.day][$0.index] }, "Shrug (LH)",
+                       "Schulter-Isolation darf einem Schulterdruecken weichen - die Schulter bleibt direkt belastet")
+        // Die beiden Ruecken-Uebungen sind je EINZIGER Traeger ihres Zugmusters: auch ein Rueckenmuskel-Ersatz
+        // darf keines von beiden verdraengen (er wuerde sonst horizontales oder vertikales Ziehen verlieren).
+        XCTAssertNil(PlanGenerator.replaceablePosition(in: names, goal: .hypertrophy, keeping: .back))
+        // Ein Ersatz fuer einen Muskel, der im Plan gar nicht vorkommt, schafft keine Ausnahme.
+        XCTAssertNil(PlanGenerator.replaceablePosition(in: names, goal: .hypertrophy, keeping: .biceps))
+    }
+
+    func testHybridBalancedTrainsTheGlutesDirectlyInEveryEquipmentVariant() throws {
+        // Ausdauer verlangt direkte Gesaess-Last; die leichte Beineinheit hatte Kniebeuge und RDL, aber keinen
+        // Gesaess-Satz (nur indirekt). Der Slot "Glute Bridge (auf Bank)" braucht kein Geraet - jede Variante hat ihn.
+        let template = try XCTUnwrap(ProgramTemplates.all.first { $0.id == "hybrid_balanced" })
+        let variants = [("Basis", template.days)] + (template.equipmentVariants ?? []).map { ("\($0.profile)", $0.days) }
+        XCTAssertEqual(variants.count, 3, "Basis plus Kurzhantel- und Kettlebell-Variante")
+        for (name, days) in variants {
+            let working = days.flatMap(\.exercises).filter { !$0.isCardio && $0.role == .workingSet }
+            let coverage = PlanMuscleCoverage(templates: working.compactMap { ExerciseLibraryData.byName[$0.name] })
+            XCTAssertTrue(coverage.direct.contains(.glutes), "\(name): Gesaess nur \(coverage.load(of: .glutes))")
+            XCTAssertTrue(coverage.isSatisfied(.glutes, goal: .endurance), name)
+        }
+    }
+
     // MARK: - Eine Implementierung fuer Generator, Analyzer und Matchmaker
 
     func testGeneratorAnalyzerAndMatchmakerShareOneCoverageAndOneTimeImplementation() throws {
