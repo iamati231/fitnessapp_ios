@@ -150,7 +150,8 @@ final class ReturnerDosingTests: XCTestCase {
 
         XCTAssertEqual(count("withReturnerDosing(for: experienceTrack)", in: picker), 1, "Vorschau")
         XCTAssertEqual(count("withReturnerDosing(for: profiles.first?.experienceTrack)", in: picker), 1, "Picker-Uebernahme")
-        XCTAssertEqual(count("withReturnerDosing(for: resolvedExperienceTrack)", in: onboarding), 1, "Onboarding-Uebernahme")
+        XCTAssertEqual(count("withReturnerDosing(for: resolvedExperienceTrack)", in: onboarding), 2,
+                       "Onboarding: Empfehlungs-Hinweis (`coverageHint`) und Uebernahme")
         for (name, text) in [("Picker", picker), ("Onboarding", onboarding)] {
             XCTAssertEqual(count(".withBaselineSubstitution(", in: text), count(".withReturnerDosing(", in: text),
                            "\(name): jede Baseline-Ersetzung einer Vorlagen-Auswahl wird von der Dosierung gefolgt")

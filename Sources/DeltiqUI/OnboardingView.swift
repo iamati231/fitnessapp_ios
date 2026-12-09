@@ -1654,6 +1654,7 @@ public struct OnboardingView: View {
             template: template, profile: profile,
             context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
         ).withBaselineSubstitution(bands: bands)
+            .withReturnerDosing(for: resolvedExperienceTrack)
         let report = PlanQualityAnalyzer.analyze(
             resolved: resolved, requestedDays: template.daysPerWeek, profile: profile, bands: bands,
             goal: trainingGoal
