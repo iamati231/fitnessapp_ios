@@ -649,6 +649,12 @@ public struct TemplatePreviewView: View {
                 Text(template.displayDescription)
                     .font(.callout)
                     .foregroundStyle(Color.Deltiq.textSecondary)
+                // #318 Punkt 6: warum diese Wiederholungen/Pausen/Reserve (aus `targetGoals`).
+                ForEach(DosingExplanation.keys(for: template, experienceTrack: experienceTrack), id: \.self) { key in
+                    Text(String(localized: String.LocalizationValue(key), bundle: .module))
+                        .font(.caption)
+                        .foregroundStyle(Color.Deltiq.textSecondary)
+                }
             }
         }
     }

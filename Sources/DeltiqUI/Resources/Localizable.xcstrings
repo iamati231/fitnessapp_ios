@@ -49901,6 +49901,167 @@
         }
       }
     },
+    "plan.dosing.balanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allround: mittlere bis höhere Wiederholungen und mittlere Pausen für ein ausgewogenes Training."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All-round: moderate to higher reps and medium rests for balanced training."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genel: orta ve yüksek tekrar ile orta dinlenme; dengeli bir antrenman."
+          }
+        }
+      }
+    },
+    "plan.dosing.endurance": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausdauer: viele Wiederholungen und kurze Pausen, damit Muskeln und Kreislauf lange arbeiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endurance: many reps and short rests, so muscles and circulation keep working for longer."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dayanıklılık: çok tekrar ve kısa dinlenme; kaslar ve dolaşım uzun süre çalışır."
+          }
+        }
+      }
+    },
+    "plan.dosing.hypertrophy": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskelaufbau: mittlere Wiederholungszahlen und moderate Pausen – genug Spannung bei guter Erholung zwischen den Sätzen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muscle gain: moderate reps and moderate rests – enough tension with good recovery between sets."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kas gelişimi: orta tekrar sayısı ve orta dinlenme; setler arasında iyi toparlanmayla yeterli gerilim."
+          }
+        }
+      }
+    },
+    "plan.dosing.reserve": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Übung hat eine Ziel-Reserve (RIR). Schaffst du bei einer Gewichtsübung in allen Sätzen die obere Wiederholungszahl mit mindestens dieser Reserve, schlägt die App mehr Gewicht vor."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every exercise has a target reserve (RIR). If you hit the top rep count in all sets of a weighted exercise with at least that reserve, the app suggests more weight."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her egzersizin bir hedef rezervi (RIR) vardır. Ağırlıklı bir egzersizde tüm setlerde üst tekrar sayısını en az bu rezervle tamamlarsan uygulama daha fazla ağırlık önerir."
+          }
+        }
+      }
+    },
+    "plan.dosing.returner": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedereinstieg: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve, bis du wieder im Rhythmus bist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comeback: one set fewer per exercise (at least two) and one more rep in reserve until you are back in rhythm."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; ritmine geri dönene kadar."
+          }
+        }
+      }
+    },
+    "plan.dosing.strength": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kraft: wenige Wiederholungen pro Satz und längere Pausen, damit schwere Sätze sauber gelingen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength: few reps per set and longer rests, so heavy sets stay clean."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuvvet: set başına az tekrar ve daha uzun dinlenme; ağır setler temiz kalır."
+          }
+        }
+      }
+    },
+    "plan.dosing.weightLoss": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fettabbau: eher höhere Wiederholungen und kürzere Pausen für mehr Trainingsdichte pro Einheit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat loss: higher reps and shorter rests for more training density per session."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yağ yakımı: daha yüksek tekrar ve daha kısa dinlenme; seans başına daha yoğun antrenman."
+          }
+        }
+      }
+    },
     "plan.metadata.days.one": {
       "extractionState": "manual",
       "localizations": {
