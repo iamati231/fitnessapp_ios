@@ -306,6 +306,44 @@ final class PlanGeneratorTests: XCTestCase {
         }
     }
 
+    // MARK: - P1-Review (Issue #314): hardcodierte Cardio-Kandidaten vs. Gate
+
+    /// `cardioCandidates`/`timedCardioCandidates` waehlen IMMER genau eine feste
+    /// Library-Uebung pro Zone/Format -- keinen Pool, den ein Gate-Aufruf zur
+    /// Laufzeit filtern koennte (es gaebe keine Alternative, auf die ausgewichen
+    /// werden kann). Dieser Coverage-Test schliesst die Luecke stattdessen ueber
+    /// CI: jede Uebung, die dieser hardcodierte Pfad heute erzeugen kann, muss im
+    /// Katalog eligible sein. Wird eine dieser Cardio-Uebungen spaeter deaktiviert,
+    /// faellt dieser Test auf -- nicht erst der Nutzer in Produktion.
+    func testAllHardcodedCardioCandidatesAreEligibleInTheLibrary() {
+        let specByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })
+
+        var selections: [PlanGeneratorTypeSelection] = [
+            // 3 Tage, um alle 3 RunZones (easy/interval/tempo) im Zyklus abzudecken.
+            selection(.running, days: 3),
+            selection(.cycling, days: 3),
+        ]
+        for format: WorkoutTimeFormat in [.amrap, .emom, .forTime] {
+            selections.append(selection(.running, days: 1, timeFormat: format))
+            selections.append(selection(.cycling, days: 1, timeFormat: format))
+        }
+
+        let result = PlanGenerator.generate(from: input(selections))
+        let cardioExerciseNames = Set(result.days.flatMap { $0.spec.exercises }.filter(\.isCardio).map(\.name))
+        XCTAssertFalse(cardioExerciseNames.isEmpty, "Testaufbau fehlerhaft -- keine Cardio-Uebungen erzeugt")
+
+        for name in cardioExerciseNames {
+            guard let spec = specByName[name] else {
+                XCTFail("\"\(name)\" (hardcodierter Cardio-Kandidat) ist kein exakter Library-Treffer")
+                continue
+            }
+            XCTAssertTrue(
+                ExerciseEligibilityGate.isEligible(spec, equipmentProfile: nil, allowedDifficulties: nil),
+                "\"\(name)\" wird von PlanGenerator hardcodiert erzeugt, ist aber im Gate nicht eligible"
+            )
+        }
+    }
+
     func testBeginnerExperienceOnlyPicksBeginnerExercises() {
         let result = PlanGenerator.generate(from: input([selection(.barbell, days: 2, experience: .beginner)]))
         let specByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })

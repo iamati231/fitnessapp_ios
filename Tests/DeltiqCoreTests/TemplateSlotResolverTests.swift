@@ -104,4 +104,27 @@ final class TemplateSlotResolverTests: XCTestCase {
             return XCTFail("Nur Default und reviewedAlternatives duerfen gewinnen, ist: \(result)")
         }
     }
+
+    // MARK: - P1-Review (Issue #314): deaktivierte Uebungen duerfen nie gewinnen
+
+    /// "Beinpresse" ist im Katalog deaktiviert (zugunsten von "Smith Machine
+    /// Leg Press"), ihre equipmentRequirement (.machineStation) ist unter
+    /// `fullProfile` aber erfuellt. Vor diesem Fix haette der Resolver sie
+    /// trotzdem als `.default` gewaehlt.
+    func testResolveNeverPicksADeactivatedDefaultEvenWhenItsEquipmentIsSatisfied() {
+        let result = TemplateSlotResolver.resolve(slot: slot("Beinpresse"), against: fullProfile)
+        guard case .unresolved = result else {
+            return XCTFail("\"Beinpresse\" ist deaktiviert -- darf nie gewinnen, auch bei erfuelltem Equipment, ist: \(result)")
+        }
+    }
+
+    func testResolveSkipsADeactivatedDefaultAndUsesTheNextSatisfiedAlternative() {
+        let result = TemplateSlotResolver.resolve(
+            slot: slot("Beinpresse", alternatives: ["Bankdrücken (KH)"]), against: fullProfile)
+        guard case let .alternative(spec, usedName) = result else {
+            return XCTFail("deaktivierter Default muss uebersprungen werden, erste erfuellte Alternative erwartet, ist: \(result)")
+        }
+        XCTAssertEqual(usedName, "Bankdrücken (KH)")
+        XCTAssertEqual(spec.name, "Bankdrücken (KH)")
+    }
 }

@@ -55,6 +55,17 @@ public enum TemplateSlotResolver {
         let candidates = [slot.defaultExerciseName] + slot.reviewedAlternatives
 
         for (index, name) in candidates.enumerated() {
+            // P1-Review (Issue #314): eine deaktivierte Uebung darf als Slot-
+            // Default oder -Alternative nie gewinnen -- faellt komplett aus der
+            // Kandidatenliste heraus (wie gar nicht erst gelistet), anders als
+            // ein unbekannter/unannotierter Kandidat (der unten bewusst ein
+            // "unsicher"-Signal fuer die OR-Aggregation setzt, statt einfach
+            // zu verschwinden). GIF-Bedingungen bleiben hier bewusst aussen vor
+            // -- sie sind global inert (ExerciseEligibilityGate.isStrictGateActive
+            // == false); sobald das umschaltet, braucht dieser Resolver densel-
+            // ben GIF-Check wie die anderen Call-Sites.
+            if ExerciseLibraryData.byName[name]?.isDeactivated == true { continue }
+
             guard let requirement = ExerciseLibraryData.byName[name]?.equipmentRequirement else {
                 allDefinitelyUnmet = false // unannotated: soft signal, same as .unknown
                 continue

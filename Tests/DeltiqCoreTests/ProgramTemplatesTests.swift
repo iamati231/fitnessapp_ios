@@ -288,6 +288,44 @@ final class ProgramTemplatesTests: XCTestCase {
         }
     }
 
+    /// P1-Review (Issue #314): Templates referenzieren feste Uebungsnamen ohne
+    /// jeden Laufzeit-Gate-Aufruf (`ProgramInstantiator.instantiate` mappt sie
+    /// 1:1 in den Plan, siehe `libraryLookupSpecs` -- reine Metadaten-Anreicherung,
+    /// kein Filter). Ohne diesen Coverage-Test koennte eine deaktivierte Uebung
+    /// als Default, Variant-Tag ODER (ausserhalb von `TemplateSlotResolver`, der
+    /// das bereits separat prueft) als Slot-Kandidat unbemerkt in einem neu
+    /// adoptierten Plan landen.
+    func testNoTemplateReferencesAnExerciseIneligibleInTheLibrary() {
+        let specByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })
+        func assertEligible(_ name: String, _ context: String) {
+            guard let spec = specByName[name] else { return } // bereits von testAllExerciseNamesExistInLibrary abgedeckt
+            XCTAssertTrue(ExerciseEligibilityGate.isEligible(spec, equipmentProfile: nil, allowedDifficulties: nil),
+                          "\(context): '\(name)' ist im Gate nicht eligible (z. B. deaktiviert)")
+        }
+        for template in ProgramTemplates.all {
+            for day in template.days {
+                for exercise in day.exercises {
+                    assertEligible(exercise.name, "\(template.name) / \(day.name)")
+                }
+            }
+            for variant in template.equipmentVariants ?? [] {
+                for day in variant.days {
+                    for exercise in day.exercises {
+                        assertEligible(exercise.name, "\(template.name) / Variant / \(day.name)")
+                    }
+                }
+            }
+            for slotDay in template.slots ?? [] {
+                for slot in slotDay {
+                    assertEligible(slot.defaultExerciseName, "\(template.name) / Slot-Default")
+                    for alternative in slot.reviewedAlternatives {
+                        assertEligible(alternative, "\(template.name) / Slot-Alternative")
+                    }
+                }
+            }
+        }
+    }
+
     /// P5.3: `ExerciseRole.cooldown` existierte vorher nur im Datenmodell und
     /// in der UI-Anzeige (`ExerciseCard`), wurde aber von KEINEM Generator-
     /// oder Template-Pfad je tatsaechlich erzeugt. Regressionstest gegen ein
