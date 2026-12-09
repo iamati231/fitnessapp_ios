@@ -136,6 +136,12 @@ public struct PlanBuilderView: View {
     /// ausschliesslich die grobe Kategorie-Filterung.
     private let preseededEquipmentProfile: UserEquipmentProfile?
 
+    /// Phase 3 Teil 2 (Issue #310): der im Onboarding hergeleitete `ExperienceTrack`
+    /// (Wiedereinsteiger bekommen weniger Volumen und mehr RIR-Puffer). `nil` im
+    /// eigenstaendigen "+"-Einstieg - dort faellt `currentInput` auf das gespeicherte
+    /// `UserBodyProfile.experienceTrack` zurueck.
+    private let preseededExperienceTrack: ExperienceTrack?
+
     /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
     /// Gym-Nutzer muesste sonst jede Ausstattung im Wizard einzeln antippen,
@@ -175,6 +181,7 @@ public struct PlanBuilderView: View {
         preseededBaselineBands: BaselineBands? = nil,
         preseededExperience: DifficultyLevel? = nil,
         preseededEquipmentProfile: UserEquipmentProfile? = nil,
+        preseededExperienceTrack: ExperienceTrack? = nil,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
     ) {
@@ -182,6 +189,7 @@ public struct PlanBuilderView: View {
         self.onEnduranceModalityChosen = onEnduranceModalityChosen
         self.preseededBaselineBands = preseededBaselineBands
         self.preseededEquipmentProfile = preseededEquipmentProfile
+        self.preseededExperienceTrack = preseededExperienceTrack
         self.hasExplicitEquipmentPreferences = initialInput != nil
         self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
         if let initialInput {
@@ -1441,7 +1449,8 @@ public struct PlanBuilderView: View {
             // Issue #51 P2: use conservative bands when no baseline test was done,
             // so an untested user does not silently receive .moderate-gated exercises.
             baselineBands: preseededBaselineBands ?? .conservative,
-            equipmentProfile: preseededEquipmentProfile
+            equipmentProfile: preseededEquipmentProfile,
+            experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack
         )
     }
 

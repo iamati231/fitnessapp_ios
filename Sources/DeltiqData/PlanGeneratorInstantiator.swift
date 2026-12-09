@@ -360,7 +360,8 @@ public enum PlanGeneratorInstantiator {
                 fixedWeekdays: input.fixedWeekdays,
                 trainingGoal: input.trainingGoal,
                 baselineBands: input.baselineBands,
-                equipmentProfile: equipmentProfile
+                equipmentProfile: equipmentProfile,
+                experienceTrack: input.experienceTrack
             )
             : input
         plan.generationSource = generationSource

@@ -1213,8 +1213,18 @@ final class PlanGeneratorTests: XCTestCase {
         case .intermediate: allowed = [.beginner, .intermediate]
         case .advanced:     allowed = [.beginner, .intermediate, .advanced]
         }
+        // Phase 3 Teil 2 (Issue #310, Befund D1): Dehnungen ("Oberschenkel-Dehnung",
+        // "Laeufer-Dehnung") zaehlen NICHT als erreichbare Muskelgruppe - der
+        // Generator darf sie nicht mehr als Arbeitssatz waehlen, weil eine statische
+        // Dehnung mit "3x10-12" keine Beinbeuger-Kraftabdeckung ist. Vorher galt
+        // fuer Koerpergewicht Beinbeuger faelschlich als "abgedeckt". Echte
+        // Katalog-Luecken (Koerpergewicht-Beinbeuger bis Mittelstufe) meldet
+        // `PlanQualityTests.testAnalyzerReportsTheBodyweightHamstringGapAsACatalogLimitationNotAStretch`.
         let reachable = Set(ExerciseLibraryData.all
-            .filter { equipment.contains($0.equipment) && !$0.isCardio && allowed.contains($0.difficultyLevel) }
+            .filter {
+                equipment.contains($0.equipment) && !$0.isCardio && allowed.contains($0.difficultyLevel)
+                    && $0.planPattern != .stretch
+            }
             .map(\.primaryMuscle))
         return reachable.intersection(Self.testMajorMuscleGroups)
     }
