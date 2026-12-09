@@ -101,6 +101,24 @@ jobs:
           set -o pipefail
           swift test --parallel 2>&1 | tee swift-test-output.log
 
+      # Issue #311 (Phase 4): `swift test --parallel` zeigt die Konsolenausgabe BESTANDENER Tests nicht -
+      # die Onboarding-Matrix und die Plan-Qualitaetstests drucken aber ihren Bericht (PASS/CONFLICT/FAIL
+      # je Kombination, die 15 Personas mit den tatsaechlich erzeugten Tagen, Beispielplaene). Dieser Schritt
+      # fuehrt genau diese Klassen noch einmal OHNE --parallel aus (Ausgabe live, wenige Sekunden) und legt
+      # den Bericht in die Job-Zusammenfassung. Nicht blockierend: das Gate bleibt der Schritt oben.
+      - name: Plan-Qualitaetsbericht (Onboarding-Matrix, Beispielplaene)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          swift test --filter 'OnboardingPlanMatrixTests|PlanQualityTests' 2>&1 | tee plan-quality-report.log
+          {
+            echo '## Plan-Qualitaetsbericht'
+            echo '```'
+            head -c 900000 plan-quality-report.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: XcodeGen installieren (falls nicht vorhanden)
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
@@ -219,6 +237,7 @@ jobs:
           path: |
             RUN_INFO.txt
             swift-test-output.log
+            plan-quality-report.log
             xcodebuild-build.log
             Deltiq-simulator.zip
             xcodebuild-release-build.log
