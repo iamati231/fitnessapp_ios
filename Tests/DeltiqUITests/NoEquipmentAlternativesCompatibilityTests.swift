@@ -35,7 +35,7 @@ final class NoEquipmentAlternativesCompatibilityTests: XCTestCase {
     }
 
     func testGanzkörperHamstringExercisesHaveValidAlternatives() {
-        let hamstringMachineExercises = ["Beinbeuger (sitzend)", "Beinbeuger (liegend)",
+        let hamstringMachineExercises = ["Beincurl sitzend", "Beinbeuger liegend",
                                           "Rumänisches Kreuzheben", "Rumänisches Kreuzheben (KH)",
                                           "Good Morning"]
         for name in hamstringMachineExercises {
