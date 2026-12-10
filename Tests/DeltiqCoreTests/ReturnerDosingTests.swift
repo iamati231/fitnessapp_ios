@@ -271,7 +271,8 @@ final class ReturnerDosingTests: XCTestCase {
         let onboarding = try Self.source("Sources/DeltiqUI/OnboardingView.swift")
         XCTAssertEqual(count("baselineAssessmentResult?.desiredFirstWeekIntensity", in: onboarding), 1,
                        "eine Quelle: `onboardingFirstWeekIntensity`")
-        XCTAssertEqual(count("firstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 1, "Vorlagen-Vorschau")
+        XCTAssertEqual(count("firstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 3,
+                       "Vorlagen-Vorschau, Empfehlungs-Hinweis (`coverageHint`) und Uebernahme - alle aus derselben Quelle")
         XCTAssertEqual(count("preseededFirstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 1, "Builder")
 
         let builder = try Self.source("Sources/DeltiqUI/Workout/PlanBuilderView.swift")
