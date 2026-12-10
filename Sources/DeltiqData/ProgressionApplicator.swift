@@ -68,8 +68,10 @@ public enum ProgressionApplicator {
             guard let evaluation = evaluatedAction(for: exercise, in: session, gate: gate) else { continue }
             let action = evaluation.action
 
-            // Auswirkungen auf das suggestedWeight schreiben.
-            let baseWeight = exercise.suggestedWeight ?? lastLoggedWeight(in: evaluation.logs)
+            // Auswirkungen auf das suggestedWeight schreiben. Ein Vorschlag von 0 (im Editor getippt) heisst "keiner"
+            // (wie in `AbsenceDeload.apply`) - sonst wuerde aus 10 kg Zusatzgewicht `0 + Schritt` und das Vorbefuellen
+            // der naechsten Einheit nahme den niedrigeren Plan-Wert.
+            let baseWeight = exercise.suggestedWeight.flatMap { $0 > 0 ? $0 : nil } ?? lastLoggedWeight(in: evaluation.logs)
             var newWeight: Double? = exercise.suggestedWeight
             switch action {
             case .increaseWeight(let by):

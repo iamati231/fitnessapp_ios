@@ -176,6 +176,15 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
         XCTAssertEqual(dip.suggestedWeight, 12.5)
     }
 
+    /// Ein im Editor getippter Vorschlag "0" heisst "keiner": die Steigerung rechnet vom geloggten Zusatzgewicht, nicht
+    /// von 0. Vorher: 0 + 2,5 = 2,5 kg - und die naechste Einheit wurde mit 2,5 statt 10 kg vorbefuellt.
+    func testAZeroSuggestedWeightIsTreatedAsNoSuggestion() throws {
+        let scene = try makeScene()
+        let dip = try addExercise(scene, name: "Dips", suggestedWeight: 0, targetRir: 2, logs: sets(weight: 10, reps: 8, rir: 3))
+        XCTAssertEqual(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).count, 1)
+        XCTAssertEqual(dip.suggestedWeight, 12.5)
+    }
+
     // MARK: - Doppelreduktion nach einem Absenz-Deload
 
     /// Ticket-Szenario 1: Rueckkehr nach 30 Tagen, die Uebung wurde tatsaechlich reduziert (100 -> 85 kg), in
