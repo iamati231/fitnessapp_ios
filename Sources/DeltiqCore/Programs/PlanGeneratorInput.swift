@@ -164,6 +164,12 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// `nil` (alle anderen Wege, Bestandsplaene, fehlender JSON-Key) laesst das Verhalten exakt wie bisher.
     public let firstWeekIntensity: FirstWeekIntensity?
 
+    /// P0 Onboarding-Planempfehlung (`WeeklyLoadPolicy`): so viele der verfuegbaren Tage sind "Aktive Erholung" statt
+    /// harter Trainingstage - `selections` tragen nur die harten Tage. Muss im gespeicherten Input stehen, damit
+    /// "Neu rechnen" dieselbe Woche wiederherstellt. `nil` (alle Bestandsplaene, fehlender JSON-Key, die allermeisten
+    /// Eingaben) = keine Erholungstage, Verhalten exakt wie bisher.
+    public let activeRecoveryDays: Int?
+
     public init(
         selections: [PlanGeneratorTypeSelection],
         equipmentPreferences: Set<Equipment>,
@@ -173,7 +179,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         baselineBands: BaselineBands? = nil,
         equipmentProfile: UserEquipmentProfile? = nil,
         experienceTrack: ExperienceTrack? = nil,
-        firstWeekIntensity: FirstWeekIntensity? = nil
+        firstWeekIntensity: FirstWeekIntensity? = nil,
+        activeRecoveryDays: Int? = nil
     ) {
         self.selections = selections
         self.equipmentPreferences = equipmentPreferences
@@ -184,6 +191,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.equipmentProfile = equipmentProfile
         self.experienceTrack = experienceTrack
         self.firstWeekIntensity = firstWeekIntensity
+        self.activeRecoveryDays = activeRecoveryDays
     }
 
     /// Issue #51: returns a copy with baseline bands injected.
@@ -197,7 +205,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             baselineBands: bands,
             equipmentProfile: equipmentProfile,
             experienceTrack: experienceTrack,
-            firstWeekIntensity: firstWeekIntensity
+            firstWeekIntensity: firstWeekIntensity,
+            activeRecoveryDays: activeRecoveryDays
         )
     }
 
@@ -257,7 +266,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             baselineBands: baselineBands,
             equipmentProfile: profile,
             experienceTrack: experienceTrack,
-            firstWeekIntensity: firstWeekIntensity
+            firstWeekIntensity: firstWeekIntensity,
+            activeRecoveryDays: activeRecoveryDays
         )
     }
 
@@ -275,7 +285,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             baselineBands: newBands ?? baselineBands,
             equipmentProfile: equipmentProfile,
             experienceTrack: newTrack ?? experienceTrack,
-            firstWeekIntensity: firstWeekIntensity
+            firstWeekIntensity: firstWeekIntensity,
+            activeRecoveryDays: activeRecoveryDays
         )
     }
 
@@ -286,8 +297,9 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         !usesFixedWeekdays || chosenCount == dayCount
     }
 
+    /// Alle Tage der Woche: harte Tage der `selections` plus `activeRecoveryDays`.
     public var totalDaysPerWeek: Int {
-        selections.reduce(0) { $0 + $1.daysPerWeek }
+        selections.reduce(0) { $0 + $1.daysPerWeek } + (activeRecoveryDays ?? 0)
     }
 }
 

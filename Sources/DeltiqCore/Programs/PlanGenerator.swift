@@ -153,26 +153,43 @@ public enum PlanGenerator {
 
         let ordered = spreadByHardness(candidates)
         let levels = loadLevels(for: ordered.map(\.hardness))
-        let days = ordered.enumerated().map { index, candidate in
-            Result.GeneratedDay(
-                spec: DaySpec(
-                    name: candidate.name,
-                    localizationKey: candidate.localizationKey,
-                    type: candidate.dayType,
-                    sequenceIndex: index + 1,
-                    exercises: candidate.exercises,
-                    timeFormat: candidate.timeFormat,
-                    timeCapMinutes: candidate.timeCapMinutes,
-                    enduranceSportKind: candidate.enduranceSportKind
-                ),
-                loadLevel: levels[index],
-                focusMuscle: candidate.focusMuscle
-            )
-        }
+        // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
+        // `WeeklyLoadPolicy`). Ohne sie ist `layout` die Identitaet - Reihenfolge und `sequenceIndex` wie bisher.
+        let recoveryDays = max(input.activeRecoveryDays ?? 0, 0)
+        let days = ActiveRecoveryDay.layout(trainingDays: ordered.count, recoveryDays: recoveryDays)
+            .enumerated().map { position, slot -> Result.GeneratedDay in
+                switch slot {
+                case .training(let index):
+                    let candidate = ordered[index]
+                    return Result.GeneratedDay(
+                        spec: DaySpec(
+                            name: candidate.name,
+                            localizationKey: candidate.localizationKey,
+                            type: candidate.dayType,
+                            sequenceIndex: position + 1,
+                            exercises: candidate.exercises,
+                            timeFormat: candidate.timeFormat,
+                            timeCapMinutes: candidate.timeCapMinutes,
+                            enduranceSportKind: candidate.enduranceSportKind
+                        ),
+                        loadLevel: levels[index],
+                        focusMuscle: candidate.focusMuscle
+                    )
+                case .recovery:
+                    return Result.GeneratedDay(spec: ActiveRecoveryDay.spec(sequenceIndex: position + 1), loadLevel: .easy)
+                }
+            }
 
-        let explanationKey = input.selections.count > 1 && ordered.count > 2
-            ? "planBuilder.result.explanation.spread"
-            : nil
+        // Die Erholungstage sind die auffaelligste Besonderheit der Woche - ihre Begruendung geht der
+        // Verteilungs-Erklaerung vor.
+        let explanationKey: String?
+        if recoveryDays > 0 {
+            explanationKey = ActiveRecoveryDay.explanationKey
+        } else if input.selections.count > 1 && ordered.count > 2 {
+            explanationKey = "planBuilder.result.explanation.spread"
+        } else {
+            explanationKey = nil
+        }
 
         return Result(days: days, explanationKey: explanationKey)
     }
@@ -207,6 +224,8 @@ public enum PlanGenerator {
         guard !day.exercises.isEmpty, !day.exercises.contains(where: \.isCardio) else {
             return .noAlternativesAvailable
         }
+        // Ein Erholungstag ist bewusst fest - eine "Alternative" aus dem Kraft-Pool machte ihn zum harten Tag.
+        guard !ActiveRecoveryDay.isRecoveryDay(day) else { return .noAlternativesAvailable }
         guard let selection = matchingSelection(for: day, in: input.selections) else {
             return .noAlternativesAvailable
         }

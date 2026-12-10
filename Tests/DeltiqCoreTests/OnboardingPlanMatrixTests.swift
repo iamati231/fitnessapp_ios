@@ -2,21 +2,24 @@ import XCTest
 @testable import DeltiqCore
 
 /// Phase 4 (Issue #311): vollstaendige Testmatrix ueber die REALE Onboarding-Pipeline
-/// (Antworten -> `QuizAnswers` -> `PlanMatchmaker` -> `PlanSelectionResolver` + Baseline-
-/// Substitution bzw. Builder-Fallback -> `GoalDrivenPlanSelectionBuilder` -> `PlanGenerator`)
-/// samt inhaltlicher Bewertung durch `PlanQualityAnalyzer`. Ein Test ist hier nie allein
-/// deshalb gruen, weil die richtige Tagesanzahl herauskam: Equipment, Baseline-Band,
-/// Uebungs-/Satz-Sanity, Abdeckung und Zeitbudget gehen in jedes Urteil ein.
+/// (Antworten -> `OnboardingPlanRequest` -> `OnboardingPlanRecommender` -> `PlanMatchmaker` ->
+/// `PlanSelectionResolver` + Baseline-Substitution bzw. `WeeklyLoadPolicy` ->
+/// `GoalDrivenPlanSelectionBuilder` -> `PlanGenerator`) samt inhaltlicher Bewertung durch
+/// `PlanQualityAnalyzer`. Ein Test ist hier nie allein deshalb gruen, weil die richtige
+/// Tagesanzahl herauskam: Equipment, Baseline-Band, Uebungs-/Satz-Sanity, Abdeckung und
+/// Zeitbudget gehen in jedes Urteil ein.
 ///
 /// Urteile je Kombination: PASS, CONFLICT (Katalog/Zeit/unbestaetigtes Equipment verhindern
 /// ein besseres Ergebnis, der Nutzer sieht es) oder FAIL (die App haette es besser machen
 /// koennen). Nur FAIL laesst einen Test scheitern; alle Urteile samt Begruendung landen im
 /// CI-Log (Grundlage des Abschlussberichts).
 ///
-/// Spiegelt `OnboardingView.planMatchAnswers` / `rankedPlanResult` / den eingebetteten
-/// `PlanBuilderView`: `equipmentPreferences` der Matcher-Antworten ist die Legacy-Projektion
-/// nur bei bestaetigter Erfassung, `equipmentProfile` immer der effektive Planungskontext,
-/// der Builder wird aus `builderEquipmentPreferences` vorbelegt.
+/// P0 Onboarding-Planempfehlung: der EMPFOHLENE Pfad (`recommended`) ruft EXAKT dieselbe Funktion
+/// wie `OnboardingView` (`OnboardingPlanRecommender.recommend`) - Vorlage, sonst generierter Plan,
+/// sonst sichtbarer Konflikt. Es gibt hier keinen testeigenen Generator-Rueckfall mehr (frueher
+/// `templateOutcome ?? builderOutcome`, den die echte App nicht hatte: 38 von 70 Kombinationen aus
+/// Ziel x Tage x Anfaenger/Wiedereinsteiger endeten dort ohne Plan, die Matrix war trotzdem gruen).
+/// Nur `builderOutcome` bildet den eigenstaendigen Plan-Builder ab (`PlanBuilderView.currentInput`).
 final class OnboardingPlanMatrixTests: XCTestCase {
 
     // MARK: - Szenario-Bausteine
@@ -167,28 +170,42 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                 + limitations.map { "LIMIT:" + $0.code + "@" + ($0.userSurface?.rawValue ?? "UNSICHTBAR") }).joined(separator: " ")
         }
         var isBuilder: Bool { path == "builder" }
+
+        /// Woher der Plan kommt: kuratierte Vorlage, aus den Antworten erzeugter Plan, sichtbarer Konflikt
+        /// (kein Plan) oder der eigenstaendige Plan-Builder.
+        enum Kind: String { case template, generated, conflict, builder }
+        var kind: Kind {
+            if path.hasPrefix("template:") { return .template }
+            if path == "generated" { return .generated }
+            if path.hasPrefix("conflict:") { return .conflict }
+            return .builder
+        }
+        /// "Aktive Erholung"-Tage (`ActiveRecoveryDay`) - die uebrigen Tage sind harte Trainingstage.
+        var recoveryDayCount: Int { days.filter(ActiveRecoveryDay.isRecoveryDay).count }
+        var trainingDayCount: Int { days.count - recoveryDayCount }
     }
 
-    private static func context(_ s: Scenario) -> EquipmentPlanningContext {
+    static func context(_ s: Scenario) -> EquipmentPlanningContext {
         EquipmentPlanningResolver.resolve(
             environment: s.shape.environment, individualProfile: s.shape.profile, confirmedComplete: s.shape.confirmed
         )
     }
 
-    /// Spiegelt `OnboardingView.planMatchAnswers`.
-    private static func answers(_ s: Scenario, _ context: EquipmentPlanningContext) -> QuizAnswers {
-        QuizAnswers(
-            goal: s.goal, experience: s.level, preferredDays: s.days, environment: s.shape.environment,
-            equipmentPreferences: s.shape.confirmed ? s.shape.profile.legacyEquipmentPreferences : [],
-            equipmentProfile: context.effectiveProfile, enduranceModality: s.modality,
-            sessionMinutes: s.budgetGiven ? s.minutes : nil
+    /// Die Eingabe der produktiven Empfehlung - dieselbe Struktur, die `OnboardingView.planRequest` aus dem
+    /// Onboarding-Zustand baut: Matcher-Legacy-Projektion nur bei bestaetigter Erfassung, Planungskontext immer
+    /// der effektive, Einheitsdauer nur bei ausdruecklicher Vorgabe.
+    static func request(_ s: Scenario, _ context: EquipmentPlanningContext) -> OnboardingPlanRequest {
+        OnboardingPlanRequest(
+            goal: s.goal, track: s.track, days: s.days, environment: s.shape.environment,
+            equipmentContext: context,
+            confirmedLegacyEquipment: s.shape.confirmed ? s.shape.profile.legacyEquipmentPreferences : [],
+            enduranceModality: s.modality, sessionMinutes: s.budgetGiven ? s.minutes : nil,
+            baselineBands: s.bands
         )
     }
 
     private static func rankedTemplates(_ s: Scenario, _ context: EquipmentPlanningContext) -> [ProgramTemplate] {
-        PlanMatchmaker.rankPlansDetailed(
-            for: answers(s, context), templates: ProgramTemplates.all, experienceTrack: s.track
-        ).templates
+        OnboardingPlanRecommender.rankedTemplates(for: request(s, context)).templates
     }
 
     /// Loest ein Template wie die Vorschau auf (Equipment-Aufloesung, Baseline-Substitution, Wiedereinsteiger- und
@@ -210,8 +227,9 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         )
     }
 
-    /// Top-Empfehlung des Matchmakers (das, was "Fertig" ohne eigene Auswahl uebernimmt) -
-    /// `nil` heisst: kein passendes Template, die UI zeigt nur den Builder-CTA.
+    /// Top-Vorlage des Matchmakers (das, was "Fertig" bei einer Vorlagen-Empfehlung ohne eigene Auswahl uebernimmt) -
+    /// `nil` heisst: der Katalog hat keine passende Vorlage; die App erzeugt dann einen Plan aus den Antworten
+    /// (`OnboardingPlanRecommender.generate`), siehe `recommended`.
     static func templateOutcome(_ s: Scenario) -> Outcome? {
         let context = context(s)
         return rankedTemplates(s, context).first.map { resolvedOutcome($0, s, context) }
@@ -223,19 +241,52 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         return rankedTemplates(s, context).map { resolvedOutcome($0, s, context) }
     }
 
-    /// Der eingebettete Builder (`PlanBuilderView.currentInput`, Ziel-Pfad).
+    /// Ein aus den Antworten erzeugter Plan (`OnboardingPlanRecommendation.generated`) - bewertet gegen GENAU die
+    /// Eingabe, mit der er erzeugt wurde.
+    private static func generatedOutcome(_ generated: GeneratedPlanRecommendation, _ s: Scenario) -> Outcome {
+        let report = PlanQualityAnalyzer.analyze(generated.result, input: generated.input)
+        return Outcome(
+            scenario: s, path: "generated", issues: report.issues, limitations: report.limitations,
+            days: generated.result.days.map(\.spec), sessionMinutes: report.estimatedSessionMinutes,
+            directMuscles: report.coveredMajorMuscles, indirectMuscles: report.indirectMajorMuscles,
+            patterns: report.coveredPatterns
+        )
+    }
+
+    /// Ein sichtbarer Konflikt statt eines Plans: die Onboarding-Karte nennt den Grund und bietet die Aufloesungen an
+    /// (`OnboardingView.planConflictSection`). Als Befund gefuehrt, den `PlanConflictSurface` kennt - ein Konflikt ohne
+    /// Oberflaeche waere ein FAIL (`invisibleConflicts`).
+    private static func conflictOutcome(_ conflict: OnboardingPlanConflict, _ s: Scenario) -> Outcome {
+        let name: String
+        let finding: PlanQualityReport.Finding
+        switch conflict {
+        case let .tooFewDays(distribution):
+            name = "tooFewDays"
+            finding = .init(
+                code: "distributionConflict",
+                detail: "\(distribution.requiredDays) Tage noetig, \(distribution.availableDays) gewaehlt"
+            )
+        case .noExercises:
+            name = "noExercises"
+            finding = .init(code: "emptyPool", detail: "kein Plan aus diesen Antworten")
+        }
+        return Outcome(scenario: s, path: "conflict:" + name, issues: [], limitations: [finding], days: [])
+    }
+
+    /// Der eingebettete Builder (`PlanBuilderView.currentInput`, Ziel-Pfad) - inklusive der Wochenlast-Regel
+    /// (`WeeklyLoadPolicy`: harte Tage gedeckelt, uebrige Tage "Aktive Erholung").
     static func builderOutcome(_ s: Scenario) -> Outcome {
         let context = context(s)
         let preferences = context.builderEquipmentPreferences
-        let selections = GoalDrivenPlanSelectionBuilder.makeSelections(
+        let shape = WeeklyLoadPolicy.shape(
             goal: s.goal, enduranceModality: s.modality, totalDaysPerWeek: s.days,
             sessionDurationMinutes: s.minutes, experience: s.level.asDifficultyLevel,
-            equipmentPreferences: preferences
+            equipmentPreferences: preferences, track: s.track
         )
         let input = PlanGeneratorInput(
-            selections: selections, equipmentPreferences: preferences, usesFixedWeekdays: false,
+            selections: shape.selections, equipmentPreferences: preferences, usesFixedWeekdays: false,
             trainingGoal: s.goal, baselineBands: s.bands, equipmentProfile: context.effectiveProfile,
-            experienceTrack: s.track
+            experienceTrack: s.track, activeRecoveryDays: shape.activeRecoveryDays
         )
         let result = PlanGenerator.generate(from: input)
         let report = PlanQualityAnalyzer.analyze(result, input: input)
@@ -254,8 +305,23 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         )
     }
 
+    /// Die Empfehlung, die das Onboarding dem Nutzer zeigt - EXAKT `OnboardingPlanRecommender.recommend`, dieselbe
+    /// Funktion wie in `OnboardingView`: passende Vorlage, sonst ein aus den Antworten erzeugter Plan, sonst ein
+    /// sichtbarer Konflikt. Kein testeigener Rueckfall (frueher `templateOutcome ?? builderOutcome`).
     static func recommended(_ s: Scenario) -> Outcome {
-        templateOutcome(s) ?? builderOutcome(s)
+        let context = context(s)
+        switch OnboardingPlanRecommender.recommend(request(s, context)) {
+        case let .template(ranked):
+            guard let top = ranked.templates.first else {
+                XCTFail("\(s.label): .template ohne Vorlage")
+                return conflictOutcome(.noExercises, s)
+            }
+            return resolvedOutcome(top, s, context)
+        case let .generated(generated):
+            return generatedOutcome(generated, s)
+        case let .conflict(conflict):
+            return conflictOutcome(conflict, s)
+        }
     }
 
     // MARK: - CONFLICT-Ursachen (Review PR #317)
@@ -376,9 +442,11 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         let pass = outcomes.filter { $0.verdict == .pass }.count
         let conflict = outcomes.filter { $0.verdict == .conflict }.count
         let fail = outcomes.filter { $0.verdict == .fail }.count
-        let templates = outcomes.filter { !$0.isBuilder }.count
+        func count(_ kind: Outcome.Kind) -> Int { outcomes.filter { $0.kind == kind }.count }
         var lines = [
-            "=== \(title): \(outcomes.count) Kombinationen -> PASS \(pass), CONFLICT \(conflict), FAIL \(fail) (Template-Pfad \(templates), Builder-Pfad \(outcomes.count - templates))"
+            "=== \(title): \(outcomes.count) Kombinationen -> PASS \(pass), CONFLICT \(conflict), FAIL \(fail) "
+                + "(Vorlage \(count(.template)), generierter Plan \(count(.generated)), "
+                + "Konflikt ohne Plan \(count(.conflict)), Builder-Pfad \(count(.builder)))"
         ]
         lines.append("    LIMIT-Codes: " + codeCounts(outcomes.map { $0.limitations.map(\.code) }))
         lines.append("    FAIL-Codes:  " + codeCounts(outcomes.map { $0.allIssues.map(\.code) }))
@@ -471,8 +539,11 @@ final class OnboardingPlanMatrixTests: XCTestCase {
 
     // MARK: - Plan-Hilfen
 
-    private static func strengthExercises(_ days: [DaySpec]) -> [ExerciseSpec] {
-        days.filter { $0.timeFormat == nil }.flatMap(\.exercises).filter { !$0.isCardio && $0.role == .workingSet }
+    /// Arbeitssaetze der harten Krafttage. "Aktive Erholung" (`ActiveRecoveryDay`, P0 Wochenlast-Regel) ist kein
+    /// Krafttag: seine drei Leicht-Uebungen zaehlen weder als Arbeitssaetze noch als Abdeckung.
+    static func strengthExercises(_ days: [DaySpec]) -> [ExerciseSpec] {
+        days.filter { $0.timeFormat == nil && !ActiveRecoveryDay.isRecoveryDay($0) }
+            .flatMap(\.exercises).filter { !$0.isCardio && $0.role == .workingSet }
     }
 
     /// Genau EIN Krafttag, und die Restzeit reicht nicht fuer eine weitere typische Uebung dieses Plans
@@ -676,7 +747,8 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         }
         report("Erweiterung: Ausdauerdisziplinen", outcomes)
         // Jede gewaehlte Disziplin braucht einen Tag - ausser die UI meldet den Konflikt.
-        for outcome in outcomes where outcome.isBuilder && !outcome.limitations.contains(where: { $0.code == "distributionConflict" }) {
+        for outcome in outcomes where (outcome.isBuilder || outcome.kind == .generated)
+            && !outcome.limitations.contains(where: { $0.code == "distributionConflict" }) {
             guard let modality = outcome.scenario.modality else { continue }
             let kinds = Set(outcome.days.compactMap(\.enduranceSportKind))
             XCTAssertTrue(
@@ -1148,9 +1220,16 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         assertSound(recommended, days: 7)
         assertSound(builder, days: 7)
         // Kein Expertenplan fuer einen Starter: Templates ohne "beginner"-Tag sind ausgeschlossen.
-        if !recommended.isBuilder {
+        if recommended.kind == .template {
             let id = String(recommended.path.dropFirst("template:".count))
             XCTAssertTrue(ProgramTemplates.all.first { $0.id == id }?.targetExperience.contains(.beginner) ?? false)
+        }
+        // P0: sieben freie Tage sind keine sieben harten Einheiten - ein Anfaenger bekommt hoechstens vier harte Tage,
+        // die uebrigen sind "Aktive Erholung" (Empfehlung UND Builder, dieselbe Regel).
+        for outcome in [recommended, builder] {
+            XCTAssertLessThanOrEqual(outcome.trainingDayCount, WeeklyLoadPolicy.maxTrainingDays(track: .starter),
+                                     "\(outcome.path): zu viele harte Tage\n\(Self.describe(outcome.days))")
+            XCTAssertEqual(outcome.trainingDayCount + outcome.recoveryDayCount, 7, outcome.path)
         }
     }
 

@@ -78604,6 +78604,282 @@
           }
         }
       }
+    },
+    "planBuilder.result.explanation.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Woche enthält bewusst aktive Erholungstage (leichte Körpergewichts-Einheiten) zwischen den harten Trainingstagen – so bleibt die Belastung auch bei vielen freien Tagen verträglich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The week deliberately includes active recovery days (light bodyweight sessions) between the hard training days, so the load stays manageable even with many free days."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hafta, zor antrenman günlerinin arasına bilinçli olarak aktif dinlenme günleri (hafif vücut ağırlığı seansları) koyar; böylece çok boş gün olsa bile yük dengede kalır."
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein persönlicher Plan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your personal plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişisel planın"
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deinen Antworten erstellt – keine Vorlage passte genau."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built from your answers – no template fit exactly."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cevaplarından oluşturuldu – hiçbir şablon tam uymadı."
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Erholungstage (leicht): %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active recovery days (light): %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif dinlenme günleri (hafif): %lld"
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansehen & anpassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review & adjust"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İncele ve uyarla"
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.footnote": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Fertig“ legt diesen Plan an. Unter „Ansehen & anpassen“ kannst du Tage, Übungen und Dosierung vorher ändern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Finish” creates this plan. Under “Review & adjust” you can change days, exercises and dosing first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Bitir” bu planı oluşturur. “İncele ve uyarla” ile önce günleri, egzersizleri ve dozajı değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.tooFewDays": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Ziel braucht mindestens %1$lld Trainingstage pro Woche, du hast %2$lld gewählt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your goal needs at least %1$lld training days per week, you chose %2$lld."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedefin haftada en az %1$lld antrenman günü gerektiriyor, sen %2$lld seçtin."
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.raiseDays": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %lld Tage erhöhen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raise to %lld days"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld güne çıkar"
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.changeGoal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel ändern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change goal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedefi değiştir"
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.noExercises": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deiner Ausstattung und deinem Start-Check konnte kein Plan zusammengestellt werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No plan could be put together with your equipment and starting check."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekipmanın ve başlangıç kontrolünle bir plan oluşturulamadı."
+          }
+        }
+      }
+    },
+    "onboarding.plan.skip.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Plan starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start without a plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plansız başla"
+          }
+        }
+      }
+    },
+    "onboarding.plan.skip.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst jederzeit unter Training einen Plan anlegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can create a plan any time under Training."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planı istediğin zaman Antrenman bölümünden oluşturabilirsin."
+          }
+        }
+      }
     }
   }
 }
