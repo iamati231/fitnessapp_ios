@@ -61,8 +61,6 @@ public enum ExerciseAlternativeFinder {
         let allowedDifficulties = difficultiesAtOrBelow(maxExperience)
         let originalIsConditioning = original.planPattern == .conditioning
         let namesInDay = Set(siblings.map(\.name))
-        // P1 Planwahl: dieselbe Regel wie `PlanGenerator.strengthPool` - eine ausdruecklich gewaehlte Kategorie zaehlt.
-        let admittedProfile = profile?.admitting(categories: equipmentPool)
         let eligible = ExerciseLibraryData.all.filter {
             $0.name != exerciseName
                 && !namesInDay.contains($0.name)
@@ -74,7 +72,7 @@ public enum ExerciseAlternativeFinder {
                 && meetsBaseline($0, bands: baselineBands)
                 // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Equipment/
                 // Schwierigkeit jetzt ueber das gemeinsame Gate statt Inline-Logik.
-                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: admittedProfile, allowedDifficulties: allowedDifficulties)
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
         }
         // P0 Evidenzbasierte Planung: gerankt statt alphabetisch (siehe `rankScore`); der Name bleibt der letzte
         // Tiebreaker, die Reihenfolge ist also weiter deterministisch.
