@@ -981,7 +981,7 @@ public enum DataImportService {
             // bleibt die neue Vorlage ohne wiederhergestellte ID (bekommt
             // beim Insert unten per Default eine frische).
             let templateIDString = row.optionalString("template_id")
-            let name = row.optionalString("name") ?? ""
+            let name = ExerciseLegacyNames.canonicalName(for: row.optionalString("name") ?? "")
             guard !name.isEmpty,
                   let equipment = Equipment(rawValue: row["equipment"]),
                   let muscle = MuscleGroup(rawValue: row["primary_muscle"]) else {
@@ -1718,7 +1718,7 @@ public enum DataImportService {
             if !dayID.isEmpty && day == nil {
                 errors.append(.init(line: row.lineNumber, reason: "day_id \(dayID) not found — importing as orphan"))
             }
-            let name = row.optionalString("name") ?? ""
+            let name = ExerciseLegacyNames.canonicalName(for: row.optionalString("name") ?? "")
             guard !name.isEmpty else {
                 errors.append(.init(line: row.lineNumber, reason: "missing name"))
                 continue
@@ -1897,7 +1897,7 @@ public enum DataImportService {
                 continue
             }
             let setIndex = row.int("set_index") ?? 0
-            let nameSnap = row.optionalString("exercise_name_snapshot")
+            let nameSnap = row.optionalString("exercise_name_snapshot").map(ExerciseLegacyNames.canonicalName(for:))
             let dupKey = Self.logKey(
                 // Dedup über session.startTime falls vorhanden, sonst über
                 // den Log-eigenen `date` — orphan-Logs haben keinen Session-
@@ -2130,7 +2130,7 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "missing date_utc"))
                 continue
             }
-            let name = row["exercise_name"]
+            let name = ExerciseLegacyNames.canonicalName(for: row["exercise_name"])
             let kind = row["kind"]
             guard !name.isEmpty, !kind.isEmpty else {
                 errors.append(.init(line: row.lineNumber, reason: "missing exercise_name or kind"))

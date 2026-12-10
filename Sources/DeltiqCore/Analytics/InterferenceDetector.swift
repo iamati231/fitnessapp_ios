@@ -20,16 +20,11 @@ public enum InterferenceDetector {
     /// Contains` auf den Uebungs-Namen — auch Varianten ("Front Squat",
     /// "Sumo Deadlift", "Romanian Deadlift") schlagen so an.
     public static let heavyLowerBodyKeywords: [String] = [
-        "Back Squat",
         "Squat",
-        "Kreuzheben",
         "Deadlift",
         "Hip Thrust",
-        "Ausfallschritte",
         "Lunge",
-        "Leg Press",
-        "Leg Press",
-        "Bulgar"     // Bulgarische Kniebeuge
+        "Leg Press"
     ]
 
     /// Pure-Funktion: Decide-or-not. Input-Tuples werden vom View-Layer aus

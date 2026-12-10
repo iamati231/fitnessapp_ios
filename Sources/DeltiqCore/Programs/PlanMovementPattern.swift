@@ -64,7 +64,8 @@ public enum PlanMovementPattern: String, Sendable, CaseIterable, Hashable {
         let name = spec.name.lowercased()
         func has(_ keywords: [String]) -> Bool { keywords.contains { name.contains($0) } }
 
-        if name.contains("dehnung") { return .stretch }
+        // "Cable Lat Stretch" ist ein Kabel-Zug mit geraden Armen, keine Dehnung.
+        if name.contains("stretch") && name != "cable lat stretch" { return .stretch }
         if conditioningNames.contains(spec.name) { return .conditioning }
         if let annotated = spec.movementPattern {
             switch annotated {
@@ -77,20 +78,20 @@ public enum PlanMovementPattern: String, Sendable, CaseIterable, Hashable {
         }
         switch spec.primaryMuscle {
         case .chest:
-            return has(["flyes", "pec deck", "crossover", "cross-over"]) ? .isolation : .horizontalPush
+            return has(["fly", "pec deck", "crossover", "cross-over"]) ? .isolation : .horizontalPush
         case .shoulders:
             if has(["clean", "snatch", "jerk"]) { return .power }
             if has(["overhead carry"]) { return .carry }
-            if has(["seitheben", "frontheben", "reverse", "hinteres", "shrug", "upright"]) { return .isolation }
+            if has(["lateral raise", "front raise", "reverse", "rear delt", "shrug", "upright"]) { return .isolation }
             return .verticalPush
         case .biceps, .calves:
             return .isolation
         case .triceps:
-            return has(["bankdrücken", "floor press", "diamant", "dip"]) ? .horizontalPush : .isolation
+            return has(["bench press", "floor press", "diamond", "dip"]) ? .horizontalPush : .isolation
         case .quads:
-            return has(["strecker"]) ? .isolation : .kneeDominant
+            return has(["extension"]) ? .isolation : .kneeDominant
         case .hamstrings:
-            return has(["curl", "beinbeuge"]) ? .isolation : .hipDominant
+            return has(["curl"]) ? .isolation : .hipDominant
         case .glutes:
             return .hipDominant
         case .core:
