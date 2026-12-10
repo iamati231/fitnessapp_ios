@@ -113,7 +113,9 @@ final class OnboardingGeneratedPlanPersistenceTests: XCTestCase {
             if day.enduranceSportKind != spec.enduranceSportKind {
                 found.append(("endurance", "\(label): Ausdauerart \(String(describing: spec.enduranceSportKind)) -> \(String(describing: day.enduranceSportKind))"))
             }
-            let exercises = day.exercises.sorted { $0.orderIndex < $1.orderIndex }
+            // "Neu rechnen" ARCHIVIERT die alten Uebungen (`isArchived`), sie bleiben in `exercises` - der Plan des Nutzers
+            // sind die aktiven (`TrainingDay.activeExercises`).
+            let exercises = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
             guard exercises.map(\.name) == spec.exercises.map(\.name) else {
                 found.append(("exercises", "\(label): Karte \(spec.exercises.map(\.name)) -> gespeichert \(exercises.map(\.name))"))
                 continue
