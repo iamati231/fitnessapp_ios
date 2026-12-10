@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 P0 Onboarding-Planempfehlung: Schluessel fuer den aus den Antworten erzeugten Plan (Karte, Erholungstage-Hinweis),
-den sichtbaren Konflikt und das bewusste "Ohne Plan starten". Idempotent: ueberspringt bereits vorhandene Keys.
+den sichtbaren Konflikt, das bewusste "Ohne Plan starten" und die Frequenz-Bestaetigung (harte Tage vs. freie Tage). Idempotent: ueberspringt bereits vorhandene Keys.
 """
 from __future__ import annotations
 import json
@@ -69,6 +69,39 @@ KEYS: dict[str, dict[str, str]] = {
         "de": "Du kannst jederzeit unter Training einen Plan anlegen.",
         "en": "You can create a plan any time under Training.",
         "tr": "Planı istediğin zaman Antrenman bölümünden oluşturabilirsin.",
+    },
+    # Evidenzbasierte Trainingsplanung: weniger harte Tage als freie Tage wird erklaert und bestaetigt
+    # (WeeklyLoadPolicy). Die Texte nennen die Regel ausdruecklich eine vorsichtige Produktempfehlung - keine Obergrenze,
+    # die die Wissenschaft belegt (docs/TRAININGSPLANUNG_EVIDENZ.md).
+    "onboarding.plan.frequency.header": {
+        "de": "Training und Erholung",
+        "en": "Training and recovery",
+        "tr": "Antrenman ve dinlenme",
+    },
+    "onboarding.plan.frequency.explain": {
+        "de": "Du hast %1$lld Tage Zeit. Mehr Tage heißen nicht automatisch mehr harte Einheiten: Für den Start empfehlen wir %2$lld intensive Krafteinheiten pro Woche – Fortschritte sind schon ab etwa zwei Einheiten möglich. Die übrigen Tage sind leichte Aktivität oder Erholung. Das ist eine vorsichtige Empfehlung von Deltiq, keine feste Grenze.",
+        "en": "You have %1$lld days available. More days don't automatically mean more hard sessions: to start, we recommend %2$lld intensive strength sessions per week – progress is already possible from about two sessions. The other days are light activity or rest. This is a cautious Deltiq recommendation, not a fixed limit.",
+        "tr": "%1$lld günün var. Daha fazla gün otomatik olarak daha fazla zor antrenman demek değildir: Başlangıç için haftada %2$lld yoğun kuvvet antrenmanı öneriyoruz – ilerleme zaten yaklaşık iki antrenmandan itibaren mümkündür. Kalan günler hafif aktivite veya dinlenme içindir. Bu Deltiq'in temkinli bir önerisidir, kesin bir sınır değildir.",
+    },
+    "onboarding.plan.frequency.explainExperienced": {
+        "de": "Du hast %1$lld Tage Zeit. Sieben harte Einheiten pro Woche sind kein Standard: Wir planen %2$lld intensive Einheiten plus einen Tag aktive Erholung. Das ist eine vorsichtige Empfehlung von Deltiq, keine feste Grenze.",
+        "en": "You have %1$lld days available. Seven hard sessions per week are not a default: we plan %2$lld intensive sessions plus one day of active recovery. This is a cautious Deltiq recommendation, not a fixed limit.",
+        "tr": "%1$lld günün var. Haftada yedi zor antrenman standart değildir: %2$lld yoğun antrenman ve bir gün aktif dinlenme planlıyoruz. Bu Deltiq'in temkinli bir önerisidir, kesin bir sınır değildir.",
+    },
+    "onboarding.plan.frequency.option.recommended": {
+        "de": "%lld intensive Einheiten, übrige Tage leicht (empfohlen)",
+        "en": "%lld intensive sessions, other days light (recommended)",
+        "tr": "%lld yoğun antrenman, diğer günler hafif (önerilen)",
+    },
+    "onboarding.plan.frequency.option.maximum": {
+        "de": "Bis zu %lld intensive Einheiten (mehr Belastung, weniger Erholung)",
+        "en": "Up to %lld intensive sessions (more load, less recovery)",
+        "tr": "En fazla %lld yoğun antrenman (daha çok yük, daha az dinlenme)",
+    },
+    "onboarding.plan.frequency.confirm.hint": {
+        "de": "Wähle eine Option, um fortzufahren.",
+        "en": "Choose an option to continue.",
+        "tr": "Devam etmek için bir seçenek seç.",
     },
 }
 

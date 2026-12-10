@@ -78,17 +78,19 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
 
     // MARK: - Verstoss-Pruefungen (je Plan; leere Liste = in Ordnung)
 
-    /// Tagesanzahl, Tagesart und Wochenlast: so viele Tage wie gewaehlt, harte Tage hoechstens `maxTrainingDays`, der Rest
-    /// "Aktive Erholung" gleichmaessig zwischen den harten Tagen.
+    /// Tagesanzahl, Tagesart und Wochenlast: harte Tage nach der Empfehlung (`WeeklyLoadPolicy`); eine erzeugte Woche fuellt
+    /// alle freien Tage, der Rest ist "Aktive Erholung" gleichmaessig zwischen den harten Tagen. Eine Vorlage belegt nur
+    /// ihre eigenen Tage (die freien Tage dazwischen sind frei).
     private static func structureViolations(_ outcome: Outcome) -> [String] {
         let s = outcome.scenario
+        let request = Matrix.request(s, Matrix.context(s))
         var found: [String] = []
-        if outcome.days.count != s.days { found.append("\(outcome.days.count) Tage statt \(s.days)") }
+        let expectedDays = outcome.kind == .template ? request.matchingDays : s.days
+        if outcome.days.count != expectedDays { found.append("\(outcome.days.count) Tage statt \(expectedDays)") }
         if outcome.days.contains(where: { $0.exercises.isEmpty }) { found.append("leerer Tag") }
-        let cap = WeeklyLoadPolicy.maxTrainingDays(track: s.track)
-        if outcome.trainingDayCount > cap { found.append("\(outcome.trainingDayCount) harte Tage > Obergrenze \(cap)") }
+        let training = request.trainingDays
+        if outcome.trainingDayCount > training { found.append("\(outcome.trainingDayCount) harte Tage > \(training) erlaubt") }
         guard outcome.kind == .generated else { return found }
-        let training = min(s.days, cap)
         if outcome.trainingDayCount != training {
             found.append("\(outcome.trainingDayCount) harte Tage statt \(training)")
         }
@@ -226,29 +228,30 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         assertNoViolations("P0 70 Kombinationen", violations, checked: scenarios.count)
     }
 
-    /// Mehr freie Tage duerfen nicht automatisch mehr Wochenvolumen heissen: ab der Obergrenze harter Tage
-    /// (`WeeklyLoadPolicy`) bleibt die Zahl der Arbeitssaetze gleich, die uebrigen Tage sind Aktive Erholung.
+    /// Mehr freie Tage duerfen nicht automatisch mehr Wochenvolumen heissen: ab der empfohlenen Zahl harter Tage
+    /// (`WeeklyLoadPolicy`) bleibt der Wochenumfang je Planart gleich - dieselbe Vorlage bzw. dieselben Arbeitssaetze eines
+    /// erzeugten Plans; die uebrigen Tage sind frei oder Aktive Erholung.
     func testWeeklyVolumeStopsGrowingOnceTheHardDayCapIsReached() {
         var violations: [String] = []
         var compared = 0
         for goal in Self.reportedGoals {
             for track in Self.reportedTracks {
-                let cap = WeeklyLoadPolicy.maxTrainingDays(track: track)
-                var generatedSets: [Int: Int] = [:]
+                let cap = WeeklyLoadPolicy.recommendedTrainingDays(track: track)
+                var setsByPath: [String: [Int: Int]] = [:]
                 for days in cap...7 {
                     let outcome = Matrix.recommended(Matrix.scenario(
                         goal, track.asExperienceLevel, days: days, shape: Matrix.gymAssumption, track: track
                     ))
-                    if outcome.kind == .generated { generatedSets[days] = Self.workingSets(outcome.days) }
+                    guard outcome.kind != .conflict else { continue }
+                    setsByPath[outcome.path, default: [:]][days] = Self.workingSets(outcome.days)
+                    compared += 1
                 }
-                let distinct = Set(generatedSets.values)
-                compared += generatedSets.count
-                if distinct.count > 1 {
-                    violations.append("\(goal.rawValue)/\(track.rawValue): Wochensaetze je Tagesanzahl \(generatedSets.sorted { $0.key < $1.key })")
+                for (path, byDays) in setsByPath where Set(byDays.values).count > 1 {
+                    violations.append("\(goal.rawValue)/\(track.rawValue) [\(path)]: Wochensaetze je Tagesanzahl \(byDays.sorted { $0.key < $1.key })")
                 }
             }
         }
-        XCTAssertGreaterThan(compared, 20, "der Vergleich muss tatsaechlich erzeugte Plaene sehen")
+        XCTAssertGreaterThan(compared, 20, "der Vergleich muss tatsaechlich Plaene sehen")
         assertNoViolations("Wochenvolumen ab Obergrenze", violations, checked: compared)
     }
 
@@ -546,24 +549,82 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
 
     // MARK: - Wochenlast-Regel
 
-    func testWeeklyLoadPolicyCapsHardDaysAndFillsTheRestWithRecovery() {
-        XCTAssertEqual(WeeklyLoadPolicy.maxTrainingDays(track: .starter), 4)
+    func testWeeklyLoadPolicyRecommendsFewHardDaysAndFillsTheRestWithRecovery() {
+        XCTAssertEqual(WeeklyLoadPolicy.recommendedTrainingDays(track: .starter), 3)
+        XCTAssertEqual(WeeklyLoadPolicy.recommendedTrainingDays(track: .returner), 3)
+        XCTAssertEqual(WeeklyLoadPolicy.recommendedTrainingDays(track: .experienced), 6)
+        XCTAssertEqual(WeeklyLoadPolicy.recommendedTrainingDays(track: nil), 6, "unbekannter Verlauf gilt wie bisher als erfahren")
+        XCTAssertEqual(WeeklyLoadPolicy.maxTrainingDays(track: .starter), 4, "vier harte Tage nur mit Bestaetigung")
         XCTAssertEqual(WeeklyLoadPolicy.maxTrainingDays(track: .returner), 4)
-        XCTAssertEqual(WeeklyLoadPolicy.maxTrainingDays(track: .experienced), 6)
-        XCTAssertEqual(WeeklyLoadPolicy.maxTrainingDays(track: nil), 6, "unbekannter Verlauf gilt wie bisher als erfahren")
+        XCTAssertEqual(WeeklyLoadPolicy.maxTrainingDays(track: .experienced), 6, "sieben harte Einheiten sind nie Standard")
+        XCTAssertEqual(WeeklyLoadPolicy.maxTrainingDays(track: nil), 6)
         let tracks: [ExperienceTrack?] = [nil, .starter, .returner, .experienced]
         for track in tracks {
-            let cap = WeeklyLoadPolicy.maxTrainingDays(track: track)
-            for days in 1...7 {
-                let shape = WeeklyLoadPolicy.shape(
-                    goal: .hypertrophy, enduranceModality: nil, totalDaysPerWeek: days, sessionDurationMinutes: 45,
-                    experience: .beginner, equipmentPreferences: [.bodyweight], track: track
-                )
-                let hard = shape.selections.reduce(0) { $0 + $1.daysPerWeek }
-                XCTAssertEqual(hard, min(days, cap), "\(String(describing: track)) \(days) Tage: harte Tage")
-                XCTAssertEqual(shape.activeRecoveryDays, days > cap ? days - cap : nil, "\(String(describing: track)) \(days) Tage: Erholungstage")
+            for useMaximum in [false, true] {
+                let cap = useMaximum ? WeeklyLoadPolicy.maxTrainingDays(track: track) : WeeklyLoadPolicy.recommendedTrainingDays(track: track)
+                for days in 1...7 {
+                    let shape = WeeklyLoadPolicy.shape(
+                        goal: .hypertrophy, enduranceModality: nil, totalDaysPerWeek: days, sessionDurationMinutes: 45,
+                        experience: .beginner, equipmentPreferences: [.bodyweight], track: track, useMaximumTrainingDays: useMaximum
+                    )
+                    let label = "\(String(describing: track)) \(days) Tage\(useMaximum ? " (Hoechstzahl)" : "")"
+                    let hard = shape.selections.reduce(0) { $0 + $1.daysPerWeek }
+                    XCTAssertEqual(hard, min(days, cap), "\(label): harte Tage")
+                    XCTAssertEqual(shape.activeRecoveryDays, days > cap ? days - cap : nil, "\(label): Erholungstage")
+                }
             }
         }
+    }
+
+    /// Eine Abweichung (weniger harte Tage als freie Tage) gibt es nur dort, wo die Empfehlung unter den freien Tagen
+    /// liegt - nur dann erklaert und bestaetigt die Oberflaeche. Die Alternative gibt es nur, wenn die Hoechstzahl hoeher ist.
+    func testFrequencyDeviationIsReportedOnlyWhereTheRecommendationIsBelowTheFreeDays() throws {
+        for track in [ExperienceTrack.starter, .returner] {
+            for days in 1...3 { XCTAssertNil(WeeklyLoadPolicy.deviation(available: days, track: track), "\(track) \(days) Tage") }
+            for days in 4...7 {
+                let deviation = try XCTUnwrap(WeeklyLoadPolicy.deviation(available: days, track: track), "\(track) \(days) Tage")
+                XCTAssertEqual(deviation.recommendedTrainingDays, 3)
+                XCTAssertEqual(deviation.lightDays, days - 3)
+                XCTAssertEqual(deviation.maximumChoice, 4)
+                XCTAssertTrue(deviation.canRaise, "vier harte Tage sind bei passender Dosierung eine bestaetigbare Alternative")
+            }
+        }
+        for track in [ExperienceTrack.experienced, nil] {
+            for days in 1...6 { XCTAssertNil(WeeklyLoadPolicy.deviation(available: days, track: track), "\(String(describing: track)) \(days) Tage") }
+            let seven = try XCTUnwrap(WeeklyLoadPolicy.deviation(available: 7, track: track))
+            XCTAssertEqual(seven.recommendedTrainingDays, 6)
+            XCTAssertEqual(seven.lightDays, 1)
+            XCTAssertFalse(seven.canRaise, "sieben harte Einheiten gibt es auch mit Bestaetigung nicht")
+        }
+    }
+
+    /// Der Vorlagenkatalog wird fuer die harten Tage gefragt (Einsteiger/Wiedereinsteiger), nie nach einer Vierer-Vorlage,
+    /// solange der Nutzer die Hoechstzahl nicht bestaetigt hat; Erfahrene bleiben bei ihren freien Tagen.
+    func testCatalogIsAskedForTheHardDaysOfStartersAndForTheFreeDaysOfExperienced() {
+        func request(_ track: ExperienceTrack, days: Int, maximum: Bool = false) -> OnboardingPlanRequest {
+            var s = Matrix.scenario(.hypertrophy, track.asExperienceLevel, days: days, shape: Matrix.gymAssumption, track: track)
+            s.useMaximumTrainingDays = maximum
+            return Matrix.request(s, Matrix.context(s))
+        }
+        for track in [ExperienceTrack.starter, .returner] {
+            XCTAssertEqual(request(track, days: 2).quizAnswers.preferredDays, 2)
+            XCTAssertEqual(request(track, days: 3).quizAnswers.preferredDays, 3)
+            for days in 4...7 {
+                XCTAssertEqual(request(track, days: days).quizAnswers.preferredDays, 3, "\(track) \(days) Tage: drei harte Tage")
+                XCTAssertEqual(request(track, days: days, maximum: true).quizAnswers.preferredDays, 4, "\(track) \(days) Tage mit Hoechstzahl")
+                XCTAssertEqual(request(track, days: days).frequencyDeviation?.availableDays, days)
+            }
+            XCTAssertNil(request(track, days: 3).frequencyDeviation)
+        }
+        XCTAssertEqual(request(.experienced, days: 7).quizAnswers.preferredDays, 7, "der 7-Tage-Katalogplan enthaelt seinen Erholungstag")
+        XCTAssertEqual(request(.experienced, days: 7).trainingDays, 6)
+        XCTAssertEqual(request(.experienced, days: 5).quizAnswers.preferredDays, 5)
+
+        // Muskelaufbau, Anfaenger, fuenf freie Tage: kuratierte Dreitage-Vorlage statt Hybrid- oder Vierer-Vorlage.
+        guard case let .template(ranked) = OnboardingPlanRecommender.recommend(request(.starter, days: 5)) else {
+            return XCTFail("fuer drei harte Tage gibt es eine passende Vorlage")
+        }
+        XCTAssertTrue(ranked.templates.allSatisfy { $0.daysPerWeek == 3 }, "angeboten: \(ranked.templates.map(\.id))")
     }
 
     func testActiveRecoveryLayoutSpreadsRecoveryBetweenHardDays() {
@@ -605,19 +666,18 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         assertNoViolations("Erholungstage-Verteilung", violations, checked: 7 * 7)
     }
 
-    func testStarterWithFiveToSevenFreeDaysGetsFourHardDaysAndRecoveryBetween() throws {
-        let expectedLayouts: [Int: String] = [5: "HHRHH", 6: "HHRHRH", 7: "HRHRHRH"]
+    func testStarterWithMoreFreeDaysThanRecommendedGetsThreeHardDaysAndRecoveryBetween() throws {
+        let expectedLayouts: [Int: String] = [4: "HHRH", 5: "HRHRH", 6: "HRHRHR", 7: "HRHRHRR"]
         for (days, layout) in expectedLayouts.sorted(by: { $0.key < $1.key }) {
             let s = Matrix.scenario(.hypertrophy, .beginner, days: days, shape: Matrix.gymAssumption, track: .starter)
-            let outcome = Matrix.recommended(s)
-            XCTAssertEqual(outcome.kind, .generated, "\(days) Tage Starter: kein Katalogplan")
-            XCTAssertEqual(outcome.trainingDayCount, 4)
-            XCTAssertEqual(outcome.recoveryDayCount, days - 4)
-            XCTAssertEqual(
-                outcome.days.map { ActiveRecoveryDay.isRecoveryDay($0) ? "R" : "H" }.joined(), layout,
-                "\(days) Tage: Wochenstruktur"
-            )
-            XCTAssertEqual(outcome.days.map(\.sequenceIndex), Array(1...days), "fortlaufende Reihenfolge")
+            guard case let .generated(generated) = OnboardingPlanRecommender.generate(Matrix.request(s, Matrix.context(s))) else {
+                XCTFail("\(days) Tage Starter: erzeugter Plan erwartet"); continue
+            }
+            let planDays = generated.result.days.map(\.spec)
+            XCTAssertEqual(generated.trainingDayCount, 3, "\(days) Tage: harte Tage")
+            XCTAssertEqual(generated.recoveryDayCount, days - 3)
+            XCTAssertEqual(planDays.map { ActiveRecoveryDay.isRecoveryDay($0) ? "R" : "H" }.joined(), layout, "\(days) Tage: Wochenstruktur")
+            XCTAssertEqual(planDays.map(\.sequenceIndex), Array(1...days), "fortlaufende Reihenfolge")
         }
     }
 

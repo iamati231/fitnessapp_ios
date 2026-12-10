@@ -113,10 +113,12 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         var budgetGiven = false
         var bands: BaselineBands = .conservative
         var bandName: String = "conservative"
+        /// Der Nutzer hat in der Frequenz-Abfrage die Hoechstzahl harter Tage statt der Empfehlung bestaetigt.
+        var useMaximumTrainingDays = false
 
         var label: String {
             "\(goal.rawValue)/\(shape.name)/\(level.rawValue)/\(track.rawValue)/\(days)d/\(minutes)min\(budgetGiven ? "(Vorgabe)" : "")/\(bandName)"
-                + (modality.map { "/\($0.rawValue)" } ?? "")
+                + (modality.map { "/\($0.rawValue)" } ?? "") + (useMaximumTrainingDays ? "/hoechstzahl" : "")
         }
     }
 
@@ -200,7 +202,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
             equipmentContext: context,
             confirmedLegacyEquipment: s.shape.confirmed ? s.shape.profile.legacyEquipmentPreferences : [],
             enduranceModality: s.modality, sessionMinutes: s.budgetGiven ? s.minutes : nil,
-            baselineBands: s.bands
+            baselineBands: s.bands, useMaximumTrainingDays: s.useMaximumTrainingDays
         )
     }
 
@@ -216,7 +218,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
             context: SubstitutionContext(goal: s.goal, experienceTrack: s.track)
         ).withBaselineSubstitution(bands: s.bands).withReturnerDosing(for: s.track, bands: s.bands)
         let report = PlanQualityAnalyzer.analyze(
-            resolved: resolved, requestedDays: s.days, profile: context.effectiveProfile, bands: s.bands,
+            resolved: resolved, requestedDays: request(s, context).matchingDays, profile: context.effectiveProfile, bands: s.bands,
             sessionBudgetMinutes: s.budgetGiven ? s.minutes : nil, goal: s.goal
         )
         return Outcome(
@@ -281,7 +283,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         let shape = WeeklyLoadPolicy.shape(
             goal: s.goal, enduranceModality: s.modality, totalDaysPerWeek: s.days,
             sessionDurationMinutes: s.minutes, experience: s.level.asDifficultyLevel,
-            equipmentPreferences: preferences, track: s.track
+            equipmentPreferences: preferences, track: s.track, useMaximumTrainingDays: s.useMaximumTrainingDays
         )
         let input = PlanGeneratorInput(
             selections: shape.selections, equipmentPreferences: preferences, usesFixedWeekdays: false,
@@ -1217,19 +1219,27 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         let recommended = Self.recommended(s)
         let builder = Self.builderOutcome(s)
         printPersona(13, "Anfaenger, 7 verfuegbare Tage", [recommended, builder])
-        assertSound(recommended, days: 7)
+        // Der Builder fuellt alle sieben Tage (harte Tage + "Aktive Erholung"); die Empfehlung kann eine Vorlage nur fuer die
+        // harten Tage sein - die freien Tage sind dann keine Plantage.
         assertSound(builder, days: 7)
+        assertSound(recommended, days: recommended.kind == .template ? WeeklyLoadPolicy.recommendedTrainingDays(track: .starter) : 7)
         // Kein Expertenplan fuer einen Starter: Templates ohne "beginner"-Tag sind ausgeschlossen.
         if recommended.kind == .template {
             let id = String(recommended.path.dropFirst("template:".count))
             XCTAssertTrue(ProgramTemplates.all.first { $0.id == id }?.targetExperience.contains(.beginner) ?? false)
         }
-        // P0: sieben freie Tage sind keine sieben harten Einheiten - ein Anfaenger bekommt hoechstens vier harte Tage,
-        // die uebrigen sind "Aktive Erholung" (Empfehlung UND Builder, dieselbe Regel).
+        // P0: sieben freie Tage sind keine sieben harten Einheiten - ein Anfaenger bekommt standardmaessig DREI harte Tage
+        // (Empfehlung UND Builder, dieselbe Regel); vier erst nach ausdruecklicher Bestaetigung.
         for outcome in [recommended, builder] {
-            XCTAssertLessThanOrEqual(outcome.trainingDayCount, WeeklyLoadPolicy.maxTrainingDays(track: .starter),
-                                     "\(outcome.path): zu viele harte Tage\n\(Self.describe(outcome.days))")
-            XCTAssertEqual(outcome.trainingDayCount + outcome.recoveryDayCount, 7, outcome.path)
+            XCTAssertEqual(outcome.trainingDayCount, WeeklyLoadPolicy.recommendedTrainingDays(track: .starter),
+                           "\(outcome.path): harte Tage\n\(Self.describe(outcome.days))")
+        }
+        XCTAssertEqual(builder.recoveryDayCount, 4, "die uebrigen vier Tage sind Aktive Erholung")
+        var confirmed = s
+        confirmed.useMaximumTrainingDays = true
+        for outcome in [Self.recommended(confirmed), Self.builderOutcome(confirmed)] {
+            XCTAssertEqual(outcome.trainingDayCount, WeeklyLoadPolicy.maxTrainingDays(track: .starter),
+                           "\(outcome.path) mit bestaetigter Hoechstzahl: harte Tage\n\(Self.describe(outcome.days))")
         }
     }
 

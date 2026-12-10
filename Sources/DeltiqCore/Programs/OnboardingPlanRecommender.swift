@@ -20,12 +20,16 @@ public struct OnboardingPlanRequest: Sendable, Equatable {
     /// Ausgewerteter Start-Check; `nil` = keiner gemacht (der generierte Plan rechnet dann mit `.conservative`).
     public let baselineBands: BaselineBands?
     public let firstWeekIntensity: FirstWeekIntensity?
+    /// Der Nutzer hat bewusst die HOECHSTZAHL harter Tage statt der Empfehlung gewaehlt (`WeeklyLoadPolicy`); sonst gilt
+    /// die Empfehlung. Wird in der Onboarding-Auswahl der Frequenz bestaetigt.
+    public let useMaximumTrainingDays: Bool
 
     public init(
         goal: TrainingGoal, track: ExperienceTrack?, days: Int, environment: EnvironmentType,
         equipmentContext: EquipmentPlanningContext, confirmedLegacyEquipment: Set<Equipment>,
         enduranceModality: EnduranceModality?, sessionMinutes: Int? = nil,
-        baselineBands: BaselineBands? = nil, firstWeekIntensity: FirstWeekIntensity? = nil
+        baselineBands: BaselineBands? = nil, firstWeekIntensity: FirstWeekIntensity? = nil,
+        useMaximumTrainingDays: Bool = false
     ) {
         self.goal = goal
         self.track = track
@@ -37,12 +41,33 @@ public struct OnboardingPlanRequest: Sendable, Equatable {
         self.sessionMinutes = sessionMinutes
         self.baselineBands = baselineBands
         self.firstWeekIntensity = firstWeekIntensity
+        self.useMaximumTrainingDays = useMaximumTrainingDays
+    }
+
+    /// Wie viele HARTE Tage der Plan bekommt (`WeeklyLoadPolicy`): bei vielen freien Tagen weniger als `days`.
+    public var trainingDays: Int {
+        WeeklyLoadPolicy.trainingDays(available: days, track: track, useMaximum: useMaximumTrainingDays)
+    }
+
+    /// Weicht die Empfehlung von den freien Tagen ab, erklaert und bestaetigt der Nutzer das (`nil` = nichts zu bestaetigen).
+    public var frequencyDeviation: WeeklyLoadPolicy.Deviation? {
+        WeeklyLoadPolicy.deviation(available: days, track: track)
+    }
+
+    /// Fuer wie viele Tage der Vorlagenkatalog gefragt wird: Einsteiger und Wiedereinsteiger bekommen eine Vorlage fuer ihre
+    /// harten Tage (eine Dreitage-Vorlage fuer fuenf freie Tage), Erfahrene fuer ihre freien Tage - der 7-Tage-Katalogplan
+    /// fuehrt seinen Erholungstag selbst (`ActiveRecoveryDay`).
+    public var matchingDays: Int {
+        switch track {
+        case .starter, .returner: return trainingDays
+        case .experienced, nil: return days
+        }
     }
 
     /// Die Antworten, mit denen der `PlanMatchmaker` den Katalog filtert.
     public var quizAnswers: QuizAnswers {
         QuizAnswers(
-            goal: goal, experience: (track ?? .experienced).asExperienceLevel, preferredDays: days,
+            goal: goal, experience: (track ?? .experienced).asExperienceLevel, preferredDays: matchingDays,
             environment: environment, equipmentPreferences: confirmedLegacyEquipment,
             equipmentProfile: equipmentContext.effectiveProfile, enduranceModality: enduranceModality,
             sessionMinutes: sessionMinutes
@@ -119,7 +144,8 @@ public enum OnboardingPlanRecommender {
         let shape = WeeklyLoadPolicy.shape(
             goal: request.goal, enduranceModality: request.enduranceModality, totalDaysPerWeek: request.days,
             sessionDurationMinutes: request.sessionMinutes ?? defaultSessionMinutes, experience: experience,
-            equipmentPreferences: preferences, track: request.track
+            equipmentPreferences: preferences, track: request.track,
+            useMaximumTrainingDays: request.useMaximumTrainingDays
         )
         let input = PlanGeneratorInput(
             selections: shape.selections,

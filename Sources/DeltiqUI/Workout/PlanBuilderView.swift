@@ -147,6 +147,10 @@ public struct PlanBuilderView: View {
     /// Profil nachgeladen.
     private let preseededFirstWeekIntensity: FirstWeekIntensity?
 
+    /// Evidenzbasierte Trainingsplanung: der Nutzer hat im Onboarding die HOECHSTZAHL harter Tage statt der Empfehlung
+    /// bestaetigt (`WeeklyLoadPolicy`) - "Ansehen & anpassen" zeigt dann genau diesen Plan. `false` im eigenstaendigen Einstieg.
+    private let preseededUseMaximumTrainingDays: Bool
+
     /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
     /// Gym-Nutzer muesste sonst jede Ausstattung im Wizard einzeln antippen,
@@ -188,6 +192,7 @@ public struct PlanBuilderView: View {
         preseededEquipmentProfile: UserEquipmentProfile? = nil,
         preseededExperienceTrack: ExperienceTrack? = nil,
         preseededFirstWeekIntensity: FirstWeekIntensity? = nil,
+        preseededUseMaximumTrainingDays: Bool = false,
         startAtResult: Bool = false,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
@@ -202,6 +207,7 @@ public struct PlanBuilderView: View {
         self.preseededEquipmentProfile = preseededEquipmentProfile
         self.preseededExperienceTrack = preseededExperienceTrack
         self.preseededFirstWeekIntensity = preseededFirstWeekIntensity
+        self.preseededUseMaximumTrainingDays = preseededUseMaximumTrainingDays
         self.hasExplicitEquipmentPreferences = initialInput != nil
         self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
         if let initialInput {
@@ -1467,7 +1473,8 @@ public struct PlanBuilderView: View {
                 sessionDurationMinutes: sessionDurationMinutes,
                 experience: experience,
                 equipmentPreferences: equipmentPreferences,
-                track: preseededExperienceTrack ?? profiles.first?.experienceTrack
+                track: preseededExperienceTrack ?? profiles.first?.experienceTrack,
+                useMaximumTrainingDays: preseededUseMaximumTrainingDays
             )
             selections = shape.selections
             recoveryDays = shape.activeRecoveryDays

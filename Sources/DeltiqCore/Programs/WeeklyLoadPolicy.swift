@@ -68,15 +68,54 @@ public enum ActiveRecoveryDay {
 
 public enum WeeklyLoadPolicy {
 
-    /// Hoechstzahl HARTER Tage je Woche. Anfaenger und Wiedereinsteiger vertragen vier Einheiten gut, mehr ist fuer sie
-    /// nicht mehr Fortschritt, sondern Ueberlastung (der Wiedereinsteiger-Dosierung `ReturnerDosing` ginge sonst die
-    /// Erholungszeit verloren); Erfahrene bis sechs - wie `push_pull_legs`, der 7-Tage-Plan fuellt den siebten Tag mit
-    /// Erholung. `nil` (Track unbekannt) gilt wie bisher als erfahren.
+    /// Empfohlene Zahl HARTER Tage (Kraft- bzw. Ausdauer-Einheiten) je Woche. KONSERVATIVE PRODUKTREGEL, keine universelle
+    /// wissenschaftliche Obergrenze (Begruendung und Grenzen der Quellen: `docs/TRAININGSPLANUNG_EVIDENZ.md`): Fortschritt
+    /// ist ab etwa zwei Krafteinheiten je Woche belegt (ACSM 2026, Currier et al. 2026; WHO: Muskelkraeftigung an mindestens
+    /// zwei Tagen) - Einsteiger und Wiedereinsteiger starten bewusst mit drei, damit Gewoehnung, Technik und die
+    /// Wiedereinstiegs-Dosierung (`ReturnerDosing`) Erholungszeit behalten. Erfahrene: keine Regel unter sechs; ihre Last
+    /// begrenzt das Wochenvolumen je Muskel, nicht die Tageszahl. `nil` (Track unbekannt) gilt wie bisher als erfahren.
+    public static func recommendedTrainingDays(track: ExperienceTrack?) -> Int {
+        switch track {
+        case .starter, .returner: return 3
+        case .experienced, nil: return 6
+        }
+    }
+
+    /// Hoechstzahl harter Tage, die der Nutzer nach ausdruecklicher Bestaetigung waehlen darf (vier Einheiten sind bei
+    /// passender Dosierung sinnvoll; sieben harte Einheiten sind nie Standard - der siebte Tag ist Erholung, wie bei
+    /// `push_pull_legs_7x`).
     public static func maxTrainingDays(track: ExperienceTrack?) -> Int {
         switch track {
         case .starter, .returner: return 4
         case .experienced, nil: return 6
         }
+    }
+
+    /// Die harten Tage, die der Plan bekommt: `available` freie Tage heissen nicht `available` harte Einheiten.
+    public static func trainingDays(available: Int, track: ExperienceTrack?, useMaximum: Bool = false) -> Int {
+        min(available, useMaximum ? maxTrainingDays(track: track) : recommendedTrainingDays(track: track))
+    }
+
+    /// Weniger harte Tage als freie Tage: die UI erklaert das und laesst es bestaetigen (Nutzer waehlt Empfehlung oder -
+    /// falls erlaubt - die Hoechstzahl). Gleiche Zahlen = keine Abweichung = nichts zu bestaetigen.
+    public struct Deviation: Equatable, Sendable {
+        public let availableDays: Int
+        public let recommendedTrainingDays: Int
+        public let maximumTrainingDays: Int
+        /// Erholungs-/Leichttage bei der Empfehlung.
+        public var lightDays: Int { availableDays - recommendedTrainingDays }
+        /// Hoechstzahl harter Tage MIT Bestaetigung (kleiner oder gleich den freien Tagen).
+        public var maximumChoice: Int { min(availableDays, maximumTrainingDays) }
+        /// Gibt es neben der Empfehlung eine bewusst waehlbare Alternative?
+        public var canRaise: Bool { maximumChoice > recommendedTrainingDays }
+    }
+
+    public static func deviation(available: Int, track: ExperienceTrack?) -> Deviation? {
+        let recommended = recommendedTrainingDays(track: track)
+        guard available > recommended else { return nil }
+        return Deviation(
+            availableDays: available, recommendedTrainingDays: recommended, maximumTrainingDays: maxTrainingDays(track: track)
+        )
     }
 
     public struct Shape: Equatable, Sendable {
@@ -85,8 +124,8 @@ public enum WeeklyLoadPolicy {
         public let activeRecoveryDays: Int?
     }
 
-    /// Dieselben Eingaben wie `GoalDrivenPlanSelectionBuilder.makeSelections` plus der Track: die harten Tage werden
-    /// gedeckelt, der Rest der verfuegbaren Tage wird zu Erholungstagen.
+    /// Dieselben Eingaben wie `GoalDrivenPlanSelectionBuilder.makeSelections` plus der Track: die harten Tage richten sich
+    /// nach der Empfehlung (oder - bestaetigt - der Hoechstzahl), der Rest der verfuegbaren Tage wird zu Erholungstagen.
     public static func shape(
         goal: TrainingGoal,
         enduranceModality: EnduranceModality?,
@@ -94,9 +133,10 @@ public enum WeeklyLoadPolicy {
         sessionDurationMinutes: Int,
         experience: DifficultyLevel,
         equipmentPreferences: Set<Equipment>,
-        track: ExperienceTrack?
+        track: ExperienceTrack?,
+        useMaximumTrainingDays: Bool = false
     ) -> Shape {
-        let training = min(totalDaysPerWeek, maxTrainingDays(track: track))
+        let training = trainingDays(available: totalDaysPerWeek, track: track, useMaximum: useMaximumTrainingDays)
         let recovery = max(totalDaysPerWeek - training, 0)
         let selections = GoalDrivenPlanSelectionBuilder.makeSelections(
             goal: goal, enduranceModality: enduranceModality, totalDaysPerWeek: training,

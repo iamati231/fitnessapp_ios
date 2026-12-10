@@ -12,7 +12,7 @@ import XCTest
 /// Zeilenformat (Muskel: direkte + indirekte Saetze / Trainingstage je Woche; Kuerzel Br=Brust, Ru=Ruecken,
 /// Sc=Schulter, Qu=Quadrizeps, Hs=Beinbeuger, Gl=Gesaess, Co=Core, Bi=Bizeps, Tr=Trizeps, Wa=Waden):
 /// `P0VOL|<Quelle>|<Plan>|<Tage>|K<Krafttage> A<Ausdauertage> Z<Zeitformat-Tage> E<Erholung>|Br9+3/2 Ru...|`
-/// `Wdh a-b|RIR x/y|Pause a-b|Min/Tag a-b|Ausdauer-Min m|harte Folge n`.
+/// `Wdh a-b|RIR x/y|Pause a-b|Min/Tag a-b|Ausdauer-Min m|harte Folge n|Geraete LH5 KH4 ...` (Uebungen je Geraeteklasse).
 final class PlanEvidenceReportTests: XCTestCase {
 
     private typealias Matrix = OnboardingPlanMatrixTests
@@ -20,6 +20,19 @@ final class PlanEvidenceReportTests: XCTestCase {
     private static let reportedMuscles: [MuscleGroup] = [
         .chest, .back, .shoulders, .quads, .hamstrings, .glutes, .core, .biceps, .triceps, .calves
     ]
+
+    /// Geraeteklassen der Zeile "Geraete": Langhantel, Kurzhantel, Koerpergewicht, Maschine, Kabel, Kettlebell, Band.
+    private static func tag(_ equipment: Equipment) -> String {
+        switch equipment {
+        case .barbell: return "LH"
+        case .dumbbell: return "KH"
+        case .bodyweight: return "KG"
+        case .machine: return "MA"
+        case .cable: return "KA"
+        case .kettlebell: return "KB"
+        case .band: return "BA"
+        }
+    }
 
     private static func tag(_ muscle: MuscleGroup) -> String {
         switch muscle {
@@ -80,11 +93,15 @@ final class PlanEvidenceReportTests: XCTestCase {
         let perMuscle = reportedMuscles.map {
             "\(tag($0))\(volume.direct($0))+\(volume.indirect($0))/\(volume.frequency(of: $0))"
         }.joined(separator: " ")
+        let equipmentMix = Equipment.allCases.map { equipment in
+            "\(tag(equipment))\(work.filter { ExerciseLibraryData.byName[$0.name]?.equipment == equipment }.count)"
+        }.joined(separator: " ")
         return "K\(strengthDays.count) A\(sportDays.count) Z\(timeFormatDays.count) E\(recoveryDays.count)|"
             + perMuscle + "|Wdh \(range(repBased.flatMap { [$0.repsMin, $0.repsMax] }))"
             + (timed.isEmpty ? "" : " (+\(timed.count) Halteuebungen)")
             + "|RIR \(rirs.isEmpty ? "-" : rirs)|Pause \(range(work.map(\.restSeconds)))"
             + "|Min/Tag \(range(minutes))|Ausdauer-Min \(enduranceMinutes)|harte Folge \(longestHardRun(days))"
+            + "|Geraete \(equipmentMix)"
     }
 
     // MARK: - Vorlagen (wie geschrieben)

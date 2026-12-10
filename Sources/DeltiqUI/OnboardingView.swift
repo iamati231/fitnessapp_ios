@@ -196,6 +196,11 @@ public struct OnboardingView: View {
     @State private var planSkipped: Bool = false
     /// Der Builder startet direkt im Ergebnis (der empfohlene eigene Plan zum Ansehen/Anpassen) statt im Ziel-Schritt.
     @State private var builderStartsAtResult: Bool = false
+    /// Evidenzbasierte Trainingsplanung (`WeeklyLoadPolicy`): freie Tage sind keine harten Einheiten. Hat der Nutzer mehr
+    /// Tage gewaehlt, als die Empfehlung harte Einheiten vorsieht, erklaert die Karte das und er bestaetigt: Empfehlung oder
+    /// (falls erlaubt) die Hoechstzahl. `nil` = noch nicht entschieden - "Fertig" bleibt dann gesperrt.
+    @State private var frequencyChoice: FrequencyChoice?
+    private enum FrequencyChoice { case recommended, maximum }
 
     // DEL-088: Tag-Auswahl-Sheet, das nach Plan-Adopt erscheint. Sobald
     // `dayPickerTemplate != nil`, oeffnet sich das DayPickerSheet mit dem
@@ -286,6 +291,13 @@ public struct OnboardingView: View {
             // durch einen vom Ort hergeleiteten, stillen Bestaetigungs-Stempel.
             .onChange(of: environment) { _, _ in
                 equipmentProfileConfirmedComplete = false
+            }
+            // Eine andere Tagezahl oder ein anderer Verlauf ist eine neue Abweichung - die Bestaetigung gilt nicht weiter.
+            .onChange(of: weeklyGoal) { _, _ in
+                frequencyChoice = nil
+            }
+            .onChange(of: resolvedExperienceTrack) { _, _ in
+                frequencyChoice = nil
             }
             // DEL-056: Plan-Detail-Sheet. Wird auf Step 3 geoeffnet, wenn der
             // User einen Template-Row antippt. Adopt-Button finalisiert die
@@ -414,6 +426,7 @@ public struct OnboardingView: View {
                 preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile,
                 preseededExperienceTrack: resolvedExperienceTrack,
                 preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
+                preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
                 startAtResult: builderStartsAtResult,
                 onGenerated: { input, result in
                     customPlanInput = input
@@ -1482,6 +1495,10 @@ public struct OnboardingView: View {
             // PlanMatchmaker.rankPlans — kein zweites Quiz mehr. Top-Match
             // zuerst als grosse Karte, dann 2-3 Alternativen, der Rest
             // eingeklappt.
+            if let deviation = planRequest.frequencyDeviation, customPlanInput == nil, !planSkipped {
+                frequencySection(deviation)
+            }
+
             if let top = rankedTemplates.first {
                 Section {
                     recommendedPlanCard(top)
@@ -1780,6 +1797,74 @@ public struct OnboardingView: View {
         return false
     }
 
+    /// Weniger harte Tage als gewaehlte Tage, und der Nutzer hat das weder bestaetigt noch den Plan selbst gebaut bzw.
+    /// bewusst uebersprungen: "Fertig" waere eine stille Abweichung vom Wunsch (`frequencySection`).
+    private var hasUnconfirmedFrequency: Bool {
+        guard !planSkipped, customPlanInput == nil else { return false }
+        return planRequest.frequencyDeviation != nil && frequencyChoice == nil
+    }
+
+    /// Evidenzbasierte Trainingsplanung: die Abweichung von den gewaehlten Tagen wird erklaert (vorsichtige Produktregel,
+    /// keine wissenschaftliche Obergrenze) und bestaetigt - Empfehlung oder, falls erlaubt, die Hoechstzahl harter Tage.
+    @ViewBuilder
+    private func frequencySection(_ deviation: WeeklyLoadPolicy.Deviation) -> some View {
+        Section {
+            if deviation.canRaise {
+                Text(String(
+                    format: String(localized: "onboarding.plan.frequency.explain", bundle: .module),
+                    deviation.availableDays, deviation.recommendedTrainingDays
+                ))
+                .font(.callout)
+            } else {
+                Text(String(
+                    format: String(localized: "onboarding.plan.frequency.explainExperienced", bundle: .module),
+                    deviation.availableDays, deviation.recommendedTrainingDays
+                ))
+                .font(.callout)
+            }
+            frequencyOption(
+                title: String(
+                    format: String(localized: "onboarding.plan.frequency.option.recommended", bundle: .module),
+                    deviation.recommendedTrainingDays
+                ),
+                isSelected: frequencyChoice == .recommended
+            ) { frequencyChoice = .recommended }
+            if deviation.canRaise {
+                frequencyOption(
+                    title: String(
+                        format: String(localized: "onboarding.plan.frequency.option.maximum", bundle: .module),
+                        deviation.maximumChoice
+                    ),
+                    isSelected: frequencyChoice == .maximum
+                ) { frequencyChoice = .maximum }
+            }
+        } header: {
+            Text("onboarding.plan.frequency.header", bundle: .module)
+        } footer: {
+            if frequencyChoice == nil {
+                Text("onboarding.plan.frequency.confirm.hint", bundle: .module)
+                    .font(.footnote)
+            }
+        }
+    }
+
+    private func frequencyOption(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? Color.green : Color.secondary)
+                    .font(.title3)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
     /// Fix "doppeltes Onboarding": die Antworten, mit denen der
     /// Plan-Schritt direkt `PlanMatchmaker.rankPlans` aufruft — `weeklyGoal`
     /// dient zugleich als `preferredDays`, eine zweite "wie oft"-Frage nur
@@ -1800,7 +1885,8 @@ public struct OnboardingView: View {
             equipmentContext: equipmentPlanningContext, confirmedLegacyEquipment: derivedLegacyEquipment,
             enduranceModality: enduranceModality,
             baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
-            firstWeekIntensity: onboardingFirstWeekIntensity
+            firstWeekIntensity: onboardingFirstWeekIntensity,
+            useMaximumTrainingDays: frequencyChoice == .maximum
         )
     }
 
@@ -2187,7 +2273,7 @@ public struct OnboardingView: View {
             // Plan + Reminder sind beide optional — fertig ist erlaubt, ausser ein Konflikt ohne jeden Plan ist noch
             // ungeloest (P0 Onboarding-Planempfehlung): dann waehlt der Nutzer bewusst einen Weg (mehr Tage, anderes
             // Ziel, eigener Plan, "Ohne Plan starten"), statt still ohne Plan zu enden.
-            return !hasUnresolvedPlanConflict
+            return !hasUnresolvedPlanConflict && !hasUnconfirmedFrequency
         }
     }
 

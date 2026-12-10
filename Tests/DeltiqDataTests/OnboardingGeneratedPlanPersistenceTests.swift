@@ -202,8 +202,8 @@ final class OnboardingGeneratedPlanPersistenceTests: XCTestCase {
         guard case let .generated(generated) = OnboardingPlanRecommender.generate(
             Self.request(shape, .hypertrophy, .returner, days: 6)
         ) else { return XCTFail("Muskelaufbau, 6 Tage, Wiedereinsteiger: erzeugter Plan erwartet") }
-        XCTAssertEqual(generated.trainingDayCount, 4)
-        XCTAssertEqual(generated.recoveryDayCount, 2)
+        XCTAssertEqual(generated.trainingDayCount, 3, "Wiedereinsteiger: drei harte Tage empfohlen (WeeklyLoadPolicy)")
+        XCTAssertEqual(generated.recoveryDayCount, 3)
 
         let plan = try XCTUnwrap(PlanGeneratorInstantiator.createPlan(
             from: generated.input, result: generated.result, for: user,
@@ -215,14 +215,14 @@ final class OnboardingGeneratedPlanPersistenceTests: XCTestCase {
         try context.save()
 
         let recoveryDays = plan.days.filter(Self.isRecoveryDay)
-        XCTAssertEqual(recoveryDays.count, 2)
+        XCTAssertEqual(recoveryDays.count, 3)
         for day in recoveryDays {
             XCTAssertNil(day.customName, "'\(day.name)' darf nicht als customName festgeschrieben werden")
             XCTAssertEqual(day.generationFingerprint, day.currentContentFingerprint)
         }
 
         let summary = try PlanGeneratorInstantiator.recalculate(plan, in: context)
-        XCTAssertEqual(summary.rewrittenCount, 6, "alle sechs Tage (4 hart + 2 Erholung) werden neu geschrieben")
+        XCTAssertEqual(summary.rewrittenCount, 6, "alle sechs Tage (3 hart + 3 Erholung) werden neu geschrieben")
         XCTAssertEqual(summary.skippedDueToHistoryCount, 0)
         let expectedWeekdays = Set(ProgramInstantiator.defaultWeekdays(for: generated.result.days.count))
         let afterRecalc = differences(plan: plan, specs: generated.result.days.map(\.spec), expectedWeekdays: expectedWeekdays)
@@ -230,7 +230,7 @@ final class OnboardingGeneratedPlanPersistenceTests: XCTestCase {
             afterRecalc.isEmpty,
             "nach \"Neu rechnen\" ist es weiterhin der Plan der Empfehlungskarte: " + afterRecalc.map { "\($0.code): \($0.detail)" }.joined(separator: "; ")
         )
-        XCTAssertEqual(plan.generatorInput?.activeRecoveryDays, 2)
+        XCTAssertEqual(plan.generatorInput?.activeRecoveryDays, 3)
     }
 }
 #endif
