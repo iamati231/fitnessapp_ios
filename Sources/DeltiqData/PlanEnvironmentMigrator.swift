@@ -115,12 +115,15 @@ public enum PlanEnvironmentMigrator {
             // beruehren waere boese — die sind absichtlich aus dem aktiven
             // Slot raus).
             let snapshot = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+            // Namen im Tag (Originale und schon gewaehlte Ersatzuebungen): kein Ersatz darf eine Dublette erzeugen.
+            var taken = Set(snapshot.map(\.name))
             for exercise in snapshot {
                 let isInCatalog = isSystemExercise(exercise, in: modelContext)
                 if isInCatalog {
                     switch ExerciseLibraryData.resolveAlternative(
                         forExerciseName: exercise.name,
-                        targetEnvironment: newEnv
+                        targetEnvironment: newEnv,
+                        excluding: taken
                     ) {
                     case .swap(let altSpec):
                         // DEL-049 ARCHIVE: alte Uebung NICHT loeschen, sondern
@@ -141,18 +144,17 @@ public enum PlanEnvironmentMigrator {
                             orderIndex: originalOrderIndex,
                             targetRir: exercise.targetRir,
                             weightReducedNote: exercise.weightReducedNote,
-                            // ExerciseTemplateSpec hat (noch) kein isCardio-Flag —
-                            // unsere Alternative-Mappings sind alle Strength-Lifts,
-                            // also hardcode false. Wenn das Mapping spaeter Cardio-
-                            // Substitutes bekommt, hier Detection via Name oder
-                            // dedicated Spec-Feld nachruesten.
-                            isCardio: false,
+                            isCardio: altSpec.isCardio,
                             isTimeBased: altSpec.isTimeBased,
                             isArchived: false,
                             swappedFromOriginal: exercise,
+                            targetDistanceKm: altSpec.isCardio ? exercise.targetDistanceKm : nil,
+                            targetDurationMinutes: altSpec.isCardio ? exercise.targetDurationMinutes : nil,
                             day: day
                         )
+                        newExercise.enduranceSportKind = altSpec.enduranceSportKind
                         modelContext.insert(newExercise)
+                        taken.insert(altSpec.name)
                         swapped += 1
                     case .keep:
                         // Inkompatibel + keine Alternative → archivieren.
@@ -299,12 +301,14 @@ public enum PlanEnvironmentMigrator {
             var swaps: [EnvSwapPlanPreview.Swap] = []
             var archived: [String] = []
             for day in plan.days {
+                var taken = Set(day.activeExercises.map(\.name))
                 for exercise in day.activeExercises.sorted(by: { $0.orderIndex < $1.orderIndex }) {
                     let isInCatalog = isSystemExercise(exercise)
                     if isInCatalog {
-                        switch ExerciseLibraryData.resolveAlternative(forExerciseName: exercise.name, targetEnvironment: newEnv) {
+                        switch ExerciseLibraryData.resolveAlternative(forExerciseName: exercise.name, targetEnvironment: newEnv, excluding: taken) {
                         case .swap(let spec):
                             swaps.append(.init(original: exercise.name, replacement: spec.name))
+                            taken.insert(spec.name)
                         case .keep:
                             archived.append(exercise.name)
                         case .stayCompatible:
