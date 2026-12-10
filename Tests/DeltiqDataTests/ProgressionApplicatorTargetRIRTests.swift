@@ -46,11 +46,11 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
     @discardableResult
     private func addExercise(
         _ scene: Scene, name: String = "Kniebeuge", suggestedWeight: Double?, targetRir: Float,
-        isCompound: Bool = true, role: ExerciseRole = .workingSet, logs: [LogSpec]
+        isCompound: Bool = true, role: ExerciseRole = .workingSet, orderIndex: Int = 0, logs: [LogSpec]
     ) throws -> Exercise {
         let exercise = Exercise(
             name: name, exerciseTemplateID: UUID(), sets: logs.count, repsMin: 5, repsMax: 8,
-            suggestedWeight: suggestedWeight, orderIndex: 0, targetRir: targetRir,
+            suggestedWeight: suggestedWeight, orderIndex: orderIndex, targetRir: targetRir,
             isCompound: isCompound, role: role, day: scene.day
         )
         scene.context.insert(exercise)
@@ -172,6 +172,15 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
     func testWeightedBodyweightExerciseStillProgresses() throws {
         let scene = try makeScene()
         let dip = try addExercise(scene, name: "Dips", suggestedWeight: 10, targetRir: 2, logs: sets(weight: 10, reps: 8, rir: 3))
+        XCTAssertEqual(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).count, 1)
+        XCTAssertEqual(dip.suggestedWeight, 12.5)
+    }
+
+    /// Ein im Editor getippter Vorschlag "0" heisst "keiner": die Steigerung rechnet vom geloggten Zusatzgewicht, nicht
+    /// von 0. Vorher: 0 + 2,5 = 2,5 kg - und die naechste Einheit wurde mit 2,5 statt 10 kg vorbefuellt.
+    func testAZeroSuggestedWeightIsTreatedAsNoSuggestion() throws {
+        let scene = try makeScene()
+        let dip = try addExercise(scene, name: "Dips", suggestedWeight: 0, targetRir: 2, logs: sets(weight: 10, reps: 8, rir: 3))
         XCTAssertEqual(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).count, 1)
         XCTAssertEqual(dip.suggestedWeight, 12.5)
     }
@@ -389,6 +398,50 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
 
         XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults).isEmpty)
         XCTAssertTrue(ProgressionApplicator.evaluateOnly(for: scene.session, defaults: defaults).isEmpty)
+    }
+
+    // MARK: - Gleichnamige Zeilen am selben Tag
+
+    /// Hauptsatz (3 x 4 Wdh. am Versagen) + Back-off (2 x 8 Wdh. mit Reserve) derselben Uebung - gewollt, siehe
+    /// `ExerciseLog.exerciseOrderIndexSnapshot`. Die Reihenfolge von `activeExercises` ist nicht garantiert,
+    /// darum wird pro Zeile geprueft, nicht pro Outcome-Position.
+    private func addMainAndBackOffRows(_ scene: Scene) throws -> (main: Exercise, backOff: Exercise) {
+        let main = try addExercise(scene, name: "Bankdruecken", suggestedWeight: 100, targetRir: 1,
+                                   logs: sets(weight: 100, reps: 4, rir: 0))
+        let backOff = try addExercise(scene, name: "Bankdruecken", suggestedWeight: 80, targetRir: 1, orderIndex: 1,
+                                      logs: sets(2, weight: 80, reps: 8, rir: 3))
+        return (main, backOff)
+    }
+
+    /// Jede Zeile wird nur an ihren EIGENEN Saetzen gemessen. Vorher fing der Namensvergleich auch die Saetze der
+    /// anderen Zeile: das Versagen des Hauptsatzes senkte das saubere Back-off auf 77,5 statt es auf 82,5 zu heben.
+    func testSameNamedRowsOfOneDayAreJudgedOnTheirOwnSets() throws {
+        let scene = try makeScene()
+        let rows = try addMainAndBackOffRows(scene)
+        let defaults = makeDefaults()
+
+        let replay = ProgressionApplicator.evaluateOnly(for: scene.session, defaults: defaults)
+        let outcomes = ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults)
+
+        XCTAssertEqual(rows.main.suggestedWeight, 97.5, "der Hauptsatz verfehlte die Untergrenze am Versagen")
+        XCTAssertEqual(rows.backOff.suggestedWeight, 82.5, "das Back-off schaffte die Obergrenze mit Reserve")
+        XCTAssertEqual(outcomes.map(\.action.weightDelta).sorted(), [-2.5, 2.5])
+        XCTAssertEqual(replay.map(\.action.weightDelta).sorted(), outcomes.map(\.action.weightDelta).sorted(),
+                       "das Replay zeigt, was apply schreibt")
+    }
+
+    /// Der Namens-Fallback bleibt fuer verwaiste Saetze (Backref mid-session genullt) - mit der Position beim Loggen,
+    /// damit auch hier gleichnamige Zeilen getrennt bleiben.
+    func testOrphanedSetsStayWithTheRowTheyWereLoggedOn() throws {
+        let scene = try makeScene()
+        let rows = try addMainAndBackOffRows(scene)
+        for log in scene.session.logs { log.exercise = nil }
+        try scene.context.save()
+
+        ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults())
+
+        XCTAssertEqual(rows.main.suggestedWeight, 97.5)
+        XCTAssertEqual(rows.backOff.suggestedWeight, 82.5)
     }
 }
 #endif

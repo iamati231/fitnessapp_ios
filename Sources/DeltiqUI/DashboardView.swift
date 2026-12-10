@@ -2308,7 +2308,8 @@ public struct DashboardView: View {
     /// Projiziert completedSessions auf Expositionen und gibt den stärksten
     /// Stagnations-Befund zurück — oder nil wenn nichts stagniert oder die Daten
     /// unzureichend sind. Regression (> 10 %) wird bewusst ausgefiltert: keine
-    /// xcstrings-Keys vorhanden, Plateau-Meldungen wären inhaltlich falsch.
+    /// xcstrings-Keys vorhanden, Plateau-Meldungen wären inhaltlich falsch. Der Filter greift VOR der Auswahl
+    /// (`stagnationOnly`) - ein Rückgang mit längerer Periode darf die Stagnation einer anderen Übung nicht verdrängen.
     private func computePlateauFinding() -> PlateauDetector.Finding? {
         let calendar = Calendar.current
         var exps: [PlateauDetector.Exposition] = []
@@ -2330,8 +2331,7 @@ public struct DashboardView: View {
                 ))
             }
         }
-        let result = PlateauDetector.detect(expositions: exps)
-        return result?.status == .stagnation ? result : nil
+        return PlateauDetector.detect(expositions: exps, stagnationOnly: true)
     }
 
     /// Sequential-rotation pick. Delegates to `PlanNavigator` (Core) so widgets

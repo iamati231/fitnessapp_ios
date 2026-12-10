@@ -68,8 +68,10 @@ public enum ProgressionApplicator {
             guard let evaluation = evaluatedAction(for: exercise, in: session, gate: gate) else { continue }
             let action = evaluation.action
 
-            // Auswirkungen auf das suggestedWeight schreiben.
-            let baseWeight = exercise.suggestedWeight ?? lastLoggedWeight(in: evaluation.logs)
+            // Auswirkungen auf das suggestedWeight schreiben. Ein Vorschlag von 0 (im Editor getippt) heisst "keiner"
+            // (wie in `AbsenceDeload.apply`) - sonst wuerde aus 10 kg Zusatzgewicht `0 + Schritt` und das Vorbefuellen
+            // der naechsten Einheit nahme den niedrigeren Plan-Wert.
+            let baseWeight = exercise.suggestedWeight.flatMap { $0 > 0 ? $0 : nil } ?? lastLoggedWeight(in: evaluation.logs)
             var newWeight: Double? = exercise.suggestedWeight
             switch action {
             case .increaseWeight(let by):
@@ -176,12 +178,14 @@ public enum ProgressionApplicator {
         // Saetze dieser Uebung aus der Session-Liste filtern. Snapshot-
         // first (DEL-051) damit auch nullify'd-Logs gefasst werden.
         let exerciseLogs = session.logs.filter { log in
-            if log.exercise?.persistentModelID == exercise.persistentModelID {
-                return true
-            }
-            // Fallback fuer den theoretischen Fall, dass der Backref
-            // mid-session genullt wurde: Snapshot-Name vergleichen.
-            return log.resolvedExerciseName == exercise.name
+            // Ein Satz gehoert der Zeile, auf die er zeigt: gleichnamige Zeilen am selben Tag (Hauptsatz +
+            // Back-off) sind gewollt (`ExerciseLog.exerciseOrderIndexSnapshot`) - der Namensvergleich darf ihre
+            // Saetze nicht vermischen, sonst wertet jede Zeile auch die der anderen aus.
+            if let owner = log.exercise { return owner.persistentModelID == exercise.persistentModelID }
+            // Fallback fuer den Fall, dass der Backref mid-session genullt wurde: Snapshot-Name, mit der
+            // Position beim Loggen (wie `ExerciseLogGrouping`), wenn sie bekannt ist.
+            guard log.resolvedExerciseName == exercise.name else { return false }
+            return log.exerciseOrderIndexSnapshot.map { $0 == exercise.orderIndex } ?? true
         }
         guard !exerciseLogs.isEmpty else { return nil }
         // Issue #318 (Koerpergewicht-Guard): ohne Zusatzgewicht in irgendeinem Satz gibt es kein Gewicht

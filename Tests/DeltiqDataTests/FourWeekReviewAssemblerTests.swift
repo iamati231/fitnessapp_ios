@@ -195,6 +195,35 @@ final class FourWeekReviewAssemblerTests: XCTestCase {
         }
     }
 
+    // MARK: - Einstellung "Deload-Vorschlaege"
+
+    /// Aus (`pref_deload_enabled`) heisst "keine Vorschlaege mehr" - auch im Rueckblick. Ohne Eintrag gilt der Standard (an).
+    func testTurningDeloadSuggestionsOffRemovesTheReviewsWeightReductionCard() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        context.insert(PeriodicCheckIn(
+            date: d(2024, 1, 20),
+            hadComplaints: false,
+            goalStillCurrent: true,
+            exertionFeedback: .tooHard
+        ))
+        try context.save()
+        let suite = "FourWeekReviewAssemblerTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+
+        let byDefault = FourWeekReviewAssembler.assemble(in: context, now: d(2024, 2, 1), calendar: utc, defaults: defaults)
+        XCTAssertEqual(byDefault.outcome, .concernsFound([.exertionTooHigh]), "ohne Eintrag: Standard an")
+
+        defaults.set(false, forKey: "pref_deload_enabled")
+        let off = FourWeekReviewAssembler.assemble(in: context, now: d(2024, 2, 1), calendar: utc, defaults: defaults)
+        XCTAssertEqual(off.outcome, .keepAsIs, "aus: kein Reduktions-Vorschlag")
+
+        defaults.set(true, forKey: "pref_deload_enabled")
+        let on = FourWeekReviewAssembler.assemble(in: context, now: d(2024, 2, 1), calendar: utc, defaults: defaults)
+        XCTAssertEqual(on.outcome, .concernsFound([.exertionTooHigh]))
+    }
+
     // MARK: - P9: explizite Planauswahl (Mehrplan-Bedienablauf)
 
     /// Beweist, dass `assemble(in:for:)` TATSÄCHLICH den übergebenen Plan
