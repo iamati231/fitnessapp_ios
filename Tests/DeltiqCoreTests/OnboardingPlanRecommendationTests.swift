@@ -285,8 +285,9 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
 
     /// Mehr freie Tage duerfen nicht automatisch mehr Saetze je Muskel heissen: bei ERZEUGTEN Plaenen liegt kein Muskel
     /// ueber der Obergrenze (`WeeklyLoadPolicy.weeklyEffectiveSetCeiling`), solange sich noch ein Satz wegnehmen laesst
-    /// (nie unter zwei Saetze je Uebung, nie eine Uebung entfernen). Gemessen vorher: bis zu 34 effektive Saetze bei
-    /// sechs Tagen (Erfahrene). Kuratierte Vorlagen sind davon ausgenommen - sie werden nur gemessen (P0VOL-Zeilen).
+    /// (nie unter zwei Saetze je Uebung, nie eine Uebung entfernen). Gemessen vorher: bis zu 28,5 effektive Saetze bei
+    /// sechs Tagen (Erfahrene, Funktional, Schultern). Kuratierte Vorlagen sind davon ausgenommen - sie werden nur gemessen
+    /// (P0VOL-Zeilen; Erfahrene mit 5-6 Tagen liegen dort bei bis zu 34, siehe docs/TRAININGSPLANUNG_EVIDENZ.md, Entscheidung d).
     func testGeneratedWeeklyVolumeStaysUnderTheCeilingWhereItCanBeReduced() {
         var violations: [String] = []
         var checked = 0

@@ -1,0 +1,189 @@
+# Trainingsplanung: wissenschaftliche Grundlage, Dosierregeln und Bestandsprüfung
+
+Stand: 2026-12-10 · Branch `fix/onboarding-plan-recommendation-p0` (PR #331) · Auftrag: „P0 – Evidenzbasierte Trainingsplanung und vereinfachtes Onboarding"
+
+**Lesehinweis.** Die Zahlen in Deltiq (harte Tage, Wochensätze, Dosis) sind **konservative Produktregeln**. Sie sind mit den gelesenen Quellen *vereinbar*, aber *nicht daraus abgeleitet* und keine universellen wissenschaftlichen Höchstgrenzen. Wo eine Zahl eine Produktentscheidung ist, steht das ausdrücklich da.
+
+## 1. Quellen: was gelesen wurde und wie weit das trägt
+
+| Quelle | Gelesen | Aussage (soweit gelesen) | Grenzen |
+|---|---|---|---|
+| **ACSM Position Stand 2026**, Currier BS et al., *Med Sci Sports Exerc* 2026;58(4):851–872, DOI 10.1249/MSS.0000000000003897, PMID 41843416 | Abstract vollständig; vom Volltext (Europe PMC) nur die ersten ca. 40.000 von ca. 337.000 Zeichen | Überblick über 137 systematische Reviews (>30.000 Teilnehmende, gesunde Erwachsene ≥18 J., überwiegend Untrainierte). **Kraft** wird gefördert durch Lasten ≥80 % 1RM, volle Bewegungsamplitude, 2–3 Sätze, Übung früh in der Einheit, ≥2 Einheiten pro Woche. **Muskelaufbau** wird gefördert durch ≥10 Sätze pro Woche und exzentrische Überlast. **Power:** 30–70 % 1RM. Muskelversagen, Gerätetyp, Satzstruktur, Zeit unter Spannung, Blutflussrestriktion und Periodisierung beeinflussten die Ergebnisse „nicht durchgängig". | Kein standardisiertes Verfahren zur Bewertung der Gewissheit der Evidenz. Überblick über Reviews, keine eigene Primärstudie. Der ungelesene Volltext enthält u. a. Aussagen zu Pausen, Nähe zum Muskelversagen und Ausdauer-/Krafttraining kombiniert; **die sind hier nicht verwertet.** |
+| **Pelland JC et al. 2026**, *Sports Med* 56(2):481–505, DOI 10.1007/s40279-025-02344-w, PMID 41343037 | nur Abstract | Mehr Wochenvolumen → mehr Muskelaufbau und Kraft, mit **abnehmendem Zusatznutzen**. Trainingsfrequenz hat bei gleichem Volumen einen vernachlässigbaren Einfluss. Die „fraktionale" Zählung (direkter Satz = 1, indirekter = 0,5) passte am besten zu den Daten. | Keine numerische Schwelle im Abstract. Volltext nicht gelesen. |
+| **Currier BS et al. 2023**, *Br J Sports Med* 57(18):1211–1220, DOI 10.1136/bjsports-2023-106807, PMID 37414459 | nur Abstract | Netzwerk-Metaanalyse zu Verfahren des Krafttrainings (Kraft, Muskelaufbau, Power). | mittleres bis hohes Verzerrungsrisiko der Einzelstudien. |
+| **WHO-Leitlinie 2020** (körperliche Aktivität und sitzendes Verhalten) | bekannte Kernaussagen | Erwachsene 18–64 J.: mindestens 150 min mäßige Ausdaueraktivität pro Woche (oder 75 min intensiv); Muskelkräftigung der großen Muskelgruppen an mindestens zwei Tagen. | Allgemeine Gesundheitsempfehlung, keine Trainingsplan-Dosierung. |
+
+**Gemeinsame Grenze aller Quellen:** gesunde, überwiegend junge, untrainierte Erwachsene. Sie sagen nichts über **Wiedereinsteiger nach Pause oder Verletzung**, über die Frage „freie Tage vs. harte Einheiten", über RIR-Ziele oder Satzpausen im Detail. Deshalb sind die Regeln in Abschnitt 2 Produktentscheidungen, die zu den Quellen passen.
+
+## 2. Dosierregeln: Grundlage, Evidenzstärke und Produktentscheidung
+
+| # | Regel | Code | Wissenschaftliche Grundlage | Evidenzstärke / Grenzen | Deltiq-Produktentscheidung |
+|---|---|---|---|---|---|
+| R1 | **Harte Tage je Woche:** Einsteiger und Wiedereinsteiger 3, Erfahrene 6; freie Tage darüber sind Erholungs- bzw. Leichttage | `WeeklyLoadPolicy.recommendedTrainingDays` | ACSM 2026: Kraftzuwachs ab ≥2 Einheiten/Woche gefördert; WHO: Muskelkräftigung ≥2 Tage; Pelland 2026: Frequenz bei gleichem Volumen nebensächlich | Die Quellen belegen eine **Untergrenze (2)**, keine Obergrenze und keine Zahl „3" oder „6". Wiedereinsteiger nicht untersucht. | „5–7 verfügbare Tage" heißt **nicht** 5–7 harte Einheiten. 3 harte Tage als konservativer Start; 4 nur nach ausdrücklicher Bestätigung (Einsteiger/Wiedereinsteiger); Erfahrene bis 6; der 7. Tag ist nie ein harter Tag. Die Abweichung wird im Onboarding erklärt und muss bestätigt werden. |
+| R2 | **Obergrenze der effektiven Wochensätze je Muskel** (Einsteiger 16, Wiedereinsteiger 12, Erfahrene 20; nur erzeugte Pläne) | `WeeklyLoadPolicy.weeklyEffectiveSetCeiling`, `PlanGenerator.capWeeklyVolume` | Pelland 2026 / ACSM 2026: abnehmender Zusatznutzen bei steigendem Volumen; ACSM: Muskelaufbau gefördert ab ≥10 Sätzen/Woche | **Keine Schwelle in den gelesenen Quellen.** Die Zahlen sind weich gewählt. | Mehr freie Tage dürfen nicht automatisch mehr Sätze je Muskel heißen. Der Generator wiederholte die Tagesdosis je Tag und kam bei 6–7 Tagen auf bis zu 28,5 effektive Sätze je Muskel (gemessen, CI-Lauf 48549400262: Funktional, Schultern); nach dem Deckel liegt das Maximum bei 20. Die Obergrenze liegt über der ACSM-Marke (~10), Wiedereinsteiger bewusst darunter. Der Deckel nimmt nur Sätze weg (nie unter 2 je Übung, nie eine Übung), kuratierte Vorlagen werden nicht gedeckelt, nur gemessen. |
+| R3 | **Fraktionale Zählung** (direkt 1, indirekt 0,5) | `PlanMuscleVolume.effectiveSets` | Pelland 2026 | Passte am besten zu den Studiendaten; der Faktor 0,5 ist ein Durchschnitt, kein Messwert je Übung. | Reine Rechenkonvention für Planvergleich und Deckel, kein gemessener Reiz. Indirekt zählen nur Sekundärmuskeln mehrgelenkiger Übungen. |
+| R4 | **Basis-Dosis je Übung:** Anfänger 3 × 10–12, Mittel 3 × 8–12, Fortgeschrittene 4 × 6–10; Pause 90/90/100 s | `PlanGenerator.strengthVolume` | ACSM 2026: 2–3 Sätze, volle Amplitude, Übung früh in der Einheit | 2–3 Sätze sind belegt, die Pausen **nicht** (aus den gelesenen Quellen). | Praxiswerte. Die Stufung nach Erfahrung ist Produktentscheidung. |
+| R5 | **Zielabhängige Dosis:** Kraft 5–8 Wdh., Pause +30 s, RIR 1; Muskelaufbau/Funktional/Hybrid Basis, RIR 2; Abnehmen +3 Wdh., Pause −30 s, RIR 3; Ausdauer +6/+8 Wdh., Pause −45 s, RIR 3,5 | `PlanGenerator.strengthVolume`, Korridore in `TrainingGoal.prescriptionProblem` | ACSM 2026: Kraft ≥80 % 1RM begünstigt (5–8 Wdh. liegen etwa dort; Umrechnung Wdh. ↔ %1RM ist eine Näherung); Muskelversagen „nicht durchgängig" von Einfluss | Wiederholungsbereiche für Abnehmen/Ausdauer und alle RIR-Ziele sind **nicht** aus den Quellen belegt. Die Korridore sind Plausibilitätsgrenzen gegen falsch verdrahtete Ziele, keine Wissenschaft. | RIR 1–3,5 vermeidet Muskelversagen bei Einsteigern; die Quellen sehen darin keinen Mehrwert, also keinen Grund, es zu verlangen. Gilt nur für erzeugte Pläne; für kuratierte Vorlagen gibt es keine Dosisprüfung (siehe B4). |
+| R6 | **Wiedereinstiegs-Dosis:** ein Satz weniger (nie unter 2), +1 RIR (höchstens 4), nie doppelt (auch bei „sanfter erster Woche") | `ReturnerDosing` | keine der gelesenen Quellen untersucht Wiedereinsteiger | **Keine Evidenz in den gelesenen Quellen**; vorsichtige Plausibilitätsregel. | Vorsichtiger Wiedereinstieg: etwas weniger Volumen, mehr Reserve. Es ist ein reiner Abzug, nie ein Aufschlag. |
+| R7 | **Aktive Erholungstage:** 3 leichte Körpergewichtsübungen, 2 Sätze, RIR 4, zwischen die harten Tage verteilt | `ActiveRecoveryDay` | WHO: jede Aktivität zählt zur Gesamtaktivität; keine Quelle belegt diesen Inhalt | Inhalt und Umfang sind Produktentscheidung. | Leichte Bewegung statt Ruhetag oder zweiter Belastungsspitze. Für Ausdauerziele wäre leichte Ausdauer passender (B3). |
+| R8 | **Übungsreihenfolge:** Fokus-/Grundübung zuerst, Rest nach Anforderung an Erholung/Technik | `PlanGenerator` (Session ordering F5) | ACSM 2026: Kraftzuwachs gefördert, wenn die Übung früh in der Einheit steht | Aus einem Überblick über Reviews; gesunde Untrainierte. | passt zur Regel; keine Änderung nötig. |
+| R9 | **Abdeckung:** je Ziel direkt zu trainierende Muskeln und Bewegungsmuster | `TrainingGoal.directlyRequiredMuscles`, `requiredPatterns`, `PlanQualityAnalyzer` | WHO/ACSM: alle großen Muskelgruppen | Die Auswahl je Ziel ist Produktentscheidung. | Bleibt als harte Qualitätsprüfung für Vorlagen und erzeugte Pläne. |
+| R10 | **Frequenz je Muskel** wird gemessen, nicht verlangt | `PlanMuscleVolume.frequency` | Pelland 2026: bei gleichem Volumen nebensächlich | Abstract; Volltext nicht gelesen. | Keine Mindestfrequenz je Muskel; Anzeige nur zur Information. |
+| R11 | **Hybrid-/Ausdauerziele** getrennt bewerten | `GoalDrivenPlanSelectionBuilder`, `InterferenceDetector` | WHO: ≥150 min mäßige Ausdaueraktivität; ACSM-Aussagen zum kombinierten Training liegen im ungelesenen Teil | Nicht belegt. | Noch **nicht** eigens umgesetzt (B3). |
+| R12 | **Anzeige-Schwellen** des Wochenvolumens (1–8 „Erhalt", 9–18 „Optimal", ≥19 „Übervolumen") | `MuscleVolumeBucket` | Der Bereich ab ~10 Sätzen stimmt zur ACSM-Marke; „Optimal" und „Übervolumen" sind **keine** belegten Begriffe | Anzeigenamen, keine Messgrößen. | Der frühere Kommentar „laut Schoenfeld-Reviews" wurde entfernt (die Quelle war nicht belegt). Die Anzeigetexte „Optimal"/„Übervolumen" bleiben vorerst, die Umbenennung ist eine Produktentscheidung (offen, siehe Abschnitt 5). |
+
+## 3. Bestandsprüfung: Befunde
+
+Status: **behoben** = in PR #331 umgesetzt (CI-Ergebnis siehe Abschnitt 4), **offen** = nicht umgesetzt, mit Grund.
+
+| # | Befund (bestätigt) | Beleg | Status |
+|---|---|---|---|
+| B1 | Einsteiger/Wiedereinsteiger bekamen ab 4 freien Tagen 4 bis 7 harte Tage; selbst 7 freie Tage ergaben 7 volle Krafttage. | gemessen (CI-Lauf 48549400262): 7 Tage → 4 harte + 3 Erholung; vorher (Original) 7 harte | **behoben** (R1) |
+| B2 | Das Wochenvolumen wuchs mit den Tagen automatisch. Erzeugte Pläne: bis zu 28,5 effektive Sätze je Muskel (Erfahrene, Funktional, 6–7 Tage, Schultern), Kraft 7 Tage 27. Kuratierte Vorlagen: Erfahrene Muskelaufbau/Abnehmen 6 Tage 14–34. | gemessen (`P0VOL`-Zeilen, CI-Läufe 48549400262 und 48558809630) | **behoben für erzeugte Pläne** (R2: jetzt höchstens 20); **offen für kuratierte Vorlagen** (B4, Entscheidung d) |
+| B3 | Hybrid/Ausdauer: überzählige Tage werden mit Körpergewichts-Erholung gefüllt statt mit leichter Ausdauer; der Kraftanteil des Hybridplans wird wie Muskelaufbau dosiert; `InterferenceDetector` läuft nur in der Auswertung, nicht in der Planerzeugung. | Code-Lesung + gemessene Zeilen | **offen**: braucht eine Entscheidung zum Ausdaueranteil (wie viel leichte Ausdauer, welche Modalität), danach eigener PR |
+| B4 | Kuratierte Vorlagen haben keine Dosis-/Korridorprüfung; bei ca. 276 von ca. 517 `ExerciseSpec(`-Einträgen fehlt `targetRir:` (Default 2,0; Pause Default 90 s). Kuratierte Anfänger-3-Tage-Vorlagen liegen bei ca. 6–9 effektiven Sätzen je Muskel, also unter der ACSM-Marke (~10). **Umgekehrt** liegen die kuratierten 5-/6-Tage-Splits für Erfahrene (Muskelaufbau, Abnehmen) bei bis zu 28 (5 Tage) bzw. 34 (6 Tage) effektiven Sätzen je Muskel (Schultern: 17–21 direkt + 21–25 indirekt), die 5-Tage-Vorlage enthält RIR 0 (Muskelversagen). Der Deckel R2 gilt nur für erzeugte Pläne; die Absicht „bei Erfahrenen begrenzt die Last das Wochenvolumen, nicht die Tageszahl" (`WeeklyLoadPolicy`) greift bei diesen Vorlagen also nicht. | Textsuche + gemessene Zeilen (Abschnitt 4.2) | **offen, Produktentscheidung (d)**: Die Vorlagen werden in diesem PR weder aufgebläht noch gekürzt; siehe Abschnitt 5 |
+| B5 | Nutzersichtbare oder kommentierte Behauptungen ohne Quelle („evidenzbasiert", „laut Schoenfeld-Reviews"). | `MuscleVolumeBucket`, `DeloadManager`, `DashboardView`, `coaching.soft.reEntry.analytical.2` | **teilweise behoben**: Text `coaching.soft.reEntry.analytical.2` (en/de/tr) und drei Kommentare entschärft; offen: Anzeigetexte „Optimal"/„Übervolumen"; Ernährungstexte (`coaching.edu.analytical.2/7`, `coaching.lifestyle.analytical.3`) gehören nicht zur Trainingsplanung und blieben unverändert |
+| B6 | Equipment (H1) Das bloße Öffnen des Ausstattungs-Editors in den Einstellungen bestätigte die Gym-Annahme; acht Spezialgeräte wurden dadurch stillschweigend „nicht vorhanden" und konnten Plan-Übungen archivieren. (H2) Individuell ausgeschlossene Geräte galten bei unbestätigter Gym-Annahme nicht, entgegen der eigenen Doku. | Code-Lesung (`TrainingLocationEquipmentEditorView`, `EquipmentPlanningResolver.resolve`) | **behoben** |
+| B6b | Equipment, übrige Punkte: (M1) der Generator bevorzugt über den Vielfaltsbonus (0,15) jedes Gerät, das am Tag noch nicht vorkam, und setzte so in Gym-Plänen „Banded Squats", „Band Curls" und „Kettlebell Schulterdrücken sitzend" neben Langhantel, Kurzhantel, Maschine und Kabel (gemessen: alle 12 erzeugten Hybrid-Pläne der 70 Kombinationen); (M2) Vorlagen- und Generatorpfad behandeln unbekannte Spezialgeräte unterschiedlich; (M3) der Wechsel der Umgebung in den Einstellungen überschreibt den Entwurf; (M4) der „+"-Builder bedient das Home-Gym schwächer; (M5) drei abweichende Gym-Standards (`gymFull`, tot: `gymDefault`, `Equipment.defaultWizardSelection`). | Code-Lesung; Messzeilen `P0VOL` (Spalte `Geraete`) und `P0PLAN` | **M1 behoben** (`PlanGenerator.exerciseScore`: Band und Kettlebell bekommen keinen Vielfaltsbonus mehr, bleiben aber wählbar; gemessen in den erzeugten Gym-Plänen: Band 38 → 0, Kettlebell 44 → 12 Übungen, Tabelle 4.3; die verbleibenden 12 sind „Kettlebell Schulterdrücken sitzend" in den Hybrid-Plänen, sie liegen nach Zielpassung und Komplexität auch ohne Bonus vorn, die Ursache wurde nicht weiter untersucht); M2–M5 **offen**; Spezialgeräte als „alle Maschinen"? **Entscheidung beim Produktverantwortlichen** |
+| B7 | Ersatzübung: Option 1 („nur diese Einheit") existiert nicht, Option 2 („dauerhaft im Plan") nur im Plan-Builder, Option 3 („Gerät ausschließen") nur über die Einstellungen; der `ExerciseAlternativeFinder` lieferte alphabetisch statt nach Nähe, ohne Rangfolge. | Code-Lesung | **teilweise behoben**: Rangfolge im Finder (Bewegungsmuster, Unterart, Gelenkigkeit, Sekundärmuskeln, gewöhnliches vor seltenem Gerät, Schwierigkeit, GIF); die drei Optionen im laufenden Training sind **offen**: sie berühren den Session-Inhaltsvertrag (siehe Abschnitt 5) |
+
+## 4. Messung (CI-Lauf 48558809630, Commit `7b5640a9`)
+
+Quelle: `PlanEvidenceReportTests` und `OnboardingPlanRecommendationTests` geben je Szenario eine Zeile `P0ROW|…` bzw. `P0VOL|…` und die angezeigte Empfehlung als `=== P0PLAN …` in das Job-Log der CI aus; dieser Abschnitt ist daraus abgeleitet (Gym-Standardannahme, 45 Minuten, vorsichtiges Risikoprofil, keine Baseline-Einschränkung).
+
+### 4.1 Die 70 gemeldeten Kombinationen (5 Ziele × 7 Tage × Einsteiger/Wiedereinsteiger)
+
+Zelle = Weg und Wochenform: **V** = kuratierte Vorlage, **E** = aus den Antworten erzeugter Plan, `h+e` = harte Tage (Kraft- und Ausdauereinheiten) + Erholungstage. Einsteiger und Wiedereinsteiger haben dieselbe Struktur; sie unterscheiden sich in der Dosierung (Wiedereinsteiger: ein Satz weniger, mehr Reserve, niedrigere Wochenobergrenze).
+
+**Einsteiger**
+
+| Ziel | 1 Tag | 2 Tage | 3 Tage | 4 Tage | 5 Tage | 6 Tage | 7 Tage |
+|---|---|---|---|---|---|---|---|
+| Muskelaufbau | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Kraft | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Abnehmen | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Funktional | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Hybrid | Konflikt | E 2+0 | E 3+0 | E 3+1 | E 3+2 | E 3+3 | E 3+4 |
+
+**Wiedereinsteiger**
+
+| Ziel | 1 Tag | 2 Tage | 3 Tage | 4 Tage | 5 Tage | 6 Tage | 7 Tage |
+|---|---|---|---|---|---|---|---|
+| Muskelaufbau | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Kraft | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Abnehmen | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Funktional | V 1+0 | V 2+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 | V 3+0 |
+| Hybrid | Konflikt | E 2+0 | E 3+0 | E 3+1 | E 3+2 | E 3+3 | E 3+4 |
+
+Verteilung: **56 Vorlage, 12 erzeugter Plan, 2 sichtbarer Konflikt, 0 ohne Empfehlung** (Hybrid an einem Tag braucht einen Kraft- und einen Ausdauertag; die Oberfläche nennt den Grund und bietet „auf 2 Tage erhöhen" oder „Ziel ändern").
+
+| Stand | ohne Empfehlung | Vorlage | erzeugt | Konflikt | harte Tage bei 7 freien Tagen |
+|---|---|---|---|---|---|
+| Original (vor P0) | **38 von 70** | – | – | – | 7 (sieben volle Krafttage) |
+| Empfehlungsweg (Commit 37737f81, CI-Lauf 48549400262) | 0 | 26 | 42 | 2 | 4 + 3 Erholung |
+| Mit Frequenzregel und Volumendeckel (dieser Lauf) | 0 | 56 | 12 | 2 | 3 (+ 4 Erholung bei erzeugten Plänen; Vorlagen behalten ihre feste Tageszahl) |
+
+**Angezeigte Empfehlung** (Vorlagen-ID bzw. „erzeugt"; Einsteiger und Wiedereinsteiger zeigen dieselbe Vorlage):
+
+| Ziel | 1 Tag | 2 Tage | 3 Tage | 4 Tage | 5 Tage | 6 Tage | 7 Tage |
+|---|---|---|---|---|---|---|---|
+| Muskelaufbau | `full_body_1x` | `full_body_2x` | `full_body` | `full_body` | `full_body` | `full_body` | `full_body` |
+| Kraft | `full_body_1x` | `full_body_2x` | `powerlifting_5x5` | `powerlifting_5x5` | `powerlifting_5x5` | `powerlifting_5x5` | `powerlifting_5x5` |
+| Abnehmen | `full_body_1x` | `full_body_2x` | `fat_loss_fullbody` | `fat_loss_fullbody` | `fat_loss_fullbody` | `fat_loss_fullbody` | `fat_loss_fullbody` |
+| Funktional | `full_body_1x` | `full_body_2x` | `full_body` | `full_body` | `full_body` | `full_body` | `full_body` |
+| Hybrid | Konflikt | erzeugt | erzeugt | erzeugt | erzeugt | erzeugt | erzeugt |
+
+Die vollständigen Tagesinhalte der angezeigten Empfehlungen stehen im Bericht `p0_empfehlungen_70_kombinationen.md` (Notizordner dieser Session-Gruppe).
+
+### 4.2 Wochenvolumen je Muskelgruppe (Gym-Standardannahme)
+
+Effektive Sätze je Woche (direkte Sätze + 0,5 × indirekte; Rechenkonvention nach Pelland et al. 2026) über die großen Muskelgruppen (Brust, Rücken, Schultern, Quadrizeps, Beinbeuger, Gesäß, Bizeps, Trizeps): **kleinster–größter Wert**, davor die harten Tage. `V` = Vorlage (wird nur gemessen, nicht gedeckelt), `E` = erzeugter Plan (Deckel: Einsteiger 16, Wiedereinsteiger 12, Erfahrene 20); „–" = kein Kraftanteil (reine Ausdauerwoche).
+
+**Einsteiger**
+
+| Ziel | 1 Tag | 2 Tage | 3 Tage | 4 Tage | 5 Tage | 6 Tage | 7 Tage |
+|---|---|---|---|---|---|---|---|
+| Muskelaufbau | V h1: 2–8 | V h2: 6–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 |
+| Kraft | V h1: 2–8 | V h2: 6–12 | V h3: 6–16 | V h3: 6–16 | V h3: 6–16 | V h3: 6–16 | V h3: 6–16 |
+| Abnehmen | V h1: 2–8 | V h2: 6–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 |
+| Funktional | V h1: 2–8 | V h2: 6–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 | V h3: 3–12 |
+| Hybrid | – | E h1: 2–6 | E h2: 3–9 | E h2: 3–9 | E h2: 3–9 | E h2: 3–9 | E h2: 3–9 |
+| Ausdauer | E h0: – | E h0: – | E h0: – | E h0: – | E h0: – | E h0: – | E h0: – |
+
+**Wiedereinsteiger**
+
+| Ziel | 1 Tag | 2 Tage | 3 Tage | 4 Tage | 5 Tage | 6 Tage | 7 Tage |
+|---|---|---|---|---|---|---|---|
+| Muskelaufbau | V h1: 2–6 | V h2: 4–9 | V h3: 2–8 | V h3: 2–8 | V h3: 2–8 | V h3: 2–8 | V h3: 2–8 |
+| Kraft | V h1: 2–6 | V h2: 4–9 | V h3: 5–13 | V h3: 5–13 | V h3: 5–13 | V h3: 5–13 | V h3: 5–13 |
+| Abnehmen | V h1: 2–6 | V h2: 4–9 | V h3: 2–9 | V h3: 2–9 | V h3: 2–9 | V h3: 2–9 | V h3: 2–9 |
+| Funktional | V h1: 2–6 | V h2: 4–9 | V h3: 2–8 | V h3: 2–8 | V h3: 2–8 | V h3: 2–8 | V h3: 2–8 |
+| Hybrid | – | E h1: 2–4 | E h2: 2–6 | E h2: 2–6 | E h2: 2–6 | E h2: 2–6 | E h2: 2–6 |
+| Ausdauer | E h0: – | E h0: – | E h0: – | E h0: – | E h0: – | E h0: – | E h0: – |
+
+**Erfahrene (Mittel)**
+
+| Ziel | 1 Tag | 2 Tage | 3 Tage | 4 Tage | 5 Tage | 6 Tage | 7 Tage |
+|---|---|---|---|---|---|---|---|
+| Muskelaufbau | V h1: 2–8 | V h2: 6–12 | V h3: 7–19 | V h4: 11–20 | V h5: 7–28 | V h6: 14–34 | V h6: 14–34 |
+| Kraft | V h1: 2–8 | V h2: 6–12 | V h3: 6–16 | V h4: 11–20 | E h5: 6–20 | V h6: 14–34 | E h6: 6–20 |
+| Abnehmen | V h1: 2–8 | V h2: 6–12 | V h3: 3–12 | V h4: 11–20 | V h5: 7–28 | V h6: 14–34 | V h6: 14–34 |
+| Funktional | V h1: 2–8 | V h2: 6–12 | V h0: – | E h4: 12–16 | V h0: – | E h6: 16–20 | E h6: 16–20 |
+| Hybrid | – | E h1: 2–6 | E h2: 3–14 | V h2: 3–9 | V h3: 3–12 | V h3: 6–13 | E h3: 4–16 |
+| Ausdauer | E h0: – | E h0: – | E h0: – | V h2: 3–9 | V h3: 3–12 | V h3: 6–13 | E h0: – |
+
+**Erfahrene (Fortgeschritten)**
+
+| Ziel | 1 Tag | 2 Tage | 3 Tage | 4 Tage | 5 Tage | 6 Tage | 7 Tage |
+|---|---|---|---|---|---|---|---|
+| Muskelaufbau | V h1: 2–8 | V h2: 6–12 | V h3: 7–19 | V h4: 11–20 | V h5: 7–28 | V h6: 14–34 | V h6: 14–34 |
+| Kraft | V h1: 2–8 | V h2: 6–12 | V h3: 6–16 | V h4: 11–20 | E h5: 6–20 | V h6: 14–34 | E h6: 6–20 |
+| Abnehmen | V h1: 2–8 | V h2: 6–12 | V h3: 3–12 | V h4: 11–20 | V h5: 7–28 | V h6: 14–34 | V h6: 14–34 |
+| Funktional | V h1: 2–8 | V h2: 6–12 | V h0: – | E h4: 12–16 | V h0: – | E h6: 16–20 | E h6: 16–20 |
+| Hybrid | – | E h1: 2–6 | E h2: 3–14 | V h2: 3–9 | V h3: 3–12 | V h3: 6–13 | E h3: 4–16 |
+| Ausdauer | E h0: – | E h0: – | E h0: – | V h2: 3–9 | V h3: 3–12 | V h3: 6–13 | E h0: – |
+
+### 4.3 Gerätemischung in der Gym-Standardannahme
+
+| Weg | Pläne | Übungen | Langhantel | Kurzhantel | Körpergewicht | Maschine | Kabel | Kettlebell | Band |
+|---|---|---|---|---|---|---|---|---|---|
+| Vorlage | 114 | 1676 | 672 | 388 | 156 | 196 | 264 | 0 | 0 |
+| erzeugt | 50 | 548 | 124 | 92 | 135 | 103 | 82 | 12 | 0 |
+
+
+### 4.4 Nachweise: welche Tests welche Regel absichern
+
+Alle Tests laufen in der CI (3138 Tests im Paketlauf, dazu 116 im Plan-Qualitätsbericht, jeweils 0 Fehler; Lauf 48558809630).
+
+| Anforderung | Test |
+|---|---|
+| Alle 70 Kombinationen bekommen eine zielgerechte Empfehlung | `OnboardingPlanRecommendationTests.testTheSeventyReportedCombinationsAllGetAGoalFittingRecommendation` |
+| Ganzer Onboarding-Raum (Ziele, Tage, Tracks, Ausstattungen): Plan oder auflösbarer Konflikt, nie „Kein Plan" | `testEveryOnboardingCombinationGetsAFittingPlanOrAResolvableConflict`, `testEveryOnboardingCombinationHoldsForEveryBaselineBand` |
+| Freie Tage ≠ harte Einheiten, Erholung zwischen den harten Tagen | `testWeeklyLoadPolicyRecommendsFewHardDaysAndFillsTheRestWithRecovery`, `testActiveRecoveryLayoutSpreadsRecoveryBetweenHardDays`, `testStarterWithMoreFreeDaysThanRecommendedGetsThreeHardDaysAndRecoveryBetween`, `testFrequencyDeviationIsReportedOnlyWhereTheRecommendationIsBelowTheFreeDays` |
+| Wochenvolumen wächst nicht mit den freien Tagen, Deckel je Muskel | `testWeeklyVolumeStopsGrowingOnceTheHardDayCapIsReached`, `testGeneratedWeeklyVolumeStaysUnderTheCeilingWhereItCanBeReduced` |
+| Dosierung ohne Stapelung (Wiedereinsteiger, sanfte Woche, „sehr niedrig") | `testGeneratedPlanKeepsTheDosingRulesWithoutStackingReductions`, `testReturnerRecommendationIsDosedLowerThanStarterOnTheSamePlan`, `ReturnerDosingTests`, `BaselineDosingTests` |
+| Gym ohne Pflicht-Erfassung, individuelle Ausschlüsse haben Vorrang | `testGymAssumptionNeverPlansAnExerciseOfAnExcludedDevice`, `EquipmentPlanningContextTests` (Ausschluss überlagert die Annahme, bestätigtes Profil ersetzt sie vollständig) |
+| Ersatzübungen nach Nähe, Spezialgerät nie vor gleichwertigem gewöhnlichem Gerät | `ExerciseAlternativeFinderTests.testAlternativesAreRankedByClosenessToTheOriginalNotAlphabetically`, `testSpecialtyEquipmentIsNeverRankedAheadOfAnOtherwiseEquivalentOrdinaryExercise` |
+| Vorschau = Speicherung = „Neu rechnen", Nutzerdaten unberührt | `OnboardingGeneratedPlanPersistenceTests` (SwiftData) |
+| Die App ruft denselben Empfehlungsweg wie die Matrix, alle Texte in DE/EN/TR | `testOnboardingViewUsesTheSharedRecommendationPathForEveryOutcome`, `testNewOnboardingTextsExistInAllThreeLanguagesWithMatchingPlaceholders` |
+| Die Messung selbst stimmt (bekannter Plan → bekannte Zahlen) | `PlanEvidenceReportTests` |
+
+**Nicht durch Tests belegt:** Ersatzübung im laufenden Training (Option 1–3; nicht umgesetzt, siehe Abschnitt 5), das Verhalten der Onboarding-Oberfläche auf einem Gerät (Karte „Training und Erholung", Gym-Hinweisseite) und die praktische Abnahme im Simulator bzw. auf dem iPhone.
+
+## 5. Maßnahmenplan
+
+**In PR #331 umgesetzt:** gemeinsamer Empfehlungsweg (Vorlage → erzeugter Plan → sichtbarer Konflikt), Frequenzregel R1 samt Bestätigung im Onboarding, Wochenvolumen-Deckel R2 (folgt derselben einen Wiedereinstiegs-Entscheidung wie die Dosierung: Wiedereinsteiger **oder** sanfte erste Woche → Obergrenze 12), Gym-Annahme respektiert Ausschlüsse und wird von den Einstellungen nicht mehr unbemerkt bestätigt (B6), Band/Kettlebell ohne Vielfaltsbonus (M1), Ranking der Ersatzübungen, entschärfte Texte (B5), Messung (`PlanEvidenceReportTests`), neue Tests.
+
+**Offen, in dieser Reihenfolge:**
+1. **Ersatzübung im laufenden Training (B7).** Die laufende Einheit trägt ihren eigenen eingefrorenen Inhalt (`TrainingDayContentSnapshot`, `SessionContentResolver`): Anzeige und Zielwerte kommen aus dem Snapshot-Eintrag, Sätze werden gegen die Live-`Exercise` geloggt. Ein Ersatz „nur für diese Einheit" braucht eine Erweiterung dieses Vertrags (Übungsname im Eintrag ≠ Live-Übung), und ein Ersatz „dauerhaft im Plan" mitten in der Einheit lässt die archivierte Original-Übung als `removedFromLiveDay` zurück. Vor jeder Umsetzung muss geklärt sein, unter welchem Namen Sätze, Verlauf und persönliche Rekorde der Ersatzübung geführt werden (nie die des Originals überschreiben). Das lässt sich ohne Simulator/Gerät nicht verlässlich prüfen und ist deshalb ein eigener PR mit eigener Abnahme. Bausteine, die bereits stehen: Ranking im Finder, Archivierungsmuster aus `PlanEquipmentAdaptationApplier.apply` (Original archivieren, neue `Exercise` über `ProgramInstantiator.makeExercise`, `swappedFromOriginal`), Ausschluss über `UserEquipmentProfile` (`.unavailable`, wirkt jetzt auch bei unbestätigter Gym-Annahme).
+2. **Hybrid/Ausdauer getrennt bewerten (B3)** nach Entscheidung zum Ausdaueranteil.
+3. **Übrige Equipment-Punkte (M2–M5):** einheitliche Behandlung unbekannter Spezialgeräte in Vorlagen- und Generatorpfad, Entwurf beim Umgebungswechsel, Home-Gym im „+"-Builder, die drei Gym-Standards zu einem zusammenführen.
+4. **Anzeigetexte „Optimal"/„Übervolumen" (R12)** umbenennen (Produktentscheidung, betrifft den Progress-Tab).
+
+**Entscheidungen beim Produktverantwortlichen:** (a) zählen Spezialgeräte (Smith-Maschine, GHD, Landmine, Trap-Bar) zu „allen Maschinen" der Gym-Annahme? Aktuell nein: sie bleiben „unbekannt" und werden nicht bevorzugt; (b) Umbenennung der Volumen-Anzeige (R12); (c) ob die Wiedereinsteiger-Obergrenze 12 effektive Sätze beibehalten wird; (d) **Erfahrene mit 5–6 freien Tagen:** Vorlage nur dann empfehlen, wenn ihr Wochenvolumen die Obergrenze (20) einhält, sonst den erzeugten, gedeckelten Plan. Kleinste Änderung: eine Prüfung im `OnboardingPlanRecommender`. Folge: kuratierte 5-/6-Tage-Splits werden Erfahrenen im Onboarding nicht mehr vorgeschlagen (bleiben im Katalog), und Wiedereinsteiger-Kraft (13 > 12 effektive Sätze) wechselt von der Vorlage auf einen erzeugten Plan. Ohne diese Entscheidung steigt das Volumen Erfahrener mit den freien Tagen weiter (14–34 effektive Sätze bei 6 Tagen).
+
+## 6. Nicht geprüft
+
+- Volltexte der Quellen sind nur zum Teil gelesen (ACSM: erste ca. 40.000 Zeichen; Pelland, BJSM: nur Abstract). Aussagen darüber hinaus sind **nicht** belegt.
+- Kein Test lief lokal (nur Typprüfung von Core und Tests); die Testläufe und Messzeilen stammen aus der CI. Der Simulator (macbox) stand nicht zur Verfügung, die Abnahme auf dem iPhone steht aus.
+- Die Inventur der Dosisregeln stammt aus einer Code-Lesung mit Stichproben; Zahlen im Code (Zeilenzählungen wie „276 von 517") sind Textsuchen, keine Parser-Ergebnisse.
