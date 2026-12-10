@@ -176,7 +176,7 @@ public final class Exercise {
         if let equipment {
             return equipment == .barbell
         }
-        return ExerciseLibraryData.all.first { $0.name == name }?.equipment == .barbell
+        return ExerciseLibraryData.byName[name]?.equipment == .barbell
     }
 
     /// DEL-200: Snapshot des Arbeitsgewichts VOR einer Deload-Woche.

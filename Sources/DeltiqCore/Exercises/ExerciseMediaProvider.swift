@@ -33,7 +33,7 @@ public enum ExerciseMediaProvider {
     /// erhalten: "Shrug (KH)" und "Shrug (LH)" sind zwei verschiedene
     /// Uebungen und muessen unterscheidbare Keys behalten.
     public static func normalizedKey(for name: String) -> String {
-        var working = name.replacingOccurrences(of: "ß", with: "ss")
+        var working = ExerciseLegacyNames.canonicalName(for: name).replacingOccurrences(of: "ß", with: "ss")
         working = working.folding(options: .diacriticInsensitive, locale: Locale(identifier: "de_DE"))
         working = working.lowercased()
 

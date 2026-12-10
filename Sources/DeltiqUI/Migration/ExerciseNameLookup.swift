@@ -35,8 +35,7 @@ enum ExerciseNameLookup {
     /// `nil` zurueck wenn der Name ein freier User-Custom-Wert ist (keine
     /// Library-Entsprechung).
     static func localizationKey(forStoredName name: String) -> String? {
-        if let entry = ExerciseLibraryData.all.first(where: { $0.name == name }),
-           let key = entry.localizationKey {
+        if let key = ExerciseLibraryData.byName[name]?.localizationKey {
             return key
         }
         return reverseLookupCache[name]
@@ -47,6 +46,7 @@ enum ExerciseNameLookup {
     /// `nil` fuer Custom-Uebungen (kein Library-Hit).
     static func canonicalBaseName(forStoredName name: String) -> String? {
         if libraryNamesSet.contains(name) { return name }
+        if let canonical = ExerciseLegacyNames.canonicalByLegacyName[name] { return canonical }
         guard let key = reverseLookupCache[name] else { return nil }
         return ExerciseLibraryData.all.first { $0.localizationKey == key }?.name
     }

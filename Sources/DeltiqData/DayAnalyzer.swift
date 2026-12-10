@@ -343,9 +343,7 @@ public enum DayAnalyzer {
         // tragen frei angelegte Uebungen (kein Library-Match) ihren beim
         // Erstellen gewaehlten Zielmuskel in den Muscle-Focus.
         if let override = exercise.primaryMuscle { return override }
-        return ExerciseLibraryData.all
-            .first(where: { $0.name == exercise.name })?
-            .primaryMuscle
+        return ExerciseLibraryData.byName[exercise.name]?.primaryMuscle
     }
 
     // MARK: - Load Score (Gesamtbelastung)

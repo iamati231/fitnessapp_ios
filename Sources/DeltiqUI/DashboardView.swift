@@ -3739,7 +3739,7 @@ public struct DashboardView: View {
     /// Statischer Lookup vom Library-Namen auf MuscleGroup. Custom-Uebungen
     /// und Unbekannte returnen nil → zaehlen nicht ins Volume mit.
     private static func muscleForName(_ name: String) -> MuscleGroup? {
-        ExerciseLibraryData.all.first { $0.name == name }?.primaryMuscle
+        ExerciseLibraryData.byName[name]?.primaryMuscle
     }
 
     private static func currentWeekStart() -> Date {

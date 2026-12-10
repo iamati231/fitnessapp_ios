@@ -343,6 +343,23 @@ public enum LibrarySeeder {
         return removed
     }
 
+    /// Benennt System-Vorlagen aus aelteren Installationen (deutsche Katalognamen) auf den kanonischen englischen
+    /// Namen um, bevor Backfills nach Namen vergleichen. Eigene Uebungen bleiben unberuehrt; idempotent.
+    @discardableResult
+    public static func renameLegacySystemTemplatesIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false }
+        )
+        guard let templates = try? context.fetch(descriptor) else { return 0 }
+        var renamed = 0
+        for template in templates {
+            guard let canonical = ExerciseLegacyNames.canonicalByLegacyName[template.name] else { continue }
+            template.name = canonical
+            renamed += 1
+        }
+        return renamed
+    }
+
     /// DEL-051: One-Shot-Backfill der Snapshot-Felder auf vorhandenen
     /// `ExerciseLog`-Eintraegen. Bestand aus den Pre-DEL-051-Versionen hat
     /// `exerciseNameSnapshot == nil` — `resolvedExerciseName` fallback'ed

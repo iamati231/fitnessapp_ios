@@ -15,10 +15,13 @@ public enum ExerciseLibraryData {
     /// bewusst defensiv: ein zukuenftiger Namenskonflikt soll den Matcher nie
     /// zum Absturz bringen (aktuell 229 von 229 Namen eindeutig, siehe
     /// docs/PLAN_CATALOG_AUDIT.md).
-    public static let byName: [String: ExerciseTemplateSpec] = Dictionary(
-        all.map { ($0.name, $0) },
-        uniquingKeysWith: { first, _ in first }
-    )
+    public static let byName: [String: ExerciseTemplateSpec] = {
+        var map = Dictionary(all.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        for (legacy, canonical) in ExerciseLegacyNames.canonicalByLegacyName {
+            if let spec = map[canonical] { map[legacy] = spec }
+        }
+        return map
+    }()
 
     public static let all: [ExerciseTemplateSpec] = [
         // ── BARBELL · CHEST ────────────────────────────────────────────────
@@ -1329,8 +1332,8 @@ public enum ExerciseLibraryData {
         forExerciseName name: String,
         targetEnvironment env: EnvironmentType
     ) -> AlternativeResolution {
-        // Find the source spec to check its native equipment.
-        let sourceSpec = all.first { $0.name == name }
+        let name = ExerciseLegacyNames.canonicalName(for: name)
+        let sourceSpec = byName[name]
         // Issue #314: eine deaktivierte Quelluebung darf NIE stayCompatible
         // liefern, auch wenn ihr Equipment zur Umgebung passt - sonst bleibt
         // der Nutzer stillschweigend auf einer fachlich als falsch erkannten
@@ -1344,7 +1347,7 @@ public enum ExerciseLibraryData {
         }
 
         guard let altName = alternatives[name]?[env],
-              let altSpec = all.first(where: { $0.name == altName }),
+              let altSpec = byName[altName],
               !altSpec.isDeactivated,
               isCompatible(altSpec, with: env)
         else {
@@ -1372,7 +1375,7 @@ public enum ExerciseLibraryData {
     /// Cross-module wrapper (DeltiqData → DeltiqCore): prüft Exercise-Kompatibilität
     /// inkl. `equipmentRequirement`, nicht nur `equipment`-Klasse.
     public static func isCompatibleWith(exerciseName name: String, environment env: EnvironmentType) -> Bool {
-        guard let spec = all.first(where: { $0.name == name }) else { return false }
+        guard let spec = byName[name] else { return false }
         return isCompatible(spec, with: env)
     }
 

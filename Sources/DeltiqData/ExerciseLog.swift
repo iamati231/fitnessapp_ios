@@ -167,8 +167,8 @@ public final class ExerciseLog {
     /// dann auf die Live-Exercise zurueck, wenn der Snapshot leer ist (pre-
     /// DEL-051-Bestand vor Backfill).
     public var resolvedExerciseName: String? {
-        if let snap = exerciseNameSnapshot, !snap.isEmpty { return snap }
-        return exercise?.customName ?? exercise?.name
+        if let snap = exerciseNameSnapshot, !snap.isEmpty { return ExerciseLegacyNames.canonicalName(for: snap) }
+        return (exercise?.customName ?? exercise?.name).map(ExerciseLegacyNames.canonicalName(for:))
     }
 
     /// Settings-Epic Phase 6 (EXLIB-07/09): stabile Vorlagen-ID, snapshot-
