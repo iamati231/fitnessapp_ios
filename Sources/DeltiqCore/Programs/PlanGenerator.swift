@@ -388,12 +388,9 @@ public enum PlanGenerator {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(selection.experience)
-        // P1 Planwahl: eine ausdruecklich gewaehlte Kategorie (Plan-Assistent, Trainingsart) hebt Kettlebell/Band an,
-        // die die Gym-Annahme nicht voraussetzt - sonst blieben angetippte Geraete ohne jede Uebung.
-        let profile = equipmentProfile?.admitting(categories: equipmentSet)
         let equipmentPool = ExerciseLibraryData.all.filter {
             equipmentSet.contains($0.equipment) && !$0.isCardio
-                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: equipmentProfile, allowedDifficulties: allowedDifficulties)
         }
         let banded: [ExerciseTemplateSpec]
         if let bands = baselineBands {

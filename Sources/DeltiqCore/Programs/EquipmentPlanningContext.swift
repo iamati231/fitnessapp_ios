@@ -128,7 +128,7 @@ public extension UserEquipmentProfile {
 
     /// P1 Planwahl: Zusatzgeraete, die die unbelegte Gym-Annahme NICHT voraussetzt - nicht jedes Studio hat Kettlebells
     /// oder Widerstandsbaender, und nicht jede Person will damit trainieren. Sie bleiben vollstaendig im Katalog und
-    /// zaehlen, sobald der Nutzer sie ausdruecklich waehlt (bestaetigte Ausstattung, Plan-Assistent, Trainingsart;
+    /// zaehlen, sobald der Nutzer sie ausdruecklich waehlt (bestaetigte Ausstattung oder Auswahl im Plan-Assistenten;
     /// siehe `admitting(categories:)`). `category` ist die zugehoerige Trainingsmittel-Kategorie (Vorauswahl des
     /// Plan-Assistenten, `Equipment.defaultWizardSelection`).
     /// Bewusst NICHT Teil von `gymFullExcludedSpecialtyItems`: diese Menge steuert das Ersatz-Ranking
@@ -161,9 +161,11 @@ public extension UserEquipmentProfile {
         return profile
     }
 
-    /// P1 Planwahl: ausdruecklich gewaehlte Kategorien (Plan-Assistent, Trainingsart) heben ein noch UNBEKANNTES
-    /// Zusatzgeraet der Gym-Annahme auf verfuegbar. `.unavailable` gewinnt immer; alles andere bleibt unveraendert.
-    internal func admitting(categories: Set<Equipment>) -> UserEquipmentProfile {
+    /// P1 Planwahl: ausdruecklich gewaehlte Kategorien (Plan-Assistent) heben ein noch UNBEKANNTES Zusatzgeraet der
+    /// Gym-Annahme auf verfuegbar. `.unavailable` gewinnt immer; alles andere bleibt unveraendert. Nur der Plan-
+    /// Assistent ruft das auf - Generator und Ersetzen-Suche nehmen das Profil, wie es ist (sonst wuerde eine nur
+    /// aus der Trainingsart abgeleitete Kategorie ein unbekanntes Geraet anheben).
+    public func admitting(categories: Set<Equipment>) -> UserEquipmentProfile {
         var result = self
         for (category, item) in Self.gymAssumptionExcludedAccessories
         where categories.contains(category) && availability(for: item) == .unknown {

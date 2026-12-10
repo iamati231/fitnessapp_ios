@@ -1504,9 +1504,11 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         XCTAssertTrue(codes.contains("cardioWithoutTarget"), "\(codes)")
     }
 
-    func testGymAssumptionSeedsTheBuilderWithEveryEquipmentCategory() {
+    func testGymAssumptionSeedsTheBuilderWithEveryEquipmentCategoryExceptKettlebellAndBand() {
         let context = EquipmentPlanningResolver.resolve(environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false)
-        XCTAssertEqual(context.builderEquipmentPreferences, Set(Equipment.allCases))
+        // P1 Planwahl: Kettlebell und Widerstandsband gehoeren nicht zur unbelegten Gym-Annahme; der Katalog behaelt
+        // sie, und die ausdrueckliche Wahl im Plan-Assistenten nimmt sie auf (`UserEquipmentProfile.admitting`).
+        XCTAssertEqual(context.builderEquipmentPreferences, Set(Equipment.allCases).subtracting([.kettlebell, .band]))
         // Vorher: Legacy-Projektion nur bei bestaetigter Erfassung -> leer -> reiner Koerpergewichtsplan.
         XCTAssertEqual(GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: []), [.bodyweight])
         let confirmedHome = EquipmentPlanningResolver.resolve(

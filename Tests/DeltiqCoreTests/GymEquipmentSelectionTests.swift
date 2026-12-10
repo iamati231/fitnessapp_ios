@@ -58,6 +58,13 @@ final class GymEquipmentSelectionTests: XCTestCase {
         ExerciseLibraryData.byName[exercise.name]?.equipment
     }
 
+    /// Die Uebung braucht ein Geraet, das das Profil nicht hergibt (z.B. die Kettlebell selbst, nicht nur eine
+    /// Kurzhantel-Alternative aus `.any`).
+    private func needsAccessory(_ spec: ExerciseTemplateSpec, _ profile: UserEquipmentProfile) -> Bool {
+        guard let requirement = spec.equipmentRequirement else { return false }
+        return !requirement.evaluate(against: profile).isSatisfied
+    }
+
     private func describe(_ result: PlanGenerator.Result) -> String {
         result.days.map { day in
             let items = day.spec.exercises.map { "\($0.name) [\(equipment(of: $0)?.rawValue ?? "?")]" }
@@ -145,58 +152,89 @@ final class GymEquipmentSelectionTests: XCTestCase {
 
     // MARK: - Pool: Kettlebell/Band nur auf ausdrueckliche Wahl (Matrix 6, 7, 8, 11)
 
+    /// Wie im Plan-Assistenten: die ausdrueckliche Wahl hebt das Profil an (`UserEquipmentProfile.admitting`), der
+    /// Generator nimmt das Profil, wie es ist - eine nur aus der Trainingsart abgeleitete Kategorie hebt nichts an.
     func testKettlebellAndBandEnterThePoolOnlyOnExplicitSelection() {
         let assumption = gymAssumption()
         let base = assumption.legacyEquipmentPreferences
-        for (category, name) in [(Equipment.kettlebell, "Kettlebell"), (.band, "Band")] {
-            func pool(_ categories: Set<Equipment>, _ profile: UserEquipmentProfile) -> [ExerciseTemplateSpec] {
+        for (category, item) in [(Equipment.kettlebell, EquipmentItem.kettlebell), (.band, .resistanceBand)] {
+            func pool(_ selected: Set<Equipment>, _ profile: UserEquipmentProfile) -> [ExerciseTemplateSpec] {
                 PlanGenerator.strengthPool(
                     for: PlanGeneratorTypeSelection(
-                        kind: .dumbbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .advanced, equipmentPool: categories
+                        kind: .dumbbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .advanced, equipmentPool: selected
                     ),
                     baselineBands: nil, equipmentProfile: profile
                 )
             }
-            XCTAssertFalse(base.contains(category), "\(name) gehoert nicht zur Gym-Annahme")
+            let selected = base.union([category])
+            XCTAssertFalse(base.contains(category), "\(category) gehoert nicht zur Gym-Annahme")
+            XCTAssertEqual(assumption.availability(for: item), .unknown, "\(item) bleibt in der Annahme unbekannt")
             XCTAssertFalse(pool(base, assumption).contains { $0.equipment == category },
-                           "\(name) ohne ausdrueckliche Wahl nicht im Gym-Pool")
-            XCTAssertTrue(pool(base.union([category]), assumption).contains { $0.equipment == category },
-                          "\(name) ausdruecklich gewaehlt: im Pool")
+                           "\(category) ohne ausdrueckliche Wahl nicht im Gym-Pool")
+            XCTAssertFalse(pool(selected, assumption).contains { $0.equipment == category && needsAccessory($0, assumption) },
+                           "\(category): der Generator hebt ein unbekanntes Geraet nicht selbst an")
+            let admitted = assumption.admitting(categories: selected)
+            XCTAssertTrue(pool(selected, admitted).contains { $0.equipment == category && needsAccessory($0, assumption) },
+                          "\(category) ausdruecklich gewaehlt: Uebungen, die das Geraet brauchen, im Pool")
             var excluded = assumption
-            let item: EquipmentItem = category == .kettlebell ? .kettlebell : .resistanceBand
             excluded.availability[item] = .unavailable
-            XCTAssertFalse(pool(base.union([category]), excluded).contains { $0.equipment == category },
-                           "\(name): ein ausdruecklicher Ausschluss gewinnt auch gegen die Auswahl")
+            let excludedAdmitted = excluded.admitting(categories: selected)
+            XCTAssertEqual(excludedAdmitted.availability(for: item), .unavailable, "\(item): `.unavailable` gewinnt immer")
+            XCTAssertFalse(pool(selected, excludedAdmitted).contains { $0.equipment == category && needsAccessory($0, excluded) },
+                           "\(category): ein ausdruecklicher Ausschluss gewinnt auch gegen die Auswahl")
         }
     }
 
-    /// Dieselbe Regel im manuellen Ersetzen-Dialog des Plan-Assistenten (`ExerciseAlternativeFinder.alternatives`).
+    /// Dieselbe Regel im manuellen Ersetzen-Dialog des Plan-Assistenten: er reicht das angehobene Profil durch, die
+    /// Suche (`ExerciseAlternativeFinder.alternatives`) nimmt es unveraendert.
     func testReplacementDialogHonoursExplicitKettlebellSelectionToo() {
-        let kettlebellExercises = ExerciseLibraryData.all.filter { $0.equipment == .kettlebell }
-        let kettlebellNames = Set(kettlebellExercises.map(\.name))
+        let kettlebellMuscles = Set(ExerciseLibraryData.all.filter { $0.equipment == .kettlebell }.map(\.primaryMuscle))
         // Je Muskel mit Kettlebell-Uebung ein Kurzhantel-Original; gezaehlt wird die Vereinigung aller Vorschlaege.
-        let originals = Set(kettlebellExercises.map(\.primaryMuscle)).compactMap { muscle in
+        let originals = kettlebellMuscles.compactMap { muscle in
             ExerciseLibraryData.all.first {
                 $0.equipment == .dumbbell && !$0.isCardio && $0.primaryMuscle == muscle && $0.planPattern != .stretch
             }
         }
         XCTAssertFalse(originals.isEmpty, "Testaufbau: Kurzhantel-Originale vorhanden")
         let assumption = gymAssumption()
-        func offered(_ pool: Set<Equipment>, _ profile: UserEquipmentProfile) -> Set<String> {
-            Set(originals.flatMap { original in
+        let base = assumption.legacyEquipmentPreferences
+        let selected = base.union([.kettlebell])
+        func offered(_ pool: Set<Equipment>, _ profile: UserEquipmentProfile) -> [ExerciseTemplateSpec] {
+            originals.flatMap { original in
                 ExerciseAlternativeFinder.alternatives(
                     for: original.name, equipmentPool: pool, maxExperience: .advanced, profile: profile, limit: 500
-                ).map(\.name)
-            })
+                )
+            }
         }
-        let base = assumption.legacyEquipmentPreferences
-        XCTAssertTrue(offered(base, assumption).isDisjoint(with: kettlebellNames), "ohne Wahl keine Kettlebell-Vorschlaege")
-        XCTAssertFalse(offered(base.union([.kettlebell]), assumption).isDisjoint(with: kettlebellNames),
-                       "ausdruecklich gewaehlte Kettlebell: Alternativen duerfen sie enthalten")
+        XCTAssertFalse(offered(base, assumption).contains { $0.equipment == .kettlebell }, "ohne Wahl keine Kettlebell-Vorschlaege")
+        XCTAssertFalse(offered(selected, assumption).contains { $0.equipment == .kettlebell && needsAccessory($0, assumption) },
+                       "die Suche hebt ein unbekanntes Geraet nicht selbst an")
+        XCTAssertTrue(
+            offered(selected, assumption.admitting(categories: selected))
+                .contains { $0.equipment == .kettlebell && needsAccessory($0, assumption) },
+            "ausdruecklich gewaehlte Kettlebell: Alternativen duerfen sie enthalten"
+        )
         var excluded = assumption
         excluded.availability[.kettlebell] = .unavailable
-        XCTAssertTrue(offered(base.union([.kettlebell]), excluded).isDisjoint(with: kettlebellNames),
-                      "ein ausdruecklicher Ausschluss gewinnt auch im Ersetzen-Dialog")
+        XCTAssertFalse(
+            offered(selected, excluded.admitting(categories: selected))
+                .contains { $0.equipment == .kettlebell && needsAccessory($0, excluded) },
+            "ein ausdruecklicher Ausschluss gewinnt auch im Ersetzen-Dialog"
+        )
+    }
+
+    /// UI-Verdrahtung (wie die uebrigen Quelltext-Pins): der Plan-Assistent hebt das Profil mit der ausdruecklichen
+    /// Wahl an und reicht dasselbe an Generator und Ersetzen-Dialog.
+    func testPlanBuilderPassesTheAdmittedProfileToGeneratorAndReplaceDialog() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Sources/DeltiqUI/Workout/PlanBuilderView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(source.contains("preseededEquipmentProfile?.admitting(categories: equipmentPreferences)"))
+        XCTAssertTrue(source.contains("equipmentProfile: planningEquipmentProfile,"), "Generator-Eingabe")
+        XCTAssertTrue(source.contains("profile: planningEquipmentProfile,"), "Ersetzen-Dialog")
     }
 
     // MARK: - Plaene: Gym-Annahme (Matrix 1, 6, 11 + Vollstaendigkeit ueber Ziele und Tage)
@@ -294,10 +332,11 @@ final class GymEquipmentSelectionTests: XCTestCase {
     func testPlansWithExplicitKettlebellAndBandStayConsistentWithThePool() {
         let profile = gymAssumption()
         let preferences = profile.legacyEquipmentPreferences.union([.kettlebell, .band])
+        let admitted = profile.admitting(categories: preferences)
         var violations: [String] = []
         for goal in Self.goals {
             for level in Self.levels {
-                guard let plan = built(goal: goal, days: 4, level: level, preferences: preferences, profile: profile) else { continue }
+                guard let plan = built(goal: goal, days: 4, level: level, preferences: preferences, profile: admitted) else { continue }
                 let report = PlanQualityAnalyzer.analyze(plan.result, input: plan.input)
                 for issue in report.issues where Self.structuralIssueCodes.contains(issue.code) {
                     violations.append("\(goal.rawValue)/\(level.rawValue): \(issue.code) \(issue.detail)")
