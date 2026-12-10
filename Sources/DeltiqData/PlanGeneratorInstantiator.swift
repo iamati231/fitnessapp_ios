@@ -850,13 +850,17 @@ public enum PlanGeneratorInstantiator {
                 skippedDueToUnresolvableEquipment += 1
                 continue
             }
+            // `type` gehoert zum Inhalt: die Haerte-Reihenfolge (`spreadByHardness`) kann bei geaendertem Profil/Start-Check
+            // andere Tag-Arten auf denselben `sequenceIndex` legen - ohne `targetType` bliebe der Tag z.B. `.push`, trueg
+            // aber Zug-Inhalt. Nur unberuehrte Tage kommen hier an (Fingerprint enthaelt `type`), nie ein manuell geaenderter.
             snapshots.append(apply(
                 generatedSpec,
                 to: day,
                 timeBasedNames: timeBasedNames,
                 compoundNames: compoundNames,
                 specByName: specByName,
-                in: context
+                in: context,
+                targetType: generatedSpec.type
             ))
             rewritten += 1
         }
@@ -923,11 +927,8 @@ public enum PlanGeneratorInstantiator {
         let oldEnduranceRestDurationSeconds: Int?
         let oldEnduranceSportKind: TrainingTypeKind?
         let oldGenerationFingerprint: String?
-        /// Task 6 (Laufcoaching Dual-Path, Phase B): nur gesetzt, wenn `apply`
-        /// mit einem non-nil `targetType` aufgerufen wurde (bisher nie - nur
-        /// `insertCoachCardioDays` tut das). `nil` fuer jeden bestehenden
-        /// Ersetzungspfad-Aufruf (`recalculate`/`applyCoachCardioAdjustment`) -
-        /// `revert` macht dort entsprechend nichts mit `day.type` (echtes No-op).
+        /// Nur gesetzt, wenn `apply` mit einem non-nil `targetType` aufgerufen wurde (`recalculate`: immer; Task 6 Laufcoaching:
+        /// eingefuegte Cardio-Tage). `revert` stellt damit die Tag-Art wieder her; `nil` = `type` wurde nicht angefasst.
         let oldType: DayType?
     }
 
@@ -953,13 +954,9 @@ public enum PlanGeneratorInstantiator {
         compoundNames: Set<String>,
         specByName: [String: ExerciseTemplateSpec],
         in context: ModelContext,
-        // Task 6 (Laufcoaching Dual-Path, Phase B): `apply` selbst setzt `type` sonst NIE (verifiziert
-        // durch vollstaendiges Lesen dieser Funktion) - der bestehende Ersetzungspfad
-        // (`recalculate`/`applyCoachCardioAdjustment`) laesst diesen Parameter weg (`nil`, Default)
-        // und bleibt dadurch byte-identisch zum Verhalten vor dieser Ergaenzung. Nur
-        // `insertCoachCardioDays` setzt ihn (`.cardio`) - ein eingefuegter Tag braucht den
-        // expliziten Typ-Wechsel weg von `.rest`, den der Ersetzungspfad nie brauchte, weil dort der
-        // Typ schon vorher stimmte.
+        // `apply` setzt `type` nur mit diesem Parameter (`nil` = unveraendert). `recalculate` uebergibt die Art des neu
+        // erzeugten Tages - die Haerte-Reihenfolge kann sie auf einem `sequenceIndex` verschieben; ein eingefuegter
+        // Cardio-Tag (Task 6 Laufcoaching) braucht den Wechsel weg von `.rest`.
         targetType: DayType? = nil
     ) -> DayMutationSnapshot {
         let oldExercises = day.activeExercises
@@ -1131,6 +1128,9 @@ public enum PlanGeneratorInstantiator {
             day.enduranceRestDurationSeconds = snapshot.oldEnduranceRestDurationSeconds
             day.enduranceSportKind = snapshot.oldEnduranceSportKind
             day.generationFingerprint = snapshot.oldGenerationFingerprint
+            // `apply(targetType:)` hat die Tag-Art gesetzt (jetzt auch `recalculate`): ein gescheiterter Save macht ALLES
+            // rueckgaengig, also auch sie.
+            if let oldType = snapshot.oldType { day.type = oldType }
         }
     }
 
