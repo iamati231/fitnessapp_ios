@@ -185,6 +185,46 @@ final class PlateauDetectorTests: XCTestCase {
         XCTAssertEqual(f?.exerciseName, "Kniebeuge")
     }
 
+    // MARK: - stagnationOnly (Dashboard-Plateau-Karte)
+
+    /// Kniebeuge faellt ueber 50 Tage um mehr als 10 % (Rueckgang), Bankdruecken stagniert ueber 30 Tage. Ohne den
+    /// Filter gewinnt der Rueckgang (laengere Periode) - das Dashboard verwarf ihn danach und zeigte GAR keinen Befund.
+    private var regressionShadowingAStagnation: [PlateauDetector.Exposition] {
+        exps(name: "Kniebeuge", id: UUID(), count: 6, intervalDays: 10, e1RMs: [100, 100, 100, 100, 80, 80])
+            + exps(name: "Bankdrücken", id: UUID(), count: 4, intervalDays: 10, e1RMs: [80, 80, 80, 80])
+    }
+
+    func test_stagnationOnly_aRegressionDoesNotShadowAnotherExercisesStagnation() {
+        let f = PlateauDetector.detect(expositions: regressionShadowingAStagnation, stagnationOnly: true)
+        XCTAssertEqual(f?.exerciseName, "Bankdrücken")
+        XCTAssertEqual(f?.status, .stagnation)
+    }
+
+    /// Ohne den Schalter bleibt alles wie bisher: der laengste Befund gewinnt, auch ein Rueckgang.
+    func test_withoutStagnationOnly_theLongestFindingStillWinsEvenARegression() {
+        let f = PlateauDetector.detect(expositions: regressionShadowingAStagnation)
+        XCTAssertEqual(f?.exerciseName, "Kniebeuge")
+        XCTAssertEqual(f?.status, .regression)
+    }
+
+    func test_stagnationOnly_withOnlyARegressionFindsNothing() {
+        let e = exps(count: 4, intervalDays: 10, e1RMs: [100, 100, 80, 80])
+        XCTAssertNotNil(PlateauDetector.detect(expositions: e), "Ausgangslage: es gibt einen Rueckgang-Befund")
+        XCTAssertNil(PlateauDetector.detect(expositions: e, stagnationOnly: true))
+    }
+
+    /// Quelltext-Scan (die UI-Tests laufen im CI nicht): das Dashboard nimmt die gefilterte Auswahl.
+    func test_theDashboardAsksForStagnationOnly() throws {
+        let dashboard = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Sources/DeltiqUI/DashboardView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(dashboard.contains("PlateauDetector.detect(expositions: exps, stagnationOnly: true)"))
+        XCTAssertFalse(dashboard.contains("result?.status == .stagnation ? result : nil"), "kein Filter NACH der Auswahl")
+    }
+
     // MARK: - Deterministisch
 
     func test_twoPlateau_longerPeriodWins() {
