@@ -53,7 +53,8 @@ public enum FourWeekReviewAssembler {
         in context: ModelContext,
         for plan: TrainingPlan? = nil,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        defaults: UserDefaults = .standard
     ) -> FourWeekReviewOrchestrator.Review {
         let resolvedPlan = plan ?? primaryActivePlan(in: context)
         let blockStart = resolvedPlan.flatMap {
@@ -93,7 +94,9 @@ public enum FourWeekReviewAssembler {
             latestCheckIn: latestCheckInFeedback(in: context, since: blockStart, asOf: now),
             deloadRecommended: shouldRecommendDeload(in: context, now: now, calendar: calendar),
             comebackSignal: comebackSignal,
-            deloadAlreadyActive: DeloadManager.isActive(in: context)
+            deloadAlreadyActive: DeloadManager.isActive(in: context),
+            // Dieselbe Einstellung wie Dashboard und Trainingsstart (`@AppStorage("pref_deload_enabled")`, Standard: an).
+            deloadSuggestionsEnabled: defaults.object(forKey: "pref_deload_enabled") as? Bool ?? true
         ))
     }
 

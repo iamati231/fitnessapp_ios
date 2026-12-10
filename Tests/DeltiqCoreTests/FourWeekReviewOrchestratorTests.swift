@@ -250,14 +250,16 @@ final class FourWeekReviewOrchestratorTests: XCTestCase {
         deloadRecommended: Bool = false,
         comebackSignal: FourWeekReviewOrchestrator.ComebackSignal? = nil,
         deloadAlreadyActive: Bool = false,
-        hadComplaints: Bool = false
+        hadComplaints: Bool = false,
+        deloadSuggestionsEnabled: Bool = true
     ) -> FourWeekReviewOrchestrator.Review {
         FourWeekReviewOrchestrator.review(.init(
             participation: evaluatedSummary(plannedCount: 12, completedCount: 12, missedCount: 0),
             latestCheckIn: fullCheckIn(hadComplaints: hadComplaints, goalStillCurrent: true, exertionFeedback: exertion),
             deloadRecommended: deloadRecommended,
             comebackSignal: comebackSignal,
-            deloadAlreadyActive: deloadAlreadyActive
+            deloadAlreadyActive: deloadAlreadyActive,
+            deloadSuggestionsEnabled: deloadSuggestionsEnabled
         ))
     }
 
@@ -296,6 +298,40 @@ final class FourWeekReviewOrchestratorTests: XCTestCase {
             reviewWith(exertion: .tooHard, hadComplaints: true).outcome,
             .concernsFound([.complaintsReported, .exertionTooHigh])
         )
+    }
+
+    // MARK: - "Deload-Vorschlaege" aus
+
+    /// Die Einstellung heisst "Aus: keine Vorschlaege mehr" - Dashboard und Trainingsstart halten sich daran, der
+    /// Rueckblick bot Deload, Comeback und "Belastung zu hoch" (jeweils mit Reduktions-Knopf) trotzdem an.
+    func testTurningDeloadSuggestionsOffSuppressesAllThreeWeightReductionCards() {
+        let prescription = ComebackAdvisor.prescription(forGapDays: 30)
+        let reviews = [
+            reviewWith(exertion: nil, deloadRecommended: true, deloadSuggestionsEnabled: false),
+            reviewWith(exertion: nil, comebackSignal: .init(gapDays: 30, prescription: prescription), deloadSuggestionsEnabled: false),
+            reviewWith(exertion: .tooHard, deloadSuggestionsEnabled: false),
+        ]
+        for review in reviews {
+            XCTAssertEqual(review.outcome, .keepAsIs)
+        }
+    }
+
+    /// Nur die Reduktions-Vorschlaege fallen weg - andere Befunde bleiben.
+    func testTurningDeloadSuggestionsOffKeepsTheOtherConcerns() {
+        XCTAssertEqual(
+            reviewWith(exertion: .tooHard, deloadRecommended: true, hadComplaints: true, deloadSuggestionsEnabled: false).outcome,
+            .concernsFound([.complaintsReported])
+        )
+    }
+
+    /// Der Standard ist "an": wer die Einstellung nie angefasst hat, sieht die Vorschlaege wie bisher.
+    func testDeloadSuggestionsAreOnByDefault() {
+        let input = FourWeekReviewOrchestrator.Input(
+            participation: evaluatedSummary(plannedCount: 12, completedCount: 12, missedCount: 0),
+            latestCheckIn: nil, deloadRecommended: true, comebackSignal: nil
+        )
+        XCTAssertTrue(input.deloadSuggestionsEnabled)
+        XCTAssertEqual(FourWeekReviewOrchestrator.review(input).outcome, .concernsFound([.deloadRecommended]))
     }
 
     /// Der Befund wird mit dem Rueckblick gespeichert (`Outcome` ist `Codable`) - er muss die Runde ueberstehen.

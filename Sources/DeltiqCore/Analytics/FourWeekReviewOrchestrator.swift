@@ -93,19 +93,25 @@ public enum FourWeekReviewOrchestrator {
         /// Issue #318 (Punkt 8): läuft gerade schon eine Deload-Woche? Dann bietet der Rückblick wegen
         /// "Belastung zu hoch" keine zweite an (`deloadRecommended` ist in diesem Fall ohnehin `false`).
         public let deloadAlreadyActive: Bool
+        /// Die Einstellung "Deload-Vorschlaege" (`pref_deload_enabled`, Standard: an). Aus heisst "keine Vorschlaege
+        /// mehr" - auch im Rueckblick: weder Deload noch Comeback noch "Belastung zu hoch" (alle drei bieten die
+        /// Gewichtsreduktion an). Ein schon laufender Deload bleibt davon unberuehrt.
+        public let deloadSuggestionsEnabled: Bool
 
         public init(
             participation: PlanParticipationEvaluator.Result,
             latestCheckIn: CheckInFeedback?,
             deloadRecommended: Bool,
             comebackSignal: ComebackSignal?,
-            deloadAlreadyActive: Bool = false
+            deloadAlreadyActive: Bool = false,
+            deloadSuggestionsEnabled: Bool = true
         ) {
             self.participation = participation
             self.latestCheckIn = latestCheckIn
             self.deloadRecommended = deloadRecommended
             self.comebackSignal = comebackSignal
             self.deloadAlreadyActive = deloadAlreadyActive
+            self.deloadSuggestionsEnabled = deloadSuggestionsEnabled
         }
     }
 
@@ -239,12 +245,15 @@ public enum FourWeekReviewOrchestrator {
         // Issue #318 (Punkt 8): das subjektive "Belastung zu hoch" ist DIESELBE Aussage wie ein Deload- oder
         // Comeback-Befund, nur aus anderer Quelle — es kommt deshalb nur dazu, wenn keiner von beiden schon
         // vorliegt (keine zwei Karten mit derselben Aktion, kein Widerspruch zum Comeback).
-        if let comeback = input.comebackSignal {
-            concerns.append(.comebackSuggested(comeback.prescription))
-        } else if input.deloadRecommended {
-            concerns.append(.deloadRecommended)
-        } else if !input.deloadAlreadyActive, input.latestCheckIn?.exertionFeedback == .tooHard {
-            concerns.append(.exertionTooHigh)
+        // Alle drei bieten die Gewichtsreduktion an - mit ausgeschalteten "Deload-Vorschlaegen" kommt keine davon.
+        if input.deloadSuggestionsEnabled {
+            if let comeback = input.comebackSignal {
+                concerns.append(.comebackSuggested(comeback.prescription))
+            } else if input.deloadRecommended {
+                concerns.append(.deloadRecommended)
+            } else if !input.deloadAlreadyActive, input.latestCheckIn?.exertionFeedback == .tooHard {
+                concerns.append(.exertionTooHigh)
+            }
         }
 
         let outcome: Outcome = concerns.isEmpty ? .keepAsIs : .concernsFound(concerns)
