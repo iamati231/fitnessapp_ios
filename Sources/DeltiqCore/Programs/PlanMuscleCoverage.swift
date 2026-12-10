@@ -85,23 +85,29 @@ public struct PlanMuscleVolume: Sendable, Equatable {
         var frequency: [MuscleGroup: Int] = [:]
         for day in days where day.timeFormat == nil && !ActiveRecoveryDay.isRecoveryDay(day) {
             var trainedToday = Set<MuscleGroup>()
-            for exercise in day.exercises where !exercise.isCardio && exercise.role == .workingSet {
-                guard let template = ExerciseLibraryData.byName[exercise.name],
-                      PlanMuscleCoverage.isStrengthStimulus(template) else { continue }
-                direct[template.primaryMuscle, default: 0] += exercise.sets
-                trainedToday.insert(template.primaryMuscle)
-                guard template.planPattern.isMultiJoint else { continue }
-                for muscle in ExerciseSecondaryMuscles.filtered(
-                    for: ExerciseMediaProvider.normalizedKey(for: template.name), excluding: template.primaryMuscle
-                ) {
-                    indirect[muscle, default: 0] += exercise.sets
-                }
+            for exercise in day.exercises {
+                guard let stimulus = Self.stimulus(of: exercise) else { continue }
+                direct[stimulus.primary, default: 0] += exercise.sets
+                trainedToday.insert(stimulus.primary)
+                for muscle in stimulus.secondary { indirect[muscle, default: 0] += exercise.sets }
             }
             for muscle in trainedToday { frequency[muscle, default: 0] += 1 }
         }
         self.directSets = direct
         self.indirectSets = indirect
         self.frequency = frequency
+    }
+
+    /// Welche Muskeln eine Arbeitsuebung belastet: der Primaermuskel direkt, die Sekundaermuskeln einer MEHRGELENKIGEN
+    /// Uebung indirekt. `nil` = kein Kraftreiz (Cardio, Aufwaermen, Dehnung, Konditionierung, unbekannte Uebung).
+    public static func stimulus(of exercise: ExerciseSpec) -> (primary: MuscleGroup, secondary: [MuscleGroup])? {
+        guard !exercise.isCardio, exercise.role == .workingSet,
+              let template = ExerciseLibraryData.byName[exercise.name],
+              PlanMuscleCoverage.isStrengthStimulus(template) else { return nil }
+        guard template.planPattern.isMultiJoint else { return (template.primaryMuscle, []) }
+        return (template.primaryMuscle, ExerciseSecondaryMuscles.filtered(
+            for: ExerciseMediaProvider.normalizedKey(for: template.name), excluding: template.primaryMuscle
+        ))
     }
 
     public func direct(_ muscle: MuscleGroup) -> Int { directSets[muscle] ?? 0 }

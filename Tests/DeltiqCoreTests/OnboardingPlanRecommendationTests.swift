@@ -255,6 +255,42 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         assertNoViolations("Wochenvolumen ab Obergrenze", violations, checked: compared)
     }
 
+    /// Mehr freie Tage duerfen nicht automatisch mehr Saetze je Muskel heissen: bei ERZEUGTEN Plaenen liegt kein Muskel
+    /// ueber der Obergrenze (`WeeklyLoadPolicy.weeklyEffectiveSetCeiling`), solange sich noch ein Satz wegnehmen laesst
+    /// (nie unter zwei Saetze je Uebung, nie eine Uebung entfernen). Gemessen vorher: bis zu 34 effektive Saetze bei
+    /// sechs Tagen (Erfahrene). Kuratierte Vorlagen sind davon ausgenommen - sie werden nur gemessen (P0VOL-Zeilen).
+    func testGeneratedWeeklyVolumeStaysUnderTheCeilingWhereItCanBeReduced() {
+        var violations: [String] = []
+        var checked = 0
+        var trimmedPlans = 0
+        for goal in Self.reportedGoals {
+            for track in [ExperienceTrack.starter, .returner, .experienced] {
+                let ceiling = WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: track)
+                for days in 1...7 {
+                    let outcome = Matrix.recommended(Matrix.scenario(
+                        goal, track.asExperienceLevel, days: days, shape: Matrix.gymAssumption, track: track
+                    ))
+                    guard outcome.kind == .generated else { continue }
+                    checked += 1
+                    let volume = PlanMuscleVolume(days: outcome.days)
+                    for muscle in MuscleGroup.allCases where volume.effectiveSets(of: muscle) > ceiling {
+                        let stillReducible = outcome.days.flatMap(\.exercises).contains { exercise in
+                            guard exercise.sets > 2, let stimulus = PlanMuscleVolume.stimulus(of: exercise) else { return false }
+                            return stimulus.primary == muscle || stimulus.secondary.contains(muscle)
+                        }
+                        if stillReducible {
+                            violations.append("\(goal.rawValue)/\(track.rawValue)/\(days)d: \(muscle.rawValue) \(volume.effectiveSets(of: muscle)) > \(ceiling)")
+                        }
+                    }
+                    if track == .experienced, days >= 5 { trimmedPlans += 1 }
+                }
+            }
+        }
+        XCTAssertGreaterThan(checked, 40, "der Vergleich muss tatsaechlich erzeugte Plaene sehen")
+        XCTAssertGreaterThan(trimmedPlans, 0, "Erfahrene mit fuenf bis sieben Tagen muessen im Vergleich vorkommen")
+        assertNoViolations("Wochenvolumen je Muskel unter der Obergrenze", violations, checked: checked)
+    }
+
     /// "Identische Vorlage" fuer Starter und Wiedereinsteiger ist nur dann in Ordnung, wenn die Dosierung wirklich
     /// angepasst ist: weniger Saetze, mehr Reserve - bei erzeugten Plaenen immer, bei Vorlagen nie das Gegenteil.
     func testReturnerRecommendationIsDosedLowerThanStarterOnTheSamePlan() {

@@ -81,6 +81,20 @@ public enum WeeklyLoadPolicy {
         }
     }
 
+    /// Weiche Obergrenze der EFFEKTIVEN Wochensaetze je Muskelgruppe (direkte Saetze + halbe indirekte, siehe
+    /// `PlanMuscleVolume.effectiveSets`) fuer ERZEUGTE Plaene. KONSERVATIVE PRODUKTREGEL, keine gemessene Grenze: die
+    /// Dosis-Wirkungs-Literatur (Pelland et al. 2026; ACSM 2026) beschreibt abnehmenden Zusatznutzen bei steigendem
+    /// Wochenvolumen, keine feste Schwelle - Zahlen und Grenzen: `docs/TRAININGSPLANUNG_EVIDENZ.md`. Zweck: mehr freie
+    /// Tage duerfen nicht automatisch mehr Saetze je Muskel heissen (der Generator wiederholte dieselbe Tagesdosis je Tag und
+    /// kam bei sechs Tagen auf bis zu 34 effektive Saetze). Einsteiger und Wiedereinsteiger liegen bewusst darunter.
+    public static func weeklyEffectiveSetCeiling(track: ExperienceTrack?) -> Double {
+        switch track {
+        case .starter: return 16
+        case .returner: return 12
+        case .experienced, nil: return 20
+        }
+    }
+
     /// Hoechstzahl harter Tage, die der Nutzer nach ausdruecklicher Bestaetigung waehlen darf (vier Einheiten sind bei
     /// passender Dosierung sinnvoll; sieben harte Einheiten sind nie Standard - der siebte Tag ist Erholung, wie bei
     /// `push_pull_legs_7x`).

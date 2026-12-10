@@ -151,7 +151,9 @@ public enum PlanGenerator {
             return Result(days: [], explanationKey: nil)
         }
 
-        let ordered = spreadByHardness(candidates)
+        let ordered = capWeeklyVolume(
+            spreadByHardness(candidates), ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: input.experienceTrack)
+        )
         let levels = loadLevels(for: ordered.map(\.hardness))
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
         // `WeeklyLoadPolicy`). Ohne sie ist `layout` die Identitaet - Reihenfolge und `sequenceIndex` wie bisher.
@@ -192,6 +194,55 @@ public enum PlanGenerator {
         }
 
         return Result(days: days, explanationKey: explanationKey)
+    }
+
+    /// P0 Evidenzbasierte Planung: mehr Tage duerfen nicht automatisch mehr Wochensaetze je Muskel heissen. Liegt ein
+    /// Muskel ueber der Obergrenze (`WeeklyLoadPolicy.weeklyEffectiveSetCeiling`), nimmt diese Funktion schrittweise je
+    /// einen Satz weg - dort, wo er die meisten Ueberschuss-Saetze zugleich abbaut (Grundubungen vor Isolation: ein Satz
+    /// Rudern entlastet Ruecken, Bizeps und hintere Schulter), nie unter zwei Saetze je Uebung und ohne eine Uebung zu
+    /// entfernen (die Wochen-Abdeckung bleibt unveraendert). Reihenfolge, Uebungen und Wiederholungen bleiben, nur die Satzzahl
+    /// sinkt. Zeitformat-Tage und Cardio zaehlen nicht (wie `PlanMuscleVolume`).
+    private static func capWeeklyVolume(_ candidates: [Candidate], ceiling: Double) -> [Candidate] {
+        let minimumSets = 2
+        struct Slot { let day: Int; let index: Int; let primary: MuscleGroup; let secondary: [MuscleGroup] }
+        var result = candidates
+        var slots: [Slot] = []
+        for (day, candidate) in result.enumerated() where candidate.timeFormat == nil {
+            for (index, exercise) in candidate.exercises.enumerated() {
+                guard let stimulus = PlanMuscleVolume.stimulus(of: exercise) else { continue }
+                slots.append(Slot(day: day, index: index, primary: stimulus.primary, secondary: stimulus.secondary))
+            }
+        }
+        func weight(_ slot: Slot, _ muscle: MuscleGroup) -> Double {
+            slot.primary == muscle ? 1 : (slot.secondary.contains(muscle) ? 0.5 : 0)
+        }
+        func sets(_ slot: Slot) -> Int { result[slot.day].exercises[slot.index].sets }
+        func excess() -> [MuscleGroup: Double] {
+            var effective: [MuscleGroup: Double] = [:]
+            for slot in slots {
+                for muscle in [slot.primary] + slot.secondary { effective[muscle, default: 0] += weight(slot, muscle) * Double(sets(slot)) }
+            }
+            return effective.compactMapValues { $0 > ceiling ? $0 - ceiling : nil }
+        }
+        // Jeder Schritt nimmt genau einen Satz weg - die Schleife endet spaetestens, wenn alle Uebungen auf dem Minimum sind.
+        for _ in 0..<(slots.reduce(0) { $0 + sets($1) }) {
+            let over = excess()
+            guard !over.isEmpty else { break }
+            let best = slots.enumerated().filter { sets($0.element) > minimumSets }.map { offset, slot -> (offset: Int, gain: Double) in
+                (offset, MuscleGroup.allCases.reduce(0.0) { $0 + (over[$1] != nil ? weight(slot, $1) : 0) })
+            }.filter { $0.gain > 0 }.max { lhs, rhs in
+                // Mehr Entlastung gewinnt; bei Gleichstand die Uebung mit mehr Saetzen, dann die spaetere im Plan (Zubehoer
+                // statt Hauptuebung) - ohne Zufall, damit "Neu rechnen" und Tests reproduzierbar bleiben.
+                if lhs.gain != rhs.gain { return lhs.gain < rhs.gain }
+                let (l, r) = (slots[lhs.offset], slots[rhs.offset])
+                if sets(l) != sets(r) { return sets(l) < sets(r) }
+                return (l.day, l.index) < (r.day, r.index)
+            }
+            guard let chosen = best else { break }
+            let slot = slots[chosen.offset]
+            result[slot.day].exercises[slot.index] = result[slot.day].exercises[slot.index].withSets(sets(slot) - 1)
+        }
+        return result
     }
 
     /// P3.3 (Audit "Gezielte Alternativen statt globalem Shuffle"): bis zu
