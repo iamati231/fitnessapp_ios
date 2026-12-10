@@ -230,10 +230,11 @@ final class EquipmentPlanningContextTests: XCTestCase {
     /// und ein Standard-Item explizit als fehlend bestaetigt), muss
     /// `isStale` das erkennen — "veränderte Inhalte benötigen erneute
     /// Freigabe" (Vorgabe wörtlich).
-    /// Individuelle Korrekturen ohne confirmedComplete aendern das effektive
-    /// Gym-Profil nicht (gymFull bleibt). Vorschau und Übernahme liefern
-    /// dasselbe gymFull → kein Stale.
-    func testGymSelectionNotStaleWhenIndividualCorrectionWithoutConfirmation() {
+    /// P0 Evidenzbasierte Planung: ein individuell AUSGESCHLOSSENES Geraet ueberlagert die Gym-Annahme auch ohne
+    /// confirmedComplete (`EquipmentPlanningResolver`) - frueher blieb `gymFull` unveraendert (kein Stale). Jetzt aendert
+    /// der Ausschluss das effektive Profil, eine Vorschau mit der unveraenderten Annahme ist veraltet und braucht erneute
+    /// Freigabe - genau die "veraenderte Inhalte benoetigen erneute Freigabe"-Regel dieser Gegenprobe.
+    func testGymSelectionBecomesStaleWhenAnIndividualExclusionChangesTheAssumption() {
         let template = ProgramTemplates.all.first { $0.id == "hybrid_balanced" }!
         let initialContext = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
@@ -248,8 +249,9 @@ final class EquipmentPlanningContextTests: XCTestCase {
         let laterContext = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: corrected, confirmedComplete: false
         )
-        // Beide Kontexte liefern gymFull — identisches effektives Profil, kein Stale
-        XCTAssertFalse(previewSelection.isStale(comparedTo: laterContext.effectiveProfile),
-                       "Ohne confirmedComplete bleibt gymFull unveraendert — kein Stale")
+        XCTAssertEqual(laterContext.source, .gymAssumption, "der Ausschluss macht aus der Annahme keine bestaetigte Ausstattung")
+        XCTAssertEqual(laterContext.effectiveProfile.availability(for: .barbell), .unavailable)
+        XCTAssertTrue(previewSelection.isStale(comparedTo: laterContext.effectiveProfile),
+                      "Mit ausgeschlossener Langhantel unterscheidet sich das effektive Profil - die Vorschau ist veraltet")
     }
 }

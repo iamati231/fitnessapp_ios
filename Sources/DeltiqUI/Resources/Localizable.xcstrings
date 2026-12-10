@@ -12911,19 +12911,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After a break, re-entering at ~80-90% of your last weights is the evidence-based play."
+            "value": "After a break, re-entering at ~80-90% of your last weights is a cautious rule of thumb."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach einer Pause ist der Wiedereinstieg mit ~80-90% der letzten Gewichte der evidenzbasierte Weg."
+            "value": "Nach einer Pause ist der Wiedereinstieg mit ~80-90% der letzten Gewichte eine vorsichtige Faustregel."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aradan sonra son ağırlıkların ~%80-90'ı ile dönmek kanıta dayalı yoldur."
+            "value": "Aradan sonra son ağırlıkların ~%80-90'ı ile dönmek ihtiyatlı bir pratik kuraldır."
           }
         }
       }

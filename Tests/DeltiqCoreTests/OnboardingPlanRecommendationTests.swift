@@ -291,18 +291,19 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         var violations: [String] = []
         var checked = 0
         var trimmedPlans = 0
-        for goal in Self.reportedGoals {
+        for goal in TrainingGoal.allCases {
             for track in [ExperienceTrack.starter, .returner, .experienced] {
                 let ceiling = WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: track)
                 for days in 1...7 {
-                    let outcome = Matrix.recommended(Matrix.scenario(
-                        goal, track.asExperienceLevel, days: days, shape: Matrix.gymAssumption, track: track
-                    ))
-                    guard outcome.kind == .generated else { continue }
+                    // Der Generator selbst, ueber das ganze Raster - die Empfehlung waehlt bei passender Tageszahl zuerst
+                    // eine kuratierte Vorlage (die nicht gedeckelt wird) und erzeugt deshalb nur wenige Plaene.
+                    let scenario = Matrix.scenario(goal, track.asExperienceLevel, days: days, shape: Matrix.gymAssumption, track: track)
+                    guard let generated = Self.generatedPlan(scenario) else { continue }
+                    let planDays = generated.result.days.map(\.spec)
                     checked += 1
-                    let volume = PlanMuscleVolume(days: outcome.days)
+                    let volume = PlanMuscleVolume(days: planDays)
                     for muscle in MuscleGroup.allCases where volume.effectiveSets(of: muscle) > ceiling {
-                        let stillReducible = outcome.days.flatMap(\.exercises).contains { exercise in
+                        let stillReducible = planDays.flatMap(\.exercises).contains { exercise in
                             guard exercise.sets > 2, let stimulus = PlanMuscleVolume.stimulus(of: exercise) else { return false }
                             return stimulus.primary == muscle || stimulus.secondary.contains(muscle)
                         }
@@ -314,7 +315,7 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
                 }
             }
         }
-        XCTAssertGreaterThan(checked, 40, "der Vergleich muss tatsaechlich erzeugte Plaene sehen")
+        XCTAssertGreaterThan(checked, 80, "der Vergleich muss tatsaechlich erzeugte Plaene sehen")
         XCTAssertGreaterThan(trimmedPlans, 0, "Erfahrene mit fuenf bis sieben Tagen muessen im Vergleich vorkommen")
         assertNoViolations("Wochenvolumen je Muskel unter der Obergrenze", violations, checked: checked)
     }

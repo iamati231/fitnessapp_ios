@@ -116,6 +116,20 @@ def build_entry(values: dict[str, str]) -> dict:
     }
 
 
+# Bestehende Texte, die eine Produktregel als "evidenzbasiert" ausgaben (docs/TRAININGSPLANUNG_EVIDENZ.md): nur ersetzt,
+# wenn der Wert noch exakt der alte ist (idempotent, ueberschreibt keine spaetere Aenderung).
+REWORDED: dict[str, dict[str, tuple[str, str]]] = {
+    "coaching.soft.reEntry.analytical.2": {
+        "en": ("After a break, re-entering at ~80-90% of your last weights is the evidence-based play.",
+               "After a break, re-entering at ~80-90% of your last weights is a cautious rule of thumb."),
+        "de": ("Nach einer Pause ist der Wiedereinstieg mit ~80-90% der letzten Gewichte der evidenzbasierte Weg.",
+               "Nach einer Pause ist der Wiedereinstieg mit ~80-90% der letzten Gewichte eine vorsichtige Faustregel."),
+        "tr": ("Aradan sonra son ağırlıkların ~%80-90'ı ile dönmek kanıta dayalı yoldur.",
+               "Aradan sonra son ağırlıkların ~%80-90'ı ile dönmek ihtiyatlı bir pratik kuraldır."),
+    },
+}
+
+
 def main() -> int:
     data = json.loads(CATALOG.read_text(encoding="utf-8-sig"))
     strings = data.setdefault("strings", {})
@@ -128,6 +142,14 @@ def main() -> int:
         strings[key] = build_entry(values)
         added += 1
 
+    reworded = 0
+    for key, langs in REWORDED.items():
+        for lang, (old, new) in langs.items():
+            unit = strings.get(key, {}).get("localizations", {}).get(lang, {}).get("stringUnit")
+            if unit and unit.get("value") == old:
+                unit["value"] = new
+                reworded += 1
+
     # newline="\n": die Datei ist LF (.gitattributes eol=lf) - auf Windows wuerde write_text sonst CRLF schreiben.
     with CATALOG.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
@@ -135,7 +157,7 @@ def main() -> int:
     keys = set(strings.keys())
     collisions = sorted({k for k in keys if any(o != k and o.startswith(k + ".") for o in keys)})
     new_key_collisions = [c for c in collisions if c in KEYS]
-    print(f"P0 onboarding plan recommendation catalog patch: added={added}, skipped={skipped}, total={len(strings)}")
+    print(f"P0 onboarding plan recommendation catalog patch: added={added}, skipped={skipped}, reworded={reworded}, total={len(strings)}")
     if new_key_collisions:
         print("WARN new-key parent-leaf collisions:")
         for c in new_key_collisions:

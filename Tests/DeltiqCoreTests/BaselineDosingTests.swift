@@ -182,16 +182,23 @@ final class BaselineDosingTests: XCTestCase {
 
     /// Jede Kraft-Uebung eines gewoehnlichen Tags traegt genau die Dosis ihrer Muskelgruppe: betroffene (Saetze und
     /// Reserve gemaess Regel) und alle anderen (volles Volumen des Plans). Zusaetze der Muskel-Abdeckung haben 2 Saetze.
+    /// P0 Evidenzbasierte Planung: dazu kommt der Deckel fuer das Wochenvolumen je Muskel
+    /// (`WeeklyLoadPolicy.weeklyEffectiveSetCeiling`): bei ueber der Obergrenze liegenden Plaenen (ab etwa fuenf Tagen)
+    /// nimmt der Generator einzelnen Uebungen Saetze weg, nie unter zwei und nie mehr als das Volumen des Plans - die
+    /// Satzzahl der nicht betroffenen Uebungen liegt also in `2...Volumen`. Dass der Deckel nur dort greift, wo er soll, und
+    /// dass danach kein Muskel mehr darueber liegt, prueft
+    /// `OnboardingPlanRecommendationTests.testGeneratedWeeklyVolumeStaysUnderTheCeilingWhereItCanBeReduced`; hier schuetzt
+    /// `full` davor, dass die Dosierung heimlich ueberall Saetze abzieht.
     @discardableResult
     private func assertDosedPerMuscleGroup(
         _ days: [DaySpec], input planInput: PlanGeneratorInput, label: String
-    ) -> (affected: Int, unaffected: Int) {
+    ) -> (affected: Int, unaffected: Int, full: Int) {
         let volume = PlanGenerator.strengthVolume(
             for: planInput.selections[0].experience, goal: planInput.trainingGoal ?? .functional,
             track: planInput.experienceTrack, firstWeekIntensity: planInput.firstWeekIntensity
         )
         let wholePlan = ReturnerDosing.applies(track: planInput.experienceTrack, firstWeekIntensity: planInput.firstWeekIntensity)
-        var counts = (affected: 0, unaffected: 0)
+        var counts = (affected: 0, unaffected: 0, full: 0)
         for day in days where day.timeFormat == nil {
             for exercise in day.exercises where !exercise.isCardio && exercise.role == .workingSet {
                 let name = "\(label)/\(day.name)/\(exercise.name)"
@@ -201,7 +208,8 @@ final class BaselineDosingTests: XCTestCase {
                     XCTAssertEqual(exercise.targetRir, ReturnerDosing.reserve(volume.targetRir), "\(name): Reserve")
                 } else {
                     counts.unaffected += 1
-                    XCTAssertTrue([volume.sets, 2].contains(exercise.sets), "\(name): \(exercise.sets) Saetze")
+                    if exercise.sets == volume.sets { counts.full += 1 }
+                    XCTAssertTrue((2...max(2, volume.sets)).contains(exercise.sets), "\(name): \(exercise.sets) Saetze")
                     XCTAssertEqual(exercise.targetRir, volume.targetRir, "\(name): Reserve")
                 }
             }
@@ -210,7 +218,7 @@ final class BaselineDosingTests: XCTestCase {
     }
 
     func testGeneratedPlansAreDosedPerMuscleGroup() {
-        var affected = 0, unaffected = 0, plans = 0
+        var affected = 0, unaffected = 0, full = 0, plans = 0
         for bands in [Self.veryLowPush, Self.mixed, Self.veryLowAll] {
             for goal in TrainingGoal.allCases {
                 for experience in DifficultyLevel.allCases {
@@ -221,6 +229,7 @@ final class BaselineDosingTests: XCTestCase {
                         )
                         affected += counts.affected
                         unaffected += counts.unaffected
+                        full += counts.full
                         plans += 1
                     }
                 }
@@ -228,6 +237,7 @@ final class BaselineDosingTests: XCTestCase {
         }
         XCTAssertGreaterThan(affected, 100)
         XCTAssertGreaterThan(unaffected, 50, "veryLowPush und mixed lassen die uebrigen Gruppen unangetastet")
+        XCTAssertGreaterThan(full * 2, unaffected, "mindestens die Haelfte der nicht betroffenen Uebungen traegt das volle Volumen")
         print("[BaselineDosing] Generator: \(plans) Plaene, \(affected) Uebungen dosiert, \(unaffected) im vollen Volumen")
     }
 

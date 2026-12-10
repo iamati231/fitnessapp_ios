@@ -86,7 +86,9 @@ public enum WeeklyLoadPolicy {
     /// Dosis-Wirkungs-Literatur (Pelland et al. 2026; ACSM 2026) beschreibt abnehmenden Zusatznutzen bei steigendem
     /// Wochenvolumen, keine feste Schwelle - Zahlen und Grenzen: `docs/TRAININGSPLANUNG_EVIDENZ.md`. Zweck: mehr freie
     /// Tage duerfen nicht automatisch mehr Saetze je Muskel heissen (der Generator wiederholte dieselbe Tagesdosis je Tag und
-    /// kam bei sechs Tagen auf bis zu 34 effektive Saetze). Einsteiger und Wiedereinsteiger liegen bewusst darunter.
+    /// kam bei sechs Tagen auf bis zu 34 effektive Saetze). Einsteiger und Wiedereinsteiger liegen bewusst darunter;
+    /// wer eine sanfte erste Woche wuenscht, bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze
+    /// (`ReturnerDosing.applies` - der Generator ruft diese Funktion mit `.returner`).
     public static func weeklyEffectiveSetCeiling(track: ExperienceTrack?) -> Double {
         switch track {
         case .starter: return 16

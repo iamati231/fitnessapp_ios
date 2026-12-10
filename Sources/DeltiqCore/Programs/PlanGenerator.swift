@@ -151,8 +151,12 @@ public enum PlanGenerator {
             return Result(days: [], explanationKey: nil)
         }
 
+        // Dieselbe EINE Entscheidung wie bei der Dosierung (`ReturnerDosing.applies`): wer eine sanfte erste Woche wuenscht,
+        // bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze - sonst unterschieden sich beide Plaene.
+        let ceilingTrack: ExperienceTrack? =
+            ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity) ? .returner : input.experienceTrack
         let ordered = capWeeklyVolume(
-            spreadByHardness(candidates), ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: input.experienceTrack)
+            spreadByHardness(candidates), ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
         )
         let levels = loadLevels(for: ordered.map(\.hardness))
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
@@ -1222,8 +1226,12 @@ public enum PlanGenerator {
     ) -> Double {
         // F1 (35 %): Ziel-Passgenauigkeit
         let gf = goalFit(spec, goal) * 0.35
-        // F2 (15 %): Equipment-Vielfalt-Bonus — Aufwertung wenn Equipment heute noch nicht genutzt
-        let ev = usedEquipmentToday.contains(spec.equipment) ? 0.0 : 0.15
+        // F2 (15 %): Equipment-Vielfalt-Bonus — Aufwertung wenn Equipment heute noch nicht genutzt.
+        // P0 Evidenzbasierte Planung: Band und Kettlebell sind Heim-/Zusatzgeraete (`Equipment.band`: "typical for home
+        // training") und kein Vielfaltsziel - als "noch nicht genutztes Geraet" verdraengten sie in Gym-Plaenen Kniebeuge,
+        // Beinpresse oder Kurzhantel-Curl durch "Banded Squats"/"Band Curls" (gemessen: Hybrid, 2-7 Tage). Sie bleiben
+        // waehlbar und gewinnen, wo sie nach Ziel-Passung und Komplexitaet vorn liegen - nur ohne den Bonus.
+        let ev = (usedEquipmentToday.contains(spec.equipment) || spec.equipment == .band || spec.equipment == .kettlebell) ? 0.0 : 0.15
         // F3 (40 % Strafe): technische Komplexitaet penalisieren je nach Erfahrung
         let threshold = technicalThreshold(experience)
         let tp = max(0, spec.technicalComplexityFactor - threshold) * 0.40
