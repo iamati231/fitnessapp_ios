@@ -1456,6 +1456,11 @@ public struct PlanBuilderView: View {
                 equipmentPreferences: equipmentPreferences
             )
         }
+        // Eigenstaendiger "+"-Einstieg (kein `preseededBaselineBands`): der gespeicherte Start-Check zaehlt - wie bei
+        // Vorlagen-Picker und "Neu rechnen" -, sonst bekaeme ein "sehr niedrig"-Nutzer hier andere Uebungen und keine
+        // Dosierung, und der erste "Neu rechnen" verschoebe den Plan. Als eigene Zeile, damit der Typchecker nicht
+        // die ganze Initialisierung auf einmal loesen muss.
+        let storedBands = profiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) }
         return PlanGeneratorInput(
             selections: selections,
             equipmentPreferences: equipmentPreferences,
@@ -1464,7 +1469,7 @@ public struct PlanBuilderView: View {
             trainingGoal: selectedTrainingGoal,
             // Issue #51 P2: use conservative bands when no baseline test was done,
             // so an untested user does not silently receive .moderate-gated exercises.
-            baselineBands: preseededBaselineBands ?? .conservative,
+            baselineBands: preseededBaselineBands ?? storedBands ?? .conservative,
             equipmentProfile: preseededEquipmentProfile,
             experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
             firstWeekIntensity: preseededFirstWeekIntensity
