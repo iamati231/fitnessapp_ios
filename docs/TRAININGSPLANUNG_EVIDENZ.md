@@ -152,11 +152,11 @@ Effektive Sätze je Woche (direkte Sätze + 0,5 × indirekte; Rechenkonvention n
 | erzeugt | 50 | 548 | 124 | 92 | 135 | 103 | 82 | 12 | 0 |
 
 
-Stand vor Planwahl P1 (Commit `7b5640a9`). Die Zahlen danach druckt `GymEquipmentSelectionTests` im CI-Log (Abschnitt 4.5).
+Stand vor Planwahl P1 (Commit `7b5640a9`); die Zahlen danach stehen in Abschnitt 4.5.
 
 ### 4.4 Nachweise: welche Tests welche Regel absichern
 
-Alle Tests laufen in der CI (3138 Tests im Paketlauf, dazu 116 im Plan-Qualitätsbericht, jeweils 0 Fehler; Lauf 48558809630).
+Alle Tests laufen in der CI, jeweils 0 Fehler: Stand PR 331 3138 Tests im Paketlauf plus 116 im Plan-Qualitätsbericht (Lauf 48558809630); Stand Planwahl P1 3156 plus 116 (Lauf 48628594574).
 
 | Anforderung | Test |
 |---|---|
@@ -167,11 +167,36 @@ Alle Tests laufen in der CI (3138 Tests im Paketlauf, dazu 116 im Plan-Qualität
 | Dosierung ohne Stapelung (Wiedereinsteiger, sanfte Woche, „sehr niedrig") | `testGeneratedPlanKeepsTheDosingRulesWithoutStackingReductions`, `testReturnerRecommendationIsDosedLowerThanStarterOnTheSamePlan`, `ReturnerDosingTests`, `BaselineDosingTests` |
 | Gym ohne Pflicht-Erfassung, individuelle Ausschlüsse haben Vorrang | `testGymAssumptionNeverPlansAnExerciseOfAnExcludedDevice`, `EquipmentPlanningContextTests` (Ausschluss überlagert die Annahme, bestätigtes Profil ersetzt sie vollständig) |
 | Ersatzübungen nach Nähe, Spezialgerät nie vor gleichwertigem gewöhnlichem Gerät | `ExerciseAlternativeFinderTests.testAlternativesAreRankedByClosenessToTheOriginalNotAlphabetically`, `testSpecialtyEquipmentIsNeverRankedAheadOfAnOtherwiseEquivalentOrdinaryExercise` |
+| Planwahl P1: Einsteiger-Rangfolge Maschine/Kabel > Kurzhantel > Langhantel nur als Ranking, Behelfsübung nur als letzte Ausweichmöglichkeit, Kettlebell/Band nur auf ausdrückliche Wahl (Ausschlüsse gewinnen), kein Vielfaltsbonus, Heim-Training unverändert, vollständige Pläne über Ziele/Tage/Erfahrung | `GymEquipmentSelectionTests`, `EquipmentPlanningContextTests`, `OnboardingPlanMatrixTests.testGymAssumptionSeedsTheBuilderWithEveryEquipmentCategoryExceptKettlebellAndBand` |
 | Vorschau = Speicherung = „Neu rechnen", Nutzerdaten unberührt | `OnboardingGeneratedPlanPersistenceTests` (SwiftData) |
 | Die App ruft denselben Empfehlungsweg wie die Matrix, alle Texte in DE/EN/TR | `testOnboardingViewUsesTheSharedRecommendationPathForEveryOutcome`, `testNewOnboardingTextsExistInAllThreeLanguagesWithMatchingPlaceholders` |
 | Die Messung selbst stimmt (bekannter Plan → bekannte Zahlen) | `PlanEvidenceReportTests` |
 
 **Nicht durch Tests belegt:** Ersatzübung im laufenden Training (Option 1–3; nicht umgesetzt, siehe Abschnitt 5), das Verhalten der Onboarding-Oberfläche auf einem Gerät (Karte „Training und Erholung", Gym-Hinweisseite) und die praktische Abnahme im Simulator bzw. auf dem iPhone.
+
+### 4.5 Nach Planwahl P1 (CI-Lauf 48628594574, Commit `2d61daf9`)
+
+Dieselbe Messung wie 4.3 (Gym-Standardannahme, nur die erzeugten Pläne; die 114 Vorlagen-Pläne bleiben unverändert: 1676 Übungen, Kettlebell 0, Band 0). Die 50 erzeugten Pläne enthalten 22 reine Ausdauerpläne ohne Krafteinheit; die Zeilen zählen die 28 Pläne mit Kraftanteil.
+
+| Erfahrung | Stand | Pläne | Übungen | Langhantel | Kurzhantel | Körpergewicht | Maschine | Kabel | Kettlebell | Band |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Einsteiger/Wiedereinsteiger | vorher | 12 | 156 | 10 | 22 | 45 | 45 | 22 | 12 | 0 |
+| Einsteiger/Wiedereinsteiger | nachher | 12 | 156 | 0 | 12 | 0 | 90 | 54 | 0 | 0 |
+| Geübte/Fortgeschrittene | vorher | 16 | 392 | 114 | 70 | 90 | 58 | 60 | 0 | 0 |
+| Geübte/Fortgeschrittene | nachher | 16 | 392 | 242 | 48 | 86 | 6 | 10 | 0 | 0 |
+
+Beispiel: Gym ohne eigene Angaben, Einsteiger, Hybrid, 3 Tage, 45 Minuten (der Fall aus dem Fehlerbericht).
+
+| Tag | Vorher | Nachher |
+|---|---|---|
+| Ganzkörper 1 | Flyes flach (KH), Dip (assistiert), Glute Bridge (BW), Handtuch-Rudern (Türrahmen), Kabel-Kniebeuge (Gegengewicht), Kettlebell Schulterdrücken sitzend, Klimmzug (assistiert) | Pec Deck (Butterfly), Beinstrecker, Cable Pull-Through, Dip (assistiert), Kabel Seitheben, Latzug (eng), Preacher Curl (Maschine) |
+| Ganzkörper 2 | Kreuzheben (KH), Ausfallschritte (BW), Beinbeuger liegend, Dip (assistiert), Handgelenk-Curl (LH), Kabel Seitheben, Plank | Kabelrudern sitzend, Beinbeuger liegend, Dip (assistiert), Goblet Squat, Kabel Curl, Schulterdrücken (Maschine), Kabel Crunch |
+
+Befunde:
+
+- **Einsteiger:** Maschine und Kabel stellen 92 % der Übungen (vorher 43 %); keine Behelfsübung, keine Kettlebell, kein Band. Körpergewicht und Langhantel fallen bei Einsteigern auf null, weil sie keinen Rangbonus bekommen und für jeden Muskel eine Maschinen-/Kabelübung vergleichbarer Eignung existiert (Plank → Kabel Crunch). Das ist ein reines Ranking: ohne Maschinen/Kabel (Test „nur Langhantel") bleibt die Langhantel möglich.
+- **Geübte/Fortgeschrittene:** keine Geräte-Vorliebe, aber ohne Vielfaltsbonus entscheidet allein die Zielpassung, und die liegt bei Mehrgelenksübungen meist bei der Langhantel: Langhantel 29 % → 62 %, Maschine + Kabel 30 % → 4 % der Übungen. Das folgt aus dem entfernten Bonus (Entscheidung f), nicht aus der Einsteiger-Präferenz.
+- **Planqualität unverändert:** 70 gemeldete Kombinationen: 2 Konflikte, 12 erzeugt, 56 Vorlage (vorher wie nachher); die Qualitätsprüfung meldet keine leeren Tage, fehlenden Muskeln oder Bewegungsmuster im Raster aus Ziel × 1–6 Tage × Erfahrung.
 
 ## 5. Maßnahmenplan
 
@@ -185,7 +210,7 @@ Alle Tests laufen in der CI (3138 Tests im Paketlauf, dazu 116 im Plan-Qualität
 3. **Übrige Equipment-Punkte (M2–M5):** einheitliche Behandlung unbekannter Spezialgeräte in Vorlagen- und Generatorpfad, Entwurf beim Umgebungswechsel, Home-Gym im „+"-Builder. (M5, die Gym-Standards, ist mit Planwahl P1 erledigt; übrig bleibt das nur in Tests genutzte `gymDefault`.)
 4. **Anzeigetexte „Optimal"/„Übervolumen" (R12)** umbenennen (Produktentscheidung, betrifft den Progress-Tab).
 
-**Entscheidungen beim Produktverantwortlichen:** (a) zählen Spezialgeräte (Smith-Maschine, GHD, Landmine, Trap-Bar) zu „allen Maschinen" der Gym-Annahme? Aktuell nein: sie bleiben „unbekannt" und werden nicht bevorzugt; (b) Umbenennung der Volumen-Anzeige (R12); (c) ob die Wiedereinsteiger-Obergrenze 12 effektive Sätze beibehalten wird; (d) **Erfahrene mit 5–6 freien Tagen:** Vorlage nur dann empfehlen, wenn ihr Wochenvolumen die Obergrenze (20) einhält, sonst den erzeugten, gedeckelten Plan. Kleinste Änderung: eine Prüfung im `OnboardingPlanRecommender`. Folge: kuratierte 5-/6-Tage-Splits werden Erfahrenen im Onboarding nicht mehr vorgeschlagen (bleiben im Katalog), und Wiedereinsteiger-Kraft (13 > 12 effektive Sätze) wechselt von der Vorlage auf einen erzeugten Plan. Ohne diese Entscheidung steigt das Volumen Erfahrener mit den freien Tagen weiter (14–34 effektive Sätze bei 6 Tagen). (e) **Behelfsübungen** (Planwahl P1): der Generator kennt die Umgebung nicht, die Abwertung gilt daher auch in Heim-Plänen (ein Handtuch-Rudern bleibt dort wählbar, wenn es die einzige Zug-Übung ist): nur für Gym-Pläne? (f) **Vielfaltsbonus** ganz entfernt statt nur abgeschwächt. (g) **Bestehende Profile:** bereits bestätigte Ausstattungen mit Kettlebell/Band bleiben unverändert (keine Migration).
+**Entscheidungen beim Produktverantwortlichen:** (a) zählen Spezialgeräte (Smith-Maschine, GHD, Landmine, Trap-Bar) zu „allen Maschinen" der Gym-Annahme? Aktuell nein: sie bleiben „unbekannt" und werden nicht bevorzugt; (b) Umbenennung der Volumen-Anzeige (R12); (c) ob die Wiedereinsteiger-Obergrenze 12 effektive Sätze beibehalten wird; (d) **Erfahrene mit 5–6 freien Tagen:** Vorlage nur dann empfehlen, wenn ihr Wochenvolumen die Obergrenze (20) einhält, sonst den erzeugten, gedeckelten Plan. Kleinste Änderung: eine Prüfung im `OnboardingPlanRecommender`. Folge: kuratierte 5-/6-Tage-Splits werden Erfahrenen im Onboarding nicht mehr vorgeschlagen (bleiben im Katalog), und Wiedereinsteiger-Kraft (13 > 12 effektive Sätze) wechselt von der Vorlage auf einen erzeugten Plan. Ohne diese Entscheidung steigt das Volumen Erfahrener mit den freien Tagen weiter (14–34 effektive Sätze bei 6 Tagen). (e) **Behelfsübungen** (Planwahl P1): der Generator kennt die Umgebung nicht, die Abwertung gilt daher auch in Heim-Plänen (ein Handtuch-Rudern bleibt dort wählbar, wenn es die einzige Zug-Übung ist): nur für Gym-Pläne? (f) **Vielfaltsbonus** ganz entfernt statt nur abgeschwächt (Ticket D). Folge laut 4.5: Geübte/Fortgeschrittene bekommen überwiegend Langhantel (62 % der Übungen, vorher 29 %). Soll es für sie wieder mehr Mischung geben: ein sehr schwacher Bonus nur für Hauptgeräte (Maschine, Kabel, Kurzhantel), eine Zeile in `PlanGenerator.exerciseScore`. (g) **Bestehende Profile:** bereits bestätigte Ausstattungen mit Kettlebell/Band bleiben unverändert (keine Migration).
 
 ## 6. Nicht geprüft
 
