@@ -57,31 +57,49 @@ final class SessionExerciseReplacerTests: XCTestCase {
         return snapshot
     }
 
-    /// Versucht den Tausch des Eintrags an Position 0 (`live` = die Live-Zeile dieses Eintrags, Standard: das Original) gegen
-    /// die erste Alternative, die der Dialog anboten wuerde.
+    /// Versucht den Tausch des Eintrags an `position` (0 = Original, 1 = Nachbar; `live` = die Live-Zeile dieses Eintrags,
+    /// Standard: die Fixture-Zeile dieser Position) gegen die erste passende Alternative, die der Dialog anboten wuerde.
     private func attemptSwap(
         _ f: Fixture,
         scope: ExerciseReplacementScope,
+        position: Int = 0,
         live: Exercise? = nil,
-        withProfile: Bool = true
+        withProfile: Bool = true,
+        where isSuitable: (ExerciseTemplateSpec) -> Bool = { _ in true }
     ) throws -> Exercise? {
         let snapshot = try snapshot(of: f.session)
-        let entry = try XCTUnwrap(snapshot.exercises.first { $0.orderIndex == 0 })
+        let entry = try XCTUnwrap(snapshot.exercises.first { $0.orderIndex == position })
         let candidates = ExerciseReplacementAdvisor.candidates(
             replacing: entry.planSpec,
-            siblings: snapshot.exercises.filter { $0.orderIndex != 0 }.map(\.planSpec),
+            siblings: snapshot.exercises.filter { $0.orderIndex != position }.map(\.planSpec),
             profile: .gymFull,
             excluding: scope.excludedEquipment
         )
-        let alternative = try XCTUnwrap(candidates.first, "Vorbedingung: \(entry.nameSnapshot) hat Alternativen")
+        let alternative = try XCTUnwrap(candidates.first(where: isSuitable), "Vorbedingung: \(entry.nameSnapshot) hat Alternativen")
         return SessionExerciseReplacer.replace(
-            entry, liveExercise: live ?? f.original, with: alternative, scope: scope, in: f.session,
-            profile: withProfile ? f.profile : nil, context: f.context
+            entry, liveExercise: live ?? (position == 0 ? f.original : f.sibling), with: alternative, scope: scope,
+            in: f.session, profile: withProfile ? f.profile : nil, context: f.context
         )
     }
 
-    private func swapExercise(_ f: Fixture, scope: ExerciseReplacementScope, live: Exercise? = nil) throws -> Exercise {
-        try XCTUnwrap(try attemptSwap(f, scope: scope, live: live), "der Tausch muss gelingen")
+    private func swapExercise(
+        _ f: Fixture,
+        scope: ExerciseReplacementScope,
+        position: Int = 0,
+        live: Exercise? = nil,
+        where isSuitable: (ExerciseTemplateSpec) -> Bool = { _ in true }
+    ) throws -> Exercise {
+        try XCTUnwrap(try attemptSwap(f, scope: scope, position: position, live: live, where: isSuitable), "der Tausch muss gelingen")
+    }
+
+    /// Eigene, leere UserDefaults-Suite fuer `ProgressionApplicator` (nie `.standard`: der Zeitstempel einer
+    /// Absenz-Reduktion des Entwicklers wuerde sonst das Ergebnis veraendern).
+    private func makeDefaults() -> UserDefaults {
+        let suite = "SessionExerciseReplacerTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        return defaults
     }
 
     private func resolved(_ f: Fixture) throws -> [ResolvedSessionExercise] {
@@ -112,9 +130,11 @@ final class SessionExerciseReplacerTests: XCTestCase {
         XCTAssertEqual(entry.sets, 4, "Saetze kommen aus der eingefrorenen Vorgabe")
         XCTAssertEqual(snapshot.exercises[1].nameSnapshot, "Bankdrücken", "die uebrigen Eintraege bleiben")
 
-        // Ohne den Pool-Helfer waere der archivierte Ersatz "entfernt" - mit ihm loest er auch nach Wiederaufnahme live auf.
+        // Ohne den Pool-Helfer erreicht die Session den archivierten Ersatz nicht (der Alt-Fallback ueber Vorlage+Position
+        // kann sogar auf die Original-Zeile fallen, wenn beide keine Vorlagen-ID tragen) - mit ihm loest er auch nach einer
+        // Wiederaufnahme live auf, und zwar ueber die `instanceID`.
         let plain = SessionContentResolver.resolve(snapshot: snapshot, liveExercises: f.day.activeExercises)
-        guard case .removedFromLiveDay = plain[0] else { return XCTFail("Kontrolle: ohne Pool nicht aufloesbar: \(plain)") }
+        XCTAssertFalse(plain[0].exercise === replacement, "Kontrolle: ohne Pool nicht erreichbar")
         let pooled = try resolved(f)
         XCTAssertTrue(pooled[0].exercise === replacement)
         XCTAssertTrue(pooled[1].exercise === f.sibling)
@@ -202,6 +222,19 @@ final class SessionExerciseReplacerTests: XCTestCase {
         XCTAssertEqual(planning.source, .gymAssumption)
         XCTAssertEqual(planning.effectiveProfile.availability(for: .barbell), .unavailable, "auch unter der Gym-Standardannahme")
         XCTAssertFalse(planning.builderEquipmentPreferences.contains(.barbell))
+
+        // Kuenftige Ersatzvorschlaege (Plan-Builder, naechster Dialog) rechnen mit demselben Planungsprofil: kein Kandidat
+        // braucht das ausgeschlossene Geraet.
+        let later = ExerciseReplacementAdvisor.candidates(
+            replacing: try snapshot(of: f.session).exercises[1].planSpec, siblings: [], profile: planning.effectiveProfile
+        )
+        XCTAssertFalse(later.isEmpty, "Vorbedingung: Bankdruecken hat Alternativen ohne Langhantel")
+        for candidate in later {
+            if let requirement = candidate.equipmentRequirement,
+               case .unmet = requirement.evaluate(against: planning.effectiveProfile) {
+                XCTFail("\(candidate.name) braucht das ausgeschlossene Geraet")
+            }
+        }
     }
 
     func testOptionsOneAndTwoNeverTouchTheEquipmentProfile() throws {
@@ -243,6 +276,181 @@ final class SessionExerciseReplacerTests: XCTestCase {
         XCTAssertEqual(newLog.exerciseNameSnapshot, replacement.name, "Historie/Stats laufen unter dem Namen des Ersatzes")
         XCTAssertEqual(try originalRows().map(\.value).sorted(), valuesBefore, "PR-Zeilen des Originals unveraendert")
         XCTAssertFalse(try originalRows().contains { $0.session === f.session }, "kein PR des Originals aus dieser Session")
+    }
+
+    /// Der tatsaechlich trainierte Ersatz baut seine eigene Rekord-Historie unter SEINEM Namen auf: die Tausch-Einheit ist
+    /// die Basis (der PR-Detektor braucht eine Vorgeschichte), die Folge-Einheit schlaegt sie - und kein Rekord landet
+    /// unter dem Namen des Originals.
+    func testTheReplacementBuildsItsOwnRecordHistoryUnderItsOwnName() throws {
+        let f = try makeFixture()
+        let replacement = try swapExercise(f, scope: .permanentInPlan, where: { !$0.isTimeBased && !$0.isCardio })
+        f.context.insert(ExerciseLog(setIndex: 0, weight: 100, reps: 5, rir: 2, exercise: replacement, session: f.session))
+        f.session.isCompleted = true
+        let nextWeek = Date().addingTimeInterval(7 * 86_400)
+        let later = WorkoutSession(
+            startTime: nextWeek, endTime: nextWeek.addingTimeInterval(3_600), isCompleted: true, day: f.day
+        )
+        f.context.insert(later)
+        f.context.insert(ExerciseLog(setIndex: 0, weight: 120, reps: 5, rir: 2, exercise: replacement, session: later))
+        try f.context.save()
+
+        let records = PersonalRecordSync.recordPRs(for: later, in: f.context)
+
+        XCTAssertFalse(records.isEmpty, "120 kg schlagen die 100 kg der Tausch-Einheit")
+        XCTAssertTrue(records.allSatisfy { $0.exerciseName == replacement.name })
+        XCTAssertFalse(records.contains { $0.exerciseName == f.original.name })
+    }
+
+    // MARK: - Mehrfacher Austausch
+
+    /// Mehrere Tausche am selben Platz (dauerhaft, nur Session, dauerhaft ...): zu jedem Zeitpunkt genau EINE aktive Zeile am
+    /// Platz, keine Zeile wird geloescht, die Session loest immer auf die letzte auf.
+    func testSeveralSwapsAtOneSlotKeepExactlyOneActiveRowAndDeleteNothing() throws {
+        let f = try makeFixture()
+        let first = try swapExercise(f, scope: .permanentInPlan)
+        let second = try swapExercise(f, scope: .permanentInPlan, live: first)
+        let third = try swapExercise(f, scope: .thisSessionOnly, live: second)
+        let fourth = try swapExercise(f, scope: .permanentInPlan, live: third)
+
+        let slot = f.day.activeExercises.filter { $0.orderIndex == 0 }
+        XCTAssertEqual(slot.count, 1, "genau eine aktive Zeile am Platz, keine Dublette")
+        XCTAssertTrue(slot.first === fourth)
+        XCTAssertEqual(f.day.activeExercises.count, 2)
+        XCTAssertEqual(f.day.exercises.count, 6, "nichts geloescht: Original, vier Ersatz-Zeilen und der Nachbar")
+        for archived in [f.original, first, second, third] {
+            XCTAssertTrue(archived.isArchived)
+        }
+        let rows = try resolved(f)
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertTrue(rows[0].exercise === fourth)
+        XCTAssertTrue(rows[1].exercise === f.sibling)
+    }
+
+    /// Tausche an zwei verschiedenen Plaetzen derselben Session sind unabhaengig voneinander.
+    func testSwapsAtTwoDifferentSlotsAreIndependent() throws {
+        let f = try makeFixture()
+        let atFirstSlot = try swapExercise(f, scope: .permanentInPlan)
+        let atSecondSlot = try swapExercise(f, scope: .thisSessionOnly, position: 1)
+
+        let rows = try resolved(f)
+        XCTAssertTrue(rows[0].exercise === atFirstSlot)
+        XCTAssertTrue(rows[1].exercise === atSecondSlot)
+        XCTAssertTrue(f.original.isArchived)
+        XCTAssertFalse(f.sibling.isArchived, "Option 1 laesst den Plan am zweiten Platz unveraendert")
+        XCTAssertTrue(atSecondSlot.isArchived)
+        XCTAssertEqual(f.day.activeExercises.count, 2)
+    }
+
+    /// Dasselbe (veraltete) Dialog-Ergebnis zweimal bestaetigt - etwa durch einen zweiten Tipp, waehrend das Sheet noch
+    /// ausblendet: der zweite Aufruf aendert nichts, es bleibt bei EINER aktiven Zeile am Platz.
+    func testAStaleSecondRequestForAnAlreadySwappedEntryChangesNothing() throws {
+        let f = try makeFixture()
+        let before = try snapshot(of: f.session)
+        let staleEntry = before.exercises[0]
+        let alternative = try XCTUnwrap(
+            ExerciseReplacementAdvisor.candidates(
+                replacing: staleEntry.planSpec, siblings: [before.exercises[1].planSpec], profile: .gymFull
+            ).first
+        )
+        let first = try XCTUnwrap(
+            SessionExerciseReplacer.replace(
+                staleEntry, liveExercise: f.original, with: alternative, scope: .permanentInPlan, in: f.session,
+                profile: f.profile, context: f.context
+            )
+        )
+        let jsonAfterFirst = f.session.contentSnapshotJSON
+
+        let second = SessionExerciseReplacer.replace(
+            staleEntry, liveExercise: f.original, with: alternative, scope: .permanentInPlan, in: f.session,
+            profile: f.profile, context: f.context
+        )
+
+        XCTAssertNil(second)
+        XCTAssertEqual(f.day.exercises.count, 3, "keine zweite Ersatz-Zeile")
+        XCTAssertEqual(f.day.activeExercises.count, 2, "genau eine aktive Zeile am Platz")
+        XCTAssertTrue(f.day.activeExercises.contains { $0 === first })
+        XCTAssertEqual(f.session.contentSnapshotJSON, jsonAfterFirst)
+    }
+
+    // MARK: - Wiederaufnahme nach App-Neustart
+
+    /// Ein frischer Context auf demselben Store sieht nur, was gespeichert ist - wie ein Kaltstart. Die Session loest ihren
+    /// Snapshot dort auf die Ersatz-Zeile auf (Option 1: archiviert, Option 2: aktiv); das Original bleibt wie es war.
+    func testResumingAfterARestartResolvesTheReplacementFromAFreshContext() throws {
+        let cases: [(scope: ExerciseReplacementScope, replacementArchived: Bool, originalArchived: Bool)] = [
+            (.thisSessionOnly, true, false),
+            (.permanentInPlan, false, true),
+        ]
+        for testCase in cases {
+            let f = try makeFixture()
+            let replacement = try swapExercise(f, scope: testCase.scope)
+            let replacementID = try XCTUnwrap(replacement.instanceID)
+            let originalID = try XCTUnwrap(f.original.instanceID)
+
+            let fresh = ModelContext(f.container)
+            let session = try XCTUnwrap(try fresh.fetch(FetchDescriptor<WorkoutSession>()).first)
+            let day = try XCTUnwrap(session.day)
+            guard case .available(let snapshot) = session.contentSnapshotState else {
+                return XCTFail("der Snapshot muss nach dem Neustart lesbar sein: \(testCase.scope)")
+            }
+            let rows = SessionContentResolver.resolve(
+                snapshot: snapshot, liveExercises: SessionContentResolver.liveExercises(for: day, snapshot: snapshot)
+            )
+
+            XCTAssertEqual(rows.count, 2, "\(testCase.scope)")
+            XCTAssertEqual(rows[0].exercise?.instanceID, replacementID, "die Session trainiert den Ersatz: \(testCase.scope)")
+            XCTAssertEqual(rows[1].exercise?.name, "Bankdrücken", "\(testCase.scope)")
+            XCTAssertEqual(day.exercises.first { $0.instanceID == replacementID }?.isArchived, testCase.replacementArchived)
+            XCTAssertEqual(day.exercises.first { $0.instanceID == originalID }?.isArchived, testCase.originalArchived)
+        }
+    }
+
+    // MARK: - Progression
+
+    /// Die Progression laeuft auf der Zeile, die tatsaechlich trainiert wurde: nach einem dauerhaften Tausch steigt das
+    /// Gewicht des Ersatzes (eigene Logs), das des Originals bleibt. Beim Tausch nur fuer diese Einheit ist der Ersatz im
+    /// Plan unsichtbar und wird nicht fortgeschrieben - das Original wird weder gesteigert noch gesenkt.
+    func testProgressionRunsOnTheReplacementAndNeverTouchesTheOriginal() throws {
+        for scope in [ExerciseReplacementScope.permanentInPlan, .thisSessionOnly] {
+            let f = try makeFixture()
+            f.original.suggestedWeight = 100
+            let replacement = try swapExercise(f, scope: scope, where: { !$0.isTimeBased && !$0.isCardio })
+            for setIndex in 0..<replacement.sets {
+                f.context.insert(ExerciseLog(
+                    setIndex: setIndex, weight: 60, reps: replacement.repsMax, rir: 5,
+                    exercise: replacement, session: f.session
+                ))
+            }
+            f.session.isCompleted = true
+            try f.context.save()
+
+            let outcomes = ProgressionApplicator.apply(to: f.session, in: f.context, defaults: makeDefaults())
+
+            XCTAssertEqual(f.original.suggestedWeight, 100, "das Gewicht des Originals bleibt unberuehrt: \(scope)")
+            if scope.changesPlan {
+                XCTAssertEqual(outcomes.map(\.exerciseName), [replacement.name])
+                XCTAssertEqual(
+                    replacement.suggestedWeight, 60 + replacement.progressionStep, "der Ersatz steigt aus seinen eigenen Logs"
+                )
+            } else {
+                XCTAssertTrue(outcomes.isEmpty, "der unsichtbare Session-Ersatz schreibt nichts fort, das Original nichts um")
+            }
+        }
+    }
+
+    // MARK: - Abbruch
+
+    /// Wird die Session nach einem Tausch "nur diese Einheit" verworfen, bleibt der Plan exakt wie er war: Original und
+    /// Nachbar aktiv.
+    func testDiscardingTheSessionAfterASessionOnlySwapLeavesThePlanAsItWas() throws {
+        let f = try makeFixture()
+        _ = try swapExercise(f, scope: .thisSessionOnly)
+
+        f.context.delete(f.session)
+        try f.context.save()
+
+        XCTAssertFalse(f.original.isArchived)
+        XCTAssertEqual(f.day.activeExercises.map(\.name).sorted(), ["Bankdrücken", "Kniebeuge"])
     }
 
     // MARK: - Abgelehnte Faelle aendern nichts

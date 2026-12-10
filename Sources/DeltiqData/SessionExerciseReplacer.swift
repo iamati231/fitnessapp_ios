@@ -51,6 +51,10 @@ public enum SessionExerciseReplacer {
         guard canReplace(original, in: session), let day = session.day,
               case .available(let snapshot) = session.contentSnapshotState
         else { return nil }
+        // Veraltete Anfrage (z. B. ein zweiter Tipp, solange der Dialog noch ausblendet): der Eintrag gehoert inzwischen zu
+        // einem frueheren Austausch. Ein zweiter Tausch gegen die alte Zeile liesse zwei aktive Zeilen am Platz zurueck.
+        if let current = snapshot.exercises.first(where: { $0.orderIndex == entry.orderIndex }),
+           current.instanceID != entry.instanceID { return nil }
         // Ohne Profil laesst sich das Geraet nicht ausschliessen - dann lieber gar nicht tauschen als halb.
         if scope.excludedEquipment != nil, profile == nil { return nil }
 

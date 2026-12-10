@@ -728,6 +728,8 @@ public struct ActiveWorkoutView: View {
     private func replaceExercise(
         _ request: ReplaceRequest, with alternative: ExerciseTemplateSpec, scope: ExerciseReplacementScope
     ) {
+        // Ein zweiter Tipp auf "Ersetzen", solange der Dialog noch ausblendet, kommt mit der schon verbrauchten Anfrage.
+        guard replaceRequest != nil else { return }
         let replaced = SessionExerciseReplacer.replace(
             request.entry, liveExercise: request.exercise, with: alternative, scope: scope,
             in: session, profile: profiles.first, context: modelContext
