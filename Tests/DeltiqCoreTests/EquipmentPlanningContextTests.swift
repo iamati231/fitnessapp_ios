@@ -26,15 +26,19 @@ final class EquipmentPlanningContextTests: XCTestCase {
     /// widersprach dem eigenen Typ-Doc-Kommentar ("NIEMALS als bestaetigt
     /// dargestellt oder gespeichert") — gymFull OHNE `confirmedComplete` ist
     /// eine reine Planungsannahme, keine Bestaetigung.
-    func testGymWithoutCustomizationIsAnUnconfirmedAssumptionWithGymFullProfile() {
+    func testGymWithoutCustomizationIsAnUnconfirmedAssumptionWithGymAssumptionProfile() {
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
         )
         XCTAssertEqual(context.source, .gymAssumption)
         XCTAssertTrue(context.isAssumption)
+        XCTAssertEqual(context.effectiveProfile, UserEquipmentProfile.gymAssumption)
         XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .available)
-        XCTAssertEqual(context.effectiveProfile.availability(for: .kettlebell), .available,
-                       "Gym = gymFull: alle Items available, auch Kettlebell")
+        // P1 Planwahl: Kettlebell und Widerstandsband sind keine Standardausstattung der Gym-Annahme.
+        XCTAssertNotEqual(context.effectiveProfile.availability(for: .kettlebell), .available,
+                          "Kettlebell ist nicht Teil der Gym-Standardannahme")
+        XCTAssertNotEqual(context.effectiveProfile.availability(for: .resistanceBand), .available,
+                          "Widerstandsband ist nicht Teil der Gym-Standardannahme")
     }
 
     // MARK: - Pflicht-Test 2: Gym mit explizit fehlendem Gerät
@@ -62,7 +66,7 @@ final class EquipmentPlanningContextTests: XCTestCase {
         let untouched = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
         )
-        XCTAssertEqual(untouched.effectiveProfile, UserEquipmentProfile.gymFull, "ohne Ausschluss ist es unveraendert die Standardannahme")
+        XCTAssertEqual(untouched.effectiveProfile, UserEquipmentProfile.gymAssumption, "ohne Ausschluss ist es unveraendert die Standardannahme")
     }
 
     /// Ausschluesse gelten nur fuer die Gym-Annahme: eine abgeschlossene Erfassung gewinnt weiterhin vollstaendig.
@@ -76,18 +80,41 @@ final class EquipmentPlanningContextTests: XCTestCase {
         XCTAssertEqual(context.effectiveProfile.availability(for: .dumbbell), .available)
     }
 
-    /// gymFull hat Kettlebell bereits als available. Individuelle Zaehlangaben
-    /// werden ohne confirmedComplete nicht uebernommen.
-    func testGymDefaultIncorporatesAnIndividuallyConfirmedExtraItem() {
+    /// P1 Planwahl: ein gespeichertes `.available` fuer Kettlebell/Band (u.a. aus der frueheren Editor-Vorbelegung mit dem
+    /// vollen Studio) ist OHNE abgeschlossene Erfassung keine Aussage des Nutzers und aendert die Annahme nicht - nur
+    /// `.unavailable` ueberlagert sie. Mit bestaetigter Erfassung gilt die ausdrueckliche Angabe (naechster Test).
+    func testStoredKettlebellAndBandNeverEnterTheUnconfirmedGymAssumption() {
         var individual = UserEquipmentProfile()
         individual.availability[.kettlebell] = .available
         individual.counts[.kettlebell] = 2
+        individual.availability[.resistanceBand] = .available
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: individual, confirmedComplete: false
         )
-        // gymFull hat Kettlebell als available — erwartet dasselbe Ergebnis
+        XCTAssertEqual(context.effectiveProfile, UserEquipmentProfile.gymAssumption)
+        XCTAssertNotEqual(context.effectiveProfile.availability(for: .kettlebell), .available)
+        XCTAssertNotEqual(context.effectiveProfile.availability(for: .resistanceBand), .available)
+    }
+
+    /// Ausdrueckliche, bestaetigte Angabe: Kettlebell/Band bleiben nutzbar (kein Verlust bestehender Profile).
+    func testConfirmedKettlebellAndBandStayAvailable() {
+        var individual = UserEquipmentProfile.gymAssumption
+        individual.availability[.kettlebell] = .available
+        individual.counts[.kettlebell] = 2
+        individual.availability[.resistanceBand] = .available
+        individual.confirmRemainingAsUnavailable()
+        let context = EquipmentPlanningResolver.resolve(environment: .gym, individualProfile: individual, confirmedComplete: true)
+        XCTAssertEqual(context.source, .confirmed)
         XCTAssertEqual(context.effectiveProfile.availability(for: .kettlebell), .available)
-        // Individuelle Zaehlangaben werden ohne confirmedComplete nicht uebernommen
+        XCTAssertEqual(context.effectiveProfile.availability(for: .resistanceBand), .available)
+    }
+
+    /// Ausdrueckliche Geraeteausschluesse haben weiter Vorrang - auch fuer die Zusatzgeraete.
+    func testExplicitlyExcludedKettlebellStaysUnavailableInTheAssumption() {
+        var individual = UserEquipmentProfile()
+        individual.availability[.kettlebell] = .unavailable
+        let context = EquipmentPlanningResolver.resolve(environment: .gym, individualProfile: individual, confirmedComplete: false)
+        XCTAssertEqual(context.effectiveProfile.availability(for: .kettlebell), .unavailable)
     }
 
     /// Eine vollstaendig ABGESCHLOSSENE Erfassung (User hat im Gym
@@ -118,6 +145,54 @@ final class EquipmentPlanningContextTests: XCTestCase {
                 "\(item) in gymFull braucht count >= 2 damit minimumCount:2-Uebungen nicht .unknown sind"
             )
         }
+    }
+
+    // MARK: - P1 Planwahl: Gym-Annahme ohne Kettlebell/Widerstandsband
+
+    /// `gymAssumption` = `gymFull` OHNE die Zusatzgeraete - alles andere identisch (Items, Zaehlungen). `gymFull`
+    /// selbst bleibt das vollstaendige Studio MIT Zubehoer.
+    func testGymAssumptionIsGymFullWithoutKettlebellAndBand() {
+        let full = UserEquipmentProfile.gymFull
+        let assumption = UserEquipmentProfile.gymAssumption
+        XCTAssertEqual(full.availability(for: .kettlebell), .available)
+        XCTAssertEqual(full.availability(for: .resistanceBand), .available)
+        for item in [EquipmentItem.kettlebell, .resistanceBand] {
+            XCTAssertEqual(assumption.availability(for: item), .unknown, "\(item): keine Standardausstattung")
+            XCTAssertNil(assumption.count(for: item), "\(item): keine Stueckzahl angenommen")
+        }
+        for item in EquipmentItem.allCases where item != .kettlebell && item != .resistanceBand {
+            XCTAssertEqual(assumption.availability(for: item), full.availability(for: item), "\(item) unveraendert")
+            XCTAssertEqual(assumption.count(for: item), full.count(for: item), "\(item): Stueckzahl unveraendert")
+        }
+        XCTAssertGreaterThanOrEqual(assumption.count(for: .dumbbell) ?? 0, 2, "Kurzhanteln bleiben als Paar angenommen")
+    }
+
+    /// Eine ausdrueckliche Kategorie-Wahl (Plan-Assistent/Trainingsart) hebt NUR ein UNBEKANNTES Zusatzgeraet auf
+    /// verfuegbar; ein Ausschluss gewinnt immer, andere Kategorien und Items bleiben unveraendert.
+    func testAdmittingCategoriesLiftsOnlyUnknownAccessories() {
+        let assumption = UserEquipmentProfile.gymAssumption
+
+        let withKettlebell = assumption.admitting(categories: [.kettlebell, .dumbbell])
+        XCTAssertEqual(withKettlebell.availability(for: .kettlebell), .available)
+        XCTAssertEqual(withKettlebell.count(for: .kettlebell), 2, "ein Paar, wie zuvor in der Gym-Annahme")
+        XCTAssertEqual(withKettlebell.availability(for: .resistanceBand), .unknown, "Band wurde nicht gewaehlt")
+
+        let withBand = assumption.admitting(categories: [.band])
+        XCTAssertEqual(withBand.availability(for: .resistanceBand), .available)
+        XCTAssertEqual(withBand.availability(for: .kettlebell), .unknown)
+
+        XCTAssertEqual(assumption.admitting(categories: [.dumbbell, .barbell, .machine]), assumption,
+                       "ohne Zusatzgeraete in der Wahl aendert sich nichts")
+
+        var excluded = assumption
+        excluded.availability[.kettlebell] = .unavailable
+        XCTAssertEqual(excluded.admitting(categories: [.kettlebell]).availability(for: .kettlebell), .unavailable,
+                       "ein ausdruecklicher Ausschluss gewinnt immer")
+
+        var counted = UserEquipmentProfile()
+        counted.availability[.kettlebell] = .available
+        counted.counts[.kettlebell] = 1
+        XCTAssertEqual(counted.admitting(categories: [.kettlebell]), counted, "Verfuegbares bleibt unveraendert (auch die Stueckzahl)")
     }
 
     // MARK: - Unabhaengiges Review PR #309 Runde 2: Gym-Annahme vs. Spezialgeraete

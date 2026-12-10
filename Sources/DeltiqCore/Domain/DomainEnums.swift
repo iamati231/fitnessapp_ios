@@ -15,7 +15,9 @@ public enum Equipment: String, Codable, Sendable, CaseIterable {
     /// `PlanBuilderView`s Equipment-Wizard startet sonst mit einer leeren
     /// Auswahl (siehe dortige `equipmentPreferences`-Doku), egal welchen
     /// Trainingsort das Profil fuehrt. Ein gewaehlter Gym-Trainingsort soll
-    /// standardmaessig ALLE Items vorauswaehlen, der Nutzer kann danach frei
+    /// standardmaessig die Items eines ueblichen Studios vorauswaehlen - P1 Planwahl: ohne Kettlebell und
+    /// Widerstandsband (`UserEquipmentProfile.gymAssumptionExcludedAccessories`, dieselbe Policy wie die Gym-Annahme);
+    /// der Nutzer kann sie ausdruecklich dazuwaehlen und danach frei
     /// einzelne abwaehlen. `hasExplicitInput`: true, wenn der Aufrufer die
     /// Auswahl bereits ausdruecklich vorgibt (Cardio-Handoff/"Plan anpassen"/
     /// Onboarding) - dort darf dieser Default niemals eingreifen. `nil`
@@ -26,7 +28,7 @@ public enum Equipment: String, Codable, Sendable, CaseIterable {
         hasExplicitInput: Bool
     ) -> Set<Equipment>? {
         guard !hasExplicitInput, environment == .gym else { return nil }
-        return Set(Equipment.allCases)
+        return Set(Equipment.allCases).subtracting(UserEquipmentProfile.gymAssumptionExcludedAccessories.map(\.category))
     }
 }
 

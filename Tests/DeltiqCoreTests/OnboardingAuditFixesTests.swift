@@ -37,7 +37,7 @@ final class OnboardingAuditFixesTests: XCTestCase {
 
     func testUntouchedGymEditorStartsWithTheUsualStudioEquipment() {
         let seeded = UserEquipmentProfile().seededForGymEditor()
-        XCTAssertEqual(seeded, .gymFull)
+        XCTAssertEqual(seeded, .gymAssumption, "P1 Planwahl: die Vorbelegung ist die Gym-Annahme ohne Kettlebell/Band")
     }
 
     func testUnchangedDoneInTheGymEditorKeepsAGymCapableProfile() {

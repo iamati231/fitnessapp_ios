@@ -692,10 +692,10 @@ public struct PlanBuilderView: View {
         }
     }
 
-    /// Setzt `equipmentPreferences` einmalig auf "alles ausgewaehlt", wenn
-    /// dieser Builder OHNE vorgegebene Auswahl gestartet wurde (kein
-    /// `initialInput`) und das Profil Gym als Trainingsort fuehrt - der
-    /// Nutzer kann jedes Item danach weiterhin frei abwaehlen (siehe
+    /// Setzt `equipmentPreferences` einmalig auf die Ausstattung eines ueblichen Studios (alle Trainingsmittel ausser
+    /// Kettlebell und Widerstandsband, siehe `Equipment.defaultWizardSelection`), wenn dieser Builder OHNE
+    /// vorgegebene Auswahl gestartet wurde (kein `initialInput`) und das Profil Gym als Trainingsort fuehrt - der
+    /// Nutzer kann jedes Item danach weiterhin frei abwaehlen bzw. Kettlebell/Band dazuwaehlen (siehe
     /// `equipmentStep`/`alltagsrahmenStep`).
     private func applyGymEquipmentDefaultIfNeeded() {
         guard !hasAppliedGymEquipmentDefault, let profile = profiles.first,

@@ -251,9 +251,11 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.pullUpBar),
                              movementPattern: .horizontalPull),
         // shortcut: Türrahmen fehlt als EquipmentItem; .pullUpBar signalisiert "braucht Fixpunkt"
+        // P1 Planwahl: Behelfsuebung (Heim-Notloesung) - nur letzte Ausweichmoeglichkeit eines Slots, siehe `isImprovised`.
         ExerciseTemplateSpec(name: "Handtuch-Rudern (Türrahmen)",     equipment: .bodyweight, primaryMuscle: .back,      difficultyLevel: .beginner, localizationKey: "exercise.name.towelRowDoorframe",
                              equipmentRequirement: .item(.pullUpBar),
-                             movementPattern: .horizontalPull),
+                             movementPattern: .horizontalPull,
+                             isImprovised: true),
         ExerciseTemplateSpec(name: "Liegestütze",                     equipment: .bodyweight, primaryMuscle: .chest,     difficultyLevel: .beginner, localizationKey: "exercise.name.pushup",
                              equipmentRequirement: .all([]),
                              baselineMinBand: .low),
