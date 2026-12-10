@@ -17,7 +17,7 @@ import DeltiqCore
 /// entry's `localizationKey`; otherwise fall back to the raw string (custom
 /// plan strings without a library match).
 func localizedExerciseName(_ name: String) -> String {
-    if let entry = ExerciseLibraryData.all.first(where: { $0.name == name }),
+    if let entry = ExerciseLibraryData.byName[name],
        let key = entry.localizationKey, !key.isEmpty {
         return String(localized: String.LocalizationValue(key), bundle: .module)
     }

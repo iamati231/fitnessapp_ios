@@ -111,6 +111,9 @@ public struct RootView: View {
             restTimerActivity.refreshAvailability()
             await prNotifications.refreshAuthorizationStatus()
 
+            // Deutsche Katalognamen aelterer Installationen zuerst auf die kanonischen englischen Namen heben.
+            LibrarySeeder.renameLegacySystemTemplatesIfNeeded(in: modelContext)
+
             // Bugfix (Geraetetest): raeumt vor jedem weiteren Seeder-Aufruf
             // bereits entstandene System-Template-Dubletten auf (siehe Doc
             // dort fuer die Ursache). MUSS vor `seedIfNeeded`/
