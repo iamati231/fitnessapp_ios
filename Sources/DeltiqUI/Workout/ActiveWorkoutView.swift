@@ -113,6 +113,16 @@ public struct ActiveWorkoutView: View {
     @State private var exerciseToEdit: Exercise?
     @State private var exercisePendingDelete: Exercise?
 
+    /// Geraet fehlt/besetzt: oeffnet den Austausch-Dialog fuer diese Uebung (`ExerciseReplaceSheet`). Haelt den
+    /// eingefrorenen Session-Eintrag UND die Live-Zeile - `SessionExerciseReplacer` braucht beide.
+    @State private var replaceRequest: ReplaceRequest?
+
+    private struct ReplaceRequest: Identifiable {
+        let entry: TrainingDayContentSnapshot.ExerciseEntry
+        let exercise: Exercise
+        var id: Int { entry.orderIndex }
+    }
+
     /// `discardWorkout()` deletes `session` (and its ad-hoc
     /// `day`) and calls `dismiss()`, which triggers this view's own
     /// `.onDisappear { sweepEmptyAdHocSession() }` — that sweep re-reads
@@ -305,6 +315,20 @@ public struct ActiveWorkoutView: View {
             .onDisappear {
                 TrainingDayContentSnapshotWriter.recordAdHocExerciseEdited(exercise, within: session, in: modelContext)
             }
+        }
+        // Geraet fehlt/besetzt: Austausch-Dialog (Reichweite + Ersatzuebung). Der Austausch selbst - Plan, Snapshot und
+        // Geraete-Profil in EINEM Save - laeuft in `SessionExerciseReplacer`; scheitert er, ist nichts veraendert.
+        .sheet(item: $replaceRequest) { request in
+            ExerciseReplaceSheet(
+                entry: request.entry,
+                siblings: replacementSiblings(of: request.entry),
+                equipmentProfile: equipmentPlanningContext?.effectiveProfile ?? .gymFull,
+                baselineBands: profiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) },
+                canExcludeEquipment: profiles.first != nil,
+                onConfirm: { alternative, scope in
+                    replaceExercise(request, with: alternative, scope: scope)
+                }
+            )
         }
         .confirmationDialog(
             Text("active.exercise.removeConfirmTitle", bundle: .module),
@@ -661,11 +685,56 @@ public struct ActiveWorkoutView: View {
                     maybeAutoAdvance(after: exercise, targetSets: entry.sets, currentIndex: idx)
                 },
                 onEdit: session.isAdHoc ? { exerciseToEdit = exercise } : nil,
-                onDelete: session.isAdHoc ? { requestDeleteExercise(exercise) } : nil
+                onDelete: session.isAdHoc ? { requestDeleteExercise(exercise) } : nil,
+                // Geraet fehlt/besetzt: Austausch nur in Plan-Sessions und nur fuer Katalog-Kraftuebungen ohne
+                // geloggten Satz (`SessionExerciseReplacer.canReplace`).
+                onReplace: canOfferReplace(exercise, entry: entry)
+                    ? { replaceRequest = ReplaceRequest(entry: entry, exercise: exercise) }
+                    : nil
             )
+            // Nach einem Austausch erbt die neue Uebung den `orderIndex` (= ForEach-Identitaet) - eigene Karten-
+            // Identitaet, damit weder getippte, noch nicht geloggte Satzwerte der alten Uebung uebernommen werden.
+            .id(exercise.forEachIdentity)
         case .removedFromLiveDay(let entry):
             RemovedExerciseCard(entry: entry)
         }
+    }
+
+    /// Austausch nur fuer Katalog-Kraftuebungen (Cardio und eigene Uebungen haben keine Ersatzkandidaten) und nur,
+    /// solange `SessionExerciseReplacer.canReplace` es erlaubt (Plan-Session, offen, noch kein Satz dieser Uebung).
+    private func canOfferReplace(_ exercise: Exercise, entry: TrainingDayContentSnapshot.ExerciseEntry) -> Bool {
+        !entry.isCardio
+            && ExerciseLibraryData.byName[entry.nameSnapshot] != nil
+            && SessionExerciseReplacer.canReplace(exercise, in: session)
+    }
+
+    /// Die uebrigen Uebungen dieser Session als Specs - der Dialog bietet nie eine Uebung an, die der Tag schon traegt.
+    private func replacementSiblings(of entry: TrainingDayContentSnapshot.ExerciseEntry) -> [ExerciseSpec] {
+        guard case .available(let snapshot) = session.contentSnapshotState else { return [] }
+        return snapshot.exercises.filter { $0.orderIndex != entry.orderIndex }.map(\.planSpec)
+    }
+
+    /// Wie in `PlanEditorView`: der EFFEKTIVE Geraete-Kontext (inkl. Gym-Standardannahme), nicht das rohe Profil - ein
+    /// Gym-Nutzer ohne eigene Einrichtung bekommt sonst keine Kandidaten.
+    private var equipmentPlanningContext: EquipmentPlanningContext? {
+        guard let profile = profiles.first else { return nil }
+        return EquipmentPlanningResolver.resolve(
+            environment: profile.environment,
+            individualProfile: profile.equipmentProfile,
+            confirmedComplete: profile.equipmentProfileConfirmedComplete
+        )
+    }
+
+    private func replaceExercise(
+        _ request: ReplaceRequest, with alternative: ExerciseTemplateSpec, scope: ExerciseReplacementScope
+    ) {
+        let replaced = SessionExerciseReplacer.replace(
+            request.entry, liveExercise: request.exercise, with: alternative, scope: scope,
+            in: session, profile: profiles.first, context: modelContext
+        )
+        replaceRequest = nil
+        // Alles oder nichts: bei `nil` ist weder Plan noch Snapshot noch Geraete-Profil veraendert.
+        if replaced == nil { showTimedWorkoutSaveErrorToast($saveErrorMessage) }
     }
 
     /// Hero-Empty-State fuer Ad-Hoc-Sessions ohne geloggte Uebungen.
@@ -827,7 +896,13 @@ public struct ActiveWorkoutView: View {
         let resolved: [ResolvedSessionExercise]
         switch session.contentSnapshotState {
         case .available(let snapshot):
-            resolved = SessionContentResolver.resolve(snapshot: snapshot, liveExercises: day.activeExercises)
+            // `liveExercises(for:snapshot:)` = `day.activeExercises` plus die archivierten "nur diese Einheit"-
+            // Ersatzzeilen, die der Snapshot dieser Session selbst benennt (sonst waere ein getauschtes Workout nach
+            // einer Wiederaufnahme "aus dem Tag entfernt").
+            resolved = SessionContentResolver.resolve(
+                snapshot: snapshot,
+                liveExercises: SessionContentResolver.liveExercises(for: day, snapshot: snapshot)
+            )
         case .notCaptured, .unreadable:
             resolved = orderedExercises(in: day).map { exercise in
                 .live(entry: TrainingDayContentSnapshotWriter.snapshotEntry(for: exercise), exercise: exercise)

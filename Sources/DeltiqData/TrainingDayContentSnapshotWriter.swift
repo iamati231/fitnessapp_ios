@@ -278,7 +278,10 @@ public enum TrainingDayContentSnapshotWriter {
             restSeconds: entry.restSeconds,
             targetRir: entry.targetRir,
             targetDistanceKm: entry.targetDistanceKm,
-            targetDurationMinutes: entry.targetDurationMinutes
+            targetDurationMinutes: entry.targetDurationMinutes,
+            // Ein Austausch im laufenden Workout bleibt nach "+ Satz" erhalten - ohne die Markierung verlore
+            // `SessionContentResolver.liveExercises` die archivierte Ersatz-Zeile (Austausch "nur diese Session").
+            replacesInstanceID: entry.replacesInstanceID
         )
         let updated = existing.withExercises(exercises)
         guard let json = updated.encodedJSON() else { return false }
@@ -293,13 +296,60 @@ public enum TrainingDayContentSnapshotWriter {
         return true
     }
 
+    /// Austausch einer Uebung im laufenden Workout (`SessionExerciseReplacer`, nur Plan-Sessions): ersetzt den Eintrag an
+    /// `orderIndex` durch den der neuen `replacement`-Zeile - mit dem `orderIndex` des alten Eintrags (die Position in der
+    /// Session bleibt, egal wo die Zeile live steht) und `replacesInstanceID` auf die ersetzte Identitaet. Liest nicht
+    /// erneut den Live-Tag. Gibt `false` zurueck und aendert NICHTS (auch nicht im Speicher), wenn:
+    ///
+    ///   * `session.isCompleted == true` - eingefroren.
+    ///   * `session.isAdHoc == true` - Ad-hoc-Sessions haben "+ Uebung"/Loeschen, keinen Austausch.
+    ///   * der Snapshot nicht `.available` ist (nie aufgenommen oder beschaedigt) - er wird nie aus dem Live-Tag nachgebaut.
+    ///   * kein Eintrag an `orderIndex` existiert.
+    ///   * Encoding oder Save scheitern - der vorherige Snapshot-Stand wird dann wiederhergestellt, damit der Aufrufer
+    ///     seinen Austausch vollstaendig zuruecknehmen kann.
+    @discardableResult
+    public static func recordExerciseReplaced(
+        atOrderIndex orderIndex: Int,
+        with replacement: Exercise,
+        in session: WorkoutSession,
+        context: ModelContext
+    ) -> Bool {
+        guard !session.isCompleted, !session.isAdHoc,
+              case .available(let existing) = session.contentSnapshotState,
+              let index = existing.exercises.firstIndex(where: { $0.orderIndex == orderIndex })
+        else { return false }
+
+        var exercises = existing.exercises
+        exercises[index] = snapshotEntry(
+            for: replacement,
+            orderIndex: orderIndex,
+            // Alt-Zeilen ohne `instanceID` haben keine Identitaet: die frische UUID ist dann nur die Markierung
+            // "ersetzt" (die Herkunft haelt `swappedFromOriginal` an der Zeile).
+            replacesInstanceID: exercises[index].instanceID ?? UUID()
+        )
+        guard let json = existing.withExercises(exercises).encodedJSON() else { return false }
+
+        let previousJSON = session.contentSnapshotJSON
+        let previousCapturedAt = session.contentSnapshotCapturedAt
+        session.contentSnapshotJSON = json
+        session.contentSnapshotCapturedAt = Date()
+        do {
+            try context.save()
+        } catch {
+            session.contentSnapshotJSON = previousJSON
+            session.contentSnapshotCapturedAt = previousCapturedAt
+            return false
+        }
+        return true
+    }
+
     /// Reihenfolge wie `TrainingDay.currentContentFingerprint`
     /// (`activeExercises`, sortiert nach `orderIndex`) — dieselbe, bereits
     /// gepflegte Definition von "was gehört zum sichtbaren Tagesinhalt".
     private static func buildSnapshot(from day: TrainingDay) -> TrainingDayContentSnapshot {
         let exercises = day.activeExercises
             .sorted { $0.orderIndex < $1.orderIndex }
-            .map(snapshotEntry(for:))
+            .map { snapshotEntry(for: $0) }
         return TrainingDayContentSnapshot(
             dayNameSnapshot: day.name,
             dayCustomNameSnapshot: day.customName,
@@ -329,9 +379,13 @@ public enum TrainingDayContentSnapshotWriter {
     /// Eintrag aus dem AKTUELLEN Live-Tag als Fallback-Anzeigebasis — exakt
     /// dieselbe Feldzuordnung, die auch `capture` verwendet, keine
     /// zweite, potenziell abweichende Kopie der Logik.
-    public static func snapshotEntry(for exercise: Exercise) -> TrainingDayContentSnapshot.ExerciseEntry {
+    public static func snapshotEntry(
+        for exercise: Exercise,
+        orderIndex: Int? = nil,
+        replacesInstanceID: UUID? = nil
+    ) -> TrainingDayContentSnapshot.ExerciseEntry {
         TrainingDayContentSnapshot.ExerciseEntry(
-            orderIndex: exercise.orderIndex,
+            orderIndex: orderIndex ?? exercise.orderIndex,
             instanceID: exercise.instanceID,
             exerciseTemplateID: exercise.exerciseTemplateID,
             nameSnapshot: exercise.name,
@@ -347,7 +401,8 @@ public enum TrainingDayContentSnapshotWriter {
             restSeconds: exercise.restSeconds,
             targetRir: exercise.targetRir,
             targetDistanceKm: exercise.targetDistanceKm,
-            targetDurationMinutes: exercise.targetDurationMinutes
+            targetDurationMinutes: exercise.targetDurationMinutes,
+            replacesInstanceID: replacesInstanceID
         )
     }
 }
