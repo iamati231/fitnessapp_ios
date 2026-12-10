@@ -337,7 +337,7 @@ struct EquipmentProfileEditor: View {
     /// werden deshalb NICHT angeboten (kein Toggle ohne Matching-Wirkung).
     /// Landmine/Trap-Bar/Battle Ropes/Medizinball (Phase 2, Issue #308):
     /// ohne eine Zeile hier waere fuer KEINEN Nutzer (ausser der nicht mehr
-    /// automatisch bestaetigenden Gym-Annahme, siehe `gymFull`) je ein Weg
+    /// automatisch bestaetigenden Gym-Annahme, siehe `gymAssumption`) je ein Weg
     /// vorhanden gewesen, diese vier neu annotierten Items ueberhaupt auf
     /// `.available` zu setzen — die zugehoerigen Uebungen waeren sonst fuer
     /// jeden echten Nutzer dauerhaft unerreichbar geblieben.

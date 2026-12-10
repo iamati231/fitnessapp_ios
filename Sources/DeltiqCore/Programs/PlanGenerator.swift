@@ -388,9 +388,12 @@ public enum PlanGenerator {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(selection.experience)
+        // P1 Planwahl: eine ausdruecklich gewaehlte Kategorie (Plan-Assistent, Trainingsart) hebt Kettlebell/Band an,
+        // die die Gym-Annahme nicht voraussetzt - sonst blieben angetippte Geraete ohne jede Uebung.
+        let profile = equipmentProfile?.admitting(categories: equipmentSet)
         let equipmentPool = ExerciseLibraryData.all.filter {
             equipmentSet.contains($0.equipment) && !$0.isCardio
-                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: equipmentProfile, allowedDifficulties: allowedDifficulties)
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
         }
         let banded: [ExerciseTemplateSpec]
         if let bands = baselineBands {
@@ -499,8 +502,7 @@ public enum PlanGenerator {
             var hardness = 0.0
             var muscleCursor = selection.daysPerWeek < 4 ? dayIndex : 0
             var guardCount = 0
-            // F2: Equipment-Vielfalt-Bonus pro Tag; CNS-Last-Tracking.
-            var usedEquipmentToday: Set<Equipment> = []
+            // CNS-Last-Tracking (der fruehere Equipment-Vielfaltsbonus je Tag entfaellt, siehe `selectionBias`).
             var cnsLoadToday = 0.0
             var secondsToday = 0
             let maxPicksForAnyMuscle = byMuscle.values.map(\.count).max() ?? 1
@@ -520,15 +522,12 @@ public enum PlanGenerator {
                     ? available.randomElement()!
                     : available.max(by: {
                         exerciseScore($0, goal: goal, experience: selection.experience,
-                                      usedEquipmentToday: usedEquipmentToday, cnsLoadToday: cnsLoadToday,
-                                      weeklyNames: weeklyNames)
+                                      cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
                         < exerciseScore($1, goal: goal, experience: selection.experience,
-                                         usedEquipmentToday: usedEquipmentToday, cnsLoadToday: cnsLoadToday,
-                                         weeklyNames: weeklyNames)
+                                         cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
                     })!
                 selectedSpecs.append(spec)
                 pickedMuscles.append(muscle)
-                usedEquipmentToday.insert(spec.equipment)
                 cnsLoadToday += spec.cnsDemandFactor
                 secondsToday += additionCost(spec)
                 hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
@@ -765,12 +764,12 @@ public enum PlanGenerator {
     /// Ranking der Ergaenzungs-Kandidaten fuer eine fehlende Muskelgruppe: beste zuerst, bei Gleichstand
     /// die Poolreihenfolge (wie das fruehere `max(by:)`, das den ERSTEN Hoechstwert lieferte).
     private static func rankedForCoverage(
-        _ candidates: [ExerciseTemplateSpec], goal: TrainingGoal, isShortSession: Bool
+        _ candidates: [ExerciseTemplateSpec], goal: TrainingGoal, experience: DifficultyLevel, isShortSession: Bool
     ) -> [ExerciseTemplateSpec] {
         // Mehrgelenksuebungen bevorzugt (Issue #310): eine Kniebeuge/Rumaenisches
         // Kreuzheben deckt mehr ab als ein Beinstrecker/Beincurl.
         func score(_ spec: ExerciseTemplateSpec) -> Double {
-            goalFit(spec, goal) - mediaPenalty(for: spec)
+            goalFit(spec, goal) - mediaPenalty(for: spec) + selectionBias(for: spec, experience: experience)
                 + (isShortSession && spec.isSystemCompound ? 0.15 : 0.0)
                 + (spec.planPattern.isMultiJoint ? 0.10 : 0.0)
         }
@@ -820,7 +819,7 @@ public enum PlanGenerator {
 
         for muscle in majorMuscleGroups where !coveredMuscles.contains(muscle) {
             guard let available = byMuscle[muscle]?.filter({ !usedNames.contains($0.name) }), !available.isEmpty else { continue }
-            let ranked = rankedForCoverage(available, goal: goal, isShortSession: isShortSession)
+            let ranked = rankedForCoverage(available, goal: goal, experience: experience, isShortSession: isShortSession)
 
             // Befund 8 (Issue #310): zuerst das SPARE Zeitbudget nutzen (nur Tage, die noch mindestens
             // einen 2-Satz-Zusatz fassen) - der beste Kandidat, der irgendwo hineinpasst. Reicht es
@@ -961,8 +960,10 @@ public enum PlanGenerator {
             guard !covered.contains(pattern) else { continue }
             // Deterministisch: hoechster Score, bei Gleichstand der alphabetisch kleinere Name.
             let ranked = pool.filter { $0.planPattern == pattern && !usedNames.contains($0.name) }.sorted { lhs, rhs in
-                let l = goalFit(lhs, goal) - mediaPenalty(for: lhs) + (lhs.isSystemCompound ? 0.20 : 0.0)
-                let r = goalFit(rhs, goal) - mediaPenalty(for: rhs) + (rhs.isSystemCompound ? 0.20 : 0.0)
+                let l = goalFit(lhs, goal) - mediaPenalty(for: lhs) + selectionBias(for: lhs, experience: experience)
+                    + (lhs.isSystemCompound ? 0.20 : 0.0)
+                let r = goalFit(rhs, goal) - mediaPenalty(for: rhs) + selectionBias(for: rhs, experience: experience)
+                    + (rhs.isSystemCompound ? 0.20 : 0.0)
                 return l != r ? l > r : lhs.name < rhs.name
             }
             guard !ranked.isEmpty else { continue }
@@ -1216,22 +1217,19 @@ public enum PlanGenerator {
 
     /// Gesamtscore einer Uebung im Kontext des aktuellen Tages und der Woche.
     /// Alle Gewichte addieren sich zu 1.0 im Best-Case (keine Penalties).
-    private static func exerciseScore(
+    static func exerciseScore(
         _ spec: ExerciseTemplateSpec,
         goal: TrainingGoal,
         experience: DifficultyLevel,
-        usedEquipmentToday: Set<Equipment>,
         cnsLoadToday: Double,
         weeklyNames: Set<String>
     ) -> Double {
         // F1 (35 %): Ziel-Passgenauigkeit
         let gf = goalFit(spec, goal) * 0.35
-        // F2 (15 %): Equipment-Vielfalt-Bonus — Aufwertung wenn Equipment heute noch nicht genutzt.
-        // P0 Evidenzbasierte Planung: Band und Kettlebell sind Heim-/Zusatzgeraete (`Equipment.band`: "typical for home
-        // training") und kein Vielfaltsziel - als "noch nicht genutztes Geraet" verdraengten sie in Gym-Plaenen Kniebeuge,
-        // Beinpresse oder Kurzhantel-Curl durch "Banded Squats"/"Band Curls" (gemessen: Hybrid, 2-7 Tage). Sie bleiben
-        // waehlbar und gewinnen, wo sie nach Ziel-Passung und Komplexitaet vorn liegen - nur ohne den Bonus.
-        let ev = (usedEquipmentToday.contains(spec.equipment) || spec.equipment == .band || spec.equipment == .kettlebell) ? 0.0 : 0.15
+        // F2: Equipment-Praeferenz/Behelfsuebung (`selectionBias`). P1 Planwahl: ersetzt den frueheren Vielfaltsbonus
+        // (+0.15 je Geraeteart, die der Tag noch nicht nutzte) - er erzwang "eine Uebung pro Geraeteart" und hob
+        // Behelfs- und Zusatzgeraete-Uebungen in Studio-Plaene, statt die am besten passende Uebung zu waehlen.
+        let ev = selectionBias(for: spec, experience: experience)
         // F3 (40 % Strafe): technische Komplexitaet penalisieren je nach Erfahrung
         let threshold = technicalThreshold(experience)
         let tp = max(0, spec.technicalComplexityFactor - threshold) * 0.40
@@ -1255,6 +1253,26 @@ public enum PlanGenerator {
     /// entscheiden, aber nie groesser als ein einzelner F1/F3-Term.
     private static func mediaPenalty(for spec: ExerciseTemplateSpec) -> Double {
         ExerciseMediaProvider.gifFileName(forExerciseName: spec.name) == nil ? 0.08 : 0.0
+    }
+
+    /// P1 Planwahl: Rangkorrektur neben `mediaPenalty` - EINE Stelle fuer alle Ranglisten der Auswahl
+    /// (`exerciseScore`, Muskel- und Mustergaenzung), damit keine davon sie umgeht.
+    ///  - Einsteiger: Maschine/Kabel vor Kurzhantel vor Langhantel (leicht erlernbar, gut kontrollierbar). Nur ein
+    ///    Ranking bei sonst vergleichbarer Eignung - Ziel-Passung und Technik-Malus bleiben massgeblich, nie ein
+    ///    Ausschluss: eine deutlich besser passende Langhantel-Uebung (oder eine ohne gleichwertige Alternative) gewinnt
+    ///    weiter. Fortgeschrittene bekommen keine Praeferenz; die Stufe ist die vorhandene Erfahrungsstufe.
+    ///  - Behelfsuebung (`isImprovised`): nur letzte Ausweichmoeglichkeit - sie gewinnt nur, wenn der Slot keine
+    ///    regulaere Alternative hat. Kein Namens-Abgleich, nur das Katalog-Merkmal.
+    /// Startwerte; werden ueber die Plan-Matrix kalibriert.
+    static func selectionBias(for spec: ExerciseTemplateSpec, experience: DifficultyLevel) -> Double {
+        var bias = spec.isImprovised ? -0.50 : 0.0
+        guard experience == .beginner else { return bias }
+        switch spec.equipment {
+        case .machine, .cable: bias += 0.08
+        case .dumbbell: bias += 0.04
+        case .barbell, .bodyweight, .kettlebell, .band: break
+        }
+        return bias
     }
 
     /// Ziel-Passgenauigkeit [0..~1] je Trainingsziel.

@@ -115,6 +115,12 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// nach Abschluss der Ersatzpruefung einzeln umgeschaltet wird.
     public let isDeactivated: Bool
 
+    /// P1 Planwahl: Behelfs-/Heimuebung, die ein regulaeres Studio nicht vorsieht (Tuerrahmen, Moebel als Geraet).
+    /// Bleibt im Katalog waehlbar; der Generator nimmt sie nur als letzte Ausweichmoeglichkeit eines Slots
+    /// (`PlanGenerator.selectionBias`), nie als Ausschluss. Keine Persistenz noetig: der Generator liest
+    /// `ExerciseLibraryData`. Gewoehnliche Koerpergewichtsuebungen (Plank, Liegestuetze) sind KEINE Behelfsuebungen.
+    public let isImprovised: Bool
+
     /// Issue #51 R3: nur eine Handvoll Uebungen tragen ein explizites
     /// `baselineMinBand` — alle anderen liefen bislang UNGEFILTERT durch
     /// jede Baseline-Pruefung, auch objektiv anspruchsvolle
@@ -166,7 +172,8 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         equipmentRequirement: ExerciseRequirement? = nil,
         baselineMinBand: BaselineBand? = nil,
         movementPattern: MovementPattern? = nil,
-        isDeactivated: Bool = false
+        isDeactivated: Bool = false,
+        isImprovised: Bool = false
     ) {
         // Modul-2-Audit (P2, dormant): `.unknown` ist nur als Nutzer-Zustand
         // sinnvoll (Test uebersprungen). Als REQUIRED-Seite wuerde es die
@@ -194,5 +201,6 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         self.baselineMinBand = baselineMinBand
         self.movementPattern = movementPattern
         self.isDeactivated = isDeactivated
+        self.isImprovised = isImprovised
     }
 }
