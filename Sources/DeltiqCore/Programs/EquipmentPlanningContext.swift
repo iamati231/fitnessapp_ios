@@ -16,8 +16,8 @@ public enum EquipmentPlanningSource: String, Sendable, Equatable {
     /// ist gelaufen) — jedes Item ist explizit entschieden.
     case confirmed
     /// Gym gewählt, (noch) nicht individuell eingerichtet — `effectiveProfile`
-    /// ist die Standard-Gym-Annahme, überlagert von eventuellen individuellen
-    /// Angaben. NIE als "bestätigt" darstellen.
+    /// ist die Standard-Gym-Annahme, überlagert von ausdrücklichen Ausschlüssen
+    /// des Nutzers (`.unavailable`). NIE als "bestätigt" darstellen.
     case gymAssumption
     /// Home-Gym/Kein Equipment, Erfassung läuft noch, oder "später
     /// entscheiden" — `effectiveProfile` ist unverändert das real (teilweise)
@@ -79,7 +79,18 @@ public enum EquipmentPlanningResolver {
             // Ausstattung nicht als bestaetigt behandeln", siehe `gymFullExcludedSpecialtyItems`-
             // Begruendung unten) - eine reine Planungsannahme fuer ein Gym ohne
             // individuelle Einrichtung ist gerade KEINE Bestaetigung.
-            return EquipmentPlanningContext(effectiveProfile: .gymFull, source: .gymAssumption)
+            // P0 Evidenzbasierte Planung (vereinfachtes Gym-Onboarding): "Individuell ausgeschlossene Geraete haben
+            // immer Vorrang". Die Standardannahme ersetzt nie eine ausdrueckliche Angabe des Nutzers - ein Geraet, das
+            // er als nicht vorhanden gemeldet hat (z.B. beim Ersetzen einer Uebung: "dieses Geraet nicht mehr
+            // einplanen"), bleibt auch OHNE abgeschlossene Erfassung ausgeschlossen. Nur `.unavailable` ueberlagert:
+            // `.unknown` und `.available` aendern die Annahme nicht, und sie bleibt eine Annahme (`.gymAssumption`).
+            // Der Aufrufer reicht fuer ein Gym nur Angaben durch, die zu diesem Gym gehoeren (Onboarding: siehe
+            // `OnboardingView.individualEquipmentProfile`).
+            var assumed = UserEquipmentProfile.gymFull
+            for item in EquipmentItem.allCases where individualProfile.availability(for: item) == .unavailable {
+                assumed.availability[item] = .unavailable
+            }
+            return EquipmentPlanningContext(effectiveProfile: assumed, source: .gymAssumption)
         }
         return EquipmentPlanningContext(effectiveProfile: individualProfile, source: .unconfirmed)
     }
@@ -96,7 +107,7 @@ public extension UserEquipmentProfile {
     /// Teil eines "ueblichen" Studios (vgl. `gymDefault`s Begruendung unten),
     /// und bleiben deshalb bewusst `.unknown`, bis der Nutzer sie explizit
     /// ueber "Ausstattung anpassen" bestaetigt.
-    private static let gymFullExcludedSpecialtyItems: Set<EquipmentItem> = [
+    internal static let gymFullExcludedSpecialtyItems: Set<EquipmentItem> = [
         .landmine, .trapBar, .battleRopes, .medicineBall,
         // Unabhaengiges Review PR #309 (Issue #308): dieselbe Vorsicht wie
         // oben — ein Kabelzug/eine Rack-Saeule ist ueblich, eine passende

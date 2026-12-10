@@ -40,6 +40,14 @@ final class OnboardingPlanMatrixTests: XCTestCase {
     }
 
     static let gymAssumption = Shape(name: "Gym (Standardannahme)", environment: .gym, profile: UserEquipmentProfile(), confirmed: false)
+    /// Gym-Standardannahme OHNE abgeschlossene Erfassung, aber mit ausdruecklich ausgeschlossenem Kabelzug und
+    /// Maschinen (z.B. "dieses Geraet nicht mehr einplanen"): "Individuell ausgeschlossene Geraete haben immer Vorrang".
+    static let gymWithExclusions: Shape = {
+        var profile = UserEquipmentProfile()
+        profile.availability[.cableStation] = .unavailable
+        profile.availability[.machineStation] = .unavailable
+        return Shape(name: "Gym (Standardannahme, ohne Kabelzug/Maschinen)", environment: .gym, profile: profile, confirmed: false)
+    }()
     static let homeGym = Shape(
         name: "Home-Gym (KH+Bank+Stange)", environment: .homeGym,
         profile: profile([.dumbbell, .adjustableBench, .pullUpBar], counts: [.dumbbell: 2]), confirmed: true
@@ -87,7 +95,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
     }
 
     static let extendedShapes: [Shape] = [
-        gymAssumption, machinesOnly, cableOnly, homeGym, bandsOnly, barbellNoRack,
+        gymAssumption, gymWithExclusions, machinesOnly, cableOnly, homeGym, bandsOnly, barbellNoRack,
         dumbbellsOnly, dumbbellKettlebell, laterDecide, noEquipment,
         singleDumbbell, flatBenchOnly, kettlebellOnly
     ]
@@ -661,7 +669,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                 }
             }
         }
-        report("Erweiterung: 13 Equipment-Profile x 6 Dauern", outcomes)
+        report("Erweiterung: 14 Equipment-Profile x 6 Dauern", outcomes)
     }
 
     func testExtendedMatrixOfferedTemplatesRespectTheStatedDuration() {
@@ -906,6 +914,10 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                     var s = Self.scenario(goal, level, days: template.daysPerWeek, shape: Self.baseShape(for: template.targetEnvironment))
                     s.bands = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high)
                     s.bandName = "high"
+                    // P0: ein Anfaenger bekommt bei vier freien Tagen standardmaessig drei harte Tage - eine 4-Tage-Vorlage
+                    // wird ihm erst nach der ausdruecklichen Bestaetigung der Hoechstzahl angeboten. Geprueft wird ihr
+                    // Inhalt auf genau diesem Weg (statt die Vorlage durch die Standard-Empfehlung zu verfehlen).
+                    s.useMaximumTrainingDays = template.daysPerWeek > WeeklyLoadPolicy.recommendedTrainingDays(track: s.track)
                     let outcome = Self.resolvedOutcome(template, s, Self.context(s))
                     checked += 1
                     if template.targetEnvironment == .gym, !outcome.allIssues.isEmpty {
@@ -946,6 +958,10 @@ final class OnboardingPlanMatrixTests: XCTestCase {
                     var s = Self.scenario(goal, level, days: template.daysPerWeek, shape: Self.baseShape(for: template.targetEnvironment))
                     s.bands = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high)
                     s.bandName = "high"
+                    // P0: ein Anfaenger bekommt bei vier freien Tagen standardmaessig drei harte Tage - eine 4-Tage-Vorlage
+                    // wird ihm erst nach der ausdruecklichen Bestaetigung der Hoechstzahl angeboten. Geprueft wird ihr
+                    // Inhalt auf genau diesem Weg (statt die Vorlage durch die Standard-Empfehlung zu verfehlen).
+                    s.useMaximumTrainingDays = template.daysPerWeek > WeeklyLoadPolicy.recommendedTrainingDays(track: s.track)
                     let outcome = Self.resolvedOutcome(template, s, Self.context(s))
                     checked += 1
                     for finding in outcome.limitations {

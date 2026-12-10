@@ -255,6 +255,34 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         assertNoViolations("Wochenvolumen ab Obergrenze", violations, checked: compared)
     }
 
+    /// Vereinfachtes Gym-Onboarding: ohne Erfassung gilt die Standardannahme, aber "individuell ausgeschlossene Geraete
+    /// haben immer Vorrang" - kein empfohlener Plan (Vorlage oder erzeugt) enthaelt eine Uebung, die ein ausgeschlossenes
+    /// Geraet braucht.
+    func testGymAssumptionNeverPlansAnExerciseOfAnExcludedDevice() {
+        var violations: [String] = []
+        var checked = 0
+        for goal in Self.reportedGoals {
+            for track in [ExperienceTrack.starter, .returner, .experienced] {
+                for days in 1...7 {
+                    let s = Matrix.scenario(goal, track.asExperienceLevel, days: days, shape: Matrix.gymWithExclusions, track: track)
+                    let profile = Matrix.context(s).effectiveProfile
+                    XCTAssertEqual(profile.availability(for: .cableStation), .unavailable, "der Ausschluss muss im Planungsprofil ankommen")
+                    let outcome = Matrix.recommended(s)
+                    guard outcome.kind != .conflict else { continue }
+                    checked += 1
+                    for exercise in outcome.days.flatMap(\.exercises) where exercise.role == .workingSet && !exercise.isCardio {
+                        guard let requirement = ExerciseLibraryData.byName[exercise.name]?.equipmentRequirement else { continue }
+                        if case .unmet = requirement.evaluate(against: profile) {
+                            violations.append("\(s.label): \(exercise.name) braucht ein ausgeschlossenes Geraet")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(checked, 40, "der Vergleich muss tatsaechlich Plaene sehen")
+        assertNoViolations("Gym-Ausschluesse im empfohlenen Plan", violations, checked: checked)
+    }
+
     /// Mehr freie Tage duerfen nicht automatisch mehr Saetze je Muskel heissen: bei ERZEUGTEN Plaenen liegt kein Muskel
     /// ueber der Obergrenze (`WeeklyLoadPolicy.weeklyEffectiveSetCeiling`), solange sich noch ein Satz wegnehmen laesst
     /// (nie unter zwei Saetze je Uebung, nie eine Uebung entfernen). Gemessen vorher: bis zu 34 effektive Saetze bei
@@ -391,10 +419,12 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         XCTAssertEqual(input.equipmentProfile, context.effectiveProfile, "der effektive Planungskontext, nicht die Legacy-Projektion")
         XCTAssertEqual(input.equipmentPreferences, context.builderEquipmentPreferences)
         XCTAssertFalse(input.usesFixedWeekdays)
-        XCTAssertEqual(input.activeRecoveryDays, 2, "Wiedereinsteiger: 4 harte Tage, die uebrigen 2 von 6 sind Erholung")
+        // P0: sechs freie Tage sind keine sechs harten Einheiten - ein Wiedereinsteiger bekommt drei harte Tage, die uebrigen
+        // drei von sechs sind Aktive Erholung (vorher vier + zwei, siehe `WeeklyLoadPolicy.recommendedTrainingDays`).
+        XCTAssertEqual(input.activeRecoveryDays, 3, "Wiedereinsteiger: 3 harte Tage, die uebrigen 3 von 6 sind Erholung")
         XCTAssertEqual(input.totalDaysPerWeek, 6)
-        XCTAssertEqual(generated.trainingDayCount, 4)
-        XCTAssertEqual(generated.recoveryDayCount, 2)
+        XCTAssertEqual(generated.trainingDayCount, WeeklyLoadPolicy.recommendedTrainingDays(track: .returner))
+        XCTAssertEqual(generated.recoveryDayCount, 3)
     }
 
     /// Ohne Start-Check rechnet der erzeugte Plan mit `.conservative` - dieselbe Vorgabe wie der Plan-Builder.
@@ -761,7 +791,7 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
     func testAnalyzerFlagsRecoveryDayDefects() throws {
         let s = Matrix.scenario(.hypertrophy, .beginner, days: 6, shape: Matrix.gymAssumption, track: .starter)
         guard let generated = Self.generatedPlan(s) else { return XCTFail("Muskelaufbau, 6 Tage, Starter: erzeugter Plan erwartet") }
-        XCTAssertEqual(generated.recoveryDayCount, 2)
+        XCTAssertEqual(generated.recoveryDayCount, 3, "6 freie Tage = 3 harte + 3 Erholung (WeeklyLoadPolicy.recommendedTrainingDays)")
         XCTAssertTrue(PlanQualityAnalyzer.analyze(generated.result, input: generated.input).issues.isEmpty, "der erzeugte Plan ist ohne Befund")
 
         func replacingFirstRecoveryDay(with spec: DaySpec?) -> PlanGenerator.Result {

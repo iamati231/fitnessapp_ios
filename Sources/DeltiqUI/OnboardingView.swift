@@ -157,9 +157,17 @@ public struct OnboardingView: View {
     /// Gym ist und keine individuelle Erfassung abgeschlossen wurde.
     private var equipmentPlanningContext: EquipmentPlanningContext {
         EquipmentPlanningResolver.resolve(
-            environment: environment, individualProfile: equipmentProfile,
+            environment: environment, individualProfile: individualEquipmentProfile,
             confirmedComplete: equipmentProfileConfirmedComplete
         )
+    }
+
+    /// Im Gym gibt es im Onboarding keine verpflichtende Erfassung: solange sie nicht ueber das optionale Sheet
+    /// abgeschlossen ist, gilt die Standardannahme. Angaben, die noch von einem frueheren Home-Gym-/Ohne-Equipment-Entwurf
+    /// stammen ("Zurueck" und Ort wechseln, `equipmentProfile` bleibt bewusst vorbelegt), sind KEINE Ausschluesse fuer
+    /// dieses Gym - der Resolver gibt ausdruecklich als nicht vorhanden gemeldete Geraete Vorrang vor der Annahme.
+    private var individualEquipmentProfile: UserEquipmentProfile {
+        environment == .gym && !equipmentProfileConfirmedComplete ? UserEquipmentProfile() : equipmentProfile
     }
 
     // Step 4 — Präferenzen + Plan
@@ -2435,7 +2443,7 @@ public struct OnboardingView: View {
         // Teil-Auswahl ("später einrichten" nach 2 von 10 Kategorien) geht
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
-        profile.equipmentProfile = equipmentProfile
+        profile.equipmentProfile = individualEquipmentProfile
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
         // DEL-207: Wochenziel aus dem Coaching-Step — der Kalender-Streak
         // (DEL-203) zählt ab Tag 1 gegen dieses Ziel.
