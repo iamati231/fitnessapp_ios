@@ -102,6 +102,38 @@ final class SessionExerciseReplacerTests: XCTestCase {
         return defaults
     }
 
+    /// Die erste Alternative, die der Dialog fuer das Original anboeten wuerde - der Katalogname steht damit vor dem Tausch fest.
+    private func firstCandidate(_ f: Fixture) throws -> ExerciseTemplateSpec {
+        let snapshot = try snapshot(of: f.session)
+        return try XCTUnwrap(
+            ExerciseReplacementAdvisor.candidates(
+                replacing: snapshot.exercises[0].planSpec, siblings: [snapshot.exercises[1].planSpec], profile: .gymFull
+            ).first
+        )
+    }
+
+    /// Die Katalog-Vorlage mit diesem Namen - der Picker liest `template.id` von genau dieser Zeile (Bibliothek vorher saeen).
+    private func catalogTemplate(named name: String, in f: Fixture) throws -> ExerciseTemplate {
+        try XCTUnwrap(try f.context.fetch(FetchDescriptor<ExerciseTemplate>()).first { $0.name == name && !$0.isCustom })
+    }
+
+    /// Wie der Picker (`DayEditorView.addExercise(from:)`): eine Plan-Zeile mit der stabilen Vorlagen-ID der Katalog-Vorlage.
+    private func pickerRow(for template: ExerciseTemplate, in f: Fixture) -> Exercise {
+        let row = Exercise(name: template.name, exerciseTemplateID: template.id, sets: 3, orderIndex: 2, day: f.day)
+        f.context.insert(row)
+        return row
+    }
+
+    /// Eine abgeschlossene Session `daysFromNow` Tage von jetzt mit einem Arbeitssatz (`weight` x 5) an `exercise`.
+    @discardableResult
+    private func trainedSession(_ f: Fixture, on exercise: Exercise, weight: Double, daysFromNow: Double) -> WorkoutSession {
+        let start = Date().addingTimeInterval(daysFromNow * 86_400)
+        let session = WorkoutSession(startTime: start, endTime: start.addingTimeInterval(3_600), isCompleted: true, day: f.day)
+        f.context.insert(session)
+        f.context.insert(ExerciseLog(setIndex: 0, weight: weight, reps: 5, rir: 2, exercise: exercise, session: session))
+        return session
+    }
+
     private func resolved(_ f: Fixture) throws -> [ResolvedSessionExercise] {
         let snapshot = try snapshot(of: f.session)
         return SessionContentResolver.resolve(
@@ -299,6 +331,110 @@ final class SessionExerciseReplacerTests: XCTestCase {
         XCTAssertFalse(records.isEmpty, "120 kg schlagen die 100 kg der Tausch-Einheit")
         XCTAssertTrue(records.allSatisfy { $0.exerciseName == replacement.name })
         XCTAssertFalse(records.contains { $0.exerciseName == f.original.name })
+    }
+
+    // MARK: - Uebungsidentitaet (stabile Vorlagen-ID wie beim Picker)
+
+    /// Derselbe Katalogeintrag hat dieselbe Identitaet, egal wie er in den Plan kam: der Ersatz traegt die ID der
+    /// Katalog-Vorlage (wie eine Picker-Zeile) - an der Zeile, im Session-Snapshot und in den Logs. Frueher ueber den Picker
+    /// trainiert, heute als Ersatz: EINE Rekord-Historie (sonst gruppiert der PRDetector ID und Name getrennt - kein Rekord).
+    func testAReplacementSharesTheRecordHistoryOfThePickerRowOfTheSameCatalogExercise() throws {
+        let f = try makeFixture()
+        LibrarySeeder.seedIfNeeded(in: f.context)
+        let replacement = try swapExercise(f, scope: .permanentInPlan, where: { !$0.isTimeBased && !$0.isCardio })
+        let template = try catalogTemplate(named: replacement.name, in: f)
+        XCTAssertEqual(replacement.exerciseTemplateID, template.id, "dieselbe stabile Identitaet wie eine Picker-Zeile")
+        XCTAssertEqual(try snapshot(of: f.session).exercises[0].exerciseTemplateID, template.id)
+
+        let picker = pickerRow(for: template, in: f)
+        trainedSession(f, on: picker, weight: 100, daysFromNow: -7)
+        let newLog = ExerciseLog(setIndex: 0, weight: 120, reps: 5, rir: 2, exercise: replacement, session: f.session)
+        f.context.insert(newLog)
+        f.session.isCompleted = true
+        try f.context.save()
+        XCTAssertEqual(newLog.exerciseTemplateIDSnapshot, template.id)
+
+        let records = PersonalRecordSync.recordPRs(for: f.session, in: f.context)
+
+        XCTAssertFalse(records.isEmpty, "120 kg schlagen die 100 kg der Picker-Zeile")
+        XCTAssertTrue(records.allSatisfy { $0.exerciseTemplateID == template.id })
+    }
+
+    /// Umgekehrte Reihenfolge: erst als Ersatz trainiert, spaeter ueber den Picker - wieder dieselbe Rekord-Historie.
+    func testAPickerRowTrainedAfterTheReplacementSharesItsRecordHistory() throws {
+        let f = try makeFixture()
+        LibrarySeeder.seedIfNeeded(in: f.context)
+        let replacement = try swapExercise(f, scope: .permanentInPlan, where: { !$0.isTimeBased && !$0.isCardio })
+        f.context.insert(ExerciseLog(setIndex: 0, weight: 100, reps: 5, rir: 2, exercise: replacement, session: f.session))
+        f.session.isCompleted = true
+        let template = try catalogTemplate(named: replacement.name, in: f)
+        let picker = pickerRow(for: template, in: f)
+        let later = trainedSession(f, on: picker, weight: 120, daysFromNow: 7)
+        try f.context.save()
+
+        let records = PersonalRecordSync.recordPRs(for: later, in: f.context)
+
+        XCTAssertFalse(records.isEmpty, "120 kg ueber den Picker schlagen die 100 kg des Tauschs")
+        XCTAssertTrue(records.allSatisfy { $0.exerciseTemplateID == template.id })
+    }
+
+    /// Nur eine EINDEUTIGE Katalog-Vorlage liefert die ID (Regel des `ExerciseTemplateIDBackfill`, auf den Katalog begrenzt):
+    /// eine gleichnamige eigene Uebung wird nie verwechselt; fehlende oder mehrdeutige Katalog-Vorlagen lassen die Zeile
+    /// namensbasiert - kein Raten, keine neue ID.
+    func testOnlyAUniqueCatalogTemplateProvidesTheIdentity() throws {
+        // Bibliothek nicht gesaet: keine Vorlage, keine ID.
+        let bare = try makeFixture()
+        XCTAssertNil(try swapExercise(bare, scope: .permanentInPlan).exerciseTemplateID)
+
+        // Gleichnamige eigene Uebung: der Ersatz traegt die ID der KATALOG-Vorlage, nie die der eigenen.
+        let withNamesake = try makeFixture()
+        LibrarySeeder.seedIfNeeded(in: withNamesake.context)
+        let target = try firstCandidate(withNamesake)
+        let catalog = try catalogTemplate(named: target.name, in: withNamesake)
+        let namesake = ExerciseTemplate(
+            name: target.name, equipment: target.equipment, primaryMuscle: target.primaryMuscle, isCustom: true
+        )
+        withNamesake.context.insert(namesake)
+        let replacement = try swapExercise(withNamesake, scope: .permanentInPlan, where: { $0.name == target.name })
+        XCTAssertEqual(replacement.exerciseTemplateID, catalog.id)
+        XCTAssertNotEqual(replacement.exerciseTemplateID, namesake.id)
+
+        // Zwei Katalog-Vorlagen gleichen Namens: mehrdeutig, also keine ID.
+        let ambiguous = try makeFixture()
+        LibrarySeeder.seedIfNeeded(in: ambiguous.context)
+        let ambiguousTarget = try firstCandidate(ambiguous)
+        ambiguous.context.insert(ExerciseTemplate(
+            name: ambiguousTarget.name, equipment: ambiguousTarget.equipment, primaryMuscle: ambiguousTarget.primaryMuscle
+        ))
+        let unresolved = try swapExercise(ambiguous, scope: .permanentInPlan, where: { $0.name == ambiguousTarget.name })
+        XCTAssertNil(unresolved.exerciseTemplateID)
+    }
+
+    /// Bestehende namensbasierte Historie derselben Katalog-Uebung (Zeile ohne Vorlagen-ID, z. B. aus einem generierten
+    /// Plan) bleibt exakt wie sie ist: nichts wird geloescht, umgeschrieben oder still mit der ID-Gruppe zusammengefuehrt.
+    /// Das Zusammenfuehren beider Gruppen ist eine eigene, kontrollierte Migration (Folge-Issue) - kein Namens-Raten im
+    /// PRDetector.
+    func testExistingNameBasedHistoryStaysUntouchedAndIsNotMergedIntoTheIdentityGroup() throws {
+        let f = try makeFixture()
+        LibrarySeeder.seedIfNeeded(in: f.context)
+        let replacement = try swapExercise(f, scope: .permanentInPlan, where: { !$0.isTimeBased && !$0.isCardio })
+        let legacy = Exercise(name: replacement.name, sets: 3, orderIndex: 2, day: f.day)
+        f.context.insert(legacy)
+        trainedSession(f, on: legacy, weight: 100, daysFromNow: -7)
+        let legacyLog = try XCTUnwrap(legacy.logs.first)
+        f.context.insert(ExerciseLog(setIndex: 0, weight: 120, reps: 5, rir: 2, exercise: replacement, session: f.session))
+        f.session.isCompleted = true
+        try f.context.save()
+        let recordRowsBefore = try f.context.fetchCount(FetchDescriptor<PersonalRecordEntry>())
+
+        let records = PersonalRecordSync.recordPRs(for: f.session, in: f.context)
+
+        XCTAssertNil(legacy.exerciseTemplateID)
+        XCTAssertNil(legacyLog.exerciseTemplateIDSnapshot, "die Alt-Historie wird nicht umgeschrieben")
+        XCTAssertEqual(legacy.logs.count, 1)
+        XCTAssertEqual(legacyLog.weight, 100)
+        XCTAssertTrue(records.isEmpty, "keine stille Zusammenfuehrung der Namens- mit der ID-Gruppe")
+        XCTAssertEqual(try f.context.fetchCount(FetchDescriptor<PersonalRecordEntry>()), recordRowsBefore)
     }
 
     // MARK: - Mehrfacher Austausch

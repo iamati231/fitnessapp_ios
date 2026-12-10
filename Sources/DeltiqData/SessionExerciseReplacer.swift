@@ -9,7 +9,9 @@ import DeltiqCore
 /// `PlanEquipmentAdaptationApplier.apply`) - nie ein Umbenennen des Originals und nie ein Loggen gegen das Original.
 /// Dadurch tragen Saetze, Historie, Stats und PRs ueber die vorhandenen Snapshot-Felder von `ExerciseLog` den NAMEN DES
 /// ERSATZES, die Logs/PRs des Originals bleiben unangetastet und es braucht keinen Sonderfall in Stats/PR-Code
-/// (`PersonalRecordSync.rebuild` wird nie aufgerufen; `recordPRs` beim Abschluss deckt den Ersatz ab).
+/// (`PersonalRecordSync.rebuild` wird nie aufgerufen; `recordPRs` beim Abschluss deckt den Ersatz ab). Der Ersatz traegt die
+/// `exerciseTemplateID` der EINDEUTIGEN Katalog-Vorlage (wie eine Picker-Zeile), damit dieselbe Katalog-Uebung nicht je nach
+/// Herkunft zwei Rekord-Historien bekommt; bestehende Historien werden dabei weder umgeschrieben noch zusammengefuehrt.
 ///
 /// Wie weit der Austausch reicht, bestimmt `ExerciseReplacementScope`:
 ///   * `.thisSessionOnly`: der Ersatz liegt ARCHIVIERT am Tag (unsichtbar im Plan), das Original bleibt aktiv.
@@ -79,6 +81,10 @@ public enum SessionExerciseReplacer {
             day: day
         )
         replacement.supersetId = planRow.supersetId
+        // Dieselbe stabile Identitaet wie eine Zeile, die der Picker einfuegt (`template.id` der Katalog-Vorlage). Ohne sie
+        // gruppiert `PRDetector` (ID- und Namens-Attempts bewusst getrennt) dieselbe Katalog-Uebung je nach Herkunft in zwei
+        // Rekord-Historien. Nur bei eindeutiger Katalog-Vorlage; sonst bleibt es namensbasiert (kein Raten, keine neue ID).
+        replacement.exerciseTemplateID = ExerciseTemplate.uniqueCatalogTemplateID(named: replacement.name, in: context)
 
         let previousPlanRowArchived = planRow.isArchived
         let previousEquipmentProfile = profile?.equipmentProfile

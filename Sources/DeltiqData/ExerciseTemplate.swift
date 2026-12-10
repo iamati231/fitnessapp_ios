@@ -168,4 +168,19 @@ public final class ExerciseTemplate {
         self.isDeactivated = isDeactivated
     }
 }
+
+public extension ExerciseTemplate {
+    /// Stabile `id` der EINDEUTIGEN Katalog-Vorlage (`isCustom == false`) mit genau diesem Namen, sonst `nil`.
+    /// Dieselbe konservative Regel wie `ExerciseTemplateIDBackfill` (exakter Name, genau ein Treffer, nie raten), nur auf den
+    /// Katalog begrenzt: wer eine Katalog-Uebung anlegt (Ersatz im laufenden Workout), meint die Katalog-Vorlage - eine
+    /// gleichnamige eigene Uebung zaehlt nicht mit und wird nie verwechselt. Vergibt nie eine ID; ohne eindeutigen Treffer
+    /// bleibt die Zeile namensbasiert (wie vor der ID-Einfuehrung).
+    static func uniqueCatalogTemplateID(named name: String, in context: ModelContext) -> UUID? {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false && $0.name == name }
+        )
+        guard let matches = try? context.fetch(descriptor), matches.count == 1 else { return nil }
+        return matches[0].id
+    }
+}
 #endif
