@@ -239,11 +239,16 @@ final class ReturnerDosingTests: XCTestCase {
         let onboarding = try Self.source("Sources/DeltiqUI/OnboardingView.swift")
         func count(_ needle: String, in text: String) -> Int { text.components(separatedBy: needle).count - 1 }
 
-        XCTAssertEqual(count("withReturnerDosing(for: experienceTrack, firstWeekIntensity: firstWeekIntensity)", in: picker), 1, "Vorschau")
-        XCTAssertEqual(count("withReturnerDosing(for: profiles.first?.experienceTrack)", in: picker), 1,
+        // #318 Punkt 11: jeder Weg reicht ausserdem die Baseline-Baender durch (Dosierung je Muskelgruppe bei "sehr niedrig").
+        XCTAssertEqual(
+            count("withReturnerDosing(for: experienceTrack, firstWeekIntensity: firstWeekIntensity, bands: baselineBands)", in: picker), 1,
+            "Vorschau"
+        )
+        XCTAssertEqual(count("withReturnerDosing(for: profiles.first?.experienceTrack, bands: bands)", in: picker), 1,
                        "Picker-Uebernahme: der Wunsch aus dem Start-Check gilt nur fuer den Onboarding-Plan, nie fuer spaetere")
         XCTAssertEqual(
-            count("withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity)", in: onboarding), 2,
+            count("withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)",
+                  in: onboarding), 2,
             "Onboarding: Empfehlungs-Hinweis (`coverageHint`) und Uebernahme"
         )
         for (name, text) in [("Picker", picker), ("Onboarding", onboarding)] {
@@ -266,7 +271,8 @@ final class ReturnerDosingTests: XCTestCase {
         let onboarding = try Self.source("Sources/DeltiqUI/OnboardingView.swift")
         XCTAssertEqual(count("baselineAssessmentResult?.desiredFirstWeekIntensity", in: onboarding), 1,
                        "eine Quelle: `onboardingFirstWeekIntensity`")
-        XCTAssertEqual(count("firstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 1, "Vorlagen-Vorschau")
+        XCTAssertEqual(count("firstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 3,
+                       "Vorlagen-Vorschau, Empfehlungs-Hinweis (`coverageHint`) und Uebernahme - alle aus derselben Quelle")
         XCTAssertEqual(count("preseededFirstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 1, "Builder")
 
         let builder = try Self.source("Sources/DeltiqUI/Workout/PlanBuilderView.swift")

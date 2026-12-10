@@ -191,12 +191,13 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         ).templates
     }
 
-    /// Loest ein Template wie die Vorschau auf (Equipment-Aufloesung, Baseline-Substitution, Wiedereinsteiger-Dosierung).
+    /// Loest ein Template wie die Vorschau auf (Equipment-Aufloesung, Baseline-Substitution, Wiedereinsteiger- und
+    /// Baseline-Dosierung).
     private static func resolvedOutcome(_ template: ProgramTemplate, _ s: Scenario, _ context: EquipmentPlanningContext) -> Outcome {
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: context.effectiveProfile,
             context: SubstitutionContext(goal: s.goal, experienceTrack: s.track)
-        ).withBaselineSubstitution(bands: s.bands).withReturnerDosing(for: s.track)
+        ).withBaselineSubstitution(bands: s.bands).withReturnerDosing(for: s.track, bands: s.bands)
         let report = PlanQualityAnalyzer.analyze(
             resolved: resolved, requestedDays: s.days, profile: context.effectiveProfile, bands: s.bands,
             sessionBudgetMinutes: s.budgetGiven ? s.minutes : nil, goal: s.goal

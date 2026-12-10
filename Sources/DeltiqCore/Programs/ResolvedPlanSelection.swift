@@ -143,13 +143,22 @@ extension ResolvedPlanSelection {
     /// #318 Punkt 9: dieselbe Dosis bekommt, wer im Start-Check eine sanfte erste Woche wuenscht
     /// (`firstWeekIntensity == .veryEasy`) - EINE Anwendung fuer beides (`ReturnerDosing.applies`), nie doppelt.
     /// Nur das Onboarding uebergibt den Wunsch; ohne ihn (`nil`) gilt allein der Track.
+    ///
+    /// #318 Punkt 11: gilt die Plan-Dosierung nicht, dosiert `bands` EINZELNE Uebungen - die, deren Muskelgruppe der
+    /// Start-Check mit "sehr niedrig" bewertet hat (`ReturnerDosing.applyingBaseline`). Dieselbe Regel, dieselbe Stelle:
+    /// Vorschau und Speichern sehen genau diese Auswahl. Wiedereinsteiger, sanfte Woche und "sehr niedrig" addieren sich
+    /// nie - es gilt die Plan-Dosierung oder die Baseline-Dosierung. `nil` (kein Test) dosiert nichts.
     public func withReturnerDosing(
-        for track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil
+        for track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity? = nil, bands: BaselineBands? = nil
     ) -> ResolvedPlanSelection {
-        guard ReturnerDosing.applies(track: track, firstWeekIntensity: firstWeekIntensity) else { return self }
+        let wholePlan = ReturnerDosing.applies(track: track, firstWeekIntensity: firstWeekIntensity)
+        guard wholePlan || bands != nil else { return self }
+        let dose: (ExerciseSpec) -> ExerciseSpec = {
+            wholePlan ? ReturnerDosing.apply(to: $0) : ReturnerDosing.applyingBaseline(to: $0, bands: bands)
+        }
         return ResolvedPlanSelection(
             templateID: templateID, variantProfile: variantProfile,
-            days: days.map { $0.hasPlainSets ? $0.withExercises($0.exercises.map(ReturnerDosing.apply(to:))) : $0 },
+            days: days.map { $0.hasPlainSets ? $0.withExercises($0.exercises.map(dose)) : $0 },
             equipmentStatus: equipmentStatus, appliedAdaptation: appliedAdaptation,
             consideredButUnresolvedAdaptations: consideredButUnresolvedAdaptations,
             ruleSetVersion: ruleSetVersion, equipmentSnapshot: equipmentSnapshot,

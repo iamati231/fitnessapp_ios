@@ -191,7 +191,7 @@ public struct ProgramTemplatePickerView: View {
                 context: SubstitutionContext(goal: profiles.first?.trainingGoal ?? .hybrid, experienceTrack: profiles.first?.experienceTrack)
             )
             freshSelection = reresolved.withBaselineSubstitution(bands: bands ?? .conservative)
-                .withReturnerDosing(for: profiles.first?.experienceTrack)
+                .withReturnerDosing(for: profiles.first?.experienceTrack, bands: bands)
         } else {
             freshSelection = selection
         }
@@ -404,9 +404,10 @@ public struct TemplatePreviewView: View {
         // Issue #51 P0: baseline substitution applied HERE so preview and
         // saved plan are always identical (conservative bands when no test).
         // #318 Punkt 4: Wiedereinsteiger bekommen dieselbe Dosierung wie bei Generator-Plaenen - hier, damit
-        // Vorschau und gespeicherter Plan dieselben Saetze/RIR zeigen.
+        // Vorschau und gespeicherter Plan dieselben Saetze/RIR zeigen. Punkt 11: ebenso Uebungen, deren Muskelgruppe
+        // der Start-Check mit "sehr niedrig" bewertet hat (`bands`).
         return raw.withBaselineSubstitution(bands: baselineBands ?? .conservative)
-            .withReturnerDosing(for: experienceTrack, firstWeekIntensity: firstWeekIntensity)
+            .withReturnerDosing(for: experienceTrack, firstWeekIntensity: firstWeekIntensity, bands: baselineBands)
     }
 
     /// Punkt 5/7/8: zeigt den tatsaechlichen Pruefstatus der oben gewaehlten
@@ -658,9 +659,13 @@ public struct TemplatePreviewView: View {
                 Text(template.displayDescription)
                     .font(.callout)
                     .foregroundStyle(Color.Deltiq.textSecondary)
-                // #318 Punkt 6: warum diese Wiederholungen/Pausen/Reserve (aus `targetGoals`).
+                // #318 Punkt 6: warum diese Wiederholungen/Pausen/Reserve (aus `targetGoals`); Punkt 11: und warum
+                // einzelne Uebungen vorsichtiger dosiert sind (aus der gezeigten Auswahl).
                 ForEach(
-                    DosingExplanation.keys(for: template, experienceTrack: experienceTrack, firstWeekIntensity: firstWeekIntensity),
+                    DosingExplanation.keys(
+                        for: template, experienceTrack: experienceTrack, firstWeekIntensity: firstWeekIntensity,
+                        selection: resolvedSelection, bands: baselineBands
+                    ),
                     id: \.self
                 ) { key in
                     Text(String(localized: String.LocalizationValue(key), bundle: .module))

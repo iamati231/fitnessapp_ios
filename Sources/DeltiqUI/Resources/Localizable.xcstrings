@@ -49993,6 +49993,29 @@
         }
       }
     },
+    "plan.dosing.baseline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorsichtiger Einstieg: Bei Übungen für Muskelgruppen, bei denen dein Start-Check die einfachsten Varianten ergeben hat, ist ein Satz weniger geplant (mindestens zwei) und eine Wiederholung mehr Reserve. Alle anderen Übungen bleiben unverändert. Das gilt für den ganzen Plan; die Sätze kannst du im Plan jederzeit anpassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Careful start: for exercises that train muscle groups where your Start Check pointed to the simplest variants, one set fewer is planned (at least two) and one more rep in reserve. All other exercises stay as they are. This applies to the whole plan; you can adjust the sets in the plan at any time."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temkinli başlangıç: Başlangıç Kontrolü'nün en basit varyantları işaret ettiği kas gruplarını çalıştıran egzersizlerde bir set az (en az iki) ve bir tekrar fazla rezerv planlandı. Diğer tüm egzersizler olduğu gibi kalır. Bu, planın tamamı için geçerlidir; setleri planda istediğin zaman değiştirebilirsin."
+          }
+        }
+      }
+    },
     "plan.dosing.endurance": {
       "extractionState": "manual",
       "localizations": {
@@ -50022,19 +50045,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sanfter Start: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve – passend zu deinem Wunsch nach einer leichten ersten Woche. Die Sätze kannst du im Plan jederzeit anpassen."
+            "value": "Sanfter Start: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve – passend zu deinem Wunsch nach einem leichten Einstieg. Das gilt für den ganzen Plan, nicht nur für die erste Woche; die Sätze kannst du im Plan jederzeit anpassen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gentle start: one set fewer per exercise (at least two) and one more rep in reserve – matching your wish for an easy first week. You can adjust the sets in the plan at any time."
+            "value": "Gentle start: one set fewer per exercise (at least two) and one more rep in reserve – matching your wish for an easy start. This applies to the whole plan, not just the first week; you can adjust the sets in the plan at any time."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yumuşak başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; hafif bir ilk hafta isteğine uygun. Setleri planda istediğin zaman değiştirebilirsin."
+            "value": "Yumuşak başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; hafif bir başlangıç isteğine uygun. Bu, planın tamamı için geçerlidir, yalnızca ilk hafta için değil; setleri planda istediğin zaman değiştirebilirsin."
           }
         }
       }
@@ -50091,19 +50114,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiedereinstieg: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve, bis du wieder im Rhythmus bist."
+            "value": "Wiedereinstieg: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve für den Neustart. Das gilt für den ganzen Plan; sobald du wieder im Rhythmus bist, kannst du die Sätze im Plan anpassen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comeback: one set fewer per exercise (at least two) and one more rep in reserve until you are back in rhythm."
+            "value": "Comeback: one set fewer per exercise (at least two) and one more rep in reserve for the restart. This applies to the whole plan; once you are back in rhythm, you can adjust the sets in the plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeniden başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; ritmine geri dönene kadar."
+            "value": "Yeniden başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; yeniden başlamak için. Bu, planın tamamı için geçerlidir; ritmine geri döndüğünde setleri planda değiştirebilirsin."
           }
         }
       }

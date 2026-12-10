@@ -36,6 +36,36 @@ public enum ReturnerDosing {
         guard !spec.isCardio, spec.role == .workingSet else { return spec }
         return spec.withSets(sets(spec.sets)).withTargetRir(reserve(spec.targetRir))
     }
+
+    // MARK: - Baseline-Dosierung (#318 Punkt 11)
+
+    /// #318 Punkt 11: dieselbe Regel, aber nur fuer EINZELNE Uebungen - die, deren Hauptmuskel zu einer Bewegungsfamilie
+    /// gehoert, die der Start-Check mit "sehr niedrig" (`BaselineBand.veryLow`) bewertet hat. `low`, `moderate`, `high`,
+    /// `unknown` und "kein Test" (`nil`) dosieren nichts. Nur Kraft-Arbeitssaetze (kein Cardio, kein Aufwaermen/Ausklang);
+    /// eine Uebung ohne Katalogeintrag (eigener Name) hat keinen Hauptmuskel und bleibt unveraendert.
+    public static func baselineApplies(to spec: ExerciseSpec, bands: BaselineBands?) -> Bool {
+        guard let bands, !spec.isCardio, spec.role == .workingSet,
+              let muscle = ExerciseLibraryData.byName[spec.name]?.primaryMuscle
+        else { return false }
+        return bands.band(for: muscle) == .veryLow
+    }
+
+    /// Die Baseline-Dosierung einer Uebung: `apply(to:)` fuer betroffene Uebungen, sonst unveraendert. Die Aufrufer
+    /// entscheiden, ob der TAG sie bekommt (gewoehnliche Saetze x Wiederholungen, siehe `DaySpec.hasPlainSets`) und ob die
+    /// Plan-Dosierung (`applies(track:firstWeekIntensity:)`) schon gilt - dann wird NIE zusaetzlich reduziert.
+    public static func applyingBaseline(to spec: ExerciseSpec, bands: BaselineBands?) -> ExerciseSpec {
+        baselineApplies(to: spec, bands: bands) ? apply(to: spec) : spec
+    }
+
+    /// Ob die Baseline-Dosierung in `days` mindestens eine Uebung betrifft - Grundlage des Erklaerungstextes
+    /// (`DosingExplanation.baselineKey`). Nie, wenn die Plan-Dosierung (Wiedereinsteiger/sanfte Woche) schon gilt: dort
+    /// erklaert deren Satz die Dosis, und sie wird nur einmal angewendet.
+    public static func baselineDoses(
+        _ days: [DaySpec], bands: BaselineBands?, track: ExperienceTrack?, firstWeekIntensity: FirstWeekIntensity?
+    ) -> Bool {
+        guard !applies(track: track, firstWeekIntensity: firstWeekIntensity) else { return false }
+        return days.contains { $0.hasPlainSets && $0.exercises.contains { baselineApplies(to: $0, bands: bands) } }
+    }
 }
 
 extension DaySpec {
