@@ -171,27 +171,32 @@ final class GymEquipmentSelectionTests: XCTestCase {
     }
 
     /// Dieselbe Regel im manuellen Ersetzen-Dialog des Plan-Assistenten (`ExerciseAlternativeFinder.alternatives`).
-    func testReplacementDialogHonoursExplicitKettlebellSelectionToo() throws {
-        let kettlebell = try XCTUnwrap(
-            ExerciseLibraryData.all.first { $0.equipment == .kettlebell && !$0.isCardio && $0.planPattern != .stretch }
-        )
-        let original = try XCTUnwrap(
+    func testReplacementDialogHonoursExplicitKettlebellSelectionToo() {
+        let kettlebellExercises = ExerciseLibraryData.all.filter { $0.equipment == .kettlebell }
+        let kettlebellNames = Set(kettlebellExercises.map(\.name))
+        // Je Muskel mit Kettlebell-Uebung ein Kurzhantel-Original; gezaehlt wird die Vereinigung aller Vorschlaege.
+        let originals = Set(kettlebellExercises.map(\.primaryMuscle)).compactMap { muscle in
             ExerciseLibraryData.all.first {
-                $0.equipment == .dumbbell && !$0.isCardio && $0.primaryMuscle == kettlebell.primaryMuscle && $0.planPattern != .stretch
+                $0.equipment == .dumbbell && !$0.isCardio && $0.primaryMuscle == muscle && $0.planPattern != .stretch
             }
-        )
+        }
+        XCTAssertFalse(originals.isEmpty, "Testaufbau: Kurzhantel-Originale vorhanden")
         let assumption = gymAssumption()
-        func names(_ pool: Set<Equipment>, _ profile: UserEquipmentProfile) -> [String] {
-            ExerciseAlternativeFinder.alternatives(
-                for: original.name, equipmentPool: pool, maxExperience: .advanced, profile: profile, limit: 500
-            ).map(\.name)
+        func offered(_ pool: Set<Equipment>, _ profile: UserEquipmentProfile) -> Set<String> {
+            Set(originals.flatMap { original in
+                ExerciseAlternativeFinder.alternatives(
+                    for: original.name, equipmentPool: pool, maxExperience: .advanced, profile: profile, limit: 500
+                ).map(\.name)
+            })
         }
         let base = assumption.legacyEquipmentPreferences
-        XCTAssertTrue(names(base.union([.kettlebell]), assumption).contains(kettlebell.name),
-                      "ausdruecklich gewaehlte Kettlebell: Alternativen duerfen sie enthalten")
+        XCTAssertTrue(offered(base, assumption).isDisjoint(with: kettlebellNames), "ohne Wahl keine Kettlebell-Vorschlaege")
+        XCTAssertFalse(offered(base.union([.kettlebell]), assumption).isDisjoint(with: kettlebellNames),
+                       "ausdruecklich gewaehlte Kettlebell: Alternativen duerfen sie enthalten")
         var excluded = assumption
         excluded.availability[.kettlebell] = .unavailable
-        XCTAssertFalse(names(base.union([.kettlebell]), excluded).contains(kettlebell.name))
+        XCTAssertTrue(offered(base.union([.kettlebell]), excluded).isDisjoint(with: kettlebellNames),
+                      "ein ausdruecklicher Ausschluss gewinnt auch im Ersetzen-Dialog")
     }
 
     // MARK: - Plaene: Gym-Annahme (Matrix 1, 6, 11 + Vollstaendigkeit ueber Ziele und Tage)
