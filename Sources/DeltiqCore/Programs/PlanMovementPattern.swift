@@ -55,9 +55,9 @@ public enum PlanMovementPattern: String, Sendable, CaseIterable, Hashable {
     /// Exakte Katalognamen, die Ganzkoerper-Konditionierung sind, aber im Katalog
     /// unter einer Muskelgruppe (meist `.core`) stehen.
     private static let conditioningNames: Set<String> = [
-        "Burpees", "Burpee mit Kurzhanteln", "Seilspringen", "Crosstrainer (Rad)", "Ergometer leicht",
-        "Bärenkrabbeln", "Skater-Sprünge", "Hampelmann", "Knieheben an der Wand", "Mountain Climbers",
-        "Medizinball-Slam", "Battle Ropes"
+        "Burpees", "Dumbbell Burpee", "Jump Rope", "Cross Trainer (Cycling)", "Stationary Bike (Easy)",
+        "Bear Crawl", "Skater Hops", "Star Jump", "High Knee Against Wall", "Mountain Climbers",
+        "Medicine Ball Slam", "Battle Ropes"
     ]
 
     public static func classify(_ spec: ExerciseTemplateSpec) -> PlanMovementPattern {

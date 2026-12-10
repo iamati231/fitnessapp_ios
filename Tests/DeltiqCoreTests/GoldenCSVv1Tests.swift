@@ -139,12 +139,12 @@ final class GoldenCSVv1Tests: XCTestCase {
         let rows = try CSVReader(logsV1).rows()
         XCTAssertEqual(rows[1].optionalString("comment"), "Sauber, ohne Schwung")
         // Und die Felder danach sind noch am richtigen Platz.
-        XCTAssertEqual(rows[1].optionalString("exercise_name_snapshot"), "Klimmzüge")
+        XCTAssertEqual(rows[1].optionalString("exercise_name_snapshot"), "Pull-Up")
     }
 
     func testUmlautsSurviveUTF8() throws {
         let rows = try CSVReader(logsV1).rows()
-        XCTAssertEqual(rows[0].optionalString("exercise_name_snapshot"), "Bankdrücken")
+        XCTAssertEqual(rows[0].optionalString("exercise_name_snapshot"), "Bench Press")
     }
 
     /// Die drei Uebungs-Arten unterscheiden sich im CSV nur durch leere

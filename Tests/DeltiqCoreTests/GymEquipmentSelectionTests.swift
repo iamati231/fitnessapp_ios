@@ -16,7 +16,7 @@ final class GymEquipmentSelectionTests: XCTestCase {
     private static let structuralIssueCodes: Set<String> = [
         "emptyPlan", "emptyDay", "emptyPool", "missingMuscle", "missingPattern", "notInPool", "duplicateInDay"
     ]
-    private static let towelRow = "Handtuch-Rudern (Türrahmen)"
+    private static let towelRow = "Towel Row (Doorframe)"
 
     // MARK: - Helfer
 
@@ -115,7 +115,7 @@ final class GymEquipmentSelectionTests: XCTestCase {
         XCTAssertEqual(ExerciseLibraryData.byName[Self.towelRow]?.isImprovised, true)
         XCTAssertEqual(ExerciseLibraryData.all.filter(\.isImprovised).map(\.name), [Self.towelRow],
                        "nur echte Behelfsuebungen tragen das Merkmal")
-        for name in ["Plank", "Liegestütze", "Klimmzüge (weit)"] {
+        for name in ["Plank", "Push-Up", "Wide-Grip Pull-Up"] {
             XCTAssertEqual(ExerciseLibraryData.byName[name]?.isImprovised, false, "\(name) ist eine normale Uebung")
         }
         // Katalog-Hygiene: Haushaltsgegenstaende im Namen ohne Merkmal waeren eine vergessene Behelfsuebung.

@@ -64,14 +64,14 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
 
     func testAlternativesExcludesTheOriginalExerciseItself() {
         let result = ExerciseAlternativeFinder.alternatives(
-            for: "Bankdrücken", equipmentPool: [.barbell, .dumbbell, .machine], maxExperience: .advanced
+            for: "Bench Press", equipmentPool: [.barbell, .dumbbell, .machine], maxExperience: .advanced
         )
-        XCTAssertFalse(result.contains { $0.name == "Bankdrücken" })
+        XCTAssertFalse(result.contains { $0.name == "Bench Press" })
     }
 
     func testAlternativesOnlyIncludesTheSameMuscleGroup() {
         let result = ExerciseAlternativeFinder.alternatives(
-            for: "Bankdrücken",
+            for: "Bench Press",
             equipmentPool: [.barbell, .dumbbell, .machine, .bodyweight, .cable, .kettlebell],
             maxExperience: .advanced
         )
@@ -81,18 +81,18 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
 
     func testAlternativesOnlyIncludesEquipmentFromTheGivenPool() {
         let result = ExerciseAlternativeFinder.alternatives(
-            for: "Bankdrücken", equipmentPool: [.dumbbell], maxExperience: .advanced
+            for: "Bench Press", equipmentPool: [.dumbbell], maxExperience: .advanced
         )
         XCTAssertFalse(result.isEmpty)
         XCTAssertTrue(result.allSatisfy { $0.equipment == .dumbbell })
-        XCTAssertTrue(result.contains { $0.name == "Bankdrücken (KH)" })
+        XCTAssertTrue(result.contains { $0.name == "Dumbbell Bench Press" })
     }
 
     func testAlternativesRespectsTheMaximumExperienceLevel() {
         let result = ExerciseAlternativeFinder.alternatives(
             for: "Plank", equipmentPool: [.bodyweight], maxExperience: .beginner
         )
-        XCTAssertTrue(result.contains { $0.name == "Crunches (BW)" })
+        XCTAssertTrue(result.contains { $0.name == "Crunches" })
         XCTAssertFalse(
             result.contains { $0.name == "Dragon Flag" },
             "Dragon Flag ist .advanced, darf bei maxExperience .beginner nicht erscheinen"
@@ -115,7 +115,7 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
 
     func testAlternativesRespectsTheLimit() {
         let result = ExerciseAlternativeFinder.alternatives(
-            for: "Bankdrücken",
+            for: "Bench Press",
             equipmentPool: [.barbell, .dumbbell, .machine, .bodyweight, .cable, .kettlebell],
             maxExperience: .advanced,
             limit: 2
@@ -126,12 +126,12 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     // MARK: - adjustedSpec(replacing:with:)
 
     func testAdjustedSpecKeepsOriginalVolumeWhenTimeBasedMatches() {
-        let original = ExerciseSpec(name: "Bankdrücken", sets: 4, repsMin: 6, repsMax: 8, restSeconds: 120)
-        let target = ExerciseLibraryData.byName["Bankdrücken (KH)"]!
+        let original = ExerciseSpec(name: "Bench Press", sets: 4, repsMin: 6, repsMax: 8, restSeconds: 120)
+        let target = ExerciseLibraryData.byName["Dumbbell Bench Press"]!
 
         let adjusted = ExerciseAlternativeFinder.adjustedSpec(replacing: original, with: target)
 
-        XCTAssertEqual(adjusted.name, "Bankdrücken (KH)")
+        XCTAssertEqual(adjusted.name, "Dumbbell Bench Press")
         XCTAssertEqual(adjusted.sets, 4)
         XCTAssertEqual(adjusted.repsMin, 6)
         XCTAssertEqual(adjusted.repsMax, 8)
@@ -142,7 +142,7 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     /// blind als Sekunden fuer eine neu zeitbasierte Ersatz-Uebung
     /// uebernommen werden.
     func testAdjustedSpecResetsRepsRangeWhenSwitchingFromRepsToTimeBased() {
-        let original = ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60)
+        let original = ExerciseSpec(name: "Crunches", sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60)
         let target = ExerciseLibraryData.byName["Plank"]!
 
         let adjusted = ExerciseAlternativeFinder.adjustedSpec(replacing: original, with: target)
@@ -155,16 +155,16 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
 
     func testAdjustedSpecResetsSecondsRangeWhenSwitchingFromTimeBasedToReps() {
         let original = ExerciseSpec(name: "Plank", sets: 3, repsMin: 45, repsMax: 45, restSeconds: 60)
-        let target = ExerciseLibraryData.byName["Crunches (BW)"]!
+        let target = ExerciseLibraryData.byName["Crunches"]!
 
         let adjusted = ExerciseAlternativeFinder.adjustedSpec(replacing: original, with: target)
 
-        XCTAssertEqual(adjusted.name, "Crunches (BW)")
+        XCTAssertEqual(adjusted.name, "Crunches")
         XCTAssertNotEqual(adjusted.repsMax, 45, "45 Sekunden Haltezeit duerfen nicht als 45 Wiederholungen uebernommen werden")
     }
 
     func testAdjustedSpecPreservesSetsAndRestEvenAcrossATypeChange() {
-        let original = ExerciseSpec(name: "Crunches (BW)", sets: 4, repsMin: 12, repsMax: 15, restSeconds: 75)
+        let original = ExerciseSpec(name: "Crunches", sets: 4, repsMin: 12, repsMax: 15, restSeconds: 75)
         let target = ExerciseLibraryData.byName["Plank"]!
 
         let adjusted = ExerciseAlternativeFinder.adjustedSpec(replacing: original, with: target)
@@ -175,7 +175,7 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
 
     // MARK: - Issue #51 Punkt 2: baselineSubstitute — Ersatz-Schwierigkeit am tatsaechlichen Niveau
 
-    /// "Breite Liegestütze": explizites `baselineMinBand: .low`, Default-
+    /// "Wide Push-Up": explizites `baselineMinBand: .low`, Default-
     /// Schwierigkeit `.intermediate`. Fuer einen push:.veryLow-Nutzer (ein
     /// echter TEST-Befund, kein uebersprungener Test) durfte der Ersatz
     /// VORHER bis zur ORIGINAL-Schwierigkeit (.intermediate) reichen — das
@@ -185,7 +185,7 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     func testBaselineSubstituteCapsReplacementDifficultyByActualBandNotOriginalDifficulty() {
         let veryLowPush = BaselineBands(push: .veryLow, legs: .moderate, pull: .moderate,
                                         core: .moderate, cardio: .unknown)
-        let blocked = ExerciseSpec(name: "Breite Liegestütze", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+        let blocked = ExerciseSpec(name: "Wide Push-Up", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
         let result = ExerciseAlternativeFinder.baselineSubstitute(blocked, bands: veryLowPush, equipmentPool: [.bodyweight])
         guard let substitute = result, let spec = ExerciseLibraryData.byName[substitute.name] else {
             return XCTFail("Expected an accessible .beginner chest substitute for a veryLow push band")
@@ -195,13 +195,13 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     }
 
     /// Gegenprobe: fuer einen high-gebandeten Nutzer darf derselbe Mechanismus
-    /// nicht unnoetig einschraenken — "Breite Liegestütze" selbst ist ja schon
+    /// nicht unnoetig einschraenken — "Wide Push-Up" selbst ist ja schon
     /// zugaenglich (high erfuellt .low), die Funktion gibt sie unveraendert zurueck.
     func testBaselineSubstituteDifficultyCapDoesNotAffectAlreadyAccessibleExercises() {
         let highPush = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .high)
-        let spec = ExerciseSpec(name: "Breite Liegestütze", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+        let spec = ExerciseSpec(name: "Wide Push-Up", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
         let result = ExerciseAlternativeFinder.baselineSubstitute(spec, bands: highPush, equipmentPool: [.bodyweight])
-        XCTAssertEqual(result?.name, "Breite Liegestütze", "Already-accessible exercises must pass through unchanged")
+        XCTAssertEqual(result?.name, "Wide Push-Up", "Already-accessible exercises must pass through unchanged")
     }
 
     // MARK: - Audit-Fund: nil equipmentRequirement darf im strict-bodyweight-
@@ -262,7 +262,7 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     /// Kreuzheben" (braucht eine Trap-Bar) auch ohne bestaetigte Trap-Bar
     /// vorgeschlagen, obwohl der automatische Generator sie bereits korrekt
     /// ausschliesst (`PlanGeneratorTests.testEquipmentProfileExcludesExercisesRequiringConfirmedUnavailableSpecialtyItems`).
-    /// Nutzt bewusst NICHT mehr "T-Bar Rudern" als Beispiel: Issue #314 hat
+    /// Nutzt bewusst NICHT mehr "T-Bar Row" als Beispiel: Issue #314 hat
     /// diese Uebung deaktiviert (keine fachlich korrekte GIF-Animation im
     /// Datensatz verfuegbar), seitdem faellt sie ueber den `!$0.isDeactivated`-
     /// Filter in `ExerciseAlternativeFinder` immer heraus, unabhaengig vom
@@ -273,15 +273,15 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         profile.availability[.barbell] = .available
         profile.confirmRemainingAsUnavailable()
         let withoutTrapBar = ExerciseAlternativeFinder.alternatives(
-            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
+            for: "Barbell One-Arm Bent-Over Row", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
         )
-        XCTAssertFalse(withoutTrapBar.contains { $0.name == "Trap-Bar-Kreuzheben" },
+        XCTAssertFalse(withoutTrapBar.contains { $0.name == "Trap Bar Deadlift" },
                        "'Trap-Bar-Kreuzheben' braucht eine Trap-Bar, die hier bestaetigt nicht verfuegbar ist")
         profile.availability[.trapBar] = .available
         let withTrapBar = ExerciseAlternativeFinder.alternatives(
-            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
+            for: "Barbell One-Arm Bent-Over Row", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
         )
-        XCTAssertTrue(withTrapBar.contains { $0.name == "Trap-Bar-Kreuzheben" },
+        XCTAssertTrue(withTrapBar.contains { $0.name == "Trap Bar Deadlift" },
                       "'Trap-Bar-Kreuzheben' muss mit bestaetigter Trap-Bar als Alternative erscheinen")
     }
 
@@ -290,14 +290,14 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     /// Profil kennen.
     func testAlternativesWithNilProfileIgnoresEquipmentRequirement() {
         let result = ExerciseAlternativeFinder.alternatives(
-            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced
+            for: "Barbell One-Arm Bent-Over Row", equipmentPool: [.barbell], maxExperience: .advanced
         )
-        XCTAssertTrue(result.contains { $0.name == "Trap-Bar-Kreuzheben" },
+        XCTAssertTrue(result.contains { $0.name == "Trap Bar Deadlift" },
                       "ohne Profil (nil) darf die Trap-Bar-Anforderung nicht greifen")
     }
 
     /// Getrennt von den beiden Tests oben: beweist den `!$0.isDeactivated`-
-    /// Filter isoliert, unabhaengig vom Equipment-Profil. "T-Bar Rudern" ist
+    /// Filter isoliert, unabhaengig vom Equipment-Profil. "T-Bar Row" ist
     /// seit Issue #314 deaktiviert (keine fachlich korrekte GIF verfuegbar)
     /// und braucht ebenfalls Barbell+Landmine - mit BEIDEN bestaetigt
     /// verfuegbar wuerde die reine Equipment-Pruefung sie durchlassen; sie
@@ -308,9 +308,9 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         profile.availability[.landmine] = .available
         profile.confirmRemainingAsUnavailable()
         let result = ExerciseAlternativeFinder.alternatives(
-            for: "Rudern einarmig vorgebeugt (LH)", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
+            for: "Barbell One-Arm Bent-Over Row", equipmentPool: [.barbell], maxExperience: .advanced, profile: profile
         )
-        XCTAssertFalse(result.contains { $0.name == "T-Bar Rudern" },
+        XCTAssertFalse(result.contains { $0.name == "T-Bar Row" },
                        "'T-Bar Rudern' ist deaktiviert und darf trotz bestaetigter Landmine nie als Alternative erscheinen")
     }
 
@@ -341,7 +341,7 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     /// Ende-zu-Ende ueber den echten Template-Pfad: nach der Baseline-Substitution traegt kein
     /// Katalog-Tag dieselbe Uebung zweimal als Arbeitssatz, in keiner Einstufung. Gewollte
     /// Wiederholungen bleiben ausgenommen (wie im `PlanQualityAnalyzer`): Aufwaerm-/Ausklang-
-    /// Eintraege gleichen Namens ("Gehen / Einlaufen") und Links-/Rechts-Paare in Zeitformat-Tagen.
+    /// Eintraege gleichen Namens ("Warm-Up Walk") und Links-/Rechts-Paare in Zeitformat-Tagen.
     func testBaselineSubstitutionNeverIntroducesADuplicateExerciseIntoATemplateDay() {
         let profile = UserEquipmentProfile.gymFull
         for template in ProgramTemplates.all {
@@ -462,12 +462,12 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
 
     func testAlternativesNeverOfferAnExerciseTheDayAlreadyCarries() throws {
         let pool: Set<Equipment> = [.barbell, .dumbbell, .machine, .cable, .bodyweight]
-        let all = ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced, limit: 500)
-        let carried = try XCTUnwrap(all.first { $0.name == "Bankdrücken (KH)" }, "Testvoraussetzung: Bankdruecken (KH) ist normalerweise eine Alternative")
+        let all = ExerciseAlternativeFinder.alternatives(for: "Bench Press", equipmentPool: pool, maxExperience: .advanced, limit: 500)
+        let carried = try XCTUnwrap(all.first { $0.name == "Dumbbell Bench Press" }, "Testvoraussetzung: Bankdruecken (KH) ist normalerweise eine Alternative")
 
         let withSibling = ExerciseAlternativeFinder.alternatives(
-            for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced,
-            alongside: [ExerciseSpec(name: "Bankdrücken", sets: 3, repsMin: 8, repsMax: 12), ExerciseSpec(name: carried.name, sets: 3, repsMin: 8, repsMax: 12)], limit: 500
+            for: "Bench Press", equipmentPool: pool, maxExperience: .advanced,
+            alongside: [ExerciseSpec(name: "Bench Press", sets: 3, repsMin: 8, repsMax: 12), ExerciseSpec(name: carried.name, sets: 3, repsMin: 8, repsMax: 12)], limit: 500
         )
 
         XCTAssertFalse(withSibling.contains { $0.name == carried.name }, "eine Uebung, die der Tag schon traegt, darf nicht erneut angeboten werden")
@@ -477,8 +477,8 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     func testAlternativesAreUnchangedWithoutSiblings() {
         let pool: Set<Equipment> = [.barbell, .dumbbell, .machine]
         XCTAssertEqual(
-            ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced),
-            ExerciseAlternativeFinder.alternatives(for: "Bankdrücken", equipmentPool: pool, maxExperience: .advanced, alongside: [])
+            ExerciseAlternativeFinder.alternatives(for: "Bench Press", equipmentPool: pool, maxExperience: .advanced),
+            ExerciseAlternativeFinder.alternatives(for: "Bench Press", equipmentPool: pool, maxExperience: .advanced, alongside: [])
         )
     }
 
@@ -487,10 +487,10 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         let original = ExerciseSpec(name: "Plank", sets: 3, repsMin: 40, repsMax: 60, restSeconds: 45)
         let siblings = [
             original,
-            ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
+            ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
         ]
         let adjusted = ExerciseAlternativeFinder.adjustedSpec(
-            replacing: original, with: ExerciseLibraryData.byName["Crunches (BW)"]!, alongside: siblings
+            replacing: original, with: ExerciseLibraryData.byName["Crunches"]!, alongside: siblings
         )
         XCTAssertEqual(adjusted.repsMin, 12)
         XCTAssertEqual(adjusted.repsMax, 18)
@@ -498,7 +498,7 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     }
 
     func testUnitSwitchToHoldUsesTheGeneratorsExperienceHoldSeconds() {
-        let original = ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
+        let original = ExerciseSpec(name: "Crunches", sets: 3, repsMin: 12, repsMax: 18, restSeconds: 45)
         for level in [DifficultyLevel.beginner, .intermediate, .advanced] {
             let adjusted = ExerciseAlternativeFinder.adjustedSpec(
                 replacing: original, with: ExerciseLibraryData.byName["Plank"]!, experience: level
@@ -512,13 +512,13 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
 
     func testUnitSwitchKeepsTheNeutralDefaultsWithoutAnyHint() {
         let toHold = ExerciseAlternativeFinder.adjustedSpec(
-            replacing: ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 15, repsMax: 20),
+            replacing: ExerciseSpec(name: "Crunches", sets: 3, repsMin: 15, repsMax: 20),
             with: ExerciseLibraryData.byName["Plank"]!
         )
         XCTAssertEqual([toHold.repsMin, toHold.repsMax], [30, 30])
         let toReps = ExerciseAlternativeFinder.adjustedSpec(
             replacing: ExerciseSpec(name: "Plank", sets: 3, repsMin: 45, repsMax: 45),
-            with: ExerciseLibraryData.byName["Crunches (BW)"]!
+            with: ExerciseLibraryData.byName["Crunches"]!
         )
         XCTAssertEqual([toReps.repsMin, toReps.repsMax], [8, 12])
     }
@@ -527,11 +527,11 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
         let original = ExerciseSpec(name: "Plank", sets: 3, repsMin: 40, repsMax: 60)
         let siblings = [
             original,
-            ExerciseSpec(name: "Seitstütz", sets: 3, repsMin: 30, repsMax: 45),
+            ExerciseSpec(name: "Side Plank", sets: 3, repsMin: 30, repsMax: 45),
             ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, isCardio: true)
         ]
         let adjusted = ExerciseAlternativeFinder.adjustedSpec(
-            replacing: original, with: ExerciseLibraryData.byName["Crunches (BW)"]!, alongside: siblings
+            replacing: original, with: ExerciseLibraryData.byName["Crunches"]!, alongside: siblings
         )
         XCTAssertEqual([adjusted.repsMin, adjusted.repsMax], [8, 12], "Sekunden-Vorgaben duerfen nicht als Wiederholungen uebernommen werden")
     }

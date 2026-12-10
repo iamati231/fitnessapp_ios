@@ -1390,12 +1390,12 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         }, "der Katalog braucht mindestens eine Uebung oberhalb des konservativen Bands")
         let days = [
             DaySpec(name: "kaputt", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Bankdrücken", sets: 3, repsMin: 5, repsMax: 5, restSeconds: 90),              // Langhantel: Equipment verletzt
-                ExerciseSpec(name: "Bankdrücken", sets: 3, repsMin: 5, repsMax: 5, restSeconds: 90),              // doppelt
+                ExerciseSpec(name: "Bench Press", sets: 3, repsMin: 5, repsMax: 5, restSeconds: 90),              // Langhantel: Equipment verletzt
+                ExerciseSpec(name: "Bench Press", sets: 3, repsMin: 5, repsMax: 5, restSeconds: 90),              // doppelt
                 ExerciseSpec(name: "Gibt es nicht", sets: 3, repsMin: 8, repsMax: 12),                            // unbekannt
-                ExerciseSpec(name: "Bankdrücken (KH)", sets: 9, repsMin: 8, repsMax: 40, restSeconds: 5, targetRir: 7), // Saetze/Wdh./Pause/RIR
+                ExerciseSpec(name: "Dumbbell Bench Press", sets: 9, repsMin: 8, repsMax: 40, restSeconds: 5, targetRir: 7), // Saetze/Wdh./Pause/RIR
                 ExerciseSpec(name: "Plank", sets: 3, repsMin: 5, repsMax: 8),                                     // Haltezeit
-                ExerciseSpec(name: "Oberschenkel-Dehnung", sets: 3, repsMin: 8, repsMax: 12),                     // Dehnung als Arbeitssatz
+                ExerciseSpec(name: "Hamstring Stretch", sets: 3, repsMin: 8, repsMax: 12),                     // Dehnung als Arbeitssatz
                 ExerciseSpec(name: blocked.name, sets: 3, repsMin: 8, repsMax: 12)                                // Baseline-Band
             ]),
             DaySpec(name: "leer", type: .fullBody, sequenceIndex: 2, exercises: [])

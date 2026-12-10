@@ -32,7 +32,7 @@
     }
   },
   {
-    "name": "Arnold Press (KH)",
+    "name": "Dumbbell Arnold Press",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -63,7 +63,7 @@
     }
   },
   {
-    "name": "Arnold Press (Kettlebell)",
+    "name": "Kettlebell Arnold Press",
     "equipment": "kettlebell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -93,7 +93,7 @@
     }
   },
   {
-    "name": "Ausfallschritt rückwärts (KH)",
+    "name": "Dumbbell Rear Lunge",
     "equipment": "dumbbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -126,7 +126,7 @@
     }
   },
   {
-    "name": "Ausfallschritt rückwärts (LH)",
+    "name": "Barbell Rear Lunge",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -159,7 +159,7 @@
     }
   },
   {
-    "name": "Ausfallschritte (BW)",
+    "name": "Bodyweight Lunges",
     "equipment": "bodyweight",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -192,7 +192,7 @@
     }
   },
   {
-    "name": "Ausfallschritte (KH)",
+    "name": "Dumbbell Lunges",
     "equipment": "dumbbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -227,7 +227,7 @@
     }
   },
   {
-    "name": "Ausfallschritte (LH)",
+    "name": "Barbell Lunges",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -260,7 +260,7 @@
     }
   },
   {
-    "name": "Australian Pull-ups",
+    "name": "Australian Pull-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -393,7 +393,7 @@
     }
   },
   {
-    "name": "Bankdrücken",
+    "name": "Bench Press",
     "equipment": "barbell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -424,7 +424,7 @@
     }
   },
   {
-    "name": "Bankdrücken (KH)",
+    "name": "Dumbbell Bench Press",
     "equipment": "dumbbell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -487,7 +487,7 @@
     }
   },
   {
-    "name": "Beinbeuger liegend",
+    "name": "Lying Leg Curl",
     "equipment": "machine",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [],
@@ -518,7 +518,7 @@
     }
   },
   {
-    "name": "Beincurl sitzend",
+    "name": "Seated Leg Curl",
     "equipment": "machine",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [],
@@ -549,7 +549,7 @@
     }
   },
   {
-    "name": "Beincurl stehend",
+    "name": "Standing Leg Curl",
     "equipment": "machine",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [
@@ -580,7 +580,7 @@
     }
   },
   {
-    "name": "Beinheben auf Flachbank",
+    "name": "Lying Leg Raise Flat Bench",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -611,7 +611,7 @@
     }
   },
   {
-    "name": "Beinheben gestreckt (Stütz)",
+    "name": "Captain's Chair Straight Leg Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -646,7 +646,7 @@
     }
   },
   {
-    "name": "Beinheben gestreckt (hängend)",
+    "name": "Hanging Straight Leg Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -680,7 +680,7 @@
     }
   },
   {
-    "name": "Beinheben senkrecht (Dips-Stange)",
+    "name": "Vertical Leg Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -712,7 +712,7 @@
     }
   },
   {
-    "name": "Beinheben sitzend",
+    "name": "Seated Leg Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -746,7 +746,7 @@
     }
   },
   {
-    "name": "Beinpresse",
+    "name": "Leg Press",
     "equipment": "machine",
     "primaryMuscle": "quads",
     "secondaryMuscles": [],
@@ -777,7 +777,7 @@
     }
   },
   {
-    "name": "Beinpresse 45°",
+    "name": "45° Leg Press",
     "equipment": "machine",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -813,7 +813,7 @@
     }
   },
   {
-    "name": "Beinpresse 45° weiter Stand",
+    "name": "45° Wide-Stance Leg Press",
     "equipment": "machine",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -848,7 +848,7 @@
     }
   },
   {
-    "name": "Beinstrecker",
+    "name": "Leg Extension",
     "equipment": "machine",
     "primaryMuscle": "quads",
     "secondaryMuscles": [],
@@ -879,7 +879,7 @@
     }
   },
   {
-    "name": "Beinstrecker liegend",
+    "name": "Lying Leg Extension",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -912,7 +912,7 @@
     }
   },
   {
-    "name": "Bizeps-Curl (KH)",
+    "name": "Dumbbell Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -945,7 +945,7 @@
     }
   },
   {
-    "name": "Bizeps-Curl (LH)",
+    "name": "Barbell Curl",
     "equipment": "barbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [],
@@ -976,7 +976,7 @@
     }
   },
   {
-    "name": "Bizeps-Curl Schräg vorgebeugt (LH)",
+    "name": "Barbell Prone Incline Curl",
     "equipment": "barbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -1014,7 +1014,7 @@
     }
   },
   {
-    "name": "Bizeps-Curl alternierend (KH)",
+    "name": "Dumbbell Alternating Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -1047,7 +1047,7 @@
     }
   },
   {
-    "name": "Bizeps-Curl alternierend (LH)",
+    "name": "Barbell Alternating Curl",
     "equipment": "barbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -1080,7 +1080,7 @@
     }
   },
   {
-    "name": "Bizeps-Curl sitzend (KH)",
+    "name": "Dumbbell Seated Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -1114,7 +1114,7 @@
     }
   },
   {
-    "name": "Body Saw (Rolle)",
+    "name": "Roller Body Saw",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -1147,7 +1147,7 @@
     }
   },
   {
-    "name": "Breite Liegestütze",
+    "name": "Wide Push-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -1179,7 +1179,7 @@
     }
   },
   {
-    "name": "Brust-Dehnung (Ball)",
+    "name": "Chest Stretch (Ball)",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -1212,7 +1212,7 @@
     }
   },
   {
-    "name": "Brust-Dehnung hinter Kopf",
+    "name": "Behind-Head Chest Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -1243,7 +1243,7 @@
     }
   },
   {
-    "name": "Brust-Rücken-Dehnung",
+    "name": "Back & Pec Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -1278,7 +1278,7 @@
     }
   },
   {
-    "name": "Brustdrücken (Maschine)",
+    "name": "Machine Chest Press",
     "equipment": "machine",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -1310,7 +1310,7 @@
     }
   },
   {
-    "name": "Bulgarische Kniebeuge (KH)",
+    "name": "Dumbbell Bulgarian Split Squat",
     "equipment": "dumbbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -1343,7 +1343,7 @@
     }
   },
   {
-    "name": "Burpee mit Kurzhanteln",
+    "name": "Dumbbell Burpee",
     "equipment": "dumbbell",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -1458,7 +1458,7 @@
     }
   },
   {
-    "name": "Bärenkrabbeln",
+    "name": "Bear Crawl",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -1559,7 +1559,7 @@
     }
   },
   {
-    "name": "Chest Supported Row (KH)",
+    "name": "Chest-Supported Dumbbell Row",
     "equipment": "dumbbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -1593,7 +1593,7 @@
     }
   },
   {
-    "name": "Cross-Body Hammer Curl (KH)",
+    "name": "Dumbbell Cross-Body Hammer Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -1627,7 +1627,7 @@
     }
   },
   {
-    "name": "Crosstrainer",
+    "name": "Elliptical",
     "equipment": "machine",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -1665,7 +1665,7 @@
     }
   },
   {
-    "name": "Crosstrainer (Rad)",
+    "name": "Cross Trainer (Cycling)",
     "equipment": "machine",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -1699,7 +1699,7 @@
     }
   },
   {
-    "name": "Crunch schräg",
+    "name": "Cross-Body Crunch",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -1732,7 +1732,7 @@
     }
   },
   {
-    "name": "Crunches (BW)",
+    "name": "Crunches",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -1800,7 +1800,7 @@
     }
   },
   {
-    "name": "Diamant-Liegestütze",
+    "name": "Diamond Push-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [],
@@ -1831,7 +1831,7 @@
     }
   },
   {
-    "name": "Dip (assistiert)",
+    "name": "Assisted Dip",
     "equipment": "machine",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -1863,7 +1863,7 @@
     }
   },
   {
-    "name": "Dips (Brust)",
+    "name": "Chest Dips",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -1893,7 +1893,7 @@
     }
   },
   {
-    "name": "Dips (Trizeps)",
+    "name": "Triceps Dips",
     "equipment": "bodyweight",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -1925,7 +1925,7 @@
     }
   },
   {
-    "name": "Dips Brust (Stange)",
+    "name": "Chest Dip (Bar)",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -1961,7 +1961,7 @@
     }
   },
   {
-    "name": "Dips weiter Griff (Brust)",
+    "name": "Wide-Grip Chest Dip",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -2026,7 +2026,7 @@
     }
   },
   {
-    "name": "Einarmiges Overhead Carry (KH)",
+    "name": "Dumbbell Single-Arm Overhead Carry",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -2059,7 +2059,7 @@
     }
   },
   {
-    "name": "Einbeiniges Kreuzheben (KH)",
+    "name": "Dumbbell Single-Leg Deadlift",
     "equipment": "dumbbell",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [
@@ -2096,7 +2096,7 @@
     }
   },
   {
-    "name": "Enges Bankdrücken",
+    "name": "Close-Grip Bench Press",
     "equipment": "barbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -2130,7 +2130,7 @@
     }
   },
   {
-    "name": "Ergometer leicht",
+    "name": "Stationary Bike (Easy)",
     "equipment": "machine",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -2166,7 +2166,7 @@
     }
   },
   {
-    "name": "Fahrradcrunch (Band)",
+    "name": "Band Bicycle Crunch",
     "equipment": "band",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -2200,7 +2200,7 @@
     }
   },
   {
-    "name": "Fahrradergometer",
+    "name": "Exercise Bike",
     "equipment": "machine",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -2272,7 +2272,7 @@
     }
   },
   {
-    "name": "Floor Press einarmig (LH)",
+    "name": "Barbell One Arm Floor Press",
     "equipment": "barbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -2304,7 +2304,7 @@
     }
   },
   {
-    "name": "Flyes Schrägbank (KH)",
+    "name": "Dumbbell Incline Fly",
     "equipment": "dumbbell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -2335,7 +2335,7 @@
     }
   },
   {
-    "name": "Flyes flach (KH)",
+    "name": "Dumbbell Flat Fly",
     "equipment": "dumbbell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -2366,7 +2366,7 @@
     }
   },
   {
-    "name": "Freier Lauf",
+    "name": "Outdoor Run",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -2430,7 +2430,7 @@
     }
   },
   {
-    "name": "Front-Kniebeuge Clean-Griff (LH)",
+    "name": "Barbell Clean-Grip Front Squat",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -2468,7 +2468,7 @@
     }
   },
   {
-    "name": "Frontheben",
+    "name": "Front Raise",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -2495,7 +2495,7 @@
     }
   },
   {
-    "name": "Gehen / Einlaufen",
+    "name": "Warm-Up Walk",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -2528,7 +2528,7 @@
     }
   },
   {
-    "name": "Gehen am Laufband (Steigung)",
+    "name": "Walking on Incline Treadmill",
     "equipment": "machine",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -2563,7 +2563,7 @@
     }
   },
   {
-    "name": "Gesprungene Ausfallschritte",
+    "name": "Jumping Lunges",
     "equipment": "bodyweight",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -2596,7 +2596,7 @@
     }
   },
   {
-    "name": "Glute Bridge (BW)",
+    "name": "Glute Bridge",
     "equipment": "bodyweight",
     "primaryMuscle": "glutes",
     "secondaryMuscles": [
@@ -2630,7 +2630,7 @@
     }
   },
   {
-    "name": "Glute Bridge (auf Bank)",
+    "name": "Glute Bridge (on Bench)",
     "equipment": "bodyweight",
     "primaryMuscle": "glutes",
     "secondaryMuscles": [
@@ -2760,7 +2760,7 @@
     }
   },
   {
-    "name": "Hack Squat (LH)",
+    "name": "Barbell Hack Squat",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -2795,7 +2795,7 @@
     }
   },
   {
-    "name": "Hack Squat (Smith)",
+    "name": "Smith Hack Squat",
     "equipment": "machine",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -2873,7 +2873,7 @@
     }
   },
   {
-    "name": "Hammer Curl Kabel (Seil)",
+    "name": "Cable Rope Hammer Curl",
     "equipment": "cable",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -2908,7 +2908,7 @@
     }
   },
   {
-    "name": "Hampelmann",
+    "name": "Star Jump",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -2942,7 +2942,7 @@
     }
   },
   {
-    "name": "Handgelenk-Curl",
+    "name": "Wrist Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -2974,7 +2974,7 @@
     }
   },
   {
-    "name": "Handgelenk-Curl (Kabel)",
+    "name": "Cable Wrist Curl",
     "equipment": "cable",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -3009,7 +3009,7 @@
     }
   },
   {
-    "name": "Handgelenk-Curl (LH)",
+    "name": "Barbell Wrist Curl",
     "equipment": "barbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -3040,7 +3040,7 @@
     }
   },
   {
-    "name": "Handgelenk-Curl (umgekehrt)",
+    "name": "Reverse Wrist Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [],
@@ -3071,7 +3071,7 @@
     }
   },
   {
-    "name": "Handgelenk-Curl einarmig (KH)",
+    "name": "Dumbbell One-Arm Wrist Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -3105,7 +3105,7 @@
     }
   },
   {
-    "name": "Handgelenk-Roller",
+    "name": "Wrist Roller",
     "equipment": "bodyweight",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -3139,7 +3139,7 @@
     }
   },
   {
-    "name": "Handstand-Liegestütze",
+    "name": "Handstand Push-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -3170,7 +3170,7 @@
     }
   },
   {
-    "name": "Handtuch-Rudern (Türrahmen)",
+    "name": "Towel Row (Doorframe)",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -3203,7 +3203,7 @@
     }
   },
   {
-    "name": "Hanging Leg Raises",
+    "name": "Hanging Leg Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [],
@@ -3234,7 +3234,7 @@
     }
   },
   {
-    "name": "Hinteres Seitheben (KH)",
+    "name": "Dumbbell Rear Delt Fly",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -3304,7 +3304,7 @@
     }
   },
   {
-    "name": "Hängender Pike",
+    "name": "Hanging Pike",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -3337,7 +3337,7 @@
     }
   },
   {
-    "name": "Hüftbeuger-Dehnung (Ball)",
+    "name": "Hip Flexor Stretch (Ball)",
     "equipment": "bodyweight",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -3370,7 +3370,7 @@
     }
   },
   {
-    "name": "Innere Brustpresse (Maschine)",
+    "name": "Machine Inner Chest Press",
     "equipment": "machine",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -3402,7 +3402,7 @@
     }
   },
   {
-    "name": "Intervalle",
+    "name": "Intervals",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -3466,7 +3466,7 @@
     }
   },
   {
-    "name": "Jackknife Sit-up",
+    "name": "Jackknife Sit-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -3530,7 +3530,7 @@
     }
   },
   {
-    "name": "Kabel Cross-Over (Variation)",
+    "name": "Cable Cross-Over Variation",
     "equipment": "cable",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -3565,7 +3565,7 @@
     }
   },
   {
-    "name": "Kabel Crossover",
+    "name": "Cable Crossover",
     "equipment": "cable",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -3596,7 +3596,7 @@
     }
   },
   {
-    "name": "Kabel Crunch",
+    "name": "Cable Crunch",
     "equipment": "cable",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -3627,7 +3627,7 @@
     }
   },
   {
-    "name": "Kabel Curl",
+    "name": "Cable Curl",
     "equipment": "cable",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [],
@@ -3660,7 +3660,7 @@
     }
   },
   {
-    "name": "Kabel Reverse Crunch",
+    "name": "Cable Reverse Crunch",
     "equipment": "cable",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -3693,7 +3693,7 @@
     }
   },
   {
-    "name": "Kabel Reverse Fly liegend",
+    "name": "Cable Supine Reverse Fly",
     "equipment": "cable",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -3724,7 +3724,7 @@
     }
   },
   {
-    "name": "Kabel Seitheben",
+    "name": "Cable Lateral Raise",
     "equipment": "cable",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -3756,7 +3756,7 @@
     }
   },
   {
-    "name": "Kabelrudern sitzend",
+    "name": "Cable Seated Row",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -3785,7 +3785,7 @@
     }
   },
   {
-    "name": "Kabelzug Flyes stehend",
+    "name": "Cable Standing Fly",
     "equipment": "cable",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -3825,7 +3825,7 @@
     }
   },
   {
-    "name": "Kabelzug Flyes unten",
+    "name": "Cable Low Fly",
     "equipment": "cable",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -3863,7 +3863,7 @@
     }
   },
   {
-    "name": "Kabelzug Frontheben",
+    "name": "Cable Front Raise",
     "equipment": "cable",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -3897,7 +3897,7 @@
     }
   },
   {
-    "name": "Kabelzug Latissimus Strecken",
+    "name": "Cable Lat Stretch",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -3931,7 +3931,7 @@
     }
   },
   {
-    "name": "Kabelzug Rudern (stehend)",
+    "name": "Cable Standing Row",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -3965,7 +3965,7 @@
     }
   },
   {
-    "name": "Kabelzug Rudern EZ",
+    "name": "Cable Seated Wide-Grip Row",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -4000,7 +4000,7 @@
     }
   },
   {
-    "name": "Kabelzug Schulterdrücken",
+    "name": "Cable Shoulder Press",
     "equipment": "cable",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -4034,7 +4034,7 @@
     }
   },
   {
-    "name": "Kabelzug Tiefrudern",
+    "name": "Cable Low Seated Row",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -4175,7 +4175,7 @@
     }
   },
   {
-    "name": "Kettlebell Alternating Press Liegend",
+    "name": "Kettlebell Alternating Press (Lying)",
     "equipment": "kettlebell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -4315,7 +4315,7 @@
     }
   },
   {
-    "name": "Kettlebell Clean & Jerk einarmig",
+    "name": "Kettlebell One Arm Clean and Jerk",
     "equipment": "kettlebell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -4379,7 +4379,7 @@
     }
   },
   {
-    "name": "Kettlebell Doppel-Push-Press",
+    "name": "Kettlebell Double Push Press",
     "equipment": "kettlebell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -4591,7 +4591,7 @@
     }
   },
   {
-    "name": "Kettlebell Floor Press",
+    "name": "Kettlebell One Arm Floor Press",
     "equipment": "kettlebell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -4720,7 +4720,7 @@
     }
   },
   {
-    "name": "Kettlebell Lunge mit Durchreichen",
+    "name": "Kettlebell Lunge with Pass-Through",
     "equipment": "kettlebell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -4788,7 +4788,7 @@
     }
   },
   {
-    "name": "Kettlebell Plyo-Liegestütze",
+    "name": "Kettlebell Plyo Push-Up",
     "equipment": "kettlebell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -4820,7 +4820,7 @@
     }
   },
   {
-    "name": "Kettlebell Push Press einarmig",
+    "name": "Kettlebell One Arm Push Press",
     "equipment": "kettlebell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -4852,7 +4852,7 @@
     }
   },
   {
-    "name": "Kettlebell Row einarmig",
+    "name": "Kettlebell Single-Arm Row",
     "equipment": "kettlebell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -4883,7 +4883,7 @@
     }
   },
   {
-    "name": "Kettlebell Rudern (beide Arme)",
+    "name": "Kettlebell Row (Both Arms)",
     "equipment": "kettlebell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -4914,7 +4914,7 @@
     }
   },
   {
-    "name": "Kettlebell Schulterdrücken Sitzend (beide Arme)",
+    "name": "Kettlebell Seated Press (Double Arm)",
     "equipment": "kettlebell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -4946,7 +4946,7 @@
     }
   },
   {
-    "name": "Kettlebell Schulterdrücken sitzend",
+    "name": "Kettlebell Seated Press",
     "equipment": "kettlebell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -4978,7 +4978,7 @@
     }
   },
   {
-    "name": "Kettlebell Schulterdrücken stehend (zwei Kettlebells)",
+    "name": "Kettlebell Two Arm Military Press",
     "equipment": "kettlebell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -5138,7 +5138,7 @@
     }
   },
   {
-    "name": "Kettlebell Turkish Get-Up (Squat-Stil)",
+    "name": "Kettlebell Turkish Get-Up (Squat Style)",
     "equipment": "kettlebell",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -5245,7 +5245,7 @@
     }
   },
   {
-    "name": "Klimmzug (assistiert)",
+    "name": "Assisted Pull-Up",
     "equipment": "machine",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -5276,7 +5276,7 @@
     }
   },
   {
-    "name": "Klimmzug Supinationsgriff",
+    "name": "Reverse-Grip Pull-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5311,7 +5311,7 @@
     }
   },
   {
-    "name": "Klimmzüge",
+    "name": "Pull-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -5342,7 +5342,7 @@
     }
   },
   {
-    "name": "Klimmzüge (eng/Chin-up)",
+    "name": "Chin-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -5373,7 +5373,7 @@
     }
   },
   {
-    "name": "Klimmzüge (weit)",
+    "name": "Wide-Grip Pull-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -5404,7 +5404,7 @@
     }
   },
   {
-    "name": "Kniebeuge",
+    "name": "Back Squat",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -5440,7 +5440,7 @@
     }
   },
   {
-    "name": "Kniebeuge tief (LH)",
+    "name": "Barbell Full Squat",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -5480,7 +5480,7 @@
     }
   },
   {
-    "name": "Knieheben an der Wand",
+    "name": "High Knee Against Wall",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -5517,7 +5517,7 @@
     }
   },
   {
-    "name": "Konzentrations-Curl (KH)",
+    "name": "Concentration Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [],
@@ -5548,7 +5548,7 @@
     }
   },
   {
-    "name": "Kreuzheben (KH)",
+    "name": "Dumbbell Deadlift",
     "equipment": "dumbbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -5579,7 +5579,7 @@
     }
   },
   {
-    "name": "Kreuzheben (konventionell)",
+    "name": "Conventional Deadlift",
     "equipment": "barbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5649,7 +5649,7 @@
     }
   },
   {
-    "name": "Lat-Dehnung (kniend)",
+    "name": "Kneeling Lat Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5683,7 +5683,7 @@
     }
   },
   {
-    "name": "Latzug (Kabel)",
+    "name": "Cable Pulldown",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5719,7 +5719,7 @@
     }
   },
   {
-    "name": "Latzug (eng)",
+    "name": "Reverse Grip Machine Lat Pulldown",
     "equipment": "machine",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5752,7 +5752,7 @@
     }
   },
   {
-    "name": "Latzug (neutraler Griff)",
+    "name": "Cable Lat Pulldown Neutral Grip",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5790,7 +5790,7 @@
     }
   },
   {
-    "name": "Latzug an der Kabelstange",
+    "name": "Cable Bar Lateral Pulldown",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5826,7 +5826,7 @@
     }
   },
   {
-    "name": "Latzug eng (Band)",
+    "name": "Band Close-Grip Pulldown",
     "equipment": "band",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5859,7 +5859,7 @@
     }
   },
   {
-    "name": "Latzug voll (Kabel)",
+    "name": "Cable Lat Pulldown (Full ROM)",
     "equipment": "cable",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5895,7 +5895,7 @@
     }
   },
   {
-    "name": "Latzug vorn (Maschine)",
+    "name": "Machine Front Pulldown",
     "equipment": "machine",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -5931,7 +5931,7 @@
     }
   },
   {
-    "name": "Lauf-Intervall",
+    "name": "Run Interval",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -5964,7 +5964,7 @@
     }
   },
   {
-    "name": "Laufband",
+    "name": "Treadmill",
     "equipment": "machine",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -5997,7 +5997,7 @@
     }
   },
   {
-    "name": "Liegendes Bein-Hüft-Heben",
+    "name": "Lying Leg-Hip Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -6028,7 +6028,7 @@
     }
   },
   {
-    "name": "Liegestütz abwärts",
+    "name": "Decline Push-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -6063,7 +6063,7 @@
     }
   },
   {
-    "name": "Liegestütz aufwärts",
+    "name": "Incline Push-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -6096,7 +6096,7 @@
     }
   },
   {
-    "name": "Liegestütze",
+    "name": "Push-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -6127,7 +6127,7 @@
     }
   },
   {
-    "name": "Liegestütze (Knie)",
+    "name": "Knee Push-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "chest",
     "secondaryMuscles": [
@@ -6192,7 +6192,7 @@
     }
   },
   {
-    "name": "Low-Bar-Kniebeuge (LH)",
+    "name": "Barbell Low Bar Squat",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -6225,7 +6225,7 @@
     }
   },
   {
-    "name": "Läufer-Dehnung",
+    "name": "Runner's Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [
@@ -6258,7 +6258,7 @@
     }
   },
   {
-    "name": "Medizinball-Slam",
+    "name": "Medicine Ball Slam",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -6357,7 +6357,7 @@
     }
   },
   {
-    "name": "Nacken-Dehnung seitlich",
+    "name": "Neck Side Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -6387,7 +6387,7 @@
     }
   },
   {
-    "name": "Nackendrücken",
+    "name": "Behind-the-Neck Press",
     "equipment": "barbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -6419,7 +6419,7 @@
     }
   },
   {
-    "name": "Oberschenkel-Dehnung",
+    "name": "Hamstring Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [
@@ -6451,7 +6451,7 @@
     }
   },
   {
-    "name": "Overhead Kniebeuge (LH)",
+    "name": "Barbell Overhead Squat",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -6486,7 +6486,7 @@
     }
   },
   {
-    "name": "Pec Deck (Butterfly)",
+    "name": "Pec Deck",
     "equipment": "machine",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -6548,7 +6548,7 @@
     }
   },
   {
-    "name": "Peroneus-Dehnung",
+    "name": "Peroneals Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "calves",
     "secondaryMuscles": [],
@@ -6579,7 +6579,7 @@
     }
   },
   {
-    "name": "Piriformis-Dehnung sitzend",
+    "name": "Seated Piriformis Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "glutes",
     "secondaryMuscles": [
@@ -6682,7 +6682,7 @@
     }
   },
   {
-    "name": "Plank (gewichtet)",
+    "name": "Weighted Plank",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -6718,7 +6718,7 @@
     }
   },
   {
-    "name": "Plank mit Rotation",
+    "name": "Plank with Twist",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -6793,7 +6793,7 @@
     }
   },
   {
-    "name": "Preacher Curl (Maschine)",
+    "name": "Machine Preacher Curl",
     "equipment": "machine",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [
@@ -6828,7 +6828,7 @@
     }
   },
   {
-    "name": "Pullover (KH)",
+    "name": "Dumbbell Pullover",
     "equipment": "dumbbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -6859,7 +6859,7 @@
     }
   },
   {
-    "name": "Pullover (LH)",
+    "name": "Barbell Pullover",
     "equipment": "barbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -6890,7 +6890,7 @@
     }
   },
   {
-    "name": "Push Press (KH)",
+    "name": "Dumbbell Push Press",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -6921,7 +6921,7 @@
     }
   },
   {
-    "name": "Rad-Intervall",
+    "name": "Cycling Interval",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -6960,7 +6960,7 @@
     }
   },
   {
-    "name": "Radfahren (outdoor)",
+    "name": "Outdoor Cycling",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -6999,7 +6999,7 @@
     }
   },
   {
-    "name": "Renegade Row (Kettlebell)",
+    "name": "Kettlebell Alternating Renegade Row",
     "equipment": "kettlebell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -7126,7 +7126,7 @@
     }
   },
   {
-    "name": "Reverse Flyes (KH)",
+    "name": "Dumbbell Reverse Fly",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -7157,7 +7157,7 @@
     }
   },
   {
-    "name": "Reverse Flyes Maschine",
+    "name": "Machine Reverse Fly",
     "equipment": "machine",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7191,7 +7191,7 @@
     }
   },
   {
-    "name": "Reverse Flyes Schräg (KH)",
+    "name": "Dumbbell Incline Rear Lateral Raise",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7226,7 +7226,7 @@
     }
   },
   {
-    "name": "Rollout (LH)",
+    "name": "Barbell Rollout",
     "equipment": "barbell",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -7258,7 +7258,7 @@
     }
   },
   {
-    "name": "Rollout stehend",
+    "name": "Standing Wheel Rollout",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -7291,7 +7291,7 @@
     }
   },
   {
-    "name": "Rudern einarmig (KH)",
+    "name": "Dumbbell One-Arm Row",
     "equipment": "dumbbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -7324,7 +7324,7 @@
     }
   },
   {
-    "name": "Rudern einarmig vorgebeugt (LH)",
+    "name": "Barbell One-Arm Bent-Over Row",
     "equipment": "barbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -7358,7 +7358,7 @@
     }
   },
   {
-    "name": "Rudern vorgebeugt",
+    "name": "Barbell Bent-Over Row",
     "equipment": "barbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -7389,7 +7389,7 @@
     }
   },
   {
-    "name": "Rumänisches Kreuzheben",
+    "name": "Romanian Deadlift",
     "equipment": "barbell",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [],
@@ -7424,7 +7424,7 @@
     }
   },
   {
-    "name": "Rumänisches Kreuzheben (KH)",
+    "name": "Dumbbell Romanian Deadlift",
     "equipment": "dumbbell",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [],
@@ -7451,7 +7451,7 @@
     }
   },
   {
-    "name": "Russian Twist (gewichtet)",
+    "name": "Weighted Russian Twist",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -7485,7 +7485,7 @@
     }
   },
   {
-    "name": "Russian Twists",
+    "name": "Russian Twist",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [],
@@ -7516,7 +7516,7 @@
     }
   },
   {
-    "name": "Rücken-Dehnung sitzend",
+    "name": "Seated Lower Back Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -7549,7 +7549,7 @@
     }
   },
   {
-    "name": "Schrägbank-Curl (KH)",
+    "name": "Incline Dumbbell Curl",
     "equipment": "dumbbell",
     "primaryMuscle": "biceps",
     "secondaryMuscles": [],
@@ -7580,7 +7580,7 @@
     }
   },
   {
-    "name": "Schrägbankdrücken (abwärts)",
+    "name": "Decline Bench Press",
     "equipment": "barbell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -7611,7 +7611,7 @@
     }
   },
   {
-    "name": "Schrägbankdrücken (aufwärts)",
+    "name": "Incline Bench Press",
     "equipment": "barbell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -7642,7 +7642,7 @@
     }
   },
   {
-    "name": "Schrägbankdrücken aufwärts (KH)",
+    "name": "Dumbbell Incline Bench Press",
     "equipment": "dumbbell",
     "primaryMuscle": "chest",
     "secondaryMuscles": [],
@@ -7673,7 +7673,7 @@
     }
   },
   {
-    "name": "Schräger Seitstütz",
+    "name": "Incline Side Plank",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -7706,7 +7706,7 @@
     }
   },
   {
-    "name": "Schulterdrücken (KH)",
+    "name": "Dumbbell Shoulder Press",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7738,7 +7738,7 @@
     }
   },
   {
-    "name": "Schulterdrücken (LH, sitzend)",
+    "name": "Barbell Seated Shoulder Press",
     "equipment": "barbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7772,7 +7772,7 @@
     }
   },
   {
-    "name": "Schulterdrücken (Maschine)",
+    "name": "Machine Shoulder Press",
     "equipment": "machine",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7803,7 +7803,7 @@
     }
   },
   {
-    "name": "Schulterdrücken (Smith Machine)",
+    "name": "Smith Shoulder Press",
     "equipment": "machine",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7837,7 +7837,7 @@
     }
   },
   {
-    "name": "Schulterdrücken (stehend)",
+    "name": "Standing Overhead Press",
     "equipment": "barbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7867,7 +7867,7 @@
     }
   },
   {
-    "name": "Schulterdrücken stehend (LH, enger Griff)",
+    "name": "Barbell Standing Close Grip Military Press",
     "equipment": "barbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7899,7 +7899,7 @@
     }
   },
   {
-    "name": "Seilspringen",
+    "name": "Jump Rope",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -7934,7 +7934,7 @@
     }
   },
   {
-    "name": "Seitheben",
+    "name": "Lateral Raise",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -7963,7 +7963,7 @@
     }
   },
   {
-    "name": "Seitheben einarmig (KH)",
+    "name": "Dumbbell One-Arm Lateral Raise",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -7996,7 +7996,7 @@
     }
   },
   {
-    "name": "Seitlicher Ausfallschritt (LH)",
+    "name": "Barbell Lateral Lunge",
     "equipment": "barbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -8029,7 +8029,7 @@
     }
   },
   {
-    "name": "Seitstütz",
+    "name": "Side Plank",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -8063,7 +8063,7 @@
     }
   },
   {
-    "name": "Shrug (KH)",
+    "name": "Dumbbell Shrug",
     "equipment": "dumbbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -8094,7 +8094,7 @@
     }
   },
   {
-    "name": "Shrug (LH)",
+    "name": "Barbell Shrug",
     "equipment": "barbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [],
@@ -8123,7 +8123,7 @@
     }
   },
   {
-    "name": "Sissy Squats (BW)",
+    "name": "Sissy Squat",
     "equipment": "bodyweight",
     "primaryMuscle": "quads",
     "secondaryMuscles": [],
@@ -8154,7 +8154,7 @@
     }
   },
   {
-    "name": "Sit-ups",
+    "name": "Sit-Up",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -8185,7 +8185,7 @@
     }
   },
   {
-    "name": "Sitzender Kabel-Crunch",
+    "name": "Cable Seated Crunch",
     "equipment": "cable",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -8216,7 +8216,7 @@
     }
   },
   {
-    "name": "Sitzendes Trizepsstrecken (KH)",
+    "name": "Dumbbell Seated Triceps Extension",
     "equipment": "dumbbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -8247,7 +8247,7 @@
     }
   },
   {
-    "name": "Sitzendes Wadenheben (KH)",
+    "name": "Dumbbell Seated Calf Raise",
     "equipment": "dumbbell",
     "primaryMuscle": "calves",
     "secondaryMuscles": [
@@ -8280,7 +8280,7 @@
     }
   },
   {
-    "name": "Skater-Sprünge",
+    "name": "Skater Hops",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -8348,7 +8348,7 @@
     }
   },
   {
-    "name": "Skull Crusher (KH)",
+    "name": "Dumbbell Lying Triceps Extension",
     "equipment": "dumbbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -8380,7 +8380,7 @@
     }
   },
   {
-    "name": "Skull Crusher enger Griff (LH)",
+    "name": "Barbell Close-Grip Skull Crusher",
     "equipment": "barbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -8454,7 +8454,7 @@
     }
   },
   {
-    "name": "Smith Press stehend",
+    "name": "Smith Machine Standing Press",
     "equipment": "machine",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -8525,7 +8525,7 @@
     }
   },
   {
-    "name": "Steifbeiniges Kreuzheben (KH)",
+    "name": "Dumbbell Stiff-Leg Deadlift",
     "equipment": "dumbbell",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [
@@ -8559,7 +8559,7 @@
     }
   },
   {
-    "name": "Steifbeiniges Kreuzheben (LH)",
+    "name": "Barbell Straight-Leg Deadlift",
     "equipment": "barbell",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [
@@ -8595,7 +8595,7 @@
     }
   },
   {
-    "name": "Step-Up (KH)",
+    "name": "Dumbbell Step-Up",
     "equipment": "dumbbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [],
@@ -8626,7 +8626,7 @@
     }
   },
   {
-    "name": "Stepper",
+    "name": "Stair Stepper",
     "equipment": "machine",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -8664,7 +8664,7 @@
     }
   },
   {
-    "name": "Sumo-Kreuzheben",
+    "name": "Sumo Deadlift",
     "equipment": "barbell",
     "primaryMuscle": "hamstrings",
     "secondaryMuscles": [],
@@ -8695,7 +8695,7 @@
     }
   },
   {
-    "name": "T-Bar Rudern",
+    "name": "T-Bar Row",
     "equipment": "barbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -8730,7 +8730,7 @@
     }
   },
   {
-    "name": "TRX Fallout",
+    "name": "Suspended Abdominal Fallout",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [
@@ -8763,7 +8763,7 @@
     }
   },
   {
-    "name": "TRX Rudern",
+    "name": "Suspended Row (TRX)",
     "equipment": "bodyweight",
     "primaryMuscle": "back",
     "secondaryMuscles": [
@@ -8800,7 +8800,7 @@
     }
   },
   {
-    "name": "TRX Split Squat",
+    "name": "Suspended Split Squat",
     "equipment": "bodyweight",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -8898,7 +8898,7 @@
     }
   },
   {
-    "name": "Thruster (KH)",
+    "name": "Dumbbell Thruster",
     "equipment": "dumbbell",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -8933,7 +8933,7 @@
     }
   },
   {
-    "name": "Trap-Bar-Kreuzheben",
+    "name": "Trap Bar Deadlift",
     "equipment": "barbell",
     "primaryMuscle": "back",
     "secondaryMuscles": [],
@@ -8964,7 +8964,7 @@
     }
   },
   {
-    "name": "Trizeps Extension stehend (KH)",
+    "name": "Dumbbell Standing Triceps Extension",
     "equipment": "dumbbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -8996,7 +8996,7 @@
     }
   },
   {
-    "name": "Trizeps Overhead Extension sitzend (LH)",
+    "name": "Barbell Seated Overhead Triceps Extension",
     "equipment": "barbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9028,7 +9028,7 @@
     }
   },
   {
-    "name": "Trizeps Overhead Extension stehend (LH)",
+    "name": "Barbell Standing Overhead Triceps Extension",
     "equipment": "barbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9060,7 +9060,7 @@
     }
   },
   {
-    "name": "Trizeps Overhead Seil (Kabel)",
+    "name": "Cable Overhead Triceps Ext. (Rope)",
     "equipment": "cable",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9096,7 +9096,7 @@
     }
   },
   {
-    "name": "Trizeps-Dehnung",
+    "name": "Overhead Triceps Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9126,7 +9126,7 @@
     }
   },
   {
-    "name": "Trizepsdrücken (Kabel)",
+    "name": "Cable Triceps Pushdown",
     "equipment": "cable",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9163,7 +9163,7 @@
     }
   },
   {
-    "name": "Trizepsdrücken Seil (Kabel)",
+    "name": "Cable Pushdown (Rope)",
     "equipment": "cable",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9199,7 +9199,7 @@
     }
   },
   {
-    "name": "Trizepsdrücken Stange (Kabel)",
+    "name": "Cable Pushdown (Bar)",
     "equipment": "cable",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9235,7 +9235,7 @@
     }
   },
   {
-    "name": "Trizepskickback (KH)",
+    "name": "Dumbbell Triceps Kickback",
     "equipment": "dumbbell",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9268,7 +9268,7 @@
     }
   },
   {
-    "name": "Trizepsstrecker über Kopf (Kabel)",
+    "name": "Cable Overhead Triceps Extension",
     "equipment": "cable",
     "primaryMuscle": "triceps",
     "secondaryMuscles": [
@@ -9301,7 +9301,7 @@
     }
   },
   {
-    "name": "Upright Row (LH)",
+    "name": "Barbell Upright Row",
     "equipment": "barbell",
     "primaryMuscle": "shoulders",
     "secondaryMuscles": [
@@ -9333,7 +9333,7 @@
     }
   },
   {
-    "name": "Wadendehnung (an der Wand)",
+    "name": "Calf Stretch (Wall)",
     "equipment": "bodyweight",
     "primaryMuscle": "calves",
     "secondaryMuscles": [
@@ -9366,7 +9366,7 @@
     }
   },
   {
-    "name": "Wadendehnung Schritt (an der Wand)",
+    "name": "Calf Push Stretch (Wall)",
     "equipment": "bodyweight",
     "primaryMuscle": "calves",
     "secondaryMuscles": [
@@ -9399,7 +9399,7 @@
     }
   },
   {
-    "name": "Wadenheben (BW)",
+    "name": "Bodyweight Calf Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "calves",
     "secondaryMuscles": [],
@@ -9428,7 +9428,7 @@
     }
   },
   {
-    "name": "Wadenheben (Stufe)",
+    "name": "Calf Raise (Staircase)",
     "equipment": "bodyweight",
     "primaryMuscle": "calves",
     "secondaryMuscles": [],
@@ -9460,7 +9460,7 @@
     }
   },
   {
-    "name": "Wadenheben (stehend, LH)",
+    "name": "Barbell Standing Calf Raise",
     "equipment": "barbell",
     "primaryMuscle": "calves",
     "secondaryMuscles": [],
@@ -9491,7 +9491,7 @@
     }
   },
   {
-    "name": "Wadenheben Esel",
+    "name": "Donkey Calf Raise",
     "equipment": "bodyweight",
     "primaryMuscle": "calves",
     "secondaryMuscles": [
@@ -9524,7 +9524,7 @@
     }
   },
   {
-    "name": "Wadenpresse (sitzend)",
+    "name": "Seated Calf Press",
     "equipment": "machine",
     "primaryMuscle": "calves",
     "secondaryMuscles": [],
@@ -9555,7 +9555,7 @@
     }
   },
   {
-    "name": "Wadenpresse 45°",
+    "name": "45° Calf Press",
     "equipment": "machine",
     "primaryMuscle": "calves",
     "secondaryMuscles": [
@@ -9622,7 +9622,7 @@
     }
   },
   {
-    "name": "Walking Ausfallschritt",
+    "name": "Walking Lunge",
     "equipment": "bodyweight",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -9657,7 +9657,7 @@
     }
   },
   {
-    "name": "Wand-Sitz mit Marschieren",
+    "name": "March Sit (Wall)",
     "equipment": "bodyweight",
     "primaryMuscle": "quads",
     "secondaryMuscles": [
@@ -9690,7 +9690,7 @@
     }
   },
   {
-    "name": "Wirbelsäulen-Dehnung",
+    "name": "Spine Stretch",
     "equipment": "bodyweight",
     "primaryMuscle": "core",
     "secondaryMuscles": [

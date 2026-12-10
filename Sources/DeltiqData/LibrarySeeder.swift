@@ -91,7 +91,7 @@ public enum LibrarySeeder {
     /// `ExerciseLibraryView` fragen aber genau diese Tabelle ab (nicht
     /// `ExerciseLibraryData.all` direkt) - ohne diesen Backfill waere ein
     /// neuer Eintrag fuer alle Bestandsnutzer dauerhaft unsichtbar im
-    /// Picker. Konkreter Ausloeser: die "Lauf-Intervall"/"Rad-Intervall"-
+    /// Picker. Konkreter Ausloeser: die "Run Interval"/"Cycling Interval"-
     /// Eintraege aus README 2.35 (Ad-Hoc-Zeitformat-Start, 43b) - generisch
     /// gehalten, damit jede kuenftige Library-Erweiterung automatisch
     /// nachzieht, statt denselben Bug bei der naechsten neuen Uebung zu

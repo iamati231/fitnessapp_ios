@@ -21,11 +21,11 @@ final class NoEquipmentAlternativesCompatibilityTests: XCTestCase {
     }
 
     func testNoEquipmentAlternativesNeverPointToPullUpBarExercises() {
-        // Hinweis: "Glute-Ham Raise (BW)" (Nachfolger von "Nordic Curls") steht bewusst NICHT hier --
+        // Hinweis: "Glute-Ham Raise (Bodyweight)" (Nachfolger von "Nordic Curls") steht bewusst NICHT hier --
         // benoetigt .machineStation statt .pullUpBar (Issue #314, unabhaengiges Review).
-        let requiresFixation = ["Australian Pull-ups", "Klimmzüge", "Klimmzüge (weit)",
-                                "Klimmzüge (eng/Chin-up)", "Nordic Curls",
-                                "Handtuch-Rudern (Türrahmen)"]
+        let requiresFixation = ["Australian Pull-Up", "Pull-Up", "Wide-Grip Pull-Up",
+                                "Chin-Up", "Nordic Curls",
+                                "Towel Row (Doorframe)"]
         for (source, envMap) in ExerciseLibraryData.alternatives {
             if let altName = envMap[.noEquipment] {
                 XCTAssertFalse(requiresFixation.contains(altName),
@@ -36,7 +36,7 @@ final class NoEquipmentAlternativesCompatibilityTests: XCTestCase {
 
     func testGanzkörperHamstringExercisesHaveValidAlternatives() {
         let hamstringMachineExercises = ["Beinbeuger (sitzend)", "Beinbeuger (liegend)",
-                                          "Rumänisches Kreuzheben", "Rumänisches Kreuzheben (KH)",
+                                          "Romanian Deadlift", "Dumbbell Romanian Deadlift",
                                           "Good Morning"]
         for name in hamstringMachineExercises {
             let resolution = ExerciseLibraryData.resolveAlternative(

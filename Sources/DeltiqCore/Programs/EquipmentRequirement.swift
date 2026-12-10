@@ -44,7 +44,7 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     /// P1-Review (Issue #314): eine Glute-Ham-Raise-Bank/-Maschine (GHD) fixiert
     /// die Fuesse fuer eine kontrollierte Kniebeuge-/Huefstreckung — ebenfalls
     /// nicht durch eine beliebige `.machineStation` abgedeckt (vorher als
-    /// Proxy genutzt, siehe `ExerciseLibraryData`s "Glute-Ham Raise (BW)").
+    /// Proxy genutzt, siehe `ExerciseLibraryData`s "Glute-Ham Raise (Bodyweight)").
     case gluteHamRaiseMachine
     /// Phase 2 (PR #307-Nachfolge, Issue #308): schliesst 4 der 17 in
     /// PLAN_EQUIPMENT_MATCHING_AUDIT.md Abschnitt 13.1 dokumentierten
@@ -58,13 +58,13 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case battleRopes
     case medicineBall
     /// Unabhaengiges Review PR #309 (Issue #308): Kabelzug-Uebungen wie
-    /// "Kabel Beinbeuge stehend" brauchen diese Fussschlaufe zusaetzlich
+    /// "Standing Cable Leg Curl" brauchen diese Fussschlaufe zusaetzlich
     /// zur `.cableStation` — eine Kabelstation hat nicht automatisch jedes
     /// Zubehoer (Review woertlich: "keine implizite Annahme, dass jeder
     /// Kabelzug saemtliches Zubehoer besitzt").
     case ankleStrap
     /// Unabhaengiges Review PR #309 (Issue #308): manche Band-Uebungen im
-    /// Stehen ("Band Chest Press stehend") brauchen einen festen
+    /// Stehen ("Standing Band Chest Press") brauchen einen festen
     /// Befestigungspunkt (Tuerhalter o.ae.) — ein Band allein reicht nicht,
     /// genau wie nicht jedes Band automatisch einen Ankerpunkt mitbringt.
     case anchorPoint

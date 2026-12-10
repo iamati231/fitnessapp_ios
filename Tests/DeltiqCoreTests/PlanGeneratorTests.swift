@@ -237,7 +237,7 @@ final class PlanGeneratorTests: XCTestCase {
     func testRunningThreeDaysCoversAllThreeZones() {
         let result = PlanGenerator.generate(from: input([selection(.running, days: 3)]))
         let exerciseNames = Set(result.days.flatMap { $0.spec.exercises.map(\.name) })
-        XCTAssertEqual(exerciseNames, ["Easy Run", "Tempo Run", "Intervalle"])
+        XCTAssertEqual(exerciseNames, ["Easy Run", "Tempo Run", "Intervals"])
         // Paket 2 (Sportart-Unterscheidung): muss am Entstehungsort gesetzt
         // werden, nicht erst spaeter aus dem Namen zurueckgeraten.
         XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.allSatisfy { $0.enduranceSportKind == .running } })
@@ -253,7 +253,7 @@ final class PlanGeneratorTests: XCTestCase {
     func testCyclingProducesUniformCandidatesWithoutZones() {
         let result = PlanGenerator.generate(from: input([selection(.cycling, days: 2)]))
         XCTAssertEqual(result.days.count, 2)
-        XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.map(\.name) == ["Radfahren (outdoor)"] })
+        XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.map(\.name) == ["Outdoor Cycling"] })
         XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.allSatisfy { $0.enduranceSportKind == .cycling } })
     }
 
@@ -550,7 +550,7 @@ final class PlanGeneratorTests: XCTestCase {
         XCTAssertEqual(result.days.count, 2)
         for day in result.days {
             XCTAssertEqual(day.spec.timeFormat, .amrap)
-            XCTAssertEqual(day.spec.exercises.map(\.name), ["Lauf-Intervall"])
+            XCTAssertEqual(day.spec.exercises.map(\.name), ["Run Interval"])
             XCTAssertEqual(day.spec.exercises.first?.sets, 1, "AMRAP zaehlt Runden live, nicht ueber `sets`")
             XCTAssertEqual(day.spec.exercises.first?.enduranceSportKind, .running)
         }
@@ -561,7 +561,7 @@ final class PlanGeneratorTests: XCTestCase {
         XCTAssertEqual(result.days.count, 2)
         for day in result.days {
             XCTAssertEqual(day.spec.timeFormat, .emom)
-            XCTAssertEqual(day.spec.exercises.map(\.name), ["Rad-Intervall"])
+            XCTAssertEqual(day.spec.exercises.map(\.name), ["Cycling Interval"])
             XCTAssertEqual(day.spec.exercises.first?.sets, 1, "EMOM zaehlt Minuten live, nicht ueber `sets`")
         }
     }
@@ -602,8 +602,8 @@ final class PlanGeneratorTests: XCTestCase {
     func testTimedCardioExerciseNamesExistInLibraryAndAreTimeBased() {
         let libraryByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })
         for (kind, format, expectedName) in [
-            (TrainingTypeKind.running, WorkoutTimeFormat.amrap, "Lauf-Intervall"),
-            (TrainingTypeKind.cycling, WorkoutTimeFormat.emom, "Rad-Intervall")
+            (TrainingTypeKind.running, WorkoutTimeFormat.amrap, "Run Interval"),
+            (TrainingTypeKind.cycling, WorkoutTimeFormat.emom, "Cycling Interval")
         ] {
             let result = PlanGenerator.generate(from: input([selection(kind, days: 1, timeFormat: format)]))
             let exerciseName = result.days.first?.spec.exercises.first?.name
@@ -1213,7 +1213,7 @@ final class PlanGeneratorTests: XCTestCase {
         case .intermediate: allowed = [.beginner, .intermediate]
         case .advanced:     allowed = [.beginner, .intermediate, .advanced]
         }
-        // Phase 3 Teil 2 (Issue #310, Befund D1): Dehnungen ("Oberschenkel-Dehnung",
+        // Phase 3 Teil 2 (Issue #310, Befund D1): Dehnungen ("Hamstring Stretch",
         // "Laeufer-Dehnung") zaehlen NICHT als erreichbare Muskelgruppe - der
         // Generator darf sie nicht mehr als Arbeitssatz waehlen, weil eine statische
         // Dehnung mit "3x10-12" keine Beinbeuger-Kraftabdeckung ist. Vorher galt
@@ -1378,7 +1378,7 @@ final class PlanGeneratorTests: XCTestCase {
     // `strengthCandidates` muss `equipmentProfile` tatsaechlich auswerten, nicht nur
     // die grobe `Equipment`-Kategorie.
 
-    /// Kern des P1-Bugs: "T-Bar Rudern" (Landmine) und "Trap-Bar-Kreuzheben" (Trap-Bar)
+    /// Kern des P1-Bugs: "T-Bar Row" (Landmine) und "Trap Bar Deadlift" (Trap-Bar)
     /// sind beide `.barbell`-kategorisiert und wuerden die grobe Kategorie-Pruefung
     /// bestehen - vor dem Fix haette der Generator sie trotz fehlender Landmine/Trap-Bar
     /// ausgewaehlt.
@@ -1392,8 +1392,8 @@ final class PlanGeneratorTests: XCTestCase {
         ))
         let usedNames = Set(result.days.flatMap { $0.spec.exercises.map(\.name) })
         XCTAssertFalse(usedNames.isEmpty)
-        XCTAssertFalse(usedNames.contains("T-Bar Rudern"), "erfordert Landmine, die hier bestaetigt nicht verfuegbar ist")
-        XCTAssertFalse(usedNames.contains("Trap-Bar-Kreuzheben"), "erfordert Trap-Bar, die hier bestaetigt nicht verfuegbar ist")
+        XCTAssertFalse(usedNames.contains("T-Bar Row"), "erfordert Landmine, die hier bestaetigt nicht verfuegbar ist")
+        XCTAssertFalse(usedNames.contains("Trap Bar Deadlift"), "erfordert Trap-Bar, die hier bestaetigt nicht verfuegbar ist")
     }
 
     /// Rueckwaerts-Kompatibilitaet: `equipmentProfile: nil` (Bestandsplaene vor diesem

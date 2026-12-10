@@ -28,12 +28,12 @@ final class ExerciseSecondaryMusclesTests: XCTestCase {
 
     /// Unabhaengige Pruefung PR #317: die 13 handgepflegten Schluessel oben liessen sieben Zeilen durch (Beinpresse 45°,
     /// Walking Ausfallschritt, Kreuzheben-KH-Varianten, tiefe/Front-Kniebeuge ...) - ein Builder-Plan, dessen einzige
-    /// Beinpresse "Beinpresse 45°" ist, galt dann als "Gesaess nicht trainiert". Die Regel gilt deshalb fuer den GANZEN
+    /// Beinpresse "45° Leg Press" ist, galt dann als "Gesaess nicht trainiert". Die Regel gilt deshalb fuer den GANZEN
     /// aktiven Katalog: jede Kniebeuge-/Ausfallschritt-/Beinpressen-/Kreuzheben-Variante belastet das Gesaess.
     func testEverySquatLungeLegPressAndDeadliftVariantInTheCatalogLoadsTheGlutes() {
         let family = ["kniebeuge", "squat", "ausfallschritt", "beinpresse", "kreuzheben", "good morning"]
         // Keine Gesaess-Last im Sinn der Regel: Quadrizeps-Isolation, Wadenheben an der Beinpresse, Rumpf-/Mobilitaetsuebung.
-        let exempt: Set<String> = ["Sissy Squats (BW)", "Wadenpresse (Beinpresse)", "Kettlebell Turkish Get-Up (Squat-Stil)"]
+        let exempt: Set<String> = ["Sissy Squat", "Leg Press Calf Raise", "Kettlebell Turkish Get-Up (Squat Style)"]
         let missing = ExerciseLibraryData.all.filter { spec in
             guard !spec.isDeactivated, !spec.isCardio, spec.primaryMuscle != .glutes, !exempt.contains(spec.name) else {
                 return false
@@ -48,7 +48,7 @@ final class ExerciseSecondaryMusclesTests: XCTestCase {
     /// Jede aktive Mehrgelenks-Kraftuebung traegt einen Eintrag - sonst waere ihre indirekte Last unsichtbar.
     /// Ausnahme: Sissy Squats sind eine Quadrizeps-Isolation im Mehrgelenks-Muster.
     func testEveryActiveMultiJointStrengthExerciseHasASecondaryEntry() {
-        let allowed: Set<String> = ["Sissy Squats (BW)"]
+        let allowed: Set<String> = ["Sissy Squat"]
         let missing = ExerciseLibraryData.all.filter {
             !$0.isDeactivated && !$0.isCardio && $0.planPattern.isMultiJoint
                 && ExerciseSecondaryMuscles.byNormalizedName[ExerciseMediaProvider.normalizedKey(for: $0.name)] == nil

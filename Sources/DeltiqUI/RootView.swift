@@ -138,8 +138,8 @@ public struct RootView: View {
             // vorhandene `.seeded`-catalogIDs.
             FoodCatalogSeeder.backfillNewCatalogEntriesIfNeeded(in: modelContext)
             // README 2.35: Backfill fuer Library-Eintraege, die NACH dem
-            // ersten Seed hinzugekommen sind (z.B. "Lauf-Intervall"/
-            // "Rad-Intervall") - ohne das waeren sie fuer jeden
+            // ersten Seed hinzugekommen sind (z.B. "Run Interval"/
+            // "Cycling Interval") - ohne das waeren sie fuer jeden
             // Bestandsnutzer dauerhaft unsichtbar im Bibliotheks-Picker.
             // Idempotent — Diff gegen bereits vorhandene System-Namen.
             LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: modelContext)
@@ -169,7 +169,7 @@ public struct RootView: View {
             LibrarySeeder.restampLegacyGenerationFingerprintsIfNeeded(in: modelContext)
             // DEL-149: Foreign-Locale-Exercise-Name-Repair. Eintraege die
             // unter einer anderen Locale gespeichert wurden (z.B. "Koşu
-            // Bandı" statt "Laufband"), werden via Reverse-Lookup auf den
+            // Bandı" statt "Treadmill"), werden via Reverse-Lookup auf den
             // DE-Base umgeschrieben. MUSS NACH backfillCustomNamesIfNeeded
             // laufen, damit der dort potenziell faelschlich gesetzte
             // `customName` hier wieder bereinigt werden kann. Idempotent.
@@ -221,7 +221,7 @@ public struct RootView: View {
 
             // Auto-Sync externer HealthKit-Workouts (z.B. Adidas Running) —
             // nur wenn der User das in Settings explizit aktiviert hat. Nach
-            // den Library-Backfills oben, damit die "Freier Lauf"/"Radfahren
+            // den Library-Backfills oben, damit die "Outdoor Run"/"Radfahren
             // (outdoor)"-Templates fuer die synthetischen Exercises sicher
             // existieren.
             if externalWorkoutImportEnabled {

@@ -2931,11 +2931,11 @@ public struct DashboardView: View {
     /// Hart kodiert, damit der Dashboard-Render nicht bei jedem Durchlauf die
     /// Seed-Bibliothek abfragt.
     private static let compoundLiftNames = [
-        "Kniebeuge",
-        "Bankdrücken",
-        "Kreuzheben (konventionell)",
-        "Schulterdrücken (stehend)",
-        "Rudern vorgebeugt"
+        "Back Squat",
+        "Bench Press",
+        "Conventional Deadlift",
+        "Standing Overhead Press",
+        "Barbell Bent-Over Row"
     ]
 
     /// Signature-Geruest 2.16: validierte, CVD-sichere Fuenfer-Kategorie-

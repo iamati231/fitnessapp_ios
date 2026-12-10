@@ -124,10 +124,10 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
 
     // MARK: - Restore: System-Exercise via .keep-Pfad
 
-    /// System-Exercise ohne noEquipment-Mapping (z.B. "Kabelrudern sitzend") wird
+    /// System-Exercise ohne noEquipment-Mapping (z.B. "Cable Seated Row") wird
     /// archiviert und beim Rückwechsel zu Gym reaktiviert.
     func testSystemExerciseKeepArchivedByEnvChangeRestoredToGym() throws {
-        let plan = makePlan(exercises: [("Kabelrudern sitzend", nil)])
+        let plan = makePlan(exercises: [("Cable Seated Row", nil)])
         let day = try XCTUnwrap(plan.days.first)
         let exercise = try XCTUnwrap(day.exercises.first)
 

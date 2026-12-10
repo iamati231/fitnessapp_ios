@@ -70,7 +70,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
         context.insert(day)
         for i in 0..<exerciseCount {
             let exercise = Exercise(
-                name: i == 0 ? "Bankdrücken" : "Kurzhantel-Rudern",
+                name: i == 0 ? "Bench Press" : "Kurzhantel-Rudern",
                 exerciseTemplateID: UUID(), orderIndex: i, day: day
             )
             context.insert(exercise)
@@ -98,7 +98,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
             return XCTFail("nach capture muss ein lesbarer Snapshot vorliegen: \(fixture.session.contentSnapshotState)")
         }
         XCTAssertEqual(snapshot.exercises.count, 2)
-        XCTAssertEqual(snapshot.exercises.map(\.nameSnapshot), ["Bankdrücken", "Kurzhantel-Rudern"])
+        XCTAssertEqual(snapshot.exercises.map(\.nameSnapshot), ["Bench Press", "Kurzhantel-Rudern"])
         XCTAssertEqual(snapshot.dayNameSnapshot, "Push A")
         XCTAssertNotNil(fixture.session.contentSnapshotCapturedAt)
     }
@@ -285,8 +285,8 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
         XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
 
         let templateID = UUID()
-        let first = Exercise(name: "Bankdrücken", exerciseTemplateID: templateID, orderIndex: 0, day: fixture.day)
-        let second = Exercise(name: "Bankdrücken", exerciseTemplateID: templateID, orderIndex: 1, day: fixture.day)
+        let first = Exercise(name: "Bench Press", exerciseTemplateID: templateID, orderIndex: 0, day: fixture.day)
+        let second = Exercise(name: "Bench Press", exerciseTemplateID: templateID, orderIndex: 1, day: fixture.day)
         context.insert(first)
         context.insert(second)
         try context.save()
@@ -393,7 +393,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
         try context.save()
         XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
 
-        let first = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 12, orderIndex: 0, day: fixture.day)
+        let first = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 12, orderIndex: 0, day: fixture.day)
         let second = Exercise(name: "Kurzhantel-Rudern", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 12, orderIndex: 1, day: fixture.day)
         context.insert(first)
         context.insert(second)
@@ -413,7 +413,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
             return XCTFail("Snapshot muss weiterhin lesbar sein")
         }
         XCTAssertEqual(snapshot.exercises.count, 2, "Edit darf weder Einträge hinzufügen noch entfernen")
-        let editedEntry = snapshot.exercises.first { $0.nameSnapshot == "Bankdrücken" }
+        let editedEntry = snapshot.exercises.first { $0.nameSnapshot == "Bench Press" }
         XCTAssertEqual(editedEntry?.sets, 5, "die bearbeitete Übung muss ihre neuen Zielwerte im Snapshot tragen")
         XCTAssertEqual(editedEntry?.repsMin, 4)
         let untouchedEntry = snapshot.exercises.first { $0.nameSnapshot == "Kurzhantel-Rudern" }
@@ -447,7 +447,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
         try context.save()
         XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
 
-        let exercise = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), sets: 3, orderIndex: 0, day: fixture.day)
+        let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), sets: 3, orderIndex: 0, day: fixture.day)
         context.insert(exercise)
         try context.save()
         XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(exercise, to: fixture.session, in: context))
@@ -569,7 +569,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
             context.insert(plan)
             let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
             context.insert(day)
-            let exercise = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
+            let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
             context.insert(exercise)
             let session = WorkoutSession(
                 startTime: d(2024, 1, 2), endTime: d(2024, 1, 2).addingTimeInterval(3600),
@@ -595,7 +595,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
             return XCTFail("der Snapshot muss einen echten Store-Neustart überstehen, nicht nur In-Memory-Retention: \(String(describing: sessions.first?.contentSnapshotState))")
         }
         XCTAssertEqual(snapshot.exercises.count, 1)
-        XCTAssertEqual(snapshot.exercises.first?.nameSnapshot, "Bankdrücken")
+        XCTAssertEqual(snapshot.exercises.first?.nameSnapshot, "Bench Press")
     }
 
     // MARK: - Geräteabnahme-Befund (Stufe-2-Abnahme, Block C): expliziter Save
@@ -631,7 +631,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
             context.insert(plan)
             let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
             context.insert(day)
-            let exercise = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
+            let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
             context.insert(exercise)
             let session = WorkoutSession(
                 startTime: d(2024, 1, 2), endTime: d(2024, 1, 2).addingTimeInterval(3600),
@@ -682,7 +682,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
             try context.save()
             XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: session, in: context))
 
-            let exercise = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 12, orderIndex: 0, day: day)
+            let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 12, orderIndex: 0, day: day)
             context.insert(exercise)
             try context.save()
             XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(exercise, to: session, in: context))
@@ -728,7 +728,7 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
             context.insert(plan)
             let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
             context.insert(day)
-            let exercise = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), sets: 3, orderIndex: 0, day: day)
+            let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), sets: 3, orderIndex: 0, day: day)
             context.insert(exercise)
             let session = WorkoutSession(
                 startTime: d(2024, 1, 2), endTime: d(2024, 1, 2).addingTimeInterval(3600),

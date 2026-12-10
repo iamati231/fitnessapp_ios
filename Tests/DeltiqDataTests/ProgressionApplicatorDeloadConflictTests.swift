@@ -47,7 +47,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 100, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)
@@ -67,7 +67,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 80, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)
@@ -86,7 +86,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 60, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)
@@ -105,7 +105,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 60, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)
@@ -125,7 +125,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 100, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)
@@ -155,8 +155,8 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
             return exercise
         }
         let light = lift("Fliegende", 2.0)
-        let exactlyOneStep = lift("Seitheben", 2.5)
-        let heavy = lift("Kniebeuge", 100)
+        let exactlyOneStep = lift("Lateral Raise", 2.5)
+        let heavy = lift("Back Squat", 100)
         try context.save()
 
         let adjusted = try DeloadManager.startDeload(in: context)
@@ -179,7 +179,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 50, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)
@@ -224,7 +224,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 100, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)
@@ -291,7 +291,7 @@ final class ProgressionApplicatorDeloadConflictTests: XCTestCase {
         let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 1, repsMin: 8, repsMax: 10,
             suggestedWeight: 50, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         context.insert(squat)

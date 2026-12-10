@@ -44,13 +44,13 @@ final class PRCelebrationTests: XCTestCase {
     // MARK: Headline priority — 1RM beats Heaviest beats BestSet beats reps beats time
 
     func testEstimated1RMOutranksHeaviestWeight() {
-        let oneRM = record(.estimated1RM, exercise: "Kniebeuge", new: 150)
+        let oneRM = record(.estimated1RM, exercise: "Back Squat", new: 150)
         let heaviest = record(.heaviestWeight, exercise: "Bankdruecken", new: 100)
         let cel = PRCelebration.make(from: [heaviest, oneRM])
         XCTAssertEqual(cel?.recordCount, 2)
         XCTAssertTrue(cel!.title.contains("1RM"),
                       "1RM headline should win even when listed second")
-        XCTAssertTrue(cel!.body.contains("Kniebeuge"))
+        XCTAssertTrue(cel!.body.contains("Back Squat"))
         XCTAssertTrue(cel!.body.contains("+1 weiterer Rekord"),
                       "Trailing +1 weiterer for the second PR")
     }
@@ -83,7 +83,7 @@ final class PRCelebrationTests: XCTestCase {
 
     func testTwoExtraRecordsUsesPluralSuffix() {
         let prs = [
-            record(.estimated1RM, exercise: "Kniebeuge", new: 150),
+            record(.estimated1RM, exercise: "Back Squat", new: 150),
             record(.heaviestWeight, exercise: "Bankdruecken", new: 100),
             record(.bestSet, exercise: "Rudern", new: 600)
         ]
@@ -95,7 +95,7 @@ final class PRCelebrationTests: XCTestCase {
 
     func testOneExtraRecordUsesSingularSuffix() {
         let prs = [
-            record(.estimated1RM, exercise: "Kniebeuge", new: 150),
+            record(.estimated1RM, exercise: "Back Squat", new: 150),
             record(.bestSet, exercise: "Rudern", new: 600)
         ]
         let cel = PRCelebration.make(from: prs)
@@ -144,7 +144,7 @@ final class PRCelebrationTests: XCTestCase {
     func testTiedPriorityIsAlphabeticallyStable() {
         // Two heaviestWeight PRs — headline should be alphabetically first exercise.
         let bench = record(.heaviestWeight, exercise: "Bankdruecken", new: 100)
-        let squat = record(.heaviestWeight, exercise: "Kniebeuge", new: 150)
+        let squat = record(.heaviestWeight, exercise: "Back Squat", new: 150)
         let cel = PRCelebration.make(from: [squat, bench])
         // Bankdruecken comes alphabetically before Kniebeuge.
         XCTAssertTrue(cel!.body.contains("Bankdruecken"))

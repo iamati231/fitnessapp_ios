@@ -76,7 +76,7 @@ final class StrictModeCoverageTests: XCTestCase {
             guard let spec = ExerciseLibraryData.byName[name] else { return false }
             return !ExerciseEligibilityGate.isEligible(spec, equipmentProfile: nil, allowedDifficulties: nil, isStrictGateActive: true)
         }
-        // Verifiziert 2026-12-09: "Radfahren (outdoor)" (Radfahren ohne
+        // Verifiziert 2026-12-09: "Outdoor Cycling" (Radfahren ohne
         // Zeitformat) hat kein GIF-Mapping, die 5 Lauf-/Intervall-Namen schon.
         let knownGapCeiling = 1
         XCTAssertLessThanOrEqual(
@@ -116,11 +116,11 @@ final class StrictModeCoverageTests: XCTestCase {
             guard let spec = ExerciseLibraryData.byName[name], !spec.isCardio, !spec.isDeactivated else { return false }
             return !ExerciseEligibilityGate.isEligible(spec, equipmentProfile: nil, allowedDifficulties: nil, isStrictGateActive: true)
         }
-        // Verifiziert 2026-12-09, u.a. "Beinpresse" (8 Templates; nach der
+        // Verifiziert 2026-12-09, u.a. "Leg Press" (8 Templates; nach der
         // Review-Nachbesserung wieder die aktive Uebung statt der vorbereiteten,
         // noch GIF-losen "Smith Machine Leg Press", die in keiner Vorlage mehr
         // referenziert wird -- Name getauscht, Anzahl unveraendert) und
-        // "Glute Bridge (auf Bank)" (8 Templates).
+        // "Glute Bridge (on Bench)" (8 Templates).
         let knownGapCeiling = 9
         XCTAssertLessThanOrEqual(
             missing.count, knownGapCeiling,

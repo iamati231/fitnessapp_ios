@@ -76,7 +76,7 @@ final class WorkoutMetadataTests: XCTestCase {
 
     /// Die Uebungsliste steht unter ihrer Beschriftung bei den uebrigen Feldern.
     func testTheExerciseListIsPartOfTheCustomMetadata() {
-        let metadata = draft(sets: 3, volume: 900, names: ["Bankdrücken", "Kniebeuge"]).customMetadata
+        let metadata = draft(sets: 3, volume: 900, names: ["Bench Press", "Back Squat"]).customMetadata
         XCTAssertEqual(metadata[labels.exercises] as? String, "Bankdrücken, Kniebeuge")
         XCTAssertEqual(metadata[labels.sets] as? Int, 3)
     }
@@ -91,7 +91,7 @@ final class WorkoutMetadataTests: XCTestCase {
     /// Paketnamens wie `com.deltiq.Deltiq.TotalSets`.
     func testTheKeysAreShortReadableTextsNotAPackageName() {
         let full = draft(
-            kind: .running, distance: 4.51, pace: 5.75, sets: 3, volume: 900, names: ["Liegestütze"]
+            kind: .running, distance: 4.51, pace: 5.75, sets: 3, volume: 900, names: ["Push-Up"]
         ).customMetadata
         XCTAssertEqual(Set(full.keys), [
             labels.sets, labels.volumeKg, labels.distanceKm, labels.averagePace, labels.exercises
@@ -118,10 +118,10 @@ final class WorkoutMetadataTests: XCTestCase {
         )
         let metadata = HealthWorkoutDraft(
             kind: .strengthTraining, startDate: start, endDate: start.addingTimeInterval(600),
-            isIndoor: true, totalSets: 3, totalVolumeKg: 900, exerciseNames: ["Liegestütze"],
+            isIndoor: true, totalSets: 3, totalVolumeKg: 900, exerciseNames: ["Push-Up"],
             metadataLabels: german
         ).customMetadata
-        XCTAssertEqual(metadata["Übungen"] as? String, "Liegestütze")
+        XCTAssertEqual(metadata["Übungen"] as? String, "Push-Up")
         XCTAssertEqual(metadata["Sätze"] as? Int, 3)
         XCTAssertEqual(metadata["Volumen (kg)"] as? Double, 900)
         XCTAssertNil(metadata[labels.sets])
@@ -150,14 +150,14 @@ final class WorkoutMetadataTests: XCTestCase {
 
     func testExerciseListIsJoinedInOrder() {
         XCTAssertEqual(
-            draft(names: ["Bankdrücken", "Kniebeuge", "Rudern"]).exerciseListText,
+            draft(names: ["Bench Press", "Back Squat", "Rudern"]).exerciseListText,
             "Bankdrücken, Kniebeuge, Rudern"
         )
     }
 
     func testExerciseListDropsDuplicatesAndBlanks() {
         XCTAssertEqual(
-            HealthWorkoutDraft.exerciseListText(for: [" Bankdrücken ", "", "Kniebeuge", "Bankdrücken", "  ", "Kniebeuge"]),
+            HealthWorkoutDraft.exerciseListText(for: [" Bankdrücken ", "", "Back Squat", "Bench Press", "  ", "Back Squat"]),
             "Bankdrücken, Kniebeuge"
         )
     }
@@ -177,9 +177,9 @@ final class WorkoutMetadataTests: XCTestCase {
 
     func testTheListNeverExceedsTheLimitInBytes() {
         // Umlaute und Sonderzeichen belegen mehrere Bytes.
-        let names = ["Schrägbankdrücken", "Rumänisches Kreuzheben", "Frontkniebeuge", "Überzüge",
+        let names = ["Schrägbankdrücken", "Romanian Deadlift", "Frontkniebeuge", "Überzüge",
                      "Hüftheben", "Wadenheben stehend", "Bizepscurl", "Trizepsdrücken am Kabel",
-                     "Seitheben", "Face Pulls", "Klimmzüge", "Dips"]
+                     "Lateral Raise", "Face Pulls", "Pull-Up", "Dips"]
         for limit in 20...200 {
             let text = HealthWorkoutDraft.exerciseListText(for: names, maximumBytes: limit)
             XCTAssertNotNil(text)

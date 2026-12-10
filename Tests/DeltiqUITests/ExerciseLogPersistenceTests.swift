@@ -39,7 +39,7 @@ final class ExerciseLogPersistenceTests: XCTestCase {
             context.insert(plan)
             let day = TrainingDay(name: "Unterkörper & Core", weekday: 2, type: .legs, plan: plan)
             context.insert(day)
-            let squat = Exercise(name: "Bulgarische Kniebeuge (KH)", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
+            let squat = Exercise(name: "Dumbbell Bulgarian Split Squat", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
             context.insert(squat)
             let session = WorkoutSession(startTime: Date(), isCompleted: false, day: day)
             context.insert(session)

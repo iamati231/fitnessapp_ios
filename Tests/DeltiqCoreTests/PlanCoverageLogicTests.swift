@@ -26,14 +26,14 @@ final class PlanCoverageLogicTests: XCTestCase {
     func testSquatRdlAndLegPressLoadTheGlutesIndirectlyNeverAsMissing() throws {
         // Persona 1 und 2 der Testmatrix: Kniebeuge, Rumaenisches Kreuzheben und Beinpresse - das Gesaess ist
         // belastet (indirekt), die App darf es nie als "gar nicht trainiert" melden.
-        let coverage = PlanMuscleCoverage(templates: try catalog(["Kniebeuge", "Rumänisches Kreuzheben", "Beinpresse"]))
+        let coverage = PlanMuscleCoverage(templates: try catalog(["Back Squat", "Romanian Deadlift", "Leg Press"]))
         XCTAssertEqual(coverage.direct, [.quads, .hamstrings], "direkt = nur die Primaermuskeln")
         XCTAssertEqual(coverage.load(of: .glutes), .indirect)
         XCTAssertEqual(coverage.load(of: .chest), .missing, "ohne Druckuebung ist die Brust nicht belastet")
     }
 
     func testSecondaryMusclesNeverCountAsDirectVolume() throws {
-        let bench = PlanMuscleCoverage(templates: try catalog(["Bankdrücken"]))
+        let bench = PlanMuscleCoverage(templates: try catalog(["Bench Press"]))
         XCTAssertEqual(bench.direct, [.chest])
         XCTAssertFalse(bench.direct.contains(.shoulders), "Schulter und Trizeps laufen beim Bankdruecken mit - als indirekte Last")
         XCTAssertTrue(bench.indirect.contains(.shoulders))
@@ -42,16 +42,16 @@ final class PlanCoverageLogicTests: XCTestCase {
 
     func testIsolationExercisesCreateNoIndirectLoad() throws {
         // Der Beinbeuger hat im Sekundaermuskel-Katalog einen Eintrag (Gesaess), ist aber eine Einzelgelenk-Uebung.
-        let curl = PlanMuscleCoverage(templates: try catalog(["Beinbeuger liegend"]))
+        let curl = PlanMuscleCoverage(templates: try catalog(["Lying Leg Curl"]))
         XCTAssertEqual(curl.direct, [.hamstrings])
         XCTAssertTrue(curl.indirect.isEmpty, "Isolation belastet keine Nachbarmuskeln relevant: \(curl.indirect)")
-        let biceps = PlanMuscleCoverage(templates: try catalog(["Bizeps-Curl (LH)", "Seitheben"]))
+        let biceps = PlanMuscleCoverage(templates: try catalog(["Barbell Curl", "Lateral Raise"]))
         XCTAssertTrue(biceps.indirect.isEmpty)
     }
 
     func testStretchConditioningAndCardioAreNoStrengthCoverage() throws {
         // Burpees haben im Katalog den Primaermuskel Core, Laufband ebenfalls - beides ist keine Core-Kraftuebung.
-        for name in ["Oberschenkel-Dehnung", "Burpees", "Seilspringen", "Laufband"] {
+        for name in ["Hamstring Stretch", "Burpees", "Jump Rope", "Treadmill"] {
             let coverage = PlanMuscleCoverage(templates: try catalog([name]))
             XCTAssertTrue(coverage.direct.isEmpty, "\(name) darf keine direkte Kraftabdeckung liefern: \(coverage.direct)")
             XCTAssertTrue(coverage.indirect.isEmpty, "\(name) darf keine indirekte Kraftabdeckung liefern: \(coverage.indirect)")
@@ -61,7 +61,7 @@ final class PlanCoverageLogicTests: XCTestCase {
     }
 
     func testSatisfactionDependsOnTheGoal() throws {
-        let coverage = PlanMuscleCoverage(templates: try catalog(["Kniebeuge", "Rumänisches Kreuzheben", "Beinpresse"]))
+        let coverage = PlanMuscleCoverage(templates: try catalog(["Back Squat", "Romanian Deadlift", "Leg Press"]))
         // Gesaess nur indirekt: fuer Kraft genuegt das (Grundlifts), Muskelaufbau und Ausdauer verlangen es direkt.
         XCTAssertTrue(coverage.isSatisfied(.glutes, goal: .strength))
         XCTAssertFalse(coverage.isSatisfied(.glutes, goal: .hypertrophy))
@@ -160,9 +160,9 @@ final class PlanCoverageLogicTests: XCTestCase {
     /// Alle sechs Grundmuster und alle Hauptmuskeln direkt - AUSSER dem Gesaess (nur ueber Kniebeuge,
     /// Kreuzheben und Beinpresse indirekt belastet).
     private static let glutesOnlyIndirect: [[ExerciseSpec]] = [
-        [lift("Kniebeuge"), lift("Bankdrücken"), lift("Rudern vorgebeugt"),
+        [lift("Back Squat"), lift("Bench Press"), lift("Barbell Bent-Over Row"),
          ExerciseSpec(name: "Plank", sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60, targetRir: 3)],
-        [lift("Rumänisches Kreuzheben"), lift("Schulterdrücken (stehend)"), lift("Latzug (Kabel)"), lift("Beinpresse")]
+        [lift("Romanian Deadlift"), lift("Standing Overhead Press"), lift("Cable Pulldown"), lift("Leg Press")]
     ]
 
     func testTemplateWithGlutesOnlyIndirectIsAConflictForGoalsThatNeedThemDirectly() {
@@ -190,14 +190,14 @@ final class PlanCoverageLogicTests: XCTestCase {
     func testWarmupAndCooldownEntriesDoNotCountAsStrengthCoverage() {
         for role in [ExerciseRole.warmup, .cooldown] {
             var days = Self.glutesOnlyIndirect
-            days[0].append(Self.lift("Glute Bridge (auf Bank)", role: role))
+            days[0].append(Self.lift("Glute Bridge (on Bench)", role: role))
             let report = analyze(days, goal: .hypertrophy)
             XCTAssertFalse(report.coveredMajorMuscles.contains(.glutes), "\(role): ein Aufwaerm-/Ausklangsatz ist keine Gesaess-Abdeckung")
             XCTAssertEqual(report.limitations.map(\.code), ["templateIndirectOnlyMuscle"], "\(role)")
         }
         // Dieselbe Uebung als Arbeitssatz deckt das Gesaess direkt.
         var working = Self.glutesOnlyIndirect
-        working[0].append(Self.lift("Glute Bridge (auf Bank)"))
+        working[0].append(Self.lift("Glute Bridge (on Bench)"))
         let report = analyze(working, goal: .hypertrophy)
         XCTAssertTrue(report.coveredMajorMuscles.contains(.glutes))
         XCTAssertTrue(report.limitations.isEmpty, "\(report.limitations)")
@@ -209,8 +209,8 @@ final class PlanCoverageLogicTests: XCTestCase {
         var days = Self.glutesOnlyIndirect
         days[0].removeLast()
         days[0].append(ExerciseSpec(name: "Burpees", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 60, targetRir: 2, isTimeBased: false))
-        days[0].append(ExerciseSpec(name: "Oberschenkel-Dehnung", sets: 2, repsMin: 30, repsMax: 30, restSeconds: 30, targetRir: 4))
-        days[0].append(ExerciseSpec(name: "Laufband", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 3, isCardio: true, targetDurationMinutes: 10))
+        days[0].append(ExerciseSpec(name: "Hamstring Stretch", sets: 2, repsMin: 30, repsMax: 30, restSeconds: 30, targetRir: 4))
+        days[0].append(ExerciseSpec(name: "Treadmill", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 3, isCardio: true, targetDurationMinutes: 10))
         let report = analyze(days, goal: .endurance)
         XCTAssertFalse(report.coveredMajorMuscles.contains(.core), "Burpees/Dehnung/Cardio sind keine Core-Kraftuebung: \(report.coveredMajorMuscles)")
         XCTAssertTrue(report.indirectMajorMuscles.contains(.core), "die Kniebeuge belastet den Core indirekt")
@@ -220,7 +220,7 @@ final class PlanCoverageLogicTests: XCTestCase {
 
     func testPlanWithoutAnyLowerBodyCompoundStillReportsTheGlutesAsMissing() {
         // Gegenprobe: ohne Kniebeuge/Kreuzheben/Beinpresse ist das Gesaess WIRKLICH nicht belastet.
-        let upperOnly: [[ExerciseSpec]] = [[Self.lift("Bankdrücken"), Self.lift("Rudern vorgebeugt"), Self.lift("Schulterdrücken (stehend)")]]
+        let upperOnly: [[ExerciseSpec]] = [[Self.lift("Bench Press"), Self.lift("Barbell Bent-Over Row"), Self.lift("Standing Overhead Press")]]
         let report = analyze(upperOnly, goal: .hypertrophy)
         XCTAssertTrue(report.limitations.contains { $0.code == "templateLacksMuscle" && $0.subject == .muscle(.glutes) })
     }
@@ -230,8 +230,8 @@ final class PlanCoverageLogicTests: XCTestCase {
     /// Der reale Einzeltag-Plan (Muskelaufbau, Anfaenger, 1 Tag, Gym), dem das vertikale Druecken fehlte: jede
     /// grosse Muskelgruppe und jedes vorhandene Grundmuster steht genau einmal - keine Uebung ist "entbehrlich".
     private static let singleDayPlanMissingVerticalPush = [[
-        "Flyes flach (KH)", "Banded Squats", "Beinbeuger liegend", "Dip (assistiert)", "Glute Bridge (BW)",
-        "Handtuch-Rudern (Türrahmen)", "Klimmzug (assistiert)", "Shrug (LH)", "Plank"
+        "Dumbbell Flat Fly", "Banded Squats", "Lying Leg Curl", "Assisted Dip", "Glute Bridge",
+        "Towel Row (Doorframe)", "Assisted Pull-Up", "Barbell Shrug", "Plank"
     ]]
 
     func testSameMuscleSwapFreesTheLoneIsolationOfAMuscleButNeverASoleFundamentalPattern() {
@@ -240,7 +240,7 @@ final class PlanCoverageLogicTests: XCTestCase {
                      "ohne Ersatz-Muskel ist nichts entbehrlich: jede Gruppe und jedes Muster steht einmal")
         let shrug = PlanGenerator.replaceablePosition(in: names, goal: .hypertrophy, keeping: .shoulders)
         XCTAssertEqual(shrug?.day, 0)
-        XCTAssertEqual(shrug.map { names[$0.day][$0.index] }, "Shrug (LH)",
+        XCTAssertEqual(shrug.map { names[$0.day][$0.index] }, "Barbell Shrug",
                        "Schulter-Isolation darf einem Schulterdruecken weichen - die Schulter bleibt direkt belastet")
         // Die beiden Ruecken-Uebungen sind je EINZIGER Traeger ihres Zugmusters: auch ein Rueckenmuskel-Ersatz
         // darf keines von beiden verdraengen (er wuerde sonst horizontales oder vertikales Ziehen verlieren).
@@ -251,7 +251,7 @@ final class PlanCoverageLogicTests: XCTestCase {
 
     func testHybridBalancedTrainsTheGlutesDirectlyInEveryEquipmentVariant() throws {
         // Ausdauer verlangt direkte Gesaess-Last; die leichte Beineinheit hatte Kniebeuge und RDL, aber keinen
-        // Gesaess-Satz (nur indirekt). Der Slot "Glute Bridge (auf Bank)" braucht kein Geraet - jede Variante hat ihn.
+        // Gesaess-Satz (nur indirekt). Der Slot "Glute Bridge (on Bench)" braucht kein Geraet - jede Variante hat ihn.
         let template = try XCTUnwrap(ProgramTemplates.all.first { $0.id == "hybrid_balanced" })
         let variants = [("Basis", template.days)] + (template.equipmentVariants ?? []).map { ("\($0.profile)", $0.days) }
         XCTAssertEqual(variants.count, 3, "Basis plus Kurzhantel- und Kettlebell-Variante")

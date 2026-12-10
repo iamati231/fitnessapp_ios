@@ -15,7 +15,7 @@ import Foundation
 /// nicht numerische Parität mit `DayAnalyzer`.
 ///
 /// **`ExerciseSpec.name`-Werte sind bewusst die exakten Library-Strings**
-/// ("Easy Run", "Intervalle", ...), keine eigenen Erfindungen - nur so
+/// ("Easy Run", "Intervals", ...), keine eigenen Erfindungen - nur so
 /// findet `ProgramInstantiator`s namensbasierter Library-Abgleich die
 /// bereits getunten DEL-098-Faktoren wieder (sonst landen generische
 /// Isolations-Defaults im Plan, siehe `ProgramInstantiator.swift`).
@@ -376,7 +376,7 @@ public enum PlanGenerator {
     /// danach das Baseline-Band.
     ///
     /// Phase 3 Teil 2 (Issue #310): Dehnungen sind nie Arbeitssaetze (vorher
-    /// konnte z.B. "Oberschenkel-Dehnung" als "Beinbeuger-Abdeckung" von
+    /// konnte z.B. "Hamstring Stretch" als "Beinbeuger-Abdeckung" von
     /// Koerpergewicht-Nutzern gewaehlt werden), und Konditionierungsdrills
     /// (Burpees, Hampelmann ...) bleiben nur fuer Muskelgruppen im Pool, die
     /// sonst GAR keine Krafttrainings-Uebung haben (z.B. Kurzhantel-Core).
@@ -413,7 +413,7 @@ public enum PlanGenerator {
     /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
     /// Issue #308): vorher filterte dieser Pool ausschliesslich nach der groben
     /// `Equipment`-Kategorie (Langhantel/Kurzhantel/...) — eine Uebung mit
-    /// annotiertem `equipmentRequirement` (z.B. "T-Bar Rudern" braucht eine
+    /// annotiertem `equipmentRequirement` (z.B. "T-Bar Row" braucht eine
     /// Landmine) konnte so ausgewaehlt werden, obwohl der Nutzer das konkrete
     /// Geraet nie bestaetigt hat. `equipmentProfile` ist `nil` fuer
     /// Bestandsplaene ohne dieses Feld (siehe `PlanGeneratorInput`-Doku) — dann
@@ -1517,12 +1517,12 @@ public enum PlanGenerator {
     /// Typologie fuer Lauf-Einheiten. Bewusst nur intern in diesem
     /// Generator, keine neuen Felder auf `ExerciseSpec`/`Exercise`: eine
     /// Zone entscheidet lediglich Tages-Titel, welche existierende
-    /// Library-Uebung ("Easy Run"/"Long Run"/"Intervalle") gewaehlt wird,
+    /// Library-Uebung ("Easy Run"/"Long Run"/"Intervals") gewaehlt wird,
     /// Ziel-Dauer und Haerte zum Erzeugungs-Zeitpunkt - sie muss danach
     /// nirgendwo mehr gelesen werden. "Long Run" steht fuer die Tempo-
     /// Zone ein: die Library hat keine eigene Tempo-Lauf-Uebung, aber
     /// "Long Run"s DEL-098-Faktoren (0.70/0.35 systemisch/CNS) liegen
-    /// bereits sinnvoll zwischen "Easy Run" (0.50/0.25) und "Intervalle"
+    /// bereits sinnvoll zwischen "Easy Run" (0.50/0.25) und "Intervals"
     /// (0.75/0.55).
     private enum RunZone: Equatable {
         case easy, tempo, interval
@@ -1531,7 +1531,7 @@ public enum PlanGenerator {
             switch self {
             case .easy:     return "Easy Run"
             case .tempo:    return "Tempo Run"
-            case .interval: return "Intervalle"
+            case .interval: return "Intervals"
             }
         }
 
@@ -1541,7 +1541,7 @@ public enum PlanGenerator {
             switch self {
             case .easy:     return "Ruhiger Lauf"
             case .tempo:    return "Tempolauf"
-            case .interval: return "Intervalle"
+            case .interval: return "Intervals"
             }
         }
 
@@ -1595,7 +1595,7 @@ public enum PlanGenerator {
                     name: title,
                     localizationKey: titleKey,
                     exercises: [ExerciseSpec(
-                        name: "Radfahren (outdoor)",
+                        name: "Outdoor Cycling",
                         sets: 1, repsMin: 0, repsMax: 0,
                         isCardio: true,
                         targetDurationMinutes: selection.sessionDurationMinutes,
@@ -1669,8 +1669,8 @@ public enum PlanGenerator {
     /// Auf Zeit) bekommen eine einzelne, wiederholte Cardio-Uebung statt
     /// mehrerer Kraft-Uebungen pro Runde - "dieselbe Mechanik, nur mit einer
     /// Uebung" (README-Formulierung). Referenziert bewusst die eigenen
-    /// "Lauf-Intervall"/"Rad-Intervall"-Library-Eintraege statt "Easy Run"/
-    /// "Radfahren (outdoor)" wiederzuverwenden: nur die neuen Eintraege sind
+    /// "Run Interval"/"Cycling Interval"-Library-Eintraege statt "Easy Run"/
+    /// "Outdoor Cycling" wiederzuverwenden: nur die neuen Eintraege sind
     /// `isTimeBased` (siehe `ExerciseLibraryData`), also zeigt
     /// `timedFormatTargetLabel` in DeltiqUI korrekt "N Sek." statt "N
     /// Wdh." - exakt derselbe Anzeige-Pfad, den Bodyweight-Holds (Plank im
@@ -1685,7 +1685,7 @@ public enum PlanGenerator {
         for selection: PlanGeneratorTypeSelection,
         format: WorkoutTimeFormat
     ) -> [Candidate] {
-        let exerciseName = selection.kind == .running ? "Lauf-Intervall" : "Rad-Intervall"
+        let exerciseName = selection.kind == .running ? "Run Interval" : "Cycling Interval"
         // 40 Sek. Arbeit passt in jedes der drei Formate: laesst bei EMOM
         // Puffer bis zur vollen Minute, ist bei AMRAP ein uebliches
         // Intervall-Mass, und ergibt bei Auf Zeit (5 Runden) ein kurzes,

@@ -30,7 +30,7 @@ public enum ExerciseMediaProvider {
     /// — muss fuer dieselbe Eingabe immer denselben Key liefern wie die
     /// Python-Seite, sonst findet die App die generierten Eintraege nicht.
     /// Klammern werden NUR als Satzzeichen entfernt, ihr Inhalt bleibt
-    /// erhalten: "Shrug (KH)" und "Shrug (LH)" sind zwei verschiedene
+    /// erhalten: "Dumbbell Shrug" und "Barbell Shrug" sind zwei verschiedene
     /// Uebungen und muessen unterscheidbare Keys behalten.
     public static func normalizedKey(for name: String) -> String {
         var working = ExerciseLegacyNames.canonicalName(for: name).replacingOccurrences(of: "ß", with: "ss")

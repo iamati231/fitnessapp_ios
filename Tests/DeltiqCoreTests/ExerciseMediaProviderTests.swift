@@ -8,7 +8,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
     func testNormalizesCaseAndTrimsWhitespace() {
         XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "  Kniebeuge  "), "kniebeuge")
         XCTAssertEqual(
-            ExerciseMediaProvider.normalizedKey(for: "Bankdrücken"),
+            ExerciseMediaProvider.normalizedKey(for: "Bench Press"),
             ExerciseMediaProvider.normalizedKey(for: "BANKDRÜCKEN")
         )
     }
@@ -18,21 +18,21 @@ final class ExerciseMediaProviderTests: XCTestCase {
         // dieselben Transformationsregeln, damit generierte Keys und
         // Laufzeit-Lookup zusammenpassen.
         XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Reißen (Snatch)"), "reissen snatch")
-        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Schrägbankdrücken (aufwärts)"), "schragbankdrucken aufwarts")
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Incline Bench Press"), "schragbankdrucken aufwarts")
     }
 
     func testCollapsesPunctuationAndMultipleSpaces() {
-        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Klimmzüge (eng/Chin-up)"), "klimmzuge eng chin up")
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Chin-Up"), "klimmzuge eng chin up")
     }
 
     /// Klammern werden nur als Satzzeichen entfernt, ihr INHALT bleibt
-    /// erhalten. "Shrug (KH)" (Kurzhantel) und "Shrug (LH)" (Langhantel)
+    /// erhalten. "Dumbbell Shrug" (Kurzhantel) und "Barbell Shrug" (Langhantel)
     /// sind zwei verschiedene Uebungen in `ExerciseLibraryData` — wuerden
     /// sie auf denselben Key kollabieren, bekaeme eine der beiden am Ende
     /// das GIF der anderen untergeschoben.
     func testKeepsParentheticalQualifiersDistinct() {
-        let kh = ExerciseMediaProvider.normalizedKey(for: "Shrug (KH)")
-        let lh = ExerciseMediaProvider.normalizedKey(for: "Shrug (LH)")
+        let kh = ExerciseMediaProvider.normalizedKey(for: "Dumbbell Shrug")
+        let lh = ExerciseMediaProvider.normalizedKey(for: "Barbell Shrug")
         XCTAssertEqual(kh, "shrug kh")
         XCTAssertEqual(lh, "shrug lh")
         XCTAssertNotEqual(kh, lh)
@@ -57,7 +57,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
 
     func testOverrideWinsOverResolvedMap() {
         let gif = ExerciseMediaProvider.gifFileName(
-            forExerciseName: "Bankdrücken",
+            forExerciseName: "Bench Press",
             overrides: ["bankdrucken": "override.gif"],
             resolved: ["bankdrucken": "resolved.gif"]
         )
@@ -66,7 +66,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
 
     func testFallsBackToResolvedMapWhenNoOverridePresent() {
         let gif = ExerciseMediaProvider.gifFileName(
-            forExerciseName: "Bankdrücken",
+            forExerciseName: "Bench Press",
             overrides: [:],
             resolved: ["bankdrucken": "resolved.gif"]
         )
@@ -75,7 +75,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
 
     func testOverrideForDifferentExerciseDoesNotLeakIntoAnotherLookup() {
         let gif = ExerciseMediaProvider.gifFileName(
-            forExerciseName: "Kniebeuge",
+            forExerciseName: "Back Squat",
             overrides: ["bankdrucken": "override.gif"],
             resolved: ["kniebeuge": "resolved.gif"]
         )
@@ -119,12 +119,12 @@ final class ExerciseMediaProviderTests: XCTestCase {
 
     /// GIF_OVERRIDES_TASK: konkreter End-to-End-Beleg gegen die ECHTEN
     /// generierten Tabellen (nicht nur injizierte Test-Dicts) — fuer
-    /// "Kniebeuge" liefert die automatische Fuzzy-Suche nichts Sicheres
+    /// "Back Squat" liefert die automatische Fuzzy-Suche nichts Sicheres
     /// (siehe GIF_MATCH_REPORT.md), der manuell per Tiefensuche gesetzte
     /// Override muss trotzdem durchkommen.
     func testRealOverrideFromDeepSearchResolves() {
         XCTAssertEqual(
-            ExerciseMediaProvider.gifFileName(forExerciseName: "Kniebeuge"),
+            ExerciseMediaProvider.gifFileName(forExerciseName: "Back Squat"),
             "1436.gif"
         )
     }
@@ -138,7 +138,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
         let expectations: [(name: String, gifFile: String)] = [
             ("Power Clean", "0648.gif"),
             ("Reverse Crunch", "0872.gif"),
-            ("Burpee mit Kurzhanteln", "1201.gif"),
+            ("Dumbbell Burpee", "1201.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile)
@@ -153,22 +153,22 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// FORCE_NO_GIF-Uebung haengte, bzw. ein frisch recherchierter Treffer.
     func testRound3PrecisionVariantsResolveViaRealOverrides() {
         let expectations: [(name: String, gifFile: String)] = [
-            ("Liegendes Bein-Hüft-Heben", "0865.gif"),
-            ("Innere Brustpresse (Maschine)", "1301.gif"),
-            ("Sitzender Kabel-Crunch", "0212.gif"),
-            ("Kabel Cross-Over (Variation)", "0155.gif"),
-            ("Kettlebell Schulterdrücken sitzend", "0546.gif"),
-            ("Kettlebell Doppel-Push-Press", "0528.gif"),
+            ("Lying Leg-Hip Raise", "0865.gif"),
+            ("Machine Inner Chest Press", "1301.gif"),
+            ("Cable Seated Crunch", "0212.gif"),
+            ("Cable Cross-Over Variation", "0155.gif"),
+            ("Kettlebell Seated Press", "0546.gif"),
+            ("Kettlebell Double Push Press", "0528.gif"),
             ("Kettlebell Thruster", "0550.gif"),
-            ("Latzug an der Kabelstange", "0150.gif"),
-            ("Kettlebell Plyo-Liegestütze", "0545.gif"),
-            ("Kabel Reverse Fly liegend", "0240.gif"),
-            ("Schulterdrücken (Smith Machine)", "0766.gif"),
-            ("Sitzendes Trizepsstrecken (KH)", "2188.gif"),
-            ("Kettlebell Turkish Get-Up (Squat-Stil)", "0551.gif"),
-            ("Sitzendes Wadenheben (KH)", "1379.gif"),
-            ("Renegade Row (Kettlebell)", "0521.gif"),
-            ("Latzug eng (Band)", "0974.gif"),
+            ("Cable Bar Lateral Pulldown", "0150.gif"),
+            ("Kettlebell Plyo Push-Up", "0545.gif"),
+            ("Cable Supine Reverse Fly", "0240.gif"),
+            ("Smith Shoulder Press", "0766.gif"),
+            ("Dumbbell Seated Triceps Extension", "2188.gif"),
+            ("Kettlebell Turkish Get-Up (Squat Style)", "0551.gif"),
+            ("Dumbbell Seated Calf Raise", "1379.gif"),
+            ("Kettlebell Alternating Renegade Row", "0521.gif"),
+            ("Band Close-Grip Pulldown", "0974.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile,
@@ -191,7 +191,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// echten generierten Tabellen, nicht nur gegen injizierte Test-Dicts.
     func testForceExcludedExercisesResolveToNilAgainstRealGeneratedTables() {
         let names = [
-            "Beinheben (liegend)", "Kettlebell Clean to Front Squat",
+            "Lying Leg Raise", "Kettlebell Clean to Front Squat",
             "Kettlebell Overhead Press", "Kettlebell Push Press", "Kettlebell Thruster einarmig",
             "Latzug (weit)", "Liegestütze auf Kettlebell",
             "Trizepsstrecker über Kopf (KH)", "Turkish Get-Up",
@@ -211,12 +211,12 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// hat einen echten, per Bild gesichteten Datensatz-Treffer gefunden.
     func testRound4RevokedForceExcludesResolveViaRealOverrides() {
         let expectations: [(name: String, gifFile: String)] = [
-            ("Bulgarische Kniebeuge (KH)", "0410.gif"),
-            ("Brustdrücken (Maschine)", "0577.gif"),
-            ("Schulterdrücken (Maschine)", "0587.gif"),
+            ("Dumbbell Bulgarian Split Squat", "0410.gif"),
+            ("Machine Chest Press", "0577.gif"),
+            ("Machine Shoulder Press", "0587.gif"),
             ("Reverse Cable Fly", "0154.gif"),
-            ("Kabel Crunch", "0175.gif"),
-            ("Kabel Crossover", "1269.gif"),
+            ("Cable Crunch", "0175.gif"),
+            ("Cable Crossover", "1269.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile,
@@ -229,22 +229,22 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// beteiligt — waren vorher einfach ohne Treffer oder mehrdeutig).
     func testRound4ResolvedExistingExercisesResolveViaRealOverrides() {
         let expectations: [(name: String, gifFile: String)] = [
-            ("Chest Supported Row (KH)", "0327.gif"),
-            ("Australian Pull-ups", "0499.gif"),
-            ("Handgelenk-Curl", "0401.gif"),
+            ("Chest-Supported Dumbbell Row", "0327.gif"),
+            ("Australian Pull-Up", "0499.gif"),
+            ("Wrist Curl", "0401.gif"),
             ("Band Curls", "0968.gif"),
-            ("Ausfallschritte (BW)", "3470.gif"),
-            ("Seitstütz", "0705.gif"),
-            ("Latzug (eng)", "0673.gif"),
+            ("Bodyweight Lunges", "3470.gif"),
+            ("Side Plank", "0705.gif"),
+            ("Reverse Grip Machine Lat Pulldown", "0673.gif"),
             ("Cable Woodchopper", "0862.gif"),
             ("Plank", "3665.gif"),
-            ("Freier Lauf", "0685.gif"),
+            ("Outdoor Run", "0685.gif"),
             ("Easy Run", "0685.gif"),
             ("Long Run", "0685.gif"),
             ("Tempo Run", "0685.gif"),
-            ("Intervalle", "0685.gif"),
-            ("Lauf-Intervall", "0685.gif"),
-            ("Laufband", "0684.gif"),
+            ("Intervals", "0685.gif"),
+            ("Run Interval", "0685.gif"),
+            ("Treadmill", "0684.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile,
@@ -256,14 +256,14 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// Alternativen") muessen ueber ihren Override auffindbar sein.
     func testRound4NewExercisesResolveViaRealOverrides() {
         let expectations: [(name: String, gifFile: String)] = [
-            ("Beinheben auf Flachbank", "0620.gif"),
-            ("Wand-Sitz mit Marschieren", "0624.gif"),
-            ("Gehen am Laufband (Steigung)", "3666.gif"),
-            ("Schulterdrücken stehend (LH, enger Griff)", "1456.gif"),
-            ("Kettlebell Push Press einarmig", "0540.gif"),
-            ("Kettlebell Schulterdrücken stehend (zwei Kettlebells)", "0553.gif"),
-            ("Floor Press einarmig (LH)", "0065.gif"),
-            ("Kettlebell Clean & Jerk einarmig", "0537.gif"),
+            ("Lying Leg Raise Flat Bench", "0620.gif"),
+            ("March Sit (Wall)", "0624.gif"),
+            ("Walking on Incline Treadmill", "3666.gif"),
+            ("Barbell Standing Close Grip Military Press", "1456.gif"),
+            ("Kettlebell One Arm Push Press", "0540.gif"),
+            ("Kettlebell Two Arm Military Press", "0553.gif"),
+            ("Barbell One Arm Floor Press", "0065.gif"),
+            ("Kettlebell One Arm Clean and Jerk", "0537.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile,
@@ -272,7 +272,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
     }
 
     /// Dubletten-Bereinigung: "Einbeinige Split-Kniebeuge (KH)" (Runde 3)
-    /// war dasselbe GIF wie "Bulgarische Kniebeuge (KH)" — die Neuanlage
+    /// war dasselbe GIF wie "Dumbbell Bulgarian Split Squat" — die Neuanlage
     /// wurde geloescht, ihr Name darf im generierten Mapping keinen Treffer
     /// mehr liefern (weder Override noch zufaelliger Fuzzy-Match).
     func testRemovedDuplicateExerciseNoLongerResolves() {
@@ -286,7 +286,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// davon war die richtige Zuordnung).
     func testRound5ApprovedOverridesResolveViaRealOverrides() {
         let expectations: [(name: String, gifFile: String)] = [
-            ("Schulterdrücken (stehend)", "1457.gif"),
+            ("Standing Overhead Press", "1457.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile,
@@ -294,21 +294,21 @@ final class ExerciseMediaProviderTests: XCTestCase {
         }
     }
 
-    /// PR-#316-Review (Punkt 1): die Overrides fuer "Beinpresse" (0760,
-    /// Smith- statt generischer Maschine), "Beincurl stehend" (0795,
-    /// Bodyweight- statt Maschinen-Equipment) und "Dip (assistiert)" (0009,
+    /// PR-#316-Review (Punkt 1): die Overrides fuer "Leg Press" (0760,
+    /// Smith- statt generischer Maschine), "Standing Leg Curl" (0795,
+    /// Bodyweight- statt Maschinen-Equipment) und "Assisted Dip" (0009,
     /// Brust- statt Trizeps-Ziel) zeigten je eine fachlich andere
     /// Ausfuehrungsvariante als die App-Uebung — entfernt statt einer
-    /// anderen Uebung zugeordnet zu bleiben. "Beinpresse" hat mit "Smith
+    /// anderen Uebung zugeordnet zu bleiben. "Leg Press" hat mit "Smith
     /// Machine Leg Press" einen eigenstaendigen (vorbereiteten, noch
     /// pending_license) Nachfolger (siehe exercise_remediation_decisions.json,
     /// new_exercise_identity_required_full_library_rule; Review-Nachbesserung
-    /// Issue #314: "Beinpresse" selbst bleibt bis zur GIF-Verfuegbarkeit aktiv);
-    /// "Beincurl stehend"
-    /// und "Dip (assistiert)" bleiben offene Blocker ohne Ersatz im Datensatz
+    /// Issue #314: "Leg Press" selbst bleibt bis zur GIF-Verfuegbarkeit aktiv);
+    /// "Standing Leg Curl"
+    /// und "Assisted Dip" bleiben offene Blocker ohne Ersatz im Datensatz
     /// (open_blocker_no_suitable_replacement) und damit bis auf Weiteres ohne GIF.
     func testFormerlyMismatchedOverridesNoLongerResolve() {
-        for name in ["Beinpresse", "Beincurl stehend", "Dip (assistiert)"] {
+        for name in ["Leg Press", "Standing Leg Curl", "Assisted Dip"] {
             XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: name),
                          "'\(name)' hatte ein fachlich falsches Override, das entfernt wurde")
         }
@@ -327,7 +327,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// Pike Liegestütze bleibt trotz dreier gepruefter Kandidaten (Ball,
     /// Hanging Pike, Pike-to-Cobra) ohne GIF — keiner ist dieselbe Bewegung.
     func testPikePushupStillHasNoGif() {
-        XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: "Pike Liegestütze"))
+        XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: "Pike Push-up"))
     }
 
     // MARK: GIF-Bibliotheks-Epic — CI-Gate gegen fehlende Bundle-Dateien
