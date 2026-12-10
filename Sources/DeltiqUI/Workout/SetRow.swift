@@ -1699,7 +1699,12 @@ private struct PlatePopoverContent: View {
     /// (gleiche Konstante wie `SetRow.displayWeightBinding`).
     private var displayUnit: WeightUnit { WeightUnit(rawSetting: unitRaw) }
     private var targetWeightDisplay: Double { displayUnit.fromKg(targetWeight) }
-    private var effectiveBarWeightDisplay: Double { displayUnit.fromKg(effectiveBarWeight) }
+    /// Die Voreinstellung der Standardstange (20 kg) ist in lbs die 45-lbs-Stange (wie in `PlateCalculatorView` und der
+    /// Aufwaermrampe), nicht 44,09 lbs. Ein eigener Wert (`pref_bar_weight_kg`) und SZ-/Trap-Stange bleiben umgerechnet.
+    private var effectiveBarWeightDisplay: Double {
+        if barType == .standard, barWeight == WarmupRampCalculator.defaultBarKg { return unit.defaultBar }
+        return displayUnit.fromKg(effectiveBarWeight)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
