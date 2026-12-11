@@ -692,10 +692,10 @@ public struct PlanBuilderView: View {
         }
     }
 
-    /// Setzt `equipmentPreferences` einmalig auf "alles ausgewaehlt", wenn
-    /// dieser Builder OHNE vorgegebene Auswahl gestartet wurde (kein
-    /// `initialInput`) und das Profil Gym als Trainingsort fuehrt - der
-    /// Nutzer kann jedes Item danach weiterhin frei abwaehlen (siehe
+    /// Setzt `equipmentPreferences` einmalig auf die Ausstattung eines ueblichen Studios (alle Trainingsmittel ausser
+    /// Kettlebell und Widerstandsband, siehe `Equipment.defaultWizardSelection`), wenn dieser Builder OHNE
+    /// vorgegebene Auswahl gestartet wurde (kein `initialInput`) und das Profil Gym als Trainingsort fuehrt - der
+    /// Nutzer kann jedes Item danach weiterhin frei abwaehlen bzw. Kettlebell/Band dazuwaehlen (siehe
     /// `equipmentStep`/`alltagsrahmenStep`).
     private func applyGymEquipmentDefaultIfNeeded() {
         guard !hasAppliedGymEquipmentDefault, let profile = profiles.first,
@@ -1427,6 +1427,13 @@ public struct PlanBuilderView: View {
 
     // MARK: - Schritt 3: die gerechnete Woche
 
+    /// P1 Planwahl: das Profil fuer Generator, Qualitaetsbericht und Ersetzen-Dialog. Eine hier ausdruecklich
+    /// angetippte Kategorie (Kettlebell/Band) hebt ein noch unbekanntes Zusatzgeraet der Gym-Annahme an;
+    /// `.unavailable` gewinnt immer. Der Generator selbst nimmt das Profil unveraendert.
+    private var planningEquipmentProfile: UserEquipmentProfile? {
+        preseededEquipmentProfile?.admitting(categories: equipmentPreferences)
+    }
+
     private var currentInput: PlanGeneratorInput {
         let selections: [PlanGeneratorTypeSelection]
         // P0 Onboarding-Planempfehlung: nur der zielorientierte Pfad kennt Erholungstage (`WeeklyLoadPolicy`).
@@ -1493,7 +1500,7 @@ public struct PlanBuilderView: View {
             // Issue #51 P2: use conservative bands when no baseline test was done,
             // so an untested user does not silently receive .moderate-gated exercises.
             baselineBands: preseededBaselineBands ?? storedBands ?? .conservative,
-            equipmentProfile: preseededEquipmentProfile,
+            equipmentProfile: planningEquipmentProfile,
             experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
             firstWeekIntensity: preseededFirstWeekIntensity,
             activeRecoveryDays: recoveryDays
@@ -1964,7 +1971,7 @@ public struct PlanBuilderView: View {
         let candidates: [ExerciseTemplateSpec] = dayFormat == nil
             ? ExerciseAlternativeFinder.alternatives(
                 for: exercise.name, equipmentPool: equipmentPreferences, maxExperience: experience,
-                profile: preseededEquipmentProfile,
+                profile: planningEquipmentProfile,
                 // Phase 5: dieselbe Baseline-Einstufung wie der Generator (`currentInput`),
                 // sonst waere die manuelle Auswahl laxer als der automatische Vorschlag.
                 baselineBands: currentInput.baselineBands,

@@ -6,9 +6,16 @@ import XCTest
 /// Equipment-Wizard einmalig vorbefuellt (siehe dortige `.onAppear`-Doku).
 final class EquipmentDefaultWizardSelectionTests: XCTestCase {
 
-    func testGymWithoutExplicitInputSelectsEveryEquipmentItem() {
+    /// P1 Planwahl: dieselbe Policy wie die Gym-Annahme (`UserEquipmentProfile.gymAssumption`) - alles, was ein
+    /// uebliches Studio hat; Kettlebell und Widerstandsband nur auf ausdrueckliche Wahl.
+    func testGymWithoutExplicitInputSelectsTheUsualStudioEquipmentButNotKettlebellOrBand() {
         let result = Equipment.defaultWizardSelection(forEnvironment: .gym, hasExplicitInput: false)
-        XCTAssertEqual(result, Set(Equipment.allCases))
+        XCTAssertEqual(result, Set(Equipment.allCases).subtracting([.kettlebell, .band]))
+        XCTAssertEqual(result?.contains(.kettlebell), false)
+        XCTAssertEqual(result?.contains(.band), false)
+        // Dieselbe Policy wie die Annahme: jede vorausgewaehlte Kategorie hat ein verfuegbares Item im Gym-Profil.
+        let assumed = UserEquipmentProfile.gymAssumption.legacyEquipmentPreferences
+        XCTAssertEqual(result, assumed, "Wizard-Vorauswahl und Gym-Annahme muessen dieselben Kategorien meinen")
     }
 
     func testGymWithExplicitInputAppliesNoDefault() {

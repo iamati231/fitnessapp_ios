@@ -84,10 +84,10 @@ struct TrainingLocationEquipmentEditorView: View {
     init(profile: UserBodyProfile) {
         self.profile = profile
         _draftEnvironment = State(initialValue: profile.environment)
-        // Gym ohne bestaetigtes Profil: direkt mit gymFull vorbefuellen,
-        // damit der Nutzer beim Speichern automatisch alle Items bestaetigt.
+        // Gym ohne bestaetigtes Profil: mit der Gym-Standardannahme vorbefuellen (ohne Kettlebell/Widerstandsband,
+        // `UserEquipmentProfile.gymAssumption`) - die Annahme selbst wird dadurch nicht bestaetigt, siehe `onChange` unten.
         let initialEquipment = (profile.environment == .gym && !profile.equipmentProfileConfirmedComplete)
-            ? UserEquipmentProfile.gymFull
+            ? UserEquipmentProfile.gymAssumption
             : profile.equipmentProfile
         _draftEquipmentProfile = State(initialValue: initialEquipment)
     }
@@ -143,7 +143,7 @@ struct TrainingLocationEquipmentEditorView: View {
                 switch newValue {
                 case .gym:
                     // Standardannahme zur Anzeige vorbelegen - bewusst nicht "beruehrt": sie ist keine Aussage des Nutzers.
-                    draftEquipmentProfile = .gymFull
+                    draftEquipmentProfile = .gymAssumption
                     equipmentTouched = false
                 case .noEquipment:
                     var bodyweight = UserEquipmentProfile()

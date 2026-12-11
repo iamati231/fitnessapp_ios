@@ -86,7 +86,11 @@ public enum EquipmentPlanningResolver {
             // `.unknown` und `.available` aendern die Annahme nicht, und sie bleibt eine Annahme (`.gymAssumption`).
             // Der Aufrufer reicht fuer ein Gym nur Angaben durch, die zu diesem Gym gehoeren (Onboarding: siehe
             // `OnboardingView.individualEquipmentProfile`).
-            var assumed = UserEquipmentProfile.gymFull
+            // P1 Planwahl: die Annahme ist `gymAssumption` (ohne Kettlebell/Widerstandsband), nicht das volle `gymFull`.
+            // Ein gespeichertes `.available` fuer diese Zusatzgeraete (u.a. aus der frueheren Editor-Vorbelegung) aendert
+            // sie weiterhin nicht - erst eine bestaetigte Ausstattung (oben) oder die ausdrueckliche Auswahl im
+            // Plan-Assistenten (`UserEquipmentProfile.admitting(categories:)`) nimmt sie auf.
+            var assumed = UserEquipmentProfile.gymAssumption
             for item in EquipmentItem.allCases where individualProfile.availability(for: item) == .unavailable {
                 assumed.availability[item] = .unavailable
             }
@@ -122,10 +126,20 @@ public extension UserEquipmentProfile {
         .smithMachine, .gluteHamRaiseMachine
     ]
 
-    /// Alle `EquipmentItem`-Faelle AUSSER `gymFullExcludedSpecialtyItems` auf
-    /// `.available` — wird als bestaetigt gespeichertes Profil verwendet, wenn
-    /// der Nutzer "Gym" als Trainingsort waehlt. Kein `.unknown`, kein
-    /// `confirmRemainingAsUnavailable` fuer die uebrigen Items noetig.
+    /// P1 Planwahl: Zusatzgeraete, die die unbelegte Gym-Annahme NICHT voraussetzt - nicht jedes Studio hat Kettlebells
+    /// oder Widerstandsbaender, und nicht jede Person will damit trainieren. Sie bleiben vollstaendig im Katalog und
+    /// zaehlen, sobald der Nutzer sie ausdruecklich waehlt (bestaetigte Ausstattung oder Auswahl im Plan-Assistenten;
+    /// siehe `admitting(categories:)`). `category` ist die zugehoerige Trainingsmittel-Kategorie (Vorauswahl des
+    /// Plan-Assistenten, `Equipment.defaultWizardSelection`).
+    /// Bewusst NICHT Teil von `gymFullExcludedSpecialtyItems`: diese Menge steuert das Ersatz-Ranking
+    /// (`ExerciseAlternativeFinder.rankScore`), das sich dadurch nicht aendern soll.
+    internal static let gymAssumptionExcludedAccessories: [(category: Equipment, item: EquipmentItem)] = [
+        (.kettlebell, .kettlebell), (.band, .resistanceBand)
+    ]
+
+    /// Alle `EquipmentItem`-Faelle AUSSER `gymFullExcludedSpecialtyItems` auf `.available` - das vollstaendige Studio
+    /// MIT Zubehoer (Kettlebell, Widerstandsband). Kein `.unknown`, kein `confirmRemainingAsUnavailable` fuer die
+    /// uebrigen Items noetig. P1 Planwahl: NICHT die Annahme fuer ein Gym ohne eigene Angaben - die ist `gymAssumption`.
     public static var gymFull: UserEquipmentProfile {
         var profile = UserEquipmentProfile()
         for item in EquipmentItem.allCases where !gymFullExcludedSpecialtyItems.contains(item) {
@@ -135,13 +149,39 @@ public extension UserEquipmentProfile {
         return profile
     }
 
+    /// P1 Planwahl: die Standardannahme fuer ein Gym ohne eigene Angaben (nie als bestaetigt gespeichert) und die
+    /// Vorbelegung des Ausstattungs-Editors: `gymFull` ohne die Zusatzgeraete (`gymAssumptionExcludedAccessories`:
+    /// Kettlebell, Widerstandsband). Sie bleiben `.unknown`, bis der Nutzer sie ausdruecklich waehlt.
+    public static var gymAssumption: UserEquipmentProfile {
+        var profile = gymFull
+        for (_, item) in gymAssumptionExcludedAccessories {
+            profile.availability[item] = nil
+            profile.counts[item] = nil
+        }
+        return profile
+    }
+
+    /// P1 Planwahl: ausdruecklich gewaehlte Kategorien (Plan-Assistent) heben ein noch UNBEKANNTES Zusatzgeraet der
+    /// Gym-Annahme auf verfuegbar. `.unavailable` gewinnt immer; alles andere bleibt unveraendert. Nur der Plan-
+    /// Assistent ruft das auf - Generator und Ersetzen-Suche nehmen das Profil, wie es ist (sonst wuerde eine nur
+    /// aus der Trainingsart abgeleitete Kategorie ein unbekanntes Geraet anheben).
+    public func admitting(categories: Set<Equipment>) -> UserEquipmentProfile {
+        var result = self
+        for (category, item) in Self.gymAssumptionExcludedAccessories
+        where categories.contains(category) && availability(for: item) == .unknown {
+            result.availability[item] = .available
+            if item.supportsCount { result.counts[item] = 2 }
+        }
+        return result
+    }
+
     /// Audit B4: Startwert fuer "Ausstattung anpassen" im Gym-Pfad des Onboardings. Ein noch
     /// unberuehrtes Profil startet mit der ueblichen Studio-Ausstattung (wie der Einstellungs-Editor);
     /// ein leerer Editor machte aus einem unveraenderten "Fertig" ein Profil ohne jedes Geraet
     /// (`confirmRemainingAsUnavailable`) und damit einen Koerpergewichtsplan fuer ein Gym.
     /// Bereits Angetipptes (auch eine nicht bestaetigte Teilauswahl) bleibt unveraendert.
     func seededForGymEditor() -> UserEquipmentProfile {
-        availability.isEmpty ? .gymFull : self
+        availability.isEmpty ? .gymAssumption : self
     }
 
     /// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
