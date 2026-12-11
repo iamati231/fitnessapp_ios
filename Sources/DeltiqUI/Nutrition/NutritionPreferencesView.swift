@@ -28,15 +28,13 @@ public struct NutritionPreferencesView: View {
             )
 
             if let profile {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        dietaryStyleSection(profile: profile)
-                        halalSection(profile: profile)
-                        allergenSection(profile: profile)
-                        excludedRecipesSection(profile: profile)
-                    }
-                    .deltiqScreen()
+                VStack(alignment: .leading, spacing: 18) {
+                    dietaryStyleSection(profile: profile)
+                    halalSection(profile: profile)
+                    allergenSection(profile: profile)
+                    excludedRecipesSection(profile: profile)
                 }
+                .deltiqScreen()
             }
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
