@@ -43,6 +43,9 @@ struct ExerciseCard: View {
     /// unangetastet.
     var onEdit: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
+    /// Geraet fehlt/besetzt: oeffnet den Austausch-Dialog (`ExerciseReplaceSheet`). Gesetzt nur in Plan-Workouts,
+    /// solange von dieser Uebung noch kein Satz geloggt ist (`SessionExerciseReplacer.canReplace`).
+    var onReplace: (() -> Void)? = nil
 
     @Environment(\.modelContext) private var modelContext
 
@@ -298,8 +301,19 @@ struct ExerciseCard: View {
             // Edit/Delete-Menu — nur wenn der Parent Hooks liefert
             // (Ad-Hoc-Workout). In der paginierten TabView gibt es keine
             // List-Swipe-Actions, daher ein Ellipsis-Menu im Header.
-            if onEdit != nil || onDelete != nil {
+            if onEdit != nil || onDelete != nil || onReplace != nil {
                 Menu {
+                    if let onReplace {
+                        Button {
+                            onReplace()
+                        } label: {
+                            Label {
+                                Text("active.exercise.replace", bundle: .module)
+                            } icon: {
+                                Image(systemName: "arrow.left.arrow.right")
+                            }
+                        }
+                    }
                     if let onEdit {
                         Button {
                             onEdit()
