@@ -719,9 +719,15 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.medicineBall)),
 
         // Forearm / Neck Isolation
-        ExerciseTemplateSpec(name: "Handgelenk-Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.wristCurl",
+        // Unterarm-Uebungen (alle "Handgelenk-*") sind mangels `.forearms` als Bizeps katalogisiert: niedrige Faktoren,
+        // damit der Generator echte Bizeps-Uebungen vorzieht; der Roller braucht ein Gewicht.
+        ExerciseTemplateSpec(name: "Handgelenk-Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.wristCurl",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (umgekehrt)", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseWristCurl",
+        ExerciseTemplateSpec(name: "Handgelenk-Curl (umgekehrt)", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.reverseWristCurl",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
 
         // Time-Based Holds
@@ -777,9 +783,13 @@ public enum ExerciseLibraryData {
         // noetig, analog zu Kabel Beinbeuge stehend.
         ExerciseTemplateSpec(name: "Kabel Reverse Crunch", equipment: .cable, primaryMuscle: .core, localizationKey: "exercise.name.cableReverseCrunch",
                              equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (LH)", equipment: .barbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.barbellWristCurl",
+        ExerciseTemplateSpec(name: "Handgelenk-Curl (LH)", equipment: .barbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.barbellWristCurl",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (Kabel)", equipment: .cable, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.cableWristCurl",
+        ExerciseTemplateSpec(name: "Handgelenk-Curl (Kabel)", equipment: .cable, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.cableWristCurl",
                              equipmentRequirement: .item(.cableStation)),
         // Unabhaengiges Review PR #309 (Issue #308): "Attach a resistance
         // band to a sturdy anchor point at ground level" — Befestigungspunkt
@@ -952,8 +962,12 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Trizeps Overhead Seil (Kabel)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cableOverheadTricepsExtRope", equipmentRequirement: .item(.cableStation)),
         ExerciseTemplateSpec(name: "Trizeps Extension stehend (KH)", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellStandingTricepsExt", equipmentRequirement: .item(.dumbbell)),
         ExerciseTemplateSpec(name: "Skull Crusher (KH)", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellLyingTricepsExt", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl einarmig (KH)", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellOneArmWristCurl", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Roller", equipment: .bodyweight, primaryMuscle: .biceps, localizationKey: "exercise.name.wristRoller", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Handgelenk-Curl einarmig (KH)", equipment: .dumbbell, primaryMuscle: .biceps,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.dumbbellOneArmWristCurl", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Handgelenk-Roller", equipment: .bodyweight, primaryMuscle: .biceps,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.wristRoller", equipmentRequirement: .item(.dumbbell)),
         ExerciseTemplateSpec(name: "Kniebeuge tief (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellFullSquat", equipmentRequirement: .item(.barbell)),
         ExerciseTemplateSpec(name: "Front-Kniebeuge Clean-Griff (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellCleanGripFrontSquat", equipmentRequirement: .item(.barbell)),
         ExerciseTemplateSpec(name: "Walking Ausfallschritt", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.walkingLunge", equipmentRequirement: .all([])),

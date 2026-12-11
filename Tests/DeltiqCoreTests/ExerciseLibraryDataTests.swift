@@ -273,6 +273,43 @@ final class ExerciseLibraryDataTests: XCTestCase {
 
     // MARK: Unabhaengiges Review PR #309 (Issue #308): fachlich falsche Annotationen korrigiert
 
+    /// Ein Handgelenk-Roller braucht Stange, Seil UND Gewicht - `.all([])` (immer erfuellt) liess ihn in "Ohne Equipment"-
+    /// Plaenen als einzige Bizeps-Uebung auftauchen.
+    func testWristRollerRequiresAWeight() {
+        guard let requirement = ExerciseLibraryData.byName["Handgelenk-Roller"]?.equipmentRequirement else {
+            return XCTFail("'Handgelenk-Roller' fehlt im Katalog oder hat keine Anforderung")
+        }
+        var profile = UserEquipmentProfile()
+        profile.confirmRemainingAsUnavailable()
+        XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied)
+        profile.availability[.dumbbell] = .available
+        XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied)
+    }
+
+    /// Unterarm-Uebungen sind mangels `.forearms` als Bizeps katalogisiert; mit den Standard-Faktoren schlugen sie echte
+    /// Curls in jedem Ziel (871 von 2059 Generator-Plaenen enthielten ein "Handgelenk-*").
+    func testForearmExercisesNeverOutrankTheMatchingRealCurl() {
+        let pairs: [(forearm: String, curl: String)] = [
+            ("Handgelenk-Curl", "Bizeps-Curl (KH)"),
+            ("Handgelenk-Curl (umgekehrt)", "Hammer Curl"),
+            ("Handgelenk-Curl einarmig (KH)", "Bizeps-Curl (KH)"),
+            ("Handgelenk-Curl (LH)", "Bizeps-Curl (LH)"),
+            ("Handgelenk-Curl (Kabel)", "Kabel Curl"),
+        ]
+        for pair in pairs {
+            guard let forearm = ExerciseLibraryData.byName[pair.forearm], let curl = ExerciseLibraryData.byName[pair.curl] else {
+                XCTFail("\(pair) fehlt im Katalog"); continue
+            }
+            for goal in TrainingGoal.allCases {
+                for experience in DifficultyLevel.allCases {
+                    let forearmScore = PlanGenerator.exerciseScore(forearm, goal: goal, experience: experience, cnsLoadToday: 0, weeklyNames: [])
+                    let curlScore = PlanGenerator.exerciseScore(curl, goal: goal, experience: experience, cnsLoadToday: 0, weeklyNames: [])
+                    XCTAssertLessThan(forearmScore, curlScore, "\(pair.forearm) vs \(pair.curl) / \(goal) / \(experience)")
+                }
+            }
+        }
+    }
+
     /// Inverted Row brauchte eine NIEDRIGE, verstellbare Stange (siehe
     /// exercise_instructions.json) — `.all([])` (immer erfuellt) war schlicht
     /// falsch, UND eine gewoehnliche hoch montierte Klimmzugstange ist dafuer
