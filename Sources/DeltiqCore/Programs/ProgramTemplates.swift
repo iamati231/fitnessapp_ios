@@ -23,23 +23,23 @@ public enum ProgramTemplates {
         daysPerWeek: 3,
         days: [
             DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
-                ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150),
-                ExerciseSpec(name: "Kabelrudern sitzend",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",              sets: 2, repsMin: 10, repsMax: 15, restSeconds: 75)
+                ExerciseSpec(name: "Leg Press",                    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
+                ExerciseSpec(name: "Bench Press",                 sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150),
+                ExerciseSpec(name: "Cable Seated Row",             sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",       sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Barbell Curl",                  sets: 2, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 150),
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Latzug (Kabel)",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Seitheben",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 2, repsMin: 10, repsMax: 15, restSeconds: 75)
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 150),
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Cable Pulldown",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Lateral Raise",                sets: 2, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 2, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Ganzkörper C", localizationKey: "plan.day.fullBodyC", type: .fullBody, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Beinbeuger liegend",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Rudern einarmig (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Glute Bridge (on Bench)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Lying Leg Curl",               sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Skull Crusher",                sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 75)
             ])
@@ -65,29 +65,29 @@ public enum ProgramTemplates {
         daysPerWeek: 3,
         days: [
             DaySpec(name: "Ganzkörper Kraft", localizationKey: "plan.day.fullBodyKraft", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                  sets: 4, repsMin: 4, repsMax: 6,  restSeconds: 210, targetRir: 1),
-                ExerciseSpec(name: "Bankdrücken",               sets: 4, repsMin: 4, repsMax: 6,  restSeconds: 180, targetRir: 1),
-                ExerciseSpec(name: "Rudern vorgebeugt",          sets: 4, repsMin: 5, repsMax: 7,  restSeconds: 150, targetRir: 1),
-                ExerciseSpec(name: "Schulterdrücken (stehend)", sets: 3, repsMin: 6, repsMax: 8,  restSeconds: 120, targetRir: 2),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",            sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Back Squat",                 sets: 4, repsMin: 4, repsMax: 6,  restSeconds: 210, targetRir: 1),
+                ExerciseSpec(name: "Bench Press",               sets: 4, repsMin: 4, repsMax: 6,  restSeconds: 180, targetRir: 1),
+                ExerciseSpec(name: "Barbell Bent-Over Row",      sets: 4, repsMin: 5, repsMax: 7,  restSeconds: 150, targetRir: 1),
+                ExerciseSpec(name: "Standing Overhead Press", sets: 3, repsMin: 6, repsMax: 8,  restSeconds: 120, targetRir: 2),
+                ExerciseSpec(name: "Barbell Curl",                sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Skull Crusher",              sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90)
             ]),
             DaySpec(name: "Ganzkörper Zug", localizationKey: "plan.day.fullBodyZug", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)", sets: 4, repsMin: 3, repsMax: 5,  restSeconds: 240, targetRir: 1),
-                ExerciseSpec(name: "Latzug (Kabel)",              sets: 4, repsMin: 6, repsMax: 10, restSeconds: 120, targetRir: 2),
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 2),
+                ExerciseSpec(name: "Conventional Deadlift", sets: 4, repsMin: 3, repsMax: 5,  restSeconds: 240, targetRir: 1),
+                ExerciseSpec(name: "Cable Pulldown",              sets: 4, repsMin: 6, repsMax: 10, restSeconds: 120, targetRir: 2),
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 2),
                 ExerciseSpec(name: "Reverse Cable Fly",                  sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Hammer Curl",                sets: 3, repsMin: 10, repsMax: 12, restSeconds: 75)
             ]),
             DaySpec(name: "Ganzkörper Volumen", localizationKey: "plan.day.fullBodyVolumen", type: .fullBody, sequenceIndex: 3, exercises: [
                 ExerciseSpec(name: "Hack Squat",                 sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2),
-                ExerciseSpec(name: "Kabelrudern sitzend",        sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2),
-                ExerciseSpec(name: "Schulterdrücken (KH)",       sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
+                ExerciseSpec(name: "Glute Bridge (on Bench)",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2),
+                ExerciseSpec(name: "Cable Seated Row",           sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",    sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
                 // Review PR #317: Beinbeuger direkt statt Seitheben - der Plan hatte nur indirekte Beinbeuger-Last
                 // (Kniebeuge/Kreuzheben), Hypertrophie verlangt sie direkt. Die Schultern tragen Schulterdruecken.
-                ExerciseSpec(name: "Beinbeuger liegend",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
+                ExerciseSpec(name: "Lying Leg Curl",             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
+                ExerciseSpec(name: "Cable Triceps Pushdown",    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ])
         ],
         targetEnvironment: .gym,
@@ -117,29 +117,29 @@ public enum ProgramTemplates {
         daysPerWeek: 3,
         days: [
             DaySpec(name: "Fatburn A", localizationKey: "plan.day.fatBurnA", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 150),
-                ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 150),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",              sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Back Squat",                   sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 150),
+                ExerciseSpec(name: "Bench Press",                 sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 150),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Barbell Curl",                  sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
                 ExerciseSpec(name: "Skull Crusher",                sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Laufband",            sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
+                ExerciseSpec(name: "Treadmill",           sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
             ]),
             DaySpec(name: "Fatburn B", localizationKey: "plan.day.fatBurnB", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 150),
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Latzug (Kabel)",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 150),
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Cable Pulldown",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Fahrradergometer",    sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Exercise Bike",       sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
             ]),
             DaySpec(name: "Fatburn C", localizationKey: "plan.day.fatBurnC", type: .fullBody, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Kabelrudern sitzend",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Bankdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Glute Bridge (on Bench)",              sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Cable Seated Row",             sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Bench Press",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
                 // Review PR #317: Schulterdruecken statt Seitheben - dem Plan fehlte das vertikale Druecken.
-                ExerciseSpec(name: "Schulterdrücken (KH)",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schrägbank-Curl (KH)",             sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Stepper",             sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
+                ExerciseSpec(name: "Dumbbell Shoulder Press",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Incline Dumbbell Curl",            sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Stair Stepper",       sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
             ])
         ],
         targetEnvironment: .gym,
@@ -164,30 +164,30 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Goblet Squat",                 sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Bankdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rudern einarmig (KH)",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Bench Press",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Romanian Deadlift",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 // #318 Vorlagen-Abdeckung: das Gesaess lief nur indirekt mit (Hypertrophie verlangt es direkt),
                 // der Rumpf gar nicht. Beides ohne Geraet, also fuer jede Home-Gym-Ausstattung ausfuehrbar.
-                ExerciseSpec(name: "Glute Bridge (BW)",            sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
-                ExerciseSpec(name: "Seitheben",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60)
+                ExerciseSpec(name: "Glute Bridge",                 sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Lateral Raise",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60)
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Chest Supported Row (KH)",     sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Chest-Supported Dumbbell Row", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Dumbbell Seated Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ]),
             DaySpec(name: "Ganzkörper C", localizationKey: "plan.day.fullBodyC", type: .fullBody, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",         sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Flyes flach (KH)",             sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Pullover (KH)",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Ausfallschritte (KH)",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Bizeps-Curl (KH)",                      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Trizepskickback (KH)",         sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60)
+                ExerciseSpec(name: "Dumbbell Romanian Deadlift",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Flat Fly",            sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Dumbbell Pullover",              sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Lunges",                sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Curl",                         sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Dumbbell Triceps Kickback",    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60)
             ])
         ],
         targetEnvironment: .homeGym,
@@ -211,27 +211,27 @@ public enum ProgramTemplates {
         daysPerWeek: 3,
         days: [
             DaySpec(name: "Push & Core", localizationKey: "plan.day.pushAndCore", type: .push, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Liegestütze",                 sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Push-Up",                     sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60),
                 // #318 Vorlagen-Abdeckung: das vertikale Druecken fehlte (nur Brust-Varianten, die Schulter lief
                 // nur indirekt). Pike Liegestuetze ersetzt die dritte Brust-Variante, gleiche Saetze/Pause.
-                ExerciseSpec(name: "Pike Liegestütze",               sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
-                ExerciseSpec(name: "Diamant-Liegestütze",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
+                ExerciseSpec(name: "Pike Push-up",                   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
+                ExerciseSpec(name: "Diamond Push-Up",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60, targetRir: 3.0),
                 ExerciseSpec(name: "Mountain Climbers",            sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60)
             ]),
             DaySpec(name: "Pull & Beine", localizationKey: "plan.day.pullAndLegs", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Handtuch-Rudern (Türrahmen)", sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 75),
-                ExerciseSpec(name: "Ausfallschritte (BW)",               sets: 4, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Towel Row (Doorframe)", sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 75),
+                ExerciseSpec(name: "Bodyweight Lunges",                  sets: 4, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Hyperextension",               sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
-                ExerciseSpec(name: "Seitstütz",                   sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60, targetRir: 3.0)
+                ExerciseSpec(name: "Glute Bridge (on Bench)",              sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Side Plank",                  sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60, targetRir: 3.0)
             ]),
             DaySpec(name: "Ganzkörper HIIT", localizationKey: "plan.day.fullBodyHIIT", type: .fullBody, sequenceIndex: 3, exercises: [
                 // Katalog-Standard der Burpees ist zeitbasiert (`isTimeBased`, per Test festgeschrieben) -
                 // diese Vorgabe sind aber Wiederholungen: ohne explizite Einheit wurde "8-12" als
                 // "8-12 Sek." angezeigt und gespeichert.
                 ExerciseSpec(name: "Burpees",                      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90, isTimeBased: false),
-                ExerciseSpec(name: "Breite Liegestütze",          sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Wide Push-Up",                sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Jump Squat",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Mountain Climbers",            sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60, targetRir: 3.0)
@@ -258,51 +258,51 @@ public enum ProgramTemplates {
         daysPerWeek: 6,
         days: [
             DaySpec(name: "Push A", localizationKey: "plan.day.pushA", type: .push, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                 sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 180),
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Schrägbankdrücken (aufwärts)", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Seitheben",                    sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
+                ExerciseSpec(name: "Bench Press",                 sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 180),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Incline Bench Press", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Lateral Raise",                sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Dumbbell Seated Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Pull A", localizationKey: "plan.day.pullA", type: .pull, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 3, repsMin: 4,  repsMax: 6,  restSeconds: 180),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120),
+                ExerciseSpec(name: "Conventional Deadlift",        sets: 3, repsMin: 4,  repsMax: 6,  restSeconds: 180),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120),
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Barbell Curl",                  sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Beine A", localizationKey: "plan.day.legsA", type: .legs, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 4, repsMin: 8,  repsMax: 10, restSeconds: 120),
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Beinbeuger liegend",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
+                ExerciseSpec(name: "Back Squat",                   sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 4, repsMin: 8,  repsMax: 10, restSeconds: 120),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Lying Leg Curl",               sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
             ]),
             DaySpec(name: "Push B", localizationKey: "plan.day.pushB", type: .push, sequenceIndex: 4, exercises: [
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Pec Deck (Butterfly)",         sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Kabel Seitheben",              sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Trizepsstrecker über Kopf (Kabel)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Dips (Trizeps)",               sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90)
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",       sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Pec Deck",                     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Cable Lateral Raise",          sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Cable Overhead Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Triceps Dips",                 sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90)
             ]),
             DaySpec(name: "Pull B", localizationKey: "plan.day.pullB", type: .pull, sequenceIndex: 5, exercises: [
-                ExerciseSpec(name: "Latzug (Kabel)",                sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Kabelrudern sitzend",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rudern einarmig (KH)",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Reverse Flyes (KH)",           sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Kabel Curl",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Schrägbank-Curl (KH)",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
+                ExerciseSpec(name: "Cable Pulldown",                sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Cable Seated Row",             sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Reverse Fly",         sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Cable Curl",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Incline Dumbbell Curl",            sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Beine B", localizationKey: "plan.day.legsB", type: .legs, sequenceIndex: 6, exercises: [
                 ExerciseSpec(name: "Front Squat",                  sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Beinbeuger liegend",                 sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Wadenpresse (sitzend)",        sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
+                ExerciseSpec(name: "Glute Bridge (on Bench)",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Leg Press",                    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Lying Leg Curl",                     sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Leg Extension",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Seated Calf Press",            sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
             ])
         ],
         targetEnvironment: .gym,
@@ -331,58 +331,58 @@ public enum ProgramTemplates {
         daysPerWeek: 7,
         days: [
             DaySpec(name: "Push A", localizationKey: "plan.day.pushA", type: .push, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                      sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 180),
-                ExerciseSpec(name: "Schulterdrücken (stehend)",        sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Schrägbankdrücken (aufwärts)",     sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Seitheben",                        sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)",   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
+                ExerciseSpec(name: "Bench Press",                      sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 180),
+                ExerciseSpec(name: "Standing Overhead Press",          sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Incline Bench Press",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Lateral Raise",                    sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Cable Triceps Pushdown",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Dumbbell Seated Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Pull A", localizationKey: "plan.day.pullA", type: .pull, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)",       sets: 3, repsMin: 4,  repsMax: 6,  restSeconds: 180),
-                ExerciseSpec(name: "Rudern vorgebeugt",                sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Klimmzüge (weit)",                 sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120),
+                ExerciseSpec(name: "Conventional Deadlift",            sets: 3, repsMin: 4,  repsMax: 6,  restSeconds: 180),
+                ExerciseSpec(name: "Barbell Bent-Over Row",            sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",                sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120),
                 ExerciseSpec(name: "Reverse Cable Fly",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",                 sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Barbell Curl",                     sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Hammer Curl",                      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Beine A", localizationKey: "plan.day.legsA", type: .legs, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                        sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",           sets: 4, repsMin: 8,  repsMax: 10, restSeconds: 120),
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",       sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Beinbeuger liegend",               sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",         sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
+                ExerciseSpec(name: "Back Squat",                       sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
+                ExerciseSpec(name: "Romanian Deadlift",                sets: 4, repsMin: 8,  repsMax: 10, restSeconds: 120),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat",   sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Lying Leg Curl",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",      sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
             ]),
             DaySpec(name: "Push B", localizationKey: "plan.day.pushB", type: .push, sequenceIndex: 4, exercises: [
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Schulterdrücken (KH)",             sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Pec Deck (Butterfly)",             sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Kabel Seitheben",                  sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Trizepsstrecker über Kopf (Kabel)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Dips (Trizeps)",                   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90)
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Pec Deck",                         sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Cable Lateral Raise",              sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Cable Overhead Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Triceps Dips",                     sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90)
             ]),
             DaySpec(name: "Pull B", localizationKey: "plan.day.pullB", type: .pull, sequenceIndex: 5, exercises: [
-                ExerciseSpec(name: "Latzug (Kabel)",                   sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Kabelrudern sitzend",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rudern einarmig (KH)",             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Reverse Flyes (KH)",               sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Kabel Curl",                       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Schrägbank-Curl (KH)",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
+                ExerciseSpec(name: "Cable Pulldown",                   sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Cable Seated Row",                 sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Reverse Fly",             sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Cable Curl",                       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Incline Dumbbell Curl",            sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ]),
             DaySpec(name: "Beine B", localizationKey: "plan.day.legsB", type: .legs, sequenceIndex: 6, exercises: [
                 ExerciseSpec(name: "Front Squat",                      sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Beinpresse",                       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Beinbeuger liegend",               sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Beinstrecker",                     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Wadenpresse (sitzend)",            sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
+                ExerciseSpec(name: "Glute Bridge (on Bench)",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Leg Press",                        sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Lying Leg Curl",                   sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Leg Extension",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Seated Calf Press",                sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
             ]),
             // Tag 7: Aktive Erholung — 3 Grundbewegungen (2 Sätze, leicht),
             // kein Intensitätsziel; hält daysPerWeek = 7 kongruent zu 7 echten Tagen.
             DaySpec(name: "Aktive Erholung", localizationKey: "plan.day.activeRecovery7x", type: .custom, sequenceIndex: 7, exercises: [
-                ExerciseSpec(name: "Kniebeuge (BW)",      sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60),
-                ExerciseSpec(name: "Ausfallschritte (BW)", sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60),
-                ExerciseSpec(name: "Glute Bridge (BW)",    sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60)
+                ExerciseSpec(name: "Bodyweight Squat",    sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Bodyweight Lunges", sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60),
+                ExerciseSpec(name: "Glute Bridge",         sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60)
             ])
         ],
         targetEnvironment: .gym,
@@ -406,36 +406,36 @@ public enum ProgramTemplates {
         daysPerWeek: 4,
         days: [
             DaySpec(name: "Oberkörper A (Kraft)", localizationKey: "plan.day.upperAStrength", type: .upper, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                 sets: 4, repsMin: 3,  repsMax: 5,  restSeconds: 180),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 150),
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 3, repsMin: 5,  repsMax: 7,  restSeconds: 120),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 75),
+                ExerciseSpec(name: "Bench Press",                 sets: 4, repsMin: 3,  repsMax: 5,  restSeconds: 180),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 150),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 3, repsMin: 5,  repsMax: 7,  restSeconds: 120),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Barbell Curl",                  sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 75),
                 ExerciseSpec(name: "Skull Crusher",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 75)
             ]),
             DaySpec(name: "Unterkörper A (Kraft)", localizationKey: "plan.day.lowerAStrength", type: .lower, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 4, repsMin: 3,  repsMax: 5,  restSeconds: 210),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150),
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 90),
-                ExerciseSpec(name: "Beinbeuger liegend",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60)
+                ExerciseSpec(name: "Back Squat",                   sets: 4, repsMin: 3,  repsMax: 5,  restSeconds: 210),
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 90),
+                ExerciseSpec(name: "Lying Leg Curl",               sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60)
             ]),
             DaySpec(name: "Oberkörper B (Volumen)", localizationKey: "plan.day.upperBVolume", type: .upper, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Kabelrudern sitzend",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Pec Deck (Butterfly)",         sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Latzug (Kabel)",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Seitheben",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Cable Seated Row",             sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Pec Deck",                     sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Cable Pulldown",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Lateral Raise",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60)
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60)
             ]),
             DaySpec(name: "Unterkörper B (Volumen)", localizationKey: "plan.day.lowerBVolume", type: .lower, sequenceIndex: 4, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 3, repsMin: 3,  repsMax: 5,  restSeconds: 210),
-                ExerciseSpec(name: "Beinpresse",                   sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Beinbeuger liegend",                 sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
-                ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
-                ExerciseSpec(name: "Wadenpresse (sitzend)",        sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
+                ExerciseSpec(name: "Conventional Deadlift",        sets: 3, repsMin: 3,  repsMax: 5,  restSeconds: 210),
+                ExerciseSpec(name: "Leg Press",                    sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Glute Bridge (on Bench)",              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Lying Leg Curl",                     sets: 3, repsMin: 4,  repsMax: 8,  restSeconds: 120),
+                ExerciseSpec(name: "Leg Extension",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75),
+                ExerciseSpec(name: "Seated Calf Press",            sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60)
             ])
         ],
         targetEnvironment: .gym,
@@ -462,50 +462,50 @@ public enum ProgramTemplates {
             // (Curls, Seitheben, Flyes) auf 0–0.5 — Compounds bleiben mit
             // moderaten 1.5–2 (Verletzungsschutz, hoher Wochen-Volumen).
             DaySpec(name: "Brust & Rücken A", localizationKey: "plan.day.chestBackA", type: .upper, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                 sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 1.5),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Flyes flach (KH)",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0.5),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.0),
-                ExerciseSpec(name: "Kabel Crossover",              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Kabelrudern sitzend",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 75,  targetRir: 0.5)
+                ExerciseSpec(name: "Bench Press",                 sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 1.5),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Dumbbell Flat Fly",            sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0.5),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.0),
+                ExerciseSpec(name: "Cable Crossover",              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Cable Seated Row",             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 75,  targetRir: 0.5)
             ]),
             DaySpec(name: "Schultern & Arme A", localizationKey: "plan.day.shouldersArmsA", type: .upper, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Seitheben",                    sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Lateral Raise",                sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Barbell Curl",                  sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
                 ExerciseSpec(name: "Skull Crusher",                sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0)
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0)
             ]),
             DaySpec(name: "Beine A", localizationKey: "plan.day.legsA", type: .legs, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 1.5),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 1.0),
-                ExerciseSpec(name: "Beinstrecker",                 sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75,  targetRir: 0),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
+                ExerciseSpec(name: "Back Squat",                   sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 1.5),
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Leg Press",                    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 1.0),
+                ExerciseSpec(name: "Leg Extension",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 75,  targetRir: 0),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
             ]),
             DaySpec(name: "Brust & Rücken B", localizationKey: "plan.day.chestBackB", type: .upper, sequenceIndex: 4, exercises: [
-                ExerciseSpec(name: "Schrägbankdrücken (aufwärts)", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Rudern einarmig (KH)",           sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
-                ExerciseSpec(name: "Pec Deck (Butterfly)",         sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0.5),
-                ExerciseSpec(name: "Latzug (Kabel)",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
-                ExerciseSpec(name: "Brustdrücken (Maschine)",         sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0.5),
+                ExerciseSpec(name: "Incline Bench Press", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",           sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
+                ExerciseSpec(name: "Pec Deck",                     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0.5),
+                ExerciseSpec(name: "Cable Pulldown",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
+                ExerciseSpec(name: "Machine Chest Press",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0.5),
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0.5)
             ]),
             DaySpec(name: "Schultern & Arme B", localizationKey: "plan.day.shouldersArmsB", type: .upper, sequenceIndex: 5, exercises: [
-                ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
-                ExerciseSpec(name: "Kabel Seitheben",              sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Kabel Curl",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0),
-                ExerciseSpec(name: "Konzentrations-Curl (KH)",          sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Trizepsstrecker über Kopf (Kabel)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60, targetRir: 0)
+                ExerciseSpec(name: "Dumbbell Shoulder Press",       sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
+                ExerciseSpec(name: "Cable Lateral Raise",          sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Cable Curl",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Dumbbell Seated Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0),
+                ExerciseSpec(name: "Concentration Curl",                sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Cable Overhead Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60, targetRir: 0)
             ]),
             DaySpec(name: "Beine B", localizationKey: "plan.day.legsB", type: .legs, sequenceIndex: 6, exercises: [
                 ExerciseSpec(name: "Front Squat",                  sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 180, targetRir: 1.5),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 1.0),
-                ExerciseSpec(name: "Beinbeuger liegend",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0.5),
-                ExerciseSpec(name: "Wadenpresse (sitzend)",        sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
+                ExerciseSpec(name: "Glute Bridge (on Bench)",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 1.0),
+                ExerciseSpec(name: "Lying Leg Curl",               sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0.5),
+                ExerciseSpec(name: "Seated Calf Press",            sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
             ])
         ],
         targetEnvironment: .gym,
@@ -537,43 +537,43 @@ public enum ProgramTemplates {
                 // DEL-087: Warmup — Rotatoren + leichte Aktivierung vor
                 // schwerem Bankdruecken.
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
-                ExerciseSpec(name: "Bankdrücken",                 sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 1.5),
-                ExerciseSpec(name: "Schrägbankdrücken (aufwärts)", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Flyes Schrägbank (KH)",       sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 0.5),
-                ExerciseSpec(name: "Kabel Crossover",              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0.5),
-                ExerciseSpec(name: "Dips (Brust)",                 sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0)
+                ExerciseSpec(name: "Bench Press",                 sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 1.5),
+                ExerciseSpec(name: "Incline Bench Press", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Dumbbell Incline Fly",        sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 0.5),
+                ExerciseSpec(name: "Cable Crossover",              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0.5),
+                ExerciseSpec(name: "Chest Dips",                   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0)
             ]),
             DaySpec(name: "Rücken", localizationKey: "plan.day.back", type: .back, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 180, targetRir: 2.0),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.0),
-                ExerciseSpec(name: "Kabelrudern sitzend",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 0.5),
-                ExerciseSpec(name: "Rudern einarmig (KH)",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 0.5)
+                ExerciseSpec(name: "Conventional Deadlift",        sets: 4, repsMin: 4,  repsMax: 6,  restSeconds: 180, targetRir: 2.0),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.0),
+                ExerciseSpec(name: "Cable Seated Row",             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 0.5),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 0.5)
             ]),
             DaySpec(name: "Schultern", localizationKey: "plan.day.shoulders", type: .shoulders, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Seitheben",                    sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Lateral Raise",                sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0.5),
-                ExerciseSpec(name: "Frontheben",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Reverse Flyes (KH)",           sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0)
+                ExerciseSpec(name: "Front Raise",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Dumbbell Reverse Fly",         sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0)
             ]),
             DaySpec(name: "Arme", localizationKey: "plan.day.arms", type: .arms, sequenceIndex: 4, exercises: [
-                ExerciseSpec(name: "Bizeps-Curl (LH)",              sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
+                ExerciseSpec(name: "Barbell Curl",                  sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
                 ExerciseSpec(name: "Hammer Curl",                  sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0),
-                ExerciseSpec(name: "Schrägbank-Curl (KH)",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0),
+                ExerciseSpec(name: "Incline Dumbbell Curl",            sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75,  targetRir: 0),
                 ExerciseSpec(name: "Skull Crusher",                sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 0.5),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
-                ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0)
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 0),
+                ExerciseSpec(name: "Dumbbell Seated Triceps Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 0)
             ]),
             DaySpec(name: "Beine", localizationKey: "plan.day.legs", type: .legs, sequenceIndex: 5, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 1.5),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
-                ExerciseSpec(name: "Beinpresse",                   sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 1.0),
-                ExerciseSpec(name: "Beinbeuger liegend",           sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 0.5),
+                ExerciseSpec(name: "Back Squat",                   sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 1.5),
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
+                ExerciseSpec(name: "Leg Press",                    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 1.0),
+                ExerciseSpec(name: "Lying Leg Curl",               sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 0.5),
                 // Review PR #317: Glute Bridge statt Beinstrecker - die Quadrizeps tragen Kniebeuge und Beinpresse,
                 // das Gesaess lief nur indirekt mit (Hypertrophie verlangt es direkt).
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
+                ExerciseSpec(name: "Glute Bridge (on Bench)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
             ])
         ],
         targetEnvironment: .gym,
@@ -603,24 +603,24 @@ public enum ProgramTemplates {
             // Progressions-Algorithmus geskippt und im UI grau gerendert.
             DaySpec(name: "Workout A", localizationKey: "plan.day.workoutA", type: .fullBody, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
-                ExerciseSpec(name: "Kniebeuge",                    sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
-                ExerciseSpec(name: "Bankdrücken",                 sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 150)
+                ExerciseSpec(name: "Back Squat",                   sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
+                ExerciseSpec(name: "Bench Press",                 sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 150)
             ]),
             DaySpec(name: "Workout B", localizationKey: "plan.day.workoutB", type: .fullBody, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
-                ExerciseSpec(name: "Kniebeuge",                    sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 1, repsMin: 5,  repsMax: 5,  restSeconds: 210),
+                ExerciseSpec(name: "Back Squat",                   sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
+                ExerciseSpec(name: "Conventional Deadlift",        sets: 1, repsMin: 5,  repsMax: 5,  restSeconds: 210),
                 // Review PR #317: das klassische 5x5 hat kein vertikales Ziehen; der Latzug ergaenzt es,
                 // ohne den Tag laenger als Workout A zu machen.
-                ExerciseSpec(name: "Latzug (Kabel)",               sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120)
+                ExerciseSpec(name: "Cable Pulldown",               sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120)
             ]),
             DaySpec(name: "Workout A", localizationKey: "plan.day.workoutA", type: .fullBody, sequenceIndex: 3, exercises: [
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
-                ExerciseSpec(name: "Kniebeuge",                    sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
-                ExerciseSpec(name: "Bankdrücken",                 sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 150)
+                ExerciseSpec(name: "Back Squat",                   sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
+                ExerciseSpec(name: "Bench Press",                 sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 150)
             ])
         ],
         targetEnvironment: .gym,
@@ -644,19 +644,19 @@ public enum ProgramTemplates {
         daysPerWeek: 3,
         days: [
             DaySpec(name: "Kniebeuge-Tag", localizationKey: "plan.day.squatDay", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 240, targetRir: 1.5),
-                ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 210, targetRir: 1.5),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 150, targetRir: 2.5)
+                ExerciseSpec(name: "Back Squat",                   sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 240, targetRir: 1.5),
+                ExerciseSpec(name: "Bench Press",                 sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 210, targetRir: 1.5),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 150, targetRir: 2.5)
             ]),
             DaySpec(name: "Bankdrück-Tag", localizationKey: "plan.day.benchDay", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 240, targetRir: 1.5),
-                ExerciseSpec(name: "Kniebeuge",                    sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 180, targetRir: 2.5),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 150, targetRir: 2.5)
+                ExerciseSpec(name: "Bench Press",                 sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 240, targetRir: 1.5),
+                ExerciseSpec(name: "Back Squat",                   sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 180, targetRir: 2.5),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 150, targetRir: 2.5)
             ]),
             DaySpec(name: "Kreuzhebe-Tag", localizationKey: "plan.day.deadliftDay", type: .fullBody, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 240, targetRir: 1.5),
+                ExerciseSpec(name: "Conventional Deadlift",        sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 240, targetRir: 1.5),
                 ExerciseSpec(name: "Front Squat",                  sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 180, targetRir: 2.5),
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 180, targetRir: 2.5)
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 180, targetRir: 2.5)
             ])
         ],
         targetEnvironment: .gym,
@@ -680,21 +680,21 @@ public enum ProgramTemplates {
         daysPerWeek: 2,
         days: [
             DaySpec(name: "Unterkörper & Core", localizationKey: "plan.day.lowerAndCore", type: .legs, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 150, targetRir: 2.5),
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Back Squat",                   sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
                 // Review PR #317: Rumaenisches Kreuzheben statt Beinbeuger-Isolation - echte Hueftstreckung
                 // (Fussball-Athletik braucht Sprint-/Sprungkraft aus der hinteren Kette).
-                ExerciseSpec(name: "Rumänisches Kreuzheben",             sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
+                ExerciseSpec(name: "Romanian Deadlift",                  sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60,  targetRir: 3.5)
             ]),
             DaySpec(name: "Oberkörper & Explosivität", localizationKey: "plan.day.upperAndPower", type: .upper, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Bench Press",                 sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                 // Review PR #317: der Oberkoerpertag hatte weder vertikales Druecken noch horizontales Ziehen.
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
-                ExerciseSpec(name: "Rudern vorgebeugt",           sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
-                ExerciseSpec(name: "Seitstütz",                   sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60,  targetRir: 3.5),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Bent-Over Row",       sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Side Plank",                  sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60,  targetRir: 3.5),
                 ExerciseSpec(name: "Jump Squat",                     sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 120, targetRir: 3.5)
             ])
         ],
@@ -728,19 +728,19 @@ public enum ProgramTemplates {
         daysPerWeek: 4,
         days: [
             DaySpec(name: "Strength Ganzkörper A", localizationKey: "plan.day.strengthFullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
-                ExerciseSpec(name: "Bankdrücken",                 sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Back Squat",                   sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Bench Press",                 sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60,  targetRir: 3.0)
             ]),
             DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Easy Run",                     sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 5.0, targetDurationMinutes: 30, enduranceSportKind: .running)
             ]),
             DaySpec(name: "Strength Ganzkörper B", localizationKey: "plan.day.strengthFullBodyB", type: .fullBody, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Latzug (Kabel)",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Bizeps-Curl (KH)",                      sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Cable Pulldown",                sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Curl",                         sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
             ]),
             DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 4, exercises: [
                 ExerciseSpec(name: "Long Run",                     sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 50, enduranceSportKind: .running)
@@ -772,18 +772,18 @@ public enum ProgramTemplates {
             EquipmentVariant(profile: .dumbbellOnly, days: [
                 DaySpec(name: "Strength Ganzkörper A", localizationKey: "plan.day.strengthFullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
                     ExerciseSpec(name: "Goblet Squat",                 sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Bankdrücken (KH)",              sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Rudern einarmig (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Bench Press",          sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell One-Arm Row",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                     ExerciseSpec(name: "Plank",                         sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60,  targetRir: 3.0)
                 ]),
                 DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
                     ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 5.0, targetDurationMinutes: 30, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Ganzkörper B", localizationKey: "plan.day.strengthFullBodyB", type: .fullBody, sequenceIndex: 3, exercises: [
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Chest Supported Row (KH)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Bizeps-Curl (KH)",              sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",    sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Shoulder Press",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Chest-Supported Dumbbell Row",  sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Curl",                 sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 4, exercises: [
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 50, enduranceSportKind: .running)
@@ -793,18 +793,18 @@ public enum ProgramTemplates {
             EquipmentVariant(profile: .kettlebellOnly, days: [
                 DaySpec(name: "Strength Ganzkörper A", localizationKey: "plan.day.strengthFullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
                     ExerciseSpec(name: "Kettlebell Goblet Squat",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Floor Press",        sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Row einarmig",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell One Arm Floor Press", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell Single-Arm Row",     sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                     ExerciseSpec(name: "Plank",                         sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60,  targetRir: 3.0)
                 ]),
                 DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
                     ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 5.0, targetDurationMinutes: 30, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Ganzkörper B", localizationKey: "plan.day.strengthFullBodyB", type: .fullBody, sequenceIndex: 3, exercises: [
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",                sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Doppel-Push-Press",         sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Row einarmig",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Bizeps-Curl (KH)",              sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",                 sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell Double Push Press",         sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell Single-Arm Row",     sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Curl",                 sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 4, exercises: [
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 50, enduranceSportKind: .running)
@@ -830,24 +830,24 @@ public enum ProgramTemplates {
                 // keine Reihenfolge trennt die beiden Profile hier (siehe
                 // `HybridTemplateSlotParityTests` fuer den entsprechend
                 // korrigierten Erwartungswert).
-                TemplateSlot(defaultExerciseName: "Kniebeuge", reviewedAlternatives: ["Kettlebell Goblet Squat", "Goblet Squat"],
+                TemplateSlot(defaultExerciseName: "Back Squat", reviewedAlternatives: ["Kettlebell Goblet Squat", "Goblet Squat"],
                              sets: 3, repsMin: 6, repsMax: 8, restSeconds: 150),
-                TemplateSlot(defaultExerciseName: "Bankdrücken", reviewedAlternatives: ["Bankdrücken (KH)", "Kettlebell Floor Press"],
+                TemplateSlot(defaultExerciseName: "Bench Press", reviewedAlternatives: ["Dumbbell Bench Press", "Kettlebell One Arm Floor Press"],
                              sets: 3, repsMin: 6, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Rudern vorgebeugt", reviewedAlternatives: ["Rudern einarmig (KH)", "Kettlebell Row einarmig"],
+                TemplateSlot(defaultExerciseName: "Barbell Bent-Over Row", reviewedAlternatives: ["Dumbbell One-Arm Row", "Kettlebell Single-Arm Row"],
                              sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
                 TemplateSlot(defaultExerciseName: "Plank", reviewedAlternatives: [],
                              sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ],
             [], // Easy Run — Cardio, keine Equipment-Variation.
             [
-                TemplateSlot(defaultExerciseName: "Rumänisches Kreuzheben", reviewedAlternatives: ["Rumänisches Kreuzheben (KH)"],
+                TemplateSlot(defaultExerciseName: "Romanian Deadlift", reviewedAlternatives: ["Dumbbell Romanian Deadlift"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 150),
-                TemplateSlot(defaultExerciseName: "Schulterdrücken (KH)", reviewedAlternatives: ["Kettlebell Schulterdrücken sitzend"],
+                TemplateSlot(defaultExerciseName: "Dumbbell Shoulder Press", reviewedAlternatives: ["Kettlebell Seated Press"],
                              sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Latzug (Kabel)", reviewedAlternatives: ["Chest Supported Row (KH)", "Kettlebell Row einarmig"],
+                TemplateSlot(defaultExerciseName: "Cable Pulldown", reviewedAlternatives: ["Chest-Supported Dumbbell Row", "Kettlebell Single-Arm Row"],
                              sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Bizeps-Curl (KH)", reviewedAlternatives: [],
+                TemplateSlot(defaultExerciseName: "Dumbbell Curl", reviewedAlternatives: [],
                              sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60)
             ],
             [] // Long Run — Cardio, keine Equipment-Variation.
@@ -871,28 +871,28 @@ public enum ProgramTemplates {
         daysPerWeek: 5,
         days: [
             DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                 sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Schrägbankdrücken (aufwärts)", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                ExerciseSpec(name: "Bench Press",                 sets: 4, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Incline Bench Press", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
             ]),
             DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Easy Run",                     sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 6.0, targetDurationMinutes: 35, enduranceSportKind: .running)
             ]),
             DaySpec(name: "Strength Pull", localizationKey: "plan.day.strengthPull", type: .pull, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 3, repsMin: 5,  repsMax: 6,  restSeconds: 180, targetRir: 3.0),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Bizeps-Curl (KH)",                      sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                ExerciseSpec(name: "Conventional Deadlift",        sets: 3, repsMin: 5,  repsMax: 6,  restSeconds: 180, targetRir: 3.0),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Curl",                         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
             ]),
             DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 4, exercises: [
                 ExerciseSpec(name: "Long Run",                     sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 12.0, targetDurationMinutes: 70, enduranceSportKind: .running)
             ]),
             DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Glute Bridge (on Bench)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
             ])
         ],
@@ -925,28 +925,28 @@ public enum ProgramTemplates {
             // ── Dumbbell-Only (Home-Gym ohne Rack) ─────────────────────────
             EquipmentVariant(profile: .dumbbellOnly, days: [
                 DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
-                    ExerciseSpec(name: "Bankdrücken (KH)",                sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Schulterdrücken (KH)",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)",  sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Bench Press",            sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Shoulder Press",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Seated Triceps Extension", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
                     ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 6.0, targetDurationMinutes: 35, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Pull", localizationKey: "plan.day.strengthPull", type: .pull, sequenceIndex: 3, exercises: [
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",     sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Rudern einarmig (KH)",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Chest Supported Row (KH)",        sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Bizeps-Curl (KH)",                sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",      sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell One-Arm Row",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Chest-Supported Dumbbell Row",    sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Curl",                   sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 4, exercises: [
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 12.0, targetDurationMinutes: 70, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
-                    ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",     sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
-                    ExerciseSpec(name: "Ausfallschritte (KH)",            sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 2.0),
+                    ExerciseSpec(name: "Dumbbell Bulgarian Split Squat",  sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Glute Bridge (on Bench)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
+                    ExerciseSpec(name: "Dumbbell Lunges",                 sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 2.0),
                     ExerciseSpec(name: "Plank",                           sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
                 ])
             ]),
@@ -956,28 +956,28 @@ public enum ProgramTemplates {
             // unverändert; Strength-RIR-Puffer 2.5 wie bei der Barbell-Basis.
             EquipmentVariant(profile: .kettlebellOnly, days: [
                 DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
-                    ExerciseSpec(name: "Kettlebell Floor Press",          sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Doppel-Push-Press",           sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell One Arm Floor Press",  sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell Double Push Press",           sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
                     ExerciseSpec(name: "Kettlebell Clean & Press",        sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Trizepsdrücken (Kabel)",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Cable Triceps Pushdown",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
                     ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 6.0, targetDurationMinutes: 35, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Pull", localizationKey: "plan.day.strengthPull", type: .pull, sequenceIndex: 3, exercises: [
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",                  sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Row einarmig",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Rudern vorgebeugt",               sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Bizeps-Curl (KH)",                sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",                   sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell Single-Arm Row",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Barbell Bent-Over Row",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Curl",                   sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 4, exercises: [
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 12.0, targetDurationMinutes: 70, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Legs (Light)", localizationKey: "plan.day.strengthLegsLight", type: .legs, sequenceIndex: 5, exercises: [
                     ExerciseSpec(name: "Kettlebell Goblet Squat",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",                  sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Glute Bridge (auf Bank)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
-                    ExerciseSpec(name: "Wadenheben (stehend, LH)",        sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",                   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Glute Bridge (on Bench)",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2.0),
+                    ExerciseSpec(name: "Barbell Standing Calf Raise",     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0),
                     ExerciseSpec(name: "Plank",                           sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
                 ])
             ])
@@ -987,37 +987,37 @@ public enum ProgramTemplates {
         // Reihenfolge. Parity-Beweis: `HybridTemplateSlotParityTests`.
         slots: [
             [
-                TemplateSlot(defaultExerciseName: "Bankdrücken", reviewedAlternatives: ["Bankdrücken (KH)", "Kettlebell Floor Press"],
+                TemplateSlot(defaultExerciseName: "Bench Press", reviewedAlternatives: ["Dumbbell Bench Press", "Kettlebell One Arm Floor Press"],
                              sets: 4, repsMin: 6, repsMax: 8, restSeconds: 150),
-                TemplateSlot(defaultExerciseName: "Schulterdrücken (stehend)", reviewedAlternatives: ["Schulterdrücken (KH)", "Kettlebell Schulterdrücken sitzend"],
+                TemplateSlot(defaultExerciseName: "Standing Overhead Press", reviewedAlternatives: ["Dumbbell Shoulder Press", "Kettlebell Seated Press"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Schrägbankdrücken (aufwärts)", reviewedAlternatives: ["Schrägbankdrücken aufwärts (KH)", "Kettlebell Clean & Press"],
+                TemplateSlot(defaultExerciseName: "Incline Bench Press", reviewedAlternatives: ["Dumbbell Incline Bench Press", "Kettlebell Clean & Press"],
                              sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Trizepsdrücken (Kabel)", reviewedAlternatives: ["Sitzendes Trizepsstrecken (KH)"],
+                TemplateSlot(defaultExerciseName: "Cable Triceps Pushdown", reviewedAlternatives: ["Dumbbell Seated Triceps Extension"],
                              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60)
             ],
             [], // Easy Run — Cardio, keine Equipment-Variation.
             [
-                TemplateSlot(defaultExerciseName: "Kreuzheben (konventionell)", reviewedAlternatives: ["Rumänisches Kreuzheben (KH)"],
+                TemplateSlot(defaultExerciseName: "Conventional Deadlift", reviewedAlternatives: ["Dumbbell Romanian Deadlift"],
                              sets: 3, repsMin: 5, repsMax: 6, restSeconds: 180),
-                TemplateSlot(defaultExerciseName: "Klimmzüge (weit)", reviewedAlternatives: ["Rudern einarmig (KH)", "Kettlebell Row einarmig"],
+                TemplateSlot(defaultExerciseName: "Wide-Grip Pull-Up", reviewedAlternatives: ["Dumbbell One-Arm Row", "Kettlebell Single-Arm Row"],
                              sets: 3, repsMin: 6, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Rudern vorgebeugt", reviewedAlternatives: ["Chest Supported Row (KH)"],
+                TemplateSlot(defaultExerciseName: "Barbell Bent-Over Row", reviewedAlternatives: ["Chest-Supported Dumbbell Row"],
                              sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Bizeps-Curl (KH)", reviewedAlternatives: [],
+                TemplateSlot(defaultExerciseName: "Dumbbell Curl", reviewedAlternatives: [],
                              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60)
             ],
             [], // Long Run — Cardio, keine Equipment-Variation.
             [
-                TemplateSlot(defaultExerciseName: "Bulgarische Kniebeuge (KH)", reviewedAlternatives: ["Kettlebell Goblet Squat"],
+                TemplateSlot(defaultExerciseName: "Dumbbell Bulgarian Split Squat", reviewedAlternatives: ["Kettlebell Goblet Squat"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Rumänisches Kreuzheben", reviewedAlternatives: ["Rumänisches Kreuzheben (KH)"],
+                TemplateSlot(defaultExerciseName: "Romanian Deadlift", reviewedAlternatives: ["Dumbbell Romanian Deadlift"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
                 // Review PR #317: Ausdauer-Ziel verlangt direkte Gesaess-Last - ohne diesen Slot trainierte die Einheit
                 // das Gesaess nur indirekt (Bulgarische Kniebeuge/RDL). Ohne Geraet, daher in jeder Variante gleich.
-                TemplateSlot(defaultExerciseName: "Glute Bridge (auf Bank)", reviewedAlternatives: [],
+                TemplateSlot(defaultExerciseName: "Glute Bridge (on Bench)", reviewedAlternatives: [],
                              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                TemplateSlot(defaultExerciseName: "Wadenheben (stehend, LH)", reviewedAlternatives: ["Ausfallschritte (KH)"],
+                TemplateSlot(defaultExerciseName: "Barbell Standing Calf Raise", reviewedAlternatives: ["Dumbbell Lunges"],
                              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
                 TemplateSlot(defaultExerciseName: "Plank", reviewedAlternatives: [],
                              sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60)
@@ -1044,38 +1044,38 @@ public enum ProgramTemplates {
         daysPerWeek: 6,
         days: [
             DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Bankdrücken",                 sets: 4, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
-                ExerciseSpec(name: "Schulterdrücken (stehend)",   sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                ExerciseSpec(name: "Schrägbankdrücken (aufwärts)", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Seitheben",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 1.5),
-                ExerciseSpec(name: "Trizepsdrücken (Kabel)",      sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                ExerciseSpec(name: "Bench Press",                 sets: 4, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
+                ExerciseSpec(name: "Standing Overhead Press",     sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Incline Bench Press", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Lateral Raise",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 1.5),
+                ExerciseSpec(name: "Cable Triceps Pushdown",      sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
             ]),
             DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Gehen / Einlaufen",            sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup, enduranceSportKind: .running),
+                ExerciseSpec(name: "Warm-Up Walk",                 sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup, enduranceSportKind: .running),
                 ExerciseSpec(name: "Easy Run",                     sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 45, enduranceSportKind: .running),
                 // P5.3: erster real erzeugter `.cooldown`-Eintrag im gesamten
                 // Katalog (vorher existierte der `ExerciseRole`-Case nur im
                 // Datenmodell + UI-Handling, aber kein Generator-/Template-Pfad
                 // erzeugte ihn je). Dieselbe Uebung wie der Warmup oben
-                // ("Gehen / Einlaufen") — ein Ausklang-Spaziergang nach dem
+                // ("Warm-Up Walk") — ein Ausklang-Spaziergang nach dem
                 // Lauf ist physiologisch dieselbe Bewegung wie das Einlaufen
                 // davor, braucht also keinen neuen Katalog-Eintrag.
-                ExerciseSpec(name: "Gehen / Einlaufen",            sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .cooldown, enduranceSportKind: .running)
+                ExerciseSpec(name: "Warm-Up Walk",                 sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .cooldown, enduranceSportKind: .running)
             ]),
             DaySpec(name: "Strength Legs", localizationKey: "plan.day.strengthLegs", type: .legs, sequenceIndex: 3, exercises: [
-                ExerciseSpec(name: "Kniebeuge",                    sets: 4, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Wadenheben (stehend, LH)",     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0)
+                ExerciseSpec(name: "Back Squat",                   sets: 4, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
+                ExerciseSpec(name: "Romanian Deadlift",           sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0)
             ]),
             DaySpec(name: "Strength Pull", localizationKey: "plan.day.strengthPull", type: .pull, sequenceIndex: 4, exercises: [
-                ExerciseSpec(name: "Kreuzheben (konventionell)",   sets: 3, repsMin: 4,  repsMax: 6,  restSeconds: 210, targetRir: 3.0),
-                ExerciseSpec(name: "Klimmzüge (weit)",            sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Rudern vorgebeugt",            sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Bizeps-Curl (KH)",                      sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                ExerciseSpec(name: "Conventional Deadlift",        sets: 3, repsMin: 4,  repsMax: 6,  restSeconds: 210, targetRir: 3.0),
+                ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Bent-Over Row",        sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Curl",                         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
             ]),
             DaySpec(name: "Intervalle", localizationKey: "plan.day.intervals", type: .cardio, sequenceIndex: 5, exercises: [
-                ExerciseSpec(name: "Intervalle",                   sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 30, enduranceSportKind: .running)
+                ExerciseSpec(name: "Intervals",                    sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 30, enduranceSportKind: .running)
             ]),
             DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 6, exercises: [
                 ExerciseSpec(name: "Long Run",                     sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 15.0, targetDurationMinutes: 85, enduranceSportKind: .running)
@@ -1096,30 +1096,30 @@ public enum ProgramTemplates {
         equipmentVariants: [
             EquipmentVariant(profile: .dumbbellOnly, days: [
                 DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
-                    ExerciseSpec(name: "Bankdrücken (KH)",              sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Schulterdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Seitheben",                    sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 1.5),
-                    ExerciseSpec(name: "Sitzendes Trizepsstrecken (KH)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Bench Press",          sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Shoulder Press",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Lateral Raise",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 1.5),
+                    ExerciseSpec(name: "Dumbbell Seated Triceps Extension", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
-                    ExerciseSpec(name: "Gehen / Einlaufen",            sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup, enduranceSportKind: .running),
+                    ExerciseSpec(name: "Warm-Up Walk",                 sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup, enduranceSportKind: .running),
                     ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 45, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Legs", localizationKey: "plan.day.strengthLegs", type: .legs, sequenceIndex: 3, exercises: [
                     ExerciseSpec(name: "Goblet Squat",                 sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",    sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                     ExerciseSpec(name: "Farmer's Walk",                 sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 2.0)
                 ]),
                 DaySpec(name: "Strength Pull", localizationKey: "plan.day.strengthPull", type: .pull, sequenceIndex: 4, exercises: [
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",   sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 2.5),
-                    ExerciseSpec(name: "Rudern einarmig (KH)",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Chest Supported Row (KH)",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Bizeps-Curl (KH)",              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",    sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 180, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell One-Arm Row",          sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Chest-Supported Dumbbell Row",  sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Curl",                 sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Intervalle", localizationKey: "plan.day.intervals", type: .cardio, sequenceIndex: 5, exercises: [
-                    ExerciseSpec(name: "Intervalle", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 30, enduranceSportKind: .running)
+                    ExerciseSpec(name: "Intervals", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 30, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 6, exercises: [
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 15.0, targetDurationMinutes: 85, enduranceSportKind: .running)
@@ -1131,30 +1131,30 @@ public enum ProgramTemplates {
             // (Gap-Verhalten; Caller muss Lücken anzeigen).
             EquipmentVariant(profile: .kettlebellOnly, days: [
                 DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
-                    ExerciseSpec(name: "Kettlebell Floor Press",          sets: 4, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Doppel-Push-Press",           sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell One Arm Floor Press",  sets: 4, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell Double Push Press",           sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 150, targetRir: 2.5),
                     ExerciseSpec(name: "Kettlebell Clean & Press",        sets: 3, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Seitheben",                      sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 1.5),
-                    ExerciseSpec(name: "Trizepsdrücken (Kabel)",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Lateral Raise",                  sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 1.5),
+                    ExerciseSpec(name: "Cable Triceps Pushdown",         sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
-                    ExerciseSpec(name: "Gehen / Einlaufen",            sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup, enduranceSportKind: .running),
+                    ExerciseSpec(name: "Warm-Up Walk",                 sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup, enduranceSportKind: .running),
                     ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 45, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Strength Legs", localizationKey: "plan.day.strengthLegs", type: .legs, sequenceIndex: 3, exercises: [
                     ExerciseSpec(name: "Kettlebell Goblet Squat",         sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",                  sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                    ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",      sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Wadenheben (stehend, LH)",        sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0)
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",                   sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Bulgarian Split Squat",  sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Barbell Standing Calf Raise",     sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.0)
                 ]),
                 DaySpec(name: "Strength Pull", localizationKey: "plan.day.strengthPull", type: .pull, sequenceIndex: 4, exercises: [
-                    ExerciseSpec(name: "Rumänisches Kreuzheben (KH)",                  sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
-                    ExerciseSpec(name: "Kettlebell Row einarmig",         sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Rudern vorgebeugt",               sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                    ExerciseSpec(name: "Bizeps-Curl (KH)",                sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
+                    ExerciseSpec(name: "Dumbbell Romanian Deadlift",                   sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 180, targetRir: 2.5),
+                    ExerciseSpec(name: "Kettlebell Single-Arm Row",       sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Barbell Bent-Over Row",           sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                    ExerciseSpec(name: "Dumbbell Curl",                   sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60,  targetRir: 1.0)
                 ]),
                 DaySpec(name: "Intervalle", localizationKey: "plan.day.intervals", type: .cardio, sequenceIndex: 5, exercises: [
-                    ExerciseSpec(name: "Intervalle", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 30, enduranceSportKind: .running)
+                    ExerciseSpec(name: "Intervals", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 30, enduranceSportKind: .running)
                 ]),
                 DaySpec(name: "Long Run", localizationKey: "plan.day.longRun", type: .cardio, sequenceIndex: 6, exercises: [
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 15.0, targetDurationMinutes: 85, enduranceSportKind: .running)
@@ -1166,15 +1166,15 @@ public enum ProgramTemplates {
         // `HybridTemplateSlotParityTests`.
         slots: [
             [
-                TemplateSlot(defaultExerciseName: "Bankdrücken", reviewedAlternatives: ["Bankdrücken (KH)", "Kettlebell Floor Press"],
+                TemplateSlot(defaultExerciseName: "Bench Press", reviewedAlternatives: ["Dumbbell Bench Press", "Kettlebell One Arm Floor Press"],
                              sets: 4, repsMin: 5, repsMax: 8, restSeconds: 180),
-                TemplateSlot(defaultExerciseName: "Schulterdrücken (stehend)", reviewedAlternatives: ["Schulterdrücken (KH)", "Kettlebell Schulterdrücken sitzend"],
+                TemplateSlot(defaultExerciseName: "Standing Overhead Press", reviewedAlternatives: ["Dumbbell Shoulder Press", "Kettlebell Seated Press"],
                              sets: 3, repsMin: 6, repsMax: 10, restSeconds: 150),
-                TemplateSlot(defaultExerciseName: "Schrägbankdrücken (aufwärts)", reviewedAlternatives: ["Schrägbankdrücken aufwärts (KH)", "Kettlebell Clean & Press"],
+                TemplateSlot(defaultExerciseName: "Incline Bench Press", reviewedAlternatives: ["Dumbbell Incline Bench Press", "Kettlebell Clean & Press"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Seitheben", reviewedAlternatives: [],
+                TemplateSlot(defaultExerciseName: "Lateral Raise", reviewedAlternatives: [],
                              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60),
-                TemplateSlot(defaultExerciseName: "Trizepsdrücken (Kabel)", reviewedAlternatives: ["Sitzendes Trizepsstrecken (KH)"],
+                TemplateSlot(defaultExerciseName: "Cable Triceps Pushdown", reviewedAlternatives: ["Dumbbell Seated Triceps Extension"],
                              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60)
             ],
             [], // Easy Run — Cardio, keine Equipment-Variation.
@@ -1183,23 +1183,23 @@ public enum ProgramTemplates {
                 // tie — see the identical comment at hybridBeginner's Strength A
                 // slot 0 above. First-listed candidate wins for both restricted
                 // profiles here too.
-                TemplateSlot(defaultExerciseName: "Kniebeuge", reviewedAlternatives: ["Kettlebell Goblet Squat", "Goblet Squat"],
+                TemplateSlot(defaultExerciseName: "Back Squat", reviewedAlternatives: ["Kettlebell Goblet Squat", "Goblet Squat"],
                              sets: 4, repsMin: 5, repsMax: 8, restSeconds: 180),
-                TemplateSlot(defaultExerciseName: "Rumänisches Kreuzheben", reviewedAlternatives: ["Rumänisches Kreuzheben (KH)"],
+                TemplateSlot(defaultExerciseName: "Romanian Deadlift", reviewedAlternatives: ["Dumbbell Romanian Deadlift"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 150),
-                TemplateSlot(defaultExerciseName: "Bulgarische Kniebeuge (KH)", reviewedAlternatives: [],
+                TemplateSlot(defaultExerciseName: "Dumbbell Bulgarian Split Squat", reviewedAlternatives: [],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Wadenheben (stehend, LH)", reviewedAlternatives: ["Farmer's Walk"],
+                TemplateSlot(defaultExerciseName: "Barbell Standing Calf Raise", reviewedAlternatives: ["Farmer's Walk"],
                              sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60)
             ],
             [
-                TemplateSlot(defaultExerciseName: "Kreuzheben (konventionell)", reviewedAlternatives: ["Rumänisches Kreuzheben (KH)"],
+                TemplateSlot(defaultExerciseName: "Conventional Deadlift", reviewedAlternatives: ["Dumbbell Romanian Deadlift"],
                              sets: 3, repsMin: 4, repsMax: 6, restSeconds: 210),
-                TemplateSlot(defaultExerciseName: "Klimmzüge (weit)", reviewedAlternatives: ["Rudern einarmig (KH)", "Kettlebell Row einarmig"],
+                TemplateSlot(defaultExerciseName: "Wide-Grip Pull-Up", reviewedAlternatives: ["Dumbbell One-Arm Row", "Kettlebell Single-Arm Row"],
                              sets: 4, repsMin: 6, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Rudern vorgebeugt", reviewedAlternatives: ["Chest Supported Row (KH)"],
+                TemplateSlot(defaultExerciseName: "Barbell Bent-Over Row", reviewedAlternatives: ["Chest-Supported Dumbbell Row"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
-                TemplateSlot(defaultExerciseName: "Bizeps-Curl (KH)", reviewedAlternatives: [],
+                TemplateSlot(defaultExerciseName: "Dumbbell Curl", reviewedAlternatives: [],
                              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60)
             ],
             [], // Intervalle — Cardio, keine Equipment-Variation.
@@ -1233,21 +1233,21 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Cindy", localizationKey: "plan.day.cindyRx", type: .fullBody, sequenceIndex: 1,
                     exercises: [
-                        ExerciseSpec(name: "Klimmzüge",        sets: 1, repsMin: 5,  repsMax: 5),
-                        ExerciseSpec(name: "Liegestütze",      sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Ausfallschritte (BW)",   sets: 1, repsMin: 15, repsMax: 15)
+                        ExerciseSpec(name: "Pull-Up",          sets: 1, repsMin: 5,  repsMax: 5),
+                        ExerciseSpec(name: "Push-Up",          sets: 1, repsMin: 10, repsMax: 10),
+                        ExerciseSpec(name: "Bodyweight Lunges",      sets: 1, repsMin: 15, repsMax: 15)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 20),
             DaySpec(name: "EMOM Intensität", localizationKey: "plan.day.emomIntensityRx", type: .fullBody, sequenceIndex: 2,
                     exercises: [
                         ExerciseSpec(name: "Burpees",                       sets: 1, repsMin: 15, repsMax: 15, isTimeBased: false),
-                        ExerciseSpec(name: "Gesprungene Ausfallschritte",   sets: 1, repsMin: 20, repsMax: 20)
+                        ExerciseSpec(name: "Jumping Lunges",                sets: 1, repsMin: 20, repsMax: 20)
                     ],
                     timeFormat: .emom, timeCapMinutes: 12),
             DaySpec(name: "Auf Zeit: Sit-ups & Squats", localizationKey: "plan.day.forTimeSitupsSquatsRx", type: .fullBody, sequenceIndex: 3,
                     exercises: [
-                        ExerciseSpec(name: "Sit-ups",          sets: 5, repsMin: 30, repsMax: 30),
-                        ExerciseSpec(name: "Ausfallschritte (BW)",   sets: 5, repsMin: 30, repsMax: 30)
+                        ExerciseSpec(name: "Sit-Up",           sets: 5, repsMin: 30, repsMax: 30),
+                        ExerciseSpec(name: "Bodyweight Lunges",      sets: 5, repsMin: 30, repsMax: 30)
                     ],
                     timeFormat: .forTime)
         ],
@@ -1273,21 +1273,21 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Cindy (Scaled)", localizationKey: "plan.day.cindyScaled", type: .fullBody, sequenceIndex: 1,
                     exercises: [
-                        ExerciseSpec(name: "Handtuch-Rudern (Türrahmen)",  sets: 1, repsMin: 5,  repsMax: 5),
-                        ExerciseSpec(name: "Liegestütze (Knie)",           sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Ausfallschritte (BW)",               sets: 1, repsMin: 15, repsMax: 15)
+                        ExerciseSpec(name: "Towel Row (Doorframe)",        sets: 1, repsMin: 5,  repsMax: 5),
+                        ExerciseSpec(name: "Knee Push-Up",                 sets: 1, repsMin: 10, repsMax: 10),
+                        ExerciseSpec(name: "Bodyweight Lunges",                  sets: 1, repsMin: 15, repsMax: 15)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 20),
             DaySpec(name: "EMOM Intensität (Scaled)", localizationKey: "plan.day.emomIntensityScaled", type: .fullBody, sequenceIndex: 2,
                     exercises: [
                         ExerciseSpec(name: "Burpees",              sets: 1, repsMin: 8,  repsMax: 8, isTimeBased: false),
-                        ExerciseSpec(name: "Ausfallschritte (BW)", sets: 1, repsMin: 12, repsMax: 12)
+                        ExerciseSpec(name: "Bodyweight Lunges", sets: 1, repsMin: 12, repsMax: 12)
                     ],
                     timeFormat: .emom, timeCapMinutes: 12),
             DaySpec(name: "Auf Zeit: Sit-ups & Squats (Scaled)", localizationKey: "plan.day.forTimeSitupsSquatsScaled", type: .fullBody, sequenceIndex: 3,
                     exercises: [
-                        ExerciseSpec(name: "Sit-ups",        sets: 3, repsMin: 20, repsMax: 20),
-                        ExerciseSpec(name: "Ausfallschritte (BW)", sets: 3, repsMin: 20, repsMax: 20)
+                        ExerciseSpec(name: "Sit-Up",         sets: 3, repsMin: 20, repsMax: 20),
+                        ExerciseSpec(name: "Bodyweight Lunges", sets: 3, repsMin: 20, repsMax: 20)
                     ],
                     timeFormat: .forTime)
         ],
@@ -1314,14 +1314,14 @@ public enum ProgramTemplates {
             DaySpec(name: "Grundlagen-AMRAP", localizationKey: "plan.day.crossfitWeightedAmrap", type: .fullBody, sequenceIndex: 1,
                     exercises: [
                         ExerciseSpec(name: "Goblet Squat",       sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Liegestütze",        sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Kreuzheben (KH)",    sets: 1, repsMin: 10, repsMax: 10)
+                        ExerciseSpec(name: "Push-Up",            sets: 1, repsMin: 10, repsMax: 10),
+                        ExerciseSpec(name: "Dumbbell Deadlift",  sets: 1, repsMin: 10, repsMax: 10)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 12),
             DaySpec(name: "EMOM Ganzkörper", localizationKey: "plan.day.crossfitWeightedEmom", type: .fullBody, sequenceIndex: 2,
                     exercises: [
                         ExerciseSpec(name: "Kettlebell Swing",  sets: 1, repsMin: 12, repsMax: 12),
-                        ExerciseSpec(name: "Push Press (KH)",   sets: 1, repsMin: 10, repsMax: 10),
+                        ExerciseSpec(name: "Dumbbell Push Press", sets: 1, repsMin: 10, repsMax: 10),
                         ExerciseSpec(name: "Plank",              sets: 1, repsMin: 40, repsMax: 40)
                     ],
                     timeFormat: .emom, timeCapMinutes: 15),
@@ -1330,7 +1330,7 @@ public enum ProgramTemplates {
             // bei Cindys Auf-Zeit-Tag oben.
             DaySpec(name: "Auf Zeit: Thruster & Burpees", localizationKey: "plan.day.crossfitWeightedForTime", type: .fullBody, sequenceIndex: 3,
                     exercises: [
-                        ExerciseSpec(name: "Thruster (KH)", sets: 3, repsMin: 12, repsMax: 12),
+                        ExerciseSpec(name: "Dumbbell Thruster", sets: 3, repsMin: 12, repsMax: 12),
                         ExerciseSpec(name: "Burpees",        sets: 3, repsMin: 12, repsMax: 12, isTimeBased: false)
                     ],
                     timeFormat: .forTime)
@@ -1362,21 +1362,21 @@ public enum ProgramTemplates {
                     exercises: [
                         // #318 Vorlagen-Abdeckung: das Rumaenische Kreuzheben ist dieselbe Huefte-Beugen-Grundtechnik, belastet
                         // aber den Beinbeuger direkt (Funktional/Abnehmen verlangen ihn direkt; vorher nur indirekt).
-                        ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
+                        ExerciseSpec(name: "Dumbbell Romanian Deadlift", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                         ExerciseSpec(name: "Kettlebell Goblet Squat",     sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                         ExerciseSpec(name: "Plank",                       sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
                     ]),
             DaySpec(name: "Push, Pull & Core", localizationKey: "plan.day.kbPushPullCore", type: .fullBody, sequenceIndex: 2,
                     exercises: [
-                        ExerciseSpec(name: "Kettlebell Row einarmig",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
-                        ExerciseSpec(name: "Kettlebell Schulterdrücken sitzend",    sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 60),
-                        ExerciseSpec(name: "Sit-ups",                      sets: 3, repsMin: 15, repsMax: 15, restSeconds: 60)
+                        ExerciseSpec(name: "Kettlebell Single-Arm Row",    sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
+                        ExerciseSpec(name: "Kettlebell Seated Press",               sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 60),
+                        ExerciseSpec(name: "Sit-Up",                       sets: 3, repsMin: 15, repsMax: 15, restSeconds: 60)
                     ]),
             DaySpec(name: "Schwung & Ausdauer", localizationKey: "plan.day.kbSwingEndurance", type: .fullBody, sequenceIndex: 3,
                     exercises: [
                         ExerciseSpec(name: "Kettlebell Swing",        sets: 1, repsMin: 15, repsMax: 15),
                         ExerciseSpec(name: "Kettlebell Goblet Squat", sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Liegestütze",             sets: 1, repsMin: 5,  repsMax: 5)
+                        ExerciseSpec(name: "Push-Up",                 sets: 1, repsMin: 5,  repsMax: 5)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 15)
         ],
@@ -1423,13 +1423,13 @@ public enum ProgramTemplates {
                     exercises: [
                         ExerciseSpec(name: "Kettlebell Clean & Press",  sets: 6, repsMin: 8,  repsMax: 8,  restSeconds: 120),
                         ExerciseSpec(name: "Kettlebell Front Squat",    sets: 4, repsMin: 10, repsMax: 10, restSeconds: 90),
-                        ExerciseSpec(name: "Kettlebell Row einarmig",     sets: 4, repsMin: 12, repsMax: 12, restSeconds: 90)
+                        ExerciseSpec(name: "Kettlebell Single-Arm Row",   sets: 4, repsMin: 12, repsMax: 12, restSeconds: 90)
                     ]),
             DaySpec(name: "Metabolic Conditioning", localizationKey: "plan.day.kbMetcon", type: .fullBody, sequenceIndex: 3,
                     exercises: [
                         ExerciseSpec(name: "Kettlebell Swing",        sets: 1, repsMin: 20, repsMax: 20),
                         ExerciseSpec(name: "Kettlebell Goblet Squat", sets: 1, repsMin: 15, repsMax: 15),
-                        ExerciseSpec(name: "Liegestütze",             sets: 1, repsMin: 10, repsMax: 10),
+                        ExerciseSpec(name: "Push-Up",                 sets: 1, repsMin: 10, repsMax: 10),
                         ExerciseSpec(name: "Burpees",                  sets: 1, repsMin: 5,  repsMax: 5, isTimeBased: false)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 20)
@@ -1469,14 +1469,14 @@ public enum ProgramTemplates {
                         ExerciseSpec(name: "Kettlebell Front Squat", sets: 5, repsMin: 7,  repsMax: 7),
                         ExerciseSpec(name: "Kettlebell Thruster",   sets: 5, repsMin: 7,  repsMax: 7),
                         ExerciseSpec(name: "Kettlebell Swing",               sets: 5, repsMin: 7,  repsMax: 7),
-                        ExerciseSpec(name: "Kettlebell Row einarmig",        sets: 5, repsMin: 7,  repsMax: 7),
-                        ExerciseSpec(name: "Kettlebell Plyo-Liegestütze",     sets: 5, repsMin: 14, repsMax: 14)
+                        ExerciseSpec(name: "Kettlebell Single-Arm Row",      sets: 5, repsMin: 7,  repsMax: 7),
+                        ExerciseSpec(name: "Kettlebell Plyo Push-Up",         sets: 5, repsMin: 14, repsMax: 14)
                     ],
                     timeFormat: .circuit, circuitRounds: 5, circuitRestSeconds: 90, circuitMode: .fixedReps),
             DaySpec(name: "Schulter & Core", localizationKey: "plan.day.kbComplexShoulderCore", type: .fullBody, sequenceIndex: 2,
                     exercises: [
                         ExerciseSpec(name: "Kettlebell Windmill",     sets: 10, repsMin: 2, repsMax: 2),
-                        ExerciseSpec(name: "Pullover (KH)",  sets: 10, repsMin: 2, repsMax: 2),
+                        ExerciseSpec(name: "Dumbbell Pullover", sets: 10, repsMin: 2, repsMax: 2),
                         ExerciseSpec(name: "Kettlebell Windmill",     sets: 10, repsMin: 2, repsMax: 2)
                     ],
                     timeFormat: .circuit, circuitRounds: 10, circuitRestSeconds: 90, circuitMode: .toFailure),
@@ -1494,16 +1494,16 @@ public enum ProgramTemplates {
                     exercises: [
                         ExerciseSpec(name: "Kettlebell Figure 8",     sets: 1, repsMin: 10, repsMax: 10),
                         ExerciseSpec(name: "Kettlebell Windmill",                 sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Kettlebell Schulterdrücken sitzend",       sets: 1, repsMin: 10, repsMax: 10),
-                        ExerciseSpec(name: "Sit-ups", sets: 1, repsMin: 10, repsMax: 10)
+                        ExerciseSpec(name: "Kettlebell Seated Press",                  sets: 1, repsMin: 10, repsMax: 10),
+                        ExerciseSpec(name: "Sit-Up", sets: 1, repsMin: 10, repsMax: 10)
                     ],
                     timeFormat: .amrap, timeCapMinutes: 15),
             DaySpec(name: "Kraftausdauer", localizationKey: "plan.day.kbComplexEndurance", type: .fullBody, sequenceIndex: 5,
                     exercises: [
-                        ExerciseSpec(name: "Kettlebell Row einarmig",      sets: 5, repsMin: 5,  repsMax: 5),
+                        ExerciseSpec(name: "Kettlebell Single-Arm Row",    sets: 5, repsMin: 5,  repsMax: 5),
                         ExerciseSpec(name: "Kettlebell Swing",             sets: 5, repsMin: 5,  repsMax: 5),
                         ExerciseSpec(name: "Kettlebell Thruster", sets: 5, repsMin: 5,  repsMax: 5),
-                        ExerciseSpec(name: "Liegestütze",                  sets: 5, repsMin: 10, repsMax: 10)
+                        ExerciseSpec(name: "Push-Up",                      sets: 5, repsMin: 10, repsMax: 10)
                     ],
                     timeFormat: .circuit, circuitRounds: 5, circuitRestSeconds: 90, circuitMode: .fixedReps)
         ],
@@ -1531,13 +1531,13 @@ public enum ProgramTemplates {
                 // Review PR #317: die Beschreibung verspricht "alle grossen Muskelgruppen" - vorher fehlten Beinbeuger/
                 // Gesaess (direkt), vertikales Ziehen und der Core. Rumaenisches Kreuzheben, Latzug und Plank
                 // ersetzen Bizeps-Curl und ergaenzen; die Einheit liegt bei rund 45 Minuten (2 724 s nach PlanTimeEstimate).
-                ExerciseSpec(name: "Beinpresse",             sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
-                ExerciseSpec(name: "Rumänisches Kreuzheben", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Bankdrücken",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                ExerciseSpec(name: "Kabelrudern sitzend",    sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Latzug (Kabel)",         sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schulterdrücken (KH)",   sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Glute Bridge (auf Bank)", sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
+                ExerciseSpec(name: "Leg Press",              sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
+                ExerciseSpec(name: "Romanian Deadlift", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Bench Press",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
+                ExerciseSpec(name: "Cable Seated Row",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Cable Pulldown",         sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Shoulder Press", sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Glute Bridge (on Bench)", sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                  sets: 2, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
         ],
@@ -1562,21 +1562,21 @@ public enum ProgramTemplates {
         daysPerWeek: 2,
         days: [
             DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge",               sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
-                ExerciseSpec(name: "Bankdrücken",             sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Rudern vorgebeugt",       sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Schulterdrücken (stehend)", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
-                ExerciseSpec(name: "Rumänisches Kreuzheben",  sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5)
+                ExerciseSpec(name: "Back Squat",              sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
+                ExerciseSpec(name: "Bench Press",             sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Bent-Over Row",   sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Standing Overhead Press", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Romanian Deadlift",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5)
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Beinpresse",                        sets: 4, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 2.5),
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)",   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
-                ExerciseSpec(name: "Latzug (eng)",                      sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
-                ExerciseSpec(name: "Schulterdrücken (KH)",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
-                ExerciseSpec(name: "Bizeps-Curl (LH)",                  sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
+                ExerciseSpec(name: "Leg Press",                         sets: 4, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Incline Bench Press",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Reverse Grip Machine Lat Pulldown", sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
+                ExerciseSpec(name: "Barbell Curl",                      sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
                 // Review PR #317: Glute Bridge statt Trizepskickback - das Gesaess lief nur indirekt mit
                 // (Kniebeuge, Kreuzheben), Hypertrophie verlangt es direkt.
-                ExerciseSpec(name: "Glute Bridge (auf Bank)",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5)
+                ExerciseSpec(name: "Glute Bridge (on Bench)",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5)
             ])
         ],
         targetEnvironment: .gym,
@@ -1602,12 +1602,12 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Goblet Squat",              sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Bankdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rudern einarmig (KH)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schulterdrücken (KH)",      sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Bench Press",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",   sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Romanian Deadlift", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 // #318 Vorlagen-Abdeckung: Gesaess direkt (vorher nur indirekt) und Rumpf (fehlte ganz) - ohne Geraet.
-                ExerciseSpec(name: "Glute Bridge (BW)",         sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Glute Bridge",              sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Hammer Curl",               sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                     sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
@@ -1634,19 +1634,19 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Goblet Squat",              sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Bankdrücken (KH)",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rudern einarmig (KH)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schulterdrücken (KH)",      sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90)
+                ExerciseSpec(name: "Dumbbell Bench Press",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell One-Arm Row",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Shoulder Press",   sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Romanian Deadlift", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90)
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Bulgarische Kniebeuge (KH)",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Schrägbankdrücken aufwärts (KH)", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Chest Supported Row (KH)",         sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Bulgarian Split Squat",   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Incline Bench Press", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
+                ExerciseSpec(name: "Chest-Supported Dumbbell Row",     sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 // #318 Vorlagen-Abdeckung: Gesaess direkt (vorher nur indirekt: Bulgarische Kniebeuge, RDL) - ohne Geraet.
                 // Ersetzt den Hammer Curl (Arme sind keine der sieben Hauptgruppen; Rudern/Druecken trainieren sie mit):
                 // so bleibt Tag B bei ~29,5 Min. und die Vorlage passt weiter in ein 30-Minuten-Budget.
-                ExerciseSpec(name: "Glute Bridge (BW)",                sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Glute Bridge",                     sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                            sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
         ],
@@ -1671,18 +1671,18 @@ public enum ProgramTemplates {
         daysPerWeek: 2,
         days: [
             DaySpec(name: "Ganzkörper A", localizationKey: "plan.day.fullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge (BW)",      sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
-                ExerciseSpec(name: "Liegestütze",         sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Ausfallschritte (BW)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Glute Bridge (BW)",   sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Bodyweight Squat",    sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
+                ExerciseSpec(name: "Push-Up",             sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Bodyweight Lunges", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Glute Bridge",        sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Plank",               sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ]),
             DaySpec(name: "Ganzkörper B", localizationKey: "plan.day.fullBodyB", type: .fullBody, sequenceIndex: 2, exercises: [
-                ExerciseSpec(name: "Walking Ausfallschritt", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Rückenstrecken (Boden)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Pike Liegestütze",       sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Walking Lunge", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Floor Back Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Pike Push-up",           sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Mountain Climbers",      sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60),
-                ExerciseSpec(name: "Seitstütz",              sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60)
+                ExerciseSpec(name: "Side Plank",             sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60)
             ])
         ],
         targetEnvironment: .noEquipment,
@@ -1706,14 +1706,14 @@ public enum ProgramTemplates {
         daysPerWeek: 1,
         days: [
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge (BW)",       sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
-                ExerciseSpec(name: "Liegestütze",          sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Bodyweight Squat",     sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
+                ExerciseSpec(name: "Push-Up",              sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
                 // #318 Vorlagen-Abdeckung: die Beschreibung verspricht "Drücken, Hüfte" - vertikales Druecken (Schulter
                 // direkt) und die Hueft-Streckung (Gesaess) fehlten. Wie in bodyweight_2x, ohne Geraet.
-                ExerciseSpec(name: "Pike Liegestütze",     sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Ausfallschritte (BW)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
-                ExerciseSpec(name: "Glute Bridge (BW)",    sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
-                ExerciseSpec(name: "Rückenstrecken (Boden)", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Pike Push-up",         sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Bodyweight Lunges", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
+                ExerciseSpec(name: "Glute Bridge",         sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
+                ExerciseSpec(name: "Floor Back Extension", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Plank",                sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
         ],

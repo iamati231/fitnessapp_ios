@@ -175,7 +175,7 @@ final class FourWeekReviewAssemblerTests: XCTestCase {
         let day = TrainingDay(name: "Ganzkörper", weekday: 2, type: .fullBody, plan: plan)
         context.insert(day)
         let squat = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 10,
+            name: "Back Squat", exerciseTemplateID: UUID(), sets: 3, repsMin: 8, repsMax: 10,
             suggestedWeight: 50, orderIndex: 0, targetRir: 2, isCompound: true, day: day
         )
         squat.deloadOriginalWeight = 100

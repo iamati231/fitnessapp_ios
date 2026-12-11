@@ -36,15 +36,15 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
 
         // Exercises mit pullUpBar-Requirement (inkl. Türrahmen/Fußfixierung-Proxies)
         let pullUpBarExercises: Set<String> = [
-            "Klimmzüge (weit)",
-            "Klimmzüge (eng/Chin-up)",
-            "Klimmzüge",
-            "Australian Pull-ups",
-            "Handtuch-Rudern (Türrahmen)",
-            "Dips (Brust)",
-            "Dips (Trizeps)",
+            "Wide-Grip Pull-Up",
+            "Chin-Up",
+            "Pull-Up",
+            "Australian Pull-Up",
+            "Towel Row (Doorframe)",
+            "Chest Dips",
+            "Triceps Dips",
             "Nordic Curls",
-            // "Glute-Ham Raise (BW)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
+            // "Glute-Ham Raise (Bodyweight)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
             // nicht .pullUpBar (Issue #314, unabhaengiges Review).
         ]
 
@@ -73,15 +73,15 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
         }
 
         let pullUpBarExercises: Set<String> = [
-            "Klimmzüge (weit)",
-            "Klimmzüge (eng/Chin-up)",
-            "Klimmzüge",
-            "Australian Pull-ups",
-            "Handtuch-Rudern (Türrahmen)",
-            "Dips (Brust)",
-            "Dips (Trizeps)",
+            "Wide-Grip Pull-Up",
+            "Chin-Up",
+            "Pull-Up",
+            "Australian Pull-Up",
+            "Towel Row (Doorframe)",
+            "Chest Dips",
+            "Triceps Dips",
             "Nordic Curls",
-            // "Glute-Ham Raise (BW)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
+            // "Glute-Ham Raise (Bodyweight)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
             // nicht .pullUpBar (Issue #314, unabhaengiges Review).
         ]
 

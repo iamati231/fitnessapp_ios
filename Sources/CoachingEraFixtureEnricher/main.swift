@@ -180,7 +180,7 @@ do {
     ctx.insert(day)
 
     let exercise = Exercise(
-        name: "Bankdrücken",
+        name: "Bench Press",
         sets: 4,
         repsMin: 6,
         repsMax: 10,
@@ -208,7 +208,7 @@ do {
 
     // --- ExerciseTemplate ---
     let template = ExerciseTemplate(
-        name: "Bankdrücken",
+        name: "Bench Press",
         equipment: .barbell,
         primaryMuscle: .chest
     )
@@ -244,7 +244,7 @@ do {
     // --- PersonalRecordEntry ---
     let pr = PersonalRecordEntry(
         date: now,
-        exerciseName: "Bankdrücken",
+        exerciseName: "Bench Press",
         exerciseTemplateID: nil,
         kindRaw: "heaviestWeight",
         value: 100.0,

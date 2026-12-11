@@ -6,7 +6,7 @@ import DeltiqCore
 @Model
 public final class Exercise {
     /// **System-Name** — der deutsche Library-Eintrag-Name beim Adopt
-    /// (z.B. "Bankdrücken"). Wird intern fuer Library-Lookups verwendet
+    /// (z.B. "Bench Press"). Wird intern fuer Library-Lookups verwendet
     /// (ExerciseLibraryData.first(where: $0.name == name) liefert die
     /// Belastungsfaktoren + localizationKey). Der User soll diesen Wert
     /// NIE direkt sehen — Display-Pfad geht ueber `displayName`-Extension,

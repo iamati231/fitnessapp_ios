@@ -288,12 +288,12 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         let container = try makeContainer()
         let context = container.mainContext
 
-        // "Bankdrücken" ist im Systemkatalog (barbell). Wir erstellen eine
+        // "Bench Press" ist im Systemkatalog (barbell). Wir erstellen eine
         // Custom-Variante mit bodyweight — beim Wechsel zu noEquipment muss sie
         // als Custom (bodyweight → kompatibel) behandelt werden, nicht als
         // System-Exercise (barbell → würde gswappt).
         let customTemplate = ExerciseTemplate(
-            name: "Bankdrücken",
+            name: "Bench Press",
             equipment: .bodyweight,
             primaryMuscle: .chest,
             isCustom: true
@@ -305,7 +305,7 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         let day = TrainingDay(name: "Tag 1", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let exercise = Exercise(
-            name: "Bankdrücken",
+            name: "Bench Press",
             orderIndex: 0,
             equipment: .bodyweight,
             day: day
@@ -335,10 +335,10 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         context.insert(plan)
         let day = TrainingDay(name: "Tag 1", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
-        // "Bankdrücken" ist im Systemkatalog (barbell). exerciseTemplateID zeigt
+        // "Bench Press" ist im Systemkatalog (barbell). exerciseTemplateID zeigt
         // auf ein Template, das nicht im Store existiert.
         let exercise = Exercise(
-            name: "Bankdrücken",
+            name: "Bench Press",
             orderIndex: 0,
             equipment: .bodyweight,
             day: day
@@ -363,7 +363,7 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
     /// Simuliert eine gelöschte Custom-Vorlage bei weiterbestehendem Plan-Exercise.
     private func makePlanWithDeletedTemplate(
         exerciseEquipment: Equipment?,
-        exerciseName: String = "Bankdrücken",
+        exerciseName: String = "Bench Press",
         in context: ModelContext
     ) throws -> (plan: TrainingPlan, exercise: Exercise) {
         let template = ExerciseTemplate(name: exerciseName, equipment: .bodyweight, primaryMuscle: .chest, isCustom: true)
@@ -388,7 +388,7 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
     }
 
     func testPreviewMigrateAllBodyweightDeletedTemplateProducesNoSwapNoArchived() throws {
-        // "Bankdrücken" ist Katalogname (barbell im System), aber Template gelöscht + bodyweight →
+        // "Bench Press" ist Katalogname (barbell im System), aber Template gelöscht + bodyweight →
         // isSystemExercise = false → Custom-Pfad → bodyweight kompatibel mit noEquipment → nichts archiviert.
         let container = try makeContainer()
         let context = container.mainContext
@@ -466,14 +466,14 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
 
     func testLegacyNilTemplateIDWithSystemNameIsNotTreatedAsCustom() throws {
         // Legacy-Schutz: exerciseTemplateID == nil → isSystemExercise nutzt byName-Fallback.
-        // "Bankdrücken" ist im Systemkatalog → Swap-Pfad (Bankdrücken → Liegestütze), kein Custom-Keep.
+        // "Bench Press" ist im Systemkatalog → Swap-Pfad (Bankdrücken → Liegestütze), kein Custom-Keep.
         let container = try makeContainer()
         let context = container.mainContext
         let plan = TrainingPlan(name: "Test", programType: "custom", isActive: true)
         context.insert(plan)
         let day = TrainingDay(name: "Tag 1", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
-        let exercise = Exercise(name: "Bankdrücken", orderIndex: 0, equipment: .barbell, day: day)
+        let exercise = Exercise(name: "Bench Press", orderIndex: 0, equipment: .barbell, day: day)
         // exerciseTemplateID bewusst nil lassen (Legacy-Eintrag)
         context.insert(exercise)
         try context.save()

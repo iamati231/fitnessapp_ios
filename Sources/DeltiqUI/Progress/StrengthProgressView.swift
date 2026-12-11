@@ -393,7 +393,7 @@ public struct StrengthProgressView: View {
     // retriggers `scheduleRefresh()`), `cachedLogs` could repartition between
     // the two reads. Since `exerciseKey` groups by templateID, and two
     // distinct `ExerciseTemplate`s can legitimately share a display name
-    // (confirmed live: two separate "Kniebeuge" entries with different
+    // (confirmed live: two separate "Back Squat" entries with different
     // templateIDs), a `summary.templateID` captured from the OLDER snapshot
     // can match zero logs in the NEWER one even though the exercise has real
     // data - `oneRMHistory`/`bestSets` then return empty and the detail view

@@ -27,7 +27,7 @@ import DeltiqData
 /// Verhalten vor dieser Phase (siehe `resolvedExerciseTemplateID`-Aufrufer).
 ///
 /// **MUSS NACH `ExerciseNameBackfill.runIfNeeded` laufen** — sonst waeren
-/// Fremdsprach-Namens-Snapshots (z.B. "Treadmill" statt "Laufband") noch
+/// Fremdsprach-Namens-Snapshots (z.B. "Treadmill" statt "Treadmill") noch
 /// nicht auf den DE-Base umgeschrieben und fielen faelschlich als
 /// unaufloesbar durch.
 ///

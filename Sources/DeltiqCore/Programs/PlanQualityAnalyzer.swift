@@ -378,7 +378,7 @@ public enum PlanQualityAnalyzer {
                 }
             }
             let hasOwnFormat = day.timeFormat != nil
-            // Aufwaerm-/Ausklang-Eintraege gleichen Namens ("Gehen / Einlaufen") und Zeitformate mit
+            // Aufwaerm-/Ausklang-Eintraege gleichen Namens ("Warm-Up Walk") und Zeitformate mit
             // Links-/Rechts-Paaren (Kettlebell Windmill) sind gewollt - nur Arbeitssaetze zaehlen.
             let workingNames = day.exercises.filter { $0.role == .workingSet }.map(\.name)
             if !hasOwnFormat, Set(workingNames).count != workingNames.count {

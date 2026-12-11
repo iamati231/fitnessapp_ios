@@ -21,7 +21,7 @@ import DeltiqCore
 /// jeden Library-Eintrag mit `localizationKey` die DE/EN/TR-Translation
 /// abgefragt wird. Damit erkennen wir z.B. dass "Koşu Bandı" (TR von
 /// "exercise.name.treadmill") in Wirklichkeit dem Eintrag mit DE-Base
-/// "Laufband" entspricht.
+/// "Treadmill" entspricht.
 ///
 /// Locales sind hartcoded auf `["de", "en", "tr"]` — das matched die
 /// `Localizable.xcstrings`-Sprachen. Wenn spaeter eine 4. Sprache dazu kommt,

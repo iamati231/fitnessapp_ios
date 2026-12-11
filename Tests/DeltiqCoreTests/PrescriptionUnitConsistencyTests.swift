@@ -39,7 +39,7 @@ final class PrescriptionUnitConsistencyTests: XCTestCase {
 
     func testExerciseSwapKeepsTheUnitOfTheTargetAndRedosesOnAChange() {
         let originals: [(label: String, spec: ExerciseSpec)] = [
-            ("Bankdruecken (Wdh.)", ExerciseSpec(name: "Bankdrücken", sets: 4, repsMin: 6, repsMax: 8, restSeconds: 120, targetRir: 1.5)),
+            ("Bankdruecken (Wdh.)", ExerciseSpec(name: "Bench Press", sets: 4, repsMin: 6, repsMax: 8, restSeconds: 120, targetRir: 1.5)),
             ("Plank (Sek., Katalog)", ExerciseSpec(name: "Plank", sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)),
             ("Burpees (Wdh., explizit)", ExerciseSpec(name: "Burpees", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60, isTimeBased: false)),
             ("Burpees (Sek., Katalog)", ExerciseSpec(name: "Burpees", sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)),
@@ -167,8 +167,8 @@ final class PrescriptionUnitConsistencyTests: XCTestCase {
     }
 
     func testASlotAlternativeWithAnotherUnitIsReDosedInItsOwnUnit() throws {
-        let authored = ExerciseSpec(name: "Bankdrücken", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90, targetRir: 1.5)
-        let slot = TemplateSlot(defaultExerciseName: "Bankdrücken", reviewedAlternatives: ["Plank"], sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90)
+        let authored = ExerciseSpec(name: "Bench Press", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90, targetRir: 1.5)
+        let slot = TemplateSlot(defaultExerciseName: "Bench Press", reviewedAlternatives: ["Plank"], sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90)
         let resolved = try XCTUnwrap(template(authored: authored, slot: slot).resolvedSlots(against: nothingAvailable))
         XCTAssertEqual(resolved.usedAlternatives.map(\.usedName), ["Plank"], "Vorbedingung: der Slot muss auf die Alternative fallen")
         let spec = try XCTUnwrap(resolved.days.first?.exercises.first)
@@ -181,7 +181,7 @@ final class PrescriptionUnitConsistencyTests: XCTestCase {
         XCTAssertEqual(spec.targetRir, 1.5, "der Alternative bleibt die RIR der Vorlagen-Vorgabe")
     }
 
-    /// Der echte Fall: hybrid_performance mit Kurzhanteln ersetzt "Wadenheben (stehend, LH)" (12-15 Wdh.)
+    /// Der echte Fall: hybrid_performance mit Kurzhanteln ersetzt "Barbell Standing Calf Raise" (12-15 Wdh.)
     /// durch "Farmer's Walk" (zeitbasiert).
     func testHybridPerformanceDumbbellFarmersWalkIsAHoldDoseNotRepetitions() throws {
         let hybrid = try XCTUnwrap(ProgramTemplates.all.first { $0.id == "hybrid_performance" })
@@ -240,7 +240,7 @@ final class PrescriptionUnitConsistencyTests: XCTestCase {
         var draft = PlanDraft(generated: [
             DaySpec(name: "A", type: .push, sequenceIndex: 1, exercises: [burpeesReps, plank]),
             DaySpec(name: "B", type: .pull, sequenceIndex: 2, exercises: [burpeesSeconds]),
-            DaySpec(name: "C", type: .legs, sequenceIndex: 3, exercises: [ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 8, repsMax: 10)])
+            DaySpec(name: "C", type: .legs, sequenceIndex: 3, exercises: [ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 8, repsMax: 10)])
         ])
         let dayA = draft.days[0].id
         let dayB = draft.days[1].id
@@ -255,7 +255,7 @@ final class PrescriptionUnitConsistencyTests: XCTestCase {
         // Wdh.-Geschwister - die explizit als Wiederholungen geschriebenen Burpees zaehlen dazu.
         let plankID = try XCTUnwrap(draft.days.first { $0.id == dayA }?.exercises.last?.id)
         let siblings = try resolved("A").exercises
-        let crunches = try XCTUnwrap(ExerciseLibraryData.byName["Crunches (BW)"])
+        let crunches = try XCTUnwrap(ExerciseLibraryData.byName["Crunches"])
         let swapped = ExerciseAlternativeFinder.adjustedSpec(replacing: plank, with: crunches, alongside: siblings, experience: .intermediate)
         XCTAssertTrue(draft.replaceExercise(dayID: dayA, exerciseID: plankID, with: swapped))
         let exercisesA = try resolved("A").exercises

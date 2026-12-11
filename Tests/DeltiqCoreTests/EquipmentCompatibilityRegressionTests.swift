@@ -16,14 +16,14 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
 
     func testHandtuchRudernIsIncompatibleWithNoEquipment() {
         XCTAssertFalse(
-            ExerciseLibraryData.isCompatibleWith(exerciseName: "Handtuch-Rudern (Türrahmen)", environment: .noEquipment),
+            ExerciseLibraryData.isCompatibleWith(exerciseName: "Towel Row (Doorframe)", environment: .noEquipment),
             "Handtuch-Rudern braucht Fixpunkt — darf nicht als noEquipment-kompatibel gelten"
         )
     }
 
     func testAustralianPullupsIsIncompatibleWithNoEquipment() {
         XCTAssertFalse(
-            ExerciseLibraryData.isCompatibleWith(exerciseName: "Australian Pull-ups", environment: .noEquipment),
+            ExerciseLibraryData.isCompatibleWith(exerciseName: "Australian Pull-Up", environment: .noEquipment),
             "Australian Pull-ups braucht Klimmzugstange — darf nicht als noEquipment-kompatibel gelten"
         )
     }
@@ -37,7 +37,7 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
 
     func testLiegestuetzeIsCompatibleWithNoEquipment() {
         XCTAssertTrue(
-            ExerciseLibraryData.isCompatibleWith(exerciseName: "Liegestütze", environment: .noEquipment),
+            ExerciseLibraryData.isCompatibleWith(exerciseName: "Push-Up", environment: .noEquipment),
             "Liegestütze ist echte Körpergewichtsübung — muss noEquipment-kompatibel sein"
         )
     }
@@ -64,12 +64,12 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
     }
 
     func testLiegestuetzeAlreadyCompatibleWithNoEquipment() {
-        let result = ExerciseLibraryData.resolveAlternative(forExerciseName: "Liegestütze", targetEnvironment: .noEquipment)
+        let result = ExerciseLibraryData.resolveAlternative(forExerciseName: "Push-Up", targetEnvironment: .noEquipment)
         XCTAssertEqual(result, .stayCompatible, "Liegestütze braucht keine Alternative — ist schon kompatibel")
     }
 
     /// Regression fuer einen Fast-Fehler bei der GIF-Bibliotheks-Bereinigung
-    /// (Issue #314): "Hip Thrust (BW)" waere beinahe deaktiviert worden,
+    /// (Issue #314): "Bodyweight Hip Thrust" waere beinahe deaktiviert worden,
     /// obwohl es als .noEquipment-Ziel in `alternatives` fuer mehrere
     /// Quell-Uebungen hardcodiert ist — PlanEnvironmentMigrator haette
     /// lautlos auf eine deaktivierte Uebung verwiesen. resolveAlternative
@@ -92,20 +92,20 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
     /// Equipment zur Umgebung passt - sonst bliebe ein Nutzer stillschweigend
     /// auf einer fachlich als falsch erkannten Uebung (fehlende/falsche GIF)
     /// haengen, ohne Warn-Indicator und ohne Versuch, einen aktiven Ersatz zu
-    /// finden. "T-Bar Rudern" (equipment: .barbell, kompatibel mit .gym) hat
+    /// finden. "T-Bar Row" (equipment: .barbell, kompatibel mit .gym) hat
     /// keinen Eintrag in `alternatives` -> muss auf `.keep` fallen, nicht auf
     /// `.stayCompatible`.
     func testResolveAlternativeNeverReturnsStayCompatibleForADeactivatedSource() {
         // Issue #314 (Qualitaetssicherung, unabhaengiges Review): neben dem
-        // bestehenden Fall ("T-Bar Rudern") konkret auch die 4 im Zuge dieses
+        // bestehenden Fall ("T-Bar Row") konkret auch die 4 im Zuge dieses
         // Issues als "vorbereitet" deaktivierten neuen Ersatzuebungen pruefen
         // (Review-Nachbesserung: die 4 juengeren Namen wurden reaktiviert,
         // ihre Nachfolger stattdessen deaktiviert) -- nicht nur per
         // generischem Sweep oben, sondern mit expliziten Namen, damit ein
         // kuenftiges versehentliches Reaktivieren eines einzelnen Namens
         // sofort auffaellt statt im generischen Test unterzugehen.
-        let deactivatedSources = ["T-Bar Rudern", "Glute-Ham Raise (BW)", "Smith Machine Leg Press",
-                                   "Band Trizeps-Seitstreckung", "Band Chest Press einarmig"]
+        let deactivatedSources = ["T-Bar Row", "Glute-Ham Raise (Bodyweight)", "Smith Machine Leg Press",
+                                   "Band Side Triceps Extension", "Band One-Arm Chest Press"]
         for name in deactivatedSources {
             XCTAssertTrue(ExerciseLibraryData.byName[name]?.isDeactivated == true,
                            "'\(name)' wird hier als deaktiviert erwartet -- Katalog-Eintrag pruefen")
@@ -128,10 +128,10 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
     /// Name vertippt) faellt damit sofort auf.
     func testEachDeactivatedExerciseHasAnActiveSuccessorAlreadyInCatalog() {
         let successorPairs = [
-            (old: "Glute-Ham Raise (BW)", new: "Nordic Curls"),
-            (old: "Smith Machine Leg Press", new: "Beinpresse"),
-            (old: "Band Trizeps-Seitstreckung", new: "Band Trizepsdrücken"),
-            (old: "Band Chest Press einarmig", new: "Band Chest Press stehend"),
+            (old: "Glute-Ham Raise (Bodyweight)", new: "Nordic Curls"),
+            (old: "Smith Machine Leg Press", new: "Leg Press"),
+            (old: "Band Side Triceps Extension", new: "Band Triceps Pushdown"),
+            (old: "Band One-Arm Chest Press", new: "Standing Band Chest Press"),
         ]
         for pair in successorPairs {
             guard let oldSpec = ExerciseLibraryData.byName[pair.old] else {
@@ -149,39 +149,39 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
     // MARK: - 3. Gym-kompatibel bei allen Environments
 
     func testLiegestuetzeIsCompatibleWithGym() {
-        XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: "Liegestütze", environment: .gym))
+        XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: "Push-Up", environment: .gym))
     }
 
     func testLiegestuetzeIsCompatibleWithHomeGym() {
-        XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: "Liegestütze", environment: .homeGym))
+        XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: "Push-Up", environment: .homeGym))
     }
 
     // MARK: - 4. P2-Regression: Dips brauchen Gerät (Issue #11)
 
     func testDipsBrustIsIncompatibleWithNoEquipment() {
         XCTAssertFalse(
-            ExerciseLibraryData.isCompatibleWith(exerciseName: "Dips (Brust)", environment: .noEquipment),
+            ExerciseLibraryData.isCompatibleWith(exerciseName: "Chest Dips", environment: .noEquipment),
             "Dips (Brust) benötigt Stange/Parallelbarren — darf nicht noEquipment-kompatibel sein"
         )
     }
 
     func testDipsTrizepsIsIncompatibleWithNoEquipment() {
         XCTAssertFalse(
-            ExerciseLibraryData.isCompatibleWith(exerciseName: "Dips (Trizeps)", environment: .noEquipment),
+            ExerciseLibraryData.isCompatibleWith(exerciseName: "Triceps Dips", environment: .noEquipment),
             "Dips (Trizeps) benötigt Stange/Parallelbarren — darf nicht noEquipment-kompatibel sein"
         )
     }
 
     func testDipsBrustStangeIsIncompatibleWithNoEquipment() {
         XCTAssertFalse(
-            ExerciseLibraryData.isCompatibleWith(exerciseName: "Dips Brust (Stange)", environment: .noEquipment),
+            ExerciseLibraryData.isCompatibleWith(exerciseName: "Chest Dip (Bar)", environment: .noEquipment),
             "Dips Brust (Stange) benötigt Stange — darf nicht noEquipment-kompatibel sein"
         )
     }
 
     func testKlimmzugSupinationsgrifIsIncompatibleWithNoEquipment() {
         XCTAssertFalse(
-            ExerciseLibraryData.isCompatibleWith(exerciseName: "Klimmzug Supinationsgriff", environment: .noEquipment),
+            ExerciseLibraryData.isCompatibleWith(exerciseName: "Reverse-Grip Pull-Up", environment: .noEquipment),
             "Klimmzug Supinationsgriff benötigt Klimmzugstange — darf nicht noEquipment-kompatibel sein"
         )
     }
@@ -190,9 +190,9 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
 
     func testSchraegbankAbwaertsNoEquipAlternativeIsLiegestuetzAbwaerts() {
         let result = ExerciseLibraryData.resolveAlternative(
-            forExerciseName: "Schrägbankdrücken (abwärts)", targetEnvironment: .noEquipment)
+            forExerciseName: "Decline Bench Press", targetEnvironment: .noEquipment)
         if case .swap(let spec) = result {
-            XCTAssertEqual(spec.name, "Liegestütz abwärts",
+            XCTAssertEqual(spec.name, "Decline Push-Up",
                            "Schrägbankdrücken (abwärts) → noEquipment muss 'Liegestütz abwärts' sein, nicht Dips")
         } else {
             XCTFail("Erwartet .swap, got \(result)")
@@ -201,9 +201,9 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
 
     func testTrizepsstreckerUeberKopfKabelAlternativeIsDiamantLiegestuetze() {
         let result = ExerciseLibraryData.resolveAlternative(
-            forExerciseName: "Trizepsstrecker über Kopf (Kabel)", targetEnvironment: .noEquipment)
+            forExerciseName: "Cable Overhead Triceps Extension", targetEnvironment: .noEquipment)
         if case .swap(let spec) = result {
-            XCTAssertEqual(spec.name, "Diamant-Liegestütze",
+            XCTAssertEqual(spec.name, "Diamond Push-Up",
                            "Trizepsstrecker über Kopf (Kabel) → noEquipment muss 'Diamant-Liegestütze' sein")
         } else {
             XCTFail("Erwartet .swap, got \(result)")
@@ -212,9 +212,9 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
 
     func testTrizepsExtensionStehendKHAlternativeIsDiamantLiegestuetze() {
         let result = ExerciseLibraryData.resolveAlternative(
-            forExerciseName: "Trizeps Extension stehend (KH)", targetEnvironment: .noEquipment)
+            forExerciseName: "Dumbbell Standing Triceps Extension", targetEnvironment: .noEquipment)
         if case .swap(let spec) = result {
-            XCTAssertEqual(spec.name, "Diamant-Liegestütze",
+            XCTAssertEqual(spec.name, "Diamond Push-Up",
                            "Trizeps Extension stehend (KH) → noEquipment muss 'Diamant-Liegestütze' sein")
         } else {
             XCTFail("Erwartet .swap, got \(result)")
@@ -238,19 +238,19 @@ final class HyperextensionAuditRegressionTests: XCTestCase {
             file: file, line: line)
     }
 
-    func testRudernVorgebeugtKeepsForNoEquipment()     { assertKeepForNoEquipment("Rudern vorgebeugt") }
+    func testRudernVorgebeugtKeepsForNoEquipment()     { assertKeepForNoEquipment("Barbell Bent-Over Row") }
     func testPendlayRowKeepsForNoEquipment()           { assertKeepForNoEquipment("Pendlay Row") }
-    func testRudernEinarmigKHKeepsForNoEquipment()     { assertKeepForNoEquipment("Rudern einarmig (KH)") }
+    func testRudernEinarmigKHKeepsForNoEquipment()     { assertKeepForNoEquipment("Dumbbell One-Arm Row") }
     func testLatzugBreitKeepsForNoEquipment()          { assertKeepForNoEquipment("Latzug (breit)") }
-    func testLatzugEngKeepsForNoEquipment()            { assertKeepForNoEquipment("Latzug (eng)") }
+    func testLatzugEngKeepsForNoEquipment()            { assertKeepForNoEquipment("Reverse Grip Machine Lat Pulldown") }
     func testRudernMaschineKeepsForNoEquipment()       { assertKeepForNoEquipment("Rudern (Maschine)") }
-    func testKabelrudernSitzendKeepsForNoEquipment()   { assertKeepForNoEquipment("Kabelrudern sitzend") }
+    func testKabelrudernSitzendKeepsForNoEquipment()   { assertKeepForNoEquipment("Cable Seated Row") }
     func testLatzugWeitKeepsForNoEquipment()           { assertKeepForNoEquipment("Latzug (weit)") }
-    func testChestSupportedRowKHKeepsForNoEquipment()  { assertKeepForNoEquipment("Chest Supported Row (KH)") }
-    func testPulloverKHKeepsForNoEquipment()           { assertKeepForNoEquipment("Pullover (KH)") }
-    func testLatzugKabelKeepsForNoEquipment()          { assertKeepForNoEquipment("Latzug (Kabel)") }
+    func testChestSupportedRowKHKeepsForNoEquipment()  { assertKeepForNoEquipment("Chest-Supported Dumbbell Row") }
+    func testPulloverKHKeepsForNoEquipment()           { assertKeepForNoEquipment("Dumbbell Pullover") }
+    func testLatzugKabelKeepsForNoEquipment()          { assertKeepForNoEquipment("Cable Pulldown") }
     func testReverseFlysaMaschineKeepsForNoEquipment() { assertKeepForNoEquipment("Reverse Flys (Maschine)") }
-    func testReverseFlyesKHKeepsForNoEquipment()       { assertKeepForNoEquipment("Reverse Flyes (KH)") }
+    func testReverseFlyesKHKeepsForNoEquipment()       { assertKeepForNoEquipment("Dumbbell Reverse Fly") }
 }
 // MARK: - Issue #12: Custom-Exercise Equipment Compatibility
 
@@ -370,16 +370,16 @@ final class LocationSwitchAlternativesTests: XCTestCase {
     }
 
     func testHomeGymKeepsDumbbellExercisesWithoutFurnitureAndDropsTheRest() {
-        for name in ["Goblet Squat", "Hammer Curl", "Liegestütze", "Seitheben"] {
+        for name in ["Goblet Squat", "Hammer Curl", "Push-Up", "Lateral Raise"] {
             XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: name, environment: .homeGym), name)
         }
-        for name in ["Bankdrücken (KH)", "Kniebeuge", "Klimmzüge", "Beinpresse", "Latzug (eng)"] {
+        for name in ["Dumbbell Bench Press", "Back Squat", "Pull-Up", "Leg Press", "Reverse Grip Machine Lat Pulldown"] {
             XCTAssertFalse(ExerciseLibraryData.isCompatibleWith(exerciseName: name, environment: .homeGym), name)
         }
     }
 
     func testNoEquipmentStaysBodyweightOnly() {
-        for name in ["Goblet Squat", "Hammer Curl", "Klimmzüge", "Dips (Brust)"] {
+        for name in ["Goblet Squat", "Hammer Curl", "Pull-Up", "Chest Dips"] {
             XCTAssertFalse(ExerciseLibraryData.isCompatibleWith(exerciseName: name, environment: .noEquipment), name)
         }
         for spec in activeSpecs where ExerciseLibraryData.isCompatibleWith(exerciseName: spec.name, environment: .noEquipment) {
@@ -435,7 +435,7 @@ final class LocationSwitchAlternativesTests: XCTestCase {
     }
 
     func testHomeFallbackPrefersCommonEquipmentOverKettlebellAndBand() {
-        guard case .swap(let target) = ExerciseLibraryData.resolveAlternative(forExerciseName: "Chest Supported Row (KH)", targetEnvironment: .homeGym) else {
+        guard case .swap(let target) = ExerciseLibraryData.resolveAlternative(forExerciseName: "Chest-Supported Dumbbell Row", targetEnvironment: .homeGym) else {
             return XCTFail("Chest Supported Row (KH) braucht eine Bank, zuhause muss es einen Ersatz geben")
         }
         XCTAssertEqual(target.equipment, .dumbbell, target.name)
@@ -469,16 +469,16 @@ final class LocationSwitchAlternativesTests: XCTestCase {
 
     func testSwapNeverPicksANameTheDayAlreadyHas() {
         XCTAssertEqual(
-            ExerciseLibraryData.resolveAlternative(forExerciseName: "Bankdrücken", targetEnvironment: .homeGym).swapName,
-            "Liegestütze"
+            ExerciseLibraryData.resolveAlternative(forExerciseName: "Bench Press", targetEnvironment: .homeGym).swapName,
+            "Push-Up"
         )
         let second = ExerciseLibraryData.resolveAlternative(
-            forExerciseName: "Bankdrücken (KH)", targetEnvironment: .homeGym, excluding: ["Liegestütze"])
+            forExerciseName: "Dumbbell Bench Press", targetEnvironment: .homeGym, excluding: ["Push-Up"])
         XCTAssertNotNil(second.swapName)
-        XCTAssertNotEqual(second.swapName, "Liegestütze")
+        XCTAssertNotEqual(second.swapName, "Push-Up")
         XCTAssertEqual(
             ExerciseLibraryData.resolveAlternative(
-                forExerciseName: "Bankdrücken", targetEnvironment: .noEquipment, excluding: ["Liegestütze"]),
+                forExerciseName: "Bench Press", targetEnvironment: .noEquipment, excluding: ["Push-Up"]),
             .keep,
             "ohne Heim-Suche bleibt es bei archivieren statt doppelt"
         )
@@ -488,8 +488,8 @@ final class LocationSwitchAlternativesTests: XCTestCase {
 
     func testCardioMachinesSwapToOutdoorCardioEverywhere() {
         let expected: [String: String] = [
-            "Laufband": "Easy Run", "Stepper": "Easy Run", "Crosstrainer": "Easy Run",
-            "Fahrradergometer": "Radfahren (outdoor)", "Gehen am Laufband (Steigung)": "Gehen / Einlaufen",
+            "Treadmill": "Easy Run", "Stair Stepper": "Easy Run", "Elliptical": "Easy Run",
+            "Exercise Bike": "Outdoor Cycling", "Walking on Incline Treadmill": "Warm-Up Walk",
         ]
         for (source, target) in expected {
             for env in [EnvironmentType.homeGym, .noEquipment] {

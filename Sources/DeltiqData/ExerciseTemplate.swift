@@ -33,7 +33,7 @@ public final class ExerciseTemplate {
 
     /// DEL-080: True fuer Cardio-Lifts. Wird vom DayEditor beim Picker-Pick
     /// auf `Exercise.isCardio` propagiert — sodass Ad-Hoc-Cardio-Einheiten
-    /// (z.B. "Freier Lauf" am Ende eines Strength-Tags) automatisch korrekt
+    /// (z.B. "Outdoor Run" am Ende eines Strength-Tags) automatisch korrekt
     /// klassifiziert sind. Default false → bestehende Library-Eintraege
     /// (Strength) bleiben unangetastet.
     public var isCardio: Bool = false

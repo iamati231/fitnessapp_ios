@@ -11,7 +11,7 @@ import DeltiqData
 /// `DayEditorView.addExercise` und `ActiveWorkoutView.addAdHocExercise`
 /// `template.displayName` (locale-resolved) in `Exercise.name`. Damit
 /// landeten z.B. "Koşu Bandı" (TR), "Treadmill" (EN) statt des stabilen
-/// DE-Base "Laufband" in der DB. Folgeeffekt: nach Sprachwechsel rendert
+/// DE-Base "Treadmill" in der DB. Folgeeffekt: nach Sprachwechsel rendert
 /// die UI weiterhin den eingefrorenen Fremdsprach-String, weil der
 /// Library-Lookup ueber `name == entry.name` nichts findet.
 ///

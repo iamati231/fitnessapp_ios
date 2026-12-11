@@ -43,7 +43,7 @@ final class PlanEquipmentGapTests: XCTestCase {
     func testTwoDumbbellsWithoutABenchHaveAHorizontalPull() {
         let twoDumbbells = profile([.dumbbell], counts: [.dumbbell: 2])
         for level in [DifficultyLevel.intermediate, .advanced] {
-            XCTAssertEqual(horizontalPulls(twoDumbbells, level), ["Rudern vorgebeugt (KH)"], "\(level)")
+            XCTAssertEqual(horizontalPulls(twoDumbbells, level), ["Dumbbell Bent-Over Row"], "\(level)")
         }
     }
 
@@ -56,12 +56,12 @@ final class PlanEquipmentGapTests: XCTestCase {
     func testBenchRowsStillNeedABench() {
         let withBench = profile([.dumbbell, .adjustableBench], counts: [.dumbbell: 2])
         let pulls = horizontalPulls(withBench, .advanced)
-        for expected in ["Chest Supported Row (KH)", "Rudern einarmig (KH)", "Rudern vorgebeugt (KH)"] {
+        for expected in ["Chest-Supported Dumbbell Row", "Dumbbell One-Arm Row", "Dumbbell Bent-Over Row"] {
             XCTAssertTrue(pulls.contains(expected), "\(expected) fehlt mit Kurzhanteln + Bank: \(pulls)")
         }
         let withoutBench = horizontalPulls(profile([.dumbbell], counts: [.dumbbell: 2]), .advanced)
-        XCTAssertFalse(withoutBench.contains("Chest Supported Row (KH)"))
-        XCTAssertFalse(withoutBench.contains("Rudern einarmig (KH)"))
+        XCTAssertFalse(withoutBench.contains("Chest-Supported Dumbbell Row"))
+        XCTAssertFalse(withoutBench.contains("Dumbbell One-Arm Row"))
     }
 
     // MARK: - Maschinen
@@ -69,7 +69,7 @@ final class PlanEquipmentGapTests: XCTestCase {
     func testMachineStationHasAHorizontalPull() {
         let machines = profile([.machineStation])
         for level in [DifficultyLevel.intermediate, .advanced] {
-            XCTAssertEqual(horizontalPulls(machines, level), ["T-Bar Rudern (Maschine)"], "\(level)")
+            XCTAssertEqual(horizontalPulls(machines, level), ["Lever T-Bar Row"], "\(level)")
         }
     }
 
@@ -107,8 +107,8 @@ final class PlanEquipmentGapTests: XCTestCase {
     // MARK: - Die neuen Uebungen
 
     func testNewRowsAreActiveCorrectlyClassifiedAndMappedToTheirOwnBundledGif() throws {
-        let dumbbellRow = try XCTUnwrap(ExerciseLibraryData.byName["Rudern vorgebeugt (KH)"])
-        let machineRow = try XCTUnwrap(ExerciseLibraryData.byName["T-Bar Rudern (Maschine)"])
+        let dumbbellRow = try XCTUnwrap(ExerciseLibraryData.byName["Dumbbell Bent-Over Row"])
+        let machineRow = try XCTUnwrap(ExerciseLibraryData.byName["Lever T-Bar Row"])
         XCTAssertEqual(dumbbellRow.equipment, .dumbbell)
         XCTAssertEqual(machineRow.equipment, .machine)
         for row in [dumbbellRow, machineRow] {
@@ -117,8 +117,8 @@ final class PlanEquipmentGapTests: XCTestCase {
             XCTAssertEqual(row.planPattern, .horizontalPull, row.name)
             XCTAssertEqual(row.difficultyLevel, .intermediate, row.name)
         }
-        XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: "Rudern vorgebeugt (KH)"), "0293.gif")
-        XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: "T-Bar Rudern (Maschine)"), "0606.gif")
+        XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: "Dumbbell Bent-Over Row"), "0293.gif")
+        XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: "Lever T-Bar Row"), "0606.gif")
         for gif in ["0293.gif", "0606.gif"] {
             let owners = ExerciseGifOverrides.byNormalizedName.filter { $0.value == gif }.map(\.key)
             XCTAssertEqual(owners.count, 1, "\(gif) darf genau einer Uebung gehoeren: \(owners)")
@@ -127,12 +127,12 @@ final class PlanEquipmentGapTests: XCTestCase {
 
     func testDeactivatedLandmineTBarRowDoesNotCarryTheMachineGifAgain() {
         // Review Issue #314: 0606 zeigt eine Hebelmaschine, nie ein Landmine-T-Bar - das war die falsche Bindung.
-        XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: "T-Bar Rudern"))
-        XCTAssertEqual(ExerciseLibraryData.byName["T-Bar Rudern"]?.isDeactivated, true)
+        XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: "T-Bar Row"))
+        XCTAssertEqual(ExerciseLibraryData.byName["T-Bar Row"]?.isDeactivated, true)
     }
 
     func testNewRowsCarryInstructionsAndSecondaryMuscles() {
-        for name in ["Rudern vorgebeugt (KH)", "T-Bar Rudern (Maschine)"] {
+        for name in ["Dumbbell Bent-Over Row", "Lever T-Bar Row"] {
             let key = ExerciseMediaProvider.normalizedKey(for: name)
             XCTAssertEqual(ExerciseSecondaryMuscles.byNormalizedName[key], [.biceps], name)
             // Die Ausfuehrungsschritte liegen im Core-Bundle (exercise_instructions.json).

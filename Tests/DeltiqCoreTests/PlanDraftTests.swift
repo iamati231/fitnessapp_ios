@@ -96,8 +96,8 @@ final class PlanDraftTests: XCTestCase {
     /// verloren gingen (u.a. die Sportart jedes generierten Cardio-Tages).
     func testDraftRoundTripPreservesEveryDaySpecField() {
         let spec = DaySpec(
-            name: "Intervalle", localizationKey: "plan.day.intervals", type: .cardio, sequenceIndex: 1,
-            exercises: [exercise("Intervalle")], timeFormat: .enduranceIntervals, timeCapMinutes: 40,
+            name: "Intervals", localizationKey: "plan.day.intervals", type: .cardio, sequenceIndex: 1,
+            exercises: [exercise("Intervals")], timeFormat: .enduranceIntervals, timeCapMinutes: 40,
             circuitRounds: 3, circuitRestSeconds: 60, circuitMode: .toFailure,
             enduranceWarmupDurationSeconds: 600, enduranceCooldownDurationSeconds: 300,
             enduranceIntervalRounds: 6, enduranceWorkDurationSeconds: 180,
@@ -268,10 +268,10 @@ final class PlanDraftTests: XCTestCase {
         let idOfA = draft.days[0].id
         let idOfKniebeugen = draft.days[0].exercises[1].id
 
-        let replaced = draft.replaceExercise(dayID: idOfA, exerciseID: idOfKniebeugen, with: exercise("Beinpresse"))
+        let replaced = draft.replaceExercise(dayID: idOfA, exerciseID: idOfKniebeugen, with: exercise("Leg Press"))
 
         XCTAssertTrue(replaced)
-        XCTAssertEqual(draft.days[0].exercises.map(\.spec.name), ["Bankdruecken", "Beinpresse", "Klimmzuege"], "nur die anvisierte Uebung darf sich aendern, Reihenfolge und uebrige Uebungen bleiben unveraendert")
+        XCTAssertEqual(draft.days[0].exercises.map(\.spec.name), ["Bankdruecken", "Leg Press", "Klimmzuege"], "nur die anvisierte Uebung darf sich aendern, Reihenfolge und uebrige Uebungen bleiben unveraendert")
     }
 
     func testReplaceExercisePreservesTheExercisesStableID() {
@@ -313,7 +313,7 @@ final class PlanDraftTests: XCTestCase {
         let idOfA = draft.days[0].id
         let idOfExercise = draft.days[0].exercises[0].id
 
-        XCTAssertTrue(draft.replaceExercise(dayID: idOfA, exerciseID: idOfExercise, with: exercise("Beinpresse")))
+        XCTAssertTrue(draft.replaceExercise(dayID: idOfA, exerciseID: idOfExercise, with: exercise("Leg Press")))
 
         XCTAssertEqual(draft.days[1].exercises.map(\.spec.name), ["Kreuzheben"])
     }

@@ -50,11 +50,11 @@ final class PrescriptionUnitLifecycleTests: XCTestCase {
         let burpeesSeconds = ExerciseSpec(name: "Burpees", sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
         var draft = PlanDraft(generated: [
             DaySpec(name: "Tag A", type: .push, sequenceIndex: 1, exercises: [burpeesReps, plank]),
-            DaySpec(name: "Tag B", type: .legs, sequenceIndex: 2, exercises: [burpeesSeconds, ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90)])
+            DaySpec(name: "Tag B", type: .legs, sequenceIndex: 2, exercises: [burpeesSeconds, ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90)])
         ])
         // Uebungstausch im Entwurf: Plank (Sek.) -> Crunches (Wdh.).
         let dayA = draft.days[0]
-        let crunches = try XCTUnwrap(ExerciseLibraryData.byName["Crunches (BW)"])
+        let crunches = try XCTUnwrap(ExerciseLibraryData.byName["Crunches"])
         let swapped = ExerciseAlternativeFinder.adjustedSpec(
             replacing: plank, with: crunches, alongside: dayA.exercises.map(\.spec), experience: .intermediate
         )
@@ -140,7 +140,7 @@ final class PrescriptionUnitLifecycleTests: XCTestCase {
         day.generatorSequenceIndex = 1
         context.insert(day)
         let burpees = Exercise(name: "Burpees", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60, orderIndex: 0, isTimeBased: false, day: day)
-        let squat = Exercise(name: "Kniebeuge", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90, orderIndex: 1, day: day)
+        let squat = Exercise(name: "Back Squat", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90, orderIndex: 1, day: day)
         let plank = Exercise(name: "Plank", sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60, orderIndex: 2, isTimeBased: true, day: day)
         for exercise in [burpees, squat, plank] { context.insert(exercise) }
 
@@ -181,7 +181,7 @@ final class PrescriptionUnitLifecycleTests: XCTestCase {
             (dayA, "Burpees", 10, 12, false),
             (dayA, "Plank", 30, 45, true),
             (dayB, "Burpees", 30, 45, true),
-            (dayC, "Kniebeuge", 8, 10, false),
+            (dayC, "Back Squat", 8, 10, false),
         ]
         for (index, item) in seeded.enumerated() {
             sourceContext.insert(Exercise(

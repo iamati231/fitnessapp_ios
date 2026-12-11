@@ -203,7 +203,7 @@ public enum PreviewSeed {
         ctx.insert(push); ctx.insert(pull); ctx.insert(legs)
 
         let pushExercises: [(String, Int, Int, Int, Int)] = [
-            ("Bankdrücken",      4, 6, 10, 120),
+            ("Bench Press",      4, 6, 10, 120),
             ("Schrägbankdrücken (KH)", 3, 8, 12, 90),
             ("Schulterdrücken",  3, 8, 12, 90),
             ("Trizeps-Pushdown",  3, 10, 15, 60)
@@ -215,7 +215,7 @@ public enum PreviewSeed {
 
         let pullExercises: [(String, Int, Int, Int, Int)] = [
             ("Kreuzheben",        3, 4, 6, 180),
-            ("Klimmzüge",        4, 6, 10, 120),
+            ("Pull-Up",          4, 6, 10, 120),
             ("Langhantel-Rudern", 3, 8, 12, 90),
             ("Bizeps-Curls",      3, 10, 15, 60)
         ]
@@ -225,9 +225,9 @@ public enum PreviewSeed {
         }
 
         let legsExercises: [(String, Int, Int, Int, Int)] = [
-            ("Kniebeuge",         4, 5, 8, 180),
+            ("Back Squat",        4, 5, 8, 180),
             ("Rumänisches KH",   3, 8, 10, 120),
-            ("Beinpresse",        3, 10, 15, 90),
+            ("Leg Press",         3, 10, 15, 90),
             ("Wadenheben",        4, 12, 20, 60)
         ]
         for (i, e) in legsExercises.enumerated() {
@@ -303,16 +303,16 @@ public enum PreviewSeed {
     /// accessories — covers all major muscle groups.
     private static func seedSampleTemplates(in ctx: ModelContext) {
         let templates: [(String, Equipment, MuscleGroup, Bool)] = [
-            ("Bankdrücken",      .barbell,    .chest,      true),
-            ("Kniebeuge",         .barbell,    .quads,      true),
+            ("Bench Press",      .barbell,    .chest,      true),
+            ("Back Squat",        .barbell,    .quads,      true),
             ("Kreuzheben",        .barbell,    .back,       true),
             ("Schulterdrücken",  .barbell,    .shoulders,  true),
             ("Langhantel-Rudern", .barbell,    .back,       true),
-            ("Klimmzüge",        .bodyweight, .back,       false),
+            ("Pull-Up",          .bodyweight, .back,       false),
             ("Dips",              .bodyweight, .triceps,    false),
             ("Bizeps-Curls",      .dumbbell,   .biceps,     false),
             ("Trizeps-Pushdown",  .cable,      .triceps,    false),
-            ("Beinpresse",        .machine,    .quads,      false),
+            ("Leg Press",         .machine,    .quads,      false),
             ("Plank",             .bodyweight, .core,       false)
         ]
         for (name, equipment, muscle, isCompound) in templates {
