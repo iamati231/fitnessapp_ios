@@ -20,8 +20,15 @@ final class PlanExperienceReportTests: XCTestCase {
     }
 
     /// Welche Vorlagenliste der Matchmaker sieht. `current` = der Katalog, wie die App ihn heute ausliefert.
+    /// Die Varianten sind Was-waere-wenn-Laeufe fuer die Tore des Entwurfs, ohne Produktaenderung.
     enum Variant: String, CaseIterable {
         case current
+        /// `full_body_2x` traegt nur Mittel/Fortgeschritten (Tor 1, Option a).
+        case v1
+        /// Wie `v1`, dazu bekommen Einsteiger und Wiedereinsteiger nur Vorlagen des eigenen Ortes (Tor 1, Option b).
+        case v2
+        /// Erfahrene bekommen keine Vorlage, die fast nur aus Einsteiger-Uebungen besteht (Tor 2, hart).
+        case v3
     }
 
     /// Praefix jeder Berichtszeile.
@@ -49,12 +56,32 @@ final class PlanExperienceReportTests: XCTestCase {
         return Matrix.request(scenario, Matrix.context(scenario))
     }
 
+    /// Die Vorlagenliste, die der Matchmaker in dieser Variante fuer diese Anfrage sieht.
+    static func templates(for variant: Variant, request: OnboardingPlanRequest) -> [ProgramTemplate] {
+        let retagged = ProgramTemplates.all.map {
+            $0.id == "full_body_2x" ? $0.withTargetExperience([.intermediate, .advanced]) : $0
+        }
+        // `nil` heisst im Produkt "Verlauf noch nicht beantwortet" und gilt als erfahren.
+        let track = request.track ?? .experienced
+        switch variant {
+        case .current:
+            return ProgramTemplates.all
+        case .v1:
+            return retagged
+        case .v2:
+            return track == .experienced ? retagged : retagged.filter { $0.targetEnvironment == request.environment }
+        case .v3:
+            guard track == .experienced else { return ProgramTemplates.all }
+            return ProgramTemplates.all.filter { contentShares($0.days).beginner < beginnerContentThreshold }
+        }
+    }
+
     /// Bildet `OnboardingPlanRecommender.recommend` nach, mit der Vorlagenliste der Variante: erster Treffer des
     /// Matchmakers, sonst der erzeugte Plan, sonst der sichtbare Konflikt. Beschriftungen wie `Matrix.Outcome.path`.
     static func path(_ cell: Cell, _ track: ExperienceTrack, _ variant: Variant) -> String {
         let request = request(cell, track)
         let ranked = PlanMatchmaker.rankPlansDetailed(
-            for: request.quizAnswers, templates: ProgramTemplates.all, experienceTrack: request.track
+            for: request.quizAnswers, templates: templates(for: variant, request: request), experienceTrack: request.track
         )
         if let first = ranked.templates.first { return "template:" + first.id }
         switch OnboardingPlanRecommender.generate(request) {
@@ -120,6 +147,17 @@ final class PlanExperienceReportTests: XCTestCase {
             }
         }
         return result
+    }
+
+    /// Urteil des Qualitaetspruefers fuer den erzeugten Plan einer Zelle und die Uebungen seines ersten Tages
+    /// (mit `;` getrennt). Der erzeugte Plan haengt nicht von der Vorlagenliste ab, gilt also fuer jede Variante.
+    static func generatedVerdict(_ cell: Cell, _ track: ExperienceTrack) -> (verdict: PlanQualityReport.Verdict, firstDay: String) {
+        guard case let .generated(generated) = OnboardingPlanRecommender.generate(request(cell, track)) else {
+            return (.fail, "kein erzeugter Plan")
+        }
+        let report = PlanQualityAnalyzer.analyze(generated.result, input: generated.input)
+        let firstDay = generated.result.days.first?.spec.exercises.map(\.name) ?? []
+        return (report.verdict, firstDay.joined(separator: ";"))
     }
 
     /// Eine Berichtszeile im CI-Log.
@@ -256,5 +294,83 @@ final class PlanExperienceReportTests: XCTestCase {
                 )
             }
         }
+    }
+
+    // MARK: - Was-waere-wenn-Varianten
+
+    func testReportWhatIfVariants() {
+        for variant in Variant.allCases where variant != .current {
+            var lines: [String] = []
+            for cell in Self.cells() {
+                for track in ExperienceTrack.allCases {
+                    let before = Self.path(cell, track, .current)
+                    let after = Self.path(cell, track, variant)
+                    guard before != after else { continue }
+                    var line = "\(cell.key) \(track.rawValue) \(before) -> \(after)"
+                    if after == "generated" {
+                        let generated = Self.generatedVerdict(cell, track)
+                        line += " urteil=\(generated.verdict.rawValue.lowercased()) tag1=\(generated.firstDay)"
+                    }
+                    lines.append(line)
+                }
+            }
+            Self.report("wennDann \(variant.rawValue) aenderungen=\(lines.count)")
+            for line in lines { Self.report("wennDann \(variant.rawValue) \(line)") }
+        }
+    }
+
+    func testV1ChangesOnlyTheExperienceTagOfFullBody2x() {
+        let list = Self.templates(for: .v1, request: Self.request(Self.cells()[0], .starter))
+        XCTAssertEqual(list.count, ProgramTemplates.all.count)
+        let changed = list.filter { !ProgramTemplates.all.contains($0) }
+        XCTAssertEqual(changed.map(\.id), ["full_body_2x"])
+        XCTAssertEqual(changed.first?.targetExperience, [.intermediate, .advanced])
+    }
+
+    func testV2OnlyChangesBeginnersAndReturners() {
+        for cell in Self.cells() {
+            XCTAssertEqual(Self.path(cell, .experienced, .v2), Self.path(cell, .experienced, .v1), cell.key)
+            for track in [ExperienceTrack.starter, .returner] {
+                let request = Self.request(cell, track)
+                XCTAssertTrue(
+                    Self.templates(for: .v2, request: request).allSatisfy { $0.targetEnvironment == request.environment },
+                    "\(cell.key)/\(track.rawValue)"
+                )
+            }
+        }
+    }
+
+    func testV3OnlyChangesExperiencedRuns() {
+        for cell in Self.cells() {
+            for track in [ExperienceTrack.starter, .returner] {
+                XCTAssertEqual(Self.path(cell, track, .v3), Self.path(cell, track, .current), "\(cell.key)/\(track.rawValue)")
+            }
+        }
+        let experienced = Self.templates(for: .v3, request: Self.request(Self.cells()[0], .experienced))
+        XCTAssertTrue(experienced.allSatisfy { Self.contentShares($0.days).beginner < Self.beginnerContentThreshold })
+    }
+
+    func testGeneratedVerdictNamesTheFirstDayOfAGeneratedPlan() throws {
+        let generatedCell = try XCTUnwrap(Self.cells().first { Self.path($0, .starter, .current) == "generated" })
+        let generated = Self.generatedVerdict(generatedCell, .starter)
+        XCTAssertFalse(generated.firstDay.isEmpty, generatedCell.key)
+        XCTAssertNotEqual(generated.verdict, .fail, generatedCell.key)
+
+        // Eine Zelle, in der die App eine Vorlage empfiehlt, hat keinen erzeugten Plan.
+        let templateCell = try XCTUnwrap(Self.cells().first { Self.template(for: Self.path($0, .starter, .current)) != nil })
+        XCTAssertEqual(Self.generatedVerdict(templateCell, .starter).firstDay, "kein erzeugter Plan")
+    }
+}
+
+private extension ProgramTemplate {
+    /// Kopie mit anderem Erfahrungs-Tag; alle uebrigen Felder (auch `slots`) bleiben unveraendert.
+    func withTargetExperience(_ levels: [ExperienceLevel]) -> ProgramTemplate {
+        ProgramTemplate(
+            id: id, name: name, localizationKey: localizationKey, tagline: tagline, taglineKey: taglineKey,
+            descriptionText: descriptionText, descriptionKey: descriptionKey, focus: focus, focusKey: focusKey,
+            daysPerWeek: daysPerWeek, days: days, targetEnvironment: targetEnvironment, iconSystemName: iconSystemName,
+            targetExperience: levels, targetGoals: targetGoals, equipmentVariants: equipmentVariants, slots: slots,
+            isSportSpecific: isSportSpecific
+        )
     }
 }
