@@ -206,23 +206,25 @@ struct CustomMediaThumbnailView: View {
     @State private var frame: CGImage?
 
     var body: some View {
-        Group {
-            if let frame {
-                Image(decorative: frame, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                placeholder
+        // Quadrat zuerst, Bild nur als Overlay: Hoch-/Querformat-Frames (.fill) ragen sonst ueber 40x40 hinaus.
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let frame {
+                    Image(decorative: frame, scale: 1)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    placeholder
+                }
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .task(id: url) {
-            let decoded = await Task.detached(priority: .userInitiated) {
-                isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url)
-            }.value
-            if !Task.isCancelled { frame = decoded }
-        }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .task(id: url) {
+                let decoded = await Task.detached(priority: .userInitiated) {
+                    isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url)
+                }.value
+                if !Task.isCancelled { frame = decoded }
+            }
     }
 
     private var placeholder: some View {
@@ -239,6 +241,8 @@ private func videoFirstFrame(from url: URL) -> CGImage? {
     #if canImport(AVFoundation)
     let gen = AVAssetImageGenerator(asset: AVURLAsset(url: url))
     gen.appliesPreferredTrackTransform = true
+    // Wie die gebuendelten GIFs (360 px): kein Frame in Videoaufloesung (1080p ~8 MB, 4K ~32 MB) pro Zeile.
+    gen.maximumSize = CGSize(width: 360, height: 360)
     return try? gen.copyCGImage(at: .zero, actualTime: nil)
     #else
     return nil
