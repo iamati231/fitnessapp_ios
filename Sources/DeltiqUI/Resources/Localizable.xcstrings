@@ -44462,13 +44462,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only editorially verified recipes are included in the plan. Halal is never inferred automatically from ingredients."
+            "value": "Recipes with pork or alcohol are excluded from the plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plana yalnızca editoryal olarak doğrulanmış tarifler dahil edilir. Helal asla malzemelerden otomatik olarak çıkarılmaz."
+            "value": "Domuz eti veya alkol içeren tarifler plandan çıkarılır."
           }
         }
       }
@@ -44485,13 +44485,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verified recipes only"
+            "value": "No pork, no alcohol"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnızca onaylı tarifler"
+            "value": "Domuz eti yok, alkol yok"
           }
         }
       }

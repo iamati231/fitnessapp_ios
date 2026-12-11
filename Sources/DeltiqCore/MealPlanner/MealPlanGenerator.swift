@@ -135,9 +135,7 @@ public enum MealPlanGenerator {
             guard matchesDietaryStyle(recipe, style: preferences.dietaryStyle) else { return false }
 
             if preferences.requiresHalal {
-                // isHalalVerified=false → unbekannter Status → immer ausschließen
-                guard recipe.isHalalVerified,
-                      !recipe.dietaryTags.contains(.containsPork),
+                guard !recipe.dietaryTags.contains(.containsPork),
                       !recipe.dietaryTags.contains(.containsAlcohol) else { return false }
             }
 

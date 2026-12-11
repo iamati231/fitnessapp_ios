@@ -2353,7 +2353,9 @@
       "mealTypes": [
         "dinner"
       ],
-      "dietaryTags": [],
+      "dietaryTags": [
+        "containsPork"
+      ],
       "allergens": [],
       "allergenVerified": false,
       "halalVerifiedBy": null,
@@ -2533,7 +2535,9 @@
       "mealTypes": [
         "dinner"
       ],
-      "dietaryTags": [],
+      "dietaryTags": [
+        "containsPork"
+      ],
       "allergens": [],
       "allergenVerified": false,
       "halalVerifiedBy": null,
