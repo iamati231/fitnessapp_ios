@@ -27,8 +27,8 @@ public struct SubstitutionContext: Sendable {
 /// Transformation).
 public struct ReviewedSubstitutionRule: Sendable {
     public let id: String
-    public let sourceExerciseName: String
-    public let targetExerciseName: String
+    public let sourceSlug: ExerciseSlug
+    public let targetSlug: ExerciseSlug
     /// Niedrigere Werte = bevorzugt, wenn mehrere Regeln fuer dieselbe Quelle
     /// existieren (aktuell hat jede Quelle hoechstens eine Regel, Feld ist
     /// zukunftsoffen fuer spaetere mehrfache Kandidaten pro Quelle).
@@ -44,16 +44,16 @@ public struct ReviewedSubstitutionRule: Sendable {
 
     public init(
         id: String,
-        sourceExerciseName: String,
-        targetExerciseName: String,
+        sourceSlug: ExerciseSlug,
+        targetSlug: ExerciseSlug,
         priority: Int = 0,
         deviationCost: Int = 1,
         reasonKey: String,
         buildPrescription: @escaping @Sendable (ExerciseSpec, SubstitutionContext) -> ExerciseSpec?
     ) {
         self.id = id
-        self.sourceExerciseName = sourceExerciseName
-        self.targetExerciseName = targetExerciseName
+        self.sourceSlug = sourceSlug
+        self.targetSlug = targetSlug
         self.priority = priority
         self.deviationCost = deviationCost
         self.reasonKey = reasonKey
@@ -84,8 +84,8 @@ public enum ReviewedSubstitutionCatalog {
         // spuerbare Stimulus-/Lastkapazitaets-Aenderung.
         ReviewedSubstitutionRule(
             id: "squat_to_goblet_squat_v1",
-            sourceExerciseName: "Back Squat",
-            targetExerciseName: "Goblet Squat",
+            sourceSlug: "squat",
+            targetSlug: "gobletSquat",
             deviationCost: 2,
             reasonKey: "substitution.reason.squatToGobletSquat"
         ) { original, context in
@@ -107,8 +107,8 @@ public enum ReviewedSubstitutionCatalog {
         // uebernommen.
         ReviewedSubstitutionRule(
             id: "bulgarian_split_squat_to_lunge_v1",
-            sourceExerciseName: "Dumbbell Bulgarian Split Squat",
-            targetExerciseName: "Dumbbell Lunges",
+            sourceSlug: "bulgarianSplitSquatDB",
+            targetSlug: "dumbbellLunge",
             deviationCost: 1,
             reasonKey: "substitution.reason.bulgarianSplitSquatToLunge"
         ) { original, _ in
@@ -129,8 +129,8 @@ public enum ReviewedSubstitutionCatalog {
         // NICHT Ziel dieser Regel.
         ReviewedSubstitutionRule(
             id: "barbell_row_to_chest_supported_row_v1",
-            sourceExerciseName: "Barbell Bent-Over Row",
-            targetExerciseName: "Chest-Supported Dumbbell Row",
+            sourceSlug: "barbellrow",
+            targetSlug: "chestSupportedRowDB",
             deviationCost: 2,
             reasonKey: "substitution.reason.barbellRowToChestSupportedRow"
         ) { original, context in
@@ -151,8 +151,8 @@ public enum ReviewedSubstitutionCatalog {
         // Griffbreiten-Unterscheidung zu behaupten.
         ReviewedSubstitutionRule(
             id: "pullup_to_cable_lat_pulldown_v1",
-            sourceExerciseName: "Pull-Up",
-            targetExerciseName: "Cable Lat Pulldown Neutral Grip",
+            sourceSlug: "pullupStandard",
+            targetSlug: "neutralGripLatPulldown",
             deviationCost: 2,
             reasonKey: "substitution.reason.pullupToCableLatPulldown"
         ) { original, _ in
@@ -168,8 +168,8 @@ public enum ReviewedSubstitutionCatalog {
         },
         ReviewedSubstitutionRule(
             id: "wide_pullup_to_cable_lat_pulldown_v1",
-            sourceExerciseName: "Wide-Grip Pull-Up",
-            targetExerciseName: "Cable Lat Pulldown Neutral Grip",
+            sourceSlug: "widePullup",
+            targetSlug: "neutralGripLatPulldown",
             deviationCost: 2,
             reasonKey: "substitution.reason.pullupToCableLatPulldown"
         ) { original, _ in
@@ -189,8 +189,8 @@ public enum ReviewedSubstitutionCatalog {
         // ausgeschlossen ("no harder replacement merely to satisfy equipment").
         ReviewedSubstitutionRule(
             id: "chest_supported_row_to_seated_cable_row_v1",
-            sourceExerciseName: "Chest-Supported Dumbbell Row",
-            targetExerciseName: "Cable Seated Row",
+            sourceSlug: "chestSupportedRowDB",
+            targetSlug: "seatedCableRow",
             deviationCost: 1,
             reasonKey: "substitution.reason.chestSupportedRowToSeatedCableRow"
         ) { original, context in
@@ -207,10 +207,10 @@ public enum ReviewedSubstitutionCatalog {
         }
     ]
 
-    /// Schnell-Lookup: Regeln gruppiert nach Quellname, nach `priority`
+    /// Schnell-Lookup: Regeln gruppiert nach Quell-Slug, nach `priority`
     /// sortiert (niedrigster Wert zuerst = bevorzugt).
-    public static let bySourceName: [String: [ReviewedSubstitutionRule]] = {
-        Dictionary(grouping: all, by: \.sourceExerciseName)
+    public static let bySourceSlug: [ExerciseSlug: [ReviewedSubstitutionRule]] = {
+        Dictionary(grouping: all, by: \.sourceSlug)
             .mapValues { $0.sorted { $0.priority < $1.priority } }
     }()
 }

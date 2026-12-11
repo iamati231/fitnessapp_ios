@@ -20,8 +20,8 @@ final class PrescriptionUnitConsistencyTests: XCTestCase {
     func testReviewedSubstitutionRulesNeverCrossUnits() {
         let context = SubstitutionContext(goal: .hypertrophy, experienceTrack: .experienced)
         for rule in ReviewedSubstitutionCatalog.all {
-            guard let source = ExerciseLibraryData.byName[rule.sourceExerciseName],
-                  let target = ExerciseLibraryData.byName[rule.targetExerciseName] else {
+            guard let source = ExerciseLibraryData.bySlug[rule.sourceSlug],
+                  let target = ExerciseLibraryData.bySlug[rule.targetSlug] else {
                 XCTFail("\(rule.id): Quelle oder Ziel fehlt im Katalog")
                 continue
             }

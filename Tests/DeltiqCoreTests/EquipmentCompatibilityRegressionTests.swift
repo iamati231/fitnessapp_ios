@@ -337,18 +337,18 @@ final class LocationSwitchAlternativesTests: XCTestCase {
     // MARK: Tabelle
 
     func testEveryAlternativesKeyIsACatalogExercise() {
-        let unknown = ExerciseLibraryData.alternatives.keys.filter { ExerciseLibraryData.byName[$0] == nil }.sorted()
+        let unknown = ExerciseLibraryData.alternatives.keys.filter { ExerciseLibraryData.bySlug[$0] == nil }.sorted()
         XCTAssertTrue(unknown.isEmpty, "Schluessel ohne Katalog-Uebung: \(unknown)")
     }
 
     func testEveryAlternativesTargetIsActiveAndCompatibleWithItsEnvironment() {
         for (source, byEnvironment) in ExerciseLibraryData.alternatives {
             for (env, target) in byEnvironment {
-                guard let spec = ExerciseLibraryData.byName[target] else {
+                guard let spec = ExerciseLibraryData.bySlug[target] else {
                     XCTFail("\(source) -> \(env): '\(target)' ist keine Katalog-Uebung"); continue
                 }
                 XCTAssertFalse(spec.isDeactivated, "\(source) -> \(env): '\(target)' ist deaktiviert")
-                XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: target, environment: env),
+                XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: spec.name, environment: env),
                               "\(source) -> \(env): '\(target)' passt nicht zur Umgebung")
             }
         }
@@ -419,7 +419,7 @@ final class LocationSwitchAlternativesTests: XCTestCase {
 
     func testHomeFallbackKeepsMusclePatternAndIsNotHarder() {
         var checked = 0
-        for spec in activeSpecs where ExerciseLibraryData.alternatives[spec.name]?[.homeGym] == nil {
+        for spec in activeSpecs where ExerciseLibraryData.alternatives[spec.slug]?[.homeGym] == nil {
             guard case .swap(let target) = ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: .homeGym) else { continue }
             checked += 1
             XCTAssertEqual(target.primaryMuscle, spec.primaryMuscle, "\(spec.name) -> \(target.name)")
@@ -457,7 +457,7 @@ final class LocationSwitchAlternativesTests: XCTestCase {
             for spec in activeSpecs {
                 switch ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: env) {
                 case .stayCompatible: stay += 1
-                case .swap: if ExerciseLibraryData.alternatives[spec.name]?[env] != nil { curated += 1 } else { fallback += 1 }
+                case .swap: if ExerciseLibraryData.alternatives[spec.slug]?[env] != nil { curated += 1 } else { fallback += 1 }
                 case .keep: keep += 1
                 }
             }

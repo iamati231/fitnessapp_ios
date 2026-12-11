@@ -13,6 +13,9 @@ public enum MovementPattern: String, Sendable, Codable, Hashable, CaseIterable {
     case carry           // farmer's walk, suitcase carry
 }
 
+/// Stabiler, sprachunabhaengiger Katalogschluessel einer Uebung (`ExerciseTemplateSpec.slug`).
+public typealias ExerciseSlug = String
+
 /// Pure-data spec for one exercise in the seed library. `LibrarySeeder` converts
 /// these into `ExerciseTemplate` @Model rows on first app launch. Duplicating the
 /// fields rather than referencing the @Model directly keeps Core SwiftData-free
@@ -78,6 +81,12 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     public let recoveryClass: ExerciseRecoveryClass
 
     public let localizationKey: String?
+
+    /// `localizationKey` ohne Praefix `exercise.name.` - so schon in SwiftData und den String-Katalogen persistiert,
+    /// daher kein eigenes Feld. Ohne Key der Name (im Katalog nie der Fall, `ExerciseSlugTests`).
+    public var slug: ExerciseSlug {
+        localizationKey?.replacingOccurrences(of: "exercise.name.", with: "", options: .anchored) ?? name
+    }
 
     /// Smart-Onboarding-Epic Phase 2 (PLAN_EQUIPMENT_MATCHING_AUDIT.md
     /// Abschnitt 4): feingranulare AND/OR/Anzahl-Voraussetzung fuer DIESE

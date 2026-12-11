@@ -94,7 +94,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
         // Synthetische Test-Regel (NICHT Teil des Produktiv-Katalogs):
         // mapped auf ein Ziel ohne equipmentRequirement ("Box Jump").
         let fakeRule = ReviewedSubstitutionRule(
-            id: "test_unannotated_target", sourceExerciseName: "Front Squat", targetExerciseName: "Box Jump",
+            id: "test_unannotated_target", sourceSlug: "frontSquat", targetSlug: "boxJump",
             reasonKey: "test.reason"
         ) { original, _ in
             ExerciseSpec(name: "Box Jump", sets: original.sets, repsMin: original.repsMin, repsMax: original.repsMax, restSeconds: original.restSeconds, targetRir: original.targetRir, role: original.role)
@@ -116,7 +116,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
         // isDeactivated-Pruefung wuerde diese synthetische Regel akzeptiert,
         // weil Equipment + Profil beide passen.
         let fakeRule = ReviewedSubstitutionRule(
-            id: "test_deactivated_target", sourceExerciseName: "Kettlebell Swing", targetExerciseName: "T-Bar Row",
+            id: "test_deactivated_target", sourceSlug: "kettlebellSwing", targetSlug: "tBarRow",
             reasonKey: "test.reason"
         ) { original, _ in
             ExerciseSpec(name: "T-Bar Row", sets: original.sets, repsMin: original.repsMin, repsMax: original.repsMax, restSeconds: original.restSeconds, targetRir: original.targetRir, role: original.role)
@@ -161,7 +161,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
 
     func testSingleKettlebellNeverSatisfiesADoubleKettlebellRuleTarget() {
         let fakeRule = ReviewedSubstitutionRule(
-            id: "test_one_to_two_kb", sourceExerciseName: "Kettlebell Swing", targetExerciseName: "Kettlebell Front Squat",
+            id: "test_one_to_two_kb", sourceSlug: "kettlebellSwing", targetSlug: "kettlebellFrontSquat",
             reasonKey: "test.reason"
         ) { original, _ in
             ExerciseSpec(name: "Kettlebell Front Squat", sets: original.sets, repsMin: original.repsMin, repsMax: original.repsMax, restSeconds: original.restSeconds, targetRir: original.targetRir, role: original.role)

@@ -98,7 +98,7 @@ public enum ExerciseSubstitutionEngine {
         context: SubstitutionContext,
         profile: UserEquipmentProfile
     ) -> PlanAdaptationDraft {
-        let rulesBySource = Dictionary(grouping: rules, by: \.sourceExerciseName)
+        let rulesBySource = Dictionary(grouping: rules, by: \.sourceSlug)
             .mapValues { $0.sorted { $0.priority < $1.priority } }
 
         let report = PlanEquipmentChecker.fullReport(days: variant.days, against: profile)
@@ -115,7 +115,8 @@ public enum ExerciseSubstitutionEngine {
                 continue
             }
 
-            guard let candidates = rulesBySource[finding.exerciseName], !candidates.isEmpty else {
+            guard let sourceSlug = ExerciseLibraryData.byName[finding.exerciseName]?.slug,
+                  let candidates = rulesBySource[sourceSlug], !candidates.isEmpty else {
                 unresolved.append(UnresolvedExercise(slot: finding.slot, exerciseName: finding.exerciseName, reason: .noApprovedSubstitute))
                 continue
             }
@@ -126,14 +127,14 @@ public enum ExerciseSubstitutionEngine {
                 // Die Regel allein reicht nicht — das vorgeschlagene Ziel
                 // muss selbst annotiert UND gegen das Profil bestaetigt
                 // erfuellt sein, nie nur "existiert im Katalog".
-                guard let targetSpec = ExerciseLibraryData.byName[rule.targetExerciseName],
+                guard let targetSpec = ExerciseLibraryData.bySlug[rule.targetSlug],
                       ExerciseEligibilityGate.isEligible(targetSpec, equipmentProfile: profile, allowedDifficulties: nil)
                 else { continue }
 
                 applied = (prescribed, ExerciseReplacement(
                     slot: finding.slot,
                     originalName: original.name,
-                    replacementName: rule.targetExerciseName,
+                    replacementName: targetSpec.name,
                     ruleID: rule.id,
                     reasonKey: rule.reasonKey
                 ))
