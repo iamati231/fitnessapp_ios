@@ -27,6 +27,7 @@ final class PlanSensibilityAuditTests: XCTestCase {
                         let scenario = Matrix.scenario(goal, persona.level, days: days, shape: shape, track: persona.track)
                         for outcome in [Matrix.recommended(scenario), Matrix.builderOutcome(scenario)] {
                             print(Self.line(outcome, persona: persona.name))
+                            fflush(stdout)
                             printed += 1
                         }
                     }
