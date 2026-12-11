@@ -46750,29 +46750,6 @@
         }
       }
     },
-    "onboarding.plan.morePlans": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weitere Pläne"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More plans"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diğer planlar"
-          }
-        }
-      }
-    },
     "onboarding.plan.reason.days": {
       "extractionState": "manual",
       "localizations": {

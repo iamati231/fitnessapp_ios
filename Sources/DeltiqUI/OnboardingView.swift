@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 ///   1. **Apple Health verbinden** — optional Pre-Fill von Alter / Geschlecht /
 ///      Größe / Gewicht aus dem HK-Profil. User kann komplett überspringen.
 ///   2. **Persönliche Daten** — Sex / Geburtsdatum / Größe / aktuelles Gewicht
-///      (Pflicht) / Zielgewicht / Trainingsort. Werte sind vorbefüllt aus
+///      (Pflicht) / Zielgewicht. Werte sind vorbefüllt aus
 ///      Schritt 1, soweit HealthKit was lieferte.
 ///   3. **Präferenzen + Startplan** — Toggle für Wasser- und Mess-Reminder
 ///      (opt-in für Local Notifications) und Auswahl eines Trainingsplan-
@@ -192,6 +192,8 @@ public struct OnboardingView: View {
     /// P0 Onboarding-Planempfehlung: bewusstes "Ohne Plan starten". "Fertig" uebernimmt dann KEINE Empfehlung (weder
     /// Vorlage noch eigenen Plan); jede spaetere Auswahl (Vorlage, Builder) hebt es wieder auf.
     @State private var planSkipped: Bool = false
+    /// Die uebrigen Vorlagen sind eingeklappt; eine gewaehlte haelt die Liste offen (`otherPlansExpanded`).
+    @State private var showingOtherPlans: Bool = false
     /// Der Builder startet direkt im Ergebnis (der empfohlene eigene Plan zum Ansehen/Anpassen) statt im Ziel-Schritt.
     @State private var builderStartsAtResult: Bool = false
     /// Evidenzbasierte Trainingsplanung (`WeeklyLoadPolicy`): freie Tage sind keine harten Einheiten. Hat der Nutzer mehr
@@ -756,26 +758,8 @@ public struct OnboardingView: View {
 
             Section {
                 decimalField(String(localized: "onboarding.field.goalWeightKg", bundle: .module), value: $goalWeightKg, roundsToWeightPrecision: true)
-                Picker(selection: $environment) {
-                    ForEach(EnvironmentType.allCases, id: \.self) { env in
-                        Text(env.localizedName).tag(env)
-                    }
-                } label: {
-                    Text("onboarding.field.environment", bundle: .module)
-                }
             } header: {
                 Text("onboarding.section.goals", bundle: .module)
-            } footer: {
-                // Hinweis fuer reine Cardio-/Hybrid-Athleten. Der
-                // Trainingsort ist NICHT bindend — Hybrid-Plaene laufen
-                // auf jedem Setting, und der User kann ihn in den
-                // Einstellungen jederzeit aendern.
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("onboarding.environment.footnote1", bundle: .module)
-                    Text("onboarding.environment.footnote2", bundle: .module)
-                        .foregroundStyle(.secondary)
-                }
-                .font(.footnote)
             }
         }
     }
@@ -1017,6 +1001,36 @@ public struct OnboardingView: View {
         }
     }
 
+    private var environmentPickerCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Text("onboarding.field.environment", bundle: .module)
+                    .font(.body.weight(.semibold))
+                    .accessibilityHidden(true)
+                Spacer(minLength: 12)
+                Picker(selection: $environment) {
+                    ForEach(EnvironmentType.allCases, id: \.self) { env in
+                        Text(env.localizedName).tag(env)
+                    }
+                } label: {
+                    Text("onboarding.field.environment", bundle: .module)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
+            // Nicht bindend: Hybrid-Plaene laufen auf jedem Ort, und er laesst sich in den Einstellungen aendern.
+            VStack(alignment: .leading, spacing: 4) {
+                Text("onboarding.environment.footnote1", bundle: .module)
+                Text("onboarding.environment.footnote2", bundle: .module)
+                    .foregroundStyle(.secondary)
+            }
+            .font(.footnote)
+        }
+        .padding(12)
+        .background(Color.secondary.opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
     /// Kein Pflichtschritt: Hinweis auf die Standard-Gym-Planungsannahme
     /// (`EquipmentPlanningResolver`, PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
     /// §2/§4) + optionales Sheet mit dem vollen Editor. NIE "Equipment
@@ -1027,6 +1041,8 @@ public struct OnboardingView: View {
     private var gymEquipmentStep: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                environmentPickerCard
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text("onboarding.equipment.gym.title", bundle: .module)
                         .font(.title2.weight(.bold))
@@ -1123,6 +1139,8 @@ public struct OnboardingView: View {
     private var homeGymEquipmentStep: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                environmentPickerCard
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text("onboarding.equipment.title", bundle: .module)
                         .font(.title2.weight(.bold))
@@ -1152,6 +1170,8 @@ public struct OnboardingView: View {
     private var noEquipmentQuickStep: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                environmentPickerCard
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text("onboarding.equipment.noEquipment.title", bundle: .module)
                         .font(.title2.weight(.bold))
@@ -1407,28 +1427,6 @@ public struct OnboardingView: View {
     @ViewBuilder
     private var preferencesAndPlanStep: some View {
         Form {
-            Section {
-                Toggle(isOn: $enableWaterReminder) {
-                    Label {
-                        Text("onboarding.notif.water", bundle: .module)
-                    } icon: {
-                        Image(systemName: "drop.fill")
-                    }
-                }
-                Toggle(isOn: $enableMeasurementReminder) {
-                    Label {
-                        Text("onboarding.notif.measurement", bundle: .module)
-                    } icon: {
-                        Image(systemName: "scalemass.fill")
-                    }
-                }
-            } header: {
-                Text("onboarding.notif.section", bundle: .module)
-            } footer: {
-                Text("onboarding.notif.footnote", bundle: .module)
-                    .font(.footnote)
-            }
-
             if let deviation = planRequest.frequencyDeviation, customPlanInput == nil, !planSkipped {
                 frequencySection(deviation)
             }
@@ -1455,27 +1453,11 @@ public struct OnboardingView: View {
                 planConflictSection(conflict)
             }
 
-            let alternatives = Array(rankedTemplates.dropFirst().prefix(3))
-            if !alternatives.isEmpty {
+            let otherTemplates = Array(rankedTemplates.dropFirst())
+            if !otherTemplates.isEmpty {
                 Section {
-                    ForEach(alternatives) { template in
-                        Button {
-                            previewingTemplate = template
-                        } label: {
-                            templateRow(template)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                } header: {
-                    Text("onboarding.plan.alternatives", bundle: .module)
-                }
-            }
-
-            let morePlans = Array(rankedTemplates.dropFirst(1 + alternatives.count))
-            if !morePlans.isEmpty {
-                Section {
-                    DisclosureGroup {
-                        ForEach(morePlans) { template in
+                    DisclosureGroup(isExpanded: otherPlansExpanded(otherTemplates)) {
+                        ForEach(otherTemplates) { template in
                             Button {
                                 previewingTemplate = template
                             } label: {
@@ -1484,7 +1466,7 @@ public struct OnboardingView: View {
                             .buttonStyle(.plain)
                         }
                     } label: {
-                        Text("onboarding.plan.morePlans", bundle: .module)
+                        Text("onboarding.plan.alternatives", bundle: .module)
                     }
                 }
             }
@@ -1561,6 +1543,28 @@ public struct OnboardingView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(planSkipped ? [.isSelected] : [])
+            }
+
+            Section {
+                Toggle(isOn: $enableWaterReminder) {
+                    Label {
+                        Text("onboarding.notif.water", bundle: .module)
+                    } icon: {
+                        Image(systemName: "drop.fill")
+                    }
+                }
+                Toggle(isOn: $enableMeasurementReminder) {
+                    Label {
+                        Text("onboarding.notif.measurement", bundle: .module)
+                    } icon: {
+                        Image(systemName: "scalemass.fill")
+                    }
+                }
+            } header: {
+                Text("onboarding.notif.section", bundle: .module)
+            } footer: {
+                Text("onboarding.notif.footnote", bundle: .module)
+                    .font(.footnote)
             }
         }
     }
@@ -2117,6 +2121,15 @@ public struct OnboardingView: View {
 
     private func clearSelectedTemplate() {
         selectedTemplate = nil
+    }
+
+    /// Offen, wenn der Nutzer es aufgeklappt hat oder die gewaehlte Vorlage in der Liste steht - sonst bliebe die
+    /// Auswahl, die "Fertig" uebernimmt, hinter dem eingeklappten Eintrag unsichtbar.
+    private func otherPlansExpanded(_ templates: [ProgramTemplate]) -> Binding<Bool> {
+        Binding(
+            get: { showingOtherPlans || templates.contains(where: { $0.id == selectedTemplate?.id }) },
+            set: { showingOtherPlans = $0 }
+        )
     }
 
     // MARK: - Navigation buttons

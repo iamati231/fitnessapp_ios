@@ -1826,7 +1826,6 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | `onboarding.plan.goalMatch` | Passt zu deinem Ziel | Matches your goal | Hedefine uygun |
 | `onboarding.plan.levelMatch` | Level passend | Level match | Seviye uyumlu |
 | `onboarding.plan.metadataLine` | %1$lld Tage · %2$@ | %1$lld days · %2$@ | %1$lld gün · %2$@ |
-| `onboarding.plan.morePlans` | Weitere Pläne | More plans | Diğer planlar |
 | `onboarding.plan.reason.days` | %lld Tage pro Woche | %lld days per week | Haftada %lld gün |
 | `onboarding.plan.reason.goal` | Passt zu deinem Ziel | Matches your goal | Hedefine uygun |
 | `onboarding.plan.reason.level` | Passt zu deinem Level | Matches your level | Seviyene uygun |
