@@ -1474,4 +1474,34 @@ final class PlanGeneratorTests: XCTestCase {
         XCTAssertTrue(twoDayResult.days.allSatisfy { $0.spec.type == .fullBody },
             "1-3 Tage bleiben unveraendert beim Ganzkoerper-Typ")
     }
+
+    // MARK: - Titel-Suffixe in Wochenreihenfolge
+
+    /// Die Suffixe ("Ganzkoerper 2", "Push & Pull B") entstehen je Auswahl VOR `spreadByHardness`; ohne Nachzaehlen
+    /// stand z.B. "Ganzkoerper 1, 3, 2" oder "Push & Pull B" vor "A" in der Woche.
+    func testRepeatedDayTitlesCountUpInWeekOrder() {
+        var checkedGroups = 0
+        for kind in TrainingTypeKind.allCases {
+            for days in 2...7 {
+                for experience in DifficultyLevel.allCases {
+                    let result = PlanGenerator.generate(from: input([selection(kind, days: days, experience: experience)]))
+                    var tokensByStem: [String: [String]] = [:]
+                    for day in result.days {
+                        guard let key = day.spec.localizationKey, let hash = key.lastIndex(of: "#") else { continue }
+                        tokensByStem[String(key[..<hash]), default: []].append(String(key[key.index(after: hash)...]))
+                        XCTAssertTrue(day.spec.name.hasSuffix(" " + key[key.index(after: hash)...]),
+                                      "Name und Key tragen denselben Suffix: \(day.spec.name) / \(key)")
+                    }
+                    for (stem, tokens) in tokensByStem where tokens.count > 1 {
+                        let expected = tokens.indices.map {
+                            tokens[0].allSatisfy(\.isNumber) ? String($0 + 1) : String(UnicodeScalar(UInt8(65 + $0)))
+                        }
+                        XCTAssertEqual(tokens, expected, "\(kind)/\(days)d/\(experience)/\(stem)")
+                        checkedGroups += 1
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(checkedGroups, 50, "Test waere vakuos - kaum wiederholte Titel erzeugt")
+    }
 }

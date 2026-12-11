@@ -155,9 +155,9 @@ public enum PlanGenerator {
         // bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze - sonst unterschieden sich beide Plaene.
         let ceilingTrack: ExperienceTrack? =
             ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity) ? .returner : input.experienceTrack
-        let ordered = capWeeklyVolume(
+        let ordered = renumberedInWeekOrder(capWeeklyVolume(
             spreadByHardness(candidates), ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
-        )
+        ))
         let levels = loadLevels(for: ordered.map(\.hardness))
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
         // `WeeklyLoadPolicy`). Ohne sie ist `layout` die Identitaet - Reihenfolge und `sequenceIndex` wie bisher.
@@ -1083,6 +1083,37 @@ public enum PlanGenerator {
                 candidates[index].localizationKey = "\(key)#\(suffix)"
             }
         }
+    }
+
+    /// Die Suffixe ("Ganzkoerper 2", "Push & Pull B") entstehen je Auswahl VOR `spreadByHardness`; die Wochenreihenfolge
+    /// steht erst in `generate` fest. Gleiche Titel zaehlen deshalb hier in Wochenreihenfolge neu (1, 2, ... bzw. A, B, ...).
+    /// Name und Key bleiben gekoppelt - nur der rohe Suffix aendert sich.
+    private static func renumberedInWeekOrder(_ candidates: [Candidate]) -> [Candidate] {
+        struct Stem: Hashable { let name: String; let key: String; let isLetter: Bool }
+        func stem(of candidate: Candidate) -> Stem? {
+            guard let key = candidate.localizationKey, let hash = key.lastIndex(of: "#") else { return nil }
+            let token = String(key[key.index(after: hash)...])
+            let keyStem = String(key[..<hash])
+            guard !token.isEmpty, candidate.name.hasSuffix(" " + token) else { return nil }
+            let isLetter = token.count == 1 && token.allSatisfy { $0.isASCII && $0.isUppercase }
+            let isFullBodyNumber = keyStem.hasSuffix("day_type.full_body") && token.allSatisfy { $0.isASCII && $0.isNumber }
+            guard isLetter || isFullBodyNumber else { return nil }
+            return Stem(name: String(candidate.name.dropLast(token.count + 1)), key: keyStem, isLetter: isLetter)
+        }
+        let stems = candidates.map(stem(of:))
+        var totals: [Stem: Int] = [:]
+        for case let stem? in stems { totals[stem, default: 0] += 1 }
+        var result = candidates
+        var seen: [Stem: Int] = [:]
+        for (index, stem) in stems.enumerated() {
+            guard let stem, totals[stem, default: 0] > 1 else { continue }
+            let position = seen[stem, default: 0]
+            seen[stem] = position + 1
+            let token = stem.isLetter ? disambiguationSuffix(for: position) : String(position + 1)
+            result[index].name = "\(stem.name) \(token)"
+            result[index].localizationKey = "\(stem.key)#\(token)"
+        }
+        return result
     }
 
     /// A, B, C, ... Z, dann 27, 28, ... - kein Aufrufer erreicht heute mehr

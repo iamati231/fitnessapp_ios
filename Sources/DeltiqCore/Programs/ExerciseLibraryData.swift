@@ -719,9 +719,15 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.medicineBall)),
 
         // Forearm / Neck Isolation
-        ExerciseTemplateSpec(name: "Handgelenk-Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.wristCurl",
+        // Unterarm-Uebungen (alle "Handgelenk-*") sind mangels `.forearms` als Bizeps katalogisiert: niedrige Faktoren,
+        // damit der Generator echte Bizeps-Uebungen vorzieht; der Roller braucht ein Gewicht.
+        ExerciseTemplateSpec(name: "Handgelenk-Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.wristCurl",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (umgekehrt)", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseWristCurl",
+        ExerciseTemplateSpec(name: "Handgelenk-Curl (umgekehrt)", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.reverseWristCurl",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
 
         // Time-Based Holds
@@ -777,9 +783,13 @@ public enum ExerciseLibraryData {
         // noetig, analog zu Kabel Beinbeuge stehend.
         ExerciseTemplateSpec(name: "Kabel Reverse Crunch", equipment: .cable, primaryMuscle: .core, localizationKey: "exercise.name.cableReverseCrunch",
                              equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (LH)", equipment: .barbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.barbellWristCurl",
+        ExerciseTemplateSpec(name: "Handgelenk-Curl (LH)", equipment: .barbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.barbellWristCurl",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (Kabel)", equipment: .cable, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.cableWristCurl",
+        ExerciseTemplateSpec(name: "Handgelenk-Curl (Kabel)", equipment: .cable, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.cableWristCurl",
                              equipmentRequirement: .item(.cableStation)),
         // Unabhaengiges Review PR #309 (Issue #308): "Attach a resistance
         // band to a sturdy anchor point at ground level" — Befestigungspunkt
@@ -952,8 +962,12 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Trizeps Overhead Seil (Kabel)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cableOverheadTricepsExtRope", equipmentRequirement: .item(.cableStation)),
         ExerciseTemplateSpec(name: "Trizeps Extension stehend (KH)", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellStandingTricepsExt", equipmentRequirement: .item(.dumbbell)),
         ExerciseTemplateSpec(name: "Skull Crusher (KH)", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellLyingTricepsExt", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl einarmig (KH)", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellOneArmWristCurl", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Roller", equipment: .bodyweight, primaryMuscle: .biceps, localizationKey: "exercise.name.wristRoller", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Handgelenk-Curl einarmig (KH)", equipment: .dumbbell, primaryMuscle: .biceps,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.dumbbellOneArmWristCurl", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Handgelenk-Roller", equipment: .bodyweight, primaryMuscle: .biceps,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.wristRoller", equipmentRequirement: .item(.dumbbell)),
         ExerciseTemplateSpec(name: "Kniebeuge tief (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellFullSquat", equipmentRequirement: .item(.barbell)),
         ExerciseTemplateSpec(name: "Front-Kniebeuge Clean-Griff (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellCleanGripFrontSquat", equipmentRequirement: .item(.barbell)),
         ExerciseTemplateSpec(name: "Walking Ausfallschritt", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.walkingLunge", equipmentRequirement: .all([])),
@@ -1016,21 +1030,23 @@ public enum ExerciseLibraryData {
     public static let alternatives: [String: [EnvironmentType: String]] = [
         // ── CHEST ──────────────────────────────────────────────────────────
         "Bankdrücken": [
-            .homeGym:     "Bankdrücken (KH)",
+            .homeGym:     "Liegestütze",
             .noEquipment: "Liegestütze"
         ],
         "Schrägbankdrücken (aufwärts)": [
-            .homeGym:     "Schrägbankdrücken aufwärts (KH)",
+            .homeGym:     "Pike Liegestütze",
             .noEquipment: "Pike Liegestütze"
         ],
         "Schrägbankdrücken (abwärts)": [
-            .homeGym:     "Bankdrücken (KH)",
+            .homeGym:     "Liegestütz abwärts",
             .noEquipment: "Liegestütz abwärts"
         ],
         "Bankdrücken (KH)": [
+            .homeGym:     "Liegestütze",
             .noEquipment: "Liegestütze"
         ],
         "Flyes flach (KH)": [
+            .homeGym:     "Breite Liegestütze",
             .noEquipment: "Breite Liegestütze"
         ],
 
@@ -1044,10 +1060,10 @@ public enum ExerciseLibraryData {
             .noEquipment: "Hip Thrust (BW)"
         ],
         "Rudern vorgebeugt": [
-            .homeGym:     "Rudern einarmig (KH)"
+            .homeGym:     "Rudern vorgebeugt (KH)"
         ],
         "Pendlay Row": [
-            .homeGym:     "Rudern einarmig (KH)"
+            .homeGym:     "Rudern vorgebeugt (KH)"
         ],
 
         // ── SHOULDERS ──────────────────────────────────────────────────────
@@ -1055,8 +1071,7 @@ public enum ExerciseLibraryData {
             .homeGym:     "Schulterdrücken (KH)",
             .noEquipment: "Pike Liegestütze"
         ],
-        "Push Press": [
-            .homeGym:     "Schulterdrücken (KH)",
+        "Push Press (KH)": [
             .noEquipment: "Handstand-Liegestütze"
         ],
         "Nackendrücken": [
@@ -1091,10 +1106,6 @@ public enum ExerciseLibraryData {
         ],
 
         // ── LEGS · HAMSTRINGS / GLUTES ────────────────────────────────────
-        "Hip Thrust (LH)": [
-            .homeGym:     "Hip Thrust (BW)",
-            .noEquipment: "Hip Thrust (BW)"
-        ],
         "Good Morning": [
             .homeGym:     "Rumänisches Kreuzheben (KH)",
             .noEquipment: "Hip Thrust (BW)"
@@ -1121,39 +1132,22 @@ public enum ExerciseLibraryData {
         ],
 
         // ── MACHINES · CHEST ────────────────────────────────────────────────
-        "Brustpresse (Maschine)": [
-            .homeGym:     "Bankdrücken (KH)",
+        "Innere Brustpresse (Maschine)": [
+            .homeGym:     "Liegestütze",
             .noEquipment: "Liegestütze"
         ],
-        "Cable Crossover": [
-            .homeGym:     "Flyes flach (KH)",
-            .noEquipment: "Breite Liegestütze"
-        ],
-        "Flys (Maschine / Butterfly)": [
-            .homeGym:     "Flyes flach (KH)",
+        "Kabel Crossover": [
+            .homeGym:     "Breite Liegestütze",
             .noEquipment: "Breite Liegestütze"
         ],
 
         // ── MACHINES / CABLES · BACK ────────────────────────────────────────
-        "Latzug (breit)": [
-            .homeGym:     "Rudern einarmig (KH)"
-        ],
         "Latzug (eng)": [
-            .homeGym:     "Chest Supported Row (KH)"
-        ],
-        "Rudern (Maschine)": [
-            .homeGym:     "Rudern einarmig (KH)"
+            .homeGym:     "Rudern vorgebeugt (KH)"
         ],
 
         // ── MACHINES / CABLES · SHOULDERS ──────────────────────────────────
-        "Seitheben (Kabel)": [
-            .homeGym:     "Seitheben",
-            .noEquipment: "Pike Liegestütze"
-        ],
-        "Face Pulls": [
-            .homeGym:     "Reverse Flyes (KH)"
-        ],
-        "Reverse Flys (Maschine)": [
+        "Reverse Flyes Maschine": [
             .homeGym:     "Reverse Flyes (KH)"
         ],
         "Schulterdrücken (Maschine)": [
@@ -1166,79 +1160,45 @@ public enum ExerciseLibraryData {
             .homeGym:     "Goblet Squat",
             .noEquipment: "Kniebeuge (BW)"
         ],
-        // DEL-091: Beinstrecker -> Sissy Squats war fuer Anfaenger im
-        // Urlaubs-Modus gefaehrlich (extreme Knie-Belastung). "Ausfallschritte
-        // (BW)" als sichere Verbund-Variante, trifft die Quads aehnlich
-        // einseitig ohne Knie-Trauma-Risiko.
-        "Beinstrecker (Maschine)": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Ausfallschritte (BW)"
-        ],
+        // Kein Sissy Squat als Ersatz: zu hohe Knielast fuer Einsteiger.
         "Beinstrecker": [
             .homeGym:     "Goblet Squat",
             .noEquipment: "Ausfallschritte (BW)"
         ],
-        "Hackenschmidt-Kniebeuge (Maschine)": [
+        "Hack Squat": [
             .homeGym:     "Ausfallschritte (KH)",
             .noEquipment: "Kniebeuge (BW)"
         ],
 
         // ── MACHINES · LEGS (HAMSTRINGS / GLUTES) ──────────────────────────
-        "Beinbeuger (sitzend)": [
+        "Beincurl sitzend": [
             .homeGym:     "Rumänisches Kreuzheben (KH)",
             .noEquipment: "Hip Thrust (BW)"
         ],
-        "Beinbeuger (liegend)": [
+        "Beinbeuger liegend": [
             .homeGym:     "Rumänisches Kreuzheben (KH)",
-            .noEquipment: "Hip Thrust (BW)"
-        ],
-        "Hip Thrust (Maschine)": [
-            .homeGym:     "Hip Thrust (BW)",
             .noEquipment: "Hip Thrust (BW)"
         ],
 
         // ── CABLES · ARMS ──────────────────────────────────────────────────
-        "Trizeps-Drücken (Kabel)": [
-            .homeGym:     "Trizepskickback (KH)",
-            .noEquipment: "Diamant-Liegestütze"
-        ],
-        "Trizeps-Drücken über Kopf (Kabel)": [
-            .homeGym:     "Trizeps Extension stehend (KH)",
-            .noEquipment: "Diamant-Liegestütze"
-        ],
-        "Bizepscurls (Kabel)": [
-            .homeGym:     "Hammer Curl",
-            .noEquipment: "Liegestütze"
-        ],
-        "Preacher Curls": [
+        "Preacher Curl (Maschine)": [
             .homeGym:     "Konzentrations-Curl (KH)",
             .noEquipment: "Liegestütze"
         ],
 
         // ── CABLES · CORE ──────────────────────────────────────────────────
-        "Crunches (Kabel)": [
-            .homeGym:     "Crunches (BW)",
-            .noEquipment: "Crunches (BW)"
-        ],
-        // DEL-091: alternativer Name fuer denselben Lift (Templates nutzen
-        // unterschiedliche Schreibweisen — wir mappen beide).
         "Kabel Crunch": [
             .homeGym:     "Crunches (BW)",
             .noEquipment: "Crunches (BW)"
         ],
-        "Beinheben (hängend)": [
+        "Beinheben gestreckt (hängend)": [
             .homeGym:     "Beinheben (liegend)",
             .noEquipment: "Beinheben (liegend)"
         ],
 
-        // ── DEL-091: Fehlende Cable-Exercises aus den Plan-Templates ───────
-        // Diese Lifts waren bisher `.keep` (Sackgasse) im Migrator — der
-        // User landete im Urlaubs-Modus mit unveraenderten Kabel-Uebungen.
+        // ── CABLES / MACHINES · TEMPLATE EXERCISES ───────────────────────────────
         "Kabelrudern sitzend": [
-            .homeGym:     "Rudern einarmig (KH)"
-        ],
-        "Face Pull": [
-            .homeGym:     "Reverse Flyes (KH)"
+            .homeGym:     "Rudern vorgebeugt (KH)"
         ],
         "Kabel Seitheben": [
             .homeGym:     "Seitheben",
@@ -1257,24 +1217,19 @@ public enum ExerciseLibraryData {
             .noEquipment: "Diamant-Liegestütze"
         ],
         "Brustdrücken (Maschine)": [
-            .homeGym:     "Bankdrücken (KH)",
+            .homeGym:     "Liegestütze",
             .noEquipment: "Liegestütze"
         ],
         "Pec Deck (Butterfly)": [
-            .homeGym:     "Flyes flach (KH)",
+            .homeGym:     "Breite Liegestütze",
             .noEquipment: "Breite Liegestütze"
         ],
         "Wadenpresse (sitzend)": [
             .homeGym:     "Wadenheben (BW)",
             .noEquipment: "Wadenheben (BW)"
         ],
-        "Latzug (weit)": [
-            .homeGym:     "Rudern einarmig (KH)"
-        ],
 
-        // ── DEL-091: Symmetrische HomeGym → NoEquipment Pfade ──────────────
-        // KH-Uebungen muessen einen klaren BW-Pfad haben, wenn der User
-        // von HomeGym in den No-Equipment-Modus wechselt.
+        // ── DUMBBELLS · BODYWEIGHT PATH ──────────────────────────────────────────
         "Hammer Curl": [
             .noEquipment: "Liegestütze"
         ],
@@ -1282,21 +1237,18 @@ public enum ExerciseLibraryData {
             .noEquipment: "Liegestütze"
         ],
         "Schrägbankdrücken aufwärts (KH)": [
+            .homeGym:     "Pike Liegestütze",
             .noEquipment: "Pike Liegestütze"
         ],
         "Flyes Schrägbank (KH)": [
+            .homeGym:     "Breite Liegestütze",
             .noEquipment: "Breite Liegestütze"
         ],
 
         "Rumänisches Kreuzheben (KH)": [
             .noEquipment: "Hip Thrust (BW)"
         ],
-        // (DEL-091: "Bulgarische Kniebeuge (KH)" steht bereits in
-        // LEGS · QUADS oben — Dictionary-Duplikat vermieden.)
-        "Hip Thrust (KH)": [
-            .noEquipment: "Hip Thrust (BW)"
-        ],
-        "Wadenheben (KH)": [
+        "Sitzendes Wadenheben (KH)": [
             .noEquipment: "Wadenheben (BW)"
         ],
         "Konzentrations-Curl (KH)": [
@@ -1312,10 +1264,102 @@ public enum ExerciseLibraryData {
             .noEquipment: "Diamant-Liegestütze"
         ],
         "Latzug (Kabel)": [
-            .homeGym:     "Rudern einarmig (KH)"
+            .homeGym:     "Rudern vorgebeugt (KH)"
         ],
         "Seitheben": [
             .noEquipment: "Pike Liegestütze"
+        ],
+
+        // ── MACHINES / CABLES · ADDITIONAL CATALOG ENTRIES ───────────────────────
+        "Hack Squat (LH)": [
+            .homeGym:     "Ausfallschritte (KH)",
+            .noEquipment: "Kniebeuge (BW)"
+        ],
+        "Hack Squat (Smith)": [
+            .homeGym:     "Ausfallschritte (KH)",
+            .noEquipment: "Kniebeuge (BW)"
+        ],
+        "Beinstrecker liegend": [
+            .homeGym:     "Goblet Squat",
+            .noEquipment: "Ausfallschritte (BW)"
+        ],
+        "Beincurl stehend": [
+            .homeGym:     "Rumänisches Kreuzheben (KH)",
+            .noEquipment: "Hip Thrust (BW)"
+        ],
+        "Kabel Beinbeuge stehend": [
+            .homeGym:     "Rumänisches Kreuzheben (KH)",
+            .noEquipment: "Hip Thrust (BW)"
+        ],
+        "Band Beinbeuge liegend": [
+            .homeGym:     "Rumänisches Kreuzheben (KH)",
+            .noEquipment: "Hip Thrust (BW)"
+        ],
+        "Beinheben senkrecht (Dips-Stange)": [
+            .homeGym:     "Beinheben (liegend)",
+            .noEquipment: "Beinheben (liegend)"
+        ],
+        "Hanging Leg Raises": [
+            .homeGym:     "Beinheben (liegend)",
+            .noEquipment: "Beinheben (liegend)"
+        ],
+        "Latzug (neutraler Griff)": [
+            .homeGym:     "Rudern vorgebeugt (KH)"
+        ],
+        "Latzug an der Kabelstange": [
+            .homeGym:     "Rudern vorgebeugt (KH)"
+        ],
+        "Latzug voll (Kabel)": [
+            .homeGym:     "Rudern vorgebeugt (KH)"
+        ],
+        "Latzug vorn (Maschine)": [
+            .homeGym:     "Rudern vorgebeugt (KH)"
+        ],
+        "Reverse Cable Fly": [
+            .homeGym:     "Reverse Flyes (KH)"
+        ],
+        "Kabel Reverse Fly liegend": [
+            .homeGym:     "Reverse Flyes (KH)"
+        ],
+        "Kabel Cross-Over (Variation)": [
+            .homeGym:     "Breite Liegestütze",
+            .noEquipment: "Breite Liegestütze"
+        ],
+        "Kabelzug Flyes unten": [
+            .homeGym:     "Breite Liegestütze",
+            .noEquipment: "Breite Liegestütze"
+        ],
+        "Kabelzug Flyes stehend": [
+            .homeGym:     "Breite Liegestütze",
+            .noEquipment: "Breite Liegestütze"
+        ],
+        "Laufband": [
+            .homeGym:     "Easy Run",
+            .noEquipment: "Easy Run"
+        ],
+        "Stepper": [
+            .homeGym:     "Easy Run",
+            .noEquipment: "Easy Run"
+        ],
+        "Crosstrainer": [
+            .homeGym:     "Easy Run",
+            .noEquipment: "Easy Run"
+        ],
+        "Crosstrainer (Rad)": [
+            .homeGym:     "Easy Run",
+            .noEquipment: "Easy Run"
+        ],
+        "Fahrradergometer": [
+            .homeGym:     "Radfahren (outdoor)",
+            .noEquipment: "Radfahren (outdoor)"
+        ],
+        "Ergometer leicht": [
+            .homeGym:     "Radfahren (outdoor)",
+            .noEquipment: "Radfahren (outdoor)"
+        ],
+        "Gehen am Laufband (Steigung)": [
+            .homeGym:     "Gehen / Einlaufen",
+            .noEquipment: "Gehen / Einlaufen"
         ]
     ]
 
@@ -1325,9 +1369,15 @@ public enum ExerciseLibraryData {
     ///     a Warn-Indicator in the UI)
     ///   - `.stayCompatible`: the exercise is already compatible with the target
     ///     environment, no swap needed
+    ///
+    /// Reihenfolge der Ersatzsuche: kuratierter Eintrag in `alternatives`, dann (nur
+    /// `.homeGym`) die Heim-Suche `homeAlternative`. `.noEquipment` kennt bewusst nur
+    /// kuratierte Ersatzuebungen (siehe `HyperextensionAuditRegressionTests`).
+    /// `taken`: Namen, die der Tag schon traegt - ein Ersatz darf nie eine Dublette erzeugen.
     public static func resolveAlternative(
         forExerciseName name: String,
-        targetEnvironment env: EnvironmentType
+        targetEnvironment env: EnvironmentType,
+        excluding taken: Set<String> = []
     ) -> AlternativeResolution {
         // Find the source spec to check its native equipment.
         let sourceSpec = all.first { $0.name == name }
@@ -1343,30 +1393,95 @@ public enum ExerciseLibraryData {
             return .stayCompatible
         }
 
-        guard let altName = alternatives[name]?[env],
-              let altSpec = all.first(where: { $0.name == altName }),
-              !altSpec.isDeactivated,
-              isCompatible(altSpec, with: env)
-        else {
-            return .keep
+        if let altName = alternatives[name]?[env],
+           let altSpec = all.first(where: { $0.name == altName }),
+           !altSpec.isDeactivated,
+           !taken.contains(altSpec.name),
+           isCompatible(altSpec, with: env) {
+            return .swap(altSpec)
         }
-        return .swap(altSpec)
+        if env == .homeGym, let sourceSpec, let altSpec = homeAlternative(for: sourceSpec, excluding: taken) {
+            return .swap(altSpec)
+        }
+        return .keep
+    }
+
+    /// Heim-Ersatz ohne kuratierten Eintrag: gleicher Muskel, gleiches Bewegungsmuster
+    /// (`movementPattern` und `planPattern`), nie schwerer als das Original, nur Uebungen
+    /// die zu Kurzhantel/Kugelhantel/Band/Koerpergewicht passen. Gewoehnliches Geraet vor Band
+    /// vor Kugelhantel, dann `ExerciseAlternativeFinder.rankScore`, dann der Name (deterministisch).
+    /// Keine Cardio- und keine Dehnuebung als Quelle.
+    private static func homeAlternative(
+        for source: ExerciseTemplateSpec,
+        excluding taken: Set<String>
+    ) -> ExerciseTemplateSpec? {
+        guard !source.isCardio, source.planPattern != .stretch else { return nil }
+        func level(_ difficulty: DifficultyLevel) -> Int { DifficultyLevel.allCases.firstIndex(of: difficulty) ?? 0 }
+        func equipmentTier(_ spec: ExerciseTemplateSpec) -> Int {
+            switch spec.equipment {
+            case .kettlebell: return 2
+            case .band: return 1
+            default: return 0
+            }
+        }
+        let sourcePattern = source.planPattern
+        return all.filter {
+            $0.name != source.name
+                && !taken.contains($0.name)
+                && !$0.isDeactivated
+                && !$0.isCardio
+                && $0.primaryMuscle == source.primaryMuscle
+                && $0.movementPattern == source.movementPattern
+                && $0.planPattern == sourcePattern
+                && level($0.difficultyLevel) <= level(source.difficultyLevel)
+                && isCompatible($0, with: .homeGym)
+        }
+        .min { lhs, rhs in
+            if equipmentTier(lhs) != equipmentTier(rhs) { return equipmentTier(lhs) < equipmentTier(rhs) }
+            let lhsScore = ExerciseAlternativeFinder.rankScore(lhs, replacing: source)
+            let rhsScore = ExerciseAlternativeFinder.rankScore(rhs, replacing: source)
+            return lhsScore != rhsScore ? lhsScore > rhsScore : lhs.name < rhs.name
+        }
     }
 
     /// Whether an exercise's native equipment is doable in the target environment.
-    /// Pragmatic-loose: `.bodyweight` works everywhere, `.band` works in home-
-    /// gym + noEquipment, etc. Anything else is gym-only.
+    /// Zuerst die grobe Geraeteklasse (`isEquipment`), dann die `equipmentRequirement`
+    /// gegen die feste Annahme des Ortes (`impliedEquipmentProfile`) - eine Uebung ohne
+    /// Anforderung zaehlt nur ueber ihre Klasse.
     private static func isCompatible(
         _ spec: ExerciseTemplateSpec,
         with env: EnvironmentType
     ) -> Bool {
         guard isEquipment(spec.equipment, compatibleWith: env) else { return false }
-        // Spezialisierte Items (pullUpBar etc.) sind weder in noEquipment noch in
-        // homeGym standardmaessig vorhanden. Nur .gym darf davon ausgehen, dass
-        // beliebige Items bereitstehen.
-        if case .gym = env { return true }
-        if let req = spec.equipmentRequirement, req != .all([]) { return false }
-        return true
+        guard let profile = impliedEquipmentProfile(for: env),
+              let requirement = spec.equipmentRequirement
+        else { return true }
+        return requirement.evaluate(against: profile).isSatisfied
+    }
+
+    /// Ort ist nicht Ausstattung (siehe `UserEquipmentProfile`) - fuer den Ortswechsel gilt trotzdem
+    /// eine feste Annahme: zuhause Kurzhanteln (2), Kugelhantel (1) und Band, sonst nichts (keine
+    /// Bank, kein Rack, keine Klimmzugstange); ohne Ausstattung nichts. Studio (`nil`): alles da.
+    static func impliedEquipmentProfile(for env: EnvironmentType) -> UserEquipmentProfile? {
+        switch env {
+        case .gym: return nil
+        case .homeGym: return homeProfile
+        case .noEquipment: return bareProfile
+        }
+    }
+
+    private static let homeProfile = impliedProfile(
+        present: [.dumbbell, .kettlebell, .resistanceBand],
+        counts: [.dumbbell: 2, .kettlebell: 1]
+    )
+    private static let bareProfile = impliedProfile(present: [], counts: [:])
+
+    private static func impliedProfile(present: Set<EquipmentItem>, counts: [EquipmentItem: Int]) -> UserEquipmentProfile {
+        var availability: [EquipmentItem: EquipmentAvailability] = [:]
+        for item in EquipmentItem.allCases {
+            availability[item] = present.contains(item) ? .available : .unavailable
+        }
+        return UserEquipmentProfile(availability: availability, counts: counts)
     }
 
     /// Cross-module wrapper (DeltiqData → DeltiqCore): prüft Exercise-Kompatibilität

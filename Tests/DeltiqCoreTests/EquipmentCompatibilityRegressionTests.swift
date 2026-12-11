@@ -199,12 +199,12 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
         }
     }
 
-    func testTrizepsDrueckenUeberKopfKabelAlternativeIsDiamantLiegestuetze() {
+    func testTrizepsstreckerUeberKopfKabelAlternativeIsDiamantLiegestuetze() {
         let result = ExerciseLibraryData.resolveAlternative(
-            forExerciseName: "Trizeps-Drücken über Kopf (Kabel)", targetEnvironment: .noEquipment)
+            forExerciseName: "Trizepsstrecker über Kopf (Kabel)", targetEnvironment: .noEquipment)
         if case .swap(let spec) = result {
             XCTAssertEqual(spec.name, "Diamant-Liegestütze",
-                           "Trizeps-Drücken über Kopf (Kabel) → noEquipment muss 'Diamant-Liegestütze' sein")
+                           "Trizepsstrecker über Kopf (Kabel) → noEquipment muss 'Diamant-Liegestütze' sein")
         } else {
             XCTFail("Erwartet .swap, got \(result)")
         }
@@ -322,5 +322,189 @@ final class CustomExerciseEquipmentCompatibilityTests: XCTestCase {
                 "\(equipment) muss im Gym-Modus kompatibel sein"
             )
         }
+    }
+}
+
+
+// MARK: - Issue #335: Ortswechsel (Studio <-> Zuhause <-> ohne Geraete)
+
+/// Issue #335: vorher galt zuhause jede Uebung mit `equipmentRequirement` als unbrauchbar (nur 5 Ersatz-Swaps
+/// moeglich, 24 Schluessel der `alternatives`-Tabelle trafen keine Katalog-Uebung, Cardio-Geraete hatten keinen Ersatz).
+final class LocationSwitchAlternativesTests: XCTestCase {
+
+    private let activeSpecs = ExerciseLibraryData.all.filter { !$0.isDeactivated }
+
+    // MARK: Tabelle
+
+    func testEveryAlternativesKeyIsACatalogExercise() {
+        let unknown = ExerciseLibraryData.alternatives.keys.filter { ExerciseLibraryData.byName[$0] == nil }.sorted()
+        XCTAssertTrue(unknown.isEmpty, "Schluessel ohne Katalog-Uebung: \(unknown)")
+    }
+
+    func testEveryAlternativesTargetIsActiveAndCompatibleWithItsEnvironment() {
+        for (source, byEnvironment) in ExerciseLibraryData.alternatives {
+            for (env, target) in byEnvironment {
+                guard let spec = ExerciseLibraryData.byName[target] else {
+                    XCTFail("\(source) -> \(env): '\(target)' ist keine Katalog-Uebung"); continue
+                }
+                XCTAssertFalse(spec.isDeactivated, "\(source) -> \(env): '\(target)' ist deaktiviert")
+                XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: target, environment: env),
+                              "\(source) -> \(env): '\(target)' passt nicht zur Umgebung")
+            }
+        }
+    }
+
+    // MARK: Kompatibilitaet folgt der Anforderung, nicht pauschal der Klasse
+
+    func testImpliedProfiles() throws {
+        XCTAssertNil(ExerciseLibraryData.impliedEquipmentProfile(for: .gym))
+        let bare = try XCTUnwrap(ExerciseLibraryData.impliedEquipmentProfile(for: .noEquipment))
+        XCTAssertTrue(EquipmentItem.allCases.allSatisfy { bare.availability(for: $0) == .unavailable })
+        let home = try XCTUnwrap(ExerciseLibraryData.impliedEquipmentProfile(for: .homeGym))
+        XCTAssertEqual(
+            Set(EquipmentItem.allCases.filter { home.availability(for: $0) == .available }),
+            [.dumbbell, .kettlebell, .resistanceBand]
+        )
+        XCTAssertEqual(home.count(for: .dumbbell), 2)
+        XCTAssertEqual(home.count(for: .kettlebell), 1)
+    }
+
+    func testHomeGymKeepsDumbbellExercisesWithoutFurnitureAndDropsTheRest() {
+        for name in ["Goblet Squat", "Hammer Curl", "Liegestütze", "Seitheben"] {
+            XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: name, environment: .homeGym), name)
+        }
+        for name in ["Bankdrücken (KH)", "Kniebeuge", "Klimmzüge", "Beinpresse", "Latzug (eng)"] {
+            XCTAssertFalse(ExerciseLibraryData.isCompatibleWith(exerciseName: name, environment: .homeGym), name)
+        }
+    }
+
+    func testNoEquipmentStaysBodyweightOnly() {
+        for name in ["Goblet Squat", "Hammer Curl", "Klimmzüge", "Dips (Brust)"] {
+            XCTAssertFalse(ExerciseLibraryData.isCompatibleWith(exerciseName: name, environment: .noEquipment), name)
+        }
+        for spec in activeSpecs where ExerciseLibraryData.isCompatibleWith(exerciseName: spec.name, environment: .noEquipment) {
+            XCTAssertEqual(spec.equipment, .bodyweight, spec.name)
+        }
+    }
+
+    // MARK: Ergebnis je Uebung und Ort
+
+    func testEveryExerciseHasAConsistentOutcomeInEveryEnvironment() {
+        for spec in activeSpecs {
+            for env in EnvironmentType.allCases {
+                let compatible = ExerciseLibraryData.isCompatibleWith(exerciseName: spec.name, environment: env)
+                switch ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: env) {
+                case .stayCompatible:
+                    XCTAssertTrue(compatible, "\(spec.name) / \(env): stayCompatible, aber nicht kompatibel")
+                case .swap(let target):
+                    XCTAssertFalse(compatible, "\(spec.name) / \(env): kompatible Uebung wird getauscht")
+                    XCTAssertNotEqual(target.name, spec.name)
+                    XCTAssertFalse(target.isDeactivated, "\(spec.name) / \(env): Ersatz deaktiviert")
+                    XCTAssertTrue(ExerciseLibraryData.isCompatibleWith(exerciseName: target.name, environment: env),
+                                  "\(spec.name) / \(env): Ersatz '\(target.name)' passt nicht")
+                case .keep:
+                    XCTAssertFalse(compatible, "\(spec.name) / \(env): kompatible Uebung wird archiviert")
+                }
+            }
+        }
+    }
+
+    func testHomeGymKeepsAtMostFifteenPercentOfTheUnusableExercises() {
+        let unusable = activeSpecs.filter { !ExerciseLibraryData.isCompatibleWith(exerciseName: $0.name, environment: .homeGym) }
+        let kept = unusable.filter {
+            ExerciseLibraryData.resolveAlternative(forExerciseName: $0.name, targetEnvironment: .homeGym) == .keep
+        }
+        XCTAssertLessThanOrEqual(kept.count * 100, unusable.count * 15, "ohne Ersatz: \(kept.map(\.name))")
+    }
+
+    func testHomeFallbackKeepsMusclePatternAndIsNotHarder() {
+        var checked = 0
+        for spec in activeSpecs where ExerciseLibraryData.alternatives[spec.name]?[.homeGym] == nil {
+            guard case .swap(let target) = ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: .homeGym) else { continue }
+            checked += 1
+            XCTAssertEqual(target.primaryMuscle, spec.primaryMuscle, "\(spec.name) -> \(target.name)")
+            XCTAssertEqual(target.planPattern, spec.planPattern, "\(spec.name) -> \(target.name)")
+            XCTAssertEqual(target.movementPattern, spec.movementPattern, "\(spec.name) -> \(target.name)")
+            XCTAssertFalse(target.isCardio, "\(spec.name) -> \(target.name)")
+            let levels = DifficultyLevel.allCases
+            XCTAssertLessThanOrEqual(levels.firstIndex(of: target.difficultyLevel) ?? 0,
+                                     levels.firstIndex(of: spec.difficultyLevel) ?? 0,
+                                     "\(spec.name) -> \(target.name) ist schwerer")
+        }
+        XCTAssertGreaterThan(checked, 50, "die Heim-Suche muss viele Uebungen ohne kuratierten Eintrag abdecken")
+    }
+
+    func testHomeFallbackPrefersCommonEquipmentOverKettlebellAndBand() {
+        guard case .swap(let target) = ExerciseLibraryData.resolveAlternative(forExerciseName: "Chest Supported Row (KH)", targetEnvironment: .homeGym) else {
+            return XCTFail("Chest Supported Row (KH) braucht eine Bank, zuhause muss es einen Ersatz geben")
+        }
+        XCTAssertEqual(target.equipment, .dumbbell, target.name)
+    }
+
+    func testNoEquipmentNeverTurnsAPullIntoAnotherMovement() {
+        let pulls: Set<PlanMovementPattern> = [.horizontalPull, .verticalPull]
+        for spec in activeSpecs where pulls.contains(spec.planPattern) {
+            if case .swap(let target) = ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: .noEquipment) {
+                XCTAssertEqual(target.planPattern, spec.planPattern, "\(spec.name) -> \(target.name)")
+            }
+        }
+    }
+
+    /// Messzeilen fuer docs/TRAININGSPLANUNG_EVIDENZ.md (4.6); der Bericht-Schritt der CI fuehrt diese Klasse ohne --parallel aus.
+    func testPrintOutcomeCountsPerEnvironment() {
+        for env in [EnvironmentType.homeGym, .noEquipment] {
+            var stay = 0, curated = 0, fallback = 0, keep = 0
+            for spec in activeSpecs {
+                switch ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: env) {
+                case .stayCompatible: stay += 1
+                case .swap: if ExerciseLibraryData.alternatives[spec.name]?[env] != nil { curated += 1 } else { fallback += 1 }
+                case .keep: keep += 1
+                }
+            }
+            print("LOC335|\(env)|aktive=\(activeSpecs.count)|bleibt=\(stay)|kuratiert=\(curated)|Heim-Suche=\(fallback)|archiviert=\(keep)")
+        }
+    }
+
+    // MARK: Keine Dubletten im Tag
+
+    func testSwapNeverPicksANameTheDayAlreadyHas() {
+        XCTAssertEqual(
+            ExerciseLibraryData.resolveAlternative(forExerciseName: "Bankdrücken", targetEnvironment: .homeGym).swapName,
+            "Liegestütze"
+        )
+        let second = ExerciseLibraryData.resolveAlternative(
+            forExerciseName: "Bankdrücken (KH)", targetEnvironment: .homeGym, excluding: ["Liegestütze"])
+        XCTAssertNotNil(second.swapName)
+        XCTAssertNotEqual(second.swapName, "Liegestütze")
+        XCTAssertEqual(
+            ExerciseLibraryData.resolveAlternative(
+                forExerciseName: "Bankdrücken", targetEnvironment: .noEquipment, excluding: ["Liegestütze"]),
+            .keep,
+            "ohne Heim-Suche bleibt es bei archivieren statt doppelt"
+        )
+    }
+
+    // MARK: Cardio-Geraete
+
+    func testCardioMachinesSwapToOutdoorCardioEverywhere() {
+        let expected: [String: String] = [
+            "Laufband": "Easy Run", "Stepper": "Easy Run", "Crosstrainer": "Easy Run",
+            "Fahrradergometer": "Radfahren (outdoor)", "Gehen am Laufband (Steigung)": "Gehen / Einlaufen",
+        ]
+        for (source, target) in expected {
+            for env in [EnvironmentType.homeGym, .noEquipment] {
+                XCTAssertEqual(
+                    ExerciseLibraryData.resolveAlternative(forExerciseName: source, targetEnvironment: env).swapName,
+                    target, "\(source) / \(env)")
+            }
+            XCTAssertEqual(ExerciseLibraryData.byName[target]?.isCardio, true, target)
+        }
+    }
+}
+
+private extension AlternativeResolution {
+    var swapName: String? {
+        if case .swap(let spec) = self { return spec.name }
+        return nil
     }
 }
