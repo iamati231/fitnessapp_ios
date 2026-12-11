@@ -359,7 +359,8 @@ public struct ExerciseLibraryView: View {
                     CustomMediaThumbnailView(
                         url: CustomExerciseMediaStore.url(forFilename: filename),
                         isGif: filename.lowercased().hasSuffix(".gif"),
-                        cornerRadius: Deltiq.Radius.input
+                        cornerRadius: Deltiq.Radius.input,
+                        maxVideoPixels: 360
                     )
                     .frame(width: 40, height: 40)
                 } else {

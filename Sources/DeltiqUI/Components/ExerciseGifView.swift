@@ -202,27 +202,31 @@ struct CustomMediaThumbnailView: View {
     let url: URL
     let isGif: Bool
     var cornerRadius: CGFloat = Deltiq.Radius.input
+    /// Obergrenze (px) des Video-Frames; nil = Originalaufloesung. Bibliothek: 360 wie die gebuendelten GIFs.
+    var maxVideoPixels: CGFloat?
 
     @State private var frame: CGImage?
 
     var body: some View {
-        Group {
-            if let frame {
-                Image(decorative: frame, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                placeholder
+        // Quadrat zuerst, Bild nur als Overlay: Hoch-/Querformat-Frames (.fill) ragen sonst ueber 40x40 hinaus.
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let frame {
+                    Image(decorative: frame, scale: 1)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    placeholder
+                }
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .task(id: url) {
-            let decoded = await Task.detached(priority: .userInitiated) {
-                isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url)
-            }.value
-            if !Task.isCancelled { frame = decoded }
-        }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .task(id: url) {
+                let decoded = await Task.detached(priority: .userInitiated) {
+                    isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url, maxPixels: maxVideoPixels)
+                }.value
+                if !Task.isCancelled { frame = decoded }
+            }
     }
 
     private var placeholder: some View {
@@ -235,10 +239,11 @@ struct CustomMediaThumbnailView: View {
     }
 }
 
-private func videoFirstFrame(from url: URL) -> CGImage? {
+private func videoFirstFrame(from url: URL, maxPixels: CGFloat?) -> CGImage? {
     #if canImport(AVFoundation)
     let gen = AVAssetImageGenerator(asset: AVURLAsset(url: url))
     gen.appliesPreferredTrackTransform = true
+    if let maxPixels { gen.maximumSize = CGSize(width: maxPixels, height: maxPixels) }
     return try? gen.copyCGImage(at: .zero, actualTime: nil)
     #else
     return nil
