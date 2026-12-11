@@ -199,12 +199,12 @@ final class EquipmentCompatibilityRegressionTests: XCTestCase {
         }
     }
 
-    func testTrizepsDrueckenUeberKopfKabelAlternativeIsDiamantLiegestuetze() {
+    func testTrizepsstreckerUeberKopfKabelAlternativeIsDiamantLiegestuetze() {
         let result = ExerciseLibraryData.resolveAlternative(
-            forExerciseName: "Trizeps-Drücken über Kopf (Kabel)", targetEnvironment: .noEquipment)
+            forExerciseName: "Trizepsstrecker über Kopf (Kabel)", targetEnvironment: .noEquipment)
         if case .swap(let spec) = result {
             XCTAssertEqual(spec.name, "Diamant-Liegestütze",
-                           "Trizeps-Drücken über Kopf (Kabel) → noEquipment muss 'Diamant-Liegestütze' sein")
+                           "Trizepsstrecker über Kopf (Kabel) → noEquipment muss 'Diamant-Liegestütze' sein")
         } else {
             XCTFail("Erwartet .swap, got \(result)")
         }
