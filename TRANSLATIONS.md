@@ -1813,7 +1813,7 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | `onboarding.notif.measurement` | Mess-Erinnerung | Measurement Reminder | Ölçüm Hatırlatıcısı |
 | `onboarding.notif.section` | Benachrichtigungen | Notifications | Bildirimler |
 | `onboarding.notif.water` | Wasser-Erinnerung | Water Reminder | Su Hatırlatıcısı |
-| `onboarding.plan.alternatives` | Alternativen | Alternatives | Alternatifler |
+| `onboarding.plan.alternatives` | Alternative Pläne | Alternative plans | Alternatif planlar |
 | `onboarding.plan.builderCard.footnote` | Ideal, wenn dir keines der Templates genau passt oder du volle Kontrolle willst. | Ideal if none of the templates quite fit, or if you want full control. | Şablonlardan hiçbiri tam uymuyorsa veya tam kontrol istiyorsan idealdir. |
 | `onboarding.plan.builderCard.subtitle` | Trainingsarten, Tage und Ausstattung frei kombinieren. | Freely combine training types, days, and equipment. | Antrenman türlerini, günleri ve ekipmanı özgürce birleştir. |
 | `onboarding.plan.builderCard.title` | Plan bauen | Build Plan | Plan Oluştur |

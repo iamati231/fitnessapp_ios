@@ -46365,19 +46365,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternativen"
+            "value": "Alternative Pläne"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternatives"
+            "value": "Alternative plans"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternatifler"
+            "value": "Alternatif planlar"
           }
         }
       }

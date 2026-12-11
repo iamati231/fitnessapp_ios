@@ -192,7 +192,7 @@ public struct OnboardingView: View {
     /// P0 Onboarding-Planempfehlung: bewusstes "Ohne Plan starten". "Fertig" uebernimmt dann KEINE Empfehlung (weder
     /// Vorlage noch eigenen Plan); jede spaetere Auswahl (Vorlage, Builder) hebt es wieder auf.
     @State private var planSkipped: Bool = false
-    /// Die uebrigen Vorlagen sind eingeklappt; eine gewaehlte haelt die Liste offen (`otherPlansExpanded`).
+    /// Die uebrigen Vorlagen sind eingeklappt; zugeklappt nennt der Titel die gewaehlte Vorlage.
     @State private var showingOtherPlans: Bool = false
     /// Der Builder startet direkt im Ergebnis (der empfohlene eigene Plan zum Ansehen/Anpassen) statt im Ziel-Schritt.
     @State private var builderStartsAtResult: Bool = false
@@ -1003,32 +1003,56 @@ public struct OnboardingView: View {
 
     private var environmentPickerCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Text("onboarding.field.environment", bundle: .module)
-                    .font(.body.weight(.semibold))
-                    .accessibilityHidden(true)
-                Spacer(minLength: 12)
-                Picker(selection: $environment) {
-                    ForEach(EnvironmentType.allCases, id: \.self) { env in
-                        Text(env.localizedName).tag(env)
-                    }
-                } label: {
-                    Text("onboarding.field.environment", bundle: .module)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-            }
+            environmentPickerRow
             // Nicht bindend: Hybrid-Plaene laufen auf jedem Ort, und er laesst sich in den Einstellungen aendern.
             VStack(alignment: .leading, spacing: 4) {
                 Text("onboarding.environment.footnote1", bundle: .module)
-                Text("onboarding.environment.footnote2", bundle: .module)
-                    .foregroundStyle(.secondary)
+                if needsEnduranceModalityStep {
+                    Text("onboarding.environment.footnote2", bundle: .module)
+                        .foregroundStyle(.secondary)
+                }
             }
             .font(.footnote)
         }
         .padding(12)
         .background(Color.secondary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// Ab den Bedienungshilfe-Schriftgroessen steht das Menue unter der Bezeichnung (wie bei `templateRow`), sonst
+    /// wird die Zeile gekappt.
+    @ViewBuilder
+    private var environmentPickerRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                environmentPickerLabel
+                environmentPickerMenu
+            }
+        } else {
+            HStack(spacing: 12) {
+                environmentPickerLabel
+                Spacer(minLength: 12)
+                environmentPickerMenu
+            }
+        }
+    }
+
+    private var environmentPickerLabel: some View {
+        Text("onboarding.field.environment", bundle: .module)
+            .font(.body.weight(.semibold))
+            .accessibilityHidden(true)
+    }
+
+    private var environmentPickerMenu: some View {
+        Picker(selection: $environment) {
+            ForEach(EnvironmentType.allCases, id: \.self) { env in
+                Text(env.localizedName).tag(env)
+            }
+        } label: {
+            Text("onboarding.field.environment", bundle: .module)
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
     }
 
     /// Kein Pflichtschritt: Hinweis auf die Standard-Gym-Planungsannahme
@@ -1456,7 +1480,7 @@ public struct OnboardingView: View {
             let otherTemplates = Array(rankedTemplates.dropFirst())
             if !otherTemplates.isEmpty {
                 Section {
-                    DisclosureGroup(isExpanded: otherPlansExpanded(otherTemplates)) {
+                    DisclosureGroup(isExpanded: $showingOtherPlans) {
                         ForEach(otherTemplates) { template in
                             Button {
                                 previewingTemplate = template
@@ -1466,7 +1490,15 @@ public struct OnboardingView: View {
                             .buttonStyle(.plain)
                         }
                     } label: {
-                        Text("onboarding.plan.alternatives", bundle: .module)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("onboarding.plan.alternatives", bundle: .module)
+                            // Zugeklappt bleibt die Auswahl sichtbar, sonst verschwaende ihr Haken hinter dem Eintrag.
+                            if !showingOtherPlans, let chosen = otherTemplates.first(where: { $0.id == selectedTemplate?.id }) {
+                                Text(chosen.displayName)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
             }
@@ -2121,15 +2153,6 @@ public struct OnboardingView: View {
 
     private func clearSelectedTemplate() {
         selectedTemplate = nil
-    }
-
-    /// Offen, wenn der Nutzer es aufgeklappt hat oder die gewaehlte Vorlage in der Liste steht - sonst bliebe die
-    /// Auswahl, die "Fertig" uebernimmt, hinter dem eingeklappten Eintrag unsichtbar.
-    private func otherPlansExpanded(_ templates: [ProgramTemplate]) -> Binding<Bool> {
-        Binding(
-            get: { showingOtherPlans || templates.contains(where: { $0.id == selectedTemplate?.id }) },
-            set: { showingOtherPlans = $0 }
-        )
     }
 
     // MARK: - Navigation buttons

@@ -38,6 +38,16 @@ final class OnboardingLayoutWiringTests: XCTestCase {
         XCTAssertEqual(equipment.components(separatedBy: "environmentPickerCard").count - 1, 4)
     }
 
+    func testLocationCardStacksAtAccessibilitySizesAndShowsTheRunnerHintOnlyToHybridAndEnduranceGoals() throws {
+        let source = try Self.onboardingSource()
+        let card = try Self.slice(source, from: "private var environmentPickerCard: some View {", to: "private var environmentPickerLabel")
+        // Bezeichnung und Menue duerfen bei grossen Schriften nicht nebeneinander gekappt werden (wie `templateRow`).
+        XCTAssertTrue(card.contains("dynamicTypeSize.isAccessibilitySize"))
+        // Der Hinweis fuer Lauf-Athleten ist nur fuer sie relevant und verschiebt sonst den Titel des Schritts nach unten.
+        let hint = try Self.slice(card, from: "onboarding.environment.footnote1", to: "onboarding.environment.footnote2")
+        XCTAssertTrue(hint.contains("needsEnduranceModalityStep"))
+    }
+
     func testPlanStepLeadsWithTheRecommendationAndEndsWithTheReminders() throws {
         let source = try Self.onboardingSource()
         let plan = try Self.slice(source, from: "private var preferencesAndPlanStep: some View {", to: "private func generatedPlanSection(")
@@ -54,13 +64,16 @@ final class OnboardingLayoutWiringTests: XCTestCase {
         XCTAssertEqual(plan.components(separatedBy: "onboarding.notif.section").count - 1, 1)
     }
 
-    func testOtherTemplatesAreFoldedAndTheSelectedOneKeepsTheListOpen() throws {
+    func testOtherTemplatesFoldAndTheCollapsedTitleNamesTheChosenOne() throws {
         let source = try Self.onboardingSource()
         let plan = try Self.slice(source, from: "private var preferencesAndPlanStep: some View {", to: "private func generatedPlanSection(")
         // Bauen und Ueberspringen sind die Auswege aus einem Konflikt und tragen eine Auswahl: sie bleiben sichtbar.
         XCTAssertEqual(plan.components(separatedBy: "DisclosureGroup").count - 1, 1)
-
-        let expanded = try Self.slice(source, from: "private func otherPlansExpanded(", to: "// MARK: - Navigation buttons")
-        XCTAssertTrue(expanded.contains("selectedTemplate?.id"), "die gewaehlte Vorlage darf nicht hinter dem Eintrag verschwinden")
+        // Direkt gebunden: ein bei gewaehlter Vorlage erzwungen offener Zustand liesse den Pfeil ins Leere laufen.
+        XCTAssertTrue(plan.contains("DisclosureGroup(isExpanded: $showingOtherPlans)"))
+        XCTAssertFalse(source.contains("otherPlansExpanded"))
+        // Zugeklappt nennt der Titel die gewaehlte Vorlage, sonst verschwaende ihr Haken hinter dem Eintrag.
+        XCTAssertTrue(plan.contains("if !showingOtherPlans"))
+        XCTAssertTrue(plan.contains("$0.id == selectedTemplate?.id"))
     }
 }
