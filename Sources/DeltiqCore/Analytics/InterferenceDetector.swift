@@ -52,7 +52,8 @@ public enum InterferenceDetector {
 
         // 2) Enthaelt die heutige Session schwere Lower-Body-Compounds?
         let hasHeavyLower = plannedExerciseNames.contains { name in
-            heavyLowerBodyKeywords.contains { keyword in
+            // Wadenheben an der Beinpresse ("Leg Press Calf Raise") ist kein schwerer Compound-Lift.
+            !name.localizedCaseInsensitiveContains("Calf") && heavyLowerBodyKeywords.contains { keyword in
                 name.localizedCaseInsensitiveContains(keyword)
             }
         }
