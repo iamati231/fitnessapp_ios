@@ -202,6 +202,8 @@ struct CustomMediaThumbnailView: View {
     let url: URL
     let isGif: Bool
     var cornerRadius: CGFloat = Deltiq.Radius.input
+    /// Obergrenze (px) des Video-Frames; nil = Originalaufloesung. Bibliothek: 360 wie die gebuendelten GIFs.
+    var maxVideoPixels: CGFloat?
 
     @State private var frame: CGImage?
 
@@ -221,7 +223,7 @@ struct CustomMediaThumbnailView: View {
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .task(id: url) {
                 let decoded = await Task.detached(priority: .userInitiated) {
-                    isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url)
+                    isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url, maxPixels: maxVideoPixels)
                 }.value
                 if !Task.isCancelled { frame = decoded }
             }
@@ -237,12 +239,11 @@ struct CustomMediaThumbnailView: View {
     }
 }
 
-private func videoFirstFrame(from url: URL) -> CGImage? {
+private func videoFirstFrame(from url: URL, maxPixels: CGFloat?) -> CGImage? {
     #if canImport(AVFoundation)
     let gen = AVAssetImageGenerator(asset: AVURLAsset(url: url))
     gen.appliesPreferredTrackTransform = true
-    // Wie die gebuendelten GIFs (360 px): kein Frame in Videoaufloesung (1080p ~8 MB, 4K ~32 MB) pro Zeile.
-    gen.maximumSize = CGSize(width: 360, height: 360)
+    if let maxPixels { gen.maximumSize = CGSize(width: maxPixels, height: maxPixels) }
     return try? gen.copyCGImage(at: .zero, actualTime: nil)
     #else
     return nil
