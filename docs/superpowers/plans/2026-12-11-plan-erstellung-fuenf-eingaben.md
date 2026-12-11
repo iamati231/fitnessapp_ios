@@ -41,7 +41,7 @@ Fälle, die der Entwurf nahelegt, die aber leicht durchrutschen. Der jeweilige T
 - Create: `docs/superpowers/specs/<Datum>-plan-erstellung-messbericht.md`: Bericht mit Empfehlung je Tor (Aufgabe 5).
 - Modify: `Sources/DeltiqUI/Workout/PlansListView.swift` (Aufruf von `PlanBuilderView`, derzeit Zeile 161) und `Tests/DeltiqCoreTests/PlanBuilderStartCheckWiringTests.swift` (Aufgabe 6).
 
-## Aufgabe 1: Gerüst des Messberichts (Zellen, Pfad, Selbsttest)
+## Task 1: Gerüst des Messberichts (Zellen, Pfad, Selbsttest)
 
 **Files:** Create `Tests/DeltiqCoreTests/PlanExperienceReportTests.swift`.
 
@@ -66,7 +66,7 @@ Pfad-Beschriftungen wie in `OnboardingPlanMatrixTests`: `template:<id>`, `genera
 - [ ] **Schritt 4:** `swift build --target DeltiqCoreTests`. Erwartet: Erfolg.
 - [ ] **Schritt 5: Commit** `test(planung): Messbericht-Geruest (Zellen, Pfad, Selbsttest)`.
 
-## Aufgabe 2: Gleiche Vorlage, Niveau-Passung nach Inhalt, erzeugte Pläne (Kennzahlen 1–3 und 6)
+## Task 2: Gleiche Vorlage, Niveau-Passung nach Inhalt, erzeugte Pläne (Kennzahlen 1–3 und 6)
 
 **Files:** Modify `Tests/DeltiqCoreTests/PlanExperienceReportTests.swift`.
 
@@ -91,7 +91,7 @@ Das Niveau einer Übung ist `ExerciseLibraryData.byName[name]?.difficultyLevel`;
   - `testReportGeneratedPlansByExperience`: je Ort und Track über alle Zellen mit `Matrix.recommended(...).kind == .generated` eine Zeile `erzeugt <shape.name> <track> zellen=<n> maschineKabel=<p>% kurzhantel=<p>% langhantel=<p>% koerpergewicht=<p>% uebrige=<p>% saetzeProUebung=<x.xx> wdhMin=<x.x>` (Mittel von `ExerciseSpec.sets` und `.repsMin`; Geräteart aus `ExerciseLibraryData.byName[name]?.equipment`: `.machine`/`.cable` = maschineKabel, `.dumbbell` = kurzhantel, `.barbell` = langhantel, `.bodyweight` = koerpergewicht, alles andere und unbekannte Namen = uebrige).
 - [ ] **Schritt 5:** `swift build --target DeltiqCoreTests`. Erwartet: Erfolg. **Commit** `test(planung): Messbericht Kennzahlen Vorlage, Niveau-Passung, erzeugte Plaene`.
 
-## Aufgabe 3: Was-wäre-wenn-Varianten (Kennzahl 4)
+## Task 3: Was-wäre-wenn-Varianten (Kennzahl 4)
 
 **Files:** Modify `Tests/DeltiqCoreTests/PlanExperienceReportTests.swift`.
 
@@ -117,7 +117,7 @@ private extension ProgramTemplate { func withTargetExperience(_ levels: [Experie
 - [ ] **Schritt 4: Berichtstest** `testReportWhatIfVariants`: je Variante `wennDann <v1|v2|v3> aenderungen=<n>`; je geänderten Lauf `wennDann <variante> <cell.key> <track> <alt> -> <neu>` und, wenn `<neu> == generated`, angehängt ` urteil=<pass|conflict|fail> tag1=<firstDay>`.
 - [ ] **Schritt 5:** `swift build --target DeltiqCoreTests`. Erwartet: Erfolg. **Commit** `test(planung): Messbericht Was-waere-wenn-Varianten V1 bis V3`.
 
-## Aufgabe 4: Start-Check-Tausch und Auslöser für Phase 4 (Kennzahl 5)
+## Task 4: Start-Check-Tausch und Auslöser für Phase 4 (Kennzahl 5)
 
 **Files:** Modify `Tests/DeltiqCoreTests/PlanExperienceReportTests.swift`.
 
@@ -139,7 +139,7 @@ static let phase4Threshold = 1.0 / 3.0
 - [ ] **Schritt 4: Berichtstest** `testReportBaselineSwapsAndPhase4Trigger`: je Top-1-Vorlage `tausch <id> conservative=<p>% veryLow=<p>% high=<p>% mixed=<p>%`; zum Schluss `ausloeser-phase4=<ja|nein> vorlagen=<ids>`, wobei `ja`, wenn irgendeine Top-1-Vorlage bei `veryLow` oder `mixed` einen Anteil über `phase4Threshold` hat.
 - [ ] **Schritt 5:** `swift build --target DeltiqCoreTests`. Erwartet: Erfolg. **Commit** `test(planung): Messbericht Start-Check-Tausch und Ausloeser Phase 4`.
 
-## Aufgabe 5: CI-Lauf, Zahlen festhalten, Messbericht, PR A
+## Task 5: CI-Lauf, Zahlen festhalten, Messbericht, PR A
 
 **Files:** Modify `Tests/DeltiqCoreTests/PlanExperienceReportTests.swift`; Create `docs/superpowers/specs/<Datum>-plan-erstellung-messbericht.md`.
 
@@ -154,7 +154,7 @@ static let phase4Threshold = 1.0 / 3.0
   - Tor 4: Auslöser ja/nein aus dem Log.
 - [ ] **Schritt 6: Commit, Push, abschließen.** `docs(planung): Messbericht Plan-Erstellung nach Erfahrung`; CI grün. Messbericht dem Owner senden (`SendUserFile`), PR-Beschreibung mit den Zahlen aktualisieren. PR bleibt Draft; mergen nur auf ausdrückliches Wort.
 
-## Aufgabe 6: Builder-Vorbelegung aus dem gespeicherten Track (Phase 2, PR B)
+## Task 6: Builder-Vorbelegung aus dem gespeicherten Track (Phase 2, PR B)
 
 **Files:** Modify `Sources/DeltiqUI/Workout/PlansListView.swift` (Aufruf in `.sheet(isPresented: $showingPlanBuilder)`), `Tests/DeltiqCoreTests/PlanBuilderStartCheckWiringTests.swift`.
 
