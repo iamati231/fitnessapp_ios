@@ -345,6 +345,14 @@ final class PlanExperienceReportTests: XCTestCase {
         return generated.result.days.flatMap { $0.spec.exercises }.filter { !$0.isCardio }
     }
 
+    /// Pfad-Bilanz eines Ortes fuer einen Track: wie viele Zellen heute eine Vorlage, einen erzeugten Plan oder einen
+    /// sichtbaren Konflikt (kein Plan) ergeben. Die Konflikt-Zellen stehen einzeln mit ihrem Pfad in der Liste.
+    static func pathBalance(
+        _ environment: EnvironmentType, _ track: ExperienceTrack
+    ) -> (cells: Int, templates: Int, generated: Int, conflicts: [String]) {
+        (0, 0, 0, [])
+    }
+
     /// Gleiche Zelle, nur der Track wechselt: baut `generate` fuer Einsteiger und Erfahrene verschiedene Plaene?
     /// `testReportGeneratedPlansByExperience` zaehlt je Track andere Zellen (nur die, in denen die App heute erzeugt);
     /// hier ist die Zellenmenge fuer beide Tracks dieselbe.
@@ -389,6 +397,54 @@ final class PlanExperienceReportTests: XCTestCase {
             fields,
             "maschineKabel=50% kurzhantel=0% langhantel=50% koerpergewicht=0% uebrige=0% saetzeProUebung=3.00 wdhMin=8.0"
         )
+    }
+
+    func testMixFieldsLeavesTimedHoldsOutOfTheRepetitionAverage() throws {
+        let hold = try XCTUnwrap(ExerciseLibraryData.all.first { $0.isTimeBased && $0.equipment == .bodyweight }?.name)
+        let barbell = try XCTUnwrap(ExerciseLibraryData.all.first { $0.equipment == .barbell && !$0.isTimeBased }?.name)
+        // Haltezeiten stehen in Sekunden in `repsMin` (PlanGenerator.prescription): 30 "Wdh." waeren 30 Sekunden Halten.
+        let mixed = try XCTUnwrap(Self.mixFields([
+            ExerciseSpec(name: hold, sets: 3, repsMin: 30, repsMax: 45),
+            ExerciseSpec(name: barbell, sets: 3, repsMin: 8, repsMax: 10)
+        ]))
+        XCTAssertTrue(mixed.hasSuffix("saetzeProUebung=3.00 wdhMin=8.0"), mixed)
+        // Nur Haltezeiten: kein Wiederholungs-Mittel (kein NaN, keine Sekunden als Wiederholungen).
+        let onlyHold = try XCTUnwrap(Self.mixFields([ExerciseSpec(name: hold, sets: 3, repsMin: 30, repsMax: 45)]))
+        XCTAssertTrue(onlyHold.hasSuffix("wdhMin=-"), onlyHold)
+    }
+
+    func testGeneratedExercisesLeaveOutTheActiveRecoveryDays() throws {
+        // 7 Tage als Einsteiger: wenige harte Tage, der Rest "Aktive Erholung" (WeeklyLoadPolicy).
+        let cell = try XCTUnwrap(Self.cells().first { $0.shape.environment == .gym && $0.goal == .hypertrophy && $0.days == 7 })
+        guard case let .generated(generated) = OnboardingPlanRecommender.generate(Self.request(cell, .starter)) else {
+            return XCTFail("generate liefert fuer \(cell.key) keinen Plan")
+        }
+        let days = generated.result.days.map(\.spec)
+        XCTAssertGreaterThan(days.filter(ActiveRecoveryDay.isRecoveryDay).count, 0, "Voraussetzung: der Plan hat Erholungstage")
+        let returned = Self.generatedExercises(cell, .starter)
+        XCTAssertEqual(returned, Matrix.strengthExercises(days))
+        XCTAssertLessThan(returned.count, days.flatMap(\.exercises).filter { !$0.isCardio }.count, "die Erholungstage muessen herausfallen")
+    }
+
+    func testReportPathBalanceNamesEveryCellWithoutAPlan() {
+        for environment in EnvironmentType.allCases {
+            for track in ExperienceTrack.allCases {
+                let balance = Self.pathBalance(environment, track)
+                let kinds = Self.cells().filter { $0.shape.environment == environment }
+                    .map { Matrix.recommended(Self.scenario($0, track)).kind }
+                let label = "\(environment.rawValue)/\(track.rawValue)"
+                XCTAssertEqual(balance.cells, kinds.count, label)
+                XCTAssertEqual(balance.templates, kinds.filter { $0 == .template }.count, label)
+                XCTAssertEqual(balance.generated, kinds.filter { $0 == .generated }.count, label)
+                XCTAssertEqual(balance.conflicts.count, kinds.filter { $0 == .conflict }.count, label)
+                XCTAssertEqual(balance.templates + balance.generated + balance.conflicts.count, balance.cells, "\(label): jede Zelle zaehlt genau einmal")
+                Self.report(
+                    "pfade \(environment.rawValue) \(track.rawValue) zellen=\(balance.cells) vorlage=\(balance.templates)"
+                        + " erzeugt=\(balance.generated) konflikt=\(balance.conflicts.count)"
+                )
+                for conflict in balance.conflicts { Self.report("pfad-konflikt \(environment.rawValue) \(track.rawValue) \(conflict)") }
+            }
+        }
     }
 
     // MARK: - Was-waere-wenn-Varianten
