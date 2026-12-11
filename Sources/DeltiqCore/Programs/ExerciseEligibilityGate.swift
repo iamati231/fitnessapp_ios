@@ -1,6 +1,6 @@
 import Foundation
 
-/// PR-#316-Review Punkt 3 (Issue #314): Grund, warum eine Standardbibliotheks-
+/// PR-#316-Review Punkt 3: Grund, warum eine Standardbibliotheks-
 /// Uebung fuer NEUE Auswahl/Plan-Generierung (noch) nicht angeboten werden darf.
 public enum ExerciseEligibilityReason: Sendable, Equatable {
     case deactivated
@@ -20,7 +20,7 @@ public enum ExerciseEligibility: Sendable, Equatable {
     }
 }
 
-/// PR-#316-Review Punkt 3 (Issue #314): EINE gemeinsame Zulaessigkeitspruefung
+/// PR-#316-Review Punkt 3: EINE gemeinsame Zulaessigkeitspruefung
 /// fuer "darf diese Standardbibliotheks-Uebung fuer eine NEUE Trainingsplan-
 /// Generierung/Uebungsauswahl angeboten werden" — ersetzt die bislang ueber
 /// mehrere Call-Sites verstreute, teils unvollstaendige Filterlogik (z.B.
@@ -70,9 +70,6 @@ public enum ExerciseEligibilityGate {
         // liefert eine Uebung ohne GIF-Mapping fruehzeitig `.noGifMapping`
         // (von isEligible als "nicht strikt, also eligible" behandelt) und die
         // Schwierigkeits-/Equipment-Pruefung wird nie erreicht.
-        // P1-Review (Issue #314): ein bekanntes Profil + fehlendes
-        // `equipmentRequirement` gilt als NICHT erfuellt (Fail-safe), nicht
-        // mehr als "nichts zu pruefen, also erfuellt" -- siehe Parameter-Doku.
         if let profile = equipmentProfile {
             guard let requirement = spec.equipmentRequirement,
                   requirement.evaluate(against: profile).isSatisfied
@@ -89,7 +86,7 @@ public enum ExerciseEligibilityGate {
         return .eligible
     }
 
-    /// P1-Review (Issue #314): echte Bundle-Verfuegbarkeit statt eines
+    /// P1-Review: echte Bundle-Verfuegbarkeit statt eines
     /// hartkodierten Platzhalters. DeltiqCore kann `ExerciseGifBundleResource`
     /// (DeltiqUI) nicht importieren (s.o., "DeltiqCore bleibt bundlefrei") --
     /// DeltiqUI setzt diesen Hook EINMAL beim App-Start (`DeltiqApp.init`).
@@ -119,7 +116,7 @@ public enum ExerciseEligibilityGate {
     /// `isStrictGateActive`). Das ist die Funktion, die Call-Sites tatsaechlich
     /// aufrufen sollen, nicht `evaluate` direkt.
     ///
-    /// P1-Review (Issue #314): `isStrictGateActive` ist hier zusaetzlich ein
+    /// P1-Review: `isStrictGateActive` ist hier zusaetzlich ein
     /// INJIZIERBARER Parameter (Default = die globale Konstante oben) — macht
     /// strikten und nicht-strikten Modus unabhaengig voneinander testbar, ohne
     /// globalen Zustand fuer einen Test umzuschalten (Coverage-Tests koennen

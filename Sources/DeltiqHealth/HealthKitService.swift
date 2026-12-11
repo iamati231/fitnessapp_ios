@@ -81,7 +81,6 @@ public actor HealthKitService {
             Self.weightType, Self.bodyFatType, Self.leanMassType,
             HKObjectType.workoutType(),
             Self.heightType, Self.dobType, Self.sexType,
-            // DEL-132 (Phase 3): Hero-Metric Read-Permissions.
             // restingHR + steps werden nicht zurueckgeschrieben, daher
             // nur in `toRead`.
             Self.restingHRType, Self.stepCountType,

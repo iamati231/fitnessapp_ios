@@ -95,8 +95,6 @@ public extension Color {
         /// Aufrufer geupdatet werden muss.
         public static let success: Color = .green
 
-        /// "Achtung / Stop kurz nach". Default = iOS-Orange (NICHT
-        /// Brand-Orange — das ist primary, semantically getrennt).
         public static let warning: Color = .yellow
 
         /// "Fehler / Destruktive Aktion". Default = iOS-Red.
@@ -155,7 +153,7 @@ public enum Deltiq {
 
 // MARK: - 2. Card Modifier (Bento Style)
 
-/// DEL-102: Premium-Card-Pattern. Surface-Background + soft Corner +
+/// Premium-Card-Pattern. Surface-Background + soft Corner +
 /// extrem dezenter `.stroke` (statt fettem Border) + minimaler Shadow.
 /// **Verwendung:** `.deltiqCardStyle()` auf jeden Card-Container im
 /// Dashboard/Detail-Screen. Inneres Padding ueberschreibbar via Param.
@@ -187,8 +185,6 @@ public struct DeltiqCardModifier: ViewModifier {
 }
 
 public extension View {
-    /// Premium-Card mit Deltiq-Bento-Style. Default-Padding 16pt,
-    /// Corner-Radius 20pt — beides ueber Parameter justierbar.
     func deltiqCardStyle(padding: CGFloat = 16, cornerRadius: CGFloat = 20) -> some View {
         modifier(DeltiqCardModifier(padding: padding, cornerRadius: cornerRadius))
     }
@@ -214,7 +210,7 @@ public extension View {
 
 // MARK: - 4. Primary Button Modifier
 
-/// DEL-102: Haupt-Aktions-Button-Style. Voller-Breite-CTA, gradient-
+/// Haupt-Aktions-Button-Style. Voller-Breite-CTA, gradient-
 /// gefuellt, weiss text, runde Ecken. Verwendung als `.deltiqButtonStyle()`
 /// auf einen plain Button label.
 public struct DeltiqPrimaryButtonModifier: ViewModifier {
@@ -309,15 +305,10 @@ public extension View {
 }
 
 // MARK: - 6. Signature Screen-Gerüst (Design-Handoff Turn 2b)
-//
-// Acht Schichten, in jedem View identisch. `deltiqCardStyle`,
-// `deltiqButtonStyle` und `fitnessNumberStyle` bleiben unveraendert und
-// werden hier weiterbenutzt, nicht ersetzt.
-//
 // **Light Mode:** Das Handoff-Dokument spezifiziert ausschliesslich
 // Dark-Werte. Alle unten neu eingefuehrten Farb-Tokens leiten ihre
 // Light-Variante nach demselben Muster wie `InnerLightStrokeModifier`
-// (DEL-066) ab: gleiche Opazitaet, Farbe kippt Weiss→Schwarz, damit der
+// ab: gleiche Opazitaet, Farbe kippt Weiss→Schwarz, damit der
 // Kontrast zum jeweiligen Hintergrund symmetrisch bleibt. Das ist eine
 // plausible Herleitung, keine Design-Vorgabe — noch nicht gegengeprueft.
 
@@ -474,7 +465,7 @@ public struct DeltiqHeaderAction: Identifiable {
     public let isHighlighted: Bool
     public let action: (() -> Void)?
     public let menuContent: (() -> AnyView)?
-    /// Settings-Epic Phase 6 (SV-F07/08/09, DSV-01): optionales VoiceOver-
+    /// Optionales VoiceOver-
     /// Label. Icon-only Header-Actions (z.B. "+"/Sortieren) haben sonst
     /// keinen gesprochenen Namen. `nil` aendert nichts am bisherigen
     /// Verhalten — additiv, kein Eingriff in bestehende Call-Sites.
@@ -517,7 +508,7 @@ public struct DeltiqHeaderAction: Identifiable {
     }
 }
 
-/// Settings-Epic Phase 6: hilft, ein optionales Accessibility-Label additiv
+/// Hilft, ein optionales Accessibility-Label additiv
 /// anzuhaengen, ohne bei `nil` den Default (z.B. den systemImage-Namen) mit
 /// einem leeren String zu ueberschreiben.
 extension View {
@@ -577,8 +568,6 @@ public struct DeltiqHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 if !eyebrow.isEmpty {
                     Text(eyebrow)
-                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt
-                        // unter Apples iOS-Minimum von 11pt (typography.md).
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
@@ -676,8 +665,6 @@ public struct DeltiqPill: View {
 
     public var body: some View {
         Text(text)
-            // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
-            // iOS-Minimum von 11pt (typography.md).
             .font(.system(size: 11, weight: .bold))
             .tracking(0.6)
             .foregroundStyle(style == .accent ? Color.deltiqOrange : Color.Deltiq.textSecondary)
@@ -688,7 +675,6 @@ public struct DeltiqPill: View {
     }
 }
 
-/// Ein Eintrag einer `DeltiqContextRow`.
 public struct DeltiqContextItem: Identifiable {
     // Nachtrag 6. August: dieselbe Instabilitaet wie bei `DeltiqHeaderAction.id`
     // (siehe dort) - hier bisher folgenlos, weil an einer Kontextkapsel kein
@@ -801,8 +787,6 @@ public struct DeltiqSection<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let title {
                     Text(title)
-                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
-        // iOS-Minimum von 11pt (typography.md).
         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
@@ -864,7 +848,6 @@ public struct DeltiqCard<Content: View>: View {
 
 // MARK: - 6.6 DeltiqSegmentedPicker (Abschnitt 2.4 Erscheinungsbild-Picker)
 
-/// Ein Segment fuer `DeltiqSegmentedPicker`.
 public struct DeltiqSegmentedOption<Value: Hashable>: Identifiable {
     public var id: Value { value }
     public let value: Value
@@ -1317,10 +1300,6 @@ public extension View {
     }
 }
 
-/// Audit-Fix (Lean): war byte-identisch in 17 Dateien dupliziert (Calculators/
-/// Settings/Cardio-Screens). `ProfileEditorView`s Kopie hatte zusaetzlich
-/// einen `color:`-Parameter, den aber kein einziger Aufrufer je nutzte -
-/// hier bewusst weggelassen (YAGNI).
 func hintRow(_ text: String) -> some View {
     Text(text)
         .font(.system(size: 12))
@@ -1331,25 +1310,16 @@ func hintRow(_ text: String) -> some View {
         .padding(.bottom, 8)
 }
 
-/// Audit-Fix (Lean): war byte-identisch in `DayEditorView`,
-/// `ExerciseLibraryView` und `WorkoutSummaryView` dupliziert.
 func sectionHeader(_ text: String) -> some View {
     Text(text.uppercased())
-        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
-        // iOS-Minimum von 11pt (typography.md).
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)
         .textCase(nil)
 }
 
-/// Audit-Fix (Lean): war byte-identisch in `DashboardSettingsView` und
-/// `PlanEditorView` dupliziert — Gegenstueck zu `sectionHeader(_:)` fuer
-/// einen Localization-Key statt eines fertigen Textes.
 func sectionHeaderForKey(_ key: String) -> some View {
     Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased())
-        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter Apples
-        // iOS-Minimum von 11pt (typography.md).
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)

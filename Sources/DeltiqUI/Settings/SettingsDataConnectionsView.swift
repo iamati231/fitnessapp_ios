@@ -8,7 +8,7 @@ import DeltiqHealth
 import UIKit
 #endif
 
-/// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md, Teil 3): Gruppe
+/// Gruppe
 /// "Daten & Verbindungen" — Apple Health (Status/Verbinden/Sync/Import/
 /// Schreiben) und Datenportabilität (Export/Backups/Import). Reine
 /// Verschiebung aus `SettingsView.swift` — Logik, `@AppStorage`-Keys und
@@ -79,12 +79,6 @@ public struct SettingsDataConnectionsView: View {
 
     // MARK: Sections
 
-    /// Settings-Epic Phase 4 (docs/SETTINGS_UX_AUDIT.md, §9/Terminologie):
-    /// "Daten übernehmen" (Lesen) und "Trainings an Health senden" (Schreiben)
-    /// bleiben EINE Section (keine neue Navigationsebene), bekommen aber je
-    /// eine eigene Beschriftung + Trennlinie — bisher liefen Verbindungs-
-    /// Status, Workout-Import (Lesen) und der Link zum Schreib-Screen ohne
-    /// jede Unterscheidung untereinander durch. Zeilen/Logik unveraendert.
     private var healthKitSection: some View {
         DeltiqSection(String(localized: "profile.section.health", bundle: .module).uppercased()) {
             sectionCaption("settings.health.readGroup.header")

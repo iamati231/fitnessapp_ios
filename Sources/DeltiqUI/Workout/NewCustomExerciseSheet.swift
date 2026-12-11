@@ -2,7 +2,7 @@
 import SwiftUI
 import DeltiqCore
 
-/// DEL-159: Beim Anlegen einer Custom-Uebung erfasste Metadaten. Wird vom
+/// Beim Anlegen einer Custom-Uebung erfasste Metadaten. Wird vom
 /// `NewCustomExerciseSheet` produziert und an `ExercisePickerView.onCreateCustom`
 /// uebergeben — die Caller (DayEditor / ActiveWorkout / WorkoutSummary) bauen
 /// daraus Template + Exercise mit korrekten Werten.
@@ -25,7 +25,7 @@ public struct CustomExerciseDraft: Sendable, Equatable {
     }
 }
 
-/// DEL-159: Erstell-Sheet fuer eine Custom-Uebung. Erfasst Name + Zielmuskel
+/// Erstell-Sheet fuer eine Custom-Uebung. Erfasst Name + Zielmuskel
 /// + Equipment + Compound/Isolation. Alle Felder sind OPTIONAL im Sinne von
 /// "vorbelegt mit sichtbaren Defaults" — der User kann direkt "Hinzufuegen"
 /// tippen, sieht aber die Defaults und kann sie korrigieren (kein Blocker).
@@ -38,8 +38,6 @@ struct NewCustomExerciseSheet: View {
     @State private var primaryMuscle: MuscleGroup = .chest
     @State private var equipment: Equipment = .bodyweight
     @State private var isCompound: Bool = false
-    /// UI-Refactor (DeltiqHeader-Muster, Task 7 docs/superpowers/sdd/2026-10-22-ui-consistency):
-    /// siehe `ExerciseLibraryEditorSheet`/`BodyDataEditorView` fuer dasselbe Muster.
     @State private var showingDiscardConfirm = false
     @State private var isSaving = false
 
@@ -75,11 +73,6 @@ struct NewCustomExerciseSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // UI-Refactor (DeltiqHeader-Muster fuer Editoren): ersetzt das
-                // vormals native Cancel/Hinzufuegen-Toolbar. Das
-                // `isDisabled: trimmedName.isEmpty`-Gate des bisherigen
-                // "Hinzufuegen"-Buttons wandert unveraendert in die neue
-                // `DeltiqHeaderAction`.
                 DeltiqHeader(
                     eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
                     title: String(localized: "customExercise.title", bundle: .module),

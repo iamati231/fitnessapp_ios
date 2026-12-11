@@ -26,8 +26,6 @@ public struct PlateCalculatorView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: Eyebrow zeigt den Elternscreen (Rechner-Hub),
-            // nicht den Tab - selbes Muster wie WaterTrackerView.
             DeltiqHeader(
                 eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
                 title: String(localized: "calc.index.plate.title", bundle: .module),
@@ -47,9 +45,6 @@ public struct PlateCalculatorView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
-        // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
-        // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
         .onAppear { ensureDefaultsForCurrentUnit() }
@@ -151,7 +146,7 @@ public struct PlateCalculatorView: View {
                 showsDivider: false,
                 action: { inventory = unit.defaultInventory }
             )
-            // DEL-122: Unit-spezifischer Footer-Text — pro Einheit ein eigener
+            // Unit-spezifischer Footer-Text — pro Einheit ein eigener
             // Catalog-Key, damit die Plate-Limits-Beschreibung in jeder Sprache
             // sauber unit-aware bleibt (kg → 25/20, lbs → 45/35).
             hintRow(String(localized: unit == .kg ? "calc.plate.inventoryFooter.kg" : "calc.plate.inventoryFooter.lbs", bundle: .module))
@@ -182,9 +177,6 @@ public struct PlateCalculatorView: View {
 
     // MARK: Row helpers
 
-    /// DEL-106-Muster (siehe MeasurementView.decimalField): TextField mit Decimal-Keyboard,
-    /// rechtsbuendig, `fitnessNumberStyle()`. Kein FocusState/Feld-Enum noetig — dieser
-    /// Screen hat keine Previous/Next-Tastatur-Navigation zwischen Feldern.
     @ViewBuilder
     private func decimalField(_ label: String, value: Binding<Double?>, placeholder: String) -> some View {
         TextField(label, value: value, format: .number, prompt: Text(placeholder))
@@ -198,8 +190,6 @@ public struct PlateCalculatorView: View {
     private func resultMetric(_ label: String, value: String, highlight: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label.uppercased())
-                // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
-                // Apples iOS-Minimum von 11pt (typography.md).
                 .font(.system(size: 11, weight: .heavy))
                 .tracking(0.5)
                 .foregroundStyle(Color.Deltiq.textTertiary)
@@ -224,7 +214,6 @@ public struct PlateCalculatorView: View {
         .foregroundStyle(Color.deltiqOrange)
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
     // MARK: Derived
 
     private var plates: [PlateConfig] {

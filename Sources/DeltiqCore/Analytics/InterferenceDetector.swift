@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-086: Hybrid-Interference-Detection. Wenn der User in den letzten
+/// Hybrid-Interference-Detection. Wenn der User in den letzten
 /// 24 Stunden eine sehr harte Cardio-Einheit absolviert hat, ist sein
 /// zentrales Nervensystem vorermuedet — schwere Lower-Body-Compounds am
 /// nachsten Tag erhoehen das Verletzungsrisiko. Die App warnt dann.
@@ -41,7 +41,6 @@ public enum InterferenceDetector {
         recentCardioSessions: [(feeling: Int?, durationMin: Int, distanceKm: Double)],
         plannedExerciseNames: [String]
     ) -> Bool {
-        // 1) Gab es eine harte Cardio-Einheit in den letzten 24h?
         let hadHardCardio = recentCardioSessions.contains { session in
             let isHardByFeeling = (session.feeling ?? 0) >= 4
             let isHardByDuration = session.durationMin >= veryLongDurationMinutes
@@ -50,7 +49,6 @@ public enum InterferenceDetector {
         }
         guard hadHardCardio else { return false }
 
-        // 2) Enthaelt die heutige Session schwere Lower-Body-Compounds?
         let hasHeavyLower = plannedExerciseNames.contains { name in
             // Wadenheben an der Beinpresse ("Leg Press Calf Raise") ist kein schwerer Compound-Lift.
             !name.localizedCaseInsensitiveContains("Calf") && heavyLowerBodyKeywords.contains { keyword in

@@ -8,7 +8,6 @@ import UIKit
 
 /// Single row inside an `ExerciseCard` — represents one planned set of an exercise.
 ///
-/// **DEL-045 redesign, Signature-Geruest 2.16 aktualisiert:**
 ///   - Strength + Cardio: kompaktes Single-Line-Layout
 ///     `[Satz #] [kg-Input] [Wdh-Input] [Spacer] [RIR-Kapsel] [Checkmark-Icon]`
 ///     plus optional ausklappbarem RIR-Regler darunter (nur bei Bedarf, kein
@@ -16,8 +15,8 @@ import UIKit
 ///   - Tap auf einen completed-Set → ExerciseLog wird geloescht, Row wechselt
 ///     zurueck in den editierbaren Status (Tippfehler-Korrektur).
 ///   - Time-based (Plank, Wall Sit, etc.): eigener Flow mit Countdown-Overlay
-///     + Live-Hold-Timer (DEL-040). Per-Sekunde-Beeps bei 3/2/1, GO-Sound
-///     bei Erreichung der Ziel-Zeit (DEL-045 Schritt 4).
+///     + Live-Hold-Timer. Per-Sekunde-Beeps bei 3/2/1, GO-Sound
+///     bei Erreichung der Ziel-Zeit.
 @available(iOS 17.0, macOS 14.0, *)
 struct SetRow: View {
     let setIndex: Int
@@ -35,8 +34,6 @@ struct SetRow: View {
     let session: WorkoutSession
     let existingLog: ExerciseLog?
     let previousLog: ExerciseLog?
-    /// Task 8 (laufcoaching-remediation-round-2, Decision 1): Laufcoach
-    /// an/aus, live aus `ActiveWorkoutView`s `@Query private var profiles`
     let current5kReferenceSeconds: Int?
     /// Fix I-2 (Final-Review, Round 2), korrigiert in Fix-Runde 2: `true`
     /// fuer `session.day?.plan?.generationSource != .manual` (ODER
@@ -52,12 +49,12 @@ struct SetRow: View {
     /// weil dort Uebungen namens "Long Run" eine komplett andere,
     /// nicht-Tempo-Bedeutung tragen.
     let isGeneratorPlan: Bool
-    /// DEL-157: Log des Satzes DIREKT DARUEBER in DIESER Session. Dient als
+    /// Log des Satzes DIREKT DARUEBER in DIESER Session. Dient als
     /// Seed-Quelle fuer dynamisch hinzugefuegte Saetze ("+ Satz") — der neue
     /// Satz erbt Gewicht/Reps/RIR vom darueberliegenden. `nil` fuer den
     /// ersten Satz oder wenn der Satz darueber noch nicht geloggt ist.
     var seedLog: ExerciseLog? = nil
-    /// DEL-157: Optionaler Delete-Hook. Non-nil → Long-Press-ContextMenu mit
+    /// Optionaler Delete-Hook. Non-nil → Long-Press-ContextMenu mit
     /// "Satz entfernen". Der Parent (ExerciseCard) loescht den Log, reindext
     /// die verbleibenden Saetze und dekrementiert `exercise.sets`.
     var onRequestDelete: (() -> Void)? = nil
@@ -74,9 +71,6 @@ struct SetRow: View {
     /// neutralen "upcoming"-Style.
     let isActiveSet: Bool
     /// Called when the user taps the checkmark on an editable row.
-    /// DEL-058: `LoggedSetValues` bundle ersetzt das frueher dreistellige
-    /// (weight, reps, rir)-Tuple, damit Cardio-Felder (distance, duration)
-    /// mitwandern koennen ohne dass jede Callsite umgeschrieben wird.
     let onLogged: (LoggedSetValues) -> Void
     /// Called when the user taps a completed row to revert it back to editable.
     /// Parent (ExerciseCard) is responsible for deleting the corresponding
@@ -87,9 +81,6 @@ struct SetRow: View {
     @State private var reps: Int = 0
     @State private var rir: Float = 2.0
     @State private var didInit = false
-    /// Signature-Geruest 2.16: der RIR-Regler ist nur noch bei Bedarf
-    /// eingeblendet (Tap auf `rirCapsule`), statt permanent eine feste
-    /// Statuszone zu belegen.
     @State private var rirExpanded = false
 
     /// DEL-058 Cardio-State. Wird nur initialisiert + befuellt wenn die
@@ -97,30 +88,19 @@ struct SetRow: View {
     @State private var cardioDistanceText: String = ""
     @State private var cardioDurationText: String = ""
 
-    /// DEL-040: Zustands-Maschine fuer den Halte-Timer bei isTimeBased-Uebungen.
     @State private var holdState: HoldState = .idle
     @State private var holdTimer: Timer?
 
     @AppStorage("pref_timer_sound") private var timerSoundEnabled: Bool = true
     @AppStorage("pref_timer_haptics") private var timerHapticsEnabled: Bool = true
 
-    /// DEL-072: Accessibility — respektiere die System-Praeferenz "Reduce
-    /// Motion". Wenn true, ersetzen wir Spring-Animationen durch ruhige
-    /// `easeInOut`-Variante.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// DEL-072: Dynamic-Type-skalierter Checkmark-Icon-Size. Default 28pt
-    /// fuer system-default-Schriftgroesse; skaliert proportional bei
-    /// groesseren Stufen.
     @ScaledMetric(relativeTo: .title2) private var checkmarkIconSize: CGFloat = 28
 
-    /// DEL-085: Popover-State fuer den Plate-Calculator. UI ist nur fuer
-    /// Strength-Lifts mit Gewicht > 0 sinnvoll — Bodyweight / Cardio /
-    /// TimeBased blenden den Button aus.
     @State private var showingPlatePopover = false
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
     @AppStorage("pref_bar_weight_kg") private var barWeightKgRaw: Double = 20
-    /// Runde 10 (Settings → Training): "column" (Default, bisheriges
     @AppStorage("showRirTooltips") private var showRirTooltips: Bool = true
 
     enum HoldState: Equatable {
@@ -204,7 +184,7 @@ struct SetRow: View {
 
     private var isCompleted: Bool { existingLog != nil }
 
-    /// DEL-060: explizite Drei-Wege-Verzweigung der UI nach Uebungs-
+    /// Explizite Drei-Wege-Verzweigung der UI nach Uebungs-
     /// Kategorie. Cardio gewinnt VOR TimeBased — falls jemals jemand
     /// versehentlich beide Flags setzt, soll lieber Cardio-Eingabe
     /// erscheinen (sonst sucht der User vergeblich nach Distanz-Feld).
@@ -217,8 +197,6 @@ struct SetRow: View {
     ///      `nil` als "Bodyweight" entgegen)
     ///   4. Strength (Standard) → compactSetRow mit kg + Wdh
     var body: some View {
-        // DEL-157: Long-Press-ContextMenu zum Entfernen des Satzes, wenn der
-        // Parent einen Delete-Hook liefert (Active-Workout mit >1 Satz).
         if let onRequestDelete {
             rowBody.contextMenu {
                 Button(role: .destructive, action: onRequestDelete) {
@@ -237,12 +215,9 @@ struct SetRow: View {
     @ViewBuilder
     private var rowBody: some View {
         if content.isCardio {
-            // DEL-058: dedizierte CardioSetRow mit Distanz / Dauer / Pace.
             cardioSetRow
                 .onAppear { initializeOnce() }
         } else if content.isTimeBased {
-            // Time-based: Hold-Timer-Card mit 3-2-1 Countdown +
-            // automatischem Speichern (DEL-040 + DEL-045 Schritt 4).
             timeBasedSetView
                 .onAppear { initializeOnce() }
                 .onDisappear {
@@ -258,8 +233,6 @@ struct SetRow: View {
                     releaseTimedExerciseLockIfHeld()
                 }
         } else {
-            // Strength (inkl. Bodyweight per BW-Placeholder): kompaktes
-            // Layout (DEL-045 Schritt 1+2).
             compactSetRow
                 .onAppear { initializeOnce() }
         }
@@ -274,28 +247,16 @@ struct SetRow: View {
     /// Schrift) — ohne manuelle Size-Class-/GeometryReader-Verdrahtung.
     /// Die Spaltenbreiten (`SetRowColumns`) sind dieselben, die `ExerciseCard`
     /// fuer die einmalige Header-Zeile nutzt.
-    ///
-    /// UX-203 Layering der Visual-States:
-    ///   * completed → ganze Row Opacity 0.55, kein Background
-    ///   * active    → leichter DeltiqOrange-Tint (8% Fill) + 3pt Brand-
-    ///                 Akzent am linken Rand. Der User sieht sofort,
-    ///                 welche Row als naechstes dran ist.
-    ///   * upcoming  → neutral, kein Background, kein Akzent
     private var compactSetRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             inputRow
 
-            // Die Kapsel bleibt beim Aufklappen an ihrer festen Spalten-
-            // Position stehen (siehe `rirCapsule`) — der Regler erscheint
-            // nur als zusaetzliche Zeile darunter, kein Zeilensprung mehr.
             if rirExpanded, !isCompleted {
                 rirSliderRow
                     .padding(.leading, SetRowColumns.secondaryLineIndent)
                     .transition(.opacity)
             }
 
-            // Signature-Geruest 2.16: der "letztes Mal"-Vergleich gilt nur
-            // noch fuer den AKTIVEN Satz, in voller Laenge auf eigener Zeile.
             if isActiveSet, let prev = previousLog {
                 previousHintLine(prev)
                     .padding(.leading, SetRowColumns.secondaryLineIndent)
@@ -304,9 +265,6 @@ struct SetRow: View {
         .padding(.vertical, 4)
         .padding(.horizontal, 8)
         .background(
-            // Signature-Geruest 2.2: die aktive Zeile bekommt Radius 12
-            // statt 10 (nur sie - abgeschlossene/kommende Zeilen bleiben
-            // bei 10, das Handoff nennt explizit nur die aktive Zeile).
             RoundedRectangle(cornerRadius: isActiveSet ? 12 : 10)
                 .fill(rowStateBackground)
         )
@@ -325,7 +283,6 @@ struct SetRow: View {
         .animation(.easeInOut(duration: 0.2), value: isCompleted)
         .animation(.easeInOut(duration: 0.2), value: isActiveSet)
         .contentShape(Rectangle())
-        // DEL-045 Schritt 2: Tap auf completed-Row revert zurueck zu editable.
         .onTapGesture {
             if isCompleted {
                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -341,20 +298,12 @@ struct SetRow: View {
         }
     }
 
-    /// UX-203: 3-State-Background.
-    /// - completed → clear (Opacity macht das Dimming)
-    /// - active    → 8% DeltiqOrange-Fill
-    /// - upcoming  → clear
     private var rowStateBackground: Color {
         if isCompleted { return .clear }
         if isActiveSet { return Color.deltiqOrange.opacity(0.08) }
         return .clear
     }
 
-    /// UX-203: Set-Nummer-Farbe je nach State.
-    /// - completed → secondary (dim)
-    /// - active    → DeltiqOrange (Brand-Akzent matched left border)
-    /// - upcoming  → primary (neutral, voll sichtbar)
     private var setNumberColor: Color {
         if isCompleted { return .secondary }
         if isActiveSet { return Color.deltiqOrange }
@@ -530,7 +479,7 @@ struct SetRow: View {
         }
     }
 
-/// DEL-085: Quick-Access-Button fuer den Plate-Calculator. Korrektur
+/// Quick-Access-Button fuer den Plate-Calculator. Korrektur
     /// post-Review: eigene Spalte (`plateColumn`) statt Overlay auf
     /// `weightInput` — das Overlay ueberdeckte dort die Gewichtszahl.
     /// Sichtbar (Opacity/HitTesting, Spaltenbreite bleibt reserviert) wenn
@@ -552,8 +501,6 @@ struct SetRow: View {
                 .clipShape(Circle())
         }
         .buttonStyle(.plain)
-        // Bugfix: war hartcodiert deutsch ("Hantel-Aufladung anzeigen"),
-        // nie uebersetzt.
         .accessibilityLabel(Text("activeSet.plateCalculator.accessibilityLabel", bundle: .module))
         .popover(isPresented: $showingPlatePopover) {
             PlatePopoverContent(
@@ -572,7 +519,7 @@ struct SetRow: View {
         // DEL-045-Update: Bodyweight-Fix. Placeholder ist "BW" — wenn der User
         // das Feld leer laesst, wird der Satz als 0.0 kg geloggt (Liegestuetze,
         // Pull-ups, etc.). Kein Validierungs-Blocker mehr auf weight.
-        // DEL-091: Bei einer eben gewappten Uebung (`swappedFromOriginal != nil`)
+        // Bei einer eben gewappten Uebung (`swappedFromOriginal != nil`)
         // hat der Migrator `suggestedWeight = nil` gesetzt — die alte Last
         // passt selten zum neuen Bewegungsablauf. Statt eines nackten "-"-
         // oder "BW"-Placeholders zeigen wir einen klaren Hint, dass das
@@ -605,7 +552,7 @@ struct SetRow: View {
             // `PlateCalculator.maxTargetKg = 500.0` ist die kanonische
             // Konstante; wenn die jemals erhoeht wird, propagiert der
             // Cap automatisch.
-            // Audit-Fix: dieselbe Vertipper-Absicherung wie der 500-kg-Cap
+            // Dieselbe Vertipper-Absicherung wie der 500-kg-Cap
             // oben, nur fuer die andere Richtung — ein eingefuegtes/
             // eingetipptes negatives Gewicht floss bisher ungeprueft in
             // totalVolumeKg/e1RM/PR-History (kein canLog-Gate: Reps > 0
@@ -620,7 +567,6 @@ struct SetRow: View {
             }
     }
 
-    /// Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md, kg/lbs):
     /// `weight` bleibt die kanonische kg-Groesse (Cap/History/Logging oben
     /// rechnen weiterhin in kg) - diese Binding konvertiert NUR fuer
     /// Anzeige/Eingabe in die aktuell gewaehlte Einheit, immer ausgehend vom
@@ -633,11 +579,6 @@ struct SetRow: View {
         )
     }
 
-    /// DEL-091: dynamisches Placeholder-Wording.
-    ///   * Fresh-swap (Original archived) → "→ KG"/"→ LBS" (Pfeil signalisiert
-    ///     "neuer Wert noetig", Einheit seit Runde 9 an `weightUnitRaw` gekoppelt)
-    ///   * Bodyweight (kein Suggested + nichts gemerkt) → "BW"
-    ///   * Standard → "—"
     private var weightPlaceholder: String {
         if exercise.swappedFromOriginal != nil, weight == nil {
             return "→ \(weightUnitRaw.uppercased())"
@@ -645,10 +586,6 @@ struct SetRow: View {
         return "BW"
     }
 
-    /// Audit-Fix (Modul 19): dieselbe Vertipper-Absicherung wie der 500-kg-
-    /// Cap auf `weightInput` — ohne Obergrenze floss ein Zahlenpad-Vertipper
-    /// (z.B. "100" statt "10") ungeprueft in Volumen-/PR-/Historien-
-    /// Auswertungen.
     /// shortcut: 999 als Obergrenze, anheben falls echte Endurance-Saetze
     /// (Seilspringen, Burpees) das je ueberschreiten.
     private static let maxPlausibleReps = 999
@@ -685,9 +622,6 @@ struct SetRow: View {
                 // werden. Wird VOR der State-Mutation getriggert, damit der
                 // Impuls und die Spring-Anim synchron starten.
                 DeltiqHaptics.impact(.light)
-                // DEL-059 + DEL-072: Snappy Spring fuer wuchtigen Save-Tap.
-                // Reduce-Motion-Pfad ersetzt den Spring durch ein ruhiges
-                // easeInOut — Apple-HIG-Konform.
                 withAnimation(checkmarkAnimation) {
                     // README 2.25 (Review-Befund): ohne Reset bleibt der
                     // Regler aufgeklappt, wenn der User bei offener RIR-Zone
@@ -705,18 +639,9 @@ struct SetRow: View {
             // Bei isCompleted handled der Row-onTapGesture das Revert.
         } label: {
             Image(systemName: isCompleted ? "checkmark.circle.fill" : "checkmark.circle")
-                // DEL-072: ScaledMetric-Wert statt hard-coded 28pt —
-                // skaliert mit Dynamic-Type bei groesseren Schriftgroessen.
                 .font(.system(size: checkmarkIconSize))
-                // DEL-059: hierarchical-rendering gibt dem Symbol Tiefe
-                // (innerer Ring leicht dunkler als Fuellung).
                 .symbolRenderingMode(.hierarchical)
-                // DEL-087: Warmup/Cooldown-Saetze bekommen graue Checkmark
-                // statt der orange Brand-Color — visuell klar abgegrenzt
-                // von den Working-Sets.
                 .foregroundStyle(checkmarkColor)
-                // DEL-059: Bounce — kurz auf 1.06 wenn completed.
-                // DEL-072: bei Reduce-Motion KEIN Bounce.
                 .scaleEffect((isCompleted && !reduceMotion) ? 1.06 : 1.0)
                 .accessibilityLabel(isCompleted ? "Satz fertig" : "Satz speichern")
                 .accessibilityHint(isCompleted
@@ -728,14 +653,13 @@ struct SetRow: View {
         .opacity((!canLog && !isCompleted) ? 0.4 : 1.0)
     }
 
-    /// DEL-072: Animation-Variante je nach Reduce-Motion-Praeferenz.
     private var checkmarkAnimation: Animation {
         reduceMotion
             ? .easeInOut(duration: 0.2)
             : .spring(response: 0.3, dampingFraction: 0.5, blendDuration: 0)
     }
 
-    /// DEL-087: Checkmark-Farbe je nach Exercise-Rolle und Completed-State.
+    /// Checkmark-Farbe je nach Exercise-Rolle und Completed-State.
     /// Signature-Geruest 1.7: Orange bedeutet jetzt ausschliesslich "aktiv",
     /// nicht mehr "fertig" — ein abgehaktes Working-Set bekommt daher Gruen
     /// statt der Brand-Farbe. Warmup/Cooldown bleiben auf Grau, unveraendert.
@@ -782,10 +706,6 @@ struct SetRow: View {
         .accessibilityHint(Text("activeSet.rirCapsule.accessibilityHint", bundle: .module))
     }
 
-    /// UX-203: HStack-Spacing 10 → 14, plus dedizierte Slider-min-Höhe via
-    /// .frame(height: 24), damit der Touch-Bereich nicht mehr aus einem zu
-    /// engen Container gedrückt wird.
-    ///
     /// README 2.24 (Nutzer-Feedback, zwei Simulator-Screenshots): der
     /// Erklaerungstext war ein `.overlay` mit fester `.offset(y: -38)`
     /// UEBER dem Regler - bei laengeren Texten (1-3 Zeilen je Halbschritt,
@@ -863,9 +783,6 @@ struct SetRow: View {
     /// abgeschnitten bzw. verkleinert. Nur der aktive Satz zeigt sie
     /// (siehe Aufrufstelle), daher kein zusaetzliches Gate hier noetig.
     private func previousHintLine(_ log: ExerciseLog) -> some View {
-        // Bug-Fix 2026-05-22: "letztes:" war hardcoded DE. Jetzt via
-        // `active.set.previousFormat`-Catalog-Key mit %@-Placeholder →
-        // DE/EN/TR sauber.
         Text(String(format:
             String(localized: "active.set.previousFormat", bundle: .module),
             previousLogHint(log)))
@@ -895,7 +812,6 @@ struct SetRow: View {
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 if isCompleted, let log = existingLog {
-                    // DEL-128: Sek-Unit aus xcstrings.
                     let secUnit = String(localized: "unit.seconds.short", bundle: .module)
                     Text("\(log.reps) \(secUnit) · \(log.date.formatted(.relative(presentation: .named)))")
                         .font(.caption)
@@ -903,14 +819,10 @@ struct SetRow: View {
                 }
             }
             if !isCompleted {
-                // DEL-128: "Ziel: X Sek halten" via xcstrings-Format.
                 Text(String(format: String(localized: "holdTimer.target.format", bundle: .module),
                             targetHoldSeconds))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
-                // DEL-097: Wenn eine ANDERE Time-Exercise schon laeuft,
-                // zeigen wir statt des Start-Buttons einen disabled-Hinweis
-                // mit Bezug auf die blockierende Uebung.
                 if isBlockedByOtherTimedExercise {
                     blockedByOtherTimerHint
                 } else {
@@ -945,7 +857,7 @@ struct SetRow: View {
         .padding(.vertical, 6)
     }
 
-    /// DEL-097: Disabled-Pseudo-Button, der anstelle des "Start"-CTAs
+    /// Disabled-Pseudo-Button, der anstelle des "Start"-CTAs
     /// erscheint, wenn eine andere zeitbasierte Uebung gerade laeuft.
     /// Tippbar bleibt nichts — wir wollen den User explizit zwingen, zur
     /// laufenden Uebung zurueckzunavigieren und sie abzuschliessen.
@@ -987,7 +899,7 @@ struct SetRow: View {
     /// mitgespeichert, damit blockierte Rows den Namen ohne weiteren
     /// Lookup ins UI bringen koennen.
     private var myTimedSetID: ActiveTimedSetID {
-        // DEL-149: `exercise.displayName` statt rohem `exercise.name`. Der
+        // `exercise.displayName` statt rohem `exercise.name`. Der
         // gespeicherte DE-Base wird hier in den User-sichtbaren Hint-String
         // weitergereicht — wir lokalisieren am Source, sodass der gesamte
         // blocking-Pfad (auch cross-row) sprachfest bleibt.
@@ -1038,14 +950,13 @@ struct SetRow: View {
                     .font(.system(size: 48, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(reached ? Color.deltiqOrange : .primary)
                     .contentTransition(.numericText())
-                // DEL-128: SEK/SEC/SN reuse `unit.seconds.short` + uppercase.
                 Text("/ \(target) \(String(localized: "unit.seconds.short", bundle: .module).uppercased())")
                     .deltiqLabel()
                 Spacer()
                 if reached {
                     Image(systemName: "checkmark.seal.fill")
                         .font(.title2)
-                        .symbolRenderingMode(.hierarchical)   // DEL-059
+                        .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(Color.deltiqOrange)
                         .scaleEffect(1.05)
                 }
@@ -1089,7 +1000,6 @@ struct SetRow: View {
 
     /// 3-Sekunden-Countdown mit Per-Sekunde-Beeps. Bei 3/2/1 ertoent ein
     /// kurzer System-Beep, bei 0 (= "GO!") ein laengerer, tieferer Ton.
-    /// Erfuellt DEL-045 Schritt 3-Audio.
     /// DEL-097 + DEL-108: Lock-Claim direkt beim Countdown-Start. Slot-
     /// Identifier ist jetzt set-level (Exercise × setIndex), nicht mehr
     /// exercise-only. Damit blockt der naechste Plank-Satz, solange der
@@ -1101,7 +1011,7 @@ struct SetRow: View {
         guard !isBlockedByOtherTimedExercise else { return }
         activeTimedSet = myTimedSetID
         holdState = .countingDown(secondsLeft: 3)
-        playCountdownBeep()   // initial Beep fuer "3"
+        playCountdownBeep()
         holdTimer?.invalidate()
         holdTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
             Task { @MainActor in
@@ -1156,9 +1066,9 @@ struct SetRow: View {
             releaseTimedExerciseLockIfHeld()
             return
         }
-        // DEL-040: TimeBased speichert die Hold-Sekunden in `reps` —
+        // TimeBased speichert die Hold-Sekunden in `reps` —
         // historische Convention, bleibt fuer Backward-Compat erhalten.
-        // DEL-060: ZUSAETZLICH `durationSeconds` setzen, sodass spaetere
+        // ZUSAETZLICH `durationSeconds` setzen, sodass spaetere
         // Analytik einheitlich auf das Duration-Feld zugreifen kann (statt
         // Sonderfall fuer TimeBased zu pflegen). `distanceKm` bleibt nil —
         // Plank/Wall-Sit haben keine Distanz.
@@ -1170,7 +1080,7 @@ struct SetRow: View {
             durationSeconds: elapsed
         ))
         holdState = .idle
-        // DEL-097: Lock freigeben — nur wenn WIR ihn gehalten haben.
+        // Lock freigeben — nur wenn WIR ihn gehalten haben.
         // Defensive Identity-Check, falls zwei Threads parallel den Slot
         // beruehren (sollte nicht passieren, schadet aber nichts).
         releaseTimedExerciseLockIfHeld()
@@ -1194,8 +1104,6 @@ struct SetRow: View {
 
     // MARK: - Audio + Haptic Helpers
 
-    /// Kurzer hoher Beep bei jedem Countdown-Tick (3, 2, 1). DEL-045-Update
-    /// Punkt 4: AVAudioPlayer + `beep_short.wav` statt System-Sound.
     private func playCountdownBeep() {
         if timerSoundEnabled {
             TimerSoundPlayer.shared.playShort()
@@ -1207,8 +1115,6 @@ struct SetRow: View {
         #endif
     }
 
-    /// Laengerer, deutlich anderer Ton fuer "GO" (Start-Signal). DEL-045-
-    /// Update Punkt 4: AVAudioPlayer + `beep_long.wav` statt System-Sound.
     private func playGoSound() {
         if timerSoundEnabled {
             TimerSoundPlayer.shared.playLong()
@@ -1220,7 +1126,6 @@ struct SetRow: View {
         #endif
     }
 
-    /// Sound + Haptic beim Erreichen der Ziel-Hold-Zeit.
     private func triggerHoldCompleteFeedback() {
         #if canImport(UIKit) && !os(watchOS)
         if timerHapticsEnabled {
@@ -1238,7 +1143,7 @@ struct SetRow: View {
 
     /// Kompakte Zusammenfassung des letzten Satzes dieser Uebung + Satz-Nummer.
     ///
-    /// DEL-220: drei Baustellen behoben.
+    /// Drei Baustellen behoben.
     ///   * **Cardio zeigte Unsinn.** Der Cardio-Zweig der Row rendert diesen
     ///     Hint (siehe `editableTrailing`), die Funktion kannte aber nur
     ///     TimeBased und Strength — ein Lauf-Log landete im Gewicht/Reps-Pfad
@@ -1262,7 +1167,6 @@ struct SetRow: View {
     /// -Banner, Uebungs-Gewichtsverlauf-Charts, CSV-Export/-Import — siehe
     /// "Fachliche Widersprueche", Punkt 6.
     private func previousLogHint(_ log: ExerciseLog) -> String {
-        // DEL-128: Sek-Unit aus xcstrings.
         if content.isTimeBased {
             let secUnit = String(localized: "unit.seconds.short", bundle: .module)
             return "\(log.reps) \(secUnit)"
@@ -1312,7 +1216,6 @@ struct SetRow: View {
             weight = log.weight > 0 ? log.weight : exercise.suggestedWeight
             reps = log.reps
             rir = log.rir
-            // DEL-058 Cardio init aus existing log.
             if let d = log.distanceKm, d > 0 {
                 cardioDistanceText = d == d.rounded()
                     ? "\(Int(d))" : d.truncated(to: 2).formattedTwoDecimals
@@ -1321,7 +1224,7 @@ struct SetRow: View {
                 cardioDurationText = PaceCalculator.formatDuration(s)
             }
         } else if let seedLog {
-            // DEL-157: dynamisch hinzugefuegter Satz ohne eigene Historie —
+            // Dynamisch hinzugefuegter Satz ohne eigene Historie —
             // erbt Gewicht/Reps/RIR vom Satz direkt darueber in DIESER
             // Session, sodass der User nicht von 0 anfangen muss.
             //
@@ -1335,18 +1238,8 @@ struct SetRow: View {
             reps = seedLog.reps
             rir = seedLog.rir
         } else if let previousLog {
-            // DEL-239: Das GEPLANTE Gewicht gewinnt, wenn es NIEDRIGER ist als
+            // Das GEPLANTE Gewicht gewinnt, wenn es NIEDRIGER ist als
             // das letzte geloggte.
-            //
-            // Vorher stand hier `previousLog.weight > 0 ? previousLog.weight :
-            // exercise.suggestedWeight` — der letzte geloggte Wert gewann immer,
-            // `suggestedWeight` war nur Fallback fuer Bodyweight-Saetze. Damit
-            // war jede geplante Reduktion im Training UNSICHTBAR: das Feld
-            // zeigte die alte Last, waehrend die Warmup-Rampe (ExerciseCard)
-            // schon mit dem reduzierten Wert rechnete — reduzierte Aufwaerm-
-            // stufen ueber un-reduziertem Arbeitsgewicht, auf einem Screen. Die
-            // Saetze landeten mit der alten Last im Log, also sah auch die
-            // Historie keine Reduktion.
             //
             // Bewusst NUR nach unten: `suggestedWeight` liegt im Normalfall
             // durch die Progression HOEHER als der letzte Log, und dort soll
@@ -1379,7 +1272,7 @@ struct SetRow: View {
 
     /// DEL-045-Update: Bodyweight-Fix. Strength: speicherbar sobald reps > 0
     /// (Gewicht optional, leer = 0).
-    /// DEL-058: Cardio: speicherbar sobald Distanz ODER Dauer geparsed werden
+    /// Cardio: speicherbar sobald Distanz ODER Dauer geparsed werden
     /// kann — User soll z.B. nur eine Dauer eintragen koennen ohne Distanz
     /// (Pace bleibt dann undefined, aber das Workout zaehlt).
     private var canLog: Bool {
@@ -1399,7 +1292,6 @@ struct SetRow: View {
         dismissKeyboard()
         let values: LoggedSetValues
         if content.isCardio {
-            // DEL-058: Cardio → Distanz/Dauer parsen, reps/weight/rir bleiben 0.
             values = LoggedSetValues(
                 weight: 0,
                 reps: 0,
@@ -1433,7 +1325,7 @@ struct SetRow: View {
     // MARK: - DEL-058 Cardio Set Row
 
     /// Cardio-Eingabe: Distanz (km) + Dauer (MM:SS) + Live-Pace + Checkmark.
-    /// DEL-061: Tighter spacing + feste Label-Breiten, damit auf iPhone-SE
+    /// Tighter spacing + feste Label-Breiten, damit auf iPhone-SE
     /// (375pt) nichts mehr abgeschnitten wird. KM-Label sitzt in eigener
     /// 24pt-Box, ZEIT/min-Label entfaellt komplett zugunsten von Pace
     /// rechtsbuendig.
@@ -1441,7 +1333,6 @@ struct SetRow: View {
     private var cardioSetRow: some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                // UX-203: Mono-Digits + state-aware Color (siehe compactSetRow).
                 Text("\(setIndex + 1)")
                     .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(setNumberColor)
@@ -1452,15 +1343,11 @@ struct SetRow: View {
 
                 Spacer(minLength: 4)
 
-                // DEL-061: Pace-Anzeige rechtsbuendig, eigene fixe Box,
-                // schrumpft notfalls mit minimumScaleFactor statt umzubrechen.
                 cardioPaceLabel
 
                 checkmarkButton
             }
 
-            // UX-203: 28 → 36, gleicher Breathing-Room-Step wie statusZone
-            // im Strength-Pfad.
             cardioStatusZone
                 .frame(height: 36)
                 .padding(.leading, 28)
@@ -1468,8 +1355,6 @@ struct SetRow: View {
         .padding(.vertical, 10)
         .padding(.horizontal, 8)
         .background(
-            // Signature-Geruest 2.2: gleiche Radius-Anpassung wie
-            // compactSetRow - beide Zeilentypen teilen dieses Snippet.
             RoundedRectangle(cornerRadius: isActiveSet ? 12 : 10)
                 .fill(rowStateBackground)
         )
@@ -1494,8 +1379,6 @@ struct SetRow: View {
         }
     }
 
-    /// DEL-061: feste TextField-Breite + fest verankertes KM-Label, damit
-    /// auf iPhone-SE-Breite nichts ueberlappt oder abgeschnitten wird.
     private var cardioDistanceInput: some View {
         HStack(spacing: 4) {
             TextField("0.0", text: $cardioDistanceText, prompt: Text(cardioDistancePlaceholder))
@@ -1512,13 +1395,10 @@ struct SetRow: View {
                 .opacity(isCompleted ? 0.6 : 1.0)
             Text(String(localized: "unit.km.upper", bundle: .module))
                 .deltiqLabel()
-                .frame(width: 22, alignment: .leading)   // fix → kein Cut
+                .frame(width: 22, alignment: .leading)
         }
     }
 
-    /// DEL-061: das frueher hinten dranhaengende "min"-Label entfaellt — die
-    /// MM:SS-Convention reicht visuell. Kein Label = mehr Platz fuer das
-    /// breitere Pace-Display rechts.
     private var cardioDurationInput: some View {
         TextField("MM:SS", text: $cardioDurationText, prompt: Text(cardioDurationPlaceholder))
             #if os(iOS)
@@ -1538,7 +1418,7 @@ struct SetRow: View {
 
     /// Live-Pace-Anzeige in Neon-Orange. Recomputed pro Tastenanschlag
     /// dank `@State`-Bindings auf den Text-Feldern.
-    /// DEL-061: rechtsbuendig, fixe Box, `.lineLimit(1)` +
+    /// Rechtsbuendig, fixe Box, `.lineLimit(1)` +
     /// `.minimumScaleFactor(0.8)` als Fallback bei langen Pace-Werten
     /// (z.B. "12:45 /km" Walk-Pace).
     private var cardioPaceLabel: some View {
@@ -1559,7 +1439,6 @@ struct SetRow: View {
         return PaceCalculator.pace(distanceKm: km, durationSeconds: secs)
     }
 
-    /// Placeholder im Distanz-Feld: target aus dem Plan, sonst leer.
     private var cardioDistancePlaceholder: String {
         guard let target = content.targetDistanceKm else { return "km" }
         return target == target.rounded()
@@ -1567,7 +1446,6 @@ struct SetRow: View {
             : target.truncated(to: 2).formattedTwoDecimals
     }
 
-    /// Placeholder im Dauer-Feld: target aus dem Plan in MM:SS, sonst leer.
     private var cardioDurationPlaceholder: String {
         guard let mins = content.targetDurationMinutes else { return "MM:SS" }
         return "\(mins):00"
@@ -1586,7 +1464,6 @@ struct SetRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if let prev = previousLog,
                   prev.distanceKm != nil || prev.durationSeconds != nil {
-            // Bug-Fix 2026-05-22: lokalisiert via active.set.previousFormat.
             let previousText = String(format:
                 String(localized: "active.set.previousFormat", bundle: .module),
                 cardioPreviousHint(prev))
@@ -1641,10 +1518,6 @@ private struct PlatePopoverContent: View {
     let unitRaw: String
     let exerciseName: String
 
-    /// Signature-Geruest 2.17 Nachtrag: SZ-Stange (~10 kg) und Trap-Bar
-    /// (~25 kg) sind ebenfalls `.barbell`, teilen sich bisher aber die eine
-    /// Standard-Einstellung — die Aufladung rechnet fuer sie mit der
-    /// falschen Stange.
     private enum BarType: String, Hashable {
         case standard, ezBar, trapBar
     }
@@ -1722,8 +1595,6 @@ private struct PlatePopoverContent: View {
                     .foregroundStyle(Color.deltiqOrange)
             }
 
-            // Signature-Geruest: DeltiqSegmentedPicker statt System-Picker,
-            // gleiches Muster wie die Einheiten-Auswahl in PlateCalculatorView.
             DeltiqSegmentedPicker(
                 options: [
                     DeltiqSegmentedOption(
@@ -1769,7 +1640,6 @@ private struct PlatePopoverContent: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                // Reuse der existing Visualization, kompakte Hoehe.
                 PlateBarVisualization(plates: plates, unit: unit)
                     .frame(height: 84)
                 Text(perSideText(plates, unit: unit))
@@ -1792,14 +1662,6 @@ private struct PlatePopoverContent: View {
     /// "Pro Seite: 2× 20 · 1× 10 · 1× 2,5" — kompakter Text-Output der
     /// Aufladungs-Liste, ergaenzt die visuelle Bar.
     ///
-    /// Bug-Fix 2026-05-21: vorher las der Code `grouped[w]?.count` —
-    /// das ist aber die LAENGE des PlateConfig-Arrays (immer 1, weil
-    /// PlateCalculator pro Gewichtsklasse genau einen Eintrag emittiert),
-    /// NICHT die Anzahl der Scheiben pro Seite (`PlateConfig.count`).
-    /// Resultat: "1× 25 · 1× 2,5" statt korrektem "2× 25 · 1× 2,5"
-    /// fuer 125 kg @ 20 kg-Bar. Die visuelle Bar war richtig, der Text
-    /// nicht.
-    ///
     /// Da PlateCalculator OHNEHIN pro weight nur einen Eintrag liefert
     /// (siehe `calculate()`-Implementation), ist das Dictionary-Grouping
     /// hier auch unnoetig — direkt iterieren ist klarer + bug-frei.
@@ -1813,10 +1675,6 @@ private struct PlatePopoverContent: View {
 
 // MARK: - DEL-058 LoggedSetValues
 
-/// Bundle, das alle Felder eines geloggten Satzes durch den `onLogged`-
-/// Callback wandern laesst. Vorher war's ein dreistelliges Tuple — DEL-058
-/// hat Cardio-Felder (`distanceKm` / `durationSeconds`) dazugeholt; statt
-/// jede Callsite umzuschreiben, packen wir alles in eine Wertestruktur.
 public struct LoggedSetValues: Sendable, Hashable {
     public let weight: Double
     public let reps: Int

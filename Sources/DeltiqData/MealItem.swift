@@ -44,7 +44,6 @@ public final class MealItem {
     /// `MealEntry.items` (siehe dortige Doku).
     public var meal: MealEntry?
 
-    /// Typisierter Zugriff auf `unitRaw`.
     public var unit: FoodUnit {
         get { FoodUnit(rawValue: unitRaw) ?? .gram }
         set { unitRaw = newValue.rawValue }

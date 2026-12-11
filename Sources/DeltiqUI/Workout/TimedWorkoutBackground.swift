@@ -35,7 +35,6 @@ final class TimedWorkoutBackground {
     /// ("Im Hintergrund weiterlaufen"). Standard: an.
     static let audioPreferenceKey = "pref_timer_background_audio"
 
-    /// Wartezeit von `endOrphans()` in Sekunden.
     private static let orphanGraceSeconds = 3
 
     private struct Run {
@@ -152,8 +151,6 @@ final class TimedWorkoutBackground {
                 audio.stop()
             }
         }
-        // Nur bei geaendertem Inhalt uebersetzen und senden - der Normalfall (jede
-        // Sekunde) bleibt billig.
         guard resend || content != lastSent else { return }
         lastSent = content
         activities.apply(

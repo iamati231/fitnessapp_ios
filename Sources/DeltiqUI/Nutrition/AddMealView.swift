@@ -33,12 +33,6 @@ struct MealDraftItemFieldsSnapshot: Equatable {
 /// erst beim expliziten "Speichern"-Tap ueber `MealDraft.save(into:)`.
 /// "Abbrechen" verwirft den Draft kommentarlos — kein `save()`-Aufruf, also
 /// keine Spur im Context.
-///
-/// Baut auf dem bewaehrten Form+NavigationStack-Muster von
-/// `NewCustomExerciseSheet` (Cancel/Save als Toolbar-Items) statt auf dem
-/// DeltiqHeader-Vollbild-Geruest — fuer ein mehrteiliges Erfassungs-Sheet mit
-/// Live-Suche ist das native `Form` robuster als neu zusammengesetzte
-/// Deltiq-Bausteine.
 @available(iOS 17.0, macOS 14.0, *)
 public struct AddMealView: View {
 
@@ -64,17 +58,8 @@ public struct AddMealView: View {
     @State private var selectedEntry: FoodCatalogEntry?
     @State private var quantity: Double?
     @State private var selectedUnit: FoodUnit = .gram
-    /// UI-Konsistenz-Fix: war vorher ein blockierendes SwiftUI-Alert -- als
-    /// einziger Form-Editor im ganzen Repo wich `AddMealView` damit vom
-    /// etablierten Muster ab (inline-Fehlertext als Form-Row), das sowohl
-    /// das eigene `aiErrorMessage`/`onlineSearch.errorMessage` in dieser
-    /// Datei als auch `CustomFoodEntrySheet.saveErrorMessage` (selbe Datei-
-    /// Familie, ebenfalls natives Form+NavigationStack-Geruest) bereits
-    /// verwenden. Gleicher Stil: `.font(.caption)` + `Color.Deltiq.textSecondary`.
     @State private var saveErrorMessage: String?
     @State private var showingDeleteConfirm: Bool = false
-    /// Task 8 (docs/superpowers/sdd/2026-10-22-ui-consistency): siehe
-    /// `isDirty`/`discardChangesConfirmation` unten.
     @State private var showingDiscardConfirm: Bool = false
 
     /// Task 8: Positionen beim Oeffnen -- Vergleichsbasis fuer `isDirty` im
@@ -83,22 +68,12 @@ public struct AddMealView: View {
     /// startet immer leer. Gleiches Prinzip wie `MeasurementView.fieldsAtOpen`.
     private let itemsAtOpen: [MealDraftItemFieldsSnapshot]
 
-    /// Fix-Runde 1 (Befund 2): `draft.date`/`draft.mealType` sind echte Felder,
-    /// die `MealDraft.save()` im Edit-Mode mit zurueckschreibt (siehe
-    /// `MealDraft.save(into:)` -- `meal.date = date; meal.mealType = mealType`),
-    /// aber `isDirty` hat sie bisher nicht geprueft -- ein Verschieben auf
-    /// einen anderen Tag/Mahlzeittyp ging beim Abbrechen kommentarlos
-    /// verloren, ohne Verwerfen-Rueckfrage. Snapshot nach demselben Prinzip
-    /// wie `itemsAtOpen` oben.
     private let dateAtOpen: Date
     private let mealTypeAtOpen: MealType
 
-    // Task 6: manuelles Anlegen eines eigenen Lebensmittels — unabhaengig
-    // von Netz/KI (siehe `CustomFoodEntrySheet`/`CustomFoodDraft`).
     @State private var showingCustomFoodEntry: Bool = false
     @State private var customFoodPrefillName: String = ""
 
-    // Task E: local AI-assisted free-text meal draft parsing.
     @State private var aiInputText: String = ""
     @State private var isExtracting: Bool = false
     @State private var aiCandidates: [MealDraftCandidate] = []
@@ -176,17 +151,6 @@ public struct AddMealView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-                // Bugfix (writing-block.md 4.2, "Speichern und Abbrechen
-                // verwenden nicht die Deltiq-Standardnavigation"): ersetzt
-                // die native `.navigationTitle`/`ToolbarItem(.cancellation
-                // Action/.confirmationAction)`-Leiste durch dasselbe
-                // `DeltiqHeader`-Geruest, das "Neuer Plan"
-                // (`PlanBuilderView`) und die anderen Formular-Editoren
-                // (z.B. `TrainingLocationEquipmentEditorView`) bereits
-                // verwenden — Zurueck-Chevron links, Haken rechts statt
-                // System-Textbuttons. Semantik unveraendert: derselbe
-                // Verwerfen-Rueckfrage-Pfad fuer "Zurueck", derselbe
-                // `saveMeal()`/`disabled(...)`-Zustand fuer "Speichern".
                 DeltiqHeader(
                     eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
                     title: String(localized: editingMeal == nil ? "nutrition.addMeal.title" : "nutrition.editMeal.title", bundle: .module),
@@ -213,9 +177,6 @@ public struct AddMealView: View {
                     if editingMeal != nil {
                         deleteSection
                     }
-                    // UI-Konsistenz-Fix: ersetzt den vormaligen SwiftUI-Alert
-                    // -- gleiche Section-Form wie `CustomFoodEntrySheet`s eigene
-                    // `saveErrorMessage`-Row.
                     if let saveErrorMessage {
                         Section {
                             Text(saveErrorMessage)
@@ -226,11 +187,6 @@ public struct AddMealView: View {
                         .listRowSeparatorTint(Color.Deltiq.divider)
                     }
                 }
-                // Task A: Mengenbereich haengt NICHT mehr im scrollenden Form-Flow
-                // (vorher musste man die bis zu ~130 Eintraege lange Trefferliste
-                // ganz durchscrollen, um ihn ueberhaupt zu erreichen) — stattdessen
-                // unten verankert, unabhaengig vom Scroll-Stand der Suche. Exaktes
-                // Vorbild: ActiveWorkoutView.swift's RestTimerBar-safeAreaInset.
                 .safeAreaInset(edge: .bottom) {
                     if let selectedEntry {
                         quantityBottomBar(for: selectedEntry)
@@ -262,7 +218,7 @@ public struct AddMealView: View {
             .toolbar(.hidden, for: .navigationBar)
             #endif
             .navigationBarBackButtonHidden(true)
-            // Issue #5: swipe-back in push context — blocked when dirty, enabled when clean.
+            // Swipe-back in push context — blocked when dirty, enabled when clean.
             // No-op in sheet context (no UINavigationController to attach to).
             .deltiqSwipeBackEnabled(!isDirty)
             .confirmationDialog(
@@ -338,9 +294,6 @@ public struct AddMealView: View {
                     onCancel: { showingBarcodeScanner = false }
                 )
             }
-            // UX-Katalog-Erweiterung (Spec 2.3): derselbe Settings-Screen,
-            // ueber den das Opt-in auch regulaer erreichbar ist — kein
-            // zweiter/erfundener Navigationspfad.
             .sheet(isPresented: $showingDataConnectionsSettings) {
                 SettingsDataConnectionsView()
             }
@@ -379,12 +332,6 @@ public struct AddMealView: View {
         .listRowSeparatorTint(Color.Deltiq.divider)
     }
 
-    /// UX-Katalog-Erweiterung: neue Reihenfolge (Spec 2.1) — Suchfeld,
-    /// Barcode-Einstieg (jederzeit sichtbar, direkt unter dem Suchfeld),
-    /// Kategorie-Chips, dann Beliebt-Auswahl/lokale Treffer/Online-Fallback.
-    /// `customFoodButton` wandert ans Ende (Spec 2.6: soll Suche+Scanner nicht
-    /// visuell ueberladen).
-    ///
     /// Wichtig fuer die Bestandstests (`OnlineFoodLookupFlowTests`): die hier
     /// INLINE stehende `onlineFoodLookupEnabled`-Pruefung (manuelle
     /// Suchergebnisse) muss im Datei-Text weiterhin VOR jeder anderen
@@ -402,9 +349,6 @@ public struct AddMealView: View {
                 .listRowBackground(Color.Deltiq.surface)
 
             if isBrowsingWithoutQuery {
-                // Spec 2.4: kein leeres Suchfeld rendert mehr den gesamten
-                // `catalogEntries`-Katalog — stattdessen eine kleine,
-                // deterministische Auswahl stabiler Katalog-IDs.
                 Text("nutrition.addMeal.popularSection", bundle: .module)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.Deltiq.textSecondary)
@@ -449,8 +393,6 @@ public struct AddMealView: View {
                     }
                 }
             } else {
-                // Spec 2.5: bei groesserer Treffermenge nicht alle auf einmal
-                // rendern — begrenzte Anzeige mit "Weitere lokale Treffer".
                 ForEach(filteredEntries.prefix(localResultsDisplayLimit)) { entry in
                     catalogRow(entry)
                 }
@@ -464,9 +406,6 @@ public struct AddMealView: View {
                 }
             }
 
-            // Task 6: jederzeit sichtbar, unabhaengig von Netz/KI — ans Ende
-            // verschoben (Spec 2.6), damit Suchfeld+Scanner-Karte oben nicht
-            // visuell ueberladen werden.
             customFoodButton
                 .listRowBackground(Color.Deltiq.surface)
         }
@@ -533,10 +472,6 @@ public struct AddMealView: View {
         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
     }
 
-    /// Task 4: "Online suchen" in the manual-search 0-Treffer state —
-    /// sichtbarer Text-Label (nicht icon-only, Brief-Vorgabe), deaktiviert
-    /// waehrend eine Anfrage laeuft (gleicher Doppeltap-Schutz wie
-    /// `aiSection`'s Extraktions-Button).
     private var onlineSearchButton: some View {
         Button {
             runOnlineSearch(origin: .manual)
@@ -727,8 +662,6 @@ public struct AddMealView: View {
                         Text("nutrition.addMeal.aiDraft.action", bundle: .module)
                     }
                 }
-                // Mandatory addition from task-D-review.md (#6): no concurrent
-                // requests from a double tap while one is already in flight.
                 .disabled(isExtracting || aiInputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .listRowBackground(Color.Deltiq.surface)
 
@@ -790,10 +723,6 @@ public struct AddMealView: View {
 
                 onlineSearchFallback(for: candidate)
 
-                // Task 6: dritter, von Netz/KI unabhaengiger Einstiegspunkt
-                // fuer EXAKT diesen Kandidaten — vorausgefuellt mit
-                // `candidate.foodText`, gleiches `.borderless`-Muster wie die
-                // beiden Buttons darueber in diesem gemeinsamen Form-Row-VStack.
                 Button {
                     customFoodPrefillName = candidate.foodText
                     showingCustomFoodEntry = true
@@ -848,15 +777,8 @@ public struct AddMealView: View {
         .listRowBackground(Color.Deltiq.surface)
     }
 
-    /// Online-Such-Einstiegspunkt fuer EINEN AI-Kandidaten — ausgelagert aus
-    /// `aiCandidateRow`, weil er jetzt aus ZWEI Zweigen aufgerufen wird
-    /// (`hasNoCatalogMatch` UND `isAmbiguous`, siehe dortiger 7.2-Kommentar),
-    /// statt ihn ein zweites Mal hinzuschreiben.
     @ViewBuilder
     private func onlineSearchFallback(for candidate: MealDraftCandidate) -> some View {
-        // Task 5 (docs/superpowers/sdd/2026-10-22-online-food-lookup): selber
-        // `onlineFoodLookupEnabled`-Gate, selber geteilter `onlineSearch`-
-        // Controller/dieselben Komponenten wie der manuelle Such-Einstieg.
         if onlineFoodLookupEnabled {
             Button {
                 runOnlineSearch(origin: .aiCandidate(candidate), query: candidate.foodText)
@@ -894,14 +816,8 @@ public struct AddMealView: View {
         }
     }
 
-    /// Task A: Ersatz fuer das vormalige `quantitySection(for:)` — lebt jetzt
-    /// ausserhalb des `Form`-Flows (siehe `.safeAreaInset` in `body`), daher
-    /// kein `Section`/`listRowBackground` mehr, sondern eine eigenstaendige,
-    /// ueber `.deltiqCardStyle()` vom Hintergrund abgesetzte Karte.
     @ViewBuilder
     private func quantityBottomBar(for entry: FoodCatalogEntry) -> some View {
-        // Nur die laut FoodCatalogItem.supports(_:) zulaessigen Einheiten
-        // (Spec 4.2) — niemals Stueck/Milliliter pauschal anbieten.
         let allowedUnits = FoodUnit.allCases.filter { entry.asCatalogItem.supports($0) }
         VStack(alignment: .leading, spacing: 12) {
             // Name des gewaehlten Lebensmittels zur Orientierung — ohne die
@@ -1028,8 +944,6 @@ public struct AddMealView: View {
             ForEach(draft.items) { item in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        // writing-block.md Punkt 6: siehe Kommentar im
-                        // `showsStoredStateInsteadOfDraft`-Zweig oben.
                         Text(resolvedMealItemName(nameSnapshot: item.nameSnapshot, catalogID: item.catalogID, catalogEntries: catalogEntries))
                             .foregroundStyle(Color.primary)
                         Text("\(item.quantity.truncated(to: 2).formattedTwoDecimals) \(unitLabel(item.unit))")
@@ -1045,9 +959,6 @@ public struct AddMealView: View {
                 }
                 .listRowBackground(Color.Deltiq.surface)
             }
-            // Final-review fix (important): bisher gab es keinen Weg, eine
-            // einzelne Position wieder zu entfernen, weder im Neuanlage-
-            // noch im Edit-Flow.
             .onDelete { offsets in
                 let removed = offsets.map { draft.items[$0] }
                 for item in removed { draft.removeItem(id: item.id) }
@@ -1181,10 +1092,6 @@ public struct AddMealView: View {
             || draft.mealType != mealTypeAtOpen
     }
 
-    /// NUT-01: Die Positionen, die der Store tatsaechlich enthaelt, fuer eine
-    /// Mahlzeit im Edit-Modus. Vor dem ersten Speichern (`itemsVersion == 0`)
-    /// ist der Entwurf die einzige Quelle; danach (Cleanup-Fehler, Retry)
-    /// zeigt die Ansicht den gespeicherten Stand.
     /// NUT-01: `true`, solange der Edit committet ist, aber die alten
     /// Positionen noch im Store stehen — die Ansicht zeigt den gespeicherten
     /// Stand (alte + neue) und erklaert das.
@@ -1200,23 +1107,16 @@ public struct AddMealView: View {
         "rice_white_cooked", "yogurt_greek", "apple", "bread_wheat"
     ]
 
-    /// Spec 2.5: Startgroesse/Schrittweite fuer "Weitere lokale Treffer".
     private static let localResultsPageSize = 30
 
     private var popularEntries: [FoodCatalogEntry] {
         Self.popularCatalogIDs.compactMap { id in catalogEntries.first { $0.catalogID == id } }
     }
 
-    /// Spec 2.4: `true`, solange weder ein Suchtext noch ein Kategorie-Filter
-    /// aktiv ist — in diesem Zustand zeigt `searchSection` `popularEntries`
-    /// statt des gesamten Katalogs oder `filteredEntries`.
     private var isBrowsingWithoutQuery: Bool {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && selectedCategory == nil
     }
 
-    /// Spec 2.5: eine ausgewaehlte Kategorie filtert den Katalog auch ohne
-    /// Suchtext; ein Suchtext filtert zusaetzlich ueber den aufgeloesten
-    /// Namen. Wird nur konsultiert, wenn `isBrowsingWithoutQuery == false`.
     private var filteredEntries: [FoodCatalogEntry] {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         var items = catalogEntries
@@ -1227,8 +1127,6 @@ public struct AddMealView: View {
         return items.filter { resolvedName(for: $0).localizedCaseInsensitiveContains(trimmed) }
     }
 
-    /// Task E (M2 in task-D-review.md): explicit `locale` instead of
-    /// `NutritionAIService`'s `.current` default.
     private var mealTextExtractor: MealTextExtractor {
         MealTextExtractor(service: NutritionAIService(locale: locale))
     }
@@ -1267,8 +1165,6 @@ public struct AddMealView: View {
     /// denselben `quantityBottomBar`/`addSelectedEntry`-Pfad wie eine manuelle
     /// Auswahl) in den Entwurf.
     private func runAIExtraction() {
-        // Mandatory addition from task-D-review.md (#6): no concurrent
-        // requests — a second tap while one is in flight is a no-op.
         guard !isExtracting else { return }
         let text = aiInputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
@@ -1468,10 +1364,6 @@ public struct AddMealView: View {
     }
 
     // MARK: Localization helpers
-
-    // `resolvedName(for:)` moved to `Extensions/FoodCatalogEntry+DisplayName.swift`
-    // (writing-block.md Punkt 6) — `NutritionDayView` needs the identical
-    // logic, now a shared top-level function instead of a second copy.
 
     private func mealTypeLabel(_ type: MealType) -> String {
         String(localized: String.LocalizationValue(type.localizationKey), bundle: .module)

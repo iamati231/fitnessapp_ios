@@ -10,11 +10,6 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
-/// Einstiegspunkt "Fortschritt & Messungen" unter "Mehr" (UI-Ticket
-/// "Tab-Leiste vereinfachen", 2026-11-06) — ersetzt den entfallenen
-/// `AppTab.measurement`-Tab, erreichbar ueber `ProgressRoute.overview`
-/// (siehe AppNavigation.swift), genau eine Ebene tief wie `CalculatorsView`.
-///
 /// Reiner Lese-/Uebersichts-Einstieg: `MeasurementView` bleibt unveraendert
 /// das Eingabe-/Bearbeitungsformular (siehe dortige Doku) — diese View
 /// fasst nur den aktuellen Stand, die Entwicklung und die Historie
@@ -35,8 +30,6 @@ public struct ProgressOverviewView: View {
 
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
-    /// "Neue Messung erfassen" (Abschnitt D) — Push ueber den Header-Plus,
-    /// identisches Pattern zu `NutritionDayView`s "Mahlzeit hinzufuegen".
     @State private var showingNewMeasurement = false
 
     private let eyebrowLocKey: String
@@ -70,9 +63,6 @@ public struct ProgressOverviewView: View {
                             currentSection(profile: profile, latest: latest)
                             developmentSection
                         } else {
-                            // Ticket: "Keine kuenstlichen Verlaeufe aus
-                            // einzelnen Messpunkten" — ohne jede Messung gibt
-                            // es noch nicht einmal einen "aktuellen Stand".
                             DashboardEmptyState(
                                 icon: "chart.line.uptrend.xyaxis",
                                 title: "dashboard.trend.emptyTitle",

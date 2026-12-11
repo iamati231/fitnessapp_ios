@@ -20,7 +20,6 @@ struct ExerciseCard: View {
     /// `SessionContentResolver` für die Auflösung.
     let content: TrainingDayContentSnapshot.ExerciseEntry
     let session: WorkoutSession
-    /// Task 8 (laufcoaching-remediation-round-2, Decision 1): durchgereicht
     let current5kReferenceSeconds: Int?
     /// Fix I-2 (Final-Review, Round 2), korrigiert in Fix-Runde 2: `true`
     /// fuer JEDEN generator-gebauten Plan (`.planBuilder` ODER
@@ -37,7 +36,7 @@ struct ExerciseCard: View {
     /// can label the Live Activity ("Satz 2 von 4") accurately.
     let onSetLogged: (_ setIndex: Int) -> Void
 
-    /// DEL-154: Optionale Edit-/Delete-Hooks. Werden NUR im Ad-Hoc-Workout
+    /// Optionale Edit-/Delete-Hooks. Werden NUR im Ad-Hoc-Workout
     /// gesetzt (`session.isAdHoc`) — dort hat der User die Uebungen selbst
     /// hinzugefuegt und darf sie strukturell aendern bzw. wieder entfernen.
     /// Bei Plan-Workouts bleiben beide `nil` → kein Menu, Plan bleibt
@@ -47,15 +46,15 @@ struct ExerciseCard: View {
 
     @Environment(\.modelContext) private var modelContext
 
-    /// DEL-157: Wird bei einem Satz-DELETE neu gewuerfelt. Fliesst in die
+    /// Wird bei einem Satz-DELETE neu gewuerfelt. Fliesst in die
     /// `.id()` jeder SetRow ein, sodass nach dem Reindexen alle Rows frisch
     /// aus ihren (neu zugeordneten) Logs seeden — verhindert stale `@State`
     /// nach einem Mittel-Delete. Beim ADD bleibt das Token gleich (Append ist
     /// index-stabil), sodass laufende Eingaben nicht zuruckgesetzt werden.
     @State private var structureToken = UUID()
 
-    // DEL-195: Warmup-Ramp. Gleicher Toggle wie der Warmup-Übungs-Filter
-    // (DEL-092) — wer Warmups global abschaltet, will auch keine Ramp-Hints.
+    // Warmup-Ramp. Gleicher Toggle wie der Warmup-Übungs-Filter
+    // — wer Warmups global abschaltet, will auch keine Ramp-Hints.
     @AppStorage("pref_show_warmups") private var showWarmups: Bool = true
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
     @State private var rampExpanded = false
@@ -91,7 +90,6 @@ struct ExerciseCard: View {
         // weitergereicht, damit die Row nicht selber nach activeIndex
         // suchen muss (vermeidet O(n²) in der For-Each).
         let active = activeSetIndex
-        // Signature-Geruest 2.2: Grau-8%/Radius-16-Karte -> Surface/Radius-20.
         // accentEdge ist bewusst immer an (nicht an isActiveSet-artige Logik
         // gekoppelt): auf iOS zeigt die TabView.page-Pagination immer nur
         // EINE ExerciseCard gleichzeitig, es gibt also keine "kommenden"
@@ -101,13 +99,10 @@ struct ExerciseCard: View {
         VStack(alignment: .leading, spacing: 10) {
             header
             Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
-            // DEL-195: Aufwärm-Rampe (collapsed by default) — nur für
-            // Barbell-Working-Sets mit bekanntem Zielgewicht.
             if let ramp = warmupRamp, !ramp.isEmpty {
                 warmupRampSection(ramp)
                 Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
             }
-            // Korrektur post-Review (RIR strukturell statt komprimiert):
             // Spalten-Beschriftung einmal pro Uebung statt "KG"/"WDH" in
             // jeder einzelnen SetRow. Nur fuer Strength/Bodyweight sinnvoll
             // (Cardio/TimeBased haben ein eigenes Zeilenlayout ohne diese
@@ -133,12 +128,8 @@ struct ExerciseCard: View {
                         unlogSet(setIndex: setIndex)
                     }
                 )
-                // DEL-157: id mit structureToken → frisches Re-Seed nach Delete.
                 .id("set-\(setIndex)-\(structureToken)")
                 if setIndex < content.sets - 1 {
-                    // Signature-Geruest 1.6: Trennlinie einheitlich 6% statt
-                    // der bisherigen 20% - die Active-Set-Background-Tint
-                    // uebernimmt weiterhin die primaere visuelle Trennung.
                     Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
                 }
             }
@@ -160,7 +151,7 @@ struct ExerciseCard: View {
                     .padding(.top, 4)
             }
 
-            // DEL-157: "+ Satz hinzufügen" — haengt einen weiteren Satz-Slot
+            // "+ Satz hinzufügen" — haengt einen weiteren Satz-Slot
             // an. Der neue Satz erbt seine Defaults via seedLog vom
             // darueberliegenden Satz (siehe SetRow.initializeOnce).
             Button {
@@ -211,9 +202,6 @@ struct ExerciseCard: View {
         }
     }
 
-    /// Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md, kg/lbs):
-    /// der Spaltenkopf stand hart auf "KG", obwohl `SetRow.weightInput`
-    /// darunter seit dieser Runde die gewaehlte Einheit respektiert.
     private var weightColumnHeaderKey: LocalizedStringKey {
         weightUnitRaw == "lbs" ? "unit.lbs.upper" : "unit.kg.upper"
     }
@@ -280,12 +268,10 @@ struct ExerciseCard: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    // DEL-124: Active-Workout Card-Header via displayName.
                     // P8 Stufe-2: eingefrorener Name — ein externes Umbenennen
                     // waehrend die Session laeuft darf den Kartentitel nicht aendern.
                     Text(displayName)
                         .font(.headline)
-                    // DEL-087: Pill markiert Warmup/Cooldown-Uebungen optisch.
                     if let pillText = content.role.localizedPillText {
                         Text(pillText)
                             .font(.caption2.weight(.bold))
@@ -309,7 +295,7 @@ struct ExerciseCard: View {
             Spacer()
             progressPill
             gifButton
-            // DEL-154: Edit/Delete-Menu — nur wenn der Parent Hooks liefert
+            // Edit/Delete-Menu — nur wenn der Parent Hooks liefert
             // (Ad-Hoc-Workout). In der paginierten TabView gibt es keine
             // List-Swipe-Actions, daher ein Ellipsis-Menu im Header.
             if onEdit != nil || onDelete != nil {
@@ -388,17 +374,6 @@ struct ExerciseCard: View {
         return String(format: format, exercise.displayName)
     }
 
-    /// DEL-128: vollstaendige i18n der Card-Subtitle-Zeile.
-    /// Vorher inline DE-Strings ("Cardio", "Wdh"/"Sek", "Pause") — im EN/TR-
-    /// Mode wurden die durchgereicht und produzierten halb-deutsche Sub-
-    /// titel. Jetzt:
-    ///   * Cardio-Branch:   "Cardio • 150s Pause" / "Cardio • 150s rest"
-    ///                      / "Kardiyo • 150s mola"
-    ///   * Strength-Branch: "3 × 6-8 Wdh • 150s Pause" / "3 × 6-8 reps •
-    ///                      150s rest" / "3 × 6-8 tkr • 150s mola"
-    /// Format-Strings sind im Catalog als `exercise.target.cardioFormat` /
-    /// `.strengthFormat` mit positionellen %1$/%2$/...-Placeholders
-    /// definiert; Swift macht die Substitution via `String(format:)`.
     /// P8 Stufe-2: eingefrorener Anzeigename — custom-first wie
     /// `Exercise.displayName`, aber aus `content` statt der Live-Übung
     /// gespeist (siehe `TimedFormatDisplayExercise` in `WorkoutSummaryView`
@@ -410,9 +385,6 @@ struct ExerciseCard: View {
 
     private var targetText: String {
         let pauseLabel = String(localized: "exercise.rest.label", bundle: .module)
-        // Signature-Geruest 2.16: mm:ss statt reiner Sekundenzahl ("150s" ->
-        // "2:30") - gleicher Formatter, den der Rest der App fuer Dauern
-        // schon nutzt (siehe TimedWorkoutPlayerView/WorkoutSummaryView etc.).
         // `restSeconds == 0` ist ein bewusst gueltiger Wert (Drop-Sets,
         // Supersets, Rest-Pause, siehe Kommentar bei ActiveWorkoutView's
         // Timer-Start) - `PaceCalculator.formatDuration(0)` liefert dafuer
@@ -447,7 +419,6 @@ struct ExerciseCard: View {
             .background(progressFillColor)
             .foregroundStyle(completedSetCount >= content.sets ? .green : .primary)
             .clipShape(Capsule())
-            // DEL-059: feine Lichtkante auf der Pill
             .overlay(
                 Capsule()
                     .stroke(Color.white.opacity(0.10), lineWidth: 1)
@@ -564,9 +535,6 @@ struct ExerciseCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // Audit-Fund Modul 22: Icons wurden per VoiceOver einzeln mit
-            // ihrem SF-Symbol-Namen vorgelesen, der Auf-/Zu-Zustand war
-            // ausschliesslich ueber die Chevron-Richtung visuell codiert.
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("warmup.ramp.title", bundle: .module))
             .accessibilityValue(Text(rampExpanded ? "warmup.ramp.expanded" : "warmup.ramp.collapsed", bundle: .module))
@@ -602,7 +570,7 @@ struct ExerciseCard: View {
 
     // MARK: Actions
 
-    /// DEL-058: nimmt jetzt das `LoggedSetValues`-Bundle und uebernimmt
+    /// Nimmt jetzt das `LoggedSetValues`-Bundle und uebernimmt
     /// auch Cardio-Felder (distanceKm/durationSeconds) in den persistierten
     /// `ExerciseLog`.
     /// Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md, kg/lbs-
@@ -646,7 +614,7 @@ struct ExerciseCard: View {
         onSetLogged(setIndex)
     }
 
-    /// DEL-045: Tap-on-completed-row revert. Loescht den `ExerciseLog` fuer
+    /// Tap-on-completed-row revert. Loescht den `ExerciseLog` fuer
     /// diesen Set-Index, sodass die Row wieder in den editable State zurueck-
     /// faellt (TextFields aktiv, Checkmark hollow). Kein Notify nach oben —
     /// der Rest-Timer wird *nicht* zurueckgesetzt, weil der User vermutlich
@@ -700,10 +668,6 @@ struct ExerciseCard: View {
         // Session (gilt für jede Session, nicht nur Ad-hoc) — hält den
         // eigenen Inhaltsstand synchron, statt beim nächsten Resolve auf den
         // alten, eingefrorenen `sets`-Wert zurückzufallen.
-        // Audit-Fix: Rueckgabewert jetzt geprueft — `content.sets` (nicht das
-        // live `exercise.sets`) treibt den ForEach oben, ein fehlgeschlagener
-        // Snapshot-Write liess den "+ Satz"-Tap bisher wirkungslos aussehen,
-        // ohne dass der User je einen Hinweis bekam.
         if !TrainingDayContentSnapshotWriter.recordSetCountChange(for: exercise, in: session, context: modelContext) {
             saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
         }
@@ -726,7 +690,7 @@ struct ExerciseCard: View {
                 log.setIndex -= 1
             }
             exercise.sets -= 1
-            // Audit-Fix: Rueckgabewert jetzt geprueft (kein Undo der Loeschung
+            // Rueckgabewert jetzt geprueft (kein Undo der Loeschung
             // bei Fehlschlag — gleiches Prinzip wie `unlogSet` oben: die Row
             // faellt bereits korrekt in den neuen Zustand, der Toast
             // informiert nur ueber die Snapshot-Persistenz).

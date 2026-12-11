@@ -6,15 +6,6 @@ import Foundation
 /// auf `Equipment`-Faelle, die zwei Cardio-Kinds haben keine Entsprechung
 /// in der Library (siehe `PlanGenerator.cardioCandidates`, das ueber
 /// `isCardio` + Lauf-Zonen-Namen statt Equipment filtert).
-///
-/// Unabhaengiges Review PR #309, Phase 2 Teil 2 (Issue #308): `.cable`/
-/// `.band` haben jetzt einen eigenen Fall - der writing-block.md-Punkt-3.2-
-/// Grund dafuer, sie zurueckzuhalten (0 von 10 Muskelgruppen fuer Quads/
-/// Hamstrings/Waden bei Cable, nur 4 von 10 bei Band), ist mit den neuen
-/// Katalog-Eintraegen in `ExerciseLibraryData` ("MACHINE / CABLE · LEGS"
-/// und "RESISTANCE BAND"-Abschnitte) behoben. `.machine` hatte ohnehin
-/// schon die beste Abdeckung (28 Uebungen, 9 von 10 Muskelgruppen) und
-/// bekam deshalb als erstes einen eigenen Fall.
 public enum TrainingTypeKind: String, Codable, Sendable, CaseIterable {
     case barbell
     case dumbbell
@@ -133,7 +124,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// decodiert automatisch zu `nil`, "Neu rechnen" bleibt ohne Migration.
     public let trainingGoal: TrainingGoal?
 
-    /// Issue #51: evaluated baseline bands from the onboarding assessment. `nil`
+    /// Evaluated baseline bands from the onboarding assessment. `nil`
     /// means no test was taken (existing plans, skipped assessment). Missing JSON
     /// key decodes to `nil` automatically — backward compatible.
     public let baselineBands: BaselineBands?
@@ -194,7 +185,6 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.activeRecoveryDays = activeRecoveryDays
     }
 
-    /// Issue #51: returns a copy with baseline bands injected.
     public func withBaselineBands(_ bands: BaselineBands?) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: selections,
@@ -210,7 +200,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         )
     }
 
-    /// Phase-2-Spezifikation (Issue #308), Punkt 10: Kopie mit einem frisch
+    /// Phase-2-Spezifikation, Punkt 10: Kopie mit einem frisch
     /// aufgeloesten Equipment-Profil ueberschrieben — genutzt von
     /// `PlanGeneratorInstantiator.recalculate`, damit "neu rechnen" seither
     /// geaendertes Equipment beruecksichtigt statt das bei der urspruenglichen

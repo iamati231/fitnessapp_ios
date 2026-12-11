@@ -45,16 +45,6 @@ enum NutritionInsightVisibility {
 /// gerendert wenn sie Mahlzeiten enthaelt), Tagessumme, Fortschrittsbalken
 /// NUR fuer tatsaechlich gesetzte Ziele aus `UserBodyProfile` (Task 5, vier
 /// unabhaengige Felder) und ein Empty State fuer Tage ohne Eintraege.
-///
-/// Zusaetzlich (Controller-Ruling, siehe Plan-Ledger): ein Zahnrad-
-/// Header-Action oeffnet `NutritionGoalsView` (Task 5) als Sheet — der
-/// Screen hatte sonst in den 10 Plan-Tasks keinen Navigations-Einstieg.
-///
-/// Zusaetzlich (eigene Ergaenzung ueber den Brief hinaus): Tippen auf eine
-/// Mahlzeit oeffnet `AddMealView(editing:)` (Task 7) als Sheet — Task 7
-/// hat den Edit-Pfad komplett gebaut, aber nirgends verdrahtet. Dieser
-/// Screen ist der einzige Ort im ganzen Plan, der einzelne `MealEntry`s
-/// listet, also der einzig sinnvolle Ort fuer den Einstieg.
 @available(iOS 17.0, macOS 14.0, *)
 public struct NutritionDayView: View {
 
@@ -85,9 +75,6 @@ public struct NutritionDayView: View {
     @State private var showingAddMeal = false
     @State private var showingGoals = false
     @State private var editingMeal: MealEntry?
-    /// Bugfix (writing-block.md 4.3, "Datum direkt auswaehlen"): die Pfeile
-    /// decken nur +/-1 Tag ab - umstaendlich, wenn mehrere Tage uebersprungen
-    /// werden sollen. Tippen auf das Datum oeffnet diesen Sheet.
     @State private var showingDatePicker = false
 
     // Task F: optional local AI coaching text. `nil` = not (yet) shown, either
@@ -113,11 +100,6 @@ public struct NutritionDayView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                // main-navigation Plan, 2026-10-22, Task 1: Ernaehrung ist
-                // jetzt ein eigener Tab, kein Calculators-Unterpunkt mehr -
-                // die Eyebrow muss das eigene Tab-Label zeigen, nicht
-                // "Rechner" (selbe Konvention wie CalculatorsView, deren
-                // Eyebrow ebenfalls der eigene Tab-Name ist).
                 eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
                 title: String(localized: "nutrition.day.title", bundle: .module),
                 onBack: isTabRoot ? nil : { dismiss() },
@@ -444,8 +426,6 @@ public struct NutritionDayView: View {
         .deltiqCardStyle()
     }
 
-    /// Nur Sektionen fuer `MealType`s, die am ausgewaehlten Tag tatsaechlich
-    /// Mahlzeiten haben (Spec: "nur rendern wenn sie Eintraege hat").
     private var mealSections: some View {
         ForEach(MealType.allCases, id: \.self) { type in
             if let meals = grouped[type], !meals.isEmpty {
@@ -462,8 +442,6 @@ public struct NutritionDayView: View {
         }
     }
 
-    /// Tippen oeffnet den Edit-Pfad aus Task 7 (siehe Typ-Doku oben) — bisher
-    /// der einzige Aufrufer von `AddMealView(editing:)` im ganzen Plan.
     private func mealEntryRow(_ meal: MealEntry, showsDivider: Bool) -> some View {
         Button {
             if isTabRoot {
@@ -476,12 +454,6 @@ public struct NutritionDayView: View {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(meal.items.enumerated()), id: \.element.persistentModelID) { _, item in
-                            // writing-block.md Punkt 6 ("Lebensmittelname
-                            // folgt nicht der aktuellen App-Sprache"): dies
-                            // ist die Tagesuebersicht - genau die Stelle, an
-                            // der ein vor Wochen in einer anderen Sprache
-                            // protokolliertes, katalogbasiertes Lebensmittel
-                            // bisher den eingefrorenen `nameSnapshot` zeigte.
                             Text(resolvedMealItemName(nameSnapshot: item.nameSnapshot, catalogID: item.catalogID, catalogEntries: catalogEntries))
                                 .font(.system(size: 15))
                                 .foregroundStyle(Color.primary)

@@ -66,12 +66,6 @@ public enum BodyCalculations {
         weightKg * (1.0 - bodyFatPercentage / 100.0)
     }
 
-    // DEL-242: `fatMass` entfernt — nur ein Test rief es auf. Es gibt kein
-    // Feld dafuer in `DerivedBodyMetrics`, keine CSV-Spalte und keinen Aufruf
-    // in `makeDerived`. Verlustfrei rekonstruierbar als
-    // `weightKg - fatFreeMass(...)`, falls die Fettmasse je angezeigt werden
-    // soll.
-
     // MARK: FFMI / normalized FFMI
 
     public static func ffmi(fatFreeMassKg: Double, heightCm: Double) -> Double {
@@ -133,12 +127,6 @@ public enum BodyCalculations {
     ///    seit jeher 3 Wochen Spread),
     ///  - x-variance is degenerate (all measurements within microseconds),
     ///  - projected weight falls outside the plausible range 20-400 kg.
-    ///
-    /// Audit-Fund (2026-12-01): the raw slope is now clamped to
-    /// ±`weightTrendSlopeClampKgPerWeek` before projecting — previously
-    /// unclamped, unlike `OneRMForecaster.projectOneRM`'s slope cap, so a
-    /// short, steep weigh-in streak could extrapolate an implausible trend
-    /// that still happened to clear the 20-400 kg sanity range.
     public static func projectWeightTrend(
         measurements: [some WeightSample],
         weeksAhead: Int
@@ -217,8 +205,6 @@ public enum BodyCalculations {
         let ffmiValue = ffmi(fatFreeMassKg: ffm, heightCm: heightCm)
         let normFfmi = normalizedFfmi(ffmi: ffmiValue, heightCm: heightCm)
 
-        // Prefer Katch-McArdle (uses fat-free mass — more accurate for athletes);
-        // fall back to Mifflin-St Jeor only when Navy KFA wasn't available.
         let bmr = navyKfa != nil
             ? bmrKatchMcArdle(fatFreeMassKg: ffm)
             : bmrMifflinStJeor(weightKg: weightKg, heightCm: heightCm,

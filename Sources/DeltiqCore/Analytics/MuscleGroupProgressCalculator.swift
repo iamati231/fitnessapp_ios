@@ -45,7 +45,6 @@ public enum MuscleGroupProgressCalculator {
         }
     }
 
-    /// Sets per muscle group aggregated over one calendar week.
     public struct WeeklyMusclePoint: Identifiable, Equatable, Sendable {
         public let weekStart: Date
         /// Working-set count per muscle group for this week.
@@ -54,7 +53,6 @@ public enum MuscleGroupProgressCalculator {
         public let unassignedSets: Int
 
         public var id: Date { weekStart }
-        /// Total working sets (assigned + unassigned) this week.
         public var totalSets: Int { setsByMuscle.values.reduce(0, +) + unassignedSets }
 
         public init(weekStart: Date, setsByMuscle: [MuscleGroup: Int], unassignedSets: Int = 0) {
@@ -64,7 +62,6 @@ public enum MuscleGroupProgressCalculator {
         }
     }
 
-    /// High-level stats for the overview card.
     public struct OverviewStats: Equatable, Sendable {
         public let totalWorkingSets: Int
         /// Sets in the period whose exercise had no muscle assigned.

@@ -8,7 +8,6 @@ import Foundation
 public enum RecipeNutritionCalculator {
 
     public enum CalculationError: Swift.Error, Equatable {
-        /// Eine Zutaten-ID kommt im uebergebenen Katalog nicht vor.
         case unknownIngredient(id: String)
     }
 
@@ -31,7 +30,6 @@ public enum RecipeNutritionCalculator {
             guard let item = catalogByID[ingredient.ingredientID] else {
                 return .failure(.unknownIngredient(id: ingredient.ingredientID))
             }
-            // Alle Rezeptzutaten sind in Gramm angegeben.
             guard let values = NutritionCalculations.nutrients(for: item, quantity: ingredient.amountGrams, unit: .gram) else {
                 // Menge <= 0 ist ein Datenfehler; Position mit 0 g ignorieren.
                 continue

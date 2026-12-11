@@ -41,7 +41,7 @@ public struct ProgressHomeView: View {
             },
             hasBodyMeasurements: !measurementsInPeriod.isEmpty,
             hasPersonalRecords: sessionsInPeriod.contains { !$0.personalRecords.isEmpty },
-            hasNutritionLogs: false     // Phase 2
+            hasNutritionLogs: false
         )
     }
 

@@ -15,7 +15,7 @@ import DeltiqData
 /// dieser Codebase): `NavigationStack`, oberer Fortschrittsbalken,
 /// `Group { switch step { ... } }`, untere Zurueck/Weiter-Leiste.
 ///
-/// DEL-243: `onGenerated` ist der EINZIGE Weg,
+/// `onGenerated` ist der EINZIGE Weg,
 /// dieses Verhalten zu ueberschreiben - `OnboardingView` kann den fertig
 /// gerechneten Plan nicht sofort selbst instanziieren (adoptieren wuerde
 /// sonst eine verwaiste `TrainingPlan`-Zeile anlegen, BEVOR das
@@ -28,26 +28,7 @@ import DeltiqData
 /// `finishOnboarding()`). `nil` (Default) erhaelt das bisherige, sich
 /// selbst adoptierende Verhalten fuer `PlansListView` unveraendert.
 ///
-/// Nachbesserung (Task #197, zweite Korrekturrunde, Punkt C): `onGenerated`
-/// meldet Erfolg/Fehler jetzt zurueck, statt bedingungslos zu dismissen -
-/// ein Fehler im Cardio-"Plan anpassen"-Pfad (`PlansListView`/
-/// `ProfileEditorView` rufen darin `CardioFeasibilityCardModel.acceptCustom`
-/// auf, die wie `createPlan` werfen kann) darf den bearbeiteten Entwurf
-/// nicht kommentarlos verwerfen.
-///
-/// Nachbesserung (Task #197, dritte Korrekturrunde, Punkt 4): der
-/// Rueckgabewert ist jetzt `PlanBuilderHandoffOutcome` statt `String?` -
-/// Erfolg, "vor Commit fehlgeschlagen" (sicher wiederholbar) und "bereits
-/// committed, nur Aufloesung fehlgeschlagen" (NIE wiederholt create
-/// aufrufen) muessen fuer den Aufrufer UNTERSCHEIDBAR bleiben, nicht nur als
-/// derselbe Fehlertext. Diese View leitet ihre eigene, lokalisierte
-/// Nachricht ERST aus diesem Zustand ab (siehe `adoptSaveErrorMessage`-Doku)
-/// - der Aufrufer liefert keinen fertigen Text mehr. Die
-/// Onboarding-Entwurfsuebergabe (reines `@State`-Zwischenspeichern, keine
-/// Persistenz) liefert dafuer immer `.success` - sie kann strukturell nicht
-/// fehlschlagen.
-///
-/// P2.4: Schritt 3 haelt die bearbeitete Wochenvorschau in einem `PlanDraft`
+/// Schritt 3 haelt die bearbeitete Wochenvorschau in einem `PlanDraft`
 /// (Core, P2.0) statt in einem zweiten `PlanGenerator.Result`-State. Der
 /// Generator-Output wird einmal pro Generierung (`generatePreviewIfNeeded`)
 /// in den Draft uebernommen; ab da ist `draft` die massgebliche Quelle fuer
@@ -122,7 +103,7 @@ public struct PlanBuilderView: View {
     /// die Entscheidung stattdessen direkt selbst, siehe `adoptPlan()`.
     private let onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)?
 
-    /// Issue #51: baseline bands evaluated from the onboarding assessment,
+    /// Baseline bands evaluated from the onboarding assessment,
     /// threaded into currentInput so the FIRST generated plan already respects them.
     private let preseededBaselineBands: BaselineBands?
 
@@ -136,7 +117,7 @@ public struct PlanBuilderView: View {
     /// ausschliesslich die grobe Kategorie-Filterung.
     private let preseededEquipmentProfile: UserEquipmentProfile?
 
-    /// Phase 3 Teil 2 (Issue #310): der im Onboarding hergeleitete `ExperienceTrack`
+    /// Phase 3 Teil 2: der im Onboarding hergeleitete `ExperienceTrack`
     /// (Wiedereinsteiger bekommen weniger Volumen und mehr RIR-Puffer). `nil` im
     /// eigenstaendigen "+"-Einstieg - dort faellt `currentInput` auf das gespeicherte
     /// `UserBodyProfile.experienceTrack` zurueck.
@@ -176,7 +157,7 @@ public struct PlanBuilderView: View {
     /// Input mit zwei Selections derselben Kind, damit ein fremd erzeugter
     /// Input diesen Init nicht crasht.
     ///
-    /// P3.1: ein Input MIT konkreten `selections` (dieser Handoff-Fall) ist
+    /// Ein Input MIT konkreten `selections` (dieser Handoff-Fall) ist
     /// gleichzeitig das Signal fuer `isPreSeededFlow` - Schritt 1/2 zeigen
     /// dann weiterhin die bestehende, trainingsmittel-direkte Auswahl
     /// (unveraendertes Verhalten), NICHT den neuen Ziel-Schritt. Ein Input
@@ -311,7 +292,7 @@ public struct PlanBuilderView: View {
     @State private var configByKind: [TrainingTypeKind: PlanGeneratorTypeSelection] = [:]
     @State private var expandedKind: TrainingTypeKind?
 
-    /// P3.1: `true`, sobald `init(initialInput:)` mit NICHT-leeren `selections`
+    /// `true`, sobald `init(initialInput:)` mit NICHT-leeren `selections`
     /// aufgerufen wurde (Cardio-Machbarkeits-"Plan anpassen"-Handoff) - dieser
     /// Pfad behaelt die bestehende, trainingsmittel-direkte Schritt-1/2-UI
     /// unveraendert (Doc01 §1: "Bestehende ... funktionierende Eingaenge
@@ -357,7 +338,7 @@ public struct PlanBuilderView: View {
     @State private var fixedWeekdays: Set<Int> = []
 
     // Schritt 3
-    /// P2.4: der generierte Wochenvorschlag wird EINMAL in einen `PlanDraft`
+    /// Der generierte Wochenvorschlag wird EINMAL in einen `PlanDraft`
     /// uebernommen (siehe Typ-Doku) und ist ab da die massgebliche Quelle
     /// fuer die Vorschau UND die Uebergabe (`currentResult` unten) - kein
     /// separates `PlanGenerator.Result`-State mehr. Wiederverwendet die
@@ -393,7 +374,7 @@ public struct PlanBuilderView: View {
     /// Nachricht nicht vorzeitig loeschen.
     @State private var footerToastToken: UUID?
 
-    // P3.3: ausgewaehlter Tag + seine gerade angebotenen Alternativen fuer
+    // Ausgewaehlter Tag + seine gerade angebotenen Alternativen fuer
     // den Alternativen-Dialog (siehe `presentAlternatives`/`.confirmationDialog`
     // in `resultStepView`). Getrennt von `draft`, weil Alternativen reine
     // Vorschlaege sind, bevor der Nutzer eine davon uebernimmt.
@@ -457,7 +438,7 @@ public struct PlanBuilderView: View {
         case saveFailed
         case createdButUnresolved
         case nothingToCreate
-        /// PR #57 Review: eigener Fall statt `.nothingToCreate` fuer
+        /// Eigener Fall statt `.nothingToCreate` fuer
         /// `PlanAdoptionReadiness.missingLoadLevel` - "nichts zu erstellen"
         /// waere hier irrefuehrend, der Draft hat ja Tage, nur fehlt einem
         /// die Ladestufen-Zuordnung (siehe `resultStepView`s Banner, das
@@ -628,9 +609,6 @@ public struct PlanBuilderView: View {
             .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
                 dismiss()
             }
-            // P3.3-Restaufgabe #206: ausdrueckliche Bestaetigung statt
-            // stillem Reset, siehe `showingFreshProposalConfirm`-Doku und
-            // `requestFreshProposal()`.
             .confirmationDialog(
                 Text("planBuilder.result.freshProposal.confirm.title", bundle: .module),
                 isPresented: $showingFreshProposalConfirm,
@@ -647,9 +625,6 @@ public struct PlanBuilderView: View {
             } message: {
                 Text("planBuilder.result.freshProposal.confirm.message", bundle: .module)
             }
-            // Audit-Korrektur (Review nach P2.1): expliziter Fehlerzustand
-            // statt stillem `.gym`-Fallback, siehe `adoptPlan()`. Gleiches
-            // Muster wie `SettingsView.resetErrorMessage`.
             .alert(
                 Text("planBuilder.error.noProfile.title", bundle: .module),
                 isPresented: Binding(
@@ -663,8 +638,6 @@ public struct PlanBuilderView: View {
             } message: {
                 Text(missingProfileErrorMessage ?? "")
             }
-            // Nachbesserung (Task #197): eigener Alert fuer einen fehlgeschlagenen
-            // Speichervorgang - siehe `adoptSaveErrorMessage`-Doku.
             // Nachbesserung (zweite Korrekturrunde, Punkt B): Titel haengt vom genauen
             // Fehlerfall ab - "konnte nicht gespeichert werden" waere falsch, wenn der
             // Plan tatsaechlich bereits gespeichert wurde und nur die Rueckbindung scheiterte.
@@ -708,10 +681,6 @@ public struct PlanBuilderView: View {
         hasAppliedGymEquipmentDefault = true
     }
 
-    /// P3.1: Schritt 1/2 zeigen je nach Pfad unterschiedlichen Inhalt (siehe
-    /// `isPreSeededFlow`) - der Handoff-Pfad behaelt die bestehende,
-    /// trainingsmittel-direkte UI unveraendert, der Standard-Pfad zeigt den
-    /// neuen zielorientierten Einstieg.
     @ViewBuilder
     private var currentStepView: some View {
         switch step {
@@ -740,7 +709,7 @@ public struct PlanBuilderView: View {
         TrainingTypeKind.allCases.filter { !selectedKinds.contains($0) }
     }
 
-    /// P3.1: im zielorientierten Pfad (siehe `isPreSeededFlow`) gibt es keine
+    /// Im zielorientierten Pfad (siehe `isPreSeededFlow`) gibt es keine
     /// Pro-Kind-Tage mehr, sondern eine einzige Gesamtzahl aus dem
     /// Alltagsrahmen-Schritt (`totalDaysPerWeek`) - `weekdayGrid`/
     /// `weekdayRow`/`toggleWeekday` bleiben dadurch fuer BEIDE Pfade
@@ -1427,7 +1396,7 @@ public struct PlanBuilderView: View {
 
     // MARK: - Schritt 3: die gerechnete Woche
 
-    /// P1 Planwahl: das Profil fuer Generator, Qualitaetsbericht und Ersetzen-Dialog. Eine hier ausdruecklich
+    /// Das Profil fuer Generator, Qualitaetsbericht und Ersetzen-Dialog. Eine hier ausdruecklich
     /// angetippte Kategorie (Kettlebell/Band) hebt ein noch unbekanntes Zusatzgeraet der Gym-Annahme an;
     /// `.unavailable` gewinnt immer. Der Generator selbst nimmt das Profil unveraendert.
     private var planningEquipmentProfile: UserEquipmentProfile? {
@@ -1463,12 +1432,6 @@ public struct PlanBuilderView: View {
                 )
             }
         } else {
-            // P3.1 (Doc01 §3 "Ziel zuerst, nicht Langhantel-/Kurzhanteltage"):
-            // `GoalDrivenPlanSelectionBuilder` uebersetzt Ziel + Alltagsrahmen
-            // in dieselben `PlanGeneratorTypeSelection`-Eingaben, die der
-            // UNVERAENDERTE `PlanGenerator` schon immer erwartet hat - siehe
-            // dortige Typ-Doku.
-            //
             // P0 Onboarding-Planempfehlung: `WeeklyLoadPolicy.shape` statt `makeSelections` direkt - "5-7 freie Tage"
             // heisst nicht "5-7 harte Einheiten"; die Obergrenze je Erfahrungsstufe und die Erholungstage sind
             // dieselbe Regel wie in der Onboarding-Empfehlung (`OnboardingPlanRecommender`), damit "Anpassen" genau
@@ -1513,11 +1476,6 @@ public struct PlanBuilderView: View {
     /// deshalb der fruehe `guard`. Ein echter Input-Wechsel (Schritt 1/2
     /// tatsaechlich geaendert) ist dagegen bewusst eine NEUE Generierung
     /// (Typ-Doku Punkt 6) und baut den Draft komplett neu auf.
-    ///
-    /// P3.3: der fruehere `shuffle`-Parameter (fuer den globalen "Neu
-    /// rechnen"-Button) ist mit dessen Entfernung entfallen - Alternativen
-    /// laufen jetzt ausschliesslich gezielt pro Tag ueber
-    /// `PlanGenerator.targetedAlternatives`/`presentAlternatives`.
     private func generatePreviewIfNeeded() {
         guard draft == nil || lastGeneratedInput != currentInput else { return }
 
@@ -1582,7 +1540,7 @@ public struct PlanBuilderView: View {
         return status
     }
 
-    /// Phase 4 (Issue #311): Abdeckungs-Einschraenkungen des gerade angezeigten (ggf. bearbeiteten)
+    /// Phase 4: Abdeckungs-Einschraenkungen des gerade angezeigten (ggf. bearbeiteten)
     /// Ergebnisses - dieselbe Analyse, die die Testmatrix bewertet (`PlanCoverageNotice`).
     private var coverageNotices: [PlanCoverageNotice] {
         guard let result = currentResult else { return [] }
@@ -1619,17 +1577,6 @@ public struct PlanBuilderView: View {
     /// `draft` statt ein zweites, potenziell veraltetes `Result` separat
     /// vorzuhalten. `onGenerated`s Signatur bleibt dadurch unveraendert -
     /// siehe Typ-Doku.
-    ///
-    /// Nachbesserung: nutzt jetzt denselben `PlanDraftResultAdapter` (Core),
-    /// den auch `PlanDraftResultAdapterTests` direkt prueft - vorher war
-    /// dieselbe Rekonstruktion hier inline und fuer sich nicht testbar.
-    ///
-    /// PR #57 Review: delegiert jetzt an `PlanAdoptionReadiness.evaluate`
-    /// (Core, eigene Tests) statt selbst `try?` zu verwenden - der
-    /// `.missingLoadLevel`-Fall verschwindet dadurch nicht mehr stillschweigend
-    /// in `nil`, sondern bleibt ueber `adoptionReadiness` fuer `resultStepView`
-    /// und `adoptPlan()` unterscheidbar. `currentResult` bleibt als schmale
-    /// Fassade bestehen, damit sich am `onGenerated`-Vertrag nichts aendert.
     private var currentResult: PlanGenerator.Result? { adoptionReadiness.result }
 
     private var adoptionReadiness: PlanAdoptionReadiness {
@@ -1683,13 +1630,6 @@ public struct PlanBuilderView: View {
                         .listRowBackground(Color.red.opacity(0.1))
                     }
 
-                    // PR #57 Review: vorher nur ein deaktivierter Checkmark
-                    // ohne sichtbaren Grund (der `missingLoadLevel`-Alert war
-                    // dadurch unerreichbar). Zeigt die Ursache jetzt direkt in
-                    // der Ergebnisliste + eine nachvollziehbare
-                    // Wiederherstellung - `requestFreshProposal()` ist
-                    // dieselbe Aktion wie im "..."-Menu (inkl. dessen
-                    // Fixierungs-Rueckfrage), kein zweiter Mechanismus.
                     if case .missingLoadLevel = adoptionReadiness {
                         Section {
                             VStack(alignment: .leading, spacing: 8) {
@@ -1719,7 +1659,7 @@ public struct PlanBuilderView: View {
                         .listRowBackground(Color.deltiqOrange.opacity(0.08))
                     }
 
-                    // Phase 4 (Issue #311): was dieser Plan fuer Equipment/Zeitbudget NICHT abdeckt
+                    // Phase 4: was dieser Plan fuer Equipment/Zeitbudget NICHT abdeckt
                     // (`PlanConflictSurface.coverageNotice`) - sonst erfaehrt der Nutzer es nirgends.
                     if case let notices = coverageNotices, !notices.isEmpty {
                         Section {
@@ -1758,12 +1698,6 @@ public struct PlanBuilderView: View {
 
                 }
                 .scrollContentBackground(.hidden)
-                // P3.3 (Audit "Gezielte Alternativen statt globalem
-                // Shuffle"): ersetzt den frueheren globalen "Neu rechnen"-
-                // Button, der die GESAMTE Woche neu mischte und damit jede
-                // manuelle Fixierung/Aenderung an ANDEREN Tagen unsichtbar
-                // mit wegspuelte (Abnahme B04). Pro Tag jetzt ueber das
-                // "Alternativen"-Menu in `resultDayRow` erreichbar.
                 .confirmationDialog(
                     Text("planBuilder.result.alternatives.title", bundle: .module),
                     isPresented: Binding(
@@ -1786,10 +1720,6 @@ public struct PlanBuilderView: View {
                         Text("common.cancel", bundle: .module)
                     }
                 }
-                // UI-Ticket ("Plan Bauen Schritt 3: Übungsalternativen"):
-                // dasselbe Dialog-Muster wie oben, nur pro Uebung statt pro
-                // Tag - ausgeloest vom Alternative-Button jeder Uebungszeile
-                // in `resultDayRow`.
                 .confirmationDialog(
                     Text("planBuilder.result.exerciseAlternatives.title", bundle: .module),
                     isPresented: Binding(
@@ -1806,10 +1736,6 @@ public struct PlanBuilderView: View {
                             exerciseAlternativeTarget = nil
                         }
                     }
-                    // UI-Ticket ("Mehr-Informationsarchitektur"): zweiter
-                    // kontextueller Zugang zur Uebungsbibliothek, direkt bei
-                    // der Alternativen-Auswahl - schliesst diesen Dialog und
-                    // oeffnet denselben Bibliotheks-Screen wie oben.
                     Button {
                         exerciseAlternativeTarget = nil
                         showingExerciseLibrary = true
@@ -1847,9 +1773,6 @@ public struct PlanBuilderView: View {
             }
         }
         .onAppear {
-            // `generatePreviewIfNeeded` traegt die "nur wenn noetig"-Pruefung
-            // selbst (siehe dortige Doku) - ein erneutes `.onAppear` nach
-            // Zurueck/Vor ohne Aenderung baut den Draft deshalb nicht neu auf.
             generatePreviewIfNeeded()
         }
     }
@@ -1906,7 +1829,7 @@ public struct PlanBuilderView: View {
         }
     }
 
-    /// P3.3: zeigt bis zu 3 gezielte Alternativen fuer GENAU DIESEN Tag
+    /// Zeigt bis zu 3 gezielte Alternativen fuer GENAU DIESEN Tag
     /// (`PlanGenerator.targetedAlternatives`) ueber den `.confirmationDialog`
     /// in `resultStepView`. `.noAlternativesAvailable` (Cardio-Tag oder zu
     /// keiner Auswahl zuordenbar) bekommt den SICHTBAREN Konflikt-Toast
@@ -1929,7 +1852,7 @@ public struct PlanBuilderView: View {
     /// verweigert bereits selbst bei `isContentFixed`) - alle anderen Tage
     /// bleiben unangetastet (Abnahme B04).
     ///
-    /// Phase 5 (Issue #312): `loadLevelByDayID`s Eintrag fuer diesen Tag bleibt
+    /// Phase 5: `loadLevelByDayID`s Eintrag fuer diesen Tag bleibt
     /// STEHEN. Frueher wurde er entfernt - `PlanAdoptionReadiness` meldet dann
     /// `.missingLoadLevel`, "Plan uebernehmen" war gesperrt und die einzige
     /// Wiederherstellung ("Neuen Vorschlag") verwarf die gerade gewaehlte
@@ -2208,15 +2131,12 @@ public struct PlanBuilderView: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// Name, Fixierungs-Badges, Belastungs-Badge und das Aktionen-Menu — die
-    /// bisherige `resultDayRow`-Kopfzeile, unveraendert ausgelagert, damit
-    /// die neue Uebungsliste darunter Platz hat.
     @ViewBuilder
     private func resultDayHeaderRow(spec: DaySpec, day: DraftDay, loadLevel: PlanLoadLevel?, currentIndex: Int, totalDays: Int) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    // DEL-247: `displayName` statt `.name` - loest den seit
+                    // `displayName` statt `.name` - loest den seit
                     // DEL-247 gesetzten `localizationKey` auf, damit die
                     // Wizard-Vorschau selbst schon in EN/TR korrekt anzeigt
                     // statt erst nach dem Adopt (wo `TrainingDay.displayName`
@@ -2250,11 +2170,6 @@ public struct PlanBuilderView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(resultDayRowAccessibilityLabel(spec: spec, day: day, loadLevel: loadLevel))
             Spacer()
-            // Nachbesserung: `loadLevel == nil` ("nicht bewertet") bekommt
-            // einen eigenen, neutralen Badge statt eine Haerte-Einordnung
-            // vorzutaeuschen - siehe `loadLevel(for:)`-Doku. Heute nie
-            // sichtbar (jeder Draft-Tag hat eine Zuordnung), erst relevant
-            // ab P3.
             if let loadLevel {
                 Text(loadLevel.localizedName)
                     .font(.caption2.weight(.bold))
@@ -2274,7 +2189,7 @@ public struct PlanBuilderView: View {
                     .foregroundStyle(.secondary)
                     .clipShape(Capsule())
             }
-            // P3.2: explizites, per Tap erreichbares Menu - die von der
+            // Explizites, per Tap erreichbares Menu - die von der
             // Abnahme (B01) verlangte ZUGAENGLICHE Alternative zum Drag-
             // Gesture (nicht nur die implizite VoiceOver-Reorder-Aktion, die
             // `.onMove` bereits automatisch liefert), plus die Fixierungs-UI.
@@ -2316,7 +2231,7 @@ public struct PlanBuilderView: View {
                         Image(systemName: day.isContentFixed ? "lock.open" : "lock")
                     }
                 }
-                // P3.3: ersetzt den frueheren globalen "Neu rechnen"-Button -
+                // Ersetzt den frueheren globalen "Neu rechnen"-Button -
                 // gezielt NUR fuer diesen einen Tag, respektiert
                 // `isContentFixed` (PlanDraft.replaceContent verweigert dort
                 // ohnehin, aber ein deaktivierter Menueeintrag zeigt das
@@ -2331,11 +2246,6 @@ public struct PlanBuilderView: View {
                     }
                 }
                 .disabled(day.isContentFixed)
-                // UI-Ticket ("Mehr-Informationsarchitektur"): kontextueller
-                // Zugang zur bestehenden Uebungsbibliothek beim Bearbeiten
-                // eines Plans - oeffnet dieselbe `ExerciseLibraryView` wie
-                // unter "Mehr" (keine zweite Implementierung), siehe
-                // `showingExerciseLibrary`.
                 Button {
                     showingExerciseLibrary = true
                 } label: {
@@ -2488,18 +2398,6 @@ public struct PlanBuilderView: View {
         // Variante ersetzt. `currentResult` rekonstruiert dafuer IMMER aus
         // `draft` (P2.4 Punkt 8) - das `guard` hier ist die gemeinsame
         // Absicherung fuer BEIDE Pfade unten.
-        //
-        // Audit-Fund (Device-Bugreport "Übungsalternative wird nicht
-        // übernommen", siehe `applyExerciseAlternative`-Doku): `draft` kann
-        // Tage enthalten, waehrend `currentResult` trotzdem `nil` ist (z.B.
-        // `missingLoadLevel`). Der Haupt-Button prueft das jetzt selbst
-        // (`isDisabled` oben) UND `resultStepView` zeigt den `missingLoadLevel`-
-        // Fall bereits VOR jedem Tap sichtbar an - dieser Guard blieb bisher
-        // ein stummer `return` fuer den seltenen Fall, dass er trotzdem
-        // erreicht wird (z.B. ein Tap kurz vor einem State-Update). Schaltet
-        // jetzt ueber `adoptionReadiness`, damit die Fehlermeldung auch hier
-        // die tatsaechliche Ursache nennt statt beide Faelle unter "leere
-        // Vorschau" zu buendeln (PR #57 Review).
         let readiness = adoptionReadiness
         guard let result = readiness.result else {
             if case .missingLoadLevel = readiness {
@@ -2512,7 +2410,6 @@ public struct PlanBuilderView: View {
             return
         }
 
-        // Nachbesserung (P2.3): Doppel-Tap-Schutz, siehe `isAdopting`-Doku.
         guard !isAdopting else { return }
         isAdopting = true
 
@@ -2526,10 +2423,6 @@ public struct PlanBuilderView: View {
             onEnduranceModalityChosen?(selectedEnduranceModality)
         }
 
-        // DEL-243: siehe Typ-Doku - `onGenerated`
-        // uebernimmt hier NICHT das Instanziieren, sondern reicht Input +
-        // Ergebnis nur nach oben durch.
-        //
         // Nachbesserung (zweite Korrekturrunde, Punkt C) + dritte Korrekturrunde (Punkt 4):
         // `dismiss()` laeuft nur noch bei `.success`. `onGenerated` meldet jetzt einen
         // TYPISIERTEN `PlanBuilderHandoffOutcome` zurueck, nicht nur einen fertigen Text - diese
@@ -2567,11 +2460,6 @@ public struct PlanBuilderView: View {
             return
         }
 
-        // P3.1: im eigenstaendigen Modus (kein `onGenerated`, z.B.
-        // Nachbesserung (P2.3): `createPlan(for:)` buendelt Equipment-
-        // Aufloesung + `build(...)` an einer Stelle statt hier erneut
-        // `equipmentPlanningContext` separat abzufragen — siehe dortige Doku.
-        //
         // Nachbesserung (Task #197, dritte Korrekturrunde): `creationOperation.attempt(...)`
         // ersetzt das vorherige direkte `do/catch` um `createPlan` - sobald einmal
         // `.committedButUnresolved` aufgetreten ist, ruft diese Instanz `create()` NIE WIEDER
@@ -2579,7 +2467,7 @@ public struct PlanBuilderView: View {
         // (jetzt als "Erneut versuchen" beschriftet, siehe `navigationBar`) loest dann
         // ausschliesslich ueber `resolveCreatedPlan` auf - niemals ein zweiter Plan.
         switch creationOperation.attempt(in: modelContext, create: {
-            // P5.2: `selectedTrainingGoal` ist nur im zielorientierten
+            // `selectedTrainingGoal` ist nur im zielorientierten
             // Einstieg (P3.1) non-nil — im `isPreSeededFlow`-Handoff-Pfad
             // (z.B. CardioFeasibilityCard "Plan anpassen") bleibt es `nil`
             // und `createPlan` verhaelt sich exakt wie vorher (kein

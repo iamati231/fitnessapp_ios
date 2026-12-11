@@ -21,36 +21,19 @@ import UIKit
 /// Wasser-Erinnerung direkt bis zum WaterTracker durchgeschaltet werden
 /// koennen, die anderen 4 Gruppen-Zeilen brauchen das nicht und bleiben
 /// view-basiert.
-///
-/// UI-Ticket ("Mehr-Informationsarchitektur", 2026-10-24): die 5 Gruppen
-/// waren vorher EINER gemeinsamen `DeltiqSection` mit dem Titel
-/// "Weitere Einstellungen" untergeordnet — fachlich falsch fuer Werkzeuge
-/// (eigenstaendige Rechner) und Bibliothek & Ausruestung (Trainingsinhalt,
-/// Uebungsbibliothek), beides keine App-Einstellungen. `groupNavigationSection`
-/// baut die 5 Gruppen jetzt als FUENF EIGENSTAENDIGE `DeltiqSection`s ohne
-/// gemeinsame Sammelueberschrift - jede mit ihrem eigenen, klaren Namen.
-/// Reihenfolge: Werkzeuge, Bibliothek & Ausruestung, App-Einstellungen
-/// (umbenannt von "App & Trainingserlebnis" - deckt exakt "Konfiguration des
-/// App-Verhaltens" ab, siehe `SettingsAppExperienceView`), Daten &
-/// Verbindungen, Hilfe & Informationen. "Profil & Ziele" bleibt wie zuvor nur
-/// EIN Eintrag (der Profil-Editor, der auch Koerperdaten + Trainingsort/
-/// Ausstattung als eigene Unterseiten traegt) und damit ein direkter Link
-/// statt einer eigenen Gruppen-Seite. "App zuruecksetzen" bleibt bewusst auf
-/// dieser obersten Seite, ganz unten, separat von allen Gruppen (Vorgabe:
-/// gefaehrliche Aktion nicht in einer Gruppen-Unterseite verstecken).
 @available(iOS 17.0, macOS 14.0, *)
 public struct SettingsView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppNavigation.self) private var navigation
-    /// Settings-Epic Phase 5 (Teil 6, Live-Activities bei Reset): dieselbe
+    /// Dieselbe
     /// Instanz, die `RootView` injiziert (`.environment(restTimerActivity)`)
     /// — `SettingsView` sitzt im selben `MainTabView`-Teilbaum.
     @Environment(RestTimerActivityController.self) private var restTimerActivity
 
     @Query private var profiles: [UserBodyProfile]
 
-    /// DEL-134: Globaler Reset-Gate-Flag. Wird in `resetApp()` auf true
+    /// Globaler Reset-Gate-Flag. Wird in `resetApp()` auf true
     /// gesetzt vor der SwiftData-Deletion, RootView checkt ihn und
     /// rendert eine sichere ProgressView statt MainTabView. Ohne den
     /// Flag kann jede View, die @Query auf gleich-zu-loeschende Objekte
@@ -197,13 +180,6 @@ public struct SettingsView: View {
         return parts.joined(separator: " • ")
     }
 
-    /// UI-Ticket ("Mehr-Informationsarchitektur"): die 5 Gruppen-Seiten (siehe
-    /// Datei-Kommentar), jede jetzt eine EIGENE `DeltiqSection` statt einer
-    /// Zeile unter der entfallenen Sammelueberschrift "Weitere Einstellungen"
-    /// — jede Section traegt genau eine Zeile, deshalb `showsDivider: false`
-    /// bei allen (keine Trennlinie VOR dem eigenen Kartenrand noetig).
-    /// Reihenfolge: Werkzeuge, Bibliothek & Ausruestung, App-Einstellungen,
-    /// Daten & Verbindungen, Hilfe & Informationen.
     private var groupNavigationSection: some View {
         Group {
             toolsSection
@@ -330,9 +306,6 @@ public struct SettingsView: View {
             Button(role: .destructive) {
                 showingResetConfirm = true
             } label: {
-                // HIG-Fix (apple-design-Skill-Audit): war zentriert statt
-                // linksbuendig - einzige Zeile auf dem Screen, die das
-                // DeltiqRow-Muster (Icon + Label linksbuendig) bricht.
                 Label {
                     Text("settings.action.reset", bundle: .module)
                 } icon: {
@@ -406,7 +379,7 @@ public struct SettingsView: View {
             return
         }
 
-        // DEL-134: isResetting-Gate. Vorher konnten Views, die zwischen
+        // isResetting-Gate. Vorher konnten Views, die zwischen
         // dem Navigation-Reset und dem async-deferred Delete neu rendern,
         // auf SwiftData-Objekte zugreifen, die im naechsten Frame
         // verschwinden — Crash mit "Object was deleted from context"
@@ -420,20 +393,10 @@ public struct SettingsView: View {
         // hat danach keinen Player mehr, der ihn beendete - nach einem Tab-Wechsel
         // kam bei dessen Abbau auch kein `onDisappear` mehr. Hier explizit beenden.
         TimedWorkoutBackground.shared.endAll()
-        // Settings-Epic Phase 5 (Teil 6): derselbe Fall fuer den Pausen-Timer
-        // (Live Activity pro Satz, unabhaengig vom Zeitformat-Lauf oben) —
-        // vorher ueberlebte eine laufende Pause-Activity den Reset.
         restTimerActivity.endRestTimer(reason: .skipped)
 
         // 1) Navigation-State sofort zuruecksetzen — entfernt @Bindable-
         //    References auf gleich-zu-loeschende UserBodyProfile/Plan/Day.
-        // Bugfix (Audit): `toolsPath` fehlte hier - ohne Reset konnte die
-        // "Werkzeuge"-Unterseite (main-navigation Plan, 2026-10-22, Task 3:
-        // gehoert jetzt der Mehr/Settings-Tab-eigenen NavigationStack, kein
-        // eigener Tab mehr) nach einem Reset in einer veralteten Detail-
-        // Ansicht (z.B. Wassertracker) statt der Uebersicht landen, weil
-        // `AppNavigation` als langlebiges @State den Onboarding<->Main-Swap
-        // ueberlebt.
         navigation.workoutPath = NavigationPath()
         navigation.toolsPath = NavigationPath()
         navigation.selectedTab = .dashboard
@@ -447,19 +410,11 @@ public struct SettingsView: View {
         //    Coaches). Echte Praeferenzen (Erscheinungsbild, Coaching-Ton,
         //    Erinnerungen, Chart-Zeitraeume) bleiben absichtlich stehen — der
         //    User loescht seine Daten, nicht seine Einstellungen.
-        // DEL-239: Die beiden Absenz-Deload-Keys sind DATEN-Zustand (wann
+        // Die beiden Absenz-Deload-Keys sind DATEN-Zustand (wann
         // wurde reduziert, bei welcher Luecke wurde abgelehnt) und gehoeren
         // damit hierher — nicht in die SettingsPortability-Whitelist. Nach
         // einem Wipe gibt es keine Trainings-Historie mehr, also auch keine
         // Absenz, auf die sie sich beziehen koennten.
-        // Settings-Epic Phase 5 (Befund SV-F01): `weight_unit` NICHT mehr
-        // hier — es ist laut `SettingsPortability`-Whitelist eine ECHTE
-        // Praeferenz (genau wie Erscheinungsbild/Erinnerungen), widersprach
-        // sich also mit dem eigenen Kommentar oben. Reset loescht Daten,
-        // nicht Einstellungen.
-        // Settings-Epic Phase 6 (Befund SV-F02): `height_unit`/`unit_system`
-        // entfernt — tote Keys, werden im ganzen Repo nirgends sonst
-        // gelesen oder geschrieben (verifiziert), reine Altlast.
         for key in ["deload_until", "lastDataExportAt",
                     AbsenceDeload.lastAppliedKey, AbsenceDeload.suppressedUntilGapKey,
                     AbsenceDeload.declaredPauseKey,
@@ -474,11 +429,6 @@ public struct SettingsView: View {
         //    sieht dann das Empty-State und swappt sauber auf Onboarding.
         DispatchQueue.main.async {
             do {
-                // Settings-Epic Phase 5 (Befund RS-03a): die 10 mit dem
-                // Replace-Import identischen Typen kommen aus der
-                // gemeinsamen Core-Funktion — Children-first ordering,
-                // Per-instance-Delete respektiert @Relationship-Rules (siehe
-                // Doc-Kommentar dort).
                 try UserDataWipe.deleteSharedUserData(in: self.modelContext)
                 // ExerciseTemplate bleibt reset-spezifisch: ALLE Templates
                 // (System eingeschlossen) weg, danach Neu-Seed unten — ein
@@ -517,7 +467,7 @@ public struct SettingsView: View {
             // RootView.task sie beim naechsten Start nach.
             _ = LibrarySeeder.seedIfNeeded(in: self.modelContext)
             try? self.modelContext.save()
-            // DEL-134: Release-Gate nur auf dem Erfolgspfad. RootView
+            // Release-Gate nur auf dem Erfolgspfad. RootView
             // swappt dann automatisch zur OnboardingView (profiles.isEmpty
             // == true).
             self.isResetting = false
@@ -543,7 +493,6 @@ public struct SettingsView: View {
         return "\(kg.formattedWeightInput()) kg"
     }
 
-    // DEL-118: route durch die zentrale .localizedName-Extension.
     private func environmentLabel(_ env: EnvironmentType) -> String {
         String(localized: env.localizedName)
     }

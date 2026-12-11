@@ -35,13 +35,13 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case rack
     case cableStation
     case machineStation
-    /// P1-Review (Issue #314): eine Smith Machine ist eine spezifische,
+    /// P1-Review: eine Smith Machine ist eine spezifische,
     /// gefuehrte Langhantel-Station — nicht durch eine beliebige
     /// `.machineStation` abgedeckt (ein Gym mit Beinpresse/Kabelzug/Rudermaschine
     /// hat deswegen noch lange keine Smith Machine). Betrifft alle Uebungen,
     /// die im Namen explizit "Smith Machine"/"(Smith)" tragen.
     case smithMachine
-    /// P1-Review (Issue #314): eine Glute-Ham-Raise-Bank/-Maschine (GHD) fixiert
+    /// P1-Review: eine Glute-Ham-Raise-Bank/-Maschine (GHD) fixiert
     /// die Fuesse fuer eine kontrollierte Kniebeuge-/Huefstreckung — ebenfalls
     /// nicht durch eine beliebige `.machineStation` abgedeckt (vorher als
     /// Proxy genutzt, siehe `ExerciseLibraryData`s "Glute-Ham Raise (Bodyweight)").
@@ -57,13 +57,13 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case trapBar
     case battleRopes
     case medicineBall
-    /// Unabhaengiges Review PR #309 (Issue #308): Kabelzug-Uebungen wie
+    /// Unabhaengiges Review PR #309: Kabelzug-Uebungen wie
     /// "Standing Cable Leg Curl" brauchen diese Fussschlaufe zusaetzlich
     /// zur `.cableStation` — eine Kabelstation hat nicht automatisch jedes
     /// Zubehoer (Review woertlich: "keine implizite Annahme, dass jeder
     /// Kabelzug saemtliches Zubehoer besitzt").
     case ankleStrap
-    /// Unabhaengiges Review PR #309 (Issue #308): manche Band-Uebungen im
+    /// Unabhaengiges Review PR #309: manche Band-Uebungen im
     /// Stehen ("Standing Band Chest Press") brauchen einen festen
     /// Befestigungspunkt (Tuerhalter o.ae.) — ein Band allein reicht nicht,
     /// genau wie nicht jedes Band automatisch einen Ankerpunkt mitbringt.
@@ -140,7 +140,7 @@ public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
         counts[item]
     }
 
-    /// Unabhaengiges Review PR #309 Runde 3 (Issue #308): Annaeherung an
+    /// Unabhaengiges Review PR #309 Runde 3: Annaeherung an
     /// `EquipmentPlanningSource.confirmed` (siehe dort), aber rein aus den
     /// Werten selbst abgeleitet — dieser Werttyp traegt keinen eigenen
     /// "wurde bestaetigt"-Prozess-Marker (den haelt bewusst separat
@@ -158,7 +158,7 @@ public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
         EquipmentItem.allCases.allSatisfy { availability(for: $0) != .unknown }
     }
 
-    /// Smart-Onboarding-Epic Phase 3: die "vollstaendige Bestaetigung".
+    /// Die "vollstaendige Bestaetigung".
     /// Vor diesem Aufruf bleibt ein nicht ausgewaehltes Item `.unknown`
     /// (siehe Typ-Dokumentation oben) — genau das verlangt die Vorgabe
     /// ("ungewaehlte Geraete vor der vollstaendigen Bestaetigung nicht als
@@ -183,7 +183,7 @@ public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
     }
 
     /// Projiziert diese reichhaltigeren Phase-2/3-Daten auf das aeltere,
-    /// grobe `Equipment`-Set (DEL-170) — ausschliesslich fuer Rueckwaerts-
+    /// grobe `Equipment`-Set — ausschliesslich fuer Rueckwaerts-
     /// Kompatibilitaet mit Call-Sites, die noch nicht auf
     /// `UserEquipmentProfile` umgestellt sind (`PlanMatchmaker`,
     /// `ProgramInstantiator`, `EquipmentVariant`). Zaehlt NUR echte
@@ -235,7 +235,7 @@ extension ExerciseRequirement {
 
     /// Alle `EquipmentItem`s, die irgendwo in diesem Anforderungsbaum
     /// vorkommen (UND wie ODER) — unabhaengig von einem konkreten Profil.
-    /// Review PR #309 (Issue #308): Grundlage fuer `PlanMatchmaker.
+    /// Review PR #309: Grundlage fuer `PlanMatchmaker.
     /// referencedItems(in:)`/`hasRealEquipmentBeyond`, die ein Template auf die
     /// Items seiner eigenen Uebungen projizieren, statt eine globale,
     /// katalogweite Liste herzuleiten.

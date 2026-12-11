@@ -9,7 +9,7 @@ public final class TrainingDay {
     /// Template-Identifikation verwendet. Display geht ueber `displayName`.
     public var name: String
 
-    /// DEL-125: User-Custom-Override. Nil = Display nutzt lokalisierten
+    /// User-Custom-Override. Nil = Display nutzt lokalisierten
     /// Template-Namen. Non-nil = User-getippter Name gewinnt.
     public var customName: String?
 
@@ -19,7 +19,7 @@ public final class TrainingDay {
 
     public var plan: TrainingPlan?
 
-    /// DEL-123: i18n-Lookup-Key fuer den Tag-Namen.
+    /// i18n-Lookup-Key fuer den Tag-Namen.
     /// Wird beim Plan-Adopt aus `DaySpec.localizationKey` propagiert.
     /// Optional — User-renamen-Tage + Legacy-Daten haben nil und fallen
     /// via `TrainingDay.displayName`-Extension auf rohes `name`-Feld

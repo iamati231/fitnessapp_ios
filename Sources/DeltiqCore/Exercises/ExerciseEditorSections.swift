@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-066: Pure-Logik fuer die Section-Sichtbarkeit im ExerciseEditorView.
+/// Pure-Logik fuer die Section-Sichtbarkeit im ExerciseEditorView.
 /// In Core ausgelagert, damit wir die Conditional-Rendering-Regeln 1:1 auf
 /// Windows-CI XCTest-abdecken koennen, ohne UI-Snapshot-Testing-Frameworks
 /// (SnapshotTesting / ViewInspector) als neue Package-Dependency ziehen zu
@@ -11,7 +11,6 @@ import Foundation
 /// nicht auseinanderdriften.
 public enum ExerciseEditorSections {
 
-    /// Welche Sections sind fuer diese Uebungs-Konfiguration sichtbar?
     public struct Visibility: Equatable, Sendable {
         /// "Saetze & Wiederholungen" — Stepper fuer sets / repsMin / repsMax.
         public let setsAndReps: Bool
@@ -50,7 +49,6 @@ public enum ExerciseEditorSections {
     /// Reihenfolge (Cardio → TimeBased → Strength).
     public static func evaluate(isCardio: Bool, isTimeBased: Bool) -> Visibility {
         if isCardio {
-            // Cardio: nur Cardio-Target-Section, Rest komplett aus.
             return Visibility(
                 setsAndReps: false,
                 cardioTargets: true,

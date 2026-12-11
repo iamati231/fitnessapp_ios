@@ -8,7 +8,6 @@ public struct Recipe: Identifiable, Sendable, Codable, Equatable {
     public let id: String
     /// xcstrings-Lookup-Key, Format `"recipe.<id>.name"`.
     public let nameKey: String
-    /// Fuer welche Mahlzeiten dieses Rezept geeignet ist.
     public let mealTypes: [MealType]
     /// Redaktionell geprueft — KEIN automatisches Ableiten aus Zutaten.
     public let dietaryTags: [RecipeDietaryTag]
@@ -24,7 +23,6 @@ public struct Recipe: Identifiable, Sendable, Codable, Equatable {
     public let halalVerifiedBy: String?
     /// Anzahl Portionen die das Rezept ergibt (Naehrwerte werden geteilt).
     public let servings: Int
-    /// Geschaetzte Zubereitungszeit in Minuten.
     public let prepMinutes: Int
     /// Zutatenliste mit Gramm-Angaben fuer die Gesamtrezeptur.
     public let ingredients: [RecipeIngredient]

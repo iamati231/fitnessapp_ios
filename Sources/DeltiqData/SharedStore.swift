@@ -2,7 +2,7 @@
 import Foundation
 import SwiftData
 
-/// DEL-216: App-Group-geteilter SwiftData-Store, damit die Widget-Extension
+/// App-Group-geteilter SwiftData-Store, damit die Widget-Extension
 /// (interaktives Wasser-Widget) denselben Datenbestand lesen + beschreiben
 /// kann wie die App.
 ///
@@ -50,7 +50,7 @@ public enum SharedStore {
     /// Group-Container und oeffnet ihn dort. Faellt ohne App-Group-Zugriff
     /// (oder bei Group-Container-Fehlern) auf den bisherigen Default-Store
     /// zurueck — Verhalten dann identisch zu vor DEL-216.
-    /// DEL-234: Zustand des geoeffneten Stores. Wird von `makeAppContainer()`
+    /// Zustand des geoeffneten Stores. Wird von `makeAppContainer()`
     /// gesetzt und von `BackupService` gelesen.
     public enum Health: Equatable, Sendable {
         /// Group-Store offen — Normalfall.
@@ -85,7 +85,7 @@ public enum SharedStore {
         if let groupURL = groupStoreURL {
             let groupStoreExisted = FileManager.default.fileExists(atPath: groupURL.path)
             guard migrateDefaultStoreIfNeeded(to: groupURL) else {
-                // Audit-Fix: Kopie der Haupt-Store-Datei ist fehlgeschlagen -
+                // Kopie der Haupt-Store-Datei ist fehlgeschlagen -
                 // `oldURL` enthaelt nachweislich echte Nutzerdaten (sonst waere
                 // die Migration bereits erfolgreich/No-Op zurueckgekehrt), aber
                 // sie liessen sich nicht an `groupURL` kopieren. Hier darf NIE
@@ -103,7 +103,7 @@ public enum SharedStore {
                 health = .ok
                 return container
             } catch {
-                // DEL-234: Hier stand vorher "die Default-Store-Originale wurden
+                // Hier stand vorher "die Default-Store-Originale wurden
                 // nie angefasst, also kein Datenverlust" — und der Fallback lief
                 // stillschweigend. Das Argument gilt nur fuer den AUGENBLICK der
                 // Migration. Danach ist der Group-Store die Wahrheit und der
@@ -111,7 +111,7 @@ public enum SharedStore {
                 //
                 // Faellt die App also spaeter still zurueck, sieht der Nutzer
                 // Wochen alte Daten ohne jeden Hinweis. Und mit dem
-                // automatischen Backup (DEL-228) wuerde dieser veraltete Stand
+                // automatischen Backup wuerde dieser veraltete Stand
                 // beim naechsten Hintergrund-Wechsel als neue Generation
                 // weggeschrieben und ueber die Rotation die guten Generationen
                 // verdraengen — aus einem behebbaren Oeffnen-Fehler wuerde
@@ -189,7 +189,7 @@ public enum SharedStore {
             try fm.copyItem(at: oldURL, to: groupURL)
             return true
         } catch {
-            // Audit-Fix: keine (partielle) Zieldatei zuruecklassen - die wuerde
+            // Keine (partielle) Zieldatei zuruecklassen - die wuerde
             // den `fileExists`-Gate oben beim naechsten Start faelschlich als
             // "schon migriert" blockieren und den Fehlschlag dauerhaft maskieren.
             try? fm.removeItem(at: groupURL)

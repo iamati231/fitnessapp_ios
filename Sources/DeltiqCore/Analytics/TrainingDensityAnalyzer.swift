@@ -1,6 +1,6 @@
 import Foundation
 
-/// AI-Running-Coach Phase 2, Work Package 2C: deterministische
+/// Deterministische
 /// Trainingsbelastungs- und Erholungsdichte-Bewertung auf der Grundlage
 /// von `[TrainingActivity]` (tägliche Granularität aus 2A) und
 /// `TrainingLoadTrend` (Wochentrendanalyse aus 2B).
@@ -26,9 +26,7 @@ public enum TrainingDensityAnalyzer {
     public static let denseWeekThreshold = 6
     /// Unter 18 Stunden Abstand zwischen zwei Laufeinheiten gilt als eng.
     public static let closeRunningGapHoursThreshold: Double = 18
-    /// Mindestanzahl Aktivitäten für eine Aussage.
     public static let minimumActivityCount = 3
-    /// Mindestspanne in Tagen für eine Aussage.
     public static let minimumSpanDays = 7
     /// Mindestspanne für "balanced" (volle Aussagekraft).
     public static let sufficientHistoryDays = 14
@@ -63,7 +61,6 @@ public enum TrainingDensityAnalyzer {
 
     // MARK: - Outcome
 
-    /// Gesamtbewertung der Trainingsbelastungsdichte.
     public enum Outcome: Sendable, Equatable {
         /// Dichte unauffällig, Trend stabil oder rückläufig, ≥ 14 Tage Historie.
         case balanced
@@ -73,7 +70,6 @@ public enum TrainingDensityAnalyzer {
         case highTrainingDensity
         /// Genug Aktivitätsdaten, aber Erholungsqualität nicht beurteilbar.
         case insufficientRecoveryEvidence
-        /// Zu wenig Aktivitätsdaten für eine Aussage.
         case insufficientData
     }
 
@@ -135,7 +131,6 @@ public enum TrainingDensityAnalyzer {
     public static func analyze(input: Input) -> Assessment {
         let sorted = input.activities.sorted { $0.date < $1.date }
 
-        // Mindestdatenprüfung
         guard sorted.count >= minimumActivityCount,
               let oldest = sorted.first?.date else {
             return insufficientDataAssessment(activityCount: sorted.count)
@@ -146,7 +141,6 @@ public enum TrainingDensityAnalyzer {
             return insufficientDataAssessment(activityCount: sorted.count, spanDays: spanDays)
         }
 
-        // Distinct Trainingstage (Kalender-Tage mit mindestens einer Aktivität)
         let trainingDays: [Date] = Array(
             Set(sorted.map { input.calendar.startOfDay(for: $0.date) })
         ).sorted()
@@ -160,7 +154,6 @@ public enum TrainingDensityAnalyzer {
         let strengthActivities = sorted.filter(\.hasStrengthActivity)
         let minStrengthGap = minimumGapHours(between: strengthActivities.map(\.date))
 
-        // Concerns
         var concerns: [Concern] = []
         if consecutive >= highConsecutiveDaysThreshold {
             concerns.append(.highConsecutiveTrainingDays(days: consecutive))
@@ -175,7 +168,6 @@ public enum TrainingDensityAnalyzer {
             concerns.append(.deloadIndicatedByExistingSystem)
         }
 
-        // DataGaps
         var dataGaps: [DataGap] = [.sessionFeelingUnavailable]
         if spanDays < sufficientHistoryDays {
             dataGaps.append(.insufficientHistory(daysAvailable: spanDays))
@@ -185,7 +177,6 @@ public enum TrainingDensityAnalyzer {
             dataGaps.append(.noMeasuredIntensityData)
         }
 
-        // Outcome
         let outcome = determineOutcome(
             concerns: concerns,
             trend: input.trend,
@@ -247,7 +238,7 @@ public enum TrainingDensityAnalyzer {
     /// Anzahl distinct Trainingstage im Rollfenster der letzten `days`
     /// Kalendertage (heute eingeschlossen).
     static func trainingDaysInWindow(_ sortedDays: [Date], days: Int, now: Date, calendar: Calendar) -> Int {
-        // Modul-5-Audit: Fenster muss GENAU `days` Kalendertage umfassen -
+        // Fenster muss GENAU `days` Kalendertage umfassen -
         // `-days` statt `-(days-1)` zaehlte bei beidseitig inklusivem Filter
         // einen Tag zu viel (7-Tage-Fenster zaehlte tatsaechlich 8 Tage),
         // was `sixPlusTrainingDaysInWeek` faelschlich zu frueh ausloeste.
@@ -258,7 +249,7 @@ public enum TrainingDensityAnalyzer {
     /// Kürzester Abstand (in Stunden) zwischen aufeinanderfolgenden Daten.
     /// `nil` wenn weniger als 2 Daten vorhanden.
     ///
-    /// Modul-5-Audit: `dates` MUSS aufsteigend sortiert sein — die Funktion
+    /// `dates` MUSS aufsteigend sortiert sein — die Funktion
     /// vergleicht nur benachbarte Paare und sortiert nicht selbst. Beide
     /// heutigen Aufrufer (oben, `runActivities`/`strengthActivities`) liefern
     /// bereits vorsortierten Input; ein neuer Aufrufer mit unsortierten

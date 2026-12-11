@@ -64,7 +64,6 @@ public struct HeartRateZone: Sendable, Equatable, Identifiable {
 
     public var id: Int { index }
 
-    /// xcstrings-Lookup-Keys, analog `DashboardWidgetType.localizationKey`.
     public var nameLocalizationKey: String { "heartRateZone.\(index).name" }
     public var descriptionLocalizationKey: String { "heartRateZone.\(index).description" }
 

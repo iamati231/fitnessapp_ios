@@ -2,7 +2,7 @@
 import Foundation
 import DeltiqCore
 
-/// DEL-149: Sprachsichere Aufloesung eines persistierten Uebungs-Namens
+/// Sprachsichere Aufloesung eines persistierten Uebungs-Namens
 /// (egal ob Snapshot oder Live-Referenz). Dient zwei Zwecken:
 ///
 ///   1. **Runtime-Render-Helper** — `Exercise.resolvedDisplayName(forStoredName:)`
@@ -67,7 +67,7 @@ enum ExerciseNameLookup {
     /// unterstuetzten Locale-Bundles. Skipped die DE-Base-Translation (die
     /// ist ohnehin der Fast-Path-Match).
     ///
-    /// Audit-Fix: zwei verschiedene Library-Eintraege koennen in EN/TR
+    /// Zwei verschiedene Library-Eintraege koennen in EN/TR
     /// dieselbe Translation tragen (z.B. "exercise.name.calfPressLegPress"
     /// und "exercise.name.sledCalfPressLegPress" - beide EN/TR "Leg Press
     /// Calf Raise"). Ein plattes `map[translation] = key` liess den zuletzt

@@ -1,4 +1,3 @@
-// Coaching-era SQLite fixture generator for WP1 of DEL-migration-proof ticket.
 // Creates a real SwiftData store with the pre-rollback UserBodyProfile schema
 // (all current properties + 15 coaching properties that were removed in d3b387d)
 // so the production schema can prove lightweight migration via WP2/WP3 tests.
@@ -81,7 +80,7 @@ private final class UserBodyProfile {
     // Verified against git show a83c3b8:Sources/DeltiqData/UserBodyProfile.swift
     // All 16 properties present: 15 cardio/race + enduranceModalityRaw
 
-    var enduranceModalityRaw: String? = nil          // EnduranceModality.rawValue
+    var enduranceModalityRaw: String? = nil
     var cardioCoachingEnabled: Bool = false
     var cardioWidgetUserConfigured: Bool = false
     var cardioGoalRaw: String = "generalFitness"
@@ -134,7 +133,6 @@ do {
     profile.weeklyWorkoutGoal = 3
     profile.experienceTrackRaw = "intermediate"
 
-    // Coaching fields: representative coaching-era values (all 16 removed properties)
     profile.enduranceModalityRaw = "running"
     profile.cardioCoachingEnabled = true
     profile.cardioGoalRaw = "race"

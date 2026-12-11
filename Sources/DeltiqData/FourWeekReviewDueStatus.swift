@@ -201,7 +201,7 @@ public enum FourWeekReviewDueStatus {
         do {
             try save(context)
         } catch {
-            // Audit-Fix: ohne Rollback blieb die Mutation live im ModelContext
+            // Ohne Rollback blieb die Mutation live im ModelContext
             // und haette ein spaeterer, unabhaengiger Save trotzdem persistiert -
             // ein Widerspruch zur eigenen Idempotenz-Garantie ("false" = "nichts
             // geaendert").
@@ -236,7 +236,7 @@ public enum FourWeekReviewDueStatus {
         do {
             try save(context)
         } catch {
-            // Audit-Fix: analog zu `completeCurrentBlock` - ohne Rollback blieb
+            // Analog zu `completeCurrentBlock` - ohne Rollback blieb
             // der Beobachtungsanker live im ModelContext, obwohl der Save
             // fehlschlug und der Aufrufer nie davon erfuhr.
             for plan in changedPlans {

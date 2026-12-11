@@ -54,15 +54,6 @@ import DeltiqCore
 /// getroffen und NICHT Teil von P2.3 — wird hier sichtbar offengehalten,
 /// damit sie nicht spaeter als bereits entschieden gilt.
 ///
-/// **Task #197 — Stand nach dieser Nachbesserung:** die Save-/Fehlerbehandlung fuer GENAU
-/// `build`/`createPlan` (neuer Plan) und `recalculate` (bestehender Plan) ist jetzt real geklaert
-/// (siehe Operations-/Fehlervertrag unten) — nicht mehr die reine Autosave-Abhaengigkeit von
-/// vorher. Das ist AUSDRUECKLICH NICHT dasselbe wie die obige „nur speichern" vs. „aktivieren"-
-/// Unterscheidung: diese bleibt offen und wird erst relevant, sobald eine finale
-/// Wocheneditor-Uebernahmefunktion TATSAECHLICH existiert (P3) — diese Datei legt heute weiterhin
-/// nur neue Plaene an bzw. aktualisiert bestehende, baut aber selbst keine neue
-/// „nur speichern ohne zu aktivieren"-Operation.
-///
 /// # Operations-/Fehlervertrag (Nachbesserung, Review nach Task #197)
 ///
 /// **1. Save-Reichweite ist NICHT operation-begrenzt.** `context.save()` committet IMMER den
@@ -340,7 +331,7 @@ public enum PlanGeneratorInstantiator {
                 userEquipmentProfile: equipmentProfile
             )
         }
-        // Unabhaengiges Review PR #309 Runde 3 (Issue #308): `input` selbst traegt an dieser Stelle
+        // Unabhaengiges Review PR #309 Runde 3: `input` selbst traegt an dieser Stelle
         // so gut wie nie ein `equipmentProfile` (siehe `createPlan`: das Profil wird DORT separat
         // aus `UserBodyProfile` aufgeloest und nur als eigener Parameter durchgereicht). Ohne diese
         // Zeile wuerde `plan.generatorInput.equipmentProfile` dauerhaft `nil` bleiben - ein spaeteres
@@ -417,8 +408,6 @@ public enum PlanGeneratorInstantiator {
         return reboundPlan
     }
 
-    /// Nachbesserung (zweite Korrekturrunde, Punkt B): DI-Seam fuer die Rueckbindungs-Aufloesung,
-    /// analog `fetchActivePlansOverrideForTesting`. `nil` (Default) aendert nichts.
     static var rebindOverrideForTesting: ((PersistentIdentifier, ModelContext) -> TrainingPlan?)?
 
     private static func rebind(id: PersistentIdentifier, in context: ModelContext) -> TrainingPlan? {
@@ -468,7 +457,7 @@ public enum PlanGeneratorInstantiator {
         for profile: UserBodyProfile,
         generationSource: GenerationSource,
         in context: ModelContext,
-        // P5.2: siehe `build(...)`-Doku. `experienceTrack` kommt immer vom
+        // Siehe `build(...)`-Doku. `experienceTrack` kommt immer vom
         // echten, uebergebenen Profil (beschreibt den USER, nicht den Plan —
         // anders als `generatorGoal` kein "erfundener" Wert, egal welcher
         // Aufrufer), `generatorGoal` bleibt `nil` fuer alle Aufrufer ausser
@@ -501,8 +490,6 @@ public enum PlanGeneratorInstantiator {
         }
     }
 
-    /// Nachbesserung (Review nach Task #197): typisierte Fehler fuer `build`/`createPlan` — siehe
-    /// Typ-Doku "Operations-/Fehlervertrag".
     public enum PlanCreationError: Error, Equatable {
         /// Die Pruefung, welche Plaene gerade aktiv sind (VOR jeder Mutation), ist selbst
         /// fehlgeschlagen — keine Mutation hat stattgefunden.
@@ -519,8 +506,6 @@ public enum PlanGeneratorInstantiator {
         case createdButRebindFailed(planID: PersistentIdentifier)
     }
 
-    /// Nachbesserung (Review nach Task #197): DI-Seam fuer die Aktivplan-Pruefung in `build`, analog
-    /// `fetchAllSessionsOverrideForTesting`. `nil` (Default) aendert nichts.
     static var fetchActivePlansOverrideForTesting: (() throws -> [TrainingPlan])?
 
     private static func fetchActivePlans(in context: ModelContext) throws -> [TrainingPlan] {
@@ -576,10 +561,6 @@ public enum PlanGeneratorInstantiator {
     /// ausfallen zu lassen.
     public enum RecalculateError: Error, Equatable {
         case sessionCheckFailed
-        /// Nachbesserung (Task #197): der abschliessende `context.save()` ist fehlgeschlagen.
-        /// KEIN Rueckbau der bereits angewandten Tagesersetzungen — siehe Typ-Doku
-        /// "Commit-/Speicherverantwortung" fuer die Begruendung (kein sicheres Undelete ohne
-        /// Context-weiten Rollback) und warum das trotzdem nichts verliert/dupliziert.
         case saveFailed
         /// Nachbesserung (zweite Korrekturrunde, Punkt A): der geteilte Context hatte bereits VOR
         /// diesem Aufruf unabhaengige, nicht gespeicherte Aenderungen — ein Save hier wuerde die
@@ -707,14 +688,14 @@ public enum PlanGeneratorInstantiator {
             if plan.hasUnreadableGeneratorInput { throw RecalculateError.inputUnreadable }
             return RecalculateSummary(rewrittenCount: 0, skippedDueToHistoryCount: 0)
         }
-        // Phase-2-Spezifikation (Issue #308), Punkt 10: ohne diese Zeile wuerde
+        // Phase-2-Spezifikation, Punkt 10: ohne diese Zeile wuerde
         // "neu rechnen" IMMER mit dem bei der urspruenglichen Erzeugung
         // eingefrorenen `equipmentProfile` rechnen - ein seither vom Nutzer
         // geaendertes Equipment haette nie einen Effekt. `nil` (kein Aufrufer
         // uebergibt ein frisches Profil) aendert nichts am bisherigen
         // Verhalten - derselbe eingefrorene Stand wird weiterverwendet.
         //
-        // Phase 5 (#312): Neuableitung von `kind`/`equipmentPool` NUR bei tatsaechlich
+        // Phase 5: Neuableitung von `kind`/`equipmentPool` NUR bei tatsaechlich
         // geaendertem Profil. `PlanEditorView` uebergibt IMMER das aktuelle globale Profil -
         // ohne diese Bedingung wuerde jedes "Neu rechnen" die vom Nutzer gewaehlte Trainingsart
         // ueberschreiben (ein bewusst als Koerpergewicht gebauter Plan eines Gym-Nutzers wuerde
@@ -759,8 +740,6 @@ public enum PlanGeneratorInstantiator {
             throw RecalculateError.sessionCheckFailed
         }
 
-        // Nachbesserung (P2.3-Review, Punkt 2 — KONSERVATIVER als die
-        // urspruengliche P2.3-Fassung): nicht mehr nur LAUFENDE Sessions.
         // `ExerciseLog` hat zwar Snapshot-Felder (`exerciseNameSnapshot` u.a.,
         // siehe dortige Typ-Doku), die Name/Cardio/TimeBased-Identitaet auch
         // nach einem Exercise-Delete korrekt wiederherstellen — ABER
@@ -804,8 +783,6 @@ public enum PlanGeneratorInstantiator {
         // Toast-Baustein, die genaue Unterscheidung waere fuer den Nutzer keine zusaetzlich
         // actionable Information).
         var skippedDueToUnresolvableEquipment = 0
-        // Nachbesserung (Review nach Task #197): Snapshots der tatsaechlich angewandten
-        // Aenderungen - einzige Grundlage fuer `revert(...)`, falls der Save unten fehlschlaegt.
         var snapshots: [DayMutationSnapshot] = []
         for day in plan.days {
             // `daysPerWeek` kann sich seit der Erzeugung veraendert haben
@@ -875,7 +852,7 @@ public enum PlanGeneratorInstantiator {
         // loeschen, Tagesfelder zuruecksetzen) - der Context landet exakt im Zustand von VOR
         // diesem Aufruf, keine haengenden strukturellen Aenderungen.
         if rewritten > 0 {
-            // Unabhaengiges Review PR #309 Runde 5 (Issue #308), Punkt 4: ohne diese Zeile
+            // Unabhaengiges Review PR #309 Runde 5, Punkt 4: ohne diese Zeile
             // bliebe `plan.generatorInput` dauerhaft auf dem Erzeugungs-Stand eingefroren -
             // ein SPAETERER Aufruf OHNE eigenes `equipmentProfile` (Zeile oben: `input =
             // equipmentProfile.map { ... } ?? storedInput`) wuerde dann still wieder auf
@@ -1129,8 +1106,6 @@ public enum PlanGeneratorInstantiator {
             day.enduranceRestDurationSeconds = snapshot.oldEnduranceRestDurationSeconds
             day.enduranceSportKind = snapshot.oldEnduranceSportKind
             day.generationFingerprint = snapshot.oldGenerationFingerprint
-            // `apply(targetType:)` hat die Tag-Art gesetzt (jetzt auch `recalculate`): ein gescheiterter Save macht ALLES
-            // rueckgaengig, also auch sie.
             if let oldType = snapshot.oldType { day.type = oldType }
         }
     }
@@ -1150,11 +1125,6 @@ public enum PlanGeneratorInstantiator {
     /// die kuratierte Liste abgleicht (`LibrarySeeder`s Backfills), behandelt
     /// eine unbekannte ID bereits konservativ als "Custom-Plan ohne
     /// Template-Origin" (gleiche Kategorie wie ein manuell angelegter Plan).
-    ///
-    /// Audit-Korrektur P2.1: `targetEnvironment` war hier `.gym`
-    /// hartcodiert — unabhaengig davon, was der Nutzer tatsaechlich als
-    /// Trainingsort gewaehlt hatte. `environment` kommt jetzt vom Aufrufer
-    /// (`build(environment:...)`), siehe dortige Dokumentation.
     private static func makeTemplate(from result: PlanGenerator.Result, environment: EnvironmentType) -> ProgramTemplate {
         ProgramTemplate(
             id: TrainingPlan.generatedProgramType,

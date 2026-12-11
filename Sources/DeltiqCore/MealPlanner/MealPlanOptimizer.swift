@@ -4,11 +4,9 @@ import Foundation
 public struct OptimizedPlanProposal: Sendable, Identifiable {
     public let id: UUID = UUID()
 
-    /// Änderung für einen einzelnen Mahlzeit-Slot.
     public struct SlotChange: Sendable, Identifiable {
         public let id = UUID()
         public let mealType: MealType
-        /// Aktuelles Rezept (vor Optimierung).
         public let currentRecipeID: String
         /// Vorgeschlagenes Rezept (identisch wenn kein Wechsel).
         public let proposedRecipeID: String
@@ -27,7 +25,6 @@ public struct OptimizedPlanProposal: Sendable, Identifiable {
     public let changes: [SlotChange]
     /// Aktuelle Tagessumme (aus berechnbaren Slots).
     public let currentTotals: NutrientValues
-    /// Vorgeschlagene Tagessumme nach Optimierung.
     public let proposedTotals: NutrientValues
     /// Nil wenn keine Warnung. Nutzerorientierter Text, Deutsch.
     public let warning: String?
@@ -36,9 +33,7 @@ public struct OptimizedPlanProposal: Sendable, Identifiable {
 }
 
 public enum OptimizationError: Error, Equatable {
-    /// Kein Ernährungsziel gesetzt — Optimierung nicht möglich.
     case noGoalSet
-    /// Keine Zuweisungen im Plan.
     case noAssignments
 }
 
@@ -100,7 +95,6 @@ public enum MealPlanOptimizer {
                     currentNutrients: currentNutrients
                 ))
             } else {
-                // Rezeptalternative suchen: gleiches mealType, Präferenzen, Dedup.
                 let eligible = MealPlanGenerator.eligibleRecipes(
                     in: recipeCatalog, for: a.mealType, preferences: preferences)
                     .filter { $0.id != a.recipeID }

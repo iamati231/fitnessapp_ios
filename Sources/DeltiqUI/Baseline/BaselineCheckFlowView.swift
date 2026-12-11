@@ -67,8 +67,6 @@ struct BaselineCheckFlowView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var path: [Route] = []
-    /// Task 8 (docs/superpowers/sdd/2026-10-22-ui-consistency): siehe
-    /// `isDirty`/`discardChangesConfirmation` unten.
     @State private var showingDiscardConfirm = false
 
     // Sicherheit — UX-Fix vereinfacht auf 2 Antworten (das Datenmodell
@@ -146,13 +144,6 @@ struct BaselineCheckFlowView: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        // Task 8: ohne bereits erfasste Fortschritte
-                        // weiterhin sofortiges kommentarloses Schliessen
-                        // (`isDirty == false`) -- mit mindestens einer
-                        // bereits bearbeiteten Bewegungsfamilie (oder
-                        // Sicherheitsfrage/Wochenintensitaet) fragt derselbe
-                        // Button jetzt erst per `discardChangesConfirmation`
-                        // nach.
                         Button {
                             if isDirty {
                                 showingDiscardConfirm = true
@@ -1122,7 +1113,7 @@ struct BaselineCheckFlowView: View {
         return BaselineAssessment(
             date: Date(),
             source: entryMode == .guidedTest ? .guidedTest : .selfAssessment,
-            // Modul-5-Audit: NIE auf `.clear` erzwingen - fuer den
+            // NIE auf `.clear` erzwingen - fuer den
             // `.selfAssessment`-Einstieg wird die Sicherheitsfrage nie
             // gestellt (siehe `rootContent`), `nil` muss das auch bleiben,
             // sonst liest `BaselineAssessmentEvaluator` ein ungestelltes

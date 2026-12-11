@@ -14,7 +14,7 @@ public struct SubstitutionContext: Sendable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: eine EINZELNE, manuell geprüfte
+/// Eine EINZELNE, manuell geprüfte
 /// Katalog-zu-Katalog-Ersatzregel. Gerichtet (A -> B impliziert NICHT B -> A)
 /// — siehe PLAN_SUBSTITUTION_ENGINE.md Abschnitt 1 fuer die Review-Matrix.
 ///
@@ -61,7 +61,7 @@ public struct ReviewedSubstitutionRule: Sendable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: die aktuell freigegebene Regel-Menge
+/// Die aktuell freigegebene Regel-Menge
 /// (PLAN_SUBSTITUTION_ENGINE.md Abschnitt 1). NUR diese 5 Regeln — die
 /// Vorgabe nennt 7 Kandidaten, 2 davon sind nach Pruefung bewusst NICHT
 /// umgesetzt (siehe Dokument): Kurzhantel-Bankdruecken -> "Kurzhantel-Floor-

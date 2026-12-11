@@ -1,6 +1,6 @@
 import Foundation
 
-/// Smart-Onboarding-Epic Phase 5: eine einzelne vorgenommene Ersetzung,
+/// Eine einzelne vorgenommene Ersetzung,
 /// samt Position, damit die UI "Vorher -> Nachher" an der richtigen Stelle
 /// zeigen kann.
 public struct ExerciseReplacement: Sendable, Equatable {
@@ -19,7 +19,7 @@ public struct ExerciseReplacement: Sendable, Equatable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: Grund, warum eine einzelne Luecke NICHT
+/// Grund, warum eine einzelne Luecke NICHT
 /// automatisch geschlossen wurde — fuer die transparente "ungeklaert"-Liste.
 public enum UnresolvedExerciseReason: Sendable, Equatable {
     /// `.uncertain`-Funde (unbekanntes Item, unbekannte Stueckzahl, nicht
@@ -47,7 +47,7 @@ public struct UnresolvedExercise: Sendable, Equatable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: Ergebnis eines Anpassungsversuchs fuer EINE
+/// Ergebnis eines Anpassungsversuchs fuer EINE
 /// konkrete Quell-Variante. Ein Entwurf, keine Mutation — nichts hieraus wird
 /// gespeichert, bevor der Nutzer explizit zustimmt (Audit-Vorgabe Abschnitt 1,
 /// Punkt 20).
@@ -126,10 +126,6 @@ public enum ExerciseSubstitutionEngine {
                 // Die Regel allein reicht nicht — das vorgeschlagene Ziel
                 // muss selbst annotiert UND gegen das Profil bestaetigt
                 // erfuellt sein, nie nur "existiert im Katalog".
-                // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Equipment
-                // jetzt vollstaendig ueber das gemeinsame Gate (GIF-Bedingungen
-                // vorerst wirkungslos, siehe ExerciseEligibilityGate.isStrictGateActive);
-                // keine Schwierigkeits-Einschraenkung hier, da es vorher auch keine gab.
                 guard let targetSpec = ExerciseLibraryData.byName[rule.targetExerciseName],
                       ExerciseEligibilityGate.isEligible(targetSpec, equipmentProfile: profile, allowedDifficulties: nil)
                 else { continue }
@@ -201,7 +197,7 @@ public enum ExerciseSubstitutionEngine {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: Programm-Ebene-Pruefungen, UNABHAENGIG von
+/// Programm-Ebene-Pruefungen, UNABHAENGIG von
 /// der reinen Equipment-Pruefung. Ein nicht-leeres Ergebnis bedeutet immer
 /// "nicht freigebbar" (siehe `PlanAdaptationDraft.isFullyResolved`).
 public enum PlanAdaptationValidator {

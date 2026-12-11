@@ -4,7 +4,6 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// Fehler, die `CustomFoodDraft.save` zurueckgeben kann.
 public enum CustomFoodDraftError: Error, Equatable {
     /// `isValid` war `false` (Name leer oder ein Pflicht-Makro fehlt/negativ)
     /// — Save-Button-seitig durch `.disabled(!draft.isValid)` abgefangen,

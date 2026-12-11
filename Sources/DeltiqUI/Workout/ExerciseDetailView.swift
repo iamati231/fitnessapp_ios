@@ -5,7 +5,7 @@ import Charts
 import DeltiqCore
 import DeltiqData
 
-/// DEL-201: Verlaufs-Screen für EINE Übung — Stats, e1RM-Chart, PRs und
+/// Verlaufs-Screen für EINE Übung — Stats, e1RM-Chart, PRs und
 /// die letzten Sätze. Bisher gab es Trend-Charts nur für die 5 Compounds
 /// (Dashboard); hier bekommt jede Übung ihre eigene Historie.
 ///
@@ -26,7 +26,6 @@ struct ExerciseDetailView: View {
     /// Stabile Vorlagen-ID — primaere Identitaet seit Phase 6. Ueberlebt ein
     /// Umbenennen der Vorlage, anders als `systemName`.
     let exerciseTemplateID: UUID
-    /// Lokalisierter Anzeige-Name für den Titel.
     let displayName: String
     /// True für Cardio-Übungen — schaltet Stats auf Distanz/Zeit um.
     let isCardio: Bool
@@ -79,7 +78,7 @@ struct ExerciseDetailView: View {
     // MARK: - Daten
 
     /// Alle Logs dieser Übung, chronologisch. Settings-Epic Phase 6
-    /// (EXLIB-07/09): ID-first — ein Log mit aufgeloester `exerciseTemplateID`
+    ///: ID-first — ein Log mit aufgeloester `exerciseTemplateID`
     /// zaehlt nur bei ID-Treffer (ueberlebt Umbenennen); nur Logs OHNE
     /// aufloesbare ID fallen weiterhin auf den Namens-Snapshot zurueck
     /// (unveraendertes Alt-Verhalten fuer nicht per Backfill aufloesbare

@@ -4,8 +4,7 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md, Befunde `PE-B1`/`PE-G1`):
-/// kombinierte Körperdaten-Karte — Größe, aktuelles Gewicht (mit Datum) und
+/// Kombinierte Körperdaten-Karte — Größe, aktuelles Gewicht (mit Datum) und
 /// optionales Zielgewicht an EINEM Ort, statt auf `bodyCard`/`goalCard`
 /// verteilt. Lokaler Draft mit explizitem Speichern/Abbrechen (keine
 /// Aenderung waehrend des Tippens persistiert) — anders als der Rest von
@@ -27,7 +26,6 @@ struct BodyDataEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    /// Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md, kg/lbs):
     /// `draftWeightKg`/`draftGoalWeightKg` bleiben kanonisch kg (Speicherung,
     /// `isDirty`, `canSave`, `save()` unveraendert) - nur Anzeige/Eingabe der
     /// beiden Gewichtsfelder konvertiert hier in die gewaehlte Einheit.
@@ -44,18 +42,12 @@ struct BodyDataEditorView: View {
     @State private var draftGoalWeightKg: Double?
     @State private var draftWeightKg: Double?
     @State private var weightTouched = false
-    /// UI-Refactor (DeltiqHeader-Muster): zeigt den Verwerfen-Dialog, wenn
-    /// der Zurueck-Chevron bei vorhandenen Aenderungen (`isDirty`) angetippt
-    /// wird, statt sofort zu schliessen.
     @State private var showingDiscardConfirm = false
     /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
     /// Schutz — `save()` legt bei gesetztem `weightTouched` eine neue
     /// `BodyMeasurement` an; ohne Guard koennten zwei schnell aufeinander-
     /// folgende Taps auf den Haekchen-Button zwei Zeilen anlegen.
     @State private var isSaving = false
-    /// Task 5: sichtbare Fehlermeldung statt eines verschluckten Fehlers —
-    /// bisher gab es hier GAR keinen `modelContext.save()`-Aufruf, ein
-    /// fehlgeschlagener Save sah fuer den Nutzer wie Erfolg aus.
     @State private var saveErrorMessage: String?
 
     init(profile: UserBodyProfile) {
@@ -68,12 +60,6 @@ struct BodyDataEditorView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // UI-Refactor (DeltiqHeader-Muster fuer Editoren): ersetzt
-                // natives Cancel/Save-Toolbar. Speichern sitzt jetzt als
-                // Checkmark oben rechts (deaktiviert bei `!canSave`), der
-                // Chevron oben links fragt bei Aenderungen nach statt sofort
-                // zu schliessen (reiner Draft-Screen — bei Discard wurde
-                // noch nichts persistiert, `dismiss()` reicht).
                 DeltiqHeader(
                     eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                     title: String(localized: "profile.bodyData.title", bundle: .module),
@@ -253,11 +239,6 @@ struct BodyDataEditorView: View {
 
     private var canSave: Bool {
         guard Self.heightRange.contains(draftHeightCm) else { return false }
-        // Modul-6-Audit: das Zielgewicht-Feld hatte, anders als sein
-        // Schwesterfeld `draftWeightKg` direkt darueber, keine eigene
-        // Positiv-Pruefung - ein eingefuegter negativer Wert wurde
-        // klaglos gespeichert und erschien als Goal-Linie unterhalb der
-        // Chart-Achse im Dashboard.
         if let goal = draftGoalWeightKg, goal <= 0 { return false }
         if weightTouched, let w = draftWeightKg { return w > 0 }
         return true
@@ -322,8 +303,6 @@ struct BodyDataEditorView: View {
         dismiss()
     }
 
-    /// Task 5: identisches Inline-Fehler-Muster wie `GearListView.gearCard`s
-    /// `deleteErrorMessage` — kein neuer Toast/Alert-Mechanismus noetig.
     private func errorRow(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 13))

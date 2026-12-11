@@ -51,12 +51,10 @@ public enum PRCelebration {
                 return "\(trophyPrefix)\(formatNumber(headline.newValue)) kg \(exercise)"
             case .bestSet:
                 return "\(trophyPrefix)\(formatNumber(headline.weightKg))×\(headline.reps) \(exercise)"
-            // DEL-064 Cardio
             case .longestDistance:
                 return "\(trophyPrefix)\(formatNumber(headline.newValue)) km \(exercise)"
             case .fastestPace:
                 return "\(trophyPrefix)\(PaceCalculator.formatPace(headline.newValue)) \(exercise)"
-            // Zeitformate (README 2.9)
             case .mostRounds:
                 return "\(trophyPrefix)\(safeInt(headline.newValue)) Runden \(exercise)"
             case .fastestTime:
@@ -140,12 +138,9 @@ public enum PRCelebration {
     // MARK: - Helpers
 
     /// Same priority as PRDetector.kindOrder. Lower = more impressive.
-    /// DEL-064: Cardio-PRs ans Ende — bei Mixed-Sessions sollen Strength-
+    /// Cardio-PRs ans Ende — bei Mixed-Sessions sollen Strength-
     /// PRs zuerst gefeiert werden (Brand-Erinnerung: wir sind primaer eine
     /// Strength-App; Cardio ist Add-On fuer Hybrid-Athleten).
-    ///
-    /// DEL-218: liest jetzt `PersonalRecord.Kind.displayPriority` statt eine
-    /// eigene Kopie der Reihenfolge zu halten.
     private static func priority(_ kind: PersonalRecord.Kind) -> Int {
         kind.displayPriority
     }

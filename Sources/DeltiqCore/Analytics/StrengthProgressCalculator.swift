@@ -7,7 +7,7 @@ public enum StrengthProgressCalculator {
 
     // MARK: - Value types
 
-    // Hashable (PR #299 review): lets the view layer bundle a `StrengthLog`
+    // Hashable: lets the view layer bundle a `StrengthLog`
     // array into one Hashable navigation payload (see `SelectedExerciseDetail`
     // in StrengthProgressView) instead of two separately-managed @State vars.
     public struct StrengthLog: Sendable, Hashable {
@@ -21,7 +21,7 @@ public enum StrengthProgressCalculator {
         public let isCardio: Bool
         public let isTimeBased: Bool
         public let isPlaceholder: Bool
-        /// Audit-Fix: ohne dieses Feld zaehlten Warmup-/Cooldown-Saetze in
+        /// Ohne dieses Feld zaehlten Warmup-/Cooldown-Saetze in
         /// workSetCount/volumeKg, exerciseSummaries, oneRMHistory und bestSets
         /// mit - dieselbe Luecke, die `WorkoutSession.workingSetLogs` an anderer
         /// Stelle bereits schliesst. Default `true`: bestehende Call-Sites ohne
@@ -212,10 +212,6 @@ public enum StrengthProgressCalculator {
         now: Date = .init()
     ) -> OverviewStats {
         let cutoff = period.cutoff(now: now)
-        // Audit-Fix: schloss zukunftsdatierte Saetze bisher nicht aus (anders
-        // als der analoge Filter in MuscleGroupProgressCalculator.filtered()) -
-        // ein Log mit falsch gesetztem/verschobenem sessionStartTime floss so
-        // in jede Periode ein, auch .fourWeeks.
         let inPeriod: (Date) -> Bool = { date in
             guard date <= now else { return false }
             guard let cutoff else { return true }

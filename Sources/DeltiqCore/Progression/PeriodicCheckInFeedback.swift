@@ -1,6 +1,6 @@
 import Foundation
 
-/// P6.3: Die beiden skalaren Antwortoptionen des kurzen, überspringbaren
+/// Die beiden skalaren Antwortoptionen des kurzen, überspringbaren
 /// Alltags-Rückblicks (Dok03 §4 — "Häufigkeit/Dauer/Belastung/Beschwerden/
 /// Ziel-noch-aktuell"). `SessionFeeling` deckt "Belastung" bereits pro
 /// Session ab; diese beiden Enums sind die subjektive Selbsteinschätzung zu

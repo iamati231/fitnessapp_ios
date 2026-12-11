@@ -23,12 +23,6 @@ public struct WorkoutHistoryView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt vom Dashboard gepusht (kein
-            // eigener Zwischen-Hub).
-            // Fix-Runde 1 (Finding 3): die Eyebrow nutzte bisher den
-            // `tab.dashboard`-Key, dessen Wert main-navigation Task 1 auf
-            // "Heute" umbenannt hat — diese Liste ist aber eine All-Time-
-            // Historie, kein Tages-Scope. Eigener `history.eyebrow`-Key.
             DeltiqHeader(
                 eyebrow: String(localized: "history.eyebrow", bundle: .module).uppercased(),
                 title: String(localized: "dashboard.history.title", bundle: .module),
@@ -51,9 +45,6 @@ public struct WorkoutHistoryView: View {
                 // Zeilen sofort statt nur die sichtbaren (gleiches Muster wie
                 // DashboardView's LazyVStack-Perf-Fix #273).
                 LazyVStack(alignment: .leading, spacing: 18) {
-                    // DEL-Handoff 3a: Kontextzeile mit Anzahl + letzter Einheit —
-                    // dieselbe Formel wie DashboardView.historyTeaserText, nur
-                    // als Pill statt Fliesstext.
                     DeltiqContextRow([
                         DeltiqContextItem(historyContextText.uppercased(), style: .neutral)
                     ])
@@ -69,9 +60,6 @@ public struct WorkoutHistoryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
-        // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
-        // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
     }
 
@@ -147,7 +135,7 @@ struct HistorySessionRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                // DEL-065: Icon + Hintergrundfarbe je nach Session-Typ.
+                // Icon + Hintergrundfarbe je nach Session-Typ.
                 //   * Cardio  → figure.run + Orange
                 //   * Rest    → bed.double.fill + Orange (eigentlich gefiltert,
                 //               aber Edge-Case-safe; Icon-Form ist der einzige
@@ -155,9 +143,6 @@ struct HistorySessionRow: View {
                 //   * Strength → Datums-Block in Orange wie bisher
                 iconBadge
                 VStack(alignment: .leading, spacing: 2) {
-                    // DEL-129: displayDayName loest day.displayName + Snapshot-
-                    // Fallback in einer Extension auf, sodass History-Eintraege
-                    // im EN/TR-Modus korrekt rendern.
                     HStack(spacing: 6) {
                         Text(session.displayDayName)
                             .font(.body.weight(.semibold))
@@ -216,9 +201,6 @@ struct HistorySessionRow: View {
             .background(Color.deltiqOrange.gradient)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         } else if isCardioSession {
-            // Cardio-Tag: figure.run-Symbol + Orange. Datum wandert als
-            // kleiner Untertitel in die statsLine? Nein — wir behalten den
-            // Datums-Stempel, aber mit Orange-Tint.
             VStack {
                 Image(systemName: "figure.run")
                     .font(.title2)
@@ -240,9 +222,6 @@ struct HistorySessionRow: View {
             .background(Color.deltiqOrange.gradient)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         } else {
-            // DEL-105: Strength-Datums-Block uebernimmt den Brand-Akzent.
-            // Cardio + Strength teilen sich damit den Orange-Ton — Differenzierung
-            // laeuft jetzt nur noch ueber das Icon-Layout (figure.run vs Datum).
             VStack {
                 Text(dayNumber)
                     .font(.title3.weight(.bold))
@@ -285,7 +264,7 @@ struct HistorySessionRow: View {
     @ViewBuilder
     private var statsLine: some View {
         if let format = session.timeFormatSnapshot {
-            // Audit-Fix: einziger der vier statsLine-Zweige ohne
+            // Einziger der vier statsLine-Zweige ohne
             // .accessibilityHidden(true) auf Icons/Bullet - VoiceOver las
             // bisher "clock", "repeat"/"flag checkered"/..., "bullet" mit vor,
             // waehrend pureCardio/mixed/pureStrength darunter das konsequent
@@ -362,9 +341,6 @@ struct HistorySessionRow: View {
         case .forTime: return "flag.checkered"
         case .circuit: return "arrow.triangle.2.circlepath"
         case .enduranceIntervals:
-            // Paket 2 (Sportart-Unterscheidung): war hartcodiert auf
-            // "figure.run", unabhaengig von der tatsaechlichen Sportart -
-            // zeigte faelschlich ein Lauf-Icon auch fuer Rad-Einheiten.
             return session.contentSnapshotEnduranceSportKind == .cycling ? "figure.outdoor.cycle" : "figure.run"
         }
     }
@@ -382,7 +358,7 @@ struct HistorySessionRow: View {
         }
     }
 
-    /// DEL-081: True nur fuer reine Cardio-Sessions — Mixed-Sessions bekommen
+    /// True nur fuer reine Cardio-Sessions — Mixed-Sessions bekommen
     /// jetzt das Strength-Style-Icon (Datums-Block) statt des Run-Badge, weil
     /// Strength ueberwiegt visuell wenn beides drin ist.
     private var isCardioSession: Bool {
@@ -390,10 +366,6 @@ struct HistorySessionRow: View {
     }
 
     private var totalDistanceText: String {
-        // Audit-Fix: zaehlte bisher rohe `logs` mit, inkl. Warmup-/Cooldown-
-        // Saetzen (DEL-087 `role`, bei Cardio-Uebungen ebenso moeglich wie bei
-        // Kraft) - dieselbe Luecke, die `workingSetLogs` fuer Dashboard/PR-
-        // Detection bereits schliesst (SessionAggregation.swift).
         let total = session.workingSetLogs.compactMap(\.distanceKm).reduce(0.0, +)
         guard total > 0 else { return "—" }
         if total == total.rounded() {

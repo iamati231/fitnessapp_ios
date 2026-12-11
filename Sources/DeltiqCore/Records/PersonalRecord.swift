@@ -5,11 +5,6 @@ import Foundation
 /// strictly exceeds the lifter's prior best.
 public struct PersonalRecord: Sendable, Hashable, Identifiable {
 
-    /// Distinct PR categories. Seven kinds across four exercise-types:
-    ///   - **Weighted lifts** (any attempt has weight > 0): heaviestWeight, bestSet, estimated1RM.
-    ///   - **Bodyweight** (all attempts weight == 0, not time-based): maxReps.
-    ///   - **Time-based / isometric** (Plank, Wall Sit, Mountain Climbers): maxHoldSeconds.
-    ///   - **Cardio (DEL-064)** (Easy Run, Long Run, Intervalle): longestDistance, fastestPace.
     /// String-rawvalue so persistence layers (`PersonalRecordEntry` @Model) can
     /// round-trip the kind without a custom codable shim. Stable identifiers —
     /// renaming a case here is a database-migration event.
@@ -24,10 +19,10 @@ public struct PersonalRecord: Sendable, Hashable, Identifiable {
         case maxReps
         /// Longest hold for an isometric / time-based exercise (Plank, Wall Sit, Seitstütz).
         case maxHoldSeconds
-        /// DEL-064: Weiteste Distanz, die je in dieser Cardio-Uebung gelaufen
+        /// Weiteste Distanz, die je in dieser Cardio-Uebung gelaufen
         /// wurde (km). Aggregat ueber alle Saetze einer Session.
         case longestDistance
-        /// DEL-064: Beste Average-Pace einer Cardio-Session (min/km, niedriger
+        /// Beste Average-Pace einer Cardio-Session (min/km, niedriger
         /// = besser). Nur valide ueber Sessions mit `totalKm >=` Mindestdistanz —
         /// PRDetector guarded gegen Sprint-Outlier.
         case fastestPace
@@ -40,7 +35,7 @@ public struct PersonalRecord: Sendable, Hashable, Identifiable {
         /// geschafft" ist pass/fail, kein maximierbarer Wert.
         case fastestTime
 
-        /// DEL-218: EINZIGE Quelle der Anzeige-Reihenfolge. Vorher existierte
+        /// EINZIGE Quelle der Anzeige-Reihenfolge. Vorher existierte
         /// diese Liste vierfach: `PRDetector.kindOrder` und
         /// `PRCelebration.priority` (beide vollstaendig) sowie zweimal als
         /// Literal in `PRHistoryView` (beide OHNE die Cardio-Kinds). Folge:
@@ -84,15 +79,13 @@ public struct PersonalRecord: Sendable, Hashable, Identifiable {
     /// Epic Phase 6, EXLIB-07/09). `nil` fuer WOD-Zeitformat-PRs
     /// (`detectTimedFormatPR`) und nicht-aufloesbare Alt-Eintraege.
     public let exerciseTemplateID: UUID?
-    /// DEL-156: Cardio-Equipment des PRs. `.none` fuer Strength/Bodyweight/
+    /// Cardio-Equipment des PRs. `.none` fuer Strength/Bodyweight/
     /// TimeBased. Trennt Cardio-PRs nach Modalitaet (Laufband ≠ Fahrrad).
     public let cardioEquipment: CardioEquipment
     /// Weight on the bar for the PR-achieving set (kg).
     public let weightKg: Double
     /// Reps on the PR-achieving set.
     public let reps: Int
-    /// Previous best for this kind. Comparable to `newValue`. Nil only in
-    /// edge cases the detector currently filters out (no history, etc.).
     public let previousValue: Double
     /// Achieved value for this kind. Compare to `previousValue`.
     public let newValue: Double
@@ -122,7 +115,6 @@ public struct PersonalRecord: Sendable, Hashable, Identifiable {
         self.cardioEquipment = cardioEquipment
     }
 
-    /// Absolute increase over the previous best.
     public var delta: Double { newValue - previousValue }
 
     /// Relative increase (0..1+) — useful for "+3%" displays.

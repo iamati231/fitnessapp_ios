@@ -27,7 +27,6 @@ public struct TimedLiveContent: Codable, Hashable, Sendable {
     public static let staleMargin: TimeInterval = 4
 
     public enum Phase: String, Codable, Hashable, Sendable {
-        /// Die Uhr laeuft, es wird trainiert.
         case running
         /// Nur Zirkel: gezeitete Pause zwischen zwei Runden.
         case rest
@@ -40,9 +39,7 @@ public struct TimedLiveContent: Codable, Hashable, Sendable {
         /// Zaehlt von `start` bis `end` runter (der Anfang bleibt fest, damit ein
         /// Fortschrittsbalken die echte Position zeigt).
         case countdown(start: Date, end: Date)
-        /// Zaehlt ab `since` hoch.
         case countUp(since: Date)
-        /// Steht still und zeigt diese Sekunden an.
         case frozen(seconds: Int)
 
         /// Die Zeitspanne eines Countdowns - IMMER gueltig: `ClosedRange` bricht ab,
@@ -55,7 +52,6 @@ public struct TimedLiveContent: Codable, Hashable, Sendable {
     }
 
     public let phase: Phase
-    /// Die grosse Uhr.
     public let clock: Clock
     /// Anker des ganzen Laufs (`session.startTime` nach dem Vorlauf).
     public let runStart: Date

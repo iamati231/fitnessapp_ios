@@ -43,11 +43,11 @@ public enum ProgressionApplicator {
     /// `.increaseWeight` und `.deload` — `.hold` wird ueberschlagen (nichts
     /// zu feiern, kein Toast).
     ///
-    /// DEL-057: liest `session.sessionFeeling` und veto'd jede
+    /// Liest `session.sessionFeeling` und veto'd jede
     /// `.increaseWeight`-Action zu `.hold`, wenn der User das Workout als
     /// "sehr schwer" oder "zerstoert" markiert hat (Erschoepfungs-Schutz).
     ///
-    /// Issue #318: Schwelle = Plan-Override > Ziel-RIR der Uebung > Compound-/Isolation-Standard;
+    /// Schwelle = Plan-Override > Ziel-RIR der Uebung > Compound-/Isolation-Standard;
     /// reine Koerpergewicht-Uebungen (alle Saetze ohne Zusatzgewicht) schreiben nie ein Gewicht; das
     /// Abwaerts-Verdikt einer TATSAECHLICH reduzierten Uebung wird im Fenster nach einer Absenz-Reduktion zum
     /// Halten - ausser bei deutlichem oder wiederholtem Versagen (`ComebackAdvisor.holdsDeloadAsReturnNoise`);
@@ -63,7 +63,6 @@ public enum ProgressionApplicator {
         let gate = SessionGate(session: session, defaults: defaults)
         var outcomes: [ProgressionOutcome] = []
 
-        // `activeExercises` filtert DEL-049-Archive aus.
         for exercise in day.activeExercises {
             guard let evaluation = evaluatedAction(for: exercise, in: session, gate: gate) else { continue }
             let action = evaluation.action
@@ -81,14 +80,10 @@ public enum ProgressionApplicator {
             case .deload(let by):
                 // Eine Schrittweite weniger, nie unter eine Schrittweite - und NIE mehr als vorher: liegt das
                 // Gewicht nicht ueber der Schrittweite, gibt es nichts Niedrigeres (Halten, kein Outcome).
-                // Vorher machte `max(by, base - by)` aus 2,0 kg bei Schrittweite 2,5 ein "Deload" auf 2,5 kg.
-                // (Reine Koerpergewicht-Uebungen landen seit #318 gar nicht mehr hier -
-                // `evaluatedAction(for:in:gate:)` filtert sie.)
                 guard let updated = ProgressionEvaluator.weightAfterDeload(from: baseWeight ?? 0, step: by) else { continue }
                 exercise.suggestedWeight = updated
                 newWeight = updated
             case .hold:
-                // Kein Schreibvorgang.
                 break
             }
 
@@ -135,9 +130,9 @@ public enum ProgressionApplicator {
 
     /// Was fuer die GANZE Session gilt - einmal vor der Schleife ausgewertet.
     private struct SessionGate {
-        /// DEL-057: Session-Feeling "sehr schwer"/"zerstoert" verbietet jede Steigerung.
+        /// Session-Feeling "sehr schwer"/"zerstoert" verbietet jede Steigerung.
         let feelingVetoesIncrease: Bool
-        /// Issue #318: Zeitpunkt der Absenz-Reduktion, WENN die Session in ihrem Fenster liegt - sonst `nil`.
+        /// Zeitpunkt der Absenz-Reduktion, WENN die Session in ihrem Fenster liegt - sonst `nil`.
         /// Das Fenster allein haelt nichts fest: ob ein Abwaerts-Verdikt Rueckkehr-Rauschen ist, entscheidet
         /// `isReturnNoise` pro Uebung.
         let returnWindowStart: Date?
@@ -167,16 +162,14 @@ public enum ProgressionApplicator {
         in session: WorkoutSession,
         gate: SessionGate
     ) -> (action: ProgressionAction, logs: [ExerciseLog])? {
-        // Opt-In Toggle pro Uebung — DEL-052 Akzeptanzkriterium 1.
         guard exercise.smartProgressionEnabled else { return nil }
-        // Cardio + TimeBased: kein Gewichts-Tracking. Skip.
         guard !exercise.isCardio, !exercise.isTimeBased else { return nil }
-        // DEL-087: Warmup + Cooldown haben semantisch keinen Progressions-
+        // Warmup + Cooldown haben semantisch keinen Progressions-
         // Reiz — sie sind Vorbereitung bzw. Recovery, nicht Hypertrophie.
         guard !exercise.role.skipsProgression else { return nil }
 
         // Saetze dieser Uebung aus der Session-Liste filtern. Snapshot-
-        // first (DEL-051) damit auch nullify'd-Logs gefasst werden.
+        // first damit auch nullify'd-Logs gefasst werden.
         let exerciseLogs = session.logs.filter { log in
             // Ein Satz gehoert der Zeile, auf die er zeigt: gleichnamige Zeilen am selben Tag (Hauptsatz +
             // Back-off) sind gewollt (`ExerciseLog.exerciseOrderIndexSnapshot`) - der Namensvergleich darf ihre
@@ -202,7 +195,6 @@ public enum ProgressionApplicator {
             targetSetCount: exercise.sets,
             isCompound: exercise.isCompound,
             incrementStep: exercise.progressionStep,
-            // User-Override vom Plan (kann nil sein) vor dem Ziel-RIR der Uebung.
             targetRIROverride: exercise.day?.plan?.progressionTargetRIROverride,
             exerciseTargetRIR: exercise.targetRir
         )

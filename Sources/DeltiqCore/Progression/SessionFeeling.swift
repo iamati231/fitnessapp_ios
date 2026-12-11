@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-057: Wie der User die gerade abgeschlossene Session subjektiv
+/// Wie der User die gerade abgeschlossene Session subjektiv
 /// empfunden hat. Wird am Ende des Workouts auf einer Half-Sheet abgefragt
 /// und vom `ProgressionApplicator` als Erschoepfungs-Veto ausgewertet:
 /// `.hard` und `.destroyed` veto'en JEDE Gewichts-Erhoehung im naechsten
@@ -10,8 +10,8 @@ import Foundation
 /// Persistiert als rawValue (Int 1...5) in `WorkoutSession.sessionFeeling`.
 public enum SessionFeeling: Int, CaseIterable, Sendable, Hashable {
     case great    = 1   // Grossartig — Locker, koennte noch viel mehr
-    case good     = 2   // Gut
-    case okay     = 3   // Okay
+    case good     = 2
+    case okay     = 3
     case hard     = 4   // Sehr schwer — User schon an seiner Grenze
     case destroyed = 5  // Zerstoert / Am Limit
 

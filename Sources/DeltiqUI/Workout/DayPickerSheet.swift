@@ -2,7 +2,7 @@
 import SwiftUI
 import DeltiqCore
 
-/// DEL-088: Half-Sheet, das vor der Plan-Instanziierung erscheint und den
+/// Half-Sheet, das vor der Plan-Instanziierung erscheint und den
 /// User exakt `requiredDayCount` Wochentage auswaehlen laesst. UI ist
 /// Apple-Calendar-konform (1=So, 2=Mo, ..., 7=Sa), zeigt aber den
 /// User-Locale-Wochenstart (Mo-first in DE).
@@ -12,7 +12,6 @@ public struct DayPickerSheet: View {
     /// Anzahl der Tage, die der Plan voraussetzt. Submit-Button ist disabled
     /// bis exakt diese Anzahl angekreuzt ist.
     public let requiredDayCount: Int
-    /// Display-Name des Plans fuers Header-Title.
     public let planName: String
     /// Callback bei Submit. Uebergibt die Apple-Calendar-Wochentage
     /// (sortiert Mo→So).
@@ -38,12 +37,10 @@ public struct DayPickerSheet: View {
         self.initialSelection = initialSelection
         self.onConfirm = onConfirm
         self.onCancel = onCancel
-        // Default = initialSelection (falls befuellt) oder leer.
         self._selected = State(initialValue: Set(initialSelection))
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster, Task 7 docs/superpowers/sdd/2026-10-22-ui-consistency):
-    /// reine Auswahl ohne Entwurfszustand — "etwas zu verlieren" liegt vor,
+    /// Reine Auswahl ohne Entwurfszustand — "etwas zu verlieren" liegt vor,
     /// sobald der User von der Vorbelegung abgewichen ist (gleiches Prinzip
     /// wie `PlanBuilderView.isDirty`).
     private var isDirty: Bool {
@@ -55,9 +52,6 @@ public struct DayPickerSheet: View {
     public var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // UI-Refactor (DeltiqHeader-Muster fuer Sheets): ersetzt das
-                // vormals native Cancel-Toolbar. `onCancel` bleibt die
-                // unveraenderte Abbrechen-Aktion des Aufrufers.
                 DeltiqHeader(
                     eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
                     title: String(localized: "dayPicker.title", bundle: .module),
@@ -103,13 +97,13 @@ public struct DayPickerSheet: View {
     }
 
     /// Wochentage Mo–So in europaeischer Konvention.
-    /// DEL-120: Locale-aware via `Calendar.current.standaloneWeekdaySymbols`
+    /// Locale-aware via `Calendar.current.standaloneWeekdaySymbols`
     /// (gibt "Sonntag" in DE, "Sunday" in EN, "Pazar" in TR — folgt der
     /// User-Locale-Konfiguration). Apple-Calendar-Index: 1=So, 2=Mo, ..., 7=Sa.
     private var dayGrid: some View {
         let calendar = Calendar.current
-        let fullSymbols = calendar.standaloneWeekdaySymbols           // Sonntag, Montag, ...
-        let shortSymbols = calendar.veryShortStandaloneWeekdaySymbols // S, M, ...
+        let fullSymbols = calendar.standaloneWeekdaySymbols
+        let shortSymbols = calendar.veryShortStandaloneWeekdaySymbols
         let weekdayLabels: [(weekday: Int, label: String, short: String)] = [2, 3, 4, 5, 6, 7, 1].map { wd in
             (weekday: wd, label: fullSymbols[wd - 1], short: shortSymbols[wd - 1])
         }
@@ -158,9 +152,6 @@ public struct DayPickerSheet: View {
         .buttonStyle(.plain)
         .disabled(!isSelected && selected.count >= requiredDayCount)
         .opacity(!isSelected && selected.count >= requiredDayCount ? 0.4 : 1.0)
-        // Audit-Fund Modul 20: Checkmark-Icon war fuer VoiceOver nicht
-        // ausgeblendet (las Icon-Namen statt Auswahlzustand vor) - gleiches
-        // Trait-Muster wie AddMealView.categoryChip.
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -177,7 +168,6 @@ public struct DayPickerSheet: View {
 
     private var actionButton: some View {
         Button {
-            // Mo→So sortieren beim Submit.
             let sorted = selected.sorted(by: weekdayLessThan)
             onConfirm(sorted)
         } label: {

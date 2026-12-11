@@ -239,7 +239,7 @@ public struct HealthWorkoutWriteView: View {
         #endif
     }
 
-    /// Settings-Epic Phase 4 (docs/SETTINGS_UX_AUDIT.md, Befund R-08): der
+    /// Der
     /// rohe technische Zustand (fuer Support-/TestFlight-Rueckmeldungen) wird
     /// nicht mehr ungefragt gezeigt — gerade im `.blocked`-Zustand, dem
     /// HAEUFIGSTEN Fall bei Bestandsnutzern, wo Label + zwei Hinweistexte +
@@ -788,7 +788,6 @@ public struct HealthWorkoutWriteView: View {
         }
     }
 
-    /// Verwirft eine noch nicht bestaetigte Vorschau (Zurueck auf "Pruefen").
     private func discardPreview() {
         if case .ready = exportPhase {
             exportPhase = .idle

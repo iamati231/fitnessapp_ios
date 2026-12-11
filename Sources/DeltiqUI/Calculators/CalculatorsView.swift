@@ -3,18 +3,6 @@ import SwiftUI
 
 /// Hub for the utility calculators. Pure dispatcher — each tile pushes onto the
 /// same NavigationStack so the user gets the standard back-swipe affordance.
-///
-/// main-navigation Plan, 2026-10-22, Task 3: zieht vom entfallenen
-/// Werkzeuge-Tab eine Ebene tief unter "Mehr" (`SettingsView`) ein — analog
-/// zum Vor-6.-August-Stand. Braucht deshalb wieder `onBack`/`dismiss()` und
-/// die Swipe-Back-Geste (siehe `ExerciseLibraryView` fuer dasselbe Muster).
-///
-/// UI-Ticket ("Tab-Leiste vereinfachen", 2026-11-06): genau vier Werkzeuge —
-/// eine vertikale Liste war dafuer ueberdimensioniert. Jetzt ein 2x2-Raster
-/// (`LazyVGrid`, 2 feste Spalten), jede Kachel voll antippbar. Titel/
-/// Untertitel/Icons/Navigation unveraendert identisch zur bisherigen Liste —
-/// nur die Anordnung aendert sich, keine neue Wassertracker-Deep-Link-Logik
-/// noetig (bleibt wertbasiert ueber `CalculatorsRoute.waterTracker`).
 @available(iOS 17.0, macOS 14.0, *)
 public struct CalculatorsView: View {
 
@@ -83,8 +71,7 @@ public struct CalculatorsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // main-navigation Plan, 2026-10-22, Task 3, Fix-Runde 1:
-                    // wertbasiert (`CalculatorsRoute.waterTracker`, aufgeloest
+                    // Wertbasiert (`CalculatorsRoute.waterTracker`, aufgeloest
                     // von der `navigationDestination(for:)`-Registrierung in
                     // RootView) statt `NavigationLink(destination:)` — dieselbe
                     // Route-Maschinerie wie der Wassertracker-Deep-Link, damit
@@ -111,9 +98,6 @@ public struct CalculatorsView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
-        // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
-        // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
     }
 }
@@ -165,8 +149,6 @@ private struct CalculatorTile: View {
 #Preview {
     NavigationStack {
         CalculatorsView()
-            // Wassertracker-Zeile ist jetzt wertbasiert (Fix-Runde 1) — ohne
-            // diese Registrierung wuerde der Tap im Preview ins Leere laufen.
             .navigationDestination(for: CalculatorsRoute.self) { route in
                 switch route {
                 case .calculators:

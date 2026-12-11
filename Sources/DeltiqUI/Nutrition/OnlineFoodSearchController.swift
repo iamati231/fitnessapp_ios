@@ -113,7 +113,6 @@ final class OnlineFoodSearchController: ObservableObject {
         selectedCandidate = candidate
     }
 
-    /// Cancel path: closes the preview sheet, creates nothing.
     func dismissPreview() {
         selectedCandidate = nil
     }

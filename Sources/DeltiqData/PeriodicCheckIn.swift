@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// P6.3: Kurzer, überspringbarer Alltags-Rückblick (Dok03 §4) — ergänzt
+/// Kurzer, überspringbarer Alltags-Rückblick (Dok03 §4) — ergänzt
 /// `WorkoutSession.sessionFeeling` (deckt nur "Belastung" ab, pro Session) um
 /// die vier fehlenden Fragen Häufigkeit/Dauer/Beschwerden/Ziel-noch-aktuell.
 ///

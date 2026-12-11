@@ -5,11 +5,6 @@ import DeltiqCore
 import DeltiqData
 import DeltiqActivities
 
-/// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md, Teil 3): Gruppe
-/// "App & Trainingserlebnis" — Dashboard-Anpassung, Einheiten,
-/// Erscheinungsbild, Timer-Feedback, Workout-Verhalten (inkl. Deload) und
-/// Erinnerungen. Reine Verschiebung aus `SettingsView.swift` in eine eigene
-/// Gruppen-Seite — Logik, `@AppStorage`-Keys und Verhalten unveraendert.
 @available(iOS 17.0, macOS 14.0, *)
 public struct SettingsAppExperienceView: View {
 
@@ -19,7 +14,7 @@ public struct SettingsAppExperienceView: View {
     @Environment(PRNotificationCenter.self) private var prNotifications
 
     @Query private var profiles: [UserBodyProfile]
-    /// P7.3: reiner Lesezugriff für die passive "Fällig"-Anzeige an
+    /// Reiner Lesezugriff für die passive "Fällig"-Anzeige an
     /// `fourWeekReviewRow` — siehe `isFourWeekReviewDue`. Dieselbe Kategorie
     /// `@Query` wie `profiles` oben, bereits durch Befund 3
     /// (docs/NEUE_SPEZIFIKATION_P0_AUDIT.md, P7.2) als NICHT ursächlich für
@@ -82,12 +77,12 @@ public struct SettingsAppExperienceView: View {
         #endif
         .navigationBarBackButtonHidden(true)
         .deltiqSwipeBackEnabled()
-        // Settings-Epic Phase 4 (REM-01): Status BEIM OEFFNEN aktualisieren —
+        // Status BEIM OEFFNEN aktualisieren —
         // reiner Lesezugriff (`refreshAuthorizationStatus`), fragt nie eine
         // Berechtigung an (das macht ausschliesslich `rescheduleReminders()`,
         // ausgeloest durch einen echten Toggle-Tap).
         .task { await prNotifications.refreshAuthorizationStatus() }
-        // P7.3: legt bei Bedarf EINMALIG den Beobachtungs-Fallback für
+        // Legt bei Bedarf EINMALIG den Beobachtungs-Fallback für
         // aktive Pläne ohne `activatedAt` an (siehe
         // `FourWeekReviewDueStatus`-Dokumentation) — bewusst in einem
         // eigenen, einmaligen `.task` statt in der `isFourWeekReviewDue`-
@@ -110,7 +105,7 @@ public struct SettingsAppExperienceView: View {
 
     private var preferencesSection: some View {
         DeltiqSection(String(localized: "settings.section.preferences", bundle: .module).uppercased()) {
-            // Modul-6-Audit: hintRow folgt direkt danach - ohne showsDivider:
+            // hintRow folgt direkt danach - ohne showsDivider:
             // false stand hier eine verwaiste Trennlinie direkt ueber dem
             // Footer-Hinweistext (genau das Muster, das laut
             // docs/SETTINGS_UX_AUDIT.md bereits einmal in ProfileEditorView
@@ -217,9 +212,6 @@ public struct SettingsAppExperienceView: View {
     // ohne Container/Navigation/Verhalten zu aendern.
     @ViewBuilder
     private var periodicCheckInRow: some View {
-        // P6.3: Einstiegspunkt fuer den kurzen, ueberspringbaren Alltags-
-        // Rueckblick (Dok03 §4) — eigenstaendige Seite, kein zweiter
-        // Start-Check.
         NavigationLink {
             PeriodicCheckInView()
         } label: {
@@ -231,7 +223,7 @@ public struct SettingsAppExperienceView: View {
         }
     }
 
-    /// P7.3: rein passive Anzeige — `true`, sobald MINDESTENS EIN aktiver
+    /// Rein passive Anzeige — `true`, sobald MINDESTENS EIN aktiver
     /// Plan fällig ist (`FourWeekReviewDueStatus.isAnyDue`, wertet JEDEN
     /// aktiven Plan einzeln aus, keine stillschweigende Auswahl nur eines
     /// Plans). Löst nichts aus, navigiert nichts automatisch — ausdrücklich
@@ -243,10 +235,6 @@ public struct SettingsAppExperienceView: View {
 
     @ViewBuilder
     private var fourWeekReviewRow: some View {
-        // P7.2: Manueller Einstiegspunkt fuer den Vier-Wochen-Rueckblick.
-        // P7.3 ergaenzt eine rein passive "Fällig"-Anzeige — weiterhin nur
-        // ein jederzeit erreichbarer, manueller Zugang, kein automatisches
-        // Verhalten.
         NavigationLink {
             FourWeekReviewEntryView()
         } label: {
@@ -273,7 +261,6 @@ public struct SettingsAppExperienceView: View {
             }
             periodicCheckInRow
             fourWeekReviewRow
-            // Modul-6-Audit: die beiden showsDivider-Werte waren vertauscht.
             // Die Plateau-Zeile folgt dem Deload-Toggle IMMER unbedingt -
             // dessen Trennlinie darf also nie verschwinden. Ob NACH der
             // Plateau-Zeile noch etwas folgt (der "Jetzt beenden"-Button
@@ -335,10 +322,6 @@ public struct SettingsAppExperienceView: View {
     }
 
     private func restoreDeloadWeights() {
-        // Bugfix (Audit, Modul 11): `try?` verschluckte den Fehler, den
-        // DeloadManager.endDeload seit PR #88 bei einem Save-Fehlschlag
-        // korrekt wirft (inkl. eigenem Rollback) — der Nutzer tippte
-        // "Jetzt beenden" und sah bei einem Fehlschlag rein gar nichts.
         do {
             let restored = try DeloadManager.endDeload(in: modelContext)
             guard restored > 0 else { return }
@@ -354,7 +337,7 @@ public struct SettingsAppExperienceView: View {
     private var remindersSection: some View {
         DeltiqSection(String(localized: "settings.reminders.section", bundle: .module).uppercased()) {
             reminderPermissionStatusRow
-            // Modul-6-Audit: die Mess-Erinnerung-Zeile folgt IMMER unbedingt
+            // Die Mess-Erinnerung-Zeile folgt IMMER unbedingt
             // danach (direkt, oder nach der optionalen Frequenz-Picker-Zeile
             // wenn `waterReminderEnabled`) - die Trennlinie darf also nie an
             // `waterReminderEnabled` haengen, sonst verschwindet sie genau
@@ -436,7 +419,7 @@ public struct SettingsAppExperienceView: View {
         }
     }
 
-    /// Settings-Epic Phase 4 (REM-01): zeigt den TATSAECHLICHEN OS-
+    /// Zeigt den TATSAECHLICHEN OS-
     /// Benachrichtigungsstatus — unabhaengig von den gespeicherten
     /// App-Praeferenzen (den Toggles unten), die bei verweigerter
     /// Berechtigung bewusst unveraendert und eingeschaltet bleiben koennen

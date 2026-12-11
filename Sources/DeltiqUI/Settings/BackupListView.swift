@@ -1,16 +1,3 @@
-// DEL-229: Wiederherstellungs-UI fuer die automatischen Backup-Generationen
-// aus DEL-227/228.
-//
-// Ohne diesen Screen existieren die Backups, sind aber unerreichbar — der
-// User muesste die Dateien per Files-App aus dem App-Ordner holen und ueber
-// den Import-Flow einspielen. Genau die Huerde, die im Ernstfall
-// (Datenverlust, Panik) niemand ueberwindet.
-//
-// Sicherheitsnetz beim Wiederherstellen: VOR dem Replace-Import wird der
-// JETZIGE Stand als `preImport`-Generation gesichert. Damit ist auch ein
-// versehentlich gewaehlter, zu alter Stand zurueckholbar — die Lehre aus dem
-// Datenverlust im Mai 2026, wo genau dieser Rueckweg fehlte.
-
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
@@ -31,13 +18,10 @@ public struct BackupListView: View {
     @State private var generations: [BackupService.Generation] = []
     @State private var pendingRestore: BackupService.Generation?
     @State private var pendingDelete: BackupService.Generation?
-    /// Settings-Epic Phase 5 (Befund BL-08): ersetzt das gemeinsame
-    /// `isWorking: Bool` — der Status-Text zeigte vorher IMMER
-    /// "Wird wiederhergestellt…", auch waehrend `createNow()` lief.
     @State private var operation: Operation = .idle
     @State private var resultMessage: String?
     @State private var errorMessage: String?
-    /// Settings-Epic Phase 5 (Befund BL-03): getrennt von `generations.isEmpty`
+    /// Getrennt von `generations.isEmpty`
     /// — ein echter Ladefehler (Berechtigung, Datentraeger) darf nicht wie
     /// "noch nie gesichert" aussehen.
     @State private var listLoadError: String?
@@ -53,9 +37,6 @@ public struct BackupListView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt von SettingsView gepusht (kein
-            // eigener Zwischen-Hub) - Eyebrow zeigt den Tab, selbes Muster wie
-            // DashboardSettingsView/DataExportView.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "backups.title", bundle: .module),
@@ -63,7 +44,7 @@ public struct BackupListView: View {
             )
 
             VStack(alignment: .leading, spacing: 18) {
-                // DEL-234: Notzustand zuerst — wenn die App auf dem Ersatz-Store
+                // Notzustand zuerst — wenn die App auf dem Ersatz-Store
                 // laeuft, sind alle anderen Angaben auf diesem Screen mit Vorsicht
                 // zu lesen und es werden bewusst keine Backups mehr geschrieben.
                 unhealthyStoreCard
@@ -114,9 +95,6 @@ public struct BackupListView: View {
                 ))
             }
         }
-        // Settings-Epic Phase 5 (Befund BL-05): Loeschen war vorher ein
-        // ungesicherter Tap — jetzt derselbe Bestaetigungs-Dialog wie beim
-        // Wiederherstellen.
         .confirmationDialog(
             Text("backups.delete.confirm.title", bundle: .module),
             isPresented: Binding(
@@ -146,7 +124,7 @@ public struct BackupListView: View {
 
     // MARK: Sections
 
-    /// DEL-234: Sichtbarer Hinweis auf den Ersatz-Datenspeicher. Ohne den
+    /// Sichtbarer Hinweis auf den Ersatz-Datenspeicher. Ohne den
     /// wuerde der User nur bemerken, dass keine neuen Generationen mehr
     /// dazukommen — und das erst, wenn er sie braucht.
     @ViewBuilder
@@ -191,7 +169,7 @@ public struct BackupListView: View {
         .deltiqCardStyle()
     }
 
-    /// Settings-Epic Phase 5 (Befund BL-03): ein echter Lesefehler (Zugriff
+    /// Ein echter Lesefehler (Zugriff
     /// entzogen, Datentraeger-Problem) sieht jetzt sichtbar anders aus als
     /// "noch nie gesichert" (`emptyCard`) — sonst verschwinden bestehende
     /// Backups scheinbar spurlos, obwohl sie noch da sind.
@@ -262,8 +240,6 @@ public struct BackupListView: View {
                         }
                     }
                     Button(role: .destructive) {
-                        // Settings-Epic Phase 5 (Befund BL-05): Loeschen
-                        // erst nach Bestaetigung, nicht mehr per direktem Tap.
                         pendingDelete = generation
                     } label: {
                         Label {
@@ -276,7 +252,6 @@ public struct BackupListView: View {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color.Deltiq.textSecondary)
-                        // BL-05 (Phase 6): 32x32pt lag unter dem 44pt-Minimum.
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -320,9 +295,6 @@ public struct BackupListView: View {
             .buttonStyle(.plain)
             .disabled(operation != .idle)
 
-            // Settings-Epic Phase 5 (Befund BL-08): eigener Text je Operation
-            // statt eines gemeinsamen `isWorking`-Flags, das z.B. waehrend
-            // `createNow()` faelschlich "Wird wiederhergestellt…" zeigte.
             if let runningLabelKey = operationRunningLabelKey {
                 Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
                 Text(String(localized: runningLabelKey, bundle: .module))
@@ -352,9 +324,6 @@ public struct BackupListView: View {
         }
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
-    /// Settings-Epic Phase 5 (Befund BL-08): ein eigener Text je laufender
-    /// Operation statt eines gemeinsamen `isWorking`-Flags.
     private var operationRunningLabelKey: String.LocalizationValue? {
         switch operation {
         case .idle:      nil
@@ -367,9 +336,6 @@ public struct BackupListView: View {
     // MARK: Aktionen
 
     private func reload() {
-        // Settings-Epic Phase 5 (Befund BL-03): `listGenerations()` wirft
-        // jetzt bei einem echten Lesefehler (vorher `try?` -> `[]`, nicht
-        // mehr unterscheidbar von "noch nie gesichert").
         do {
             generations = try BackupService.listGenerations()
             listLoadError = nil
@@ -385,7 +351,7 @@ public struct BackupListView: View {
         let ctx = modelContext
         Task {
             do {
-                // Settings-Epic Phase 5 (Befund BL-07): echtes `Task` statt
+                // Echtes `Task` statt
                 // komplett synchronem Aufruf — `createBackupAsync` haelt den
                 // Main-Thread waehrend ZIP-Kompression + Schreiben responsiv.
                 _ = try await BackupService.createBackupAsync(context: ctx, reason: .manual)
@@ -424,10 +390,10 @@ public struct BackupListView: View {
     /// Restore-Point des jetzigen Stands, DANN der Import. Faellt der Import
     /// um, ist der Ausgangszustand gesichert; waehlt der User versehentlich
     /// einen zu alten Stand, kann er ueber die `preImport`-Generation zurueck.
-    /// Der Importer selbst validiert vor dem Wipe (DEL-183), ein kaputtes ZIP
+    /// Der Importer selbst validiert vor dem Wipe, ein kaputtes ZIP
     /// kann also nichts loeschen.
     ///
-    /// Modul-6-Audit: das Lesen MUSS vor dem Anlegen der `preImport`-Sicherung
+    /// Das Lesen MUSS vor dem Anlegen der `preImport`-Sicherung
     /// passieren, nicht danach — `createBackupAsync` rotiert intern auf
     /// `maxGenerations` (siehe `BackupService.store`). Bei Rotation am Limit
     /// UND Restore der aeltesten der `maxGenerations` Generationen (ein ganz
@@ -460,9 +426,6 @@ public struct BackupListView: View {
                     // laufender Zeitformat-Lauf (stilles Hintergrund-Audio +
                     // Live Activity) hat keine Session mehr.
                     TimedWorkoutBackground.shared.endAll()
-                    // Audit-Fund: Gegenstueck fuer den Pausen-Timer (Live
-                    // Activity pro Satz) - derselbe Fall wie oben, vorher nur
-                    // fuer resetApp() gefixt, nie auf restore() uebertragen.
                     self.restTimerActivity.endRestTimer(reason: .skipped)
                     self.resultMessage = String(
                         format: String(localized: "backups.restore.done", bundle: .module),
@@ -480,7 +443,7 @@ public struct BackupListView: View {
                 await MainActor.run {
                     self.errorMessage = error.localizedImportMessage
                     self.operation = .idle
-                    // Modul-6-Audit: ohne reload() zeigt die Liste bei einem
+                    // Ohne reload() zeigt die Liste bei einem
                     // Fehlschlag weiter eine evtl. bereits rotierte/entfernte
                     // Generation an - ein zweiter Versuch wuerde denselben
                     // Mechanismus nochmal durchlaufen.

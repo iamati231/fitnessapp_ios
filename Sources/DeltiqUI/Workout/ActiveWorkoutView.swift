@@ -6,13 +6,6 @@ import DeltiqData
 import DeltiqActivities
 import DeltiqHealth
 
-/// DEL-108: Set-Level-Identifier fuer den Time-Exercise-Lock. Loest die
-/// DEL-097-Regression: vorher hat der Lock nur die Exercise-Identitaet
-/// gespeichert, sodass mehrere Saetze derselben Uebung (z.B. Plank Satz 1
-/// + Satz 2) parallel starten konnten. Jetzt ist der Lock-Key kombiniert
-/// aus exerciseID UND setIndex — same-exercise different-set wird genauso
-/// blockiert wie cross-exercise.
-///
 /// `exerciseName` ist denormalisiert fuer den Blocked-Hint im UI; geht
 /// NICHT in Equality/Hashing ein, damit Renames der Live-Exercise nicht
 /// versehentlich den Lock zerschiessen.
@@ -38,11 +31,6 @@ public struct ActiveTimedSetID: Hashable, Sendable {
     }
 }
 
-/// Active workout screen — Phase-2: per-exercise cards, set logging, rest timer.
-///
-/// Layout: scrolling list of `ExerciseCard`s, sticky rest-timer bar in the bottom
-/// safe-area inset, two confirmation dialogs for finish/discard. Stats (duration,
-/// total sets, total volume) update live as sets are logged.
 @available(iOS 17.0, macOS 14.0, *)
 public struct ActiveWorkoutView: View {
 
@@ -54,12 +42,12 @@ public struct ActiveWorkoutView: View {
     @Environment(PRNotificationCenter.self) private var prNotifications
     @Environment(HealthKitController.self) private var healthKit
 
-    /// DEL-078: globaler PR-Celebration-Toggle aus Settings. Wenn false,
+    /// Globaler PR-Celebration-Toggle aus Settings. Wenn false,
     /// skippen wir Save-Screen-Popups, Live-Activity-Linger und Notifications.
     /// PR-Detection selbst (Trophy-Room) bleibt unangetastet.
     @AppStorage("pref_pr_celebrations") private var prCelebrationsEnabled: Bool = true
 
-    /// DEL-092: Globaler Opt-out fuer Warmup-/Cooldown-Uebungen. Wenn `false`,
+    /// Globaler Opt-out fuer Warmup-/Cooldown-Uebungen. Wenn `false`,
     /// werden alle Uebungen mit `role == .warmup` oder `.cooldown` in der
     /// Active-Workout-Ansicht versteckt — der Paginator springt direkt zur
     /// ersten Working-Set-Uebung, die Stats-Karte zaehlt sie nicht mit, und
@@ -67,18 +55,18 @@ public struct ActiveWorkoutView: View {
     /// tatsaechlich macht.
     @AppStorage("pref_show_warmups") private var showWarmups: Bool = true
 
-    /// DEL-204: gleiche Keys wie RestTimerBar/Settings — gaten die
+    /// Gleiche Keys wie RestTimerBar/Settings — gaten die
     /// Background-Notification fürs Timer-Ende. Beide aus = kein Banner.
     @AppStorage("pref_timer_sound") private var timerSoundEnabled: Bool = true
     @AppStorage("pref_timer_haptics") private var timerHapticsEnabled: Bool = true
 
-    /// DEL-086: Interference-Banner-Dismiss-State. User kann das Warn-Banner
+    /// Interference-Banner-Dismiss-State. User kann das Warn-Banner
     /// per Tap auf "x" wegklicken; persistiert nur fuer diese Session-View-
     /// Instanz (State, kein AppStorage — bei der naechsten Session
     /// soll's wieder erscheinen, wenn die Bedingungen erfuellt sind).
     @State private var interferenceWarningDismissed: Bool = false
 
-    /// DEL-086: Recent-Cardio-Sessions fuer die Interference-Detection.
+    /// Recent-Cardio-Sessions fuer die Interference-Detection.
     /// FetchDescriptor mit Datums-Predikat auf die letzten 24 Stunden,
     /// nur isCompleted-Sessions.
     @Query private var recentSessions: [WorkoutSession]
@@ -88,7 +76,7 @@ public struct ActiveWorkoutView: View {
     /// konsistent bleiben.
     @Query private var profiles: [UserBodyProfile]
 
-    /// DEL-039: aktuelle Page in der paginierten TabView. 0..N-1 sind die
+    /// Aktuelle Page in der paginierten TabView. 0..N-1 sind die
     /// Uebungs-Pages, Page N ist die "Finish"-Seite mit Save/Discard.
     @State private var currentPageIndex: Int = 0
 
@@ -103,17 +91,8 @@ public struct ActiveWorkoutView: View {
     @State private var showingFinishConfirm = false
     @State private var showingDiscardConfirm = false
 
-    /// Audit-Fix (Save-Fehler): siehe `showTimedWorkoutSaveErrorToast`
-    /// (TimedWorkoutPlayerView.swift) — gemeinsamer Toast fuer alle
-    /// expliziten Saves in dieser Datei, die vorher am impliziten Autosave
-    /// haengen geblieben sind (finishWorkout/addAdHocExercise/
-    /// addAdHocCustomExercise/deleteAdHocExercise).
     @State private var saveErrorMessage: String?
 
-    /// DEL-096: In-Workout Exercise-Picker fuer Ad-Hoc-Sessions. Strenger
-    /// gated als der DayEditor-Picker — kein Equipment-Konflikt-Dialog,
-    /// kein Custom-Eintippen (Ad-Hoc soll schnell sein, der User waehlt
-    /// aus der Library und legt los).
     @State private var showingAdHocPicker = false
 
     /// DEL-097 + DEL-108: Session-weiter Single-Lock fuer time-based Halte-
@@ -131,10 +110,6 @@ public struct ActiveWorkoutView: View {
     @State private var restTimerEnd: Date?
     @State private var restTimerOriginalSeconds: Int = 0
 
-    /// DEL-154: Ad-Hoc-Edit/Delete-State.
-    ///   * `exerciseToEdit` triggert das ExerciseEditorView-Sheet.
-    ///   * `exercisePendingDelete` triggert den Confirm-Dialog, wenn die zu
-    ///     entfernende Uebung bereits geloggte Saetze in DIESER Session hat.
     @State private var exerciseToEdit: Exercise?
     @State private var exercisePendingDelete: Exercise?
 
@@ -154,8 +129,8 @@ public struct ActiveWorkoutView: View {
         self.session = session
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56) - `session` wird im init eingesammelt und in `body`
+    /// Gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
+    /// - `session` wird im init eingesammelt und in `body`
     /// ungeprueft gelesen. Anders als dort leitet der init hier kein `@State`
     /// aus `session` ab, daher genuegt der body-Split ohne Aenderung am init.
     internal var isSessionStillValid: Bool { session.modelContext != nil }
@@ -169,11 +144,6 @@ public struct ActiveWorkoutView: View {
     }
 
     private var validBody: some View {
-        // DEL-039: paginierte Ansicht statt scrollbarer Single-Page-List.
-        // Kopf oben fix, dann TabView mit einer Page pro Uebung + einer
-        // finalen "Finish"-Page (Save/Discard). User swipt horizontal
-        // zwischen Uebungen, page-indicator unten zeigt Position.
-        //
         // Signature-Geruest 1.2/1.3: eigene Kopfzone (Eyebrow = Live-Timer)
         // statt navigationTitle, Kontextzeile statt statsCard. Der Rest der
         // paginatedBody-Struktur (TabView.page mit einer ExerciseCard pro
@@ -201,9 +171,6 @@ public struct ActiveWorkoutView: View {
             }
 
             VStack(alignment: .leading, spacing: 12) {
-                // DEL-086: Interference-Warning ueber dem Header. Banner zieht
-                // sich aus, sobald der User es dismissed oder die Bedingungen
-                // nicht erfuellt sind.
                 interferenceBanner
                 activeContextRow
             }
@@ -225,7 +192,7 @@ public struct ActiveWorkoutView: View {
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
-        // DEL-108: Wenn ein Halte-Timer-Set startet, killt das den Rest-
+        // Wenn ein Halte-Timer-Set startet, killt das den Rest-
         // Timer sofort. Rationale — ein laufender Pausen-Timer waehrend
         // einer aktiven Plank ist semantisch widerspruechlich (User
         // pausiert nicht, sondern haelt aktiv). Wir clearen die Bar, ohne
@@ -245,7 +212,7 @@ public struct ActiveWorkoutView: View {
                     originalSeconds: restTimerOriginalSeconds,
                     onDismiss: { reason in
                         restTimerEnd = nil
-                        // DEL-204: bei .completed im Vordergrund hat die
+                        // Bei .completed im Vordergrund hat die
                         // Notification nie gefeuert (Foreground-Suppression)
                         // — pending + delivered abräumen ist in beiden
                         // Fällen das Richtige.
@@ -257,7 +224,7 @@ public struct ActiveWorkoutView: View {
                 )
             }
         }
-        // DEL-057: statt einem flachen Confirmation-Dialog jetzt ein
+        // Statt einem flachen Confirmation-Dialog jetzt ein
         // Half-Sheet, das den User nach dem subjektiven Session-Gefuehl
         // fragt. Das Feeling fliesst in den `ProgressionApplicator` ein:
         // Bei "Sehr schwer" oder "Zerstoert" wird jede `.increaseWeight`-
@@ -267,14 +234,9 @@ public struct ActiveWorkoutView: View {
                 durationText: finishSheetDurationText,
                 setsCount: loggedSetsCount,
                 volumeText: formatVolume(),
-                // DEL-137: Session-Category + adaptive Distanz/Pace-Texte
-                // damit die Finish-Sheet bei Cardio-Sessions die richtigen
-                // Eckdaten zeigt (siehe statsCard oben).
                 sessionCategory: dayCategory,
                 distanceText: formatTotalDistance(),
                 avgPaceText: formatAveragePace(),
-                // DEL-158: Gear-Picker erscheint sobald Cardio dabei war —
-                // auch bei Mixed Workouts, nicht nur bei reinem Cardio.
                 showGearPicker: sessionHasLoggedCardio,
                 onConfirm: { feeling, gear in
                     showingFinishConfirm = false
@@ -284,7 +246,7 @@ public struct ActiveWorkoutView: View {
                     // bei Strength-Logs nil → totalKm zaehlt nur die Cardio-km.
                     if let gear, sessionHasLoggedCardio {
                         session.gear = gear
-                        // DEL-222: Buchung ueber GearOdometer — den einen
+                        // Buchung ueber GearOdometer — den einen
                         // Schreiber von currentDistanceKm.
                         GearOdometer.book(
                             deltaKm: GearOdometer.distanceKm(of: session),
@@ -314,11 +276,7 @@ public struct ActiveWorkoutView: View {
         } message: {
             Text(String(format: String(localized: "active.discard.message", bundle: .module), loggedSetsCount))
         }
-        // DEL-096: Ad-Hoc-Picker. Custom-Eintragen ist hier bewusst nicht
-        // erlaubt — Library-Pick reicht, alles weitere lebt im DayEditor.
         .sheet(isPresented: $showingAdHocPicker) {
-            // DEL-210: einheitliche Übungs-Auswahl (= Bibliothek im
-            // Picker-Modus).
             ExerciseLibraryPickerSheet(
                 planEnvironment: nil,
                 onSelect: { template in
@@ -331,7 +289,7 @@ public struct ActiveWorkoutView: View {
                 }
             )
         }
-        // DEL-154: Edit-Sheet fuer Ad-Hoc-Uebungen. ExerciseEditorView ist
+        // Edit-Sheet fuer Ad-Hoc-Uebungen. ExerciseEditorView ist
         // fuer day.plan == nil voll editierbar (isReadOnly greift nur bei
         // Template-Plaenen) — Sets/Reps/Pause/RIR/Equipment-Flags/Notes
         // koennen also mitten im Workout angepasst werden.
@@ -348,9 +306,6 @@ public struct ActiveWorkoutView: View {
                 TrainingDayContentSnapshotWriter.recordAdHocExerciseEdited(exercise, within: session, in: modelContext)
             }
         }
-        // DEL-154: Delete-Confirm — nur wenn die Uebung bereits geloggte
-        // Saetze in dieser Session hat (sonst entfernen wir direkt, weniger
-        // Reibung bei versehentlich hinzugefuegten Uebungen).
         .confirmationDialog(
             Text("active.exercise.removeConfirmTitle", bundle: .module),
             isPresented: Binding(
@@ -375,10 +330,6 @@ public struct ActiveWorkoutView: View {
         } message: {
             Text("active.exercise.removeConfirmMessage", bundle: .module)
         }
-        // DEL-096: Discard-Sweep. Wenn der User die Session verlaesst und
-        // sie ad-hoc + leer + uncompleted ist, raeumen wir die emphemere
-        // Session + den ephemeren TrainingDay weg — kein Schrott in der
-        // History, kein verwaister Tag im Store.
         .onDisappear {
             sweepEmptyAdHocSession()
         }
@@ -427,10 +378,6 @@ public struct ActiveWorkoutView: View {
     @ViewBuilder
     private var activeContextRow: some View {
         let exercises = resolvedExercises
-        // Signature-Geruest 2.16: die Volumen-Kapsel erschien bisher auch VOR
-        // dem ersten geloggten Satz ("VOLUMEN 0,00 KG") - erscheint jetzt erst,
-        // sobald wirklich etwas geloggt ist. Die Distanz-Kapsel am Cardio-Tag
-        // bleibt unbedingt (dort gab es keinen gemeldeten Leerlauf-Fall).
         let currentVolumeKg = session.logs.reduce(0.0) { $0 + $1.weight * Double($1.reps) }
         let secondPill: DeltiqContextItem? = {
             if dayCategory == .pureCardio {
@@ -467,9 +414,6 @@ public struct ActiveWorkoutView: View {
                 let items = secondPill.map { [firstPill, $0] } ?? [firstPill]
                 DeltiqContextRow(items)
             } else {
-                // Finish-Seite (currentPageIndex == exercises.count): kein
-                // "Uebung x/y" mehr sinnvoll, nur noch die zweite Kapsel (falls
-                // vorhanden).
                 DeltiqContextRow(secondPill.map { [$0] } ?? [])
             }
         }
@@ -492,7 +436,7 @@ public struct ActiveWorkoutView: View {
                  durationMin: sess.durationMinutes,
                  distanceKm: sess.totalDistanceKm)
             }
-        // DEL-092: Interference-Detection schaut nur auf das, was der User
+        // Interference-Detection schaut nur auf das, was der User
         // tatsaechlich macht — gefilterte Warmup-Liste, falls Toggle off.
         // P8 Stufe-2: Namen aus dem eingefrorenen Inhaltsstand dieser Session.
         let plannedNames = resolvedExercises.map { $0.entry.nameSnapshot }
@@ -502,8 +446,6 @@ public struct ActiveWorkoutView: View {
         )
     }
 
-    /// Banner-View — DeltiqOrange, dismissable. Wird oberhalb der
-    /// paginierten TabView angezeigt.
     @ViewBuilder
     private var interferenceBanner: some View {
         if shouldShowInterferenceWarning {
@@ -542,13 +484,13 @@ public struct ActiveWorkoutView: View {
         }
     }
 
-    /// DEL-081: Tages-Kategorie aus der Plan-Day-Komposition. Mixed-Day =
+    /// Tages-Kategorie aus der Plan-Day-Komposition. Mixed-Day =
     /// mind. eine Cardio- UND mind. eine Strength-Uebung. Wir lesen das aus
     /// `day.activeExercises`, NICHT aus den geloggten Saetzen — sonst
     /// switcht der Header von "pureStrength" zu "mixed" mitten in der
     /// Session, sobald der User das erste Cardio-Set abhakt.
     private var dayCategory: SessionCategory {
-        // DEL-092: respektiert Warmup-Filter — wenn der User Warmups off-toggled,
+        // Respektiert Warmup-Filter — wenn der User Warmups off-toggled,
         // wird ein Hybrid-Day mit Run-Warmup + Strength als pureStrength
         // klassifiziert.
         let exercises = resolvedExercises
@@ -562,15 +504,13 @@ public struct ActiveWorkoutView: View {
         }
     }
 
-    /// DEL-071: Paging-aware Cardio-Detection FUER DEN HEADER.
+    /// Paging-aware Cardio-Detection FUER DEN HEADER.
     ///   * Reiner Cardio-Day → immer Cardio-Header.
     ///   * Reiner Strength-Day → immer Strength-Header.
     ///   * Mixed-Day → Header reagiert auf die GERADE SICHTBARE Page
     ///     (`currentPageIndex`). Auf der Bankdruecken-Page = Strength-
     ///     Header, auf der Run-Page = Cardio-Header.
     private var isCardioSession: Bool {
-        // DEL-092: nutzt resolvedExercises statt direkter activeExercises,
-        // damit Warmup-/Cooldown-Filter durchschlaegt.
         let exercises = resolvedExercises
         guard !exercises.isEmpty else { return false }
         let allCardio = exercises.allSatisfy { $0.entry.isCardio }
@@ -583,7 +523,7 @@ public struct ActiveWorkoutView: View {
         return exercises[currentPageIndex].entry.isCardio
     }
 
-    /// DEL-158: True wenn die Session MINDESTENS eine Cardio-Uebung mit
+    /// True wenn die Session MINDESTENS eine Cardio-Uebung mit
     /// geloggter Distanz oder Dauer enthaelt — unabhaengig davon, ob das
     /// Workout rein Cardio oder gemischt (Kraft + Cardio) war. Steuert die
     /// Sichtbarkeit des Gear-Pickers + die Distanz-Buchung. Bewusst getrennt
@@ -597,8 +537,8 @@ public struct ActiveWorkoutView: View {
         }
     }
 
-    /// DEL-061: Summe aller `distanceKm` der Session-Logs. Format: "5,5 km".
-    /// DEL-081: optional ohne "km"-Suffix (wenn das Label bereits "Distanz km"
+    /// Summe aller `distanceKm` der Session-Logs. Format: "5,5 km".
+    /// Optional ohne "km"-Suffix (wenn das Label bereits "Distanz km"
     /// signalisiert — Mixed-Header).
     private func formatTotalDistance(stripUnit: Bool = false) -> String {
         let total = session.logs.compactMap(\.distanceKm).reduce(0.0, +)
@@ -607,12 +547,10 @@ public struct ActiveWorkoutView: View {
             ? "\(Int(total))"
             : total.truncated(to: 2).formattedTwoDecimals
         guard !stripUnit else { return valueStr }
-        // Audit-Fund Modul 19: Einheit gehoert in den Catalog, nicht hartcodiert
-        // ins Swift-Literal (Lokalisierung sonst nicht moeglich).
         return String(format: String(localized: "active.finish.valueWithKm", bundle: .module), valueStr)
     }
 
-    /// DEL-061: gewichtete Average-Pace ueber alle Cardio-Logs der Session.
+    /// Gewichtete Average-Pace ueber alle Cardio-Logs der Session.
     /// `total_seconds / total_km` → korrekt auch bei unterschiedlichen
     /// Splits pro Set.
     private func formatAveragePace() -> String {
@@ -627,18 +565,11 @@ public struct ActiveWorkoutView: View {
         return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
     }
 
-    /// DEL-039: paginierte TabView mit einer Übung pro Seite + finaler Save/
-    /// Discard-Seite. Page-Indicator unten zeigt Position. Auto-Advance bei
-    /// vollständig geloggter Übung nach kurzer Verzögerung (1.2s — gibt User
-    /// Zeit, den Rest-Timer-Start zu registrieren).
     @ViewBuilder
     private var paginatedBody: some View {
-        // DEL-092: empty-check faellt jetzt auf das gefilterte Set —
+        // Empty-check faellt jetzt auf das gefilterte Set —
         // wenn der User Warmups deaktiviert hat, aber ein Tag NUR Warmups
         // enthaelt, zeigen wir die Empty-State-Karte.
-        // P8 Stufe-2: Quelle ist jetzt immer `resolvedExercises` — der
-        // eingefrorene Inhaltsstand dieser Session, nicht mehr der live
-        // gelesene Tag.
         let exercises = resolvedExercises
         if !exercises.isEmpty {
             #if os(iOS)
@@ -648,10 +579,6 @@ public struct ActiveWorkoutView: View {
                 // Loeschen einer Uebung mitten im Ad-Hoc-Workout die bereits
                 // gemountete SetRow-Instanz (samt getippter Werte) fuer die
                 // nachgerueckte Uebung an derselben Position weiter.
-                // P8 Stufe-2: `ResolvedSessionExercise.id` (orderIndex im
-                // Snapshot) ersetzt die frühere `persistentModelID` —
-                // bleibt auch für `.removedFromLiveDay` (kein Live-Objekt
-                // mehr) stabil.
                 ForEach(Array(exercises.enumerated()), id: \.element.id) { idx, item in
                     ScrollView {
                         exercisePageContent(item, idx: idx)
@@ -683,7 +610,7 @@ public struct ActiveWorkoutView: View {
             }
             #endif
         } else if session.isAdHoc {
-            // DEL-096: Empty-State fuer eine frisch gestartete Ad-Hoc-Session.
+            // Empty-State fuer eine frisch gestartete Ad-Hoc-Session.
             // KEIN "Diese Session hat keine Uebungen"-Warnton — das ist hier
             // der erwartete Zustand. Stattdessen freundlicher Hero-CTA, der
             // direkt in den ExercisePicker springt.
@@ -733,7 +660,6 @@ public struct ActiveWorkoutView: View {
                     startRestTimer(for: exercise, entry: entry, setIndex: setIndex)
                     maybeAutoAdvance(after: exercise, targetSets: entry.sets, currentIndex: idx)
                 },
-                // DEL-154: Edit/Delete nur im Ad-Hoc-Workout.
                 onEdit: session.isAdHoc ? { exerciseToEdit = exercise } : nil,
                 onDelete: session.isAdHoc ? { requestDeleteExercise(exercise) } : nil
             )
@@ -742,7 +668,7 @@ public struct ActiveWorkoutView: View {
         }
     }
 
-    /// DEL-096: Hero-Empty-State fuer Ad-Hoc-Sessions ohne geloggte Uebungen.
+    /// Hero-Empty-State fuer Ad-Hoc-Sessions ohne geloggte Uebungen.
     /// Primaerer CTA "Übung hinzufuegen" oeffnet den ExercisePicker.
     /// Sekundaerer Verwerfen-Link, falls der User es sich anders ueberlegt
     /// und gar nicht erst loslegen will — die `.onDisappear`-Sweep-Logik
@@ -767,9 +693,6 @@ public struct ActiveWorkoutView: View {
                         .padding(.horizontal, 32)
                 }
 
-                // DEL-102: Hero-CTA migriert auf .deltiqButtonStyle() — der
-                // zentrale Modifier kapselt Gradient + Glow + Padding und
-                // ersetzt die fruehere manuelle HStack-/Padding-Kaskade.
                 Button {
                     showingAdHocPicker = true
                 } label: {
@@ -826,7 +749,7 @@ public struct ActiveWorkoutView: View {
     }
 
     private var actionsCard: some View {
-        // DEL-092: Save-Button hat KEINE all-sets-completed-Gate — Warmups
+        // Save-Button hat KEINE all-sets-completed-Gate — Warmups
         // (und auch nicht-abgehakte Working-Sets) duerfen den Abschluss
         // niemals blockieren. Es gibt valide Use-Cases ("ich bin warm,
         // ueberspring den Mobility-Block"), die wir nicht bestrafen wollen.
@@ -876,10 +799,10 @@ public struct ActiveWorkoutView: View {
 
     // MARK: Derived
 
-    /// DEL-049: filtert archivierte Urlaubs-Modus-Snapshots aus dem Active-
+    /// Filtert archivierte Urlaubs-Modus-Snapshots aus dem Active-
     /// Workout-Flow — sonst sieht der User bei Plan-Switch Geist-Uebungen
     /// in der TabView. Nur noch als Fallback-Quelle fuer `resolvedExercises`
-    /// genutzt (Alt-Sessions ohne Snapshot) — der Warmup-Filter (DEL-092)
+    /// genutzt (Alt-Sessions ohne Snapshot) — der Warmup-Filter
     /// wird dort zentral auf das AUFGELOESTE Ergebnis angewendet, nicht mehr
     /// hier, damit er fuer Snapshot- UND Fallback-Pfad identisch greift.
     private func orderedExercises(in day: TrainingDay) -> [Exercise] {
@@ -978,17 +901,16 @@ public struct ActiveWorkoutView: View {
     /// guard against typo'd 9000-second rests. Also drives the Live Activity, so
     /// the timer keeps running on the lock-screen and Dynamic Island when the user
     /// backgrounds the app.
-    /// DEL-044: der In-App-Timer-State wird zuerst invalidiert. Die Live-
+    /// Der In-App-Timer-State wird zuerst invalidiert. Die Live-
     /// Activity selbst managed `RestTimerActivityController.startRestTimer`
     /// komplett selbst (reuse-oder-respawn je nach `exerciseName`, siehe
     /// dessen DEL-112-Doku) — kein zusaetzlicher Reset hier noetig.
     /// Garantiert: immer maximal ein laufender Timer pro Workout.
     private func startRestTimer(for exercise: Exercise, entry: TrainingDayContentSnapshot.ExerciseEntry, setIndex: Int) {
-        // DEL-083: Superset-Hook. Wenn diese Uebung Teil einer Superset-Gruppe
+        // Superset-Hook. Wenn diese Uebung Teil einer Superset-Gruppe
         // ist, starten wir die Pause NUR wenn alle Partner-Uebungen den
         // aktuellen Set-Index auch schon abgehakt haben (A1 → B1 → Pause;
         // nicht: A1 → Pause → B1).
-        // P8 Stufe-2: `supersetId` aus dem eingefrorenen Snapshot-Eintrag.
         if let supersetId = entry.supersetId,
            !isSupersetRoundComplete(supersetId: supersetId, setIndex: setIndex) {
             // Partner-Uebung steht noch aus → kein Timer-Start, kein Live-
@@ -1003,10 +925,6 @@ public struct ActiveWorkoutView: View {
         restTimerOriginalSeconds = 0
 
         // ── 2) Validate + neuen Timer setzen ────────────────────────────
-        // Audit-Fix: der vorherige, hier zusaetzlich vorab gerufene Reset
-        // der Live-Activity war redundant und defeated DEL-112s Update-statt-
-        // Respawn-Pfad fuer JEDEN Fall (startRestTimer killt bzw. updated die
-        // bestehende Activity bereits selbst, je nach exerciseName-Treffer).
         // P8 Stufe-2: Pausendauer kommt aus dem eingefrorenen Snapshot-
         // Eintrag, nicht mehr aus der (ggf. extern geänderten) Live-Übung.
         let raw = entry.restSeconds
@@ -1025,7 +943,7 @@ public struct ActiveWorkoutView: View {
             originalSeconds: bounded,
             texts: restTimerLiveTexts(setNumber: setIndex + 1, totalSets: entry.sets)
         )
-        // DEL-204: Background-Feedback. Sound/Haptik der RestTimerBar
+        // Background-Feedback. Sound/Haptik der RestTimerBar
         // feuern nur im Vordergrund — wenn der User das Handy weglegt
         // oder die App wechselt, kam bisher NICHTS. Die Local Notification
         // schließt die Lücke; im Vordergrund unterdrückt der AppDelegate
@@ -1046,14 +964,14 @@ public struct ActiveWorkoutView: View {
         }
     }
 
-    /// DEL-204: räumt die geplante "Pause vorbei"-Notification ab. Muss in
+    /// Räumt die geplante "Pause vorbei"-Notification ab. Muss in
     /// JEDEM Pfad laufen, der den Timer beendet/ersetzt — sonst ploppt das
     /// Banner einer längst geskippten Pause auf.
     private func cancelRestTimerNotification() {
         Task { await ReminderScheduler.cancelRestTimerEnd() }
     }
 
-    /// DEL-083: True wenn fuer alle Uebungen des Supersets der aktuelle
+    /// True wenn fuer alle Uebungen des Supersets der aktuelle
     /// Set-Index bereits geloggt ist. Vergleicht log-counts pro Plan-Uebung
     /// in der Session.
     private func isSupersetRoundComplete(supersetId: UUID, setIndex: Int) -> Bool {
@@ -1104,12 +1022,10 @@ public struct ActiveWorkoutView: View {
         // bzw. eine Schaetzung aus den Saetzen, dann mit zurueckgesetztem Beginn.
         // MUSS vor dem Health-Push unten stehen, der Beginn und Dauer liest.
         session.finalizeTiming(endingAt: Date())
-        // DEL-221: Aggregate ueber den einen Schreiber (recomputeTotals).
-        // DEL-092: exerciseCount zaehlt das, was der User tatsaechlich gemacht
+        // Aggregate ueber den einen Schreiber (recomputeTotals).
+        // exerciseCount zaehlt das, was der User tatsaechlich gemacht
         // hat — wenn Warmups versteckt waren, fliessen sie nicht in die
         // History-Stat. Deshalb explizit uebergeben statt abgeleitet.
-        // P8 Stufe-2: aus `resolvedExercises` (eingefrorener Inhaltsstand),
-        // NICHT mehr aus dem ggf. zwischenzeitlich extern veränderten Live-Tag.
         session.recomputeTotals(exerciseCount: resolvedExercises.count)
         // P8 Stufe-2: ABSICHTLICH KEIN erneuter
         // `TrainingDayContentSnapshotWriter.capture`-Aufruf hier — der bei
@@ -1178,12 +1094,11 @@ public struct ActiveWorkoutView: View {
         // Clear any running rest timer (in-app + Live Activity). Branching:
         //   - PRs detected + Celebrations on → push final state with trophy
         //     headline, fire a local notification, let the activity linger ~8s.
-        //   - PRs detected + Celebrations off (DEL-078) → quiet skip-dismiss,
+        //   - PRs detected + Celebrations off → quiet skip-dismiss,
         //     der Trophy-Room bleibt aber gefuellt fuer den User, der's
         //     spaeter aktiv anschauen will.
         //   - No PRs → quiet skip-dismiss as before.
         restTimerEnd = nil
-        // DEL-204: Workout beendet → keine "Pause vorbei"-Notification mehr.
         cancelRestTimerNotification()
         let celebration = prCelebrationsEnabled
             ? PRCelebration.make(from: detectedPRs, tone: profiles.first?.coachingTone ?? .analytical)
@@ -1207,11 +1122,8 @@ public struct ActiveWorkoutView: View {
 
     private func discardWorkout() {
         restTimerActivity.endRestTimer(reason: .skipped)
-        // Bugfix (Audit): verhindert, dass die `.onDisappear`-Sweep-Logik
-        // unten dieselbe Session/den Tag gleich nochmal loescht (siehe
-        // Kommentar bei `isDiscarding`).
         isDiscarding = true
-        // DEL-096: Ad-Hoc-Sessions schleppen einen ephemeren TrainingDay
+        // Ad-Hoc-Sessions schleppen einen ephemeren TrainingDay
         // mit sich — der muss bei Discard mit weg, sonst bleibt ein
         // verwaister Tag mit `plan: nil` im Store zurueck.
         let adHocDay = session.isAdHoc ? session.day : nil
@@ -1237,23 +1149,21 @@ public struct ActiveWorkoutView: View {
     /// SwiftData reactivity macht den Rest.
     private func addAdHocExercise(from template: ExerciseTemplate) {
         guard let day = session.day else { return }
-        // DEL-149: Library-Base-Name (deutsche Anker-Form) statt
+        // Library-Base-Name (deutsche Anker-Form) statt
         // template.displayName. Begruendung siehe DayEditorView.addExercise.
         // Der locale-aware Display-Lookup laeuft beim Render-Pfad ueber die
         // `Exercise.displayName`-Extension.
         let exercise = Exercise(
             name: template.name,
-            // Settings-Epic Phase 6 (EXLIB-07/09): stabile Rueckreferenz,
+            // Stabile Rueckreferenz,
             // ueberlebt ein spaeteres Umbenennen der Vorlage.
             exerciseTemplateID: template.id,
-            // DEL-157: Cardio/Time-Based starten mit 1 Satz (siehe
-            // DayEditorView.addExercise).
             sets: (template.isCardio || template.isTimeBased) ? 1 : 3,
             orderIndex: day.activeExercises.count,
             isCardio: template.isCardio,
             isTimeBased: template.isTimeBased,
             isCompound: template.isSystemCompound,
-            // DEL-098: Recovery-Faktoren mit propagieren — Ad-Hoc-Sessions
+            // Recovery-Faktoren mit propagieren — Ad-Hoc-Sessions
             // sollen genauso korrekt in den Scoring-Algorithmus fliessen
             // wie Plan-Workouts.
             systemicFatigueFactor: template.systemicFatigueFactor,
@@ -1262,23 +1172,18 @@ public struct ActiveWorkoutView: View {
             axialLoadFactor: template.axialLoadFactor,
             technicalComplexityFactor: template.technicalComplexityFactor,
             recoveryClass: template.recoveryClass,
-            // DEL-163: Muskel + Equipment vom Template uebernehmen (siehe
-            // DayEditorView.addExercise) — sonst Defaults im Editor.
             primaryMuscle: template.primaryMuscle,
             equipment: template.equipment,
             day: day
         )
         modelContext.insert(exercise)
-        // Issue #29: Sportart aus dem Katalog-Template übernehmen, damit
+        // Sportart aus dem Katalog-Template übernehmen, damit
         // der Log-Snapshot sofort den korrekten Typ trägt — kein Raten aus Namen.
         exercise.enduranceSportKind = template.enduranceSportKind
         // P8 Stufe-2: explizite In-Session-Änderung — hängt GENAU diese
         // Übung an den bestehenden Snapshot an, liest NICHT den ganzen
         // Live-Tag erneut.
         TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(exercise, to: session, in: modelContext)
-        // Audit-Fix (Save-Fehler): fehlender context.save() nach dem Insert -
-        // derselbe Musterfehler wie `ExerciseCard.logSet`. Ohne sofortigen
-        // Save haengt die neue Ad-Hoc-Uebung am impliziten Autosave.
         do {
             try modelContext.save()
         } catch {
@@ -1300,8 +1205,6 @@ public struct ActiveWorkoutView: View {
         let trimmed = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let day = session.day else { return }
 
-        // DEL-159: Metadaten aus dem Erstell-Sheet (Muskel/Equipment/Compound)
-        // — siehe DayEditorView.addCustomExercise.
         let loadFactors = ExerciseTemplate.customLoadFactors(isCompound: draft.isCompound)
         let template = ExerciseTemplate(
             name: trimmed,
@@ -1327,10 +1230,7 @@ public struct ActiveWorkoutView: View {
             day: day
         )
         modelContext.insert(exercise)
-        // P8 Stufe-2: siehe addAdHocExercise.
         TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(exercise, to: session, in: modelContext)
-        // Audit-Fix (Save-Fehler): siehe addAdHocExercise - gleicher Fix,
-        // hier mit zwei frisch eingefuegten Objekten (Template + Exercise).
         do {
             try modelContext.save()
         } catch {
@@ -1338,11 +1238,10 @@ public struct ActiveWorkoutView: View {
             modelContext.delete(template)
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        // Audit-Fix (Modul 19): siehe addAdHocExercise.
         session.recomputeTotals(exerciseCount: resolvedExercises.count)
     }
 
-    /// DEL-154: Entry-Point fuer das Entfernen einer Ad-Hoc-Uebung. Hat die
+    /// Entry-Point fuer das Entfernen einer Ad-Hoc-Uebung. Hat die
     /// Uebung in DIESER Session schon geloggte Saetze, fragen wir per
     /// Confirm-Dialog nach (Saetze gehen mit verloren). Sonst entfernen wir
     /// direkt — eine eben erst hinzugefuegte, noch unbenutzte Uebung soll
@@ -1356,7 +1255,7 @@ public struct ActiveWorkoutView: View {
         }
     }
 
-    /// DEL-154: Entfernt eine Ad-Hoc-Uebung samt ihrer in dieser Session
+    /// Entfernt eine Ad-Hoc-Uebung samt ihrer in dieser Session
     /// geloggten Saetze. `ExerciseLog.exercise` ist `.nullify`, also muessen
     /// die Logs explizit geloescht werden (sonst blieben verwaiste Logs mit
     /// Snapshot in der Session-Statistik haengen). Danach den Paginator-Index
@@ -1397,7 +1296,7 @@ public struct ActiveWorkoutView: View {
         if currentPageIndex > remaining {
             currentPageIndex = remaining
         }
-        // DEL-221: Dieser Pfad hat gerade Logs geloescht (Schritt 1), also
+        // Dieser Pfad hat gerade Logs geloescht (Schritt 1), also
         // muessen totalSets/totalVolumeKg mit. Vorher wurde nur
         // exerciseCount aktualisiert und die Summen blieben auf dem Stand
         // VOR dem Delete stehen — unkritisch solange die Session offen ist
@@ -1412,10 +1311,6 @@ public struct ActiveWorkoutView: View {
     /// Eintraege in der History, wenn der User nur kurz reingeschaut und
     /// wieder rausnavigiert hat.
     private func sweepEmptyAdHocSession() {
-        // Bugfix (Audit): `discardWorkout()` already deleted `session` (and
-        // its ad-hoc `day`) and triggered this via `dismiss()` — without this
-        // guard, the still-readable-pre-save `session` would look exactly
-        // like "empty ad-hoc, not completed" and get deleted a second time.
         guard !isDiscarding else { return }
         guard session.isAdHoc,
               !session.isCompleted,
@@ -1482,20 +1377,16 @@ private struct FinishWorkoutSheet: View {
     let durationText: String
     let setsCount: Int
     let volumeText: String
-    /// DEL-137: Session-Category-Branch fuer die summarySection — vorher
-    /// zeigte die Sheet IMMER "Dauer + Saetze + Volumen-kg", was bei
-    /// reinen Cardio-Sessions unsinnig wirkt (siehe statsCard im
-    /// ActiveWorkoutView, der bereits adaptiv ist).
     let sessionCategory: SessionCategory
-    /// DEL-137: Distanz-Text (z.B. "5 km"), nur bei pureCardio + mixed
+    /// Distanz-Text (z.B. "5 km"), nur bei pureCardio + mixed
     /// gerendert.
     let distanceText: String
-    /// DEL-137: Ø Pace ("8:00 /km"), nur bei pureCardio gerendert.
+    /// Ø Pace ("8:00 /km"), nur bei pureCardio gerendert.
     let avgPaceText: String
-    /// DEL-084: Gear-Picker nur einblenden bei Cardio-Sessions — bei Strength
+    /// Gear-Picker nur einblenden bei Cardio-Sessions — bei Strength
     /// hat ein "Laufschuh-Picker" keinen Sinn.
     var showGearPicker: Bool = false
-    /// DEL-084: onConfirm liefert jetzt zusaetzlich das gewaehlte Gear (nil
+    /// onConfirm liefert jetzt zusaetzlich das gewaehlte Gear (nil
     /// bei Strength-Sessions oder wenn User keine Schuhe pflegt).
     let onConfirm: (SessionFeeling, Gear?) -> Void
     let onCancel: () -> Void
@@ -1516,9 +1407,6 @@ private struct FinishWorkoutSheet: View {
     /// Mal auf den bereits erhoehten Wert drauf.
     @State private var isSaving = false
 
-    /// DEL-084: Aktive Gears aus dem Store. Bei Default-Pick nehmen wir
-    /// das Gear mit `isActive == true`, sortiert nach Datum descending
-    /// (zuletzt-erstellte zuerst).
     @Query(filter: #Predicate<Gear> { $0.isActive == true },
            sort: \Gear.createdAt, order: .reverse)
     private var activeGears: [Gear]
@@ -1550,7 +1438,6 @@ private struct FinishWorkoutSheet: View {
                 }
             }
             .onAppear {
-                // Default: zuletzt-genutzten aktiven Schuh vorauswaehlen.
                 if selectedGear == nil {
                     selectedGear = activeGears.first
                 }
@@ -1558,8 +1445,6 @@ private struct FinishWorkoutSheet: View {
         }
     }
 
-    /// DEL-084: Gear-Picker. Listet aktive Gears, Selected-Indicator via
-    /// Checkmark. User kann "Kein Gear" waehlen (selectedGear = nil).
     private var gearPickerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("active.finish.gear", bundle: .module)
@@ -1608,11 +1493,6 @@ private struct FinishWorkoutSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("active.finish.summary", bundle: .module)
                 .font(.headline)
-            // DEL-137: drei-Wege-Branch identisch zum statsCard oben in der
-            // Active-Workout-View. Hier in der Finish-Sheet, da kommt die
-            // Sheet hochgepoppt direkt VOR dem finishWorkout-Pass, sollte
-            // die Eckdaten in derselben Sprache zeigen — kein abrupter
-            // Wechsel von "Distanz/Pace" (live) zu "Saetze/Volumen" (finish).
             HStack(spacing: 0) {
                 summaryStat(label: String(localized: "active.summary.duration", bundle: .module), value: durationText)
                 Divider().frame(height: 32)

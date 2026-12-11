@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// DEL-222: Der EINZIGE Schreiber von `Gear.currentDistanceKm`.
+/// Der EINZIGE Schreiber von `Gear.currentDistanceKm`.
 ///
 /// Regel ab hier: `currentDistanceKm` wird ausserhalb dieser Datei und des
 /// Gear-Editors nicht mehr direkt zugewiesen. Wer Cardio-Logs anlegt, loescht

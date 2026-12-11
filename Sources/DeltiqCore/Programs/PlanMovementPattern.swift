@@ -46,10 +46,8 @@ public enum PlanMovementPattern: String, Sendable, CaseIterable, Hashable {
 
     public var isFundamental: Bool { Self.fundamentals.contains(self) }
 
-    /// "Mehrgelenkig" im Sinne von Issue #310: alle Grundmuster plus Power/Carry.
     public var isMultiJoint: Bool { isFundamental || self == .power || self == .carry }
 
-    /// `false` fuer Dehnungen und Konditionierungsdrills.
     public var isStrengthStimulus: Bool { self != .stretch && self != .conditioning }
 
     /// Exakte Katalognamen, die Ganzkoerper-Konditionierung sind, aber im Katalog
@@ -105,6 +103,5 @@ public enum PlanMovementPattern: String, Sendable, CaseIterable, Hashable {
 }
 
 extension ExerciseTemplateSpec {
-    /// Siehe `PlanMovementPattern.classify`.
     public var planPattern: PlanMovementPattern { PlanMovementPattern.classify(self) }
 }

@@ -237,7 +237,7 @@ public enum TrainingLoadTrendAnalyzer {
             }
         }
 
-        // Modul-5-Audit: bei GLEICHER Schwere-Kategorie entscheidet die
+        // Bei GLEICHER Schwere-Kategorie entscheidet die
         // tatsaechliche Veraenderungsgroesse, nicht strukturell "Laufen
         // zuerst" - sonst kann ein kleinerer Lauf-Prozentwert einen real
         // groesseren Kraft-Anstieg in derselben Kategorie verdecken.

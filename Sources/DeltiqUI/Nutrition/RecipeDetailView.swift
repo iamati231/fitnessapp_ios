@@ -4,8 +4,6 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// Phase 4.3 (2026-10-31): Rezeptdetail-Ansicht mit Portionsanpassung.
-/// Phase 4.4 (2026-10-31): "Zum Tagebuch hinzufügen" persistiert MealEntry + MealItems.
 /// Wird aus MealPlannerView via `MealPlannerRoute.recipeDetail` gepusht.
 ///
 /// OFF-01-konform: unbekannte Naehrwerte werden als "–" angezeigt, niemals als 0.

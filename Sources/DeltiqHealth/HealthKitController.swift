@@ -213,7 +213,6 @@ public final class HealthKitController {
             return .empty
         }
 
-        // Run the four reads in parallel — none depends on another.
         async let dob = service.dateOfBirth()
         async let sexHK = service.biologicalSex()
         async let height: Double? = {
@@ -343,7 +342,7 @@ public final class HealthKitController {
         #endif
     }
 
-    /// Audit-Fix: `.unverified` (siehe `HealthWorkoutWriteOutcome`-Doc) ist per
+    /// `.unverified` (siehe `HealthWorkoutWriteOutcome`-Doc) ist per
     /// Definition NICHT "nachweislich erfolgreich" — `lastSyncDate` darf dafuer
     /// nicht gesetzt werden, sonst zeigt Settings/Measurement faelschlich
     /// "gerade synchronisiert", obwohl der Workout evtl. gar nicht in Health

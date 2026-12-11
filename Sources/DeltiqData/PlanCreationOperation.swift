@@ -24,15 +24,6 @@ import SwiftData
 /// Zustand, keinen fertigen Text — `DeltiqData` kennt `DeltiqUI`s Lokalisierungs-Bundle
 /// nicht. Der Aufrufer leitet die angezeigte Nachricht aus `Outcome` ab, nicht umgekehrt.
 ///
-/// Nachbesserung (Review nach dritter Korrekturrunde, Punkt 2): `committedPlanID` wird jetzt
-/// auch bei einem GANZ NORMALEN Erfolg gesetzt, nicht nur bei `createdButRebindFailed`. Vorher
-/// galt die Duplikat-Sicherheit nur fuer den Rebind-Fehlerfall — ein wiederholter `attempt(...)`-
-/// Aufruf NACH einem bereits erfolgreichen, unproblematischen Durchlauf (z.B. durch einen nicht
-/// korrekt gesperrten Doppel-Tap) haette weiterhin ein zweites Mal `create()` aufgerufen und
-/// einen echten zweiten Plan angelegt. Die Garantie gilt jetzt uneingeschraenkt: SOBALD diese
-/// Instanz irgendeinen Plan erfolgreich erzeugt hat, ruft sie `create()` nie wieder auf - jeder
-/// weitere Aufruf loest nur noch denselben Plan auf.
-///
 /// Nachbesserung (Review nach dritter Korrekturrunde, Punkt 3): `completion` (optional) ist ein
 /// einmalig auszufuehrender Abschluss (z.B. ein Fachlich-Status/Fingerprint-Abschluss beim
 /// Cardio-Coaching-Handoff), der von der eigentlichen Planerstellung GETRENNT, aber an denselben

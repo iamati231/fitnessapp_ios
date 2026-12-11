@@ -7,12 +7,6 @@ import DeltiqCore
 /// oder als statisches erstes Frame (Auswahl-Listen, kein Ruckeln beim
 /// Scrollen). Zeigt einen Platzhalter, wenn `ExerciseMediaProvider` kein
 /// GIF kennt — nie ein falsches GIF, nie ein Crash.
-///
-/// Erstes `UIViewRepresentable` in diesem Repo (siehe `SwipeBackEnabler`
-/// in `Theme.swift` fuer das einzige bisherige UIKit-Interop-Beispiel,
-/// dort allerdings `UIViewControllerRepresentable`) — entsprechend
-/// ausfuehrlich kommentiert, weil es hier keine etablierte Konvention
-/// gibt, an der sich spaetere Aenderungen orientieren koennten.
 public struct ExerciseGifView: View {
     private let exerciseName: String
     private let displayName: String

@@ -4,7 +4,7 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// DEL-084: Verwaltung der Equipment-Liste (primaer Laufschuhe). Listet alle
+/// Verwaltung der Equipment-Liste (primaer Laufschuhe). Listet alle
 /// `Gear`-Eintraege mit Progress-Bar (gelaufene / max km) und Markierung
 /// rot, wenn ueber Maximum. Add via Header-Action, Edit via Row-Tap,
 /// Delete via explizitem Knopf (kein List mehr, also keine Swipe-Geste).
@@ -16,8 +16,6 @@ public struct GearListView: View {
 
     @State private var editingGear: Gear?
     @State private var showingNewGearSheet = false
-    /// GEAR-05: Bestätigung vor dem (irreversiblen) Löschen — analog zum
-    /// Custom-Exercise-Löschen in `ExerciseLibraryView`.
     @State private var pendingDelete: Gear?
     @State private var deleteErrorMessage: String?
     @State private var undoToast: String?
@@ -29,9 +27,6 @@ public struct GearListView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt von SettingsView gepusht (kein
-            // eigener Zwischen-Hub) - Eyebrow zeigt den Tab, selbes Muster wie
-            // BackupListView/DataExportView.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "gear.list.title", bundle: .module),
@@ -202,10 +197,6 @@ public struct GearListView: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
 
-                // Ersetzt das bisherige .onDelete-Swipe (List-exklusiv,
-                // funktioniert nicht mehr ausserhalb einer List) durch einen
-                // expliziten Loesch-Knopf pro Zeile. BL-05-Lehre (Phase 5):
-                // Tap-Ziel mind. 44x44pt, eigenes Accessibility-Label.
                 Button {
                     pendingDelete = gear
                 } label: {
@@ -284,7 +275,7 @@ private struct GearEditorView: View {
     @State private var type: GearType = .shoe
     @State private var maxDistance: Double = 800
     @State private var currentDistance: Double = 0
-    /// Modul-6-Audit: Schnappschuss von `currentDistanceKm` beim Oeffnen.
+    /// Schnappschuss von `currentDistanceKm` beim Oeffnen.
     /// Anders als die uebrigen vier Felder hat dieses einen zweiten,
     /// nebenlaeufigen Schreiber (`GearOdometer`, z.B. Workout-Abschluss mit
     /// diesem Gear waehrend das Sheet offen bleibt) — `isDirty`/`save()`
@@ -294,24 +285,16 @@ private struct GearEditorView: View {
     @State private var loadedCurrentDistance: Double = 0
     @State private var isActive: Bool = true
     @State private var didInit: Bool = false
-    /// UI-Refactor (DeltiqHeader-Muster): siehe `BodyDataEditorView`.
     @State private var showingDiscardConfirm = false
     /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
     /// Schutz — `save()` legt im `.new`-Modus per `insert()` ein neues
     /// `Gear` an; ohne Guard koennten zwei schnell aufeinanderfolgende Taps
     /// zwei Eintraege anlegen.
     @State private var isSaving = false
-    /// Task 5: sichtbare Fehlermeldung — `save()` rief bisher GAR kein
-    /// `modelContext.save()` auf (verliess sich komplett auf SwiftDatas
-    /// impliziten Autosave), ein fehlgeschlagener Schreibvorgang sah fuer
-    /// den Nutzer wie Erfolg aus. Gleiches Inline-Muster wie
-    /// `GearListView.deleteErrorMessage` oben im selben File.
     @State private var saveErrorMessage: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            // UI-Refactor (DeltiqHeader-Muster fuer Editoren): ersetzt
-            // natives Cancel/Save-Toolbar, siehe `BodyDataEditorView`.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: navigationTitle,
@@ -464,7 +447,7 @@ private struct GearEditorView: View {
             gear.name = trimmed
             gear.type = type
             gear.maxDistanceKm = maxDistance
-            // Modul-6-Audit: nur zurueckschreiben, wenn der User das Feld
+            // Nur zurueckschreiben, wenn der User das Feld
             // selbst angefasst hat - sonst wuerde eine zwischenzeitliche
             // GearOdometer-Buchung hier stillschweigend wieder verworfen.
             if currentDistance != loadedCurrentDistance {
@@ -472,10 +455,6 @@ private struct GearEditorView: View {
             }
             gear.isActive = isActive
         }
-        // Task 5: vorher GAR kein `context.save()` hier — verliess sich
-        // komplett auf SwiftDatas impliziten Autosave (derselbe Musterfehler
-        // wie `DayEditorView.saveAndDismiss()`/`GearListView.confirmDelete`
-        // oben im selben File, das den Save bereits korrekt macht).
         do {
             try modelContext.save()
         } catch {

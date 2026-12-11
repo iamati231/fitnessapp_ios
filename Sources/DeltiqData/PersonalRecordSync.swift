@@ -139,11 +139,6 @@ public enum PersonalRecordSync {
     /// every completed session in chronological order. Each session sees only
     /// the sessions BEFORE it as history, matching the live save-hook semantics.
     ///
-    /// Use this for:
-    ///   - First-launch backfill when the user already has completed sessions
-    ///     from before this feature shipped.
-    ///   - Manual "neu berechnen" after the user deleted/edited sessions.
-    ///
     /// Returns the number of PR rows produced (useful for a confirmation toast).
     @discardableResult
     public static func rebuild(in context: ModelContext) -> Int {
@@ -206,18 +201,18 @@ public enum PersonalRecordSync {
 
     // MARK: - Internals
 
-    /// DEL-051: Maps `ExerciseLog` to `LiftAttempt`, snapshot-first. Logs
+    /// Maps `ExerciseLog` to `LiftAttempt`, snapshot-first. Logs
     /// ohne Snapshot UND ohne Live-Exercise (sehr alte Orphans) werden
     /// uebersprungen, sonst nutzen wir entweder den persistierten Snapshot
     /// oder fallbacken auf die noch-lebende Exercise-Referenz.
-    /// Audit-Fix: Warmup-/Cooldown-Saetze duerfen nie einen PR setzen oder
+    /// Warmup-/Cooldown-Saetze duerfen nie einen PR setzen oder
     /// verdecken (dieselbe Rollen-Pruefung wie `MuscleSetExtractor`, #79).
     private static func liftAttempts(from logs: [ExerciseLog]) -> [LiftAttempt] {
         logs.compactMap { log -> LiftAttempt? in
             guard let name = log.resolvedExerciseName, log.resolvedIsWorkingSet else { return nil }
             return LiftAttempt(
                 exerciseName: name,
-                // Settings-Epic Phase 6 (EXLIB-07/09): stabile ID durchreichen,
+                // Stabile ID durchreichen,
                 // damit PRDetector ueber Umbenennen hinweg korrekt gruppiert.
                 exerciseTemplateID: log.resolvedExerciseTemplateID,
                 weightKg: log.weight,
@@ -225,17 +220,17 @@ public enum PersonalRecordSync {
                 date: log.date,
                 isCardio: log.resolvedIsCardio,
                 isTimeBased: log.resolvedIsTimeBased,
-                // DEL-064: Cardio-Felder mit-mappen, sodass der PRDetector
+                // Cardio-Felder mit-mappen, sodass der PRDetector
                 // distance/pace-PRs detecten kann.
                 distanceKm: log.distanceKm,
                 durationSeconds: log.durationSeconds,
-                // DEL-156: Equipment fuer die PR-Gruppierung pro Modalitaet.
+                // Equipment fuer die PR-Gruppierung pro Modalitaet.
                 cardioEquipment: log.resolvedCardioEquipment
             )
         }
     }
 
-    /// DEL-051: Pulls every log from completed sessions BEFORE `session`.
+    /// Pulls every log from completed sessions BEFORE `session`.
     /// Wichtig: vorher hatte ein `.cascade`-Delete der Plan-Uebung den
     /// `log.exercise`-Pointer mit-genommen → Historie verschwand aus PR-
     /// Detection. Jetzt nutzen wir die Snapshot-Felder, sodass auch
@@ -384,7 +379,7 @@ public enum PersonalRecordSync {
                     isTimeBased: log.resolvedIsTimeBased,
                     distanceKm: log.distanceKm,
                     durationSeconds: log.durationSeconds,
-                    // DEL-156: Equipment fuer die PR-Gruppierung pro Modalitaet.
+                    // Equipment fuer die PR-Gruppierung pro Modalitaet.
                     cardioEquipment: log.resolvedCardioEquipment
                 )
             }

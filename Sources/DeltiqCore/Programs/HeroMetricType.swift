@@ -5,7 +5,7 @@ import Foundation
 /// des Arrays bestimmt die Render-Reihenfolge der drei Top-Cards, und
 /// nicht-enthaltene Cases sind versteckt.
 ///
-/// **Designziel:** das gleiche Pattern wie `DashboardWidgetType` (DEL-109),
+/// **Designziel:** das gleiche Pattern wie `DashboardWidgetType`,
 /// aber fuer die Hero-Reihe oben auf dem Dashboard. User kann frei
 /// entscheiden welche Body-Metriken er als prominente "wie-bin-ich-grade"-
 /// Anker sehen will.
@@ -15,10 +15,6 @@ import Foundation
 /// Length 1-2 = entsprechend weniger Cards. Length 3 = Default.
 /// Mehr als 3 wuerden das HStack-Layout sprengen — clamping uebernimmt
 /// die Settings-UI, nicht das Model.
-///
-/// **Phase-1-Cases (5):** alle aus den schon persistierten Measurement-
-/// Feldern bzw. dem Profile-Height berechenbar. KEINE HealthKit-Quellen
-/// (kommt mit Phase 3) — Phase 1 ist 100% offline & permission-frei.
 ///
 /// **Neue Cases:** raw-Value ist der Persistenz-Schluessel — rename =
 /// Storage-Migration noetig. Neue Cases bei Bedarf am Ende anhaengen,
@@ -67,7 +63,6 @@ public enum HeroMetricType: String, Codable, Sendable, CaseIterable, Hashable {
     /// Card-Layout: Wert ohne Unit (Anzahl).
     case stepsToday
 
-    /// xcstrings-Lookup-Key: `heroMetric.{rawValue}.label`.
     public var localizationKey: String {
         "heroMetric.\(rawValue).label"
     }

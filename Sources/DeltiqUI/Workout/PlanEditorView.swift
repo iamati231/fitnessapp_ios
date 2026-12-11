@@ -24,22 +24,19 @@ public struct PlanEditorView: View {
 
     @Query private var allPlans: [TrainingPlan]
 
-    /// DEL-050: alle aktuell als `isActive == true` markierten Plaene. Wenn das
+    /// Alle aktuell als `isActive == true` markierten Plaene. Wenn das
     /// genau {self} oder leer ist, syncen wir den Profile-Env still mit; sonst
     /// stellen wir dem User die Multi-Plan-Frage.
     @Query(filter: #Predicate<TrainingPlan> { $0.isActive == true })
     private var activePlans: [TrainingPlan]
 
-    /// DEL-050: Source of Truth fuer den globalen Trainingsort. Ein Profil-
+    /// Source of Truth fuer den globalen Trainingsort. Ein Profil-
     /// Eintrag pro App-Install (Singleton-Convention). Wenn nil, ist der User
     /// noch im Onboarding und es gibt keinen globalen Env zu syncen — der
     /// Bottom-Up-Pfad bleibt dann lokal.
     @Query private var userProfiles: [UserBodyProfile]
 
-    // DEL-022 — Environment-Swap-State
     @State private var pendingEnvironmentSwap: PendingEnvironmentSwap?
-    /// UI-Ticket ("Mehr-Informationsarchitektur"): siehe `planMenuAction`/
-    /// `body`'s `.sheet` unten.
     @State private var showingExerciseLibrary = false
     // DEL-049 — Restore-Prompt-State (Urlaubs-Modus zu Ende). Separat vom
     // adapt-State, weil das UI-Wording, die Buttons UND die ausgefuehrte
@@ -55,9 +52,6 @@ public struct PlanEditorView: View {
     /// loescht ein aelterer Clear-Task eine juengere, noch aktive Meldung).
     @State private var swapResultToastGeneration = 0
 
-    /// UI-Refactor (DeltiqHeader-Muster): zeigt den Verwerfen-Dialog, wenn
-    /// der Zurueck-Chevron bei vorhandenen Aenderungen (`isDirty`) angetippt
-    /// wird, statt sofort zu schliessen.
     @State private var showingDiscardConfirm = false
     @State private var pendingDeleteDayOffsets: IndexSet?
 
@@ -119,7 +113,7 @@ public struct PlanEditorView: View {
     /// u.a. in dieser Datei — direkt pruefbar per `@testable import` ohne
     /// lebenden SwiftUI-Graph (siehe `Tests/DeltiqUITests`).
     ///
-    /// PR #54 Review: war vorher ein `let`, einmalig in `init` erfasst — ein
+    /// War vorher ein `let`, einmalig in `init` erfasst — ein
     /// `plan`, der ZWISCHEN `init` und einem SPAETEREN `body`-Durchlauf
     /// geloescht wird, haette diese Pruefung nicht mehr erneut gesehen. Ein
     /// `body`-Rerun (z.B. durch `@Query allPlans`/`activePlans` oder jedes
@@ -185,11 +179,6 @@ public struct PlanEditorView: View {
             )
 
             List {
-                // DEL-030 + DEL-035: Templates sind jetzt voll editierbar wie
-                // Custom-Plaene — kein Lock-Banner, kein "Programm-Typ"/"Beschreibung"-
-                // Feld mehr in der UI. metaSection nur noch der Plan-Name.
-                // settingsSection (Wochen/Trainingsort/Active) wandert nach UNTEN
-                // unter daysSection, damit die Trainings-Liste oben bleibt.
                 metaSection
                 equipmentGapSection
                 daysSection
@@ -222,14 +211,14 @@ public struct PlanEditorView: View {
         // DEL-022 + DEL-031 + DEL-049 + DEL-050 — Trainingsort-Wechsel feuert
         // einen mehrstufigen Flow:
         //
-        //   * SCHRITT A (DEL-050 Bottom-Up-Sync): je nach Anzahl anderer
+        //   * SCHRITT A: je nach Anzahl anderer
         //     aktiver Plaene entweder still den Profile-Env synchronisieren
         //     ODER den User mit dem Multi-Plan-Sync-Dialog fragen, ob alle
         //     anderen Plaene mit umgestellt werden sollen. Nur wenn der User
         //     "Nur fuer diesen Plan" waehlt, bleibt der globale Wert wie er
         //     war.
         //
-        //   * SCHRITT B (DEL-049 Restore vs. DEL-022 Adapt): Frage nach den
+        //   * SCHRITT B: Frage nach den
         //     Uebungen DIESES Plans. Restore wenn archivierte Originale im
         //     neuen Env wieder passen, sonst klassischer Adapt-Prompt. Wird
         //     vom Schritt-A-Flow direkt im Anschluss aufgerufen.
@@ -238,22 +227,6 @@ public struct PlanEditorView: View {
         // Schritt A laeuft trotzdem — Metadaten-Sync ist auch ohne Uebungen
         // relevant (User koennte spaeter welche hinzufuegen wollen).
         .onChange(of: plan.targetEnvironment) { oldValue, newValue in
-            // UI-Refactor (Korrektur, 2. Anlauf): ein `revertToSnapshot()`-
-            // Rueckschreiben ist kein neuer User-Edit — darf nicht nochmal
-            // den Migrations-Dialog ausloesen. Die urspruengliche Fassung
-            // setzte `isApplyingSnapshot` synchron in `revertToSnapshot()`
-            // wieder auf `false`, BEVOR dieser Handler ueberhaupt feuert
-            // (SwiftUI ruft `.onChange` nach dem Update-Zyklus auf, nicht
-            // innerhalb desselben synchronen Closures) — die Pruefung sah
-            // dadurch immer `false`, unterdrueckte also nie etwas (Fund
-            // einer unabhaengigen Code-Review). Fix: `isApplyingSnapshot`
-            // wird NUR in `revertToSnapshot()` auf `true` gesetzt (und zwar
-            // nur, wenn sich `targetEnvironment` dort nachweislich aendert —
-            // `.onChange` feuert garantiert bei jeder echten Aenderung,
-            // das Flag kann also nie "haengen bleiben"). Konsumiert wird es
-            // ausschliesslich HIER, beim tatsaechlichen Feuern — unabhaengig
-            // vom Timing zwischen dem synchronen Rueckschreiben und SwiftUIs
-            // Update-Zyklus.
             if isApplyingSnapshot {
                 isApplyingSnapshot = false
                 return
@@ -272,13 +245,9 @@ public struct PlanEditorView: View {
                 }
                 continueWithAdaptOrRestorePrompt(pending)
             } else {
-                // Mehrere aktive Plaene → User darf entscheiden.
                 pendingGlobalSync = pending
             }
         }
-        // DEL-050 — Multi-Plan-Sync-Dialog. Erscheint nur wenn der User
-        // mehrere aktive Plaene hat. Drei Buttons: alle + global syncen,
-        // nur diesen Plan aendern, oder die Picker-Aenderung verwerfen.
         .confirmationDialog(
             Text("planEditor.globalSync.title", bundle: .module),
             isPresented: Binding(
@@ -331,7 +300,6 @@ public struct PlanEditorView: View {
                 Text("planEditor.envSwap.justEnv", bundle: .module)
             }
             Button(role: .cancel) {
-                // Picker rueckgaengig machen
                 revertTargetEnvironment(to: swap.oldEnv)
                 pendingEnvironmentSwap = nil
             } label: {
@@ -340,7 +308,6 @@ public struct PlanEditorView: View {
         } message: { swap in
             Text("planEditor.envSwap.message", bundle: .module)
         }
-        // DEL-049 — Restore-Dialog ("Urlaubs-Modus zu Ende").
         .confirmationDialog(
             Text("profile.envRestore.title", bundle: .module),
             isPresented: Binding(
@@ -401,10 +368,6 @@ public struct PlanEditorView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        // UI-Ticket ("Mehr-Informationsarchitektur"): kontextueller Zugang
-        // zur bestehenden Uebungsbibliothek beim Bearbeiten eines Plans -
-        // oeffnet dieselbe `ExerciseLibraryView` wie unter "Mehr" und wie
-        // `PlanBuilderView`s Alternativen-Dialog, kein zweiter Screen.
         .sheet(isPresented: $showingExerciseLibrary) {
             NavigationStack {
                 ExerciseLibraryView()
@@ -491,7 +454,7 @@ public struct PlanEditorView: View {
     /// `PlanGeneratorInstantiator.recalculate`) und meldet per Toast, wie
     /// viele Tage tatsaechlich ueberschrieben wurden - alle vom User seither
     /// bearbeiteten Tage bleiben unangetastet stehen.
-    /// Phase-2-Spezifikation (Issue #308), Punkt 10: uebergibt denselben
+    /// Phase-2-Spezifikation, Punkt 10: uebergibt denselben
     /// frisch aufgeloesten `equipmentPlanningContext` wie die Luecken-Warnung
     /// oben (`equipmentGapSection`), damit seither geaendertes Equipment auch
     /// tatsaechlich in die Neuberechnung einfliesst statt nur angezeigt zu werden.
@@ -559,7 +522,6 @@ public struct PlanEditorView: View {
         showTransientToast(message)
     }
 
-    // DEL-118: route durch die zentrale .localizedName-Extension.
     private func environmentLabel(_ env: EnvironmentType) -> String {
         String(localized: env.localizedName)
     }
@@ -584,9 +546,6 @@ public struct PlanEditorView: View {
             isApplyingSnapshot = true
         }
         snapshot.apply(to: plan)
-        // UI-Refactor (Korrektur V1): Tage, die beim Oeffnen schon da waren,
-        // zurueck auf ihren urspruenglichen Wochentag — ignoriert seitdem
-        // neu angelegte/geloeschte Tage (siehe `dayWeekdayAtOpen`-Doc).
         revertDayOrder(usingSnapshot: dayWeekdayAtOpen)
         // UI-Refactor (Korrektur V3): `snapshot.apply` schreibt `isActive`
         // immer auf den Baseline-Wert zurueck. `otherActivePlanIDAtOpen` ist
@@ -643,7 +602,7 @@ public struct PlanEditorView: View {
         snapshot.targetEnvironment = plan.targetEnvironment
     }
 
-    /// DEL-030: Plaene sind jetzt IMMER editierbar. `plan.isTemplate` bleibt
+    /// Plaene sind jetzt IMMER editierbar. `plan.isTemplate` bleibt
     /// im Model fuer eventuelle zukuenftige Read-Only-Surface (z.B. App-Store-
     /// Curated-Showcase-Plaene), aktuell aber durchgehend false nach
     /// ProgramInstantiator. Diese Property ist daher legacy-stub, gibt
@@ -734,7 +693,7 @@ public struct PlanEditorView: View {
     /// erreichbar sein — darf weder durch den 2-Action-Cap verdraengt
     /// werden noch (waehrend des Reorder-Modus) Icon/Position mit einem
     /// "Reorder fertig"-Haekchen teilen. "Neu rechnen" (README 2.20) UND
-    /// der Tage-Reorder-Toggle (DEL-095) wandern deshalb BEIDE in EIN
+    /// der Tage-Reorder-Toggle wandern deshalb BEIDE in EIN
     /// Ellipsis-Menu — `saveAction` ist dadurch immer genau 1 der
     /// hoechstens 2 Actions und immer die LETZTE (am weitesten rechts,
     /// `ForEach(actions)` rendert in Array-Reihenfolge, siehe Theme.swift).
@@ -802,11 +761,6 @@ public struct PlanEditorView: View {
         })
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): Autosave-Screen (siehe
-    /// `ExerciseEditorView`). Ruft seit dem Plan-Editor-Persistenzbugfix
-    /// `saveAndDismiss()` auf (siehe dortige Dokumentation) — vorher war das
-    /// ein reines "Fertig" ohne eigenen Speicher-Schritt. Kein Validitaets-
-    /// Gate auf diesem Screen → kein `isDisabled`.
     private var saveAction: DeltiqHeaderAction {
         DeltiqHeaderAction(
             systemImage: "checkmark",
@@ -847,7 +801,7 @@ public struct PlanEditorView: View {
 
     // MARK: Sections
 
-    /// Legacy Template-Banner — wird nicht mehr aus body referenziert (DEL-030).
+    /// Legacy Template-Banner — wird nicht mehr aus body referenziert.
     /// Bleibt fuer eventuell zukuenftige Showcase-Plaene als Stub erhalten.
     private var templateBanner: some View {
         Section {
@@ -870,16 +824,12 @@ public struct PlanEditorView: View {
         .listRowBackground(Color.Deltiq.surface)
     }
 
-    /// Eyebrow-Stil statt der nativen List-Section-Header-Konvention
-    /// (Caps-Grau). `.textCase(nil)` verhindert, dass List den bereits
-    /// grossgeschriebenen String noch einmal automatisch transformiert.
-    /// DEL-035: nur noch der Plan-Name in der Meta-Section. `programType` ist
+    /// Nur noch der Plan-Name in der Meta-Section. `programType` ist
     /// ein interner Identifier (z.B. "full_body", "ppl") fuer Recommendation-
     /// Logik und gehoert nicht ins User-UI. `descriptionText` lebt nur im
     /// Template-Picker, im PlanEditor unnoetig.
     private var metaSection: some View {
         Section {
-            // DEL-125: customName + localizedSystemName-Placeholder.
             TextField(
                 text: Binding(
                     get: { plan.customName ?? "" },
@@ -1022,7 +972,6 @@ public struct PlanEditorView: View {
         .listRowSeparatorTint(Color.Deltiq.divider)
     }
 
-    /// DEL-053 — Picker-Binding fuer den optionalen Plan-RIR-Override.
     private var progressionRIRBinding: Binding<Float?> {
         Binding(
             get: { plan.progressionTargetRIROverride },
@@ -1064,8 +1013,6 @@ public struct PlanEditorView: View {
                 sectionHeaderForKey("planEditor.section.trainingDays")
                 Spacer()
                 if !isReadOnly {
-                    // Menu statt Single-Button-Action: User entscheidet pro Klick,
-                    // ob Trainings- oder Ruhetag (DEL-021/023).
                     Menu {
                         Button {
                             createNewDay(type: .custom)
@@ -1106,7 +1053,6 @@ public struct PlanEditorView: View {
 
     // MARK: Derived
 
-    /// Days sorted Mon-first via the shared `PlanNavigator` helper.
     private var orderedDays: [TrainingDay] {
         PlanNavigator.sortByWeekdayMondayFirst(plan.days)
     }
@@ -1118,7 +1064,7 @@ public struct PlanEditorView: View {
             for other in allPlans where other.persistentModelID != plan.persistentModelID {
                 other.isActive = false
             }
-            // P6.1: eine echte Re-Aktivierung ueber diesen Schalter ist ein
+            // Eine echte Re-Aktivierung ueber diesen Schalter ist ein
             // neuer, realer Zeitpunkt — kein erfundenes Datum. Wird bei
             // einem Discard der gesamten Editor-Sitzung zusammen mit
             // `isActive` wieder auf den Baseline-Wert zurueckgesetzt (siehe
@@ -1176,9 +1122,6 @@ public struct PlanEditorView: View {
             showTransientToast(String(localized: "day.editor.save.failed", bundle: .module))
             return
         }
-        // Bei Ruhetagen lassen wir den User auf der Liste — er kann den Tag
-        // bei Bedarf umbenennen, aber muss nicht zwingend in den Editor.
-        // Bei Trainingstagen springen wir direkt rein um Uebungen hinzuzufuegen.
         if type != .rest {
             navigation.workoutPath.append(day)
         }
@@ -1221,7 +1164,7 @@ public struct PlanEditorView: View {
         }
     }
 
-    /// DEL-095: Drag&Drop-Reorder fuer Trainingstage. `TrainingDay` hat
+    /// Drag&Drop-Reorder fuer Trainingstage. `TrainingDay` hat
     /// keinen `orderIndex`, sondern wird per `weekday`-Wert (1=So, 2=Mo, ...
     /// 7=Sa) sortiert. Beim Reorder rotieren wir die EXISTING weekday-Werte
     /// auf die neue Position-Reihenfolge — z.B. Mo/Mi/Fr-Plan (wd 2/4/6),
@@ -1241,7 +1184,7 @@ public struct PlanEditorView: View {
         }
     }
 
-    /// DEL-022 / DEL-047 / DEL-049: Delegiert an `PlanEnvironmentMigrator`.
+    /// Delegiert an `PlanEnvironmentMigrator`.
     /// Die eigentliche Swap-Logik lebt dort, damit Profil-Sync, Bottom-Up
     /// und Urlaubs-Modus-Restore alle den selben Algorithmus nutzen.
     /// Archive-statt-delete-Semantik: die alten Uebungen werden NICHT
@@ -1262,7 +1205,7 @@ public struct PlanEditorView: View {
         rebaselineTargetEnvironment()
     }
 
-    /// DEL-049: gegen-Operation zu `performEnvironmentSwap`. Reaktiviert die
+    /// Gegen-Operation zu `performEnvironmentSwap`. Reaktiviert die
     /// archivierten Originale und entsorgt die Urlaubs-Modus-Ersatzuebungen.
     private func performEnvironmentRestore(to newEnv: EnvironmentType) {
         let result = PlanEnvironmentMigrator.restoreOriginals(
@@ -1293,9 +1236,6 @@ private struct DayRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // DEL-105: Wochentag-Badge im Brand-Stil — gedimmter Orange-Tint
-            // plus voller Orange-Text. Subtiler als der frueher blaue Gradient,
-            // weniger Visual Noise wenn die ganze Woche untereinander steht.
             VStack {
                 Text(weekdayShort(day.weekday))
                     .font(.system(size: 12, weight: .bold))
@@ -1310,11 +1250,9 @@ private struct DayRow: View {
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                // DEL-123: day.displayName resolved via TrainingDay.localizationKey
                 Text(day.displayName)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(Color.primary)
-                // DEL-123: format-string via xcstrings statt hardcoded DE.
                 Text(String(format: String(localized: "plan.dayRow.exerciseCount", bundle: .module),
                             day.activeExercises.count,
                             intensityLabel(day.nextIntensity)))
@@ -1331,7 +1269,6 @@ private struct DayRow: View {
         return symbols[weekday - 1]
     }
 
-    // Audit-Fund Modul 21: war hartcodiert Deutsch statt lokalisiert, siehe environmentLabel oben.
     private func intensityLabel(_ intensity: DayIntensity) -> String {
         String(localized: intensity.localizedName)
     }
@@ -1354,7 +1291,7 @@ struct PlanMetaSnapshot: Equatable {
     var progressionTargetRIROverride: Float?
     var targetEnvironment: EnvironmentType
     var isActive: Bool
-    /// P6.1: muss zusammen mit `isActive` erfasst/zurueckgeschrieben werden
+    /// Muss zusammen mit `isActive` erfasst/zurueckgeschrieben werden
     /// — sonst wuerde ein verworfener Re-Aktivierungs-Tap (`setActive(true)`
     /// stempelt sofort `Date()`, siehe dort) beim Discard zwar `isActive`,
     /// nicht aber den dabei gesetzten Zeitstempel zuruecksetzen.

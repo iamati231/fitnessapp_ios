@@ -1,9 +1,3 @@
-// Settings-Epic Phase 5 (docs/SETTINGS_UX_AUDIT.md, Befund RS-03a): App-Reset
-// (`SettingsView.resetApp`) und destruktiver Replace-Import
-// (`DataImportService.wipeAllUserData`) loeschten denselben Satz von
-// SwiftData-Typen in derselben Reihenfolge, gepflegt als zwei unabhaengige
-// Kopien — das Repo-README warnte bereits vor genau diesem Drift-Risiko.
-//
 // `ExerciseTemplate` ist bewusst NICHT Teil dieser gemeinsamen Funktion:
 // Reset loescht ALLE Templates (System eingeschlossen) und reseedet sie
 // danach ueber den `LibrarySeeder`; ein Replace-Import loescht nur
@@ -46,7 +40,7 @@ public enum UserDataWipe {
         // Children-first trotz .cascade-Regel, gleiches Muster wie oben.
         try deleteEach(of: PlannedMealAssignment.self, in: context)
         try deleteEach(of: DailyMealPlan.self,         in: context)
-        // DEL-219: Gear muss NACH ExerciseLog/WorkoutSession stehen, damit
+        // Gear muss NACH ExerciseLog/WorkoutSession stehen, damit
         // deren nullify-Relationship zu Gear schon aufgeloest ist, bevor
         // Gear selbst geloescht wird.
         try deleteEach(of: Gear.self,                in: context)

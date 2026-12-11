@@ -25,12 +25,12 @@ public struct RootView: View {
     @State private var restTimerActivity = RestTimerActivityController()
     @State private var prNotifications = PRNotificationCenter()
 
-    /// DEL-018: User-Praeferenz fuer Hell/Dunkel/System. Wird in SettingsView
+    /// User-Praeferenz fuer Hell/Dunkel/System. Wird in SettingsView
     /// per Picker gesetzt und hier global via .preferredColorScheme() auf die
     /// ganze App angewandt. "system" → nil (folgt iOS-Einstellung).
     @AppStorage("pref_appearance") private var appearanceRaw: String = "system"
 
-    /// DEL-134: Globaler Reset-Gate-Flag. SettingsView.resetApp() setzt
+    /// Globaler Reset-Gate-Flag. SettingsView.resetApp() setzt
     /// das auf true VOR der SwiftData-Deletion. Solange true, rendern
     /// wir eine sichere ProgressView statt MainTabView/OnboardingView —
     /// kein Sub-View kann waehrend der Deletion-Async-Phase auf stale
@@ -65,8 +65,6 @@ public struct RootView: View {
                 MainTabView()
             }
         }
-        // Crossfade when the @Query result flips from empty to non-empty (and vice
-        // versa, e.g. after a Settings reset).
         .animation(.easeInOut(duration: 0.25), value: profiles.isEmpty)
         .animation(.easeInOut(duration: 0.25), value: isResetting)
         .environment(navigation)
@@ -74,7 +72,7 @@ public struct RootView: View {
         .environment(restTimerActivity)
         .environment(prNotifications)
         .preferredColorScheme(preferredColorScheme)
-        // DEL-076: Deep-Link-Bridge. App-Layer-Handler posted Notifications,
+        // Deep-Link-Bridge. App-Layer-Handler posted Notifications,
         // wir routen hier auf AppNavigation. `.onReceive` mit
         // `NotificationCenter.default.publisher(for:)` ist die kanonische
         // SwiftUI-Form fuer Foundation-Notifications.
@@ -121,14 +119,7 @@ public struct RootView: View {
             // bestehende Dubletten jeden Start als "schon vorhanden" gelten,
             // ohne je bereinigt zu werden. Idempotent.
             LibrarySeeder.deduplicateTemplatesIfNeeded(in: modelContext)
-            // Seed the canonical exercise library on first launch (idempotent
-            // — fetchCount short-circuits when rows already exist).
             LibrarySeeder.seedIfNeeded(in: modelContext)
-            // Final-review fix (critical): was only ever called from
-            // AddMealView's #Preview and tests, so on a real device
-            // @Query FoodCatalogEntry stayed empty forever and no food
-            // could ever be added. Idempotent — fetchCount short-circuits
-            // when rows already exist, same as LibrarySeeder above.
             FoodCatalogSeeder.seedIfNeeded(in: modelContext)
             // UX-Katalog-Erweiterung: Backfill fuer System-Katalogeintraege,
             // die NACH dem ersten Seed hinzugekommen sind (130 -> 234
@@ -143,57 +134,57 @@ public struct RootView: View {
             // Bestandsnutzer dauerhaft unsichtbar im Bibliotheks-Picker.
             // Idempotent — Diff gegen bereits vorhandene System-Namen.
             LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: modelContext)
-            // Issue #314: synchronisiert isDeactivated bei JEDEM Start neu
+            // Synchronisiert isDeactivated bei JEDEM Start neu
             // (kein Nil-Gate — siehe Doc dort), da die GIF-Bibliotheks-
             // Bereinigung Uebungen schrittweise ueber mehrere PRs deaktiviert.
             LibrarySeeder.syncDeactivationFlagsIfNeeded(in: modelContext)
-            // Issue #29: schreibt enduranceSportKind auf bestehende System-
+            // Schreibt enduranceSportKind auf bestehende System-
             // Templates nach, die vor diesem Feld angelegt wurden. Idempotent.
             LibrarySeeder.backfillEnduranceSportKindIfNeeded(in: modelContext)
-            // DEL-051: Snapshot-Backfill fuer Pre-DEL-051-Logs. Idempotent —
+            // Snapshot-Backfill fuer Pre-DEL-051-Logs. Idempotent —
             // FetchDescriptor filtert auf nil-Snapshot, also lauft das nach
             // dem ersten Erfolg leer durch.
             LibrarySeeder.backfillLogSnapshotsIfNeeded(in: modelContext)
-            // DEL-123: localizationKey-Backfill fuer Pre-DEL-123 Plans + Days.
+            // localizationKey-Backfill fuer Pre-DEL-123 Plans + Days.
             // Idempotent — Predicate filtert auf nil-Key. User mit
             // Custom-renamen Plaenen bleibt unangetastet (Match-Check).
             LibrarySeeder.backfillPlanLocalizationKeysIfNeeded(in: modelContext)
-            // DEL-125: customName-Backfill — User-renamte Eintraege werden
+            // customName-Backfill — User-renamte Eintraege werden
             // aus `name` nach `customName` migriert, damit die System-Name/
             // User-Name Trennung sauber wird. Idempotent.
             LibrarySeeder.backfillCustomNamesIfNeeded(in: modelContext)
-            // Phase 5 (#312): Wizard-Tage mit Fingerprint-Stempel aus der Formel
+            // Phase 5: Wizard-Tage mit Fingerprint-Stempel aus der Formel
             // vor #227 umstempeln, damit "Neu rechnen" sie nicht als editiert
             // ueberspringt. MUSS NACH backfillCustomNamesIfNeeded laufen
             // (`customName` steckt im Fingerprint). Idempotent.
             LibrarySeeder.restampLegacyGenerationFingerprintsIfNeeded(in: modelContext)
-            // DEL-149: Foreign-Locale-Exercise-Name-Repair. Eintraege die
+            // Foreign-Locale-Exercise-Name-Repair. Eintraege die
             // unter einer anderen Locale gespeichert wurden (z.B. "Koşu
             // Bandı" statt "Treadmill"), werden via Reverse-Lookup auf den
             // DE-Base umgeschrieben. MUSS NACH backfillCustomNamesIfNeeded
             // laufen, damit der dort potenziell faelschlich gesetzte
             // `customName` hier wieder bereinigt werden kann. Idempotent.
             ExerciseNameBackfill.runIfNeeded(in: modelContext)
-            // Settings-Epic Phase 6 (EXLIB-07/09): stabile Vorlagen-ID
+            // Stabile Vorlagen-ID
             // rueckwirkend verknuepfen, wo eindeutig moeglich. MUSS NACH
             // ExerciseNameBackfill laufen (siehe dortige Begruendung) —
             // sonst wuerden Fremdsprach-Namens-Snapshots faelschlich als
             // unaufloesbar durchfallen. Idempotent.
             ExerciseTemplateIDBackfill.runIfNeeded(in: modelContext)
-            // Issue #29: propagiert enduranceSportKind auf bestehende Exercises.
+            // Propagiert enduranceSportKind auf bestehende Exercises.
             // MUSS NACH ExerciseTemplateIDBackfill laufen — nur dann sind
             // exerciseTemplateIDs auf Altbestand vorhanden.
             LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: modelContext)
-            // DEL-150: Ad-Hoc-Workout-Titel-Repair. Spontane Sessions, deren
+            // Ad-Hoc-Workout-Titel-Repair. Spontane Sessions, deren
             // ephemerer TrainingDay noch ohne localizationKey gespeichert
             // wurde, bekommen `session.adHoc.dayName` nachgezogen — damit
             // rendert der Verlauf sprachfest. Idempotent.
             LibrarySeeder.backfillAdHocDayLocalizationIfNeeded(in: modelContext)
-            // DEL-163: Custom-Exercise-Metadaten-Repair. Bereits adoptierte
+            // Custom-Exercise-Metadaten-Repair. Bereits adoptierte
             // Custom-Uebungen ohne Muskel/Equipment-Override bekommen die
             // Werte aus ihrem Custom-Template nachgezogen. Idempotent.
             LibrarySeeder.backfillCustomExerciseMetadataIfNeeded(in: modelContext)
-            // Settings-Epic Phase 2: Bereinigt bereits gespeicherte, aus einem
+            // Bereinigt bereits gespeicherte, aus einem
             // BMI-Naeherungswert erfundene KFA/FFM/FFMI-Werte (keine echten
             // Umfaenge vorhanden). Idempotent — Predicate filtert auf
             // vorhandenen Deurenberg-Wert, der nach dem Nullen verschwindet.
@@ -233,7 +224,7 @@ public struct RootView: View {
         }
     }
 
-    /// DEL-076: User hat in der Live-Activity getappt → wir wollen ihn in
+    /// User hat in der Live-Activity getappt → wir wollen ihn in
     /// die laufende Session zurueck navigieren. Pfad:
     ///   1. Swap zur Plan-Tab (`selectedTab = .plan`).
     ///   2. Wenn eine offene Session existiert (`isCompleted == false`),
@@ -243,16 +234,7 @@ public struct RootView: View {
     ///      Live-Activity nach Crash), bleiben wir auf der Plan-Liste.
     private func handleOpenActiveWorkout() {
         navigation.selectedTab = .plan
-        // Bugfix (Audit): Pfad-Reset galt bisher nur im gefundenen-Session-
-        // Zweig unten - bei einem veralteten/spaeten Live-Activity-Tap ohne
-        // noch existierende Session (z.B. App-Cold-Start nach Crash) blieb
-        // ein bereits vorhandener verschachtelter Pfad stehen, obwohl der
-        // Kommentar unten genau das verhindern soll. Reset gilt jetzt fuer
-        // beide Faelle: Session gefunden -> Route wird angehaengt; Session
-        // nicht gefunden -> User landet auf der Plan-Liste.
         navigation.workoutPath = NavigationPath()
-        // Aktive Session pullen. Defensive: FetchDescriptor auf nicht-
-        // completed, nicht-rest-day Sessions, neueste zuerst.
         var descriptor = FetchDescriptor<WorkoutSession>(
             predicate: #Predicate { $0.isCompleted == false && $0.isRestDay == false },
             sortBy: [SortDescriptor(\.startTime, order: .reverse)]
@@ -263,7 +245,7 @@ public struct RootView: View {
         }
     }
 
-    /// DEL-134: Safe-Mode-Placeholder waehrend der App-Reset-Sequenz.
+    /// Safe-Mode-Placeholder waehrend der App-Reset-Sequenz.
     /// Alle @Query-basierten Sub-Views sind hier komplett ausgeklinkt —
     /// damit es keine dangling-pointer-crash mehr beim Reset gibt.
     /// Sobald SettingsView.resetApp() den isResetting-Flag wieder auf
@@ -322,9 +304,6 @@ public struct RootView: View {
         isResetting = false
     }
 
-    /// Mappt den AppStorage-String auf SwiftUI's ColorScheme?. `nil` =
-    /// "System" (folgt iOS-Einstellung), `.light` = forciert hell,
-    /// `.dark` = forciert dunkel.
     private var preferredColorScheme: ColorScheme? {
         switch appearanceRaw {
         case "light": return .light
@@ -341,7 +320,7 @@ public struct RootView: View {
 struct MainTabView: View {
     @Environment(AppNavigation.self) private var navigation
 
-    /// DEL-028: Beobachtet den NotificationRouter und routet Notification-Taps
+    /// Beobachtet den NotificationRouter und routet Notification-Taps
     /// (Cold-Start + Background) auf die richtige Tab. Eine `@State`-Property,
     /// damit SwiftUI das @Observable-Tracking automatisch einrichtet.
     @State private var notificationRouter = NotificationRouter.shared
@@ -390,7 +369,6 @@ struct MainTabView: View {
                 }
                 .tag(AppTab.plan)
 
-            // Issue #49 (2026-11-20): Fortschritt vor Ernaehrung.
             NavigationStack(path: $navigation.progressPath) {
                 ProgressHomeView()
                     .navigationDestination(for: ProgressRoute.self) { route in
@@ -421,10 +399,6 @@ struct MainTabView: View {
             }
             .tag(AppTab.progress)
 
-            // main-navigation Plan, 2026-10-22, Task 1: eigener Ernaehrungs-
-            // Tab, statt nur ueber die Dashboard-Kachel erreichbar zu sein.
-            // Phase 4.1 (2026-10-31): path-bound auf `nutritionPath` analog zu
-            // `toolsPath`; navigationDestination leitet `.planner` → MealPlannerView.
             NavigationStack(path: $navigation.nutritionPath) {
                 NutritionDayView(isTabRoot: true)
                     .navigationDestination(for: MealPlannerRoute.self) { route in
@@ -553,17 +527,6 @@ struct MainTabView: View {
     /// Vorgabe deutlich naeher als reines SwiftUI-`.tint()`, aber Blur-Radius
     /// und die 1pt-Oberkante aus dem Handoff sind damit nicht exakt
     /// erreichbar. Braucht Sichtpruefung im Simulator.
-    ///
-    /// Geraete-Abnahme (Runde 10, docs/DELTIQ_DEVICE_ACCEPTANCE.md): die
-    /// "Weiss ~35%"-Vorgabe oben ging von einem IMMER dunklen Hintergrund
-    /// aus (#1C1C1E, wie im Kommentar explizit benannt) - `Color.Deltiq.
-    /// surface` ist aber hell/dunkel-adaptiv (reines Weiss im Light Mode,
-    /// siehe Theme.swift). Weiss-auf-Weiss machte die vier inaktiven
-    /// Tab-Icons im Light Mode de facto unsichtbar (nur der aktive, orange
-    /// Tab blieb erkennbar) - exakt das vom Nutzer gemeldete "fehlende
-    /// untere Menuepunkte", abhaengig vom Farbschema. Fix: dieselbe
-    /// hell/dunkel-Verzweigung wie `Color.init(deltiqLight:deltiqDark:)`
-    /// oben im Theme, nicht die Oberflaechenfarbe selbst anfassen.
     private static func configureTabBarAppearance() {
         #if canImport(UIKit)
         let appearance = UITabBarAppearance()

@@ -24,8 +24,8 @@ public struct TimedWorkoutPlayerView: View {
         self.session = session
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56) - `session` wird im init eingesammelt und in `body`
+    /// Gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
+    /// - `session` wird im init eingesammelt und in `body`
     /// ungeprueft gelesen (bereits der Routing-Read `session.contentSnapshotTimeFormat`
     /// unten). Anders als dort leitet der init hier kein `@State` aus `session`
     /// ab, daher genuegt der body-Split ohne Aenderung am init.
@@ -71,9 +71,6 @@ public struct TimedWorkoutPlayerView: View {
 /// Detection, HealthKit-Push und Summary-Navigation bleiben gleich. Caller
 /// setzt das format-spezifische Ergebnisfeld + `timeFormatSnapshot` auf
 /// `session`, BEVOR diese Funktion aufgerufen wird.
-/// Nutzer-Feedback (13. August, zweite Runde): nicht mehr `private` -
-/// `CircuitPlayerView` (eigene Datei, `CircuitWorkoutPlayerView.swift`)
-/// braucht denselben Speicherpfad wie die drei Player hier.
 /// Audit-Fix (Save-Fehler in Live-Workouts): gibt zurueck, ob der Abschluss
 /// tatsaechlich persistiert wurde. Bei `false` NAVIGIERT diese Funktion
 /// bewusst NICHT zur Summary - ein Caller, der trotzdem weiterspringt,
@@ -169,8 +166,6 @@ func finishTimedSession(
 /// `sweepAbandonedAdHocDayIfNeeded()` fuer die jeweils anderen Ad-Hoc-Pfade
 /// schon loesen. `session.day` wird VOR dem Session-Delete gesichert statt
 /// danach gelesen, weil die Beziehung ohne Inverse nullified (Task #115).
-/// Nicht mehr `private` (Nutzer-Feedback, 13. August, zweite Runde) -
-/// `CircuitPlayerView` (eigene Datei) braucht denselben Abbrechen-Pfad.
 ///
 /// Audit-Fix (Save-Fehler in Live-Workouts): gibt zurueck, ob das Loeschen
 /// tatsaechlich persistiert wurde. Bei `false` wird NICHT `dismiss()`
@@ -256,8 +251,6 @@ func showTimedWorkoutSaveErrorToast(_ message: Binding<String?>) {
     }
 }
 
-/// Audit-Fix: gemeinsamer Toast-Overlay fuer alle fuenf Player (AMRAP/EMOM/
-/// ForTime/Circuit/Endurance) - haengt sich an den jeweiligen Player-`body`.
 @available(iOS 17.0, macOS 14.0, *)
 @ViewBuilder
 func timedWorkoutSaveErrorOverlay(_ message: String?) -> some View {
@@ -406,8 +399,6 @@ func storedPrerollSeconds() -> Int {
 /// drei Formate und an denselben Schalter `pref_timer_sound` gekoppelt wie
 /// die EMOM-Minutentoene. Gilt unveraendert fuer alle drei einstellbaren
 /// Vorlauf-Laengen (5/10/15s, siehe SettingsView.prerollSeconds-Picker).
-/// Vorherige Fassung (README 2.15/23c) piepte nur bei 10 (Vorwarnung) und
-/// 3/2/1 - bei 10s/15s Vorlauf blieb der Grossteil der Sekunden stumm.
 @MainActor
 func playPrerollTone(remaining: Int, enabled: Bool) {
     guard enabled else { return }
@@ -519,14 +510,8 @@ private struct AMRAPPlayerView: View {
     /// `finishBar` erscheint.
     @State private var partialRepsExerciseID: PersistentIdentifier?
     @State private var isFinished = false
-    /// Feature (Nutzerwunsch): einmaliger Hinweis-Ton beim Eintritt in die
-    /// letzte Minute des Zeit-Caps. Write-Once-Flag nach demselben Muster
-    /// wie `hasFiredCompletionFeedback` in `RestTimerBar` - verhindert, dass
-    /// der Ton bei jedem weiteren Tick innerhalb der letzten Minute erneut
-    /// abgespielt wird.
     @State private var hasFiredLastMinuteWarning = false
     @State private var showingDiscardConfirm = false
-    /// Audit-Fix (Save-Fehler in Live-Workouts): siehe `showTimedWorkoutSaveErrorToast`.
     @State private var saveErrorMessage: String?
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
@@ -596,8 +581,6 @@ private struct AMRAPPlayerView: View {
         }
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56).
     private var isSessionStillValid: Bool { session.modelContext != nil }
 
     /// P8 Stufe-2 (Resume-Isolation): Mitgliedschaft/Reihenfolge/Identität
@@ -649,14 +632,6 @@ private struct AMRAPPlayerView: View {
         return max(0, Int(Date().timeIntervalSince(session.startTime)))
     }
 
-    /// README 2.18 Nachtrag (28c/27d): "1 RUNDEN" - vierte Fundstelle der
-    /// "1 Saetze"-Familie. Gleiches Muster wie dashboard.recent.sets.one/
-    /// .other: Zahl steckt im Format-String, nicht mehr in der Konkatenation.
-    /// Nutzer-Feedback (13. August, zweite Runde): traegt wieder den
-    /// "+ N Wdh."-Zusatz der angebrochenen Runde, sobald `finishBar` (nach
-    /// Deckel-Ende) einen Wert > 0 eingestellt hat - identisch zum Verhalten
-    /// vor Ticket A, nur dass `partialReps` jetzt ausschliesslich dort
-    /// geaendert wird, nicht mehr durchgehend waehrend des Laufens.
     private var roundsContextText: String {
         let suffix = roundsCompleted == 1 ? "one" : "other"
         let key = String.LocalizationValue(stringLiteral: "timedWorkout.amrap.rounds.\(suffix)")
@@ -706,13 +681,6 @@ private struct AMRAPPlayerView: View {
                     timedWorkoutPrerollCard(remaining: prerollRemaining, total: prerollTotal)
                     timedWorkoutPrerollExerciseList(exercises)
                 } else {
-                    // Nachtrag 6. August, abends (README 2.9/18e): die erste
-                    // Kapsel zeigte bisher "AMRAP" - dasselbe wie der Eyebrow
-                    // direkt darueber. Live-Rundenstand ist die Information, die
-                    // sonst nirgends in der Kopfzone steht. Nachtrag 6. August,
-                    // spaeter (README 2.12/21a-21b): traegt jetzt auch die
-                    // angebrochene Runde, sonst steht der volle Live-Stand
-                    // nirgends auf einen Blick.
                     // README 2.26 (Nutzer-Feedback): dritte Kapsel "LÄUFT" -
                     // eine stehende Uhr war von einer laufenden nicht zu
                     // unterscheiden, waehrend der Vorlauf mit "STARTET GLEICH"
@@ -817,11 +785,6 @@ private struct AMRAPPlayerView: View {
                 }
                 return
             }
-            // README 2.26: der Tick treibt hier nur noch den Deckel-Check -
-            // die Live-Anzeige haengt seit diesem Fix an `TimelineView`
-            // (siehe `body`), kein erzwungenes State-Schreiben pro Tick mehr
-            // noetig (siehe Kommentar bei `tick` oben, warum das sogar
-            // schaedlich war).
             guard !isFinished else { return }
             checkLastMinuteWarning()
             checkCapReached()
@@ -841,9 +804,6 @@ private struct AMRAPPlayerView: View {
             if prerollRemaining > 0 {
                 timedWorkoutPrerollStartBar { finishPreroll() }
             } else if isFinished {
-                // Nutzer-Feedback (13. August, zweite Runde): `checkCapReached()`
-                // speichert nicht mehr selbst - `finishBar` ist der letzte
-                // Schritt, um die angebrochene Runde noch einzutragen.
                 finishBar
             } else {
                 roundBar
@@ -862,17 +822,11 @@ private struct AMRAPPlayerView: View {
                 Text("timedWorkout.discard.confirmButton", bundle: .module)
             }
         }
-        // Audit-Fix (Save-Fehler in Live-Workouts): sichtbarer Hinweis statt
-        // stillem `try?`-Swallow in finishPreroll()/completeRound() sowie
-        // einem fehlgeschlagenen saveNow()/Verwerfen oben.
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
     }
 
-    /// Punkte-Menue mit zwei Eintraegen statt nur Verwerfen (README 2.10/19e):
-    /// "Speichern" sichert den aktuellen Stand jederzeit ohne Rueckfrage,
-    /// "Verwerfen" bleibt destruktiv mit Bestaetigung wie bisher.
     private var sessionMenuAction: DeltiqHeaderAction {
         DeltiqHeaderAction(systemImage: "ellipsis", accessibilityLabel: String(localized: "common.moreOptions", bundle: .module), menu: {
             Button {
@@ -1009,9 +963,6 @@ private struct AMRAPPlayerView: View {
         DeltiqHaptics.notify(.warning)
     }
 
-    /// Bugfix (Teil-Wiederholungen entfernt): der "+1 Runde"-Knopf ist der
-    /// einzige verbleibende Weg, den Rundenstand zu aendern - keine
-    /// Zwischenschritte pro Uebung/Station mehr.
     /// Bugfix (Nutzer-Feedback): `session.roundsCompleted` wird jetzt bei
     /// JEDER Runde mitgeschrieben, nicht erst bei `saveNow()` - sonst wuerde
     /// ein "Training fortsetzen" zwischen zwei Runden wieder auf den zuletzt
@@ -1027,7 +978,7 @@ private struct AMRAPPlayerView: View {
     private func completeRound() {
         roundsCompleted += 1
         session.roundsCompleted = roundsCompleted
-        // Audit-Fix: wie `finishPreroll()` oben - Fehler sichtbar machen,
+        // Wie `finishPreroll()` oben - Fehler sichtbar machen,
         // die bereits gezaehlte Runde aber NICHT zurueckdrehen (der User
         // hat die Runde real geschafft; das waere ein irrefuehrender, nicht
         // ein ehrlicher Rueckbau).
@@ -1207,7 +1158,6 @@ private struct EMOMPlayerView: View {
     /// Notification bereits abgespielt hat. Ohne dieses Flag wuerde der
     /// lange Ton beim Zurueckkehren ein zweites Mal ausgeloest.
     @State private var wasBackgroundedSinceLastResync = false
-    /// Audit-Fix (Save-Fehler in Live-Workouts): siehe `showTimedWorkoutSaveErrorToast`.
     @State private var saveErrorMessage: String?
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
@@ -1255,7 +1205,6 @@ private struct EMOMPlayerView: View {
             prerollTotal = 0
             _prerollRemaining = State(initialValue: 0)
             _completedMinutes = State(initialValue: existingCount > 0 ? Set(1...existingCount) : [])
-            // P8 Stufe-2: snapshot-first, konsistent mit `totalMinutes` unten.
             let totalMinutesAtInit = max(1, session.contentSnapshotTimeCapMinutes ?? 12)
             let elapsedAtInit = max(0, Int(Date().timeIntervalSince(session.startTime)))
             _lastKnownMinute = State(initialValue: min(elapsedAtInit / 60 + 1, totalMinutesAtInit))
@@ -1266,8 +1215,6 @@ private struct EMOMPlayerView: View {
         }
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56).
     private var isSessionStillValid: Bool { session.modelContext != nil }
 
     /// P8 Stufe-2 (Resume-Isolation): siehe `AMRAPPlayerView.resolvedExercises`
@@ -1377,10 +1324,6 @@ private struct EMOMPlayerView: View {
                         let liveExercise = currentExercise(atMinute: liveMinute)
                         let liveNextExercise = nextExercise(atMinute: liveMinute)
 
-                        // Nachtrag 6. August, abends (README 2.9/18e): die erste
-                        // Kapsel zeigte bisher "EMOM" - dasselbe wie der Eyebrow
-                        // direkt darueber. Live-Stand der geschafften Minuten ist
-                        // die Information, die sonst nirgends in der Kopfzone steht.
                         // README 2.26 (Nutzer-Feedback): dritte Kapsel "LÄUFT",
                         // solange die Session noch wirklich laeuft - nach
                         // `isFinished` (Deckel erreicht, `finishBar` wartet auf
@@ -1494,9 +1437,6 @@ private struct EMOMPlayerView: View {
                 return
             }
             guard !isFinished else { return }
-            // README 2.26: der Tick treibt hier nur noch Ton-Logik und
-            // `resyncMinuteState()` - die Live-Anzeige haengt seit diesem
-            // Fix an `TimelineView` (siehe `body`).
             // Zehn Signaltoene ab 0:10 (Nutzerwunsch, vorher nur die letzten
             // drei) - kuendigt den bevorstehenden Minutenwechsel deutlich
             // frueher an, Blick bleibt auf der Hantel.
@@ -1548,17 +1488,11 @@ private struct EMOMPlayerView: View {
                 Text("timedWorkout.discard.confirmButton", bundle: .module)
             }
         }
-        // Audit-Fix (Save-Fehler in Live-Workouts): sichtbarer Hinweis statt
-        // stillem `try?`-Swallow in finishPreroll()/doneBar sowie einem
-        // fehlgeschlagenen saveNow()/Verwerfen oben.
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
     }
 
-    /// Punkte-Menue mit zwei Eintraegen statt nur Verwerfen (README 2.10/19e):
-    /// "Speichern" sichert den aktuellen Stand jederzeit ohne Rueckfrage,
-    /// "Verwerfen" bleibt destruktiv mit Bestaetigung wie bisher.
     private var sessionMenuAction: DeltiqHeaderAction {
         DeltiqHeaderAction(systemImage: "ellipsis", accessibilityLabel: String(localized: "common.moreOptions", bundle: .module), menu: {
             Button {
@@ -1746,7 +1680,7 @@ private struct EMOMPlayerView: View {
                 // ohne `context.save()` uebersteht keinen echten Kaltstart
                 // (siehe `completeRound()`-Doku, identisches Muster).
                 session.completedMinuteCount = completedMinutes.count
-                // Audit-Fix: Fehler sichtbar machen, die bereits abgehakte
+                // Fehler sichtbar machen, die bereits abgehakte
                 // Minute aber NICHT zurueckdrehen (real geschafft, siehe
                 // AMRAPs `completeRound()`-Begruendung).
                 do {
@@ -1829,7 +1763,6 @@ private struct ForTimePlayerView: View {
     /// geloescht.
     @State private var finishedElapsedSeconds: Int?
     @State private var showingDiscardConfirm = false
-    /// Audit-Fix (Save-Fehler in Live-Workouts): siehe `showTimedWorkoutSaveErrorToast`.
     @State private var saveErrorMessage: String?
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
@@ -1882,8 +1815,6 @@ private struct ForTimePlayerView: View {
         }
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56).
     private var isSessionStillValid: Bool { session.modelContext != nil }
 
     /// Serialisiert `checkedRounds` (Schluessel: `Exercise.persistentModelID`,
@@ -1999,7 +1930,6 @@ private struct ForTimePlayerView: View {
     }
     /// Optionaler Abbruch-Deckel - anders als AMRAP/EMOM ist bei Auf Zeit
     /// meist gar keiner gesetzt, das Pensum selbst beendet den Lauf.
-    /// P8 Stufe-2: snapshot-first.
     private var capSeconds: Int? { session.contentSnapshotTimeCapMinutes.map { $0 * 60 } }
     // P8 Stufe-2: `entry.sets` statt `exercise.sets` — das Gesamtpensum ("wie
     // viele Haekchen insgesamt") ist eine eingefrorene Satzvorgabe dieser
@@ -2037,14 +1967,6 @@ private struct ForTimePlayerView: View {
                     timedWorkoutPrerollCard(remaining: prerollRemaining, total: prerollTotal)
                     timedWorkoutPrerollExerciseList(exercises)
                 } else {
-                    // Nachtrag 6. August, abends (README 2.9/18e): die erste
-                    // Kapsel kam aus derselben `pillLabel`-Variable wie der
-                    // Eyebrow direkt darueber - identischer Text zweimal. Anders
-                    // als AMRAP/EMOM gibt's bei Auf Zeit keinen weiteren Live-
-                    // Zustand, der noch nicht angezeigt wird (Zeit ist schon die
-                    // Hero-Zahl, Fortschritt ist schon die verbleibende Kapsel) -
-                    // die redundante Kapsel entfaellt komplett statt erfundenen
-                    // Inhalt zu zeigen.
                     // README 2.26 (Nutzer-Feedback): zweite Kapsel "LÄUFT",
                     // solange die Session noch wirklich laeuft - nach
                     // `isFinished` (Pensum/Deckel erreicht, "Geschafft!" steht
@@ -2143,9 +2065,6 @@ private struct ForTimePlayerView: View {
                 }
                 return
             }
-            // README 2.26: der Tick treibt hier nur noch den Deckel-Check -
-            // die Live-Anzeige haengt seit diesem Fix an `TimelineView`
-            // (siehe `body`).
             guard !isFinished else { return }
             checkCapReached()
             syncBackground()
@@ -2158,12 +2077,6 @@ private struct ForTimePlayerView: View {
             checkCapReached()
             syncBackground(resend: true)
         }
-        // Nachtrag 6. August, abends (README 2.9/18e): stand bisher komplett
-        // in `if isFinished` - waehrend des Laufs gab es dadurch als einziges
-        // der drei Formate GAR keine feste Leiste, obwohl die gemeinsame
-        // Anatomie eine fuer alle drei vorsieht. `finishBar` ist jetzt
-        // durchgehend sichtbar und speichert ueber `saveNow()` mit dem
-        // jeweils aktuellen Stand, egal ob regulaer oder vorzeitig.
         .safeAreaInset(edge: .bottom) {
             if prerollRemaining > 0 {
                 timedWorkoutPrerollStartBar { finishPreroll() }
@@ -2184,9 +2097,6 @@ private struct ForTimePlayerView: View {
                 Text("timedWorkout.discard.confirmButton", bundle: .module)
             }
         }
-        // Audit-Fix (Save-Fehler in Live-Workouts): sichtbarer Hinweis statt
-        // stillem `try?`-Swallow in finishPreroll()/toggleRound() sowie
-        // einem fehlgeschlagenen saveNow()/Verwerfen oben.
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
@@ -2196,9 +2106,6 @@ private struct ForTimePlayerView: View {
         String(localized: "timedWorkout.forTime.pillLabel", bundle: .module)
     }
 
-    /// Punkte-Menue mit zwei Eintraegen statt nur Verwerfen (README 2.10/19e):
-    /// "Speichern" sichert den aktuellen Stand jederzeit ohne Rueckfrage,
-    /// "Verwerfen" bleibt destruktiv mit Bestaetigung wie bisher.
     private var sessionMenuAction: DeltiqHeaderAction {
         DeltiqHeaderAction(systemImage: "ellipsis", accessibilityLabel: String(localized: "common.moreOptions", bundle: .module), menu: {
             Button {
@@ -2369,7 +2276,7 @@ private struct ForTimePlayerView: View {
         // `context.save()` uebersteht keinen echten Kaltstart (siehe
         // `completeRound()`-Doku, identisches Muster).
         session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
-        // Audit-Fix: Fehler sichtbar machen, die bereits abgehakte Runde
+        // Fehler sichtbar machen, die bereits abgehakte Runde
         // aber NICHT zurueckdrehen (real geschafft, siehe AMRAPs
         // `completeRound()`-Begruendung).
         do {

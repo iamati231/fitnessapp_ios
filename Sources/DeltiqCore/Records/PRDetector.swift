@@ -10,7 +10,7 @@ import Foundation
 ///   3. **Per-exercise categorization** — each exercise is classified once based
 ///      on the union of session + history attempts:
 ///        - `.timeBased` if ANY attempt has `isTimeBased == true`
-///        - `.cardio` (DEL-064) if ANY attempt has `isCardio == true`
+///        - `.cardio` if ANY attempt has `isCardio == true`
 ///        - `.weighted` if ANY attempt has `weightKg > 0`
 ///        - `.bodyweight` if all attempts have `weightKg == 0` and reps > 0
 ///      Cardio takes precedence over weighted so a weighted-vest run still uses
@@ -19,7 +19,7 @@ import Foundation
 ///      (first session establishes a baseline; you can't beat nothing).
 public enum PRDetector {
 
-    /// DEL-064: Minimum-Distanz in km, ab der ein Pace-PR ueberhaupt
+    /// Minimum-Distanz in km, ab der ein Pace-PR ueberhaupt
     /// betrachtet wird. Verhindert, dass ein 100m-Sprint mit absurder Pace
     /// die echte 5K-/10K-Pace eines Users uebersteuert.
     public static let minDistanceForPacePRKm: Double = 1.0
@@ -30,13 +30,13 @@ public enum PRDetector {
         sessionLifts: [LiftAttempt],
         history: [LiftAttempt]
     ) -> [PersonalRecord] {
-        // DEL-156: Composite-Gruppierung nach (Identitaet, Cardio-Equipment).
+        // Composite-Gruppierung nach (Identitaet, Cardio-Equipment).
         // Bei Strength/Bodyweight/TimeBased ist `cardioEquipment` immer
         // `.none`, sodass deren Gruppierung unveraendert "nur nach Identitaet"
         // bleibt. Bei Cardio splittet der Key Laufband- vs. Fahrrad- vs.
         // Rudergeraet-Versuche in eigene PR-Reihen.
         //
-        // Settings-Epic Phase 6 (EXLIB-07/09): Identitaet ist bevorzugt die
+        // Identitaet ist bevorzugt die
         // stabile `exerciseTemplateID` (ueberlebt ein Umbenennen der
         // Uebung); nur Attempts ohne aufloesbare ID (Alt-Daten ohne
         // Backfill-Treffer) gruppieren weiterhin per Name wie bisher — das
@@ -127,7 +127,6 @@ public enum PRDetector {
 
     // MARK: Grouping
 
-    /// DEL-156 / Settings-Epic Phase 6 (EXLIB-07/09): Gruppierungs-Schluessel.
     /// Trennt Cardio-PRs nach Equipment; fuer Non-Cardio ist `equipment`
     /// stets `.none`. Identitaet ist ID-first: ein Attempt mit aufloesbarer
     /// `exerciseTemplateID` gruppiert darueber (ueberlebt Umbenennen), ein
@@ -159,7 +158,7 @@ public enum PRDetector {
     }
 
     /// Order of priority: cardio → timeBased → weighted → bodyweight → invalid.
-    /// Cardio takes precedence (DEL-064): wenn IRGENDEIN Versuch als Cardio
+    /// Cardio takes precedence: wenn IRGENDEIN Versuch als Cardio
     /// markiert ist, behandeln wir die Uebung als Lauf-/Bike-PR-Kandidat.
     private static func categorize(attempts: [LiftAttempt]) -> ExerciseCategory {
         if attempts.isEmpty { return .invalid }
@@ -195,7 +194,6 @@ public enum PRDetector {
         var records: [PersonalRecord] = []
         guard let now = sessionAgg, now.distanceKm > 0 else { return [] }
 
-        // Longest-Distance PR
         let prevBestKm = historyAggs.map(\.distanceKm).max() ?? 0
         if now.distanceKm > prevBestKm {
             records.append(PersonalRecord(
@@ -211,7 +209,6 @@ public enum PRDetector {
             ))
         }
 
-        // Fastest-Pace PR — guarded gegen Sprint-Outlier.
         if now.distanceKm >= minDistanceForPacePRKm, let nowPace = now.paceMinPerKm {
             let qualifyingHistory = historyAggs.filter { $0.distanceKm >= minDistanceForPacePRKm }
             // niedrigere Pace = besser. Best = min.
@@ -500,10 +497,6 @@ public enum PRDetector {
     /// Display-priority within an exercise. 1RM is the most "wow" weighted PR;
     /// time + reps PRs come last because they're typically standalone categories
     /// (a time-based exercise can't also produce 1RM).
-    ///
-    /// DEL-218: delegiert an `PersonalRecord.Kind.displayPriority` — die
-    /// Reihenfolge lag vorher in vier unabhaengigen Kopien, von denen zwei die
-    /// Cardio-Kinds vergessen hatten.
     private static func kindOrder(_ kind: PersonalRecord.Kind) -> Int {
         kind.displayPriority
     }

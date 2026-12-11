@@ -36,12 +36,8 @@ struct EnduranceIntervalPlayerView: View {
     @State private var pausedRemainingSeconds: Int?
     @State private var isFinished = false
     @State private var showingDiscardConfirm = false
-    /// Audit-Fix (Save-Fehler in Live-Workouts): siehe `showTimedWorkoutSaveErrorToast`
-    /// (TimedWorkoutPlayerView.swift) - geteilter Helper, gleiches Toast-Muster.
     @State private var saveErrorMessage: String?
 
-    /// README 2.15/23b-23c: Vorlauf-Countdown, identisches Muster wie bei
-    /// den anderen Playern.
     @State private var prerollRemaining: Int
     private let prerollTotal: Int
     @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -75,8 +71,8 @@ struct EnduranceIntervalPlayerView: View {
         }
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56).
+    /// Gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
+    ///.
     internal var isSessionStillValid: Bool { session.modelContext != nil }
 
     // MARK: - Konfiguration (snapshot-first, siehe WorkoutSessionContentSnapshotFirst)
@@ -219,9 +215,6 @@ struct EnduranceIntervalPlayerView: View {
                 Text("timedWorkout.discard.confirmButton", bundle: .module)
             }
         }
-        // Audit-Fix (Save-Fehler in Live-Workouts): sichtbarer Hinweis statt
-        // stillem `try?`-Swallow in den Checkpoint-Saves unten sowie einem
-        // fehlgeschlagenen saveNow()/Verwerfen oben.
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
@@ -285,7 +278,6 @@ struct EnduranceIntervalPlayerView: View {
                     }
                     .frame(width: 200, height: 200)
                     Text(phaseDisplayName)
-                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
                         // Apples iOS-Minimum von 11pt (typography.md).
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.0)
@@ -309,7 +301,6 @@ struct EnduranceIntervalPlayerView: View {
                 }
                 .frame(width: 200, height: 200)
                 Text("timedWorkout.enduranceIntervals.paused", bundle: .module)
-                    // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
                     // Apples iOS-Minimum von 11pt (typography.md).
                     .font(.system(size: 11, weight: .heavy))
                     .tracking(1.0)
@@ -325,14 +316,10 @@ struct EnduranceIntervalPlayerView: View {
     private var untimedWorkCard: some View {
         DeltiqCard(accentEdge: true) {
             VStack(spacing: 8) {
-                // Paket 2 (Sportart-Unterscheidung): war hartcodiert auf
-                // "figure.run", unabhaengig von der tatsaechlichen Sportart -
-                // zeigte faelschlich ein Lauf-Icon auch fuer Rad-Einheiten.
                 Image(systemName: session.contentSnapshotEnduranceSportKind == .cycling ? "figure.outdoor.cycle" : "figure.run")
                     .font(.system(size: 56, weight: .heavy))
                     .foregroundStyle(Color.primary)
                 Text(workTargetLabel)
-                    // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
                     // Apples iOS-Minimum von 11pt (typography.md).
                     .font(.system(size: 11, weight: .heavy))
                     .tracking(1.0)
@@ -492,7 +479,7 @@ struct EnduranceIntervalPlayerView: View {
             phaseEndDate = workDurationSeconds.map { Date().addingTimeInterval(TimeInterval($0)) }
         }
         session.endurancePhaseEndDate = phaseEndDate
-        // Audit-Fix: Fehler sichtbar machen, Phasen-Uebergang selbst NICHT
+        // Fehler sichtbar machen, Phasen-Uebergang selbst NICHT
         // zurueckgesetzt.
         do {
             try modelContext.save()
@@ -525,7 +512,7 @@ struct EnduranceIntervalPlayerView: View {
                 roundsCompleted += 1
                 session.enduranceRoundsCompleted = roundsCompleted
             }
-            // Audit-Fix: Fehler sichtbar machen, die gezaehlte Runde aber
+            // Fehler sichtbar machen, die gezaehlte Runde aber
             // NICHT zurueckdrehen (real geschafft).
             do {
                 try modelContext.save()
@@ -555,7 +542,7 @@ struct EnduranceIntervalPlayerView: View {
         session.endurancePausedRemainingSeconds = remaining
         self.phaseEndDate = nil
         session.endurancePhaseEndDate = nil
-        // Audit-Fix: Fehler sichtbar machen, Pause selbst NICHT zurueckgesetzt.
+        // Fehler sichtbar machen, Pause selbst NICHT zurueckgesetzt.
         do {
             try modelContext.save()
         } catch {
@@ -572,7 +559,7 @@ struct EnduranceIntervalPlayerView: View {
         session.endurancePhaseEndDate = end
         self.pausedRemainingSeconds = nil
         session.endurancePausedRemainingSeconds = nil
-        // Audit-Fix: Fehler sichtbar machen, Fortsetzen selbst NICHT
+        // Fehler sichtbar machen, Fortsetzen selbst NICHT
         // zurueckgesetzt.
         do {
             try modelContext.save()
@@ -588,7 +575,7 @@ struct EnduranceIntervalPlayerView: View {
         return max(0, Int(phaseEndDate.timeIntervalSince(now).rounded(.up)))
     }
 
-    /// Audit-Fix: `!isFinished` zuerst, sonst feuert ein harmloses
+    /// `!isFinished` zuerst, sonst feuert ein harmloses
     /// Sperrbildschirm-Auf/Zu NACH dem natuerlichen Ende (`.onChange(of:
     /// scenePhase)` unten hat keinen eigenen `isFinished`-Guard) erneut auf
     /// den laengst vergangenen `phaseEndDate`-Anker und ruft `advancePhase`

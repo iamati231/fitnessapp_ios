@@ -211,7 +211,6 @@ public struct HealthWorkoutDraft: Sendable, Equatable {
     /// done — names only, no sets, reps or weights. Written as one text entry in
     /// the workout's metadata (see `HealthWorkoutDraft.exerciseListText`).
     public let exerciseNames: [String]
-    /// How the app's own entries are labelled in Health (see the type).
     public let metadataLabels: HealthWorkoutMetadataLabels
 
     public init(
@@ -368,7 +367,7 @@ public struct OnboardingHealthSnapshot: Sendable, Equatable {
         dateOfBirth: nil, sex: .notSet, heightCm: nil, weightKg: nil
     )
 
-    /// Settings-Epic Phase 4 (Befund PE-H1): ob dieser Snapshot mindestens ein
+    /// Ob dieser Snapshot mindestens ein
     /// Profilfeld liefert, das `ProfileEditorView.applyHealthPull(_:)`
     /// uebernehmen wuerde — steuert dort, ob der Bestaetigungsdialog oder der
     /// "nichts gefunden"-Hinweis gezeigt wird. `weightKg` zaehlt bewusst NICHT

@@ -1,11 +1,5 @@
 import Foundation
 
-/// Audit-Fund (ponytail-audit, 2026-12-02): `MuscleVolumeProgressView` and
-/// `StrengthProgressView` each hand-rolled an identical chunked-walk-with-
-/// cancellation loop to keep a SwiftData relationship walk off the watchdog's
-/// back (see their "Hang-Fix" comments) - the same loop needed the same two
-/// fixes (chunking, then a cancellation race) in both files independently.
-/// Shared here so a third fix only has to happen once.
 public enum ChunkedWalk {
 
     /// Walks `items` in chunks of `chunkSize`, folding each chunk into `result`

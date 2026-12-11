@@ -1,6 +1,4 @@
-// AI-Running-Coach Phase 1 (docs/superpowers/plans/
-// 2026-11-06-ai-running-coach-phase1-implementation.md, Abschnitt 3):
-// pure-function Wochen-Bucketing der Lauf-/Cardio-Historie - Cardio-Pendant
+// Pure-function Wochen-Bucketing der Lauf-/Cardio-Historie - Cardio-Pendant
 // zu `VolumeOverTimeAggregator` (dort explizit Cardio-ausschliessend).
 // Reine Funktion, keine SwiftData-Abhaengigkeit - die SwiftData-Glue (echte
 // `WorkoutSession`/`ExerciseLog` -> `LoggedSession`) lebt in

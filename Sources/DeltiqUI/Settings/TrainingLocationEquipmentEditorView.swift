@@ -4,9 +4,6 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md): kombinierter
-/// Trainingsort+Ausstattung-Editor — ersetzt die getrennten `goalCard`-
-/// Umgebungs-Picker-Zeile und `equipmentCard`-Sheet in `ProfileEditorView`.
 /// Reiner Profil-Editor: Speichern aendert ausschliesslich `profile.environment`/
 /// `equipmentProfile`/`equipmentProfileConfirmedComplete` — NIE bestehende
 /// Plaene direkt. Die Plan-Anpassung (`PlanEnvironmentMigrator` ueber die
@@ -25,10 +22,6 @@ struct TrainingLocationEquipmentEditorView: View {
     @Bindable var profile: UserBodyProfile
 
     @Environment(\.dismiss) private var dismiss
-    /// P5.1 (docs/NEUE_SPEZIFIKATION_P0_AUDIT.md): fuer den neuen Equipment-
-    /// Aenderungs-Trigger unten — analog zum bestehenden `envSwap`-Dialog in
-    /// `ProfileEditorView`, nur fuer ein geaendertes `UserEquipmentProfile`
-    /// statt eines geaenderten `EnvironmentType`.
     @Environment(\.modelContext) private var modelContext
     @Query private var plans: [TrainingPlan]
 
@@ -44,16 +37,8 @@ struct TrainingLocationEquipmentEditorView: View {
     /// darf eine vorhandene Gym-Annahme nicht ungefragt in eine volle
     /// Bestaetigung umwandeln.
     @State private var equipmentTouched = false
-    /// UI-Refactor (DeltiqHeader-Muster): siehe `BodyDataEditorView`.
     @State private var showingDiscardConfirm = false
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
-    /// Schutz fuer `save()`.
     @State private var isSaving = false
-    /// Task 5: sichtbare Fehlermeldung — es gab bisher GAR keinen
-    /// `modelContext.save()`-Aufruf (`profile` ist `@Bindable`, mutiert nur
-    /// den Live-Objektgraphen). Besonders wichtig hier: `applyEquipment-
-    /// Adaptations` (Plan-Uebungs-Tausch) darf erst feuern, NACHDEM dieser
-    /// Save tatsaechlich bestaetigt ist — siehe `save()`.
     @State private var saveErrorMessage: String?
     /// Analog `ProfileEditorView.pendingProfileEnvSwap`: non-nil zeigt den
     /// Env-Wechsel-Dialog. Muss hier leben statt in `ProfileEditorView`,
@@ -72,7 +57,6 @@ struct TrainingLocationEquipmentEditorView: View {
     @State private var preSaveEquipmentPreferences: Set<Equipment>? = nil
     /// Vollständige Vorschau-Daten für EquipmentAdaptationPreviewSheet.
     @State private var adaptationDrafts: [(planName: String, replacements: [(original: String, replacement: String)], unresolved: [String])] = []
-    /// Env-Swap/Restore-Previews — vor Mutation berechnet (Issue #11, P1).
     @State private var envSwapPreviews: [EnvSwapPlanPreview] = []
     @State private var envRestorePreviews: [EnvSwapPlanPreview] = []
 
@@ -95,8 +79,6 @@ struct TrainingLocationEquipmentEditorView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // UI-Refactor (DeltiqHeader-Muster fuer Editoren): siehe
-                // `BodyDataEditorView` fuer die ausfuehrliche Begruendung.
                 DeltiqHeader(
                     eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                     title: String(localized: "profile.trainingLocation.title", bundle: .module),
@@ -154,14 +136,12 @@ struct TrainingLocationEquipmentEditorView: View {
                     break
                 }
             }
-            // P5.1: analog `ProfileEditorView`s `envSwap`-Dialog (siehe
+            // Analog `ProfileEditorView`s `envSwap`-Dialog (siehe
             // dortige Button-Texte, hier wiederverwendet — gleiche
             // Ja/Nein-Semantik, nur ein anderer Ausloeser). Erscheint ERST
             // nachdem `save()` das Profil bereits geschrieben hat — die
             // Equipment-Praeferenz selbst ist nie von dieser Entscheidung
             // abhaengig, nur die PLAN-Anpassung ist es.
-            // Vollständiges Preview-Sheet vor der Bestätigung (Issue #11):
-            // zeigt konkrete Ersetzungen und zu archivierende Übungen je Plan.
             .sheet(isPresented: Binding(
                 get: { pendingEquipmentAdaptation != nil },
                 set: { if !$0 { pendingEquipmentAdaptation = nil } }
@@ -190,8 +170,6 @@ struct TrainingLocationEquipmentEditorView: View {
                     }
                 )
             }
-            // Issue #11 P1: Env-Swap zeigt vollständige Vorschau VOR jeder Mutation.
-            // Issue #11 P3: checkAndHandleEquipmentGap() nur nach erfolgreichem save().
             .sheet(isPresented: Binding(
                 get: { pendingEnvSwap != nil },
                 set: { isPresented in
@@ -391,8 +369,6 @@ struct TrainingLocationEquipmentEditorView: View {
         }
     }
 
-    /// `UserEquipmentProfile`/`EnvironmentType` sind beide `Equatable` —
-    /// reiner Wertevergleich gegen den Draft-Ausgangszustand.
     private var isDirty: Bool {
         draftEnvironment != profile.environment || draftEquipmentProfile != profile.equipmentProfile
     }
@@ -447,7 +423,7 @@ struct TrainingLocationEquipmentEditorView: View {
         guard !isSaving else { return }
         isSaving = true
 
-        // P5.1: VOR dem Schreiben erfassen — danach ist `profile.equipmentProfile`
+        // VOR dem Schreiben erfassen — danach ist `profile.equipmentProfile`
         // bereits der neue Wert und ein Vergleich waere immer `false`.
         let equipmentChanged = draftEquipmentProfile != profile.equipmentProfile
 
@@ -463,7 +439,6 @@ struct TrainingLocationEquipmentEditorView: View {
         let originalEquipmentProfileConfirmedComplete = profile.equipmentProfileConfirmedComplete
         let originalEquipmentPreferences = profile.equipmentPreferences
 
-        // Vor der Mutation snapshot für env-Dialog-Cancel-Handler.
         preSaveEquipmentProfile = originalEquipmentProfile
         preSaveEquipmentConfirmed = originalEquipmentProfileConfirmedComplete
         preSaveEquipmentPreferences = originalEquipmentPreferences
@@ -501,9 +476,6 @@ struct TrainingLocationEquipmentEditorView: View {
 
         // Env-Wechsel-Dialog muss VOR dismiss() gezeigt werden — iOS kann
         // keinen neuen Dialog zeigen, waehrend das Sheet-Dismiss animiert.
-        // Wenn der Env sich geaendert hat und es nicht-leere Plaene gibt,
-        // zeigen wir den envSwap/envRestore-Dialog hier (nicht in
-        // ProfileEditorView.onChange wie urspruenglich geplant).
         let environmentChanged = originalEnvironment != draftEnvironment
         if environmentChanged, plans.contains(where: { $0.days.contains(where: { !$0.activeExercises.isEmpty }) }) {
             let pending = PendingEnvSwap(oldEnv: originalEnvironment, newEnv: draftEnvironment)
@@ -612,7 +584,6 @@ struct TrainingLocationEquipmentEditorView: View {
         _ = PlanEnvironmentMigrator.restoreAll(plans: plans, toEnvironment: newEnv, modelContext: modelContext)
     }
 
-    /// Task 5: identisches Inline-Fehler-Muster wie `GearListView.gearCard`.
     private func errorRow(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 13))
@@ -668,7 +639,7 @@ private struct EquipmentAdaptationPreviewSheet: View {
     }
 }
 
-// MARK: - Env-Change Preview-Sheet (Issue #11 P1)
+// MARK: - Env-Change Preview-Sheet
 
 @available(iOS 17.0, macOS 14.0, *)
 private struct EnvChangePreviewSheet: View {
@@ -706,7 +677,7 @@ private struct EnvChangePreviewSheet: View {
                                 .font(.subheadline)
                                 .foregroundStyle(Color.Deltiq.error)
                         }
-                        // Issue #12: .keep-archivierte Exercises, die beim Restore reaktiviert werden.
+                        // .keep-archivierte Exercises, die beim Restore reaktiviert werden.
                         ForEach(preview.restored, id: \.self) { name in
                             Label(name, systemImage: "arrow.uturn.backward.circle")
                                 .font(.subheadline)

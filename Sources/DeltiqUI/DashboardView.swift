@@ -69,7 +69,7 @@ public struct DashboardView: View {
     /// von der Schreib-Frequenz anderer Modelle.
     @State private var personalRecords: [PersonalRecordEntry] = []
 
-    /// DEL-042: laufende, nicht-abgeschlossene Sessions. Wenn `.first` nicht
+    /// Laufende, nicht-abgeschlossene Sessions. Wenn `.first` nicht
     /// nil ist, gibt's eine offene Session, die der User entweder fortsetzen
     /// oder verwerfen sollte. Die PlanDayCard adaptiert daraufhin den
     /// Start-Button-Text + Farbe, und beim Klick auf eine andere-Plan-Session
@@ -110,28 +110,12 @@ public struct DashboardView: View {
            sort: \MealEntry.date, order: .reverse)
     private var mealEntries: [MealEntry]
 
-    /// DEL-042: ConfirmationDialog-State fuer den Konflikt-Pfad.
+    /// ConfirmationDialog-State fuer den Konflikt-Pfad.
     /// pendingNewStart-Closure wird aufgerufen wenn der User "Altes verwerfen"
     /// waehlt — sie liefert die Aktion fuer einen frischen Insert.
     @State private var showingActiveSessionConflict = false
     @State private var pendingNewStart: (() -> Void)?
-    /// Audit-Fix (Save-Fehler in Workout-Editoren): siehe `showTimedWorkoutSaveErrorToast`
-    /// (TimedWorkoutPlayerView.swift) - geteilter Helper, gleiches Toast-Muster.
     @State private var saveErrorMessage: String?
-
-    /// README 2.35 (43b): Ad-Hoc-Zeitformat-Start. Kein eigener Picker/
-    /// Bestaetigungs-Sheet mehr (Nutzer-Feedback: nur eine Uebung waehlbar,
-    /// keine Bearbeitung von Wiederholungen/Zeit moeglich) - `beginTimedAdHocWorkout`
-    /// legt stattdessen einen leeren Tag mit gesetztem `timeFormat` an und
-    /// navigiert direkt in `DayEditorView`. Der bietet bereits alles, was
-    /// hier fehlte: beliebig viele Uebungen ueber den bestehenden Bibliotheks-
-    /// Picker hinzufuegen, jede einzeln ueber `ExerciseEditorView` bearbeiten
-    /// (Wiederholungen/Sekunden je nach `isTimeBased`), die Struktur-Wahl
-    /// (README 2.35, 43a) aendern, und "Training starten" ist ohnehin schon
-    /// deaktiviert, solange keine Uebung existiert (`day.activeExercises.isEmpty`).
-    /// Der "Training starten"-Knopf dort liefert auch den bewusst
-    /// zu bestaetigenden Start-Moment, den ein separates Sheet zuvor extra
-    /// nachbilden musste.
 
     /// Nachtrag 6. August (README 2.1): Umschaltzustand fuer die
     /// aufklappbare Uebungsliste der Plan-Karte. View-lokal und bewusst
@@ -147,7 +131,7 @@ public struct DashboardView: View {
     @State private var restingHRValue: Double?
     @State private var stepsTodayValue: Double?
 
-    /// DEL-152: Persistierte Zeitfilter pro Trend-Chart. Default `.oneMonth`,
+    /// Persistierte Zeitfilter pro Trend-Chart. Default `.oneMonth`,
     /// damit lang-genutzte Accounts nicht mit einer ueberladenen X-Achse
     /// starten. Separate Keys pro Chart — Compound- und Cardio-Daten koennen
     /// unterschiedliche Spannweiten haben, der User stellt sie unabhaengig ein.
@@ -158,22 +142,22 @@ public struct DashboardView: View {
     @State private var selectedTrendDate: Date?
     @State private var selectedCompoundDate: Date?
     @State private var selectedCardioDate: Date?
-/// DEL-178: Wochen-Volume-Trend-Chart. Eigener Range, damit der User
+/// Wochen-Volume-Trend-Chart. Eigener Range, damit der User
     /// pro Chart unabhängig zoomen kann (Compound-Trend evtl. 1M, Volume
     /// langfristig 3M etc.).
     @AppStorage("dashboard.volumeChartRange") private var volumeChartRange: ChartTimeRange = .threeMonths
 
-    /// DEL-177: Letzter erfolgreicher CSV-Export. 0 = noch nie. Wird vom
+    /// Letzter erfolgreicher CSV-Export. 0 = noch nie. Wird vom
     /// Soft-Coaching-Trigger gelesen — > 30 Tage her oder noch nie
     /// (mit genug History dahinter) → `.backupOverdue`-Hinweis.
     @AppStorage("lastDataExportAt") private var lastDataExportAt: Double = 0
 
-    /// DEL-200: Ende der laufenden Deload-Woche als Unix-Timestamp.
+    /// Ende der laufenden Deload-Woche als Unix-Timestamp.
     /// 0 = kein Deload aktiv. Gesetzt beim Apply-Tap auf der Coaching-
     /// Card; `autoEndDeloadIfExpired()` räumt nach Ablauf auf.
     @AppStorage("deload_until") private var deloadUntil: Double = 0
 
-    /// DEL-238: Deload-Automatik. Gated die Empfehlung UND die
+    /// Deload-Automatik. Gated die Empfehlung UND die
     /// Absenz-Rueckfrage — nie einen laufenden Deload.
     @AppStorage("pref_deload_enabled") private var deloadEnabled: Bool = true
     @AppStorage("pref_plateau_detection_enabled") private var plateauDetectionEnabled: Bool = true
@@ -189,17 +173,13 @@ public struct DashboardView: View {
     @State private var lastCheckInDate: Date?
     /// Bis wann die Check-in-Karte uebersprungen wird (Unix-Timestamp).
     @AppStorage("pref_checkin_card_skip_until") private var checkInCardSkipUntil: Double = 0
-    /// Navigation-Targets fuer die Dashboard-Cards.
     @State private var showingPeriodicCheckIn = false
     @State private var showingFourWeekReview = false
 
-    /// Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md, kg/lbs):
-    /// das Gewichts-Hero-Tile (`heroMetricCard(for: .weight, ...)`) zeigte
-    /// bisher immer kg, unabhaengig vom Einheiten-Setting.
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
     private var dashboardWeightUnit: WeightUnit { WeightUnit(rawSetting: weightUnitRaw) }
 
-    /// DEL-239: Bewertung der Trainingspause, solange die Rueckfrage offen ist.
+    /// Bewertung der Trainingspause, solange die Rueckfrage offen ist.
     @State private var comebackAssessment: AbsenceDeload.Assessment?
     /// Fortsetzung des abgefangenen Trainingsstarts.
     @State private var pendingComebackStart: (() -> Void)?
@@ -213,7 +193,7 @@ public struct DashboardView: View {
     /// Screen danach und konsumiert den Hinweis GENAU EINMAL.
     @State private var showingOnboardingPlanCreationFailedAlert = false
 
-    /// DEL-202: getappter Kalender-Tag fürs Tages-Detail-Sheet. Identifiable-
+    /// Getappter Kalender-Tag fürs Tages-Detail-Sheet. Identifiable-
     /// Wrapper, weil `Date` selbst kein Identifiable ist und sheet(item:)
     /// eins verlangt.
     @State private var selectedCalendarDay: CalendarDaySelection?
@@ -228,8 +208,6 @@ public struct DashboardView: View {
     /// NavigationLink im `.toolbar`.
     @State private var showingNewMeasurement = false
 
-    /// Task 9: `nutritionCard`'s "Mahlzeit hinzufuegen"-Button oeffnet
-    /// `AddMealView` als Sheet — analog zu `showingNewMeasurement` oben.
     @State private var showingAddMealFromDashboard = false
 
     /// Gecachter Plateau-Befund — wird via .onChange(of: completedSessions, initial: true)
@@ -242,27 +220,10 @@ public struct DashboardView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: eigene Kopfzone statt Navigationsleiste
-            // + dynamischer Begruessung als navigationTitle. Sitzt ausserhalb
-            // der ScrollView, scrollt nicht mit.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.dashboard", bundle: .module).uppercased(),
                 title: dashboardGreeting,
                 actions: [
-                    // Bugfix (writing-block.md Punkt 1, "Plus-Symbol oben
-                    // rechts"): ein Plus wird ueblicherweise als "etwas
-                    // hinzufuegen" fuer den HAUPTINHALT dieses Screens
-                    // verstanden - das Dashboard zeigt aber keinen einzelnen
-                    // Inhaltstyp, den man so "hinzufuegen" wuerde, die Aktion
-                    // fuehrte unerwartet zur Messungserfassung. Keine der
-                    // anderen, bereits im Dashboard verlinkten Aktionen
-                    // (Training starten, Mahlzeit erfassen) ist hier klar
-                    // besser - jede hat schon einen eigenen, etablierten
-                    // Einstiegspunkt (planDayCard/resumeSessionTile bzw.
-                    // nutritionCard). Entscheidung (Ticket: "falls keine klar
-                    // bessere Aktion existiert, lasse die Position lieber
-                    // ohne Ersatzaktion"): dieselbe, weiterhin nuetzliche
-                    // Aktion bleibt erhalten, nur das irrefuehrende Icon
                     DeltiqHeaderAction(systemImage: "plus", accessibilityLabel: String(localized: "common.add", bundle: .module), menu: {
                         Button {
                             startAdHocWorkout()
@@ -295,10 +256,7 @@ public struct DashboardView: View {
                 ]
             )
 
-            // DEL-214: Achse explizit vertikal — und der Content wird unten via
-            // containerRelativeFrame hart auf die Container-Breite geklemmt.
             ScrollView(.vertical) {
-                // Signature-Geruest 1.1: Sektionsabstand 18 statt 16.
                 // Perf-Fix: LazyVStack statt VStack - compoundLiftChart/
                 // muscleHeatmapCard/cardioPaceChart walken je ein Mal pro
                 // Render die komplette, unbegrenzte Trainingshistorie (alle
@@ -314,16 +272,14 @@ public struct DashboardView: View {
                 // Start). Nicht zweifelsfrei bestaetigt - die App-eigenen
                 // Crash-Frames sind unsymbolisiert.
                 LazyVStack(alignment: .leading, spacing: 18) {
-                    // Signature-Geruest 1.3: Kontextzeile mit aktivem Plan
-                    // (Marke) + Wochen-Streak (neutral), plus Haarlinie.
                     dashboardContextRow
 
-                    // DEL-109: heroMetrics bleibt statisch ueber den
+                    // heroMetrics bleibt statisch ueber den
                     // konfigurierbaren Widgets — zu zentral fuer das Brand,
                     // nicht via Toggle abschaltbar.
                     heroMetrics
 
-                    // DEL-215: Prominente Resume-Tile fuer offene Sessions, die
+                    // Prominente Resume-Tile fuer offene Sessions, die
                     // die PlanDayCard NICHT abdeckt (Ad-hoc-Workouts, Sessions
                     // auf inaktiven Plaenen, oder nextWorkout-Widget vom User
                     // deaktiviert). Statisch ueber den konfigurierbaren Widgets —
@@ -337,12 +293,11 @@ public struct DashboardView: View {
                         checkInDashboardCard
                     }
 
-                    // 4B: Vier-Wochen-Rückblick — erscheint wenn mindestens ein aktiver Plan fällig ist.
                     if isFourWeekReviewDue {
                         fourWeekReviewDashboardCard
                     }
 
-                    // DEL-109: Dynamisches Widget-Rendering. Reihenfolge +
+                    // Dynamisches Widget-Rendering. Reihenfolge +
                     // Sichtbarkeit kommen aus dem User-Profil; jeder Case
                     // mappt auf den entsprechenden Card-View. Neue Widget-
                     // Typen: hier den switch erweitern UND den enum-Case
@@ -370,7 +325,7 @@ public struct DashboardView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 100)
-                // DEL-214: Bugfix "Dashboard laesst sich horizontal wischen" —
+                // Bugfix "Dashboard laesst sich horizontal wischen" —
                 // ein zu breites Child (z.B. Chart-Label/monospaced Text) machte
                 // den ScrollView-Content breiter als den Viewport, wodurch die
                 // vertikale ScrollView horizontal pannte. containerRelativeFrame
@@ -387,12 +342,7 @@ public struct DashboardView: View {
                 Task { @MainActor in withAnimation(.smooth(duration: 0.5)) { dashScrollID = "dashboard-top" } }
             }
         }
-        // DEL-102: Off-Weiss / Off-Schwarz-Background, gegen den die
-        // Bento-Cards (Surface) abheben. Im Light-Mode identisch zu
-        // systemGroupedBackground, im Dark-Mode warmer (#0A0A0A statt #000).
         .background(Color.Deltiq.background.ignoresSafeArea())
-        // Signature-Geruest 1.2: native Navigationsleiste versteckt, die
-        // eigene DeltiqHeader uebernimmt Titel + Aktionen.
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -412,7 +362,6 @@ public struct DashboardView: View {
         .navigationDestination(isPresented: $showingFourWeekReview) {
             FourWeekReviewEntryView()
         }
-        // Task 9: `nutritionCard`'s "Mahlzeit hinzufuegen"-Button.
         .sheet(isPresented: $showingAddMealFromDashboard) {
             AddMealView()
         }
@@ -424,7 +373,7 @@ public struct DashboardView: View {
         .task(id: heroMetricSlots) {
             await refreshHealthKitHeroValues()
         }
-        // DEL-200: abgelaufene Deload-Woche beim Dashboard-Erscheinen
+        // Abgelaufene Deload-Woche beim Dashboard-Erscheinen
         // aufräumen — Original-Gewichte zurückschreiben. Der typische
         // Pfad: App nach einer Woche wieder öffnen.
         .task {
@@ -510,7 +459,7 @@ public struct DashboardView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { autoEndDeloadIfExpired() }
         }
-        // DEL-239: Rueckfrage nach langer Pause. `sheet(item:)`, damit das
+        // Rueckfrage nach langer Pause. `sheet(item:)`, damit das
         // Assessment beim Praesentieren feststeht. Die Entscheidung laeuft
         // ueber `resolveComeback`, das anschliessend den abgefangenen
         // Trainingsstart fortsetzt.
@@ -519,7 +468,7 @@ public struct DashboardView: View {
                 resolveComeback(factor: factor)
             }
         }
-        // DEL-042: Conflict-Dialog wenn der User in Plan A starten will,
+        // Conflict-Dialog wenn der User in Plan A starten will,
         // waehrend in Plan B noch eine offene Session lebt.
         .confirmationDialog(
             Text("dashboard.openSession.title", bundle: .module),
@@ -543,7 +492,7 @@ public struct DashboardView: View {
             }
         } message: {
             if let open = openSessions.first {
-                // DEL-073: %1$@/%2$@ positional placeholders fuer
+                // %1$@/%2$@ positional placeholders fuer
                 // Datums-Stempel und Day-Name (Reihenfolge bleibt in
                 // EN/TR identisch — sicherheitshalber positional).
                 let stamp = open.startTime.formatted(.relative(presentation: .named))
@@ -557,8 +506,6 @@ public struct DashboardView: View {
                 Text("dashboard.openSession.message.fallback", bundle: .module)
             }
         }
-        // Audit-Fix (Save-Fehler in Workout-Editoren): sichtbarer Hinweis
-        // statt stillem `try?`-Swallow in `discardOtherOpenSessionsAndStartNew()`.
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
@@ -571,11 +518,6 @@ public struct DashboardView: View {
     /// the user something to tap on even when the rest of the dashboard is dense.
     @ViewBuilder
     private var trophyRoomCard: some View {
-        // UX-201: Empty + Data-State haben unterschiedliche Affordances —
-        // empty rendert eine 4-teilige Premium-Karte mit CTA "Training
-        // starten" (statt einem leeren NavigationLink in eine leere
-        // PRHistoryView), data rendert die kompakte Teaser-Row mit
-        // Count + letztem PR.
         if prCount == 0 {
             // UX-Refine 2026-05-21: kein CTA — vermeidet Button-Spam mit
             // dem identischen "Training starten" in History/Compound/Recent.
@@ -595,16 +537,13 @@ public struct DashboardView: View {
                         .font(.title2)
                         .foregroundStyle(.white)
                         .frame(width: 38, height: 38)
-                        // Signature-Geruest 2.16: war Color.yellow - einziger
-                        // Ausreisser gegen 1.7 (ein Akzent), in der
-                        // Zusammenfassung war das schon behoben, hier nicht.
                         .background(Color.deltiqOrange.gradient)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("dashboard.trophy.title", bundle: .module)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.primary)
-                        // DEL-121: Apple's format-as-key Plural-Convention
+                        // Apple's format-as-key Plural-Convention
                         // (`"%lld Rekorde"`) bricht Xcode 26.4.1's neuen
                         // GenerateStringSymbols-Schritt. Statt darauf zu
                         // verlassen, switchen wir explizit auf one/other
@@ -624,7 +563,6 @@ public struct DashboardView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.tertiary)
                 }
-                // DEL-102: Bento-Card statt manuelle Background+Clip-Kette.
                 .deltiqCardStyle()
             }
             .buttonStyle(.plain)
@@ -639,23 +577,18 @@ public struct DashboardView: View {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
         let relative = formatter.localizedString(for: latest.date, relativeTo: Date())
-        // DEL-149: snapshot-resolver — lokalisierter Name aus dem DE-Base
+        // Snapshot-resolver — lokalisierter Name aus dem DE-Base
         // (oder Reverse-Lookup-Hit fuer vor-DEL-149-Snapshots).
         let displayName = Exercise.resolvedDisplayName(forStoredName: latest.exerciseName)
         return "\(displayName) \(relative)"
     }
 
-    // MARK: - History teaser (DEL-019)
+    // MARK: - History teaser
 
     /// Prominent entry point to the full WorkoutHistoryView. Mirror der Trophy-
     /// Room-Card: kompakt, klickbar, mit Count und letztem-Workout-Teaser.
-    /// Vorher war die History nur ueber "Alle anzeigen" am Ende der Recent-
-    /// Workouts-Sektion erreichbar — User-Feedback war "find ich nicht".
     @ViewBuilder
     private var historyCard: some View {
-        // UX-201: gleiche Doppel-Branch-Logik wie Trophy Room. Empty wird
-        // zur 4-teiligen Premium-Karte, die direkt ins Plan-Tab fuehrt
-        // (statt in eine leere History-Liste zu navigieren).
         let hasRealHistory = completedSessions.contains(where: { !$0.isRestDay })
         if !hasRealHistory {
             // UX-Refine 2026-05-21: kein CTA — Recent-Workouts-Card am
@@ -672,7 +605,6 @@ public struct DashboardView: View {
                 WorkoutHistoryView()
             } label: {
                 HStack(spacing: 12) {
-                    // DEL-105: Brand-Akzent statt iOS-Standard-Blau.
                     Image(systemName: "calendar.badge.clock")
                         .font(.title2)
                         .foregroundStyle(.white)
@@ -692,22 +624,12 @@ public struct DashboardView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.tertiary)
                 }
-                // DEL-103: Bento-Card.
                 .deltiqCardStyle()
             }
             .buttonStyle(.plain)
         }
     }
 
-    // DEL-120: zwei Varianten via xcstrings:
-    //   * count + last     -> "dashboard.history.countWithLast" (2-Arg-Format)
-    //   * count nur        -> "dashboard.history.countOnly"
-    //
-    // UX-201: der frühere Empty-Branch ("dashboard.history.empty"-Teaser)
-    // ist entfernt — historyCard switcht jetzt auf hasRealHistory-Niveau:
-    // bei empty rendert er die Premium-Empty-Card mit CTA, sonst kommt
-    // historyTeaserText ueberhaupt erst zum Zug. Defensive `real.isEmpty`-
-    // Branch ist damit unreachable und wurde gestrichen.
     private var historyTeaserText: String {
         let real = completedSessions.filter { !$0.isRestDay }
         if let latest = real.first {
@@ -740,25 +662,12 @@ public struct DashboardView: View {
     @ViewBuilder
     private var nutritionCard: some View {
         if todayMeals.isEmpty {
-            // Final-review fix (important): die Empty-State-Karte fuehrte
-            // bisher nirgendwohin ausser zum Erfassungs-Sheet — ohne eine
-            // heutige Mahlzeit gab es keinen Weg in die Tagesuebersicht
-            // (und von dort in vergangene Tage/Goals). Gleiche Button-
-            // Geschwister-Struktur wie im Daten-Zweig unten (Spec 3:
-            // "tapping the tile opens the day overview").
             VStack(alignment: .leading, spacing: 12) {
-                // Main-navigation plan (2026-10-22), Task 2: switch to the
-                // nutrition tab instead of pushing a second NutritionDayView
-                // onto the dashboard's own stack (that tab already hosts it
-                // as its root, per Task 1).
                 Button {
                     navigation.selectedTab = .nutrition
                 } label: {
                     DashboardEmptyState(
                         icon: "fork.knife",
-                        // Titel wiederverwendet aus NutritionDayView (Task 8) —
-                        // kein neuer Key noetig, Beschreibung ist ein
-                        // Task-9-eigener Key.
                         title: "nutrition.day.empty.title",
                         description: "nutrition.dashboard.empty.message"
                     )
@@ -781,7 +690,6 @@ public struct DashboardView: View {
             .deltiqCardStyle()
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                // Task 2 (main-navigation plan): tab-switch, not a stack push.
                 Button {
                     navigation.selectedTab = .nutrition
                 } label: {
@@ -834,7 +742,6 @@ public struct DashboardView: View {
         }
     }
 
-    /// In-Memory-Filter auf den heutigen Tag, analog `todayWaterMl` oben.
     private var todayMeals: [MealEntry] {
         let startOfToday = Calendar.current.startOfDay(for: Date())
         return mealEntries.filter { $0.date >= startOfToday }
@@ -863,7 +770,7 @@ public struct DashboardView: View {
         profiles.first?.heroMetricSlots ?? HeroMetricType.defaultOrder
     }
 
-    /// DEL-141: Dynamische Begrüßung für den NavigationTitle. Drei Tages-
+    /// Dynamische Begrüßung für den NavigationTitle. Drei Tages-
     /// zeit-Buckets (Morgen 5-12, Tag 12-18, Abend 18-5) × zwei Namen-
     /// Branches (mit/ohne Vornamen) = 6 explicit case-literals statt
     /// String-Interpolation. Grund: das Dead-Catalog-Audit-Tool
@@ -938,9 +845,6 @@ public struct DashboardView: View {
     @ViewBuilder
     private var heroMetrics: some View {
         if heroMetricSlots.isEmpty {
-            // Length 0 — Hero komplett ausblenden. EmptyView() rendert
-            // wirklich nichts; die folgenden Widgets schliessen ohne
-            // sichtbare Luecke an die NavBar an.
             EmptyView()
         } else if let latest = measurements.first {
             // UX-Fix 2026-05-21: Equal-Height-Cards. `.fixedSize(vertical:
@@ -952,11 +856,6 @@ public struct DashboardView: View {
             HStack(spacing: 12) {
                 ForEach(heroMetricSlots, id: \.self) { slot in
                     heroMetricCard(for: slot, measurement: latest)
-                        // DEL-132 (Phase 4): Slot-Add/Remove-Transition.
-                        // Wenn ein User in Settings einen Slot toggled, sliden
-                        // die Cards rein/raus statt schlagartig zu poppen.
-                        // .asymmetric: insertion mit scale+opacity (zoom-in),
-                        // removal mit opacity-only (fade-out, kein Pop-shrink).
                         .transition(.asymmetric(
                             insertion: .scale(scale: 0.85).combined(with: .opacity),
                             removal: .opacity
@@ -990,13 +889,6 @@ public struct DashboardView: View {
             // Signature-Geruest 2.16: eine Nachkommastelle statt zwei -
             // "70,00 kg" taeuschte eine Praezision vor, die eine
             // Personenwaage (100g-Aufloesung) gar nicht liefert.
-            //
-            // Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md,
-            // kg/lbs): Kachel-Wert UND Wochen-Delta zeigten bisher immer kg,
-            // unabhaengig vom Einheiten-Setting. Beide konvertieren jetzt
-            // vom kanonischen kg-Wert - das Delta ist eine reine Differenz
-            // ohne Offset, die lineare kg<->lbs-Konvertierung ist dafuer
-            // exakt genauso gueltig wie fuer einen Absolutwert.
             MetricCard(
                 label: label,
                 value: dashboardWeightUnit.fromKg(latest.weightKg).truncated(to: 1).formattedOneDecimal,
@@ -1051,9 +943,6 @@ public struct DashboardView: View {
                 delta: nil
             )
         case .workoutsThisWeek:
-            // DEL-132 (Phase 2): Workouts-this-Week — diskreter Counter,
-            // keine halben Workouts. Plain Int-String, kein 2-Dezimal-
-            // Padding (siehe waterTodayMl-Kommentar).
             MetricCard(
                 label: label,
                 value: "\(workoutsThisWeekCount)",
@@ -1063,20 +952,12 @@ public struct DashboardView: View {
         case .restingHR:
             // DEL-132 (Phase 3): Ruhepuls in BPM — diskreter Counter
             // pro Minute, keine "halben Pulse". Round-half-up + Int.
-            // DEL-132 (Phase 4): wenn HealthKit-Auth fehlt, rendert
-            // die Card tappable mit Lock-Hint und triggert
-            // requestAuthorization() — User landet sofort in der iOS-
-            // System-Permission-Sheet, statt vor einem stumm leeren
-            // "—" zu stehen.
             healthKitGatedCard(
                 label: label,
                 value: restingHRValue.map { String(Int($0.rounded())) },
                 unit: "bpm"
             )
         case .stepsToday:
-            // DEL-132 (Phase 3): Schritte — keine halben Schritte. Int.
-            // DEL-132 (Phase 4): gleiche Permission-CTA-Gating wie
-            // restingHR.
             healthKitGatedCard(
                 label: label,
                 value: stepsTodayValue.map { String(Int($0.rounded())) },
@@ -1085,7 +966,7 @@ public struct DashboardView: View {
         }
     }
 
-    /// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md, Punkt 5): liefert
+    /// Liefert
     /// `latest` selbst, wenn die gefragte Kennzahl dort vorliegt — sonst die
     /// JUENGSTE AELTERE Zeile mit einem echten Wert. `measurements` ist
     /// bereits rueckwaerts-chronologisch sortiert (`.first(where:)` trifft
@@ -1155,7 +1036,6 @@ public struct DashboardView: View {
         let isAuthorized = healthKit.authorizationStatus == .sharingAuthorized
 
         if isAuthorized {
-            // Branch 1+2: zugriff erlaubt, render normal (Value oder "—").
             MetricCard(
                 label: label,
                 value: value ?? "—",
@@ -1163,7 +1043,6 @@ public struct DashboardView: View {
                 delta: nil
             )
         } else {
-            // Branch 3: Permission fehlt — tappable Card mit Lock-Hint.
             Button {
                 Task {
                     await healthKit.requestAuthorization()
@@ -1180,7 +1059,6 @@ public struct DashboardView: View {
                     delta: nil
                 )
                 .overlay(alignment: .topTrailing) {
-                    // Kleines Lock-Icon oben rechts → "tap to connect"-Hint.
                     Image(systemName: "lock.fill")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(Color.deltiqOrange)
@@ -1251,8 +1129,6 @@ public struct DashboardView: View {
             }
 
             if measurements.isEmpty {
-                // UX-201: 4-teiliger Premium-Empty-State mit CTA in die
-                // Measurement-Tab. Vorher: 2-teilige Label-Row ohne Aktion.
                 DashboardEmptyState(
                     icon: "chart.line.uptrend.xyaxis",
                     title: "dashboard.trend.emptyTitle",
@@ -1267,11 +1143,6 @@ public struct DashboardView: View {
             } else if measurements.count < 3 {
                 InsufficientDataCard(currentCount: measurements.count)
             } else {
-                // Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md,
-                // kg/lbs): der Chart zeigte bisher durchgehend kg, auch wenn
-                // die Hero-Kachel darueber (siehe `heroMetricCard`) schon auf
-                // lbs umgestellt war - derselbe Screen haette dann zwei
-                // widerspruechliche Einheiten gleichzeitig gezeigt.
                 let weightSeriesLabel = weightUnitRaw == "lbs" ? "Gewicht (lbs)" : "Gewicht (kg)"
                 let selectedTrendPoint: (date: Date, weight: Double)? = selectedTrendDate.flatMap { sel in
                     historicalPoints.min(by: { abs($0.date.timeIntervalSince(sel)) < abs($1.date.timeIntervalSince(sel)) })
@@ -1280,7 +1151,6 @@ public struct DashboardView: View {
                 let trendDomainEnd = ([historicalPoints.last?.date, forecastPoints.last?.date].compactMap { $0 }.max()) ?? Date()
                 let trendXDomain: ClosedRange<Date> = trendDomainStart...trendDomainEnd
                 Chart {
-                    // Historical points + connecting line.
                     ForEach(historicalPoints, id: \.date) { p in
                         LineMark(
                             x: .value(String(localized: "chart.axis.date", bundle: .module), p.date),
@@ -1298,8 +1168,6 @@ public struct DashboardView: View {
                         .symbolSize(40)
                     }
 
-                    // Forecast: starts at the last historical point so the line stays
-                    // continuous, then extends to +4w and (when reliable) +8w.
                     if !forecastPoints.isEmpty {
                         ForEach(forecastPoints, id: \.date) { p in
                             LineMark(
@@ -1312,7 +1180,6 @@ public struct DashboardView: View {
                         }
                     }
 
-                    // Goal-weight reference line if the user set one in onboarding.
                     if let goal = profiles.first?.goalWeightKg {
                         let goalDisplay = dashboardWeightUnit.fromKg(goal)
                         let goalLineKey = weightUnitRaw == "lbs" ? "dashboard.goal.line.lbs" : "dashboard.goal.line"
@@ -1395,7 +1262,6 @@ public struct DashboardView: View {
                 }
             }
         }
-        // DEL-103: Bento-Card.
         .deltiqCardStyle()
     }
 
@@ -1442,7 +1308,7 @@ public struct DashboardView: View {
     @ViewBuilder
     private var planDayCard: some View {
         if let plan = activePlans.first, !plan.days.isEmpty {
-            // DEL-133: State-Priority-Fix. Wenn eine Session GERADE laeuft
+            // State-Priority-Fix. Wenn eine Session GERADE laeuft
             // (auch wenn sie auf einem ANDEREN Tag als dem regulär-nächsten
             // gestartet wurde), zeigen wir die Running-Session statt der
             // Plan-Sequenz. Vorher rendete das Dashboard stur "Ganzkörper A
@@ -1465,7 +1331,7 @@ public struct DashboardView: View {
             // Nur explizit als .rest markierte Tage gelten als Ruhetag.
             // Leere Trainingstage (User noch nicht fertig konfiguriert) sind
             // KEINE Ruhetage — sie zeigen den disabled "Training starten"-
-            // Button mit Hint, dass Uebungen fehlen (DEL-021/023).
+            // Button mit Hint, dass Uebungen fehlen.
             let isRestDay = day.type == .rest
             // TestingBot-Geraetebefund (Crash-Folgerunde, Absturz beim
             // Loeschen des LETZTEN/einzigen Plans): der reale Crash-Log
@@ -1497,11 +1363,6 @@ public struct DashboardView: View {
             DeltiqCard(accentEdge: true) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    // DEL-105: Brand-Akzent fuer Trainings-Tage statt iOS-Blau.
-                    // Signature-Geruest: Rest-Day-Branch ist jetzt ebenfalls
-                    // Orange statt Purple - ein Screen, ein Akzent.
-                    // DEL-133: Running-Branch bekommt play.circle.fill als
-                    // Icon — User sieht sofort, dass das Workout AKTIV ist.
                     Image(systemName: isCurrentlyRunning
                         ? "play.circle.fill"
                         : (isRestDay ? "bed.double.fill" : "calendar.badge.clock"))
@@ -1511,10 +1372,6 @@ public struct DashboardView: View {
                         .background(Color.deltiqOrange.gradient)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 2) {
-                        // DEL-133: drei-Wege-Label.
-                        //   * running  → "Aktuell läuft" (war: "Nächstes Training")
-                        //   * rest-day → "Heute Ruhetag"
-                        //   * default  → "Nächstes Training"
                         Text(isCurrentlyRunning
                              ? "dashboard.plan.currentlyRunning"
                              : (isRestDay
@@ -1523,8 +1380,6 @@ public struct DashboardView: View {
                              bundle: .module)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        // DEL-129: day.displayName statt .name — propagiert
-                        // den localizationKey-Lookup ins Banner-Title.
                         Text(displayName)
                             .font(.title3.weight(.bold))
                     }
@@ -1532,7 +1387,7 @@ public struct DashboardView: View {
                 }
 
                 if isRestDay {
-                    // DEL-094: Ruhetag bekommt KEINEN fetten Call-to-Action mehr.
+                    // Ruhetag bekommt KEINEN fetten Call-to-Action mehr.
                     // Der frühere "Ruhetag abschließen"-Button hat User dazu
                     // verleitet, leere isRestDay-Sessions in den Store zu
                     // schreiben, in der Annahme es sei der Start-Button.
@@ -1545,12 +1400,12 @@ public struct DashboardView: View {
                 }
 
                 if isRestDay {
-                    // DEL-096: An Ruhetagen ist "Spontanes Workout" der
+                    // An Ruhetagen ist "Spontanes Workout" der
                     // primäre Pfad — der User hat den Tag frei vom Plan,
                     // will aber vielleicht trotzdem locker laufen gehen.
                     adHocWorkoutButton(prominent: true)
 
-                    // DEL-094: Sekundärer Skip-Link für User, die den
+                    // Sekundärer Skip-Link für User, die den
                     // Plan-Pointer manuell vorwärts schubsen wollen
                     // (z.B. an einem Tag, an dem sie sich doch ausruhen).
                     // Bewusst klein + dezent — nicht der primäre Pfad.
@@ -1567,12 +1422,9 @@ public struct DashboardView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("dashboard.plan.checkoffRestDay.a11y", bundle: .module))
                 } else {
-                    // DEL-042: Button-State adaptiv. Wenn offene Session
-                    // existiert: orange "Fortsetzen"-Button, navigiert in die
-                    // existing Session. Sonst: blauer "Direkt starten".
                     activeWorkoutButton(plan: plan, day: day)
 
-                    // DEL-096: Sekundärer Ad-Hoc-Link — User darf jederzeit
+                    // Sekundärer Ad-Hoc-Link — User darf jederzeit
                     // vom Plan abweichen (z.B. spontan eine Cardio-Einheit
                     // einschieben). Bewusst dezent, kein zweiter Fett-CTA.
                     adHocWorkoutButton(prominent: false)
@@ -1581,10 +1433,6 @@ public struct DashboardView: View {
             }
         } else {
             // No active plan or active plan has no days yet.
-            // Signature-Geruest 1.4: gleiche Orange-Kante wie im Haben-
-            // Plan-Zweig - die "Hauptaussage" bleibt dieselbe Karte, nur
-            // ohne aktiven Plan. Mutual exclusive mit dem accentEdge:true
-            // oben (if/else desselben Slots) - siehe Kommentar dort.
             DeltiqCard(accentEdge: true) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
@@ -1614,7 +1462,7 @@ public struct DashboardView: View {
                     .controlSize(.small)
                 }
 
-                // DEL-096: Auch ohne Plan soll der User trainieren können —
+                // Auch ohne Plan soll der User trainieren können —
                 // Ad-Hoc ist hier der einzige Trainings-CTA, also prominent.
                 adHocWorkoutButton(prominent: true)
             }
@@ -1624,20 +1472,11 @@ public struct DashboardView: View {
 
     // MARK: - DEL-100 Coaching Insight
 
-    /// DEL-100: Insight-Card mit personalisierter Coaching-Message. Aktuell
-    /// wird nur der `.restDay`-Context aktiv ausgespielt — Plateau-Detection
-    /// und CNS-Overload-Schwellen brauchen mehr Wochen-Aggregation (kommt
-    /// als naechste Welle, wenn Recovery-Scores im UI-Surface ankommen).
-    /// Wenn kein Context greift, rendert die View `EmptyView()` — kein
-    /// leerer Card-Slot auf dem Dashboard.
     @ViewBuilder
     private var coachingInsightCard: some View {
-        // DEL-166: Wenn das Coaching-Widget aktiv geschaltet ist, MUSS die
+        // Wenn das Coaching-Widget aktiv geschaltet ist, MUSS die
         // Karte sichtbar sein — egal ob aktuell ein Coaching-Trigger greift.
-        // Vorher returnte die View `EmptyView()` ohne Trigger; das wirkte wie
-        // ein kaputtes Feature (Widget an, aber unsichtbar). Jetzt zwei
-        // Zustaende: konkreter Insight ODER neutrale Empty-State-Karte.
-        // DEL-200: Während einer aktiven Deload-Woche ersetzt der Status-
+        // Während einer aktiven Deload-Woche ersetzt der Status-
         // Banner die Coaching-Card komplett — der wichtigste Kontext IST
         // dann der Deload, alles andere wäre Rauschen.
         if isDeloadActive {
@@ -1651,7 +1490,7 @@ public struct DashboardView: View {
 
     // MARK: - DEL-200 Deload-Apply
 
-    /// DEL-238: Der Timer ODER die Daten.
+    /// Der Timer ODER die Daten.
     ///
     /// Vorher hing das allein an `deload_until`. Der Key ist nicht portabel
     /// und ueberlebt keine Neuinstallation — ging er verloren, verschwand das
@@ -1679,9 +1518,6 @@ public struct DashboardView: View {
         do {
             adjusted = try DeloadManager.startDeload(in: modelContext)
         } catch {
-            // Modul-9-Audit (Save-Fehler in Workout-Editoren): `try?` liess einen
-            // Fehlschlag wie "0 Uebungen angepasst" aussehen - ununterscheidbar
-            // vom legitimen No-Op-Fall unten, ohne jede Rueckmeldung an den User.
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
             return
         }
@@ -1739,10 +1575,6 @@ public struct DashboardView: View {
     }
 
     private var deloadActiveBanner: some View {
-        // Signature-Geruest 1.7: Teal war Sonderfarbe fuer den Deload-
-        // Hinweis, verletzt aber "alles Interaktive/Aktive ist Orange" —
-        // anders als der Health-Rot-Fall (2.5) hat Teal keine externe
-        // Marken-Begruendung. Auf Orange vereinheitlicht.
         DeltiqCard {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "arrow.down.heart.fill")
@@ -1866,7 +1698,7 @@ public struct DashboardView: View {
         let tone = profile.coachingTone
         let goal = profile.trainingGoal
 
-        // P1: sofortige Warnungen gewinnen immer, keine Rotation.
+        // Sofortige Warnungen gewinnen immer, keine Rotation.
         if let context = activeCoachingContext {
             let msg = CoachingMessageProvider.message(for: context, tone: tone, goal: goal)
             if !msg.isEmpty { return msg }
@@ -1889,23 +1721,23 @@ public struct DashboardView: View {
             }
         }
 
-        // P1.5: goal-basierte Tages-Empfehlung.
+        // Goal-basierte Tages-Empfehlung.
         if let daily = activeGoalCoachingContext {
             let msg = CoachingMessageProvider.message(for: daily, tone: tone, goal: goal)
             if !msg.isEmpty { pool.append(msg) }
         }
 
-        // P2: Soft-Insight.
+        // Soft-Insight.
         if let soft = activeSoftCoachingContext {
             let msg = CoachingMessageProvider.softMessage(for: soft, tone: tone)
             if !msg.isEmpty { pool.append(msg) }
         }
 
-        // P3: Edu-Tipp (tag-stabil rotierend).
+        // Edu-Tipp (tag-stabil rotierend).
         let edu = CoachingMessageProvider.eduMessage(for: tone)
         if !edu.isEmpty { pool.append(edu) }
 
-        // P4: Lifestyle-Blindtipp (index-rotierend, unabhängig von Edu).
+        // Lifestyle-Blindtipp (index-rotierend, unabhängig von Edu).
         let lifestyle = CoachingMessageProvider.lifestyleMessage(rotationIndex: coachingRotationIndex, tone: tone)
         if !lifestyle.isEmpty { pool.append(lifestyle) }
 
@@ -1967,10 +1799,10 @@ public struct DashboardView: View {
     /// Auswahl in Prioritaets-Reihenfolge — erster Treffer gewinnt. Wird nur
     /// erreicht, wenn `activeCoachingContext` nil ist (keine P1-Warnung).
     private var activeSoftCoachingContext: CoachingContext? {
-        // DEL-196: gesundheitsrelevanter als jedes Post-Workout-Kompliment.
+        // Gesundheitsrelevanter als jedes Post-Workout-Kompliment.
         if shouldRecommendDeload { return .deloadRecommended }
         if let days = daysSinceLastRealSession, days >= 5 { return .reEntry }
-        // DEL-198: Volumen-Rekord schlägt die generischen Post-Workout-
+        // Volumen-Rekord schlägt die generischen Post-Workout-
         // Komplimente — "beste Woche ever" ist die stärkere Nachricht.
         if hadVolumeRecordWeek { return .volumeRecord }
         if let yKm = yesterdayCardioDistanceKm, let yVol = yesterdayVolumeKg {
@@ -1982,23 +1814,23 @@ public struct DashboardView: View {
             return .postCardio
         }
         if last7DaysRealSessionCount >= 5 { return .streak }
-        // DEL-211: JEDE gestrige reale Session (auch spontane Workouts
+        // JEDE gestrige reale Session (auch spontane Workouts
         // unter den postVolume-/postCardio-Schwellen) wird anerkannt,
         // BEVOR der Coach den heutigen Plan-Tag ausruft. Vorher: User
         // trainierte gestern moderat → fiel durch alle Gestern-Checks →
         // "Heute ist Trainingstag!" wirkte geschichtsvergessen.
         if !realSessionsOn(daysBeforeToday: 1).isEmpty { return .trainedYesterday }
-        // DEL-211: Plan-Vorschau nur, wenn heute noch NICHT trainiert
+        // Plan-Vorschau nur, wenn heute noch NICHT trainiert
         // wurde — sonst ruft der Coach abends den Trainingstag aus,
         // den der User gerade hinter sich hat.
         if hasTrainingPlannedToday && realSessionsOn(daysBeforeToday: 0).isEmpty {
             return .planPreview
         }
-        // DEL-198: Feature-Nudges — nur für User, die das Feature aktiv
+        // Feature-Nudges — nur für User, die das Feature aktiv
         // nutzen (sonst nerven die Hinweise Nicht-Nutzer).
         if isMeasurementOverdue { return .measurementOverdue }
         if isHydrationLow { return .hydrationLow }
-        // DEL-177: Backup-Reminder als letzte Soft-Stufe vor dem Empty-State.
+        // Backup-Reminder als letzte Soft-Stufe vor dem Empty-State.
         // Niedrigste Prio — kein Trainings-Insight ist relevanter als eine
         // Backup-Erinnerung. Trigger nur, wenn der User auch echt was zu
         // sichern HAT (sonst nervt der Hinweis frische Installs).
@@ -2025,7 +1857,7 @@ public struct DashboardView: View {
     /// True wenn die letzte VOLLE Kalenderwoche die volumenstärkste der
     /// gesamten Historie war. Mindestens 4 volle Wochen Daten — sonst ist
     /// "Rekord" trivial. Nutzt den getesteten VolumeOverTimeAggregator
-    /// (DEL-178) statt eigener Wochen-Bucketing-Logik.
+    /// statt eigener Wochen-Bucketing-Logik.
     private var hadVolumeRecordWeek: Bool {
         let calendar = Calendar.current
         let now = Date()
@@ -2038,7 +1870,6 @@ public struct DashboardView: View {
         let fullWeeks = weeks.dropLast()
         guard fullWeeks.count >= 4,
               let lastFull = fullWeeks.last, lastFull.volumeKg > 0 else { return false }
-        // Strikt größer als ALLE vorherigen vollen Wochen.
         return fullWeeks.dropLast().allSatisfy { $0.volumeKg < lastFull.volumeKg }
     }
 
@@ -2060,20 +1891,20 @@ public struct DashboardView: View {
         guard let weekAgo = calendar.date(byAdding: .day, value: -7, to: now),
               let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
         let recentEntries = waterEntries.filter { $0.date >= weekAgo }
-        guard !recentEntries.isEmpty else { return false }   // Feature ungenutzt
+        guard !recentEntries.isEmpty else { return false }
         let yesterdayMl = recentEntries
             .filter { calendar.isDate($0.date, inSameDayAs: yesterday) }
             .reduce(0) { $0 + $1.amountMl }
         return yesterdayMl < 1_500
     }
 
-    /// DEL-196: Deload-Trigger. Aggregiert die CNS-Last der letzten drei
+    /// Deload-Trigger. Aggregiert die CNS-Last der letzten drei
     /// vollen Kalenderwochen (älteste zuerst, OHNE die laufende Woche —
     /// die ist unvollständig und würde den Trend fälschlich brechen) plus
     /// die Zahl harter Sessions (Feeling >= 4) der letzten 14 Tage. Die
     /// eigentliche Entscheidung lebt testbar in `DeloadAdvisor`.
     private var shouldRecommendDeload: Bool {
-        // DEL-238: Ein Gate, zwei Oberflaechen. Der Apply-Button haengt ueber
+        // Ein Gate, zwei Oberflaechen. Der Apply-Button haengt ueber
         // `showsDeloadApplyAction` an `activeSoftCoachingContext ==
         // .deloadRecommended`, das wiederum an dieser Property — die
         // Coach-Nachricht UND der Button verschwinden also mit derselben
@@ -2081,7 +1912,7 @@ public struct DashboardView: View {
         // Beenden-Pfad sind bewusst NICHT gegated, sonst entstuende genau die
         // Sackgasse, die DEL-238 schliesst.
         guard deloadEnabled else { return false }
-        // DEL-200: Während einer laufenden Deload-Woche keine erneute
+        // Während einer laufenden Deload-Woche keine erneute
         // Empfehlung — die Gewichte sind ja schon reduziert.
         guard !isDeloadActive else { return false }
         let calendar = Calendar.current
@@ -2094,7 +1925,7 @@ public struct DashboardView: View {
         for offset in stride(from: -3, through: -1, by: 1) {
             guard let start = calendar.date(byAdding: .weekOfYear, value: offset, to: currentWeekStart),
                   let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return false }
-            // DEL-236: `strengthCNSLoad` statt `totalCNSLoad` — Laufen zaehlt
+            // `strengthCNSLoad` statt `totalCNSLoad` — Laufen zaehlt
             // nicht mehr mit. Vorher konnte ein gesteigertes Laufpensum plus
             // zwei anstrengende Laeufe eine Deload-Empfehlung ausloesen, die
             // die LANGHANTEL-Gewichte halbiert, obwohl sich am Krafttraining
@@ -2105,7 +1936,7 @@ public struct DashboardView: View {
             weeklyLoads.append(load)
         }
         let fourteenDaysAgo = calendar.date(byAdding: .day, value: -14, to: now) ?? .distantPast
-        // DEL-236: Ein zerstoerender Halbmarathon ist eine harte Session, sagt
+        // Ein zerstoerender Halbmarathon ist eine harte Session, sagt
         // aber nichts ueber die Ermuedung beim Bankdruecken. Nur Sessions mit
         // Kraftanteil zaehlen.
         let hardSessions = completedSessions.filter {
@@ -2122,7 +1953,7 @@ public struct DashboardView: View {
         )
     }
 
-    /// DEL-177: Trigger-Logik für den 30-Tage-Backup-Reminder.
+    /// Trigger-Logik für den 30-Tage-Backup-Reminder.
     ///
     ///   - Nie exportiert UND ≥ 10 reale Sessions (= User hat echt was zu
     ///     sichern) → trigger.
@@ -2141,7 +1972,6 @@ public struct DashboardView: View {
         guard Date().timeIntervalSince(exportDate) >= thirtyDays else {
             return false
         }
-        // Nur, wenn seit dem letzten Backup auch was Neues passiert ist.
         let newSessionsSinceBackup = completedSessions.filter {
             $0.isRealWorkout && $0.startTime > exportDate
         }.count
@@ -2157,7 +1987,7 @@ public struct DashboardView: View {
     }
 
     /// Maximal-Cardio-Distanz (km) ueber alle gestrigen Sessions.
-    /// `WorkoutSession.totalDistanceKm` (DEL-081) summiert Logs.
+    /// `WorkoutSession.totalDistanceKm` summiert Logs.
     private var yesterdayCardioDistanceKm: Double? {
         let sessions = realSessionsOn(daysBeforeToday: 1)
         guard !sessions.isEmpty else { return nil }
@@ -2172,11 +2002,6 @@ public struct DashboardView: View {
 
     /// Tage seit der juengsten realen Session. `nil` wenn nie trainiert
     /// → triggert reEntry nicht (keine Daten = kein Hinweis).
-    ///
-    /// Bugfix: Vorher `Int.max` als Sentinel — und `Int.max >= 5` ist wahr,
-    /// d.h. der Wiedereinstiegs-Hinweis erschien gerade bei Nutzern, die noch
-    /// nie trainiert haben, also das Gegenteil von dem, was dieser Kommentar
-    /// versprach. Ein Optional macht "keine Daten" unmissverstaendlich.
     private var daysSinceLastRealSession: Int? {
         let realSessions = completedSessions.filter(\.isRealWorkout)
         guard let latest = realSessions.map(\.endTime).max() else { return nil }
@@ -2205,10 +2030,6 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-100: Coaching-Insight in der normalen Karte statt eines eigenen
-    /// Orange-Tints. Handoff 2.1: "der Inhalt traegt sich selbst, der Tint
-    /// ist ueberfluessig" — die visuelle Differenzierung von der Plan-Karte
-    /// kommt jetzt darueber, dass NUR die Plan-Karte die Orange-Kante hat.
     private func coachingInsightContent(message: String) -> some View {
         DeltiqCard {
             HStack(alignment: .top, spacing: 12) {
@@ -2221,8 +2042,6 @@ public struct DashboardView: View {
                         .font(.subheadline)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
-                    // DEL-200: Apply-Button direkt unter der Deload-Empfehlung —
-                    // aus dem Hinweis wird eine Ein-Tap-Handlung.
                     if showsDeloadApplyAction {
                         Button {
                             withAnimation { applyDeload() }
@@ -2243,11 +2062,8 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-166: Neutraler Empty-State, wenn das Widget aktiv ist, aber gerade
+    /// Neutraler Empty-State, wenn das Widget aktiv ist, aber gerade
     /// kein Coaching-Trigger anliegt (kein CNS-Overload, kein Plan-Ruhetag).
-    /// Gleiche Karte wie der Insight-Zustand — der gedaempfte Ton kommt jetzt
-    /// nur noch aus Icon-Deckkraft + Copy, nicht mehr aus einem eigenen,
-    /// schwaecheren Tint.
     private var coachingInsightEmptyContent: some View {
         DeltiqCard {
             HStack(alignment: .top, spacing: 12) {
@@ -2382,7 +2198,7 @@ public struct DashboardView: View {
         let id: PersistentIdentifier
         let displayName: String
 
-        /// DEL-049: archivierte Snapshots (Urlaubs-Modus) gehoeren nicht in
+        /// Archivierte Snapshots (Urlaubs-Modus) gehoeren nicht in
         /// die Dashboard-Vorschau — sonst zeigt der Card "Bankdruecken" auch
         /// wenn der User nur noch Liegestuetze trainiert.
         static func makeList(from exercises: [Exercise]) -> [PlanDayExerciseItem] {
@@ -2402,7 +2218,7 @@ public struct DashboardView: View {
         let remaining = items.count - 3
         VStack(alignment: .leading, spacing: 6) {
             ForEach(items.prefix(isExercisesExpanded ? items.count : 3)) { item in
-                Text(item.displayName)   // DEL-111: lokalisierter Name fuer Library-Übungen
+                Text(item.displayName)
                     .font(.system(size: 14))
                     .foregroundStyle(Color.Deltiq.textSecondary)
             }
@@ -2438,19 +2254,16 @@ public struct DashboardView: View {
         return raw.replacingOccurrences(of: "%lld", with: "\(remaining)")
     }
 
-    /// DEL-042: Adaptive Start-Button. Drei States:
+    /// Adaptive Start-Button. Drei States:
     ///   1. Keine offene Session       → "Direkt starten" (blau, neu)
     ///   2. Offene Session AUF DEM-Tag → "Fortsetzen" (orange, navigiert in
     ///      die existing Session — kein neuer Insert)
     ///   3. Offene Session AUF ANDEREM Tag → "Anderes Training läuft", Klick
     ///      triggert Conflict-Dialog mit drei Optionen.
-    /// DEL-105: Alle Branches nutzen jetzt `.deltiqButtonStyle()` (Hero-CTA-
+    /// Alle Branches nutzen jetzt `.deltiqButtonStyle()` (Hero-CTA-
     /// Modifier aus DEL-102). Mode-Unterscheidung laeuft nur noch ueber Label
     /// + Icon, nicht ueber Farbe — das frueher blau-vs-orange Pattern stoerte
     /// das Markenbild.
-    /// DEL-146: State 3 hatte bislang denselben Text wie State 1 ("Direkt
-    /// starten"), obwohl ein Klick tatsaechlich den Conflict-Dialog oeffnet
-    /// statt sofort zu starten — eigener Text macht das ehrlich sichtbar.
     @ViewBuilder
     private func activeWorkoutButton(plan: TrainingPlan, day: TrainingDay) -> some View {
         let matchingOpen = openSessionForDay(day)
@@ -2468,7 +2281,6 @@ public struct DashboardView: View {
                 actuallyStartNewWorkout(plan: plan, day: day)
             }
         } label: {
-            // DEL-073/DEL-146: Alle drei Branches via xcstrings.
             Label {
                 Text(matchingOpen != nil
                      ? "dashboard.action.resumeRunning"
@@ -2482,7 +2294,7 @@ public struct DashboardView: View {
         .deltiqButtonStyle()
     }
 
-    /// DEL-096: "Spontanes Workout"-Einstiegspunkt. Zwei Varianten:
+    /// "Spontanes Workout"-Einstiegspunkt. Zwei Varianten:
     ///   * `prominent == true` — fetter DeltiqOrange-Hero-Button. Wird an
     ///     Ruhetagen + auf der Empty-Plan-Karte gerendert, wo es der einzige
     ///     Trainings-CTA ist.
@@ -2492,9 +2304,6 @@ public struct DashboardView: View {
     ///     Gewicht des primaeren Plan-Buttons schluckt.
     @ViewBuilder
     private func adHocWorkoutButton(prominent: Bool) -> some View {
-        // README 2.35 (43b): aus dem einfachen Button wird ein Menue -
-        // "Saetze & Wdh." ruft exakt den bisherigen Pfad unveraendert auf,
-        // die drei Zeitformate starten `beginTimedAdHocWorkout(format:)`.
         Menu {
             Button {
                 startAdHocWorkout()
@@ -2540,8 +2349,6 @@ public struct DashboardView: View {
         .accessibilityLabel(Text("dashboard.action.adHoc.a11y", bundle: .module))
     }
 
-    /// Liefert eine offene Session, deren `.day` mit dem uebergebenen Day
-    /// uebereinstimmt — fuer den "Fortsetzen"-Pfad.
     private func openSessionForDay(_ day: TrainingDay) -> WorkoutSession? {
         openSessions.first { $0.day?.persistentModelID == day.persistentModelID }
     }
@@ -2617,7 +2424,7 @@ public struct DashboardView: View {
 
     // MARK: - DEL-215 Resume-Tile (spontane / planfremde offene Sessions)
 
-    /// DEL-215: Offene Session, die im Dashboard sonst unsichtbar waere.
+    /// Offene Session, die im Dashboard sonst unsichtbar waere.
     /// Die PlanDayCard zeigt den Running-State nur, wenn die Session zu
     /// einem Tag des AKTIVEN Plans gehoert UND das nextWorkout-Widget
     /// eingeschaltet ist. Alles andere (Ad-hoc-Session, Session auf einem
@@ -2625,15 +2432,13 @@ public struct DashboardView: View {
     /// das Dashboard die Resume-Tile direkt unter den Hero-Metrics.
     private var unrepresentedOpenSession: WorkoutSession? {
         guard let open = openSessions.first else { return nil }
-        // Task #252: `owningPlan` statt rueckwaerts `open.day?.plan` — siehe
-        // dessen Dokumentation fuer die Begruendung.
         let activePlansList = activePlans.first.map { [$0] } ?? []
         let planCardCoversIt = activeDashboardWidgets.contains(.nextWorkout)
             && Self.owningPlan(forSessionID: open.persistentModelID, in: activePlansList) != nil
         return planCardCoversIt ? nil : open
     }
 
-    /// DEL-215: "Aktuelles Training fortsetzen"-Tile. Orange-Gradient als
+    /// "Aktuelles Training fortsetzen"-Tile. Orange-Gradient als
     /// hoechste visuelle Prioritaet, pulsierender Live-Punkt + mitlaufender
     /// Timer (TimelineView im Sekundentakt). Tap springt in die Session.
     private func resumeSessionTile(_ session: WorkoutSession) -> some View {
@@ -2673,7 +2478,7 @@ public struct DashboardView: View {
         .accessibilityLabel(Text("dashboard.resume.caption", bundle: .module))
     }
 
-    /// DEL-215: Resume fuer beliebige offene Sessions. Plan-gebundene
+    /// Resume fuer beliebige offene Sessions. Plan-gebundene
     /// Sessions bauen den vollen Stack (Plan → Day → Active), Ad-hoc-
     /// Sessions springen direkt in die ActiveWorkoutView — identisch zum
     /// Start-Pfad in `startAdHocWorkout()`.
@@ -2693,7 +2498,7 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-215: Laufzeit seit Session-Start als H:MM:SS bzw. MM:SS.
+    /// Laufzeit seit Session-Start als H:MM:SS bzw. MM:SS.
     private func elapsedTimeString(since start: Date, now: Date) -> String {
         let total = max(0, Int(now.timeIntervalSince(start)))
         let h = total / 3600
@@ -2713,7 +2518,7 @@ public struct DashboardView: View {
     ///   Die uebergebene Fortsetzung laeuft, sobald der Nutzer entschieden hat.
     ///
     /// Spiegelt das bestehende `pendingNewStart`-Muster des Konflikt-Dialogs
-    /// (DEL-042), damit hier kein zweites Start-Unterbrechungs-Konzept entsteht.
+    ///, damit hier kein zweites Start-Unterbrechungs-Konzept entsteht.
     /// Reihenfolge bei Kollision: der Konflikt-Dialog laeuft VOR dieser Frage,
     /// weil er ueber `pendingNewStart` ohnehin erst in die Startfunktion
     /// zurueckkehrt — dann greift hier der Abfang.
@@ -2752,7 +2557,7 @@ public struct DashboardView: View {
     /// PlanEditor without losing context.
     private func actuallyStartNewWorkout(plan: TrainingPlan, day: TrainingDay) {
         guard !day.activeExercises.isEmpty else { return }
-        // DEL-239: Vor dem Anlegen der Session fragen. Danach ist es zu spaet —
+        // Vor dem Anlegen der Session fragen. Danach ist es zu spaet —
         // `SetRow` sperrt sich per `didInit` gegen ein zweites Befuellen, eine
         // spaetere Gewichtsaenderung erreicht die Felder nicht mehr.
         // Bugfix (Comeback-Advisor bei Zeitformat-Sessions): reine
@@ -2784,20 +2589,19 @@ public struct DashboardView: View {
         navigation.selectedTab = .plan
     }
 
-    /// DEL-096: Spontanes Ad-Hoc-Workout starten. Erzeugt einen ephemeren
+    /// Spontanes Ad-Hoc-Workout starten. Erzeugt einen ephemeren
     /// `TrainingDay` ohne Plan-Anbindung (damit der ActiveWorkoutView-
     /// Paginator + Add-Exercise-Flow weiterhin durch die normale
     /// `day.activeExercises`-Pipeline laufen koennen) und eine
     /// `WorkoutSession` mit `isAdHoc = true`. Empty-State-Logik und
     /// Discard-Sweep-Logik in der ActiveWorkoutView lesen diesen Flag.
     private func startAdHocWorkout() {
-        // DEL-239: siehe `actuallyStartNewWorkout` — Rueckfrage vor dem Insert.
         guard !interceptForComeback({ startAdHocWorkout() }) else { return }
         // Ephemerer Tag — kein `plan`, taucht in keinem PlanEditor/PlansList
         // auf, weil alle Plan-Queries `plan != nil`-implizit filtern (via
         // `\TrainingPlan.days`-Inverse).
         let todayWeekday = Calendar.current.component(.weekday, from: Date())
-        // DEL-150: localizationKey statt nur DE-`name`. Der Display-Pfad
+        // localizationKey statt nur DE-`name`. Der Display-Pfad
         // (`WorkoutSession.displayDayName` → `TrainingDay.displayName`)
         // resolved den Key in die aktuelle Locale, sodass spontane Workouts
         // im Verlauf nicht als eingefrorenes "Spontanes Workout" haengen
@@ -2818,7 +2622,7 @@ public struct DashboardView: View {
             exerciseCount: 0,
             isCompleted: false,
             isAdHoc: true,
-            // DEL-150: kein DE-Snapshot mehr — die lebende Day-Reference
+            // Kein DE-Snapshot mehr — die lebende Day-Reference
             // (mit localizationKey) ist die Source-of-Truth fuer den Titel.
             dayName: nil,
             day: adHocDay
@@ -2867,8 +2671,6 @@ public struct DashboardView: View {
             circuitMode: format == .circuit ? .fixedReps : nil
         )
         modelContext.insert(adHocDay)
-        // Audit-Fix (Save-Fehler): kein expliziter Save nach dem Insert -
-        // derselbe Musterfehler wie `ProgramTemplatePickerView.instantiate`.
         // Bei Fehler NICHT navigieren, sonst landet der User auf einem
         // DayEditorView fuer einen Tag, der gar nicht persistiert ist.
         do {
@@ -2903,9 +2705,6 @@ public struct DashboardView: View {
             day: day
         )
         modelContext.insert(session)
-        // Audit-Fix (Save-Fehler): zweiter, separater Entry-Point fuer
-        // denselben Bug, der bei `DayEditorView.markRestDaySkipped()` schon
-        // gefixt wurde (siehe dortige Doku) - hier uebersehen.
         do {
             try modelContext.save()
         } catch {
@@ -2918,7 +2717,7 @@ public struct DashboardView: View {
 
     /// Die fuenf kanonischen Compound-Lifts fuer den Trend-Chart.
     ///
-    /// DEL-230: Der frühere Kommentar behauptete, diese Liste entspreche
+    /// Der frühere Kommentar behauptete, diese Liste entspreche
     /// `isSystemCompound: true` in `ExerciseLibraryData`. Das stimmt seit
     /// DEL-162 nicht mehr — dort sind inzwischen zehn Langhantel-Verbundlifts
     /// geflaggt (zusaetzlich Box Squat, Trap-Bar-/Deficit-Kreuzheben, Reissen,
@@ -3008,13 +2807,12 @@ public struct DashboardView: View {
         }) { $0.resolvedExerciseName ?? "" }
 
         return Self.compoundLiftNames.compactMap { name in
-            // DEL-051: Snapshot-first — auch wenn die Plan-Uebung
+            // Snapshot-first — auch wenn die Plan-Uebung
             // inzwischen aus dem Plan geloescht/getauscht wurde, identifizieren
             // sich Logs ueber `resolvedExerciseName` selbst, sodass der
             // Compound-Trend kontinuierlich bleibt.
             let liftLogs = logsByName[name] ?? []
 
-            // Group by session, pick best 1RM per session
             let bySession = Dictionary(grouping: liftLogs) { log in
                 log.session?.persistentModelID
             }
@@ -3023,7 +2821,7 @@ public struct DashboardView: View {
                 let estimates = logs.compactMap { log -> Double? in
                     ExerciseCalculations.estimate1RMAverage(weightKg: log.weight, reps: log.reps)
                 }
-                // DEL-147: session.startTime statt log.date als X-Achsen-
+                // session.startTime statt log.date als X-Achsen-
                 // Wert. log.date ist der Speicher-Timestamp eines Sets —
                 // ueberlebt User-Edits am Session-Datum NICHT (Editing-
                 // Mode in WorkoutSummaryView updated nur session.startTime,
@@ -3042,9 +2840,8 @@ public struct DashboardView: View {
             }
             .sorted { $0.date < $1.date }
 
-            // Need ≥2 points for a meaningful line
             guard points.count >= 2 else { return nil }
-            // DEL-149: Chart-Legend rendert ueber `line.exerciseName` —
+            // Chart-Legend rendert ueber `line.exerciseName` —
             // wir wandeln den DE-Base hier einmalig in die aktuelle Locale,
             // damit die Legende mit dem User-Sprachsetting matched. Stable
             // innerhalb eines Frames, also Series-Grouping bleibt korrekt.
@@ -3055,7 +2852,7 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-152: Filtert Compound-Serien auf den gewaehlten Zeitbereich.
+    /// Filtert Compound-Serien auf den gewaehlten Zeitbereich.
     /// `cutoff == nil` (`.max`) → unveraendert. Serien behalten ihre Linie
     /// solange >=1 Punkt im Bereich liegt — ein einzelner Punkt rendert als
     /// Dot, sodass kuerzlich begonnene Lifts im 1M-View nicht verschwinden.
@@ -3082,7 +2879,6 @@ public struct DashboardView: View {
     private func compoundForecastPoints(for series: [CompoundSeries]) -> [CompoundSeries] {
         series.compactMap { line in
             let samples = line.points.map { OneRMSample(date: $0.date, oneRM: $0.oneRM) }
-            // Brauchen einen letzten echten Punkt als Verbindungs-Anker.
             guard let lastReal = line.points.last else { return nil }
             // Forecast-Punkt 4 Wochen ab dem letzten REAL-Datum (nicht ab
             // jetzt) — sonst wird ein Lift, der seit 6 Wochen pausiert ist,
@@ -3128,12 +2924,12 @@ public struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
 
-            // DEL-152: Zeitfilter — auf alle (>=2-Punkt-)Serien angewandt, dann
+            // Zeitfilter — auf alle (>=2-Punkt-)Serien angewandt, dann
             // auf den Bereich geklemmt. Empty-State greift, wenn nach dem
             // Filter keine Punkte mehr im Bereich liegen.
-            // DEL-165: harte Domain mit `now` als rechtem Ende; fuer `.max`
+            // Harte Domain mit `now` als rechtem Ende; fuer `.max`
             // liefert der aelteste Datenpunkt die linke Kante.
-            // DEL-179: Forecast-Punkte (4w) erweitern den OLDEST-Lookup nicht,
+            // Forecast-Punkte (4w) erweitern den OLDEST-Lookup nicht,
             // aber das RECHTE Ende der Domain. Wir bauen die Domain manuell,
             // damit die gestrichelte Forecast-Linie sichtbar im Chart-Frame
             // landet, statt rechts überzulaufen.
@@ -3159,8 +2955,6 @@ public struct DashboardView: View {
             let yPadding = max((yMax - yMin) * 0.1, 5)
             let yDomain = max(0, yMin - yPadding)...(yMax + yPadding)
             if allCompound.isEmpty {
-                // UX-201: Premium-Empty-State (icon + headline + description
-                // + CTA). Vorher: kompakte HStack ohne Aktion.
                 // UX-Refine 2026-05-21: kein CTA — Compound-Chart-Empty
                 // braucht denselben "starte ein Workout"-Trigger wie History
                 // + Trophy, die alle vom Recent-Workouts-CTA bedient werden.
@@ -3206,7 +3000,7 @@ public struct DashboardView: View {
                                 .symbolSize(40)
                         }
                     }
-                    // DEL-179: gestrichelte Forecast-Linie pro Lift —
+                    // Gestrichelte Forecast-Linie pro Lift —
                     // verbindet den letzten echten Punkt mit dem
                     // projizierten 4-Wochen-Wert. Nur für Lifts, deren
                     // Trend nicht als "unreliable" markiert ist.
@@ -3313,7 +3107,7 @@ public struct DashboardView: View {
                 }
                 .chartXScale(domain: domain)
                 .chartXAxis {
-                    // DEL-153: feste Kalender-Anker statt daten-getriebener
+                    // Feste Kalender-Anker statt daten-getriebener
                     // Stride — Labels springen nicht mehr je nach Datenlage.
                     if let dates = compoundChartRange.axisDates() {
                         AxisMarks(values: dates) { _ in
@@ -3325,8 +3119,6 @@ public struct DashboardView: View {
                         AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                             AxisGridLine()
                             AxisTick()
-                            // DEL-103: Achsen-Labels mit rounded/monospaced Design,
-                            // damit die Datums-Ticks zum sportlichen Numerik-Look passen.
                             AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                         }
                     }
@@ -3343,7 +3135,6 @@ public struct DashboardView: View {
                 .frame(height: 260)
                 .fitnessNumberStyle()
 
-                // Tappable legend: tap to toggle series visibility
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: 4) {
                     ForEach(Array(zip(colorScale.domain, colorScale.range)), id: \.0) { name, color in
                         let hidden = hiddenCompoundSeries.contains(name)
@@ -3369,7 +3160,6 @@ public struct DashboardView: View {
                 }
             }
         }
-        // DEL-103: Bento-Card als outer Container.
         .deltiqCardStyle()
     }
 
@@ -3392,17 +3182,11 @@ public struct DashboardView: View {
             DeltiqCard {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(String(localized: "dashboard.weeklySummary.title", bundle: .module).uppercased())
-                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
-                        // Apples iOS-Minimum von 11pt (typography.md).
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
                     HStack(spacing: 12) {
                         if volumeKg > 0 {
-                            // Signature-Geruest 1.7: Indigo war die semantische
-                            // Differenzierung zum Cardio-Orange-Tile — das
-                            // Geruest erlaubt aber nur Orange als Icon-Tint,
-                            // beide Kacheln teilen sich die Farbe jetzt.
                             weeklyStatTile(
                                 label: String(localized: "dashboard.weeklySummary.volume", bundle: .module),
                                 value: formatVolumeKg(volumeKg),
@@ -3441,8 +3225,6 @@ public struct DashboardView: View {
                 Text(label.uppercased()).deltiqLabel()
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                // DEL-103: fitnessNumberStyle vereinheitlicht den Stil ueber alle
-                // Stats-Surfaces (Hero-Metrics, Weekly-Tiles, Heatmap-Zahlen).
                 Text(value)
                     .font(.system(size: 22, weight: .bold))
                     .fitnessNumberStyle()
@@ -3617,13 +3399,12 @@ public struct DashboardView: View {
             .map(\.startTime)
         return TrainingCalendarCard(
             workoutDays: TrainingCalendarAggregator.workoutDays(of: realDates),
-            // DEL-203: Streak respektiert das Wochenziel aus dem Profil
+            // Streak respektiert das Wochenziel aus dem Profil
             // (Default 1 = altes Verhalten).
             streak: TrainingCalendarAggregator.weekStreak(
                 workoutDates: realDates,
                 goalPerWeek: profiles.first?.weeklyWorkoutGoal ?? 1
             ),
-            // DEL-202: Tap auf einen Workout-Dot → Tages-Detail-Sheet.
             onDaySelected: { day in
                 selectedCalendarDay = CalendarDaySelection(day: day)
             }
@@ -3633,7 +3414,7 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-202: Sessions eines getappten Kalendertags. Eigene
+    /// Sessions eines getappten Kalendertags. Eigene
     /// NavigationStack im Sheet, Rows verlinken in die Read-Only-Summary —
     /// gleiche Ziel-View wie die Recent-Workouts-Liste.
     ///
@@ -3693,7 +3474,7 @@ public struct DashboardView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                // DEL-103: Grid sitzt direkt auf der Bento-Surface — kein
+                // Grid sitzt direkt auf der Bento-Surface — kein
                 // zusaetzlicher Container-Background, sonst wirkt es nested.
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 84), spacing: 8)],
@@ -3705,7 +3486,6 @@ public struct DashboardView: View {
                     }
                 }
             }
-            // DEL-103: Bento-Card als outer Container.
             .deltiqCardStyle()
         }
     }
@@ -3717,13 +3497,6 @@ public struct DashboardView: View {
         let weekStart = Self.currentWeekStart()
         let weekLogs = completedSessions
             .filter { $0.startTime >= weekStart }
-            // DEL-223: `loggedSets` statt `logs` — nie ausgefuellte
-            // Platzhalter-Zeilen (0/0 aus dem History-Nachtrag) zaehlten hier
-            // als vollwertiger Satz und liessen die Woche trainierter
-            // aussehen, als sie war.
-            // Modul-9-Audit: `workingSetLogs` statt `loggedSets` — ein
-            // Warmup-/Cooldown-Satz liess die Heatmap ebenso trainierter
-            // aussehen, als er darstellt.
             .flatMap(\.workingSetLogs)
             .compactMap { log -> (date: Date, exerciseName: String, isCardio: Bool)? in
                 guard let name = log.resolvedExerciseName else { return nil }
@@ -3750,17 +3523,16 @@ public struct DashboardView: View {
 
     // MARK: - DEL-065 Cardio-Trend-Chart
 
-    /// DEL-065: Pace-Trend ueber Zeit fuer Hybrid-Athleten. Eine Linie pro
+    /// Pace-Trend ueber Zeit fuer Hybrid-Athleten. Eine Linie pro
     /// Cardio-Uebung (Easy Run / Long Run / Intervalle). Y-Achse als
     /// "min/km" — niedriger = besser. Wir invertieren die Achse NICHT
     /// (waere visuell verwirrend), sondern lassen die Linie nach unten gehen
     /// und beschriften die Achse explizit "min/km · niedriger = besser".
     private var cardioSeries: [CardioPaceSeries] {
-        // Alle Cardio-Logs aus completed Sessions, gruppiert per Uebung.
         let allCardioLogs = completedSessions.flatMap { session in
             session.workingSetLogs.filter { $0.exerciseIsCardioSnapshot || ($0.exercise?.isCardio == true) }
         }
-        // DEL-156: Gruppierung nach (Name, Equipment) — eine Linie pro
+        // Gruppierung nach (Name, Equipment) — eine Linie pro
         // Modalitaet. Laufband-Laeufe und Fahrradfahrten derselben Uebung
         // bilden getrennte Trend-Linien.
         let byName = Dictionary(grouping: allCardioLogs) { log in
@@ -3777,7 +3549,7 @@ public struct DashboardView: View {
             let points: [CardioPacePoint] = bySession.compactMap { (_, sessionLogs) -> CardioPacePoint? in
                 let totalKm = sessionLogs.compactMap(\.distanceKm).reduce(0.0, +)
                 let totalSec = sessionLogs.compactMap(\.durationSeconds).reduce(0, +)
-                // DEL-147: session.startTime statt log.date — selber
+                // session.startTime statt log.date — selber
                 // Bugfix-Pattern wie im Compound-Chart oben (siehe
                 // ausführlicher Kommentar dort).
                 let representativeDate = sessionLogs.first?.session?.startTime
@@ -3790,10 +3562,10 @@ public struct DashboardView: View {
             }
             .sorted { $0.date < $1.date }
             guard points.count >= 2 else { return nil }
-            // DEL-149: dieselbe Lokalisierung wie im Compound-Chart oben —
+            // Dieselbe Lokalisierung wie im Compound-Chart oben —
             // Legende soll in der aktuellen Sprache erscheinen, nicht
             // hardcoded auf den DE-Base-Namen.
-            // DEL-156: Equipment-Suffix in der Legende, damit getrennte
+            // Equipment-Suffix in der Legende, damit getrennte
             // Modalitaets-Linien unterscheidbar sind ("Laufen · Laufband").
             let baseName = Exercise.resolvedDisplayName(forStoredName: name)
             let label = key.equipment == .none
@@ -3807,7 +3579,7 @@ public struct DashboardView: View {
         .sorted { $0.exerciseName < $1.exerciseName }
     }
 
-    /// DEL-080: True wenn das Cardio-Chart ueberhaupt angezeigt werden darf.
+    /// True wenn das Cardio-Chart ueberhaupt angezeigt werden darf.
     /// Reine Bodybuilder sollen kein leeres Cardio-Surface sehen; Hybrid-
     /// und Lauf-Athleten kriegen es bedingungslos.
     ///
@@ -3817,24 +3589,19 @@ public struct DashboardView: View {
     ///   2. Aktiver Trainingsplan enthaelt mind. eine Uebung mit
     ///      `isCardio == true`.
     private var shouldShowCardioChart: Bool {
-        // Branch 1: letzte 30 Tage Cardio-Aktivitaet?
         let thirtyDaysAgo = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date.distantPast
         let hasRecentCardio = completedSessions.contains { session in
             session.startTime >= thirtyDaysAgo
                 && session.workingSetLogs.contains { $0.resolvedIsCardio && ($0.distanceKm ?? 0) > 0 }
         }
         if hasRecentCardio { return true }
-        // Branch 2: aktiver Plan mit Cardio-Uebung?
         return activePlans.first?.days.contains { day in
             day.activeExercises.contains { $0.isCardio }
         } ?? false
     }
 
-    /// DEL-152: Filtert Cardio-Serien auf den gewaehlten Zeitbereich.
+    /// Filtert Cardio-Serien auf den gewaehlten Zeitbereich.
     /// Analog zu `filteredCompound` — Serien mit >=1 Punkt im Bereich bleiben.
-    /// (Erratum: vorher fälschlich @ViewBuilder annotiert — Funktion liefert
-    /// `[CardioPaceSeries]`, kein View, daher entfernt. Xcode 26.4 würgt
-    /// daran mit "ViewBuilder disabled by explicit return"-Warning.)
     private func filteredCardio(_ series: [CardioPaceSeries], cutoff: Date?) -> [CardioPaceSeries] {
         guard let cutoff else { return series }
         return series.compactMap { line in
@@ -3846,7 +3613,7 @@ public struct DashboardView: View {
 
     @ViewBuilder
     private var cardioPaceChart: some View {
-        // DEL-165: harte Domain mit `now` als rechtem Ende; `.max` nutzt den
+        // Harte Domain mit `now` als rechtem Ende; `.max` nutzt den
         // aeltesten Cardio-Datenpunkt als linke Kante.
         let allCardio = cardioSeries
         let oldestCardio = allCardio.flatMap(\.points).map(\.date).min()
@@ -3943,7 +3710,6 @@ public struct DashboardView: View {
                     }
                 }
                 .chartXAxis {
-                    // DEL-153: feste Kalender-Anker (siehe Compound-Chart).
                     if let dates = cardioChartRange.axisDates() {
                         AxisMarks(values: dates) { _ in
                             AxisGridLine()
@@ -3970,11 +3736,8 @@ public struct DashboardView: View {
                 .chartForegroundStyleScale(domain: cardioScale.domain, range: cardioScale.range)
                 .chartLegend(.hidden)
                 .frame(height: 180)
-                // DEL-103: Achsen-Tick-Labels (sowohl Datum als auch Pace)
-                // bekommen den rounded/monospaced Numerik-Stil.
                 .fitnessNumberStyle()
 
-                // Tappable legend: tap to toggle series visibility
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: 4) {
                     ForEach(Array(zip(cardioScale.domain, cardioScale.range)), id: \.0) { name, color in
                         let hidden = hiddenCardioSeries.contains(name)
@@ -3999,7 +3762,6 @@ public struct DashboardView: View {
                     }
                 }
             }
-            // DEL-103: Bento-Card.
             .deltiqCardStyle()
         }
         // Kein Empty-State — der Chart ist optional fuer reine Strength-User
@@ -4031,7 +3793,7 @@ private struct MuscleHeatmapTile: View {
     let entry: MuscleWeeklyVolume
 
     var body: some View {
-        // DEL-180: Lokalisierte Strings für Render UND Accessibility.
+        // Lokalisierte Strings für Render UND Accessibility.
         // Muscle-Name via existierende DomainEnums+Localization-Extension,
         // Bucket-Label via lokaler Catalog-Lookup. Voher hartcodiert deutsch
         // (Brust/Rücken/etc.) — übersetzte App rendert jetzt sauber TR/EN.
@@ -4043,8 +3805,6 @@ private struct MuscleHeatmapTile: View {
                 .foregroundStyle(textColor)
                 .lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                // DEL-103: fitnessNumberStyle vereinheitlicht den Numerik-Look
-                // ueber Hero-Stats, Weekly-Tiles und Heatmap.
                 Text("\(entry.setsCount)")
                     .font(.system(size: 22, weight: .bold))
                     .fitnessNumberStyle()
@@ -4106,7 +3866,7 @@ struct CardioPaceSeries: Identifiable {
     let points: [CardioPacePoint]
 }
 
-/// DEL-156: Composite-Gruppierungs-Schluessel fuer den Cardio-Pace-Chart —
+/// Composite-Gruppierungs-Schluessel fuer den Cardio-Pace-Chart —
 /// eine Trend-Linie pro (Uebung, Equipment).
 /// P0-Audit (neue Spezifikation): Identitaet ist ID-first, analog
 /// `PRDetector.GroupKey` — ein Log mit aufloesbarer `exerciseTemplateID`
@@ -4156,10 +3916,6 @@ private struct DashboardSessionRow: View {
                 .font(.body)
 
             VStack(alignment: .leading, spacing: 2) {
-                // DEL-129: lokalisierter Display-Name via Extension. Vorher
-                // wurde der DE-Snapshot `session.dayName` direkt gerendert,
-                // sodass ein türkisches iPhone "Ganzkörper A" statt "Tüm
-                // Vücut A" sah.
                 Text(session.displayDayName)
                     .font(.subheadline.weight(.semibold))
                 HStack(spacing: 6) {
@@ -4195,7 +3951,7 @@ private struct DashboardSessionRow: View {
 
     /// Signature-Geruest 2.16: "Sätze" war hartes Deutsch ohne Katalog-
     /// Schluessel - gleiches .one/.other-Muster wie `PlanRow.pluralized`
-    /// bzw. `DashboardView.pluralizedShowMore` (DEL-121/DEL-128).
+    /// bzw. `DashboardView.pluralizedShowMore`.
     private var setsText: String {
         let count = session.totalSets
         let suffix = count == 1 ? "one" : "other"
@@ -4213,11 +3969,8 @@ private struct MetricCard: View {
     let value: String
     let unit: String?
     let delta: Double?
-    /// Geraete-Abnahme (Runde 9, kg/lbs): Einheit fuer `deltaLabel` - war
-    /// hart "kg"; nur das Gewicht-Tile uebergibt bisher ueberhaupt ein
-    /// `delta`, Default haelt dessen frueheres Verhalten unveraendert bei.
     var deltaUnit: String = "kg"
-    /// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md, Punkt 5): gesetzt nur
+    /// Gesetzt nur
     /// wenn `value` NICHT aus der neuesten Messung stammt, sondern aus einem
     /// Rueckfall auf eine aeltere Zeile mit echtem Wert — zeigt deren
     /// tatsaechliches Datum, statt den Wert kommentarlos als aktuell
@@ -4225,13 +3978,8 @@ private struct MetricCard: View {
     var asOfDate: Date? = nil
 
     var body: some View {
-        // Signature-Geruest 1.6/1.8: Hero-Kachel-Label wird zum Eyebrow-Stil
-        // (vorher 12pt Regular Weiss 60%), Radius 14 -> 20 (1.4: 10/14/16
-        // verschwinden aus Container-Hintergruenden), kompaktes Padding 12
-        // bleibt (die drei Kacheln sitzen nebeneinander in einer Reihe).
         DeltiqCard(padding: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                // UX-Fix 2026-05-21: Label-Layout-Hardening.
                 //   * .lineLimit(2): max 2 Zeilen (wie "Body Fat (Navy)") —
                 //     verhindert dass extreme Sprachen unbegrenzt wachsen.
                 //   * .minimumScaleFactor(0.85): wenn ein 1-Zeilen-Label knapp
@@ -4247,8 +3995,6 @@ private struct MetricCard: View {
                     .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    // Signature-Geruest 1.8: Kachel-Wert-Rolle (22pt/Weight800)
-                    // statt der bisherigen .title2.semibold.
                     Text(value)
                         .font(.system(size: 22, weight: .heavy))
                         .fitnessNumberStyle()
@@ -4287,8 +4033,6 @@ private struct MetricCard: View {
 
     private func deltaLabel(_ delta: Double, unit: String) -> some View {
         let prefix = delta > 0 ? "+" : (delta < 0 ? "" : "±")
-        // Signature-Geruest 2.16: eine Nachkommastelle wie beim Gewicht selbst
-        // ("+1,00 kg" -> "+1,0 kg") - gleiche Begruendung wie beim Hero-Wert.
         let formatted = abs(delta).truncated(to: 1).formattedOneDecimal
         let arrow = delta > 0 ? "arrow.up" : (delta < 0 ? "arrow.down" : "minus")
         return HStack(spacing: 2) {
@@ -4322,18 +4066,12 @@ private struct EmptyMetricsCard: View {
     }
 }
 
-// UX-201: `EmptyTrendCard` ist durch `DashboardEmptyState` (Trend-Variante
-// mit "Messung hinzufügen"-CTA) abgeloest worden. Der alte 2-teilige
-// Label-Renderer ist entfernt — der xcstrings-Key `dashboard.trend.empty`
-// bleibt im Catalog (für eventuelle Re-Use, kein Symbol-Conflict mit
-// `dashboard.trend.emptyTitle`/`emptyDescription`).
-
 @available(iOS 17.0, macOS 14.0, *)
 private struct InsufficientDataCard: View {
     let currentCount: Int
 
     var body: some View {
-        // DEL-073: Insufficient-Data-String laesst den Count direkt im
+        // Insufficient-Data-String laesst den Count direkt im
         // String-Format. xcstrings-Key mit %lld erlaubt EN/TR-Uebersetzer
         // den Zahlen-Slot zu positionieren.
         Label {
@@ -4351,7 +4089,7 @@ private struct InsufficientDataCard: View {
     }
 }
 
-/// DEL-215: Pulsierender Live-Indikator fuer die Resume-Tile. Eigener
+/// Pulsierender Live-Indikator fuer die Resume-Tile. Eigener
 /// View, damit der repeatForever-Animations-State nicht den Dashboard-
 /// Body invalidiert. Reduce-Motion-User bekommen einen statischen Punkt.
 @available(iOS 17.0, macOS 14.0, *)

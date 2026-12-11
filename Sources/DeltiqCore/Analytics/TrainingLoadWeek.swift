@@ -1,6 +1,6 @@
 import Foundation
 
-/// AI-Running-Coach Phase 2, Work Package 2A: eine Kalenderwoche, Lauf- UND
+/// Eine Kalenderwoche, Lauf- UND
 /// Krafttrainingsbelastung NEBENEINANDER - niemals zu einer gemeinsamen
 /// Zahl zusammengefasst (Ticket Teil C: "Diese Bereiche duerfen nicht durch
 /// eine beliebige gemeinsame Zahl ersetzt werden").

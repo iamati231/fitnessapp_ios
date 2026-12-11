@@ -27,13 +27,13 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// True for isometric / time-based exercises — repsMin/repsMax then carry seconds.
     public let isTimeBased: Bool
 
-    /// DEL-080: True fuer Cardio-Lifts (Lauf, Bike, Rudermaschine, Stepper).
+    /// True fuer Cardio-Lifts (Lauf, Bike, Rudermaschine, Stepper).
     /// Wird beim Picker-Pick auf `Exercise.isCardio` propagiert, sodass der
     /// User auch Ad-Hoc / "freies Training" eine Cardio-Einheit einfach
     /// dazupacken kann.
     public let isCardio: Bool
 
-    /// Issue #29: Sportart fuer Cardio-Uebungen (Laufen vs. Radfahren).
+    /// Sportart fuer Cardio-Uebungen (Laufen vs. Radfahren).
     /// Nil fuer mehrdeutige Geraete (Crosstrainer, Stepper). Wird vom
     /// LibrarySeeder und DayEditor auf Exercise propagiert, damit
     /// spontane Trainings dieselbe Klassifizierung erhalten wie
@@ -77,11 +77,6 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// Grobe Einordnung fuer Quick-Decisions im UI. Default `.medium`.
     public let recoveryClass: ExerciseRecoveryClass
 
-    /// DEL-111: i18n-Lookup-Key fuer den Display-Namen. Optional —
-    /// nur fuer kanonische Lifts gesetzt, fuer die wir Multi-Locale-
-    /// Uebersetzungen pflegen (siehe `exercise.name.*` im Catalog).
-    /// Wird vom `LibrarySeeder` 1:1 auf das `ExerciseTemplate`
-    /// propagiert.
     public let localizationKey: String?
 
     /// Smart-Onboarding-Epic Phase 2 (PLAN_EQUIPMENT_MATCHING_AUDIT.md
@@ -95,15 +90,14 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// separater, spaeterer Schritt — Audit Abschnitt 9).
     public let equipmentRequirement: ExerciseRequirement?
 
-    /// Issue #51: minimum baseline band required for this exercise. `nil` = no
+    /// Minimum baseline band required for this exercise. `nil` = no
     /// restriction (accessible to all). Used by PlanGenerator to skip gated
     /// exercises (e.g. standard push-ups) for users who scored veryLow.
     public let baselineMinBand: BaselineBand?
 
-    /// Movement pattern used for substitution category matching. See `MovementPattern`.
     public let movementPattern: MovementPattern?
 
-    /// Issue #314: True, sobald eine fachliche Pruefung ergeben hat, dass
+    /// True, sobald eine fachliche Pruefung ergeben hat, dass
     /// diese Uebung (fehlende oder fachlich falsch zugeordnete GIF-
     /// Animation) nicht mehr fuer NEUE Plan-/Picker-Auswahl angeboten
     /// werden soll. Wird vom `LibrarySeeder` auf
@@ -115,7 +109,7 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// nach Abschluss der Ersatzpruefung einzeln umgeschaltet wird.
     public let isDeactivated: Bool
 
-    /// P1 Planwahl: Behelfs-/Heimuebung, die ein regulaeres Studio nicht vorsieht (Tuerrahmen, Moebel als Geraet).
+    /// Behelfs-/Heimuebung, die ein regulaeres Studio nicht vorsieht (Tuerrahmen, Moebel als Geraet).
     /// Bleibt im Katalog waehlbar; der Generator nimmt sie nur als letzte Ausweichmoeglichkeit eines Slots
     /// (`PlanGenerator.selectionBias`), nie als Ausschluss. Keine Persistenz noetig: der Generator liest
     /// `ExerciseLibraryData`. Gewoehnliche Koerpergewichtsuebungen (Plank, Liegestuetze) sind KEINE Behelfsuebungen.
@@ -160,7 +154,7 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         isTimeBased: Bool = false,
         isCardio: Bool = false,
         enduranceSportKind: TrainingTypeKind? = nil,
-        // DEL-098: defensive Defaults (moderate Isolationsuebung). Library-
+        // Defensive Defaults (moderate Isolationsuebung). Library-
         // Eintraege koennen jeden Faktor pro Eintrag ueberschreiben.
         systemicFatigueFactor: Double = 0.35,
         localMuscleDamageFactor: Double = 0.35,

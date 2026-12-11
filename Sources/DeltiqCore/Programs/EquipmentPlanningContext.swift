@@ -45,7 +45,7 @@ public struct EquipmentPlanningContext: Sendable, Equatable {
     /// "Equipment bestätigt" / "Alle Geräte vorhanden" für eine Annahme).
     public var isAssumption: Bool { source == .gymAssumption }
 
-    /// Phase 4 (Issue #311): grobe `Equipment`-Kategorien, mit denen der Plan-Builder
+    /// Phase 4: grobe `Equipment`-Kategorien, mit denen der Plan-Builder
     /// im Onboarding vorbelegt wird. Abgeleitet aus dem EFFEKTIVEN Profil (inkl.
     /// Gym-Planungsannahme) - nicht aus der rohen, bis zur Bestaetigung leeren
     /// Legacy-Projektion: ein Gym-Nutzer ohne individuelle Einrichtung bekam sonst
@@ -73,12 +73,6 @@ public enum EquipmentPlanningResolver {
             return EquipmentPlanningContext(effectiveProfile: individualProfile, source: .confirmed)
         }
         if environment == .gym {
-            // Unabhaengiges Review PR #309 Runde 5 (Issue #308): `source: .confirmed`
-            // widersprach dem eigenen Doc-Kommentar oben ("NIEMALS als bestaetigt
-            // dargestellt oder gespeichert") UND Issue #308 selbst ("unbekannte
-            // Ausstattung nicht als bestaetigt behandeln", siehe `gymFullExcludedSpecialtyItems`-
-            // Begruendung unten) - eine reine Planungsannahme fuer ein Gym ohne
-            // individuelle Einrichtung ist gerade KEINE Bestaetigung.
             // P0 Evidenzbasierte Planung (vereinfachtes Gym-Onboarding): "Individuell ausgeschlossene Geraete haben
             // immer Vorrang". Die Standardannahme ersetzt nie eine ausdrueckliche Angabe des Nutzers - ein Geraet, das
             // er als nicht vorhanden gemeldet hat (z.B. beim Ersetzen einer Uebung: "dieses Geraet nicht mehr
@@ -86,7 +80,7 @@ public enum EquipmentPlanningResolver {
             // `.unknown` und `.available` aendern die Annahme nicht, und sie bleibt eine Annahme (`.gymAssumption`).
             // Der Aufrufer reicht fuer ein Gym nur Angaben durch, die zu diesem Gym gehoeren (Onboarding: siehe
             // `OnboardingView.individualEquipmentProfile`).
-            // P1 Planwahl: die Annahme ist `gymAssumption` (ohne Kettlebell/Widerstandsband), nicht das volle `gymFull`.
+            // Die Annahme ist `gymAssumption` (ohne Kettlebell/Widerstandsband), nicht das volle `gymFull`.
             // Ein gespeichertes `.available` fuer diese Zusatzgeraete (u.a. aus der frueheren Editor-Vorbelegung) aendert
             // sie weiterhin nicht - erst eine bestaetigte Ausstattung (oben) oder die ausdrueckliche Auswahl im
             // Plan-Assistenten (`UserEquipmentProfile.admitting(categories:)`) nimmt sie auf.
@@ -102,7 +96,7 @@ public enum EquipmentPlanningResolver {
 
 public extension UserEquipmentProfile {
     /// Items, die DEL-Gym-Auto NICHT automatisch bestaetigt — Phase 2
-    /// (Issue #308) hat sie dem `EquipmentItem`-Enum NACH der urspruenglichen
+    /// hat sie dem `EquipmentItem`-Enum NACH der urspruenglichen
     /// "Alle 10"-Entscheidung hinzugefuegt (Landmine/Trap-Bar/Battle Ropes/
     /// Medizinball), und `gymFull` iterierte seitdem blind ueber
     /// `EquipmentItem.allCases` mit. Unabhaengiges Review PR #309 Runde 2:
@@ -113,12 +107,12 @@ public extension UserEquipmentProfile {
     /// ueber "Ausstattung anpassen" bestaetigt.
     internal static let gymFullExcludedSpecialtyItems: Set<EquipmentItem> = [
         .landmine, .trapBar, .battleRopes, .medicineBall,
-        // Unabhaengiges Review PR #309 (Issue #308): dieselbe Vorsicht wie
+        // Unabhaengiges Review PR #309: dieselbe Vorsicht wie
         // oben — ein Kabelzug/eine Rack-Saeule ist ueblich, eine passende
         // Fussschlaufe bzw. ein fester Band-Ankerpunkt an genau diesem
         // Geraet ist es nicht zwingend.
         .ankleStrap, .anchorPoint,
-        // P1-Review (Issue #314): dieselbe Vorsicht erneut — eine Smith
+        // P1-Review: dieselbe Vorsicht erneut — eine Smith
         // Machine ist in vielen, aber nicht jedem "ueblichen" Studio
         // vorhanden; eine Glute-Ham-Raise-Maschine/-Bank ist deutlich
         // seltener und darf erst recht nicht fuer jedes Gym vorausgesetzt
@@ -126,7 +120,7 @@ public extension UserEquipmentProfile {
         .smithMachine, .gluteHamRaiseMachine
     ]
 
-    /// P1 Planwahl: Zusatzgeraete, die die unbelegte Gym-Annahme NICHT voraussetzt - nicht jedes Studio hat Kettlebells
+    /// Zusatzgeraete, die die unbelegte Gym-Annahme NICHT voraussetzt - nicht jedes Studio hat Kettlebells
     /// oder Widerstandsbaender, und nicht jede Person will damit trainieren. Sie bleiben vollstaendig im Katalog und
     /// zaehlen, sobald der Nutzer sie ausdruecklich waehlt (bestaetigte Ausstattung oder Auswahl im Plan-Assistenten;
     /// siehe `admitting(categories:)`). `category` ist die zugehoerige Trainingsmittel-Kategorie (Vorauswahl des
@@ -149,7 +143,7 @@ public extension UserEquipmentProfile {
         return profile
     }
 
-    /// P1 Planwahl: die Standardannahme fuer ein Gym ohne eigene Angaben (nie als bestaetigt gespeichert) und die
+    /// Die Standardannahme fuer ein Gym ohne eigene Angaben (nie als bestaetigt gespeichert) und die
     /// Vorbelegung des Ausstattungs-Editors: `gymFull` ohne die Zusatzgeraete (`gymAssumptionExcludedAccessories`:
     /// Kettlebell, Widerstandsband). Sie bleiben `.unknown`, bis der Nutzer sie ausdruecklich waehlt.
     public static var gymAssumption: UserEquipmentProfile {
@@ -161,7 +155,7 @@ public extension UserEquipmentProfile {
         return profile
     }
 
-    /// P1 Planwahl: ausdruecklich gewaehlte Kategorien (Plan-Assistent) heben ein noch UNBEKANNTES Zusatzgeraet der
+    /// Ausdruecklich gewaehlte Kategorien (Plan-Assistent) heben ein noch UNBEKANNTES Zusatzgeraet der
     /// Gym-Annahme auf verfuegbar. `.unavailable` gewinnt immer; alles andere bleibt unveraendert. Nur der Plan-
     /// Assistent ruft das auf - Generator und Ersetzen-Suche nehmen das Profil, wie es ist (sonst wuerde eine nur
     /// aus der Trainingsart abgeleitete Kategorie ein unbekanntes Geraet anheben).
