@@ -85,7 +85,12 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// `localizationKey` ohne Praefix `exercise.name.` - so schon in SwiftData und den String-Katalogen persistiert,
     /// daher kein eigenes Feld. Ohne Key der Name (im Katalog nie der Fall, `ExerciseSlugTests`).
     public var slug: ExerciseSlug {
-        localizationKey?.replacingOccurrences(of: "exercise.name.", with: "", options: .anchored) ?? name
+        localizationKey.map(Self.slug(forLocalizationKey:)) ?? name
+    }
+
+    /// Dieselbe Ableitung fuer gespeicherte Zeilen, die nur den Key tragen (`ExerciseTemplate.localizationKey`).
+    public static func slug(forLocalizationKey key: String) -> ExerciseSlug {
+        key.replacingOccurrences(of: "exercise.name.", with: "", options: .anchored)
     }
 
     /// Smart-Onboarding-Epic Phase 2 (PLAN_EQUIPMENT_MATCHING_AUDIT.md

@@ -1321,12 +1321,25 @@ public enum ExerciseLibraryData {
     /// `.homeGym`) die Heim-Suche `homeAlternative`. `.noEquipment` kennt bewusst nur
     /// kuratierte Ersatzuebungen (siehe `HyperextensionAuditRegressionTests`).
     /// `taken`: Namen, die der Tag schon traegt - ein Ersatz darf nie eine Dublette erzeugen.
+    ///
+    /// Namens-Bruecke fuer Aufrufer, die nur einen Namen halten (inkl. alter deutscher Namen); wer die Zeile
+    /// bereits einem Katalogeintrag zugeordnet hat, ruft `resolveAlternative(forSlug:...)` direkt.
     public static func resolveAlternative(
         forExerciseName name: String,
         targetEnvironment env: EnvironmentType,
         excluding taken: Set<String> = []
     ) -> AlternativeResolution {
-        let sourceSpec = byName[name]
+        resolveAlternative(forSlug: byName[name]?.slug, targetEnvironment: env, excluding: taken)
+    }
+
+    /// Wie `resolveAlternative(forExerciseName:...)`, aber ueber den stabilen Slug. `nil` oder ein unbekannter Slug
+    /// heisst "Katalogeintrag nicht gefunden" und ergibt `.keep`.
+    public static func resolveAlternative(
+        forSlug slug: ExerciseSlug?,
+        targetEnvironment env: EnvironmentType,
+        excluding taken: Set<String> = []
+    ) -> AlternativeResolution {
+        let sourceSpec = slug.flatMap { bySlug[$0] }
         // Eine deaktivierte Quelluebung darf NIE stayCompatible
         // liefern, auch wenn ihr Equipment zur Umgebung passt - sonst bleibt
         // der Nutzer stillschweigend auf einer fachlich als falsch erkannten
@@ -1433,7 +1446,12 @@ public enum ExerciseLibraryData {
     /// Cross-module wrapper (DeltiqData → DeltiqCore): prüft Exercise-Kompatibilität
     /// inkl. `equipmentRequirement`, nicht nur `equipment`-Klasse.
     public static func isCompatibleWith(exerciseName name: String, environment env: EnvironmentType) -> Bool {
-        guard let spec = byName[name] else { return false }
+        isCompatibleWith(slug: byName[name]?.slug, environment: env)
+    }
+
+    /// Wie `isCompatibleWith(exerciseName:...)` ueber den Slug; `nil`/unbekannt zaehlt als nicht kompatibel.
+    public static func isCompatibleWith(slug: ExerciseSlug?, environment env: EnvironmentType) -> Bool {
+        guard let spec = slug.flatMap({ bySlug[$0] }) else { return false }
         return isCompatible(spec, with: env)
     }
 
