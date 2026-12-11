@@ -6,7 +6,6 @@ import DeltiqData
 
 /// Phase 5.0: Ernährungspräferenzen — Ernährungsform, Halal, Allergene, ausgeschlossene Rezepte.
 /// Erreichbar aus MealPlannerView und SettingsView.
-/// OFF-01: Halal wird niemals automatisch abgeleitet; nur `halalVerifiedBy != nil` zählt.
 @available(iOS 17.0, macOS 14.0, *)
 public struct NutritionPreferencesView: View {
 

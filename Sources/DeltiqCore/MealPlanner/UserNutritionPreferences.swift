@@ -13,8 +13,7 @@ public enum DietaryStyle: String, Codable, CaseIterable, Sendable {
 /// Value-Type: wird aus den Flat-Fields in UserBodyProfile befüllt.
 public struct UserNutritionPreferences: Equatable, Sendable {
     public var dietaryStyle: DietaryStyle
-    /// Nur Rezepte mit verifizierter Halal-Kennzeichnung (`halalVerifiedBy != nil`).
-    /// Niemals automatisch aus Zutaten ableiten.
+    /// Schliesst Rezepte mit Schweinefleisch oder Alkohol aus (`.containsPork`, `.containsAlcohol`).
     public var requiresHalal: Bool
     /// Ausgeschlossene Allergene. Bei aktivem Ausschluss werden Rezepte mit
     /// `allergenVerified=false` sicher herausgefiltert.

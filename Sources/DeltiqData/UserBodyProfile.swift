@@ -458,7 +458,7 @@ public final class UserBodyProfile {
     /// Ernährungsstil für den MealPlanGenerator. Default .omnivor (keine Einschränkung).
     public var mealPlanDietaryStyleRaw: String = DietaryStyle.omnivor.rawValue
 
-    /// Halal-Anforderung: nur Rezepte mit verifizierter Halal-Kennzeichnung. Default false.
+    /// Halal-Anforderung: keine Rezepte mit Schweinefleisch oder Alkohol. Default false.
     public var mealPlanRequiresHalal: Bool = false
 
     /// Ausgeschlossene Allergene (RecipeAllergen.rawValue). Default leer.
