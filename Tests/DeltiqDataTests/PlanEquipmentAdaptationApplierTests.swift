@@ -66,19 +66,19 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
     }
 
     func testCheckReturnsUnavailableWhenAnExerciseIsMissingRequiredEquipment() {
-        let plan = makePlan(exercises: [(name: "Kniebeuge", repsMax: 12)])
+        let plan = makePlan(exercises: [(name: "Back Squat", repsMax: 12)])
         let status = PlanEquipmentAdaptationApplier.check(plan: plan, against: kettlebellOnlyProfile)
         XCTAssertTrue(status.isUnavailable)
     }
 
     // MARK: - preview(...) + apply(...)
 
-    /// Kernfall: "Kniebeuge" (Langhantel) passt nicht zum Kettlebell-only-
-    /// Profil, hat aber eine reviewte Regel ("Kniebeuge" -> "Goblet Squat" bei
+    /// Kernfall: "Back Squat" (Langhantel) passt nicht zum Kettlebell-only-
+    /// Profil, hat aber eine reviewte Regel ("Back Squat" -> "Goblet Squat" bei
     /// Nicht-Kraft-Ziel + repsMax >= 10) — `apply` muss sie TATSAECHLICH im
     /// `ModelContext` archivieren + ersetzen, nicht nur in einer Vorschau.
     func testApplyArchivesTheOriginalAndInsertsAReviewedReplacement() throws {
-        let plan = makePlan(exercises: [(name: "Kniebeuge", repsMax: 12)])
+        let plan = makePlan(exercises: [(name: "Back Squat", repsMax: 12)])
         let profile = kettlebellOnlyProfile
         let context_ = SubstitutionContext(goal: .hypertrophy, experienceTrack: nil)
 
@@ -89,7 +89,7 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
         XCTAssertEqual(applied, 1)
 
         let day = try XCTUnwrap(plan.days.first)
-        let original = try XCTUnwrap(day.exercises.first { $0.name == "Kniebeuge" })
+        let original = try XCTUnwrap(day.exercises.first { $0.name == "Back Squat" })
         XCTAssertTrue(original.isArchived, "Original darf NICHT geloescht, nur archiviert werden (Historie bleibt dran)")
 
         let replacement = try XCTUnwrap(day.activeExercises.first { $0.name == "Goblet Squat" })
@@ -105,7 +105,7 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
     /// Objekt.
     func testApplyLeavesUnrelatedExercisesUntouched() throws {
         let plan = makePlan(exercises: [
-            (name: "Kniebeuge", repsMax: 12),
+            (name: "Back Squat", repsMax: 12),
             (name: "Goblet Squat", repsMax: 12)
         ])
         let profile = kettlebellOnlyProfile

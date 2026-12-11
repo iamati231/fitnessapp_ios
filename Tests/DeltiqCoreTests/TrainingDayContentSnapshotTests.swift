@@ -12,7 +12,7 @@ final class TrainingDayContentSnapshotTests: XCTestCase {
     private func makeExercise(
         orderIndex: Int,
         instanceID: UUID? = UUID(),
-        name: String = "Bankdrücken",
+        name: String = "Bench Press",
         templateID: UUID? = UUID(),
         customName: String? = nil,
         role: ExerciseRole = .workingSet,
@@ -58,7 +58,7 @@ final class TrainingDayContentSnapshotTests: XCTestCase {
 
     func testRoundtripPreservesAStandardStrengthDay() {
         let snapshot = makeSnapshot(exercises: [
-            makeExercise(orderIndex: 0, name: "Bankdrücken", customName: "Mein Bankdrücken"),
+            makeExercise(orderIndex: 0, name: "Bench Press", customName: "Mein Bankdrücken"),
             makeExercise(orderIndex: 1, name: "Kurzhantel-Rudern")
         ])
         guard let json = snapshot.encodedJSON() else { return XCTFail("Encoding darf nicht scheitern") }
@@ -92,7 +92,7 @@ final class TrainingDayContentSnapshotTests: XCTestCase {
         let supersetId = UUID()
         let snapshot = makeSnapshot(exercises: [
             makeExercise(orderIndex: 0, name: "Aufwärmen Bankdrücken", role: .warmup),
-            makeExercise(orderIndex: 1, name: "Bankdrücken", role: .workingSet, supersetId: supersetId),
+            makeExercise(orderIndex: 1, name: "Bench Press", role: .workingSet, supersetId: supersetId),
             makeExercise(orderIndex: 2, name: "Kurzhantel-Rudern", role: .workingSet, supersetId: supersetId),
             makeExercise(orderIndex: 3, name: "Dehnen", role: .cooldown)
         ])
@@ -204,7 +204,7 @@ final class TrainingDayContentSnapshotTests: XCTestCase {
         {"schemaVersion":1,"dayNameSnapshot":"Push A","dayCustomNameSnapshot":null,
         "dayLocalizationKeySnapshot":"day.pushA","weekday":2,"dayType":"chest","timeFormat":null,
         "timeCapMinutes":null,"circuitRounds":null,"circuitRestSeconds":null,"circuitMode":null,
-        "exercises":[{"orderIndex":0,"exerciseTemplateID":null,"nameSnapshot":"Bankdrücken",
+        "exercises":[{"orderIndex":0,"exerciseTemplateID":null,"nameSnapshot":"Bench Press",
         "customNameSnapshot":null,"role":"workingSet","supersetId":null,"isCardio":false,
         "isTimeBased":false,"cardioEquipment":"none","sets":3,"repsMin":8,"repsMax":12,
         "restSeconds":90,"targetRir":2,"targetDistanceKm":null,"targetDurationMinutes":null}]}
@@ -215,7 +215,7 @@ final class TrainingDayContentSnapshotTests: XCTestCase {
         }
         XCTAssertEqual(decoded.exercises.count, 1)
         XCTAssertNil(decoded.exercises[0].instanceID, "fehlender Key -> nil, nicht geraten/ersetzt")
-        XCTAssertEqual(decoded.exercises[0].nameSnapshot, "Bankdrücken", "alle anderen Felder bleiben unberuehrt lesbar")
+        XCTAssertEqual(decoded.exercises[0].nameSnapshot, "Bench Press", "alle anderen Felder bleiben unberuehrt lesbar")
     }
 
     func testInstanceIDRoundtripsWhenPresent() {

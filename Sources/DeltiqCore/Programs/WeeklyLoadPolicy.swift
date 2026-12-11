@@ -27,9 +27,9 @@ public enum ActiveRecoveryDay {
         DaySpec(
             name: name, localizationKey: localizationKey, type: .custom, sequenceIndex: sequenceIndex,
             exercises: [
-                ExerciseSpec(name: "Kniebeuge (BW)", sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60, targetRir: 4),
-                ExerciseSpec(name: "Ausfallschritte (BW)", sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60, targetRir: 4),
-                ExerciseSpec(name: "Glute Bridge (BW)", sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60, targetRir: 4)
+                ExerciseSpec(name: "Bodyweight Squat", sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60, targetRir: 4),
+                ExerciseSpec(name: "Bodyweight Lunges", sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60, targetRir: 4),
+                ExerciseSpec(name: "Glute Bridge", sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60, targetRir: 4)
             ]
         )
     }

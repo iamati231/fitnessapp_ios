@@ -54,7 +54,7 @@ extension Exercise {
             return custom
         }
         // Sonst Library-Lookup ueber den (deutschen) System-Namen.
-        if let entry = ExerciseLibraryData.all.first(where: { $0.name == name }),
+        if let entry = ExerciseLibraryData.byName[name],
            let key = entry.localizationKey, !key.isEmpty {
             return String(localized: String.LocalizationValue(key), bundle: .module)
         }
@@ -65,7 +65,7 @@ extension Exercise {
     /// Wird vom TextField im ExerciseEditor als Placeholder verwendet, damit
     /// der User sieht, was der System-Default in seiner Sprache wäre.
     public var localizedSystemName: String {
-        if let entry = ExerciseLibraryData.all.first(where: { $0.name == name }),
+        if let entry = ExerciseLibraryData.byName[name],
            let key = entry.localizationKey, !key.isEmpty {
             return String(localized: String.LocalizationValue(key), bundle: .module)
         }

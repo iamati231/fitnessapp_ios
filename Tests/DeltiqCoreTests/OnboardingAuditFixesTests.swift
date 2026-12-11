@@ -26,7 +26,7 @@ final class OnboardingAuditFixesTests: XCTestCase {
     }
 
     func testABaselineThatEmptiesADayIsReportedAsBlocking() {
-        let blocked = ExerciseSpec(name: "Klimmzüge (weit)", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
+        let blocked = ExerciseSpec(name: "Wide-Grip Pull-Up", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
         let day = DaySpec(name: "Pull", type: .pull, sequenceIndex: 1, exercises: [blocked])
         let veryLow = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .unknown)
         let adjusted = selection(days: [day]).withBaselineSubstitution(bands: veryLow)

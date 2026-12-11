@@ -11,7 +11,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
         start.addingTimeInterval(n * 60)
     }
 
-    private func strengthLog(_ name: String = "Kniebeuge") -> HealthWorkoutLogInput {
+    private func strengthLog(_ name: String = "Back Squat") -> HealthWorkoutLogInput {
         HealthWorkoutLogInput(exerciseName: name, isCardio: false)
     }
 
@@ -230,7 +230,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     func testPlanForAnOldSingleRunUsesTheRunTime() {
         let c = HealthWorkoutCandidate(
             startTime: start, endTime: start.addingTimeInterval(60), durationMinutes: 25,
-            logs: [cardioLog("Freier Lauf", km: 4.51, seconds: 25 * 60 + 56)],
+            logs: [cardioLog("Outdoor Run", km: 4.51, seconds: 25 * 60 + 56)],
             exactDurationSeconds: 25 * 60 + 56
         )
         let p = plan(decide(c))
@@ -244,7 +244,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     func testQueryRangeCoversTheExactWindow() {
         let c = HealthWorkoutCandidate(
             startTime: start, endTime: start.addingTimeInterval(60), durationMinutes: 25,
-            logs: [cardioLog("Freier Lauf", km: 4.51, seconds: 25 * 60 + 56)],
+            logs: [cardioLog("Outdoor Run", km: 4.51, seconds: 25 * 60 + 56)],
             exactDurationSeconds: 25 * 60 + 56
         )
         let range = HealthWorkoutPlanner.queryRange(for: [c])
@@ -301,7 +301,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Reihenfolge laut Doku: Eligibility -> Inhalt -> Zeitfenster -> Kategorie.
     func testSkipReasonsAreCheckedInTheDocumentedOrder() {
         // Zu kurz schlaegt "Kategorie aus".
-        let shortRun = candidate(minutes: 0, logs: [cardioLog("Freier Lauf", km: 1, seconds: 30)])
+        let shortRun = candidate(minutes: 0, logs: [cardioLog("Outdoor Run", km: 1, seconds: 30)])
         XCTAssertEqual(decide(shortRun, enabled: [.strength]), .skip(.tooShort))
         // Kein Inhalt schlaegt "zu kurz".
         XCTAssertEqual(decide(candidate(minutes: 0)), .skip(.noContent))
@@ -330,7 +330,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Die Uebungsnamen (nur Namen, ohne Details) gehen in den Plan eines
     /// Krafttrainings — in der uebergebenen Reihenfolge.
     func testStrengthPlanCarriesTheExerciseNames() {
-        let names = ["Bankdrücken", "Kniebeuge", "Rudern"]
+        let names = ["Bench Press", "Back Squat", "Rudern"]
         let c = candidate(logs: [strengthLog()], totalSets: 9, totalVolumeKg: 2700, exerciseNames: names)
         XCTAssertEqual(plan(decide(c))?.exerciseNames, names)
     }
@@ -351,8 +351,8 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     func testCardioPlanHasNoExerciseNames() {
         let c = candidate(
             minutes: 30,
-            logs: [cardioLog("Freier Lauf", km: 5, seconds: 1800)],
-            exerciseNames: ["Freier Lauf"]
+            logs: [cardioLog("Outdoor Run", km: 5, seconds: 1800)],
+            exerciseNames: ["Outdoor Run"]
         )
         XCTAssertEqual(plan(decide(c))?.activity, .running)
         XCTAssertEqual(plan(decide(c))?.exerciseNames, [])
@@ -371,7 +371,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     // MARK: - Cardio: Art, Ort, Distanz
 
     func testOutdoorRunWithDistanceAndPace() {
-        let c = candidate(minutes: 30, logs: [cardioLog("Freier Lauf", km: 5, seconds: 1800)])
+        let c = candidate(minutes: 30, logs: [cardioLog("Outdoor Run", km: 5, seconds: 1800)])
         let p = plan(decide(c))
         XCTAssertEqual(p?.activity, .running)
         XCTAssertEqual(p?.category, .cardio)
@@ -385,7 +385,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Vorher wurde ein reines Cardio-Training OHNE Distanz als Krafttraining
     /// nach Health geschrieben.
     func testCardioWithoutDistanceStaysCardio() {
-        let c = candidate(logs: [cardioLog("Laufband")])
+        let c = candidate(logs: [cardioLog("Treadmill")])
         let p = plan(decide(c))
         XCTAssertEqual(p?.activity, .running)
         XCTAssertEqual(p?.isIndoor, true)
@@ -394,19 +394,19 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     }
 
     func testCyclingIsNotWrittenAsRunningAndHasNoDistanceSample() {
-        let outdoor = plan(decide(candidate(logs: [cardioLog("Radfahren (outdoor)", km: 20, seconds: 2400)])))
+        let outdoor = plan(decide(candidate(logs: [cardioLog("Outdoor Cycling", km: 20, seconds: 2400)])))
         XCTAssertEqual(outdoor?.activity, .cycling)
         XCTAssertEqual(outdoor?.isIndoor, false)
         XCTAssertNil(outdoor?.distanceKm, "Rad-Distanz hat einen eigenen Health-Typ und wird nicht als Sample geschrieben")
         XCTAssertEqual(outdoor?.totalDistanceKm, 20, "die Strecke bleibt in den Metadaten")
 
-        let ergometer = plan(decide(candidate(logs: [cardioLog("Fahrradergometer", seconds: 1800)])))
+        let ergometer = plan(decide(candidate(logs: [cardioLog("Exercise Bike", seconds: 1800)])))
         XCTAssertEqual(ergometer?.activity, .cycling)
         XCTAssertEqual(ergometer?.isIndoor, true)
     }
 
     func testMachinesAndSwimmingAndCustomExercisesAreMixedCardio() {
-        let elliptical = plan(decide(candidate(logs: [cardioLog("Crosstrainer", seconds: 1200)])))
+        let elliptical = plan(decide(candidate(logs: [cardioLog("Elliptical", seconds: 1200)])))
         XCTAssertEqual(elliptical?.activity, .mixedCardio)
         XCTAssertEqual(elliptical?.isIndoor, true)
 
@@ -424,7 +424,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
         XCTAssertEqual(easyRunOnTreadmill?.isIndoor, true)
 
         let walkOnTreadmill = plan(decide(candidate(
-            logs: [cardioLog("Gehen / Einlaufen", seconds: 900, equipment: .treadmill)]
+            logs: [cardioLog("Warm-Up Walk", seconds: 900, equipment: .treadmill)]
         )))
         XCTAssertEqual(walkOnTreadmill?.activity, .walking)
         XCTAssertEqual(walkOnTreadmill?.isIndoor, true)
@@ -441,7 +441,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
         XCTAssertEqual(customBike?.isIndoor, false)
 
         let runOnErgometer = plan(decide(candidate(
-            logs: [cardioLog("Freier Lauf", seconds: 900, equipment: .ergometer)]
+            logs: [cardioLog("Outdoor Run", seconds: 900, equipment: .ergometer)]
         )))
         XCTAssertEqual(runOnErgometer?.activity, .cycling)
         XCTAssertEqual(runOnErgometer?.isIndoor, true)
@@ -455,8 +455,8 @@ final class HealthWorkoutPlannerTests: XCTestCase {
 
     func testMixedIndoorAndOutdoorRunsHaveUnknownLocation() {
         let c = candidate(logs: [
-            cardioLog("Freier Lauf", km: 3, seconds: 900),
-            cardioLog("Laufband", km: 3, seconds: 900),
+            cardioLog("Outdoor Run", km: 3, seconds: 900),
+            cardioLog("Treadmill", km: 3, seconds: 900),
         ])
         let p = plan(decide(c))
         XCTAssertEqual(p?.activity, .running)
@@ -467,8 +467,8 @@ final class HealthWorkoutPlannerTests: XCTestCase {
 
     func testModalityWithTheMostTimeWins() {
         let c = candidate(logs: [
-            cardioLog("Freier Lauf", km: 2, seconds: 600),
-            cardioLog("Radfahren (outdoor)", km: 15, seconds: 1200),
+            cardioLog("Outdoor Run", km: 2, seconds: 600),
+            cardioLog("Outdoor Cycling", km: 15, seconds: 1200),
         ])
         XCTAssertEqual(plan(decide(c))?.activity, .cycling)
     }
@@ -477,9 +477,9 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Gehen) — unabhaengig von der Log-Reihenfolge, damit Live-Pfad und
     /// Export nie voneinander abweichen.
     func testTieIsBrokenDeterministically() {
-        let run = cardioLog("Freier Lauf", seconds: 900)
-        let bike = cardioLog("Radfahren (outdoor)", seconds: 900)
-        let walk = cardioLog("Gehen / Einlaufen", seconds: 900)
+        let run = cardioLog("Outdoor Run", seconds: 900)
+        let bike = cardioLog("Outdoor Cycling", seconds: 900)
+        let walk = cardioLog("Warm-Up Walk", seconds: 900)
 
         XCTAssertEqual(plan(decide(candidate(logs: [run, bike, walk])))?.activity, .running)
         XCTAssertEqual(plan(decide(candidate(logs: [walk, bike, run])))?.activity, .running)
@@ -489,14 +489,14 @@ final class HealthWorkoutPlannerTests: XCTestCase {
 
     func testWithoutAnyDurationTheDistanceDecides() {
         let c = candidate(logs: [
-            cardioLog("Freier Lauf", km: 3),
-            cardioLog("Radfahren (outdoor)", km: 10),
+            cardioLog("Outdoor Run", km: 3),
+            cardioLog("Outdoor Cycling", km: 10),
         ])
         XCTAssertEqual(plan(decide(c))?.activity, .cycling)
 
         let equal = candidate(logs: [
-            cardioLog("Radfahren (outdoor)", km: 5),
-            cardioLog("Freier Lauf", km: 5),
+            cardioLog("Outdoor Cycling", km: 5),
+            cardioLog("Outdoor Run", km: 5),
         ])
         XCTAssertEqual(plan(decide(equal))?.activity, .running)
     }
@@ -505,8 +505,8 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// kommt aus derselben Menge.
     func testRunAndWarmupWalkShareDistanceAndPace() {
         let c = candidate(minutes: 40, logs: [
-            cardioLog("Gehen / Einlaufen", km: 1, seconds: 600),
-            cardioLog("Freier Lauf", km: 4, seconds: 1800),
+            cardioLog("Warm-Up Walk", km: 1, seconds: 600),
+            cardioLog("Outdoor Run", km: 4, seconds: 1800),
         ])
         let p = plan(decide(c))
         XCTAssertEqual(p?.activity, .running)
@@ -518,8 +518,8 @@ final class HealthWorkoutPlannerTests: XCTestCase {
 
     func testNonFiniteOrNegativeDistancesAreIgnored() {
         let c = candidate(logs: [
-            cardioLog("Freier Lauf", km: .infinity, seconds: 600),
-            cardioLog("Freier Lauf", km: -2, seconds: 600),
+            cardioLog("Outdoor Run", km: .infinity, seconds: 600),
+            cardioLog("Outdoor Run", km: -2, seconds: 600),
         ])
         let p = plan(decide(c))
         XCTAssertEqual(p?.activity, .running)
@@ -527,17 +527,17 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     }
 
     func testWalkingOnlySessionHasDistanceAndPace() {
-        let c = candidate(minutes: 30, logs: [cardioLog("Gehen / Einlaufen", km: 3, seconds: 1800)])
+        let c = candidate(minutes: 30, logs: [cardioLog("Warm-Up Walk", km: 3, seconds: 1800)])
         let p = plan(decide(c))
         XCTAssertEqual(p?.activity, .walking)
         XCTAssertEqual(p?.distanceKm, 3)
         XCTAssertEqual(p?.averagePaceMinPerKm ?? 0, 10.0, accuracy: 0.0001)
     }
 
-    /// Das Geraet "Laufband" gewinnt auch gegen einen Rad-Namen.
+    /// Das Geraet "Treadmill" gewinnt auch gegen einen Rad-Namen.
     func testTreadmillEquipmentOverridesACyclingName() {
         let p = plan(decide(candidate(logs: [
-            cardioLog("Radfahren (outdoor)", seconds: 900, equipment: .treadmill)
+            cardioLog("Outdoor Cycling", seconds: 900, equipment: .treadmill)
         ])))
         XCTAssertEqual(p?.activity, .running)
         XCTAssertEqual(p?.isIndoor, true)
@@ -546,7 +546,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Ein Zeitformat folgt allein dem Tages-Flag; vorhandene Cardio-Logs
     /// aendern daran nichts.
     func testTimeFormatFollowsTheDayFlagEvenWithCardioLogs() {
-        let logs = [cardioLog("Freier Lauf", km: 2, seconds: 600)]
+        let logs = [cardioLog("Outdoor Run", km: 2, seconds: 600)]
         XCTAssertEqual(
             plan(decide(candidate(logs: logs, hasTimeFormat: true, dayIsAllCardio: false)))?.activity,
             .strength
@@ -564,7 +564,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Pace aus Zeit und Strecke verschiedener Logs.
     func testDurationOnlyWalkNextToDistanceOnlyRunDecidesByDistance() {
         let c = candidate(minutes: 40, logs: [
-            cardioLog("Gehen / Einlaufen", seconds: 300),
+            cardioLog("Warm-Up Walk", seconds: 300),
             cardioLog("Easy Run", km: 8),
         ])
         let p = plan(decide(c))
@@ -576,8 +576,8 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     func testPaceComesOnlyFromLogsWithDistanceAndDuration() {
         // Einlaufen ohne km zaehlt nicht in die Pace: 30 min / 5 km = 6,0.
         let c = candidate(minutes: 35, logs: [
-            cardioLog("Gehen / Einlaufen", seconds: 300),
-            cardioLog("Freier Lauf", km: 5, seconds: 1800),
+            cardioLog("Warm-Up Walk", seconds: 300),
+            cardioLog("Outdoor Run", km: 5, seconds: 1800),
         ])
         let p = plan(decide(c))
         XCTAssertEqual(p?.activity, .running)
@@ -586,9 +586,9 @@ final class HealthWorkoutPlannerTests: XCTestCase {
 
         // Drei Intervalle a 0,4 km, nur zwei mit Dauer: 180 s / 0,8 km = 3,75.
         let intervals = candidate(minutes: 20, logs: [
-            cardioLog("Intervalle", km: 0.4, seconds: 90),
-            cardioLog("Intervalle", km: 0.4, seconds: 90),
-            cardioLog("Intervalle", km: 0.4),
+            cardioLog("Intervals", km: 0.4, seconds: 90),
+            cardioLog("Intervals", km: 0.4, seconds: 90),
+            cardioLog("Intervals", km: 0.4),
         ])
         let q = plan(decide(intervals))
         XCTAssertEqual(q?.distanceKm ?? 0, 1.2, accuracy: 0.0001)
@@ -599,16 +599,16 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Distanz steht: 60 min Rad (nur Dauer) plus 0,3 km Spaziergang bleibt Rad.
     func testMainActivityByTimeWinsOverATinyDistanceOnlyLog() {
         let bikePlusWalk = candidate(minutes: 62, logs: [
-            cardioLog("Radfahren (outdoor)", seconds: 3600),
-            cardioLog("Gehen / Einlaufen", km: 0.3),
+            cardioLog("Outdoor Cycling", seconds: 3600),
+            cardioLog("Warm-Up Walk", km: 0.3),
         ])
         let p = plan(decide(bikePlusWalk))
         XCTAssertEqual(p?.activity, .cycling)
         XCTAssertNil(p?.distanceKm)
 
         let bikePlusRun = candidate(minutes: 65, logs: [
-            cardioLog("Radfahren (outdoor)", seconds: 3600),
-            cardioLog("Freier Lauf", km: 5),
+            cardioLog("Outdoor Cycling", seconds: 3600),
+            cardioLog("Outdoor Run", km: 5),
         ])
         XCTAssertEqual(plan(decide(bikePlusRun))?.activity, .cycling)
     }
@@ -619,13 +619,13 @@ final class HealthWorkoutPlannerTests: XCTestCase {
         // 60 min Session, 1800 s = genau die Haelfte
         let cardio = candidate(minutes: 60, logs: [
             strengthLog(),
-            cardioLog("Freier Lauf", km: 4, seconds: 1800),
+            cardioLog("Outdoor Run", km: 4, seconds: 1800),
         ])
         XCTAssertEqual(plan(decide(cardio))?.activity, .running)
 
         let strength = candidate(minutes: 60, logs: [
             strengthLog(),
-            cardioLog("Freier Lauf", km: 4, seconds: 1799),
+            cardioLog("Outdoor Run", km: 4, seconds: 1799),
         ], totalSets: 8, totalVolumeKg: 900)
         let p = plan(decide(strength))
         XCTAssertEqual(p?.activity, .strength)
@@ -633,14 +633,14 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     }
 
     func testMixedDayWithoutCardioDurationsStaysStrength() {
-        let c = candidate(minutes: 60, logs: [strengthLog(), cardioLog("Freier Lauf", km: 2)])
+        let c = candidate(minutes: 60, logs: [strengthLog(), cardioLog("Outdoor Run", km: 2)])
         XCTAssertEqual(plan(decide(c))?.activity, .strength)
     }
 
     // MARK: - Kategorien
 
     func testDisabledCategoryIsSkipped() {
-        let run = candidate(logs: [cardioLog("Freier Lauf", km: 5, seconds: 1800)])
+        let run = candidate(logs: [cardioLog("Outdoor Run", km: 5, seconds: 1800)])
         let lift = candidate(logs: [strengthLog()])
 
         XCTAssertEqual(decide(run, enabled: [.strength]), .skip(.categoryDisabled))
@@ -687,7 +687,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
     /// Ein ausgeschalteter Cardio-Schalter hat Vorrang: die Session taucht
     /// dann nicht als "bereits in Health" auf.
     func testCategorySwitchIsCheckedBeforeTheHealthComparison() {
-        let run = candidate(logs: [cardioLog("Freier Lauf", km: 5, seconds: 2700)])
+        let run = candidate(logs: [cardioLog("Outdoor Run", km: 5, seconds: 2700)])
         XCTAssertEqual(
             decide(run, enabled: [.strength], windows: [(start: start, end: minutes(45))]),
             .skip(.categoryDisabled)
@@ -773,7 +773,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
 
     func testUnknownNameHasNoExplicitMapping() {
         XCTAssertFalse(HealthWorkoutPlanner.hasExplicitModality(forExerciseName: "Mein eigenes Cardio"))
-        XCTAssertFalse(HealthWorkoutPlanner.hasExplicitModality(forExerciseName: "Kniebeuge"))
+        XCTAssertFalse(HealthWorkoutPlanner.hasExplicitModality(forExerciseName: "Back Squat"))
     }
 
     /// Alle 15 Bibliotheks-Cardio-Eintraege mit ihrer erwarteten Art und

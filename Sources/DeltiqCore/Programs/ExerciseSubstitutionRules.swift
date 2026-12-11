@@ -84,7 +84,7 @@ public enum ReviewedSubstitutionCatalog {
         // spuerbare Stimulus-/Lastkapazitaets-Aenderung.
         ReviewedSubstitutionRule(
             id: "squat_to_goblet_squat_v1",
-            sourceExerciseName: "Kniebeuge",
+            sourceExerciseName: "Back Squat",
             targetExerciseName: "Goblet Squat",
             deviationCost: 2,
             reasonKey: "substitution.reason.squatToGobletSquat"
@@ -107,13 +107,13 @@ public enum ReviewedSubstitutionCatalog {
         // uebernommen.
         ReviewedSubstitutionRule(
             id: "bulgarian_split_squat_to_lunge_v1",
-            sourceExerciseName: "Bulgarische Kniebeuge (KH)",
-            targetExerciseName: "Ausfallschritte (KH)",
+            sourceExerciseName: "Dumbbell Bulgarian Split Squat",
+            targetExerciseName: "Dumbbell Lunges",
             deviationCost: 1,
             reasonKey: "substitution.reason.bulgarianSplitSquatToLunge"
         ) { original, _ in
             ExerciseSpec(
-                name: "Ausfallschritte (KH)",
+                name: "Dumbbell Lunges",
                 sets: original.sets,
                 repsMin: original.repsMin,
                 repsMax: original.repsMax,
@@ -129,14 +129,14 @@ public enum ReviewedSubstitutionCatalog {
         // NICHT Ziel dieser Regel.
         ReviewedSubstitutionRule(
             id: "barbell_row_to_chest_supported_row_v1",
-            sourceExerciseName: "Rudern vorgebeugt",
-            targetExerciseName: "Chest Supported Row (KH)",
+            sourceExerciseName: "Barbell Bent-Over Row",
+            targetExerciseName: "Chest-Supported Dumbbell Row",
             deviationCost: 2,
             reasonKey: "substitution.reason.barbellRowToChestSupportedRow"
         ) { original, context in
             guard context.goal != .strength else { return nil }
             return ExerciseSpec(
-                name: "Chest Supported Row (KH)",
+                name: "Chest-Supported Dumbbell Row",
                 sets: original.sets,
                 repsMin: original.repsMin,
                 repsMax: original.repsMax,
@@ -151,13 +151,13 @@ public enum ReviewedSubstitutionCatalog {
         // Griffbreiten-Unterscheidung zu behaupten.
         ReviewedSubstitutionRule(
             id: "pullup_to_cable_lat_pulldown_v1",
-            sourceExerciseName: "Klimmzüge",
-            targetExerciseName: "Latzug (neutraler Griff)",
+            sourceExerciseName: "Pull-Up",
+            targetExerciseName: "Cable Lat Pulldown Neutral Grip",
             deviationCost: 2,
             reasonKey: "substitution.reason.pullupToCableLatPulldown"
         ) { original, _ in
             ExerciseSpec(
-                name: "Latzug (neutraler Griff)",
+                name: "Cable Lat Pulldown Neutral Grip",
                 sets: original.sets,
                 repsMin: original.repsMin,
                 repsMax: original.repsMax,
@@ -168,13 +168,13 @@ public enum ReviewedSubstitutionCatalog {
         },
         ReviewedSubstitutionRule(
             id: "wide_pullup_to_cable_lat_pulldown_v1",
-            sourceExerciseName: "Klimmzüge (weit)",
-            targetExerciseName: "Latzug (neutraler Griff)",
+            sourceExerciseName: "Wide-Grip Pull-Up",
+            targetExerciseName: "Cable Lat Pulldown Neutral Grip",
             deviationCost: 2,
             reasonKey: "substitution.reason.pullupToCableLatPulldown"
         ) { original, _ in
             ExerciseSpec(
-                name: "Latzug (neutraler Griff)",
+                name: "Cable Lat Pulldown Neutral Grip",
                 sets: original.sets,
                 repsMin: original.repsMin,
                 repsMax: original.repsMax,
@@ -189,14 +189,14 @@ public enum ReviewedSubstitutionCatalog {
         // ausgeschlossen ("no harder replacement merely to satisfy equipment").
         ReviewedSubstitutionRule(
             id: "chest_supported_row_to_seated_cable_row_v1",
-            sourceExerciseName: "Chest Supported Row (KH)",
-            targetExerciseName: "Kabelrudern sitzend",
+            sourceExerciseName: "Chest-Supported Dumbbell Row",
+            targetExerciseName: "Cable Seated Row",
             deviationCost: 1,
             reasonKey: "substitution.reason.chestSupportedRowToSeatedCableRow"
         ) { original, context in
             guard context.experienceTrack != .starter else { return nil }
             return ExerciseSpec(
-                name: "Kabelrudern sitzend",
+                name: "Cable Seated Row",
                 sets: original.sets,
                 repsMin: original.repsMin,
                 repsMax: original.repsMax,

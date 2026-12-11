@@ -30,7 +30,7 @@ final class PlanDayExerciseItemTests: XCTestCase {
         let container = try makeContainer()
         let context = container.mainContext
 
-        // Bewusst KEINE echten Katalog-Namen (z.B. "Kniebeuge") - die matchen
+        // Bewusst KEINE echten Katalog-Namen (z.B. "Back Squat") - die matchen
         // `ExerciseLibraryData.all` und `displayName` loest dann ueber einen
         // `localizationKey` auf, dessen Aufloesung im Test-Bundle-Kontext
         // nicht denselben Rohstring liefert (CI-Fund).

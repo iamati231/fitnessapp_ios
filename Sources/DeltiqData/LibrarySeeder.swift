@@ -91,7 +91,7 @@ public enum LibrarySeeder {
     /// `ExerciseLibraryView` fragen aber genau diese Tabelle ab (nicht
     /// `ExerciseLibraryData.all` direkt) - ohne diesen Backfill waere ein
     /// neuer Eintrag fuer alle Bestandsnutzer dauerhaft unsichtbar im
-    /// Picker. Konkreter Ausloeser: die "Lauf-Intervall"/"Rad-Intervall"-
+    /// Picker. Konkreter Ausloeser: die "Run Interval"/"Cycling Interval"-
     /// Eintraege aus README 2.35 (Ad-Hoc-Zeitformat-Start, 43b) - generisch
     /// gehalten, damit jede kuenftige Library-Erweiterung automatisch
     /// nachzieht, statt denselben Bug bei der naechsten neuen Uebung zu
@@ -341,6 +341,23 @@ public enum LibrarySeeder {
             }
         }
         return removed
+    }
+
+    /// Benennt System-Vorlagen aus aelteren Installationen (deutsche Katalognamen) auf den kanonischen englischen
+    /// Namen um, bevor Backfills nach Namen vergleichen. Eigene Uebungen bleiben unberuehrt; idempotent.
+    @discardableResult
+    public static func renameLegacySystemTemplatesIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false }
+        )
+        guard let templates = try? context.fetch(descriptor) else { return 0 }
+        var renamed = 0
+        for template in templates {
+            guard let canonical = ExerciseLegacyNames.canonicalByLegacyName[template.name] else { continue }
+            template.name = canonical
+            renamed += 1
+        }
+        return renamed
     }
 
     /// DEL-051: One-Shot-Backfill der Snapshot-Felder auf vorhandenen

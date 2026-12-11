@@ -29,14 +29,14 @@ final class HomeGymEquipmentScenarioTests: XCTestCase {
 
         let days = [day([
             "Kettlebell Goblet Squat",  // .any([kettlebell, dumbbell]) -> erfuellt ueber Kettlebell
-            "Rumänisches Kreuzheben (KH)", // .item(dumbbell, count 2) -> fehlt
-            "Bankdrücken (KH)",          // dumbbell + (flat ODER adjustable bench) -> fehlt (beides)
-            "Klimmzüge"                  // pullUpBar -> fehlt
+            "Dumbbell Romanian Deadlift", // .item(dumbbell, count 2) -> fehlt
+            "Dumbbell Bench Press",      // dumbbell + (flat ODER adjustable bench) -> fehlt (beides)
+            "Pull-Up"                  // pullUpBar -> fehlt
         ])]
 
         let report = PlanEquipmentChecker.fullReport(days: days, against: profile)
         let missingNames = Set(report.missing.map(\.exerciseName))
-        XCTAssertEqual(missingNames, ["Rumänisches Kreuzheben (KH)", "Bankdrücken (KH)", "Klimmzüge"],
+        XCTAssertEqual(missingNames, ["Dumbbell Romanian Deadlift", "Dumbbell Bench Press", "Pull-Up"],
                        "Nur die drei tatsaechlich nicht erfuellbaren Uebungen duerfen als fehlend gelten")
         XCTAssertFalse(missingNames.contains("Kettlebell Goblet Squat"),
                        "Die Kettlebell-Uebung bleibt korrekt passend")
@@ -57,10 +57,10 @@ final class HomeGymEquipmentScenarioTests: XCTestCase {
 
         let days = [day([
             "Kettlebell Goblet Squat",
-            "Rumänisches Kreuzheben (KH)",
-            "Bankdrücken (KH)",
-            "Schrägbankdrücken aufwärts (KH)",
-            "Klimmzüge"
+            "Dumbbell Romanian Deadlift",
+            "Dumbbell Bench Press",
+            "Dumbbell Incline Bench Press",
+            "Pull-Up"
         ])]
 
         let status = PlanEquipmentChecker.check(days: days, against: profile)
@@ -70,7 +70,7 @@ final class HomeGymEquipmentScenarioTests: XCTestCase {
     /// Pflicht-Test 5: eine bestaetigte FLACHBANK darf keine automatische
     /// Freigabe fuer eine Schraegbank-Uebung geben — die bestehende
     /// `.item(.adjustableBench)`-Anforderung (ohne `.any` mit `.flatBench`)
-    /// fuer "Schrägbankdrücken aufwärts (KH)" muss das verhindern.
+    /// fuer "Dumbbell Incline Bench Press" muss das verhindern.
     func testFlatBenchOnlyDoesNotUnlockInclineExercise() {
         var profile = UserEquipmentProfile()
         profile.availability[.dumbbell] = .available
@@ -79,11 +79,11 @@ final class HomeGymEquipmentScenarioTests: XCTestCase {
         profile.availability[.adjustableBench] = .unavailable
         profile.confirmRemainingAsUnavailable()
 
-        let flatPressDay = day(["Bankdrücken (KH)"])
+        let flatPressDay = day(["Dumbbell Bench Press"])
         XCTAssertTrue(PlanEquipmentChecker.check(days: [flatPressDay], against: profile).isAvailable,
                       "Flache Bankdrueck-Uebung bleibt mit einer reinen Flachbank passend")
 
-        let inclineDay = day(["Schrägbankdrücken aufwärts (KH)"])
+        let inclineDay = day(["Dumbbell Incline Bench Press"])
         let inclineStatus = PlanEquipmentChecker.check(days: [inclineDay], against: profile)
         XCTAssertTrue(inclineStatus.isUnavailable,
                       "Eine reine Flachbank darf die Schraegbank-Anforderung NICHT erfuellen, Status: \(inclineStatus)")

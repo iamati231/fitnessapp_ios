@@ -812,7 +812,7 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
 
         let tooHard = DaySpec(
             name: ActiveRecoveryDay.name, localizationKey: ActiveRecoveryDay.localizationKey, type: .custom, sequenceIndex: 3,
-            exercises: [ExerciseSpec(name: "Kniebeuge (BW)", sets: 5, repsMin: 8, repsMax: 10, restSeconds: 60, targetRir: 1)]
+            exercises: [ExerciseSpec(name: "Bodyweight Squat", sets: 5, repsMin: 8, repsMax: 10, restSeconds: 60, targetRir: 1)]
         )
         XCTAssertTrue(codes(replacingFirstRecoveryDay(with: tooHard)).contains("recoveryDayTooHard"))
         XCTAssertTrue(codes(replacingFirstRecoveryDay(with: nil)).contains("recoveryDayCountMismatch"))

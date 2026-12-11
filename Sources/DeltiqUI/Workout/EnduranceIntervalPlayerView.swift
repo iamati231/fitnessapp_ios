@@ -103,7 +103,7 @@ struct EnduranceIntervalPlayerView: View {
     }
 
     /// Paket 2 (Sportart-Unterscheidung): zeigt Laufen/Radfahren statt der
-    /// generischen "Intervalle"-Beschriftung, sobald die Sportart bekannt
+    /// generischen "Intervals"-Beschriftung, sobald die Sportart bekannt
     /// ist (reuse von `TrainingTypeKind.titleKey`, keine neuen Strings
     /// noetig). Altbestand ohne Sportart (`nil`) faellt auf den bisherigen
     /// generischen Text zurueck.

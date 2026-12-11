@@ -124,10 +124,10 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
 
     // MARK: - Restore: System-Exercise via .keep-Pfad
 
-    /// System-Exercise ohne noEquipment-Mapping (z.B. "Kabelrudern sitzend") wird
+    /// System-Exercise ohne noEquipment-Mapping (z.B. "Cable Seated Row") wird
     /// archiviert und beim Rückwechsel zu Gym reaktiviert.
     func testSystemExerciseKeepArchivedByEnvChangeRestoredToGym() throws {
-        let plan = makePlan(exercises: [("Kabelrudern sitzend", nil)])
+        let plan = makePlan(exercises: [("Cable Seated Row", nil)])
         let day = try XCTUnwrap(plan.days.first)
         let exercise = try XCTUnwrap(day.exercises.first)
 
@@ -173,7 +173,7 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
     /// Zuhause: kein Tausch darf eine Dublette im Tag erzeugen ("Bankdruecken" und "Bankdruecken (KH)" haben
     /// denselben kuratierten Ersatz - der zweite bekommt den naechstbesten).
     func testHomeGymSwapNeverCreatesDuplicateExercisesInADay() throws {
-        let plan = makePlan(exercises: [("Bankdrücken", nil), ("Bankdrücken (KH)", nil), ("Schrägbankdrücken (aufwärts)", nil)])
+        let plan = makePlan(exercises: [("Bench Press", nil), ("Dumbbell Bench Press", nil), ("Incline Bench Press", nil)])
         let result = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
 
         let day = try XCTUnwrap(plan.days.first)
@@ -186,7 +186,7 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
 
     /// Cardio-Geraet -> Outdoor-Cardio: Cardio-Flag, Sportart und Ziele wandern mit (vorher war `isCardio` immer false).
     func testCardioMachineSwapKeepsCardioFlagsAndTargets() throws {
-        let plan = makePlan(exercises: [("Laufband", nil)])
+        let plan = makePlan(exercises: [("Treadmill", nil)])
         let day = try XCTUnwrap(plan.days.first)
         let treadmill = try XCTUnwrap(day.exercises.first)
         treadmill.isCardio = true
@@ -207,14 +207,14 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
 
     /// Studio -> Zuhause -> Studio: das Original kommt zurueck.
     func testHomeGymSwapIsRestoredWhenSwitchingBackToGym() throws {
-        let plan = makePlan(exercises: [("Beinpresse", nil)])
+        let plan = makePlan(exercises: [("Leg Press", nil)])
         let day = try XCTUnwrap(plan.days.first)
         let original = try XCTUnwrap(day.exercises.first)
 
         _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
         XCTAssertTrue(original.isArchived)
         let replacement = try XCTUnwrap(day.activeExercises.first)
-        XCTAssertNotEqual(replacement.name, "Beinpresse")
+        XCTAssertNotEqual(replacement.name, "Leg Press")
 
         let restored = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
         XCTAssertEqual(restored.restored, 1)
@@ -223,7 +223,7 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
 
     /// Die Vorschau zeigt genau die Ersatzuebungen, die die Migration danach anlegt.
     func testPreviewMatchesMigrationForHomeGym() throws {
-        let plan = makePlan(exercises: [("Bankdrücken", nil), ("Bankdrücken (KH)", nil), ("Latzug (Kabel)", nil)])
+        let plan = makePlan(exercises: [("Bench Press", nil), ("Dumbbell Bench Press", nil), ("Cable Pulldown", nil)])
         let previewed = try XCTUnwrap(PlanEnvironmentMigrator.previewMigrateAll(plans: [plan], toEnvironment: .homeGym).first)
             .swaps.map(\.replacement)
 

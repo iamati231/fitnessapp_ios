@@ -1257,7 +1257,7 @@ public struct DayEditorView: View {
             sets: (template.isCardio || template.isTimeBased) ? 1 : 3,
             orderIndex: day.activeExercises.count,
             // DEL-080: Cardio-Flag aus dem Library-Template propagieren.
-            // Picker-Pick einer Cardio-Uebung (z.B. "Freier Lauf") soll
+            // Picker-Pick einer Cardio-Uebung (z.B. "Outdoor Run") soll
             // direkt mit `isCardio = true` im Plan landen — sonst kriegt
             // der User die falsche SetRow-UI.
             isCardio: template.isCardio,

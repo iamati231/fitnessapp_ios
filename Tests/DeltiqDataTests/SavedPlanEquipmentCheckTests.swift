@@ -57,13 +57,13 @@ final class SavedPlanEquipmentCheckTests: XCTestCase {
     // MARK: - (1) Identische missing/uncertain-Klassifikation wie PlanEquipmentChecker
 
     func test_report_matchesPlanEquipmentCheckerExactly_forEquivalentDaySpec() throws {
-        let profile = fullyConfirmedProfile() // Nichts verfuegbar -> "Kniebeuge" fehlt definitiv
-        let plan = makePlan(exerciseNames: ["Kniebeuge", "Plank"])
+        let profile = fullyConfirmedProfile() // Nichts verfuegbar -> "Back Squat" fehlt definitiv
+        let plan = makePlan(exerciseNames: ["Back Squat", "Plank"])
 
         let report = SavedPlanEquipmentCheck.report(for: plan, against: profile)
 
         let equivalentDays = [DaySpec(name: "Tag", type: .fullBody, sequenceIndex: 1, exercises: [
-            ExerciseSpec(name: "Kniebeuge", sets: 1, repsMin: 1, repsMax: 1),
+            ExerciseSpec(name: "Back Squat", sets: 1, repsMin: 1, repsMax: 1),
             ExerciseSpec(name: "Plank", sets: 1, repsMin: 1, repsMax: 1)
         ])]
         let expected = PlanEquipmentChecker.fullReport(days: equivalentDays, against: profile)
@@ -75,7 +75,7 @@ final class SavedPlanEquipmentCheckTests: XCTestCase {
     // MARK: - (2) Reine Neuberechnung bei jedem Aufruf — kein Caching
 
     func test_report_recomputesPurely_noCachingAcrossCalls() {
-        let plan = makePlan(exerciseNames: ["Kniebeuge"])
+        let plan = makePlan(exerciseNames: ["Back Squat"])
 
         let bodyweightOnly = fullyConfirmedProfile()
         let fullBarbell = fullyConfirmedProfile(available: [.barbell: nil, .rack: nil])
@@ -91,7 +91,7 @@ final class SavedPlanEquipmentCheckTests: XCTestCase {
 
     func test_report_ignoresOtherPlansExercises() {
         let profile = fullyConfirmedProfile()
-        let planWithGap = makePlan(exerciseNames: ["Kniebeuge"], name: "Mit Luecke")
+        let planWithGap = makePlan(exerciseNames: ["Back Squat"], name: "Mit Luecke")
         let planWithoutGap = makePlan(exerciseNames: ["Plank"], name: "Ohne Luecke")
 
         let reportWithGap = SavedPlanEquipmentCheck.report(for: planWithGap, against: profile)
@@ -121,7 +121,7 @@ final class SavedPlanEquipmentCheckTests: XCTestCase {
         context.insert(plan)
         let day = TrainingDay(name: "Tag", weekday: 2, type: .fullBody, plan: plan)
         context.insert(day)
-        let archived = Exercise(name: "Kniebeuge", isArchived: true, day: day)
+        let archived = Exercise(name: "Back Squat", isArchived: true, day: day)
         context.insert(archived)
         day.exercises.append(archived)
         plan.days.append(day)

@@ -18,18 +18,13 @@ public enum InterferenceDetector {
     /// Lower-Body-Compound-Lifts, die der App in der heutigen Session ein
     /// Verletzungs-Risiko-Signal triggern. Match per `localizedCaseInsensitive
     /// Contains` auf den Uebungs-Namen — auch Varianten ("Front Squat",
-    /// "Sumo-Kreuzheben", "Rumänisches Kreuzheben") schlagen so an.
+    /// "Sumo Deadlift", "Romanian Deadlift") schlagen so an.
     public static let heavyLowerBodyKeywords: [String] = [
-        "Kniebeuge",
         "Squat",
-        "Kreuzheben",
         "Deadlift",
         "Hip Thrust",
-        "Ausfallschritte",
         "Lunge",
-        "Beinpresse",
-        "Leg Press",
-        "Bulgar"     // Bulgarische Kniebeuge
+        "Leg Press"
     ]
 
     /// Pure-Funktion: Decide-or-not. Input-Tuples werden vom View-Layer aus
@@ -57,7 +52,8 @@ public enum InterferenceDetector {
 
         // 2) Enthaelt die heutige Session schwere Lower-Body-Compounds?
         let hasHeavyLower = plannedExerciseNames.contains { name in
-            heavyLowerBodyKeywords.contains { keyword in
+            // Wadenheben an der Beinpresse ("Leg Press Calf Raise") ist kein schwerer Compound-Lift.
+            !name.localizedCaseInsensitiveContains("Calf") && heavyLowerBodyKeywords.contains { keyword in
                 name.localizedCaseInsensitiveContains(keyword)
             }
         }
