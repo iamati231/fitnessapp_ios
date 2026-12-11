@@ -1,4 +1,5 @@
 import XCTest
+import DeltiqCore
 
 /// Der eigenstaendige Plan-Builder ("+" in der Planliste) bekommt vom Aufrufer nur das Ausstattungs-Profil, keine
 /// Baender. Er muss daher - wie Vorlagen-Picker und "Neu rechnen" - den GESPEICHERTEN Start-Check nehmen und erst ohne ihn
@@ -36,7 +37,28 @@ final class PlanBuilderStartCheckWiringTests: XCTestCase {
     /// Baender mitgibt, muss diesen Test bewusst anfassen.
     func testThePlanListOpensTheBuilderWithoutBandsSoTheFallbackDecides() throws {
         let list = try Self.source("Sources/DeltiqUI/Workout/PlansListView.swift")
-        XCTAssertEqual(count("PlanBuilderView(preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile)", in: list), 1)
+        XCTAssertEqual(count("preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile)", in: list), 1)
         XCTAssertFalse(list.contains("preseededBaselineBands"))
+    }
+
+    /// Der "+"-Builder startete immer mit "Mittel", auch fuer Einsteiger und Wiedereinsteiger. Die Planliste uebergibt
+    /// jetzt die gespeicherte Erfahrung als Vorbelegung; der Picker bleibt aenderbar, ohne gespeicherten Track gilt wie
+    /// bisher "Mittel". Den Track selbst liest der Builder weiter aus dem Profil (`currentInput`).
+    func testThePlanListSeedsTheBuilderExperienceFromTheStoredTrack() throws {
+        let list = try Self.source("Sources/DeltiqUI/Workout/PlansListView.swift")
+        XCTAssertEqual(
+            count(
+                "PlanBuilderView(preseededExperience: profiles.first?.experienceTrack?.asExperienceLevel.asDifficultyLevel, "
+                    + "preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile)",
+                in: list
+            ),
+            1
+        )
+    }
+
+    func testEachTrackMapsToTheDifficultyTheBuilderIsSeededWith() {
+        XCTAssertEqual(ExperienceTrack.starter.asExperienceLevel.asDifficultyLevel, .beginner)
+        XCTAssertEqual(ExperienceTrack.returner.asExperienceLevel.asDifficultyLevel, .beginner)
+        XCTAssertEqual(ExperienceTrack.experienced.asExperienceLevel.asDifficultyLevel, .intermediate)
     }
 }

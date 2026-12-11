@@ -158,7 +158,7 @@ public struct PlansListView: View {
             ProgramTemplatePickerView()
         }
         .sheet(isPresented: $showingPlanBuilder) {
-            PlanBuilderView(preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile)
+            PlanBuilderView(preseededExperience: profiles.first?.experienceTrack?.asExperienceLevel.asDifficultyLevel, preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile)
         }
         .alert(
             Text("plans.delete.error.title", bundle: .module),
