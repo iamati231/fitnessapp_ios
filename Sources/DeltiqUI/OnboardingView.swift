@@ -349,7 +349,7 @@ public struct OnboardingView: View {
             // (`.preferencesAndPlan`) aus erreichbar ist, dessen Vorschritt
             // (`.personalInfo`) `canAdvance` bereits erzwungen hat.
             .sheet(isPresented: $showingPlanBuilder) {
-                // Nachbesserung (dritte Korrekturrunde, Punkt 4): `onGenerated` liefert
+                // `onGenerated` liefert
                 // `PlanBuilderHandoffOutcome` zurueck (siehe PlanBuilderView-Typ-Doku). Reines
                 // `@State`-Zwischenspeichern kann strukturell nicht fehlschlagen - immer `.success`.
                 //
@@ -2389,7 +2389,7 @@ public struct OnboardingView: View {
         )
         modelContext.insert(measurement)
 
-        // Audit-Fix (Save-Fehler): bisher wurde NUR innerhalb der beiden
+        // Bisher wurde NUR innerhalb der beiden
         // Plan-Zweige unten gespeichert - ohne explizite Auswahl, ohne
         // Custom-Plan UND einer (seltenen, aber moeglichen) leeren
         // Empfehlungsliste lief `finishOnboarding()` durch, ohne Profil +
@@ -2466,7 +2466,7 @@ public struct OnboardingView: View {
                 ).withBaselineSubstitution(bands: bands ?? .conservative)
                     .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
             }
-            // Audit-Fix (Save-Fehler): instantiate() hing bisher komplett am
+            // instantiate() hing bisher komplett am
             // impliziten Autosave - anders als der customPlanInput-Zweig
             // unten (der ueber `createPlan` schon explizit speichert und
             // wirft). Gleiche Fehlerbehandlung wie dort: kein Alert HIER
@@ -2500,7 +2500,7 @@ public struct OnboardingView: View {
             // Sheet vorberechnete Result wird 1:1 uebernommen (nicht neu
             // gerechnet) — sonst wiche der instanziierte Plan von der im
             // Wizard zuletzt gezeigten Vorschau ab (siehe PlanGeneratorInstantiatorTests).
-            // Nachbesserung (Task #197): `createPlan` wirft jetzt bei einem
+            // `createPlan` wirft jetzt bei einem
             // fehlgeschlagenen Speichervorgang. Profil + Messung (Schritt 1/2
             // oben) sind zu diesem Zeitpunkt bereits inserted und MUESSEN
             // den Onboarding-Abschluss unabhängig vom optionalen Plan
@@ -2514,7 +2514,7 @@ public struct OnboardingView: View {
             // ohne Plan"-Fall - und kann einen Plan jederzeit ueber
             // `PlansListView`s "+" nachholen.
             //
-            // Nachbesserung (Task #197, zweite Runde): "Onboarding nicht mit
+            // "Onboarding nicht mit
             // leerem catch abschliessen" - kein Alert HIER (siehe Begruendung
             // unten, unveraendert), aber auch kein stilles Verschwinden mehr.
             // `OnboardingPlanCreationNotice.markFailed()` ist reines
@@ -2548,7 +2548,7 @@ public struct OnboardingView: View {
             if asksForNotifications {
                 await prNotifications.requestAuthorization()
             }
-            // Bugfix: Die Schalter wurden nur gespeichert, geplant wurde
+            // Die Schalter wurden nur gespeichert, geplant wurde
             // nichts — Erinnerungen kamen erst, wenn der Nutzer in den
             // Einstellungen einen Schalter aus- und wieder anmachte. Erst
             // NACH der Berechtigungsabfrage planen (ohne Erlaubnis ist der

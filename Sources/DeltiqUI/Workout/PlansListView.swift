@@ -149,7 +149,7 @@ public struct PlansListView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix (schwarzes Bild beim Edge-Swipe auf Tab-Root): PlansListView
+        // PlansListView
         // ist Stack-Root des Training-Tabs — interactivePopGestureRecognizer
         // muss hier auf false stehen, sonst schwarzes Bild nach Rueckkehr von
         // einer Sub-View. Analoges Fix wie SettingsView.
@@ -288,7 +288,7 @@ public struct PlansListView: View {
 
     // MARK: - Plaene
 
-    /// Bugfix (Crash, TestFlight 0.1.0/175): extracted so `PlanRow` never
+    /// Extracted so `PlanRow` never
     /// holds a live `TrainingPlan` reference of its own (see
     /// `PlanRowItem`/`PlanRowContent` doc below). Only re-evaluates in
     /// reaction to `plansByName`'s own `@Query` refiring, so a plan is only
@@ -465,7 +465,7 @@ public struct PlansListView: View {
             deletePlanErrorMessage = String(localized: "plans.delete.blockedActiveSession", bundle: .module)
             return
         }
-        // Bugfix (Geräte-Nachweis, TestingBot): Löschen des AKTIVEN Plans
+        // Löschen des AKTIVEN Plans
         // crashte reproduzierbar (App faellt auf den Home-Screen zurueck) —
         // ein zweiter, von der PlanRow-Loesung oben nicht abgedeckter Crash-
         // Pfad. `DashboardView` (als Tab-Geschwister staendig im Speicher,
@@ -691,7 +691,7 @@ public struct PlansListView: View {
                 modelContext.insert(exCopy)
             }
         }
-        // Audit-Fix (Save-Fehler): derselbe Musterfehler wie
+        // Derselbe Musterfehler wie
         // `ProgramTemplatePickerView.instantiate` - ohne expliziten Save
         // haengt die ganze Tiefkopie (Plan + Tage + Uebungen) am impliziten
         // Autosave. `modelContext.delete(copy)` cascaded auf Tage + Uebungen

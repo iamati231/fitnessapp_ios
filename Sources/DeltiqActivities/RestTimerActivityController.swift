@@ -33,7 +33,7 @@ public final class RestTimerActivityController {
     private var current: Activity<RestTimerAttributes>?
     #endif
 
-    /// Bugfix (Audit): `startRestTimer`/`endRestTimer` are `async`, and the UI
+    /// `startRestTimer`/`endRestTimer` are `async`, and the UI
     /// fires them from separate, un-awaited `Task { }` blocks (set-save →
     /// end-then-start back to back). Without serialization, `endRestTimer`'s
     /// first `await` can suspend, let `startRestTimer` run and set `current`,

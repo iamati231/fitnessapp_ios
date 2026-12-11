@@ -287,7 +287,7 @@ public enum ComebackAdvisor {
         let steps = (target / increment).rounded(.down)
         let snapped = steps * increment
 
-        // Bugfix (Audit): der Boden selbst muss ebenfalls gerastet sein, sonst
+        // Der Boden selbst muss ebenfalls gerastet sein, sonst
         // kann `max()` ihn gegen `snapped` gewinnen lassen und ein Gewicht
         // liefern, das mit der Schrittweite gar nicht ladbar ist (z.B. current
         // = 6, increment = 2.5 -> Boden 3.0 statt eines Vielfachen von 2.5).

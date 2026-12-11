@@ -110,7 +110,7 @@ public enum PRDetector {
             if kindOrder(lhs.kind) != kindOrder(rhs.kind) {
                 return kindOrder(lhs.kind) < kindOrder(rhs.kind)
             }
-            // Bugfix (Audit): zwei verschiedene GroupKeys (z.B. zwei Custom-
+            // Zwei verschiedene GroupKeys (z.B. zwei Custom-
             // Uebungen mit identischem Anzeigenamen, oder dieselbe Uebung auf
             // zwei Cardio-Geraeten) koennen hier auf (Name, Kind) binden. Die
             // Dictionary-Iterationsreihenfolge oben ist nicht prozessstabil -

@@ -24,7 +24,7 @@ public enum DurationFeedback: Int, Sendable, Equatable, CaseIterable, Codable {
     case tooLong = 2
 }
 
-/// Nachbesserung (Vier-Wochen-Rückblick-Runde): subjektives Belastungs-
+/// Subjektives Belastungs-
 /// empfinden über den GESAMTEN Rückblickzeitraum — bewusst eine eigene,
 /// optionale Frage INNERHALB `PeriodicCheckIn`, keine Wiederverwendung von
 /// `WorkoutSession.sessionFeeling`. `sessionFeeling` bewertet eine einzelne

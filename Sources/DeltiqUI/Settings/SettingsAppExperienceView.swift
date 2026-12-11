@@ -41,7 +41,7 @@ public struct SettingsAppExperienceView: View {
     @AppStorage("pref_plateau_detection_enabled") private var plateauDetectionEnabled: Bool = true
 
     @State private var deloadRestoreMessage: String?
-    /// Bugfix (Audit, Modul 11): `deloadRestoreMessage` wird fuer Erfolg
+    /// `deloadRestoreMessage` wird fuer Erfolg
     /// UND Fehlschlag genutzt — dieses Flag entscheidet nur die Farbe.
     @State private var deloadRestoreFailed = false
 

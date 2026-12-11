@@ -95,7 +95,7 @@ public struct DataImportPreview: Sendable {
     /// Enthaelt das Backup einen aktiven Trainingsplan? Der Punkt, an dem sich
     /// ein Import am sichtbarsten auf den Alltag auswirkt.
     public let containsActivePlan: Bool
-    /// Audit-Fund: Dateien, die nicht als UTF-8/CSV lesbar waren. Diese
+    /// Dateien, die nicht als UTF-8/CSV lesbar waren. Diese
     /// durften bisher NICHT als "0 Zeilen" (= echte Leerdatei) erscheinen,
     /// weil der Nutzer sonst faelschlich glaubt, die Vorschau haette alles
     /// korrekt erfasst, waehrend eine kaputte Datei stillschweigend aus
@@ -353,7 +353,7 @@ public enum DataImportService {
         progressHandler: (@Sendable (ImportProgress) -> Void)?
     ) async throws -> DataImportResult {
 
-        // Audit-Fund: die "ein einziges save() committet Wipe+Merge atomisch"
+        // Die "ein einziges save() committet Wipe+Merge atomisch"
         // Garantie unten gilt nur, wenn SwiftData zwischendurch nicht von
         // selbst autosaved — `context` ist der geteilte App-weite
         // mainContext (siehe DataImportView/BackupListView), dessen
@@ -631,7 +631,7 @@ public enum DataImportService {
         /// strukturelle Archiv-Schaeden jenseits von "meta.json fehlt ganz".
         case corruptStructure
 
-        // Bugfix (Audit): hartcodierte deutsche Strings ersetzt. `DeltiqData`
+        // Hartcodierte deutsche Strings ersetzt. `DeltiqData`
         // hat kein Resource-Bundle (siehe Package.swift) und kann nicht
         // lokalisieren — dieselbe Begruendung wie bei `ImportProgress.phase`
         // oben: der Service bleibt sprachfest, die UI uebersetzt. Englisch als
@@ -709,7 +709,7 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "missing birth_date or height_cm"))
                 continue
             }
-            // Bugfix (Audit): ein zukuenftiges oder >125 Jahre altes birth_date
+            // Ein zukuenftiges oder >125 Jahre altes birth_date
             // parst erfolgreich, ist aber nicht plausibel — ohne diese Pruefung
             // landete es unveraendert in UserBodyProfile.birthDate und liess
             // `ageYears` negativ werden (siehe UserBodyProfile.isPlausibleBirthDate).
@@ -717,7 +717,7 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "birth_date out of plausible range"))
                 continue
             }
-            // Bugfix (Audit): dieselbe Plausibilitaetsgrenze wie Onboarding/
+            // Dieselbe Plausibilitaetsgrenze wie Onboarding/
             // BodyDataEditorView (100...250 cm) — ein kaputter/manipulierter
             // Wert durfte sonst unveraendert in heightCm landen und BMI/BMR/
             // FFMI/Koerperfett-% auf absurde Groessenordnungen verzerren.
@@ -730,7 +730,7 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "invalid profile or environment"))
                 continue
             }
-            // Bugfix (Audit): ein negativer/nicht-endlicher Wert wurde bisher
+            // Ein negativer/nicht-endlicher Wert wurde bisher
             // klaglos uebernommen und erschien als Goal-Linie unterhalb der
             // Chart-Achse (derselbe Bug, den BodyDataEditorView fuer den
             // manuellen Editier-Pfad im "Modul-6-Audit" bereits gefixt hat) —
@@ -775,7 +775,7 @@ public enum DataImportService {
             // (noch nicht bestaetigt), identisches Muster wie
             // cardio_coaching_enabled oben.
             p.equipmentProfileConfirmedComplete = row.bool("equipment_profile_confirmed_complete") ?? false
-            // Bugfix (Audit): Spalten-PRAESENZ statt Wert-Leerheit pruefen.
+            // Spalten-PRAESENZ statt Wert-Leerheit pruefen.
             // Eine leere Liste ist ein gueltiger, bewusst vom User gewaehlter
             // Zustand ("alle Hero-Metriken/Dashboard-Widgets ausgeblendet",
             // siehe DashboardSettingsView) - kein Zeichen fuer "alter Export
@@ -823,7 +823,7 @@ public enum DataImportService {
             p.baselinePullSelfAssessmentRaw = row.optionalString("baseline_pull_self_assessment")
             p.baselineDesiredFirstWeekIntensityRaw = row.optionalString("baseline_desired_first_week_intensity")
 
-            // Audit-Fund (Deltiq-Ernaehrungsassistent): vier additive
+            // Vier additive
             // Spalten, gleiches Prinzip — fehlen sie (aelterer Export) oder
             // sind sie leer, liefert der jeweilige Row-Accessor nil, was
             // hier "noch kein Ziel gesetzt" bedeutet, nie ein erfundener Wert.
@@ -1057,7 +1057,7 @@ public enum DataImportService {
             if let override = row.double("progression_target_rir_override") {
                 plan.progressionTargetRIROverride = Float(override)
             }
-            // Bugfix (Audit): additive Spalte, siehe DataExportService.buildPlans.
+            // Additive Spalte, siehe DataExportService.buildPlans.
             // Aeltere ZIPs ohne die Spalte -> nil, "neu rechnen" bleibt fuer sie
             // einfach deaktiviert (unveraendertes Verhalten von vorher), statt
             // dass diese Zeile crasht oder eine leere Zeichenkette als "echtes"
@@ -1194,7 +1194,7 @@ public enum DataImportService {
         var skipped  = 0
 
         for row in reader.rows() {
-            // Bugfix (Audit): row.int("amount_ml") parste jede Zahl, auch 0
+            // row.int("amount_ml") parste jede Zahl, auch 0
             // oder negativ — analog zum bereits gefixten quantity>0-Guard in
             // importMealItems. Ohne denselben Guard hier konnte ein Import
             // eine negative Trinkmenge uebernehmen, die die Tagessumme in
@@ -1461,7 +1461,7 @@ public enum DataImportService {
             }
             let type = DayType(rawValue: row["type"]) ?? .custom
             let intensity = DayIntensity(rawValue: row["next_intensity"]) ?? .normal
-            // Bugfix (Audit): additive Spalten, siehe DataExportService.buildDays.
+            // Additive Spalten, siehe DataExportService.buildDays.
             // Aeltere ZIPs ohne sie -> beide nil, exakt der schon immer
             // bestehende "normaler Satz/Wiederholungs-Tag"-Bestandsfall.
             let timeFormat = row.optionalString("time_format").flatMap(WorkoutTimeFormat.init(rawValue:))
@@ -1478,7 +1478,7 @@ public enum DataImportService {
             let enduranceWorkDurationSeconds = row.int("endurance_work_duration_seconds")
             let enduranceWorkDistanceKm = row.double("endurance_work_distance_km")
             let enduranceRestDurationSeconds = row.int("endurance_rest_duration_seconds")
-            // Bugfix (Audit): `generation_fingerprint`/`generator_sequence_index`
+            // `generation_fingerprint`/`generator_sequence_index`
             // fehlten hier komplett, siehe DataExportService.buildDays. Aeltere
             // ZIPs ohne die Spalten -> beide nil, exakt der Bestandsfall
             // "kein Wizard-Tag" (siehe Feld-Dokumentation auf TrainingDay).
@@ -1566,7 +1566,7 @@ public enum DataImportService {
                 skipped += 1
                 continue
             }
-            // Bugfix (Audit): additive Spalten, siehe DataExportService.
+            // Additive Spalten, siehe DataExportService.
             // buildWorkouts. Aeltere ZIPs ohne sie -> `timeFormatSnapshot`
             // bleibt nil (normale Krafteinheit), die restlichen Felder ihre
             // Modell-Defaults (nil/false) - unveraendertes Verhalten von vorher.
@@ -1698,7 +1698,7 @@ public enum DataImportService {
                 (idMap[raw] as? ExerciseTemplate)?.id ?? UUID(uuidString: raw)
             }
 
-            // Bugfix (Audit): alle vier Felder parsen jede Zahl, auch
+            // Alle vier Felder parsen jede Zahl, auch
             // negative — ein negatives `sets` liess ExerciseCard beim
             // Oeffnen abstuerzen (`0..<content.sets` verletzt Swifts
             // Range-Vorbedingung), analog zum bestehenden Guard in importPRs.
@@ -1870,7 +1870,7 @@ public enum DataImportService {
 
             let exercise = idMap[row["exercise_id"]] as? Exercise
 
-            // Bugfix (Audit): alle Zahlenfelder parsten jede Zahl, auch
+            // Alle Zahlenfelder parsten jede Zahl, auch
             // negative — ein Satz kann nie negatives Gewicht/Wdh./RPE/RIR/
             // Distanz/Dauer haben. Ohne diesen Guard landete ein korrupter
             // Wert unveraendert in SetRow.previousLogHint (zeigt weight/reps
@@ -2003,7 +2003,7 @@ public enum DataImportService {
             if !mealID.isEmpty && meal == nil {
                 errors.append(.init(line: row.lineNumber, reason: "meal_id \(mealID) not found — importing as orphan"))
             }
-            // Bugfix (Audit): row.double("quantity") parst jede Zahl, auch
+            // row.double("quantity") parst jede Zahl, auch
             // 0 oder negativ — der Live-Logging-Pfad
             // (NutritionCalculations.nutrients(for:quantity:unit:)) verlangt
             // `quantity > 0` und ist dafuer getestet (negative Menge -> nil).
@@ -2015,7 +2015,7 @@ public enum DataImportService {
                 continue
             }
             let catalogID = row.optionalString("catalog_id")
-            // Bugfix (Audit): Key muss mit dem NORMALISIERTEN Unit-Wert
+            // Key muss mit dem NORMALISIERTEN Unit-Wert
             // gebildet werden (wie `i.unitRaw` bei bestehenden Eintraegen,
             // das immer `FoodUnit.rawValue` ist) — sonst erzeugt ein
             // nicht-kanonischer Rohwert (altes Locale-Kuerzel, Tippfehler)
@@ -2109,7 +2109,7 @@ public enum DataImportService {
                 (idMap[raw] as? ExerciseTemplate)?.id ?? UUID(uuidString: raw)
             }
 
-            // Bugfix (Audit): alle vier Felder parsen jede Zahl, auch
+            // Alle vier Felder parsen jede Zahl, auch
             // negative — ein PR kann nie einen negativen Wert/Gewicht/
             // Wdh.-Zaehler haben. Ohne diesen Guard landete ein korrupter
             // Wert unveraendert in PRHistoryView.detailLine (zeigt

@@ -10,7 +10,7 @@ public struct BackupListView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    /// Audit-Fund: Gegenstueck zu SettingsView.resetApp()'s Pausen-Timer-Fix —
+    /// Gegenstueck zu SettingsView.resetApp()'s Pausen-Timer-Fix —
     /// dieselbe Instanz, die RootView injiziert (`.environment(restTimerActivity)`),
     /// BackupListView sitzt im selben MainTabView-Teilbaum.
     @Environment(RestTimerActivityController.self) private var restTimerActivity
@@ -65,7 +65,7 @@ public struct BackupListView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()

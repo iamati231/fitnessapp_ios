@@ -200,7 +200,7 @@ public enum StrengthProgressCalculator {
         )
     }
 
-    /// Audit-Fund (2026-12-02): `StrengthProgressView` already filters `logs`
+    /// `StrengthProgressView` already filters `logs`
     /// by period once for `exerciseSummaries` (via `filteredLogs(_:period:)`)
     /// - this overload reuses that result instead of `overviewStats` repeating
     /// the same period filter over the same array a second time per render.
@@ -327,7 +327,7 @@ public enum StrengthProgressCalculator {
         limit: Int = 5
     ) -> [SetDetail] {
         let targetKey = templateID?.uuidString ?? exerciseName
-        // Bugfix (Audit): fehlender Guard gegen negatives weightKg/reps (z.B.
+        // Fehlender Guard gegen negatives weightKg/reps (z.B.
         // aus einem korrupten Import) — negative Menge mal negatives Gewicht
         // ergibt ein positives Produkt, das in der Sortierung ganz oben landen
         // und als "bester Satz" mit sichtbar negativem Gewicht/Wdh. angezeigt

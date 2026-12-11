@@ -101,7 +101,7 @@ public enum PersonalRecordSync {
     /// Enum-Feld — SwiftData-Predicates auf optionalen Codable-RawValue-
     /// Enums sind unzuverlaessig.
     ///
-    /// Bugfix (Audit): filterte vorher nur die ID der aktuellen Session raus,
+    /// Filterte vorher nur die ID der aktuellen Session raus,
     /// nicht das Datum — analog zum bereits gefixten `fetchHistoricalLifts`
     /// (siehe dort) zaehlte so auch eine SPAETERE Session als "Historie".
     private static func fetchHistoricalTimedAttempts(
@@ -156,7 +156,7 @@ public enum PersonalRecordSync {
 
         // 3) Walk chronologically, accumulating history-as-we-go.
         var historyLifts: [LiftAttempt] = []
-        // Bugfix (Audit): Zeitformat-Sessions (AMRAP/EMOM/Auf Zeit) schreiben
+        // Zeitformat-Sessions (AMRAP/EMOM/Auf Zeit) schreiben
         // nie `ExerciseLog`s, `sessionLifts` ist fuer sie also immer leer -
         // ohne diesen zweiten Akkumulator erkannte ein Rebuild ihre PRs nie
         // erneut, waehrend Schritt 1) oben alle bestehenden Zeilen (auch die
@@ -237,7 +237,7 @@ public enum PersonalRecordSync {
     /// orphan-Logs (Plan-Uebung geloescht) als historische Lifts in die
     /// PR-Berechnung eingehen.
     ///
-    /// Bugfix (Audit): filterte vorher nur die ID der aktuellen Session raus,
+    /// Filterte vorher nur die ID der aktuellen Session raus,
     /// nicht das Datum — jede andere abgeschlossene Session zaehlte als
     /// "Historie", auch eine mit SPAETEREM `startTime` (z.B. nachtraeglich
     /// rueckdatierter Workout-Log). `rebuild(in:)` lief chronologisch und sah
@@ -297,7 +297,7 @@ public enum PersonalRecordSync {
     /// Ergebnis wird am Ende nach Datum sortiert, um die vorherige
     /// Reihenfolge exakt zu erhalten.
     ///
-    /// Bugfix (Audit): dieselbe `resolvedIsWorkingSet`-Pruefung wie in
+    /// Dieselbe `resolvedIsWorkingSet`-Pruefung wie in
     /// `liftAttempts(from:)` - sonst zaehlt ein schwerer Warmup-/Cooldown-Satz
     /// als Historie und verdeckt einen spaeteren echten Arbeitssatz-PR.
     private static func fetchHistoricalLifts(

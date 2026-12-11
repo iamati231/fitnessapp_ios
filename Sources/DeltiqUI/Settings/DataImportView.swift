@@ -30,7 +30,7 @@ import UIKit
 import WidgetKit
 #endif
 
-// Bugfix (Audit): `DataImportService.ImportError.errorDescription` (DeltiqData)
+// `DataImportService.ImportError.errorDescription` (DeltiqData)
 // hat kein Resource-Bundle und liefert nur einen englischen Fallback-Text —
 // die eigentliche Lokalisierung (DE/EN/TR) passiert hier, wo `Bundle.module`
 // existiert. Ersetzt `error.localizedDescription` an allen drei Call-Sites
@@ -130,7 +130,7 @@ public struct DataImportView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()

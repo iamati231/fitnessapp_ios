@@ -148,7 +148,7 @@ public extension TrainingGoal {
         allCases.filter { $0 != .endurance }
     }
 
-    /// Nachbesserung (P2.3-Review): fuer einen Picker, der einen BEREITS
+    /// Fuer einen Picker, der einen BEREITS
     /// gespeicherten Wert anzeigen muss. Ein gespeichertes `.endurance` ist
     /// KEIN hypothetischer Fall — der Wert war im P2.2-Zwischenstand kurz
     /// waehlbar und bleibt unabhaengig davon ein gueltiger Core-/Importwert

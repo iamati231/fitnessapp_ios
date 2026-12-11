@@ -306,14 +306,14 @@ public enum ExerciseLibraryData {
         // Ersatz fuer Nordic Curls -- Datensatz-ID 3193 "glute-ham raise" (Bodyweight,
         // Hamstrings), in Kraft-/Reha-Literatur die anerkannte Alternative ohne Nordic-Curl-
         // spezifisches Geraet. Eigene Identitaet (keine GIF-Zuordnung der alten Uebung).
-        // P1-Review: eigenes `.gluteHamRaiseMachine` statt des vorherigen
+        // Eigenes `.gluteHamRaiseMachine` statt des vorherigen
         // `.machineStation`-Proxys -- eine beliebige Maschine (Beinpresse/Kabelzug) deckt
         // die noetige Fussfixierung einer echten GHD-Bank nicht ab.
         // Bodyweight (kein axialer/systemic Load wie ein Hip-Hinge-Lift), aber
         // berüchtigt fuer extreme exzentrische Hamstring-Belastung (hoher localMuscleDamage,
         // .advanced wegen Technik/Balance ueber die volle exzentrische Phase) -- kalibriert
         // zwischen Klimmzuege (0.65 local/.medium) und Front Squat (0.80 local/.high).
-        // Review-Nachbesserung: als vorbereitet markiert (isDeactivated), bis das
+        // Als vorbereitet markiert (isDeactivated), bis das
         // GIF tatsaechlich lizenziert ist -- "Nordic Curls" bleibt bis dahin die aktive Uebung.
         ExerciseTemplateSpec(name: "Glute-Ham Raise (Bodyweight)",     equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced,
                              systemicFatigueFactor: 0.30, localMuscleDamageFactor: 0.70, cnsDemandFactor: 0.40, axialLoadFactor: 0.10, technicalComplexityFactor: 0.55, recoveryClass: .high,
@@ -391,7 +391,7 @@ public enum ExerciseLibraryData {
         // ── MACHINE / CABLE · LEGS ─────────────────────────────────────────
         // Issue #314 (PR-#316-Review): kein generischer beidbeiniger Leg-Press-GIF im Rohdatensatz
         // (alle Eintraege Smith/Sled/Hack/alternierend/einbeinig).
-        // Review-Nachbesserung: Reaktiviert -- "Smith Machine Leg Press" verlangt
+        // Reaktiviert -- "Smith Machine Leg Press" verlangt
         // `.smithMachine` (Spezialitaet, seit diesem Review aus gymFull ausgeschlossen) statt des
         // hier genuegenden `.machineStation` (Standard) UND hat noch kein GIF (pending_license).
         // Eine normale Beinpresse darf nicht zwingend eine Smith Machine voraussetzen -- "Leg Press"
@@ -402,9 +402,9 @@ public enum ExerciseLibraryData {
         // Ersatz fuer Beinpresse -- Datensatz-ID 0760 "smith leg press", echte
         // beidbeinige Beinpresse-Bewegung, nur anderes Geraet (bewusst NICHT 2287 "lever alternate
         // leg press", das wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist).
-        // P1-Review: eigenes `.smithMachine` statt des vorherigen `.machineStation`
+        // Eigenes `.smithMachine` statt des vorherigen `.machineStation`
         // -- braucht namensgemaess eine echte Smith Machine, keine beliebige Maschine.
-        // Review-Nachbesserung: als vorbereitet markiert (isDeactivated), bis das
+        // Als vorbereitet markiert (isDeactivated), bis das
         // GIF tatsaechlich lizenziert ist -- "Leg Press" bleibt bis dahin die aktive Uebung.
         ExerciseTemplateSpec(name: "Smith Machine Leg Press",          equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
                              localizationKey: "exercise.name.smithMachineLegPress",
@@ -452,7 +452,7 @@ public enum ExerciseLibraryData {
         // Unabhaengiges Review PR #309: "Anchor the band behind
         // you at chest height" — braucht einen festen Befestigungspunkt,
         // nicht jedes Band hat einen passenden in Reichweite.
-        // Review-Nachbesserung: Reaktiviert -- "Band One-Arm Chest Press" hat noch
+        // Reaktiviert -- "Band One-Arm Chest Press" hat noch
         // kein GIF (pending_license), bleibt also kein vollstaendig verfuegbarer Ersatz. "Band
         // Chest Press stehend" bleibt die aktive Uebung, bis das GIF tatsaechlich bereitsteht.
         ExerciseTemplateSpec(name: "Standing Band Chest Press",        equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandStandingChestPress",
@@ -461,7 +461,7 @@ public enum ExerciseLibraryData {
         // twisting chest press", echte stehende Band-Druckbewegung fuer die Brust, einarmig mit
         // Rotationskomponente (daher .intermediate statt .beginner -- zusaetzliche Anti-Rotations-
         // Stabilitaetsanforderung).
-        // Review-Nachbesserung: als vorbereitet markiert (isDeactivated), bis das
+        // Als vorbereitet markiert (isDeactivated), bis das
         // GIF tatsaechlich lizenziert ist -- "Standing Band Chest Press" bleibt bis dahin aktiv.
         ExerciseTemplateSpec(name: "Band One-Arm Chest Press",         equipment: .band,     primaryMuscle: .chest,       localizationKey: "exercise.name.bandOneArmChestPress",
                              equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)]),
@@ -472,7 +472,7 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.resistanceBand)),
         // Unabhaengiges Review PR #309: "Anchor the band above
         // head height" — Befestigungspunkt noetig, siehe Band Chest Press.
-        // Review-Nachbesserung: Reaktiviert -- "Band Side Triceps Extension" hat noch
+        // Reaktiviert -- "Band Side Triceps Extension" hat noch
         // kein GIF (pending_license), bleibt also kein vollstaendig verfuegbarer Ersatz. "Band
         // Trizepsdruecken" bleibt die aktive Uebung, bis das GIF tatsaechlich bereitsteht.
         ExerciseTemplateSpec(name: "Band Triceps Pushdown",            equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsPushdown",
@@ -482,7 +482,7 @@ public enum ExerciseLibraryData {
         // shoulders). Kein Befestigungspunkt noetig: laut Originalanleitung haelt die Person das Band
         // mit beiden Haenden und erzeugt die Spannung selbst (anders als z.B. "Band Chest Press
         // einarmig", das explizit "attach the band to a sturdy anchor point" verlangt).
-        // Review-Nachbesserung: als vorbereitet markiert (isDeactivated), bis das
+        // Als vorbereitet markiert (isDeactivated), bis das
         // GIF tatsaechlich lizenziert ist -- "Band Trizepsdruecken" bleibt bis dahin aktiv.
         ExerciseTemplateSpec(name: "Band Side Triceps Extension",      equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandSideTricepsExtension",
                              equipmentRequirement: .item(.resistanceBand),

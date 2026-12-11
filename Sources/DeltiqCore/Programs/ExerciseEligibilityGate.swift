@@ -86,7 +86,7 @@ public enum ExerciseEligibilityGate {
         return .eligible
     }
 
-    /// P1-Review: echte Bundle-Verfuegbarkeit statt eines
+    /// Echte Bundle-Verfuegbarkeit statt eines
     /// hartkodierten Platzhalters. DeltiqCore kann `ExerciseGifBundleResource`
     /// (DeltiqUI) nicht importieren (s.o., "DeltiqCore bleibt bundlefrei") --
     /// DeltiqUI setzt diesen Hook EINMAL beim App-Start (`DeltiqApp.init`).
@@ -116,7 +116,7 @@ public enum ExerciseEligibilityGate {
     /// `isStrictGateActive`). Das ist die Funktion, die Call-Sites tatsaechlich
     /// aufrufen sollen, nicht `evaluate` direkt.
     ///
-    /// P1-Review: `isStrictGateActive` ist hier zusaetzlich ein
+    /// `isStrictGateActive` ist hier zusaetzlich ein
     /// INJIZIERBARER Parameter (Default = die globale Konstante oben) — macht
     /// strikten und nicht-strikten Modus unabhaengig voneinander testbar, ohne
     /// globalen Zustand fuer einen Test umzuschalten (Coverage-Tests koennen

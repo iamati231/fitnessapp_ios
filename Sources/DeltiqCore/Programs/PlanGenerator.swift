@@ -100,7 +100,7 @@ public enum PlanGenerator {
         /// (`.push`/`.pull`/.../`.fullBody`), Cardio/EMOM bleiben bei den
         /// bisher sinngemaess passenden Werten (`.cardio`/`.fullBody`).
         let dayType: DayType
-        /// Bugfix (Audit): Cardio-Kandidaten setzen dieses Feld analog zum
+        /// Cardio-Kandidaten setzen dieses Feld analog zum
         /// bereits auf `ExerciseSpec`-Ebene befuellten `enduranceSportKind`
         /// (siehe `cardioCandidates`/`timedCardioCandidates`), damit es bis
         /// zur generierten `DaySpec` durchgereicht wird. `nil` fuer Kraft-
@@ -703,7 +703,7 @@ public enum PlanGenerator {
     /// wird sie uebersprungen statt eine unzugaengliche Uebung zu erzwingen
     /// (dieselbe Konvention wie ueberall sonst in dieser Datei). EMOM-Tage
     /// (fixe, zeitgetaktete Uebungszahl) sind nie Ziel der Ergaenzung.
-    // Bugfix (Audit): war `Set<MuscleGroup>` - Swifts Hasher nutzt einen
+    // War `Set<MuscleGroup>` - Swifts Hasher nutzt einen
     // zufaelligen Prozess-Seed, Set-Iterationsreihenfolge ist deshalb NICHT
     // ueber zwei Prozesslaeufe hinweg garantiert gleich. Das widersprach dem
     // deterministischen `shuffle: false`-Vertrag von `generate(from:)`, auf
@@ -1363,7 +1363,7 @@ public enum PlanGenerator {
         spec.axialLoadFactor >= 0.90 && spec.cnsDemandFactor >= 0.80
     }
 
-    /// Bugfix (Nutzer-Feedback): gemeinsamer Gruppierungs-Helfer fuer
+    /// Gemeinsamer Gruppierungs-Helfer fuer
     /// `strengthCandidates`/`kettlebellEmomCandidate` - mischt jede
     /// Muskelgruppen-Liste GENAU EINMAL (nicht bei jedem einzelnen Zugriff),
     /// bevor `dayIndex % group.count` daraus auswaehlt. Ein Mischen pro

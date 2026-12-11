@@ -104,7 +104,7 @@ public struct MeasurementView: View {
 
     @State private var fieldsAtOpen = MeasurementFieldSnapshot()
 
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
+    /// Doppeltap-
     /// Schutz — im New-Mode legt `save(profile:)` per `insert()` einen
     /// neuen `BodyMeasurement` an und bleibt danach (bewusst) offen fuer den
     /// naechsten Eintrag; ohne Guard koennte ein schneller Doppeltap zwei
@@ -132,7 +132,7 @@ public struct MeasurementView: View {
             DeltiqHeader(
                 eyebrow: loc("measurement.header.eyebrow"),
                 title: navTitle,
-                // UI-Refactor (Korrektur V4): Verwerfen-Schutz im Edit-Mode —
+                // Verwerfen-Schutz im Edit-Mode —
                 // ohne Aenderungen sofort schliessen, sonst erst nach
                 // Bestaetigung. New-Mode hat keine eigene Dirty-Verfolgung
                 // (war nie noetig, solange es Tab-Root war) — schliesst
@@ -214,12 +214,12 @@ public struct MeasurementView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift. Am
         // Tab-Root (New-Mode) ein No-Op, weil dort nichts zum Zurueck-
         // wischen existiert.
-        // UI-Refactor (Korrektur V4): im Edit-Mode bei Aenderungen bewusst
+        // Im Edit-Mode bei Aenderungen bewusst
         // AUS — sonst waere die Wisch-Geste ein ungesicherter Verlassen-Weg
         // am Discard-Dialog vorbei.
         .deltiqSwipeBackEnabled(isEditMode ? !isDirty : true)
@@ -263,7 +263,7 @@ public struct MeasurementView: View {
             if isEditMode, !didPrefillFromExisting, let m = editingMeasurement {
                 applyExistingMeasurement(m)
                 didPrefillFromExisting = true
-                // UI-Refactor (Korrektur V4): Baseline fuer `isDirty` ERST
+                // Baseline fuer `isDirty` ERST
                 // jetzt erfassen, nachdem der Prefill die Felder gefuellt
                 // hat — sonst waere jede bestehende Messung beim Oeffnen
                 // sofort faelschlich "dirty".
@@ -276,7 +276,7 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Handoff 2.5: "LETZTE: 29. JULI" (neutral) + Pflichtfeld-Marke,
+    /// "LETZTE: 29. JULI" (neutral) + Pflichtfeld-Marke,
     /// verschwindet wenn ausgefuellt. Nur im New-Mode sinnvoll - im
     /// Edit-Mode ist "letzte" der gerade angezeigte Eintrag selbst.
     @ViewBuilder
@@ -446,7 +446,7 @@ public struct MeasurementView: View {
                         Image(systemName: "heart.fill")
                     }
                     .font(.system(size: 12))
-                    // Handoff 2.5: Apple-Health-Hinweis bleibt in Health-Rot -
+                    // Apple-Health-Hinweis bleibt in Health-Rot -
                     // Fremdmarke, keine Deltiq-Farbe, darf abweichen.
                     .foregroundStyle(Color.Deltiq.health)
                     Spacer()
@@ -729,7 +729,7 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Handoff 1.6: `HistoryRow`s zweispaltiger Inhalt (Datum+KFA links,
+    /// `HistoryRow`s zweispaltiger Inhalt (Datum+KFA links,
     /// Gewicht+Bizeps rechts) passt in keinen der festen `DeltiqRow`-Slots
     /// (nur ein `value`-Text) - deshalb hier von Hand die gleiche Zeilen-
     /// Chrome (Padding 14/12, Trennlinie, Chevron) nachgebaut statt
@@ -777,7 +777,7 @@ public struct MeasurementView: View {
                     .foregroundStyle(Color.primary)
                     .fitnessNumberStyle()
             } else {
-                // Handoff 2.5: leere Werte als "—" statt "0,00" - hier gibt
+                // Leere Werte als "—" statt "0,00" - hier gibt
                 // es zwar schon einen Fallback-Satz statt einer nackten
                 // Zahl, aber auch der wird auf den knappen Gedankenstrich
                 // reduziert, damit er sich optisch wie die anderen leeren
@@ -1299,7 +1299,7 @@ struct HistoryRow: View {
     }
 }
 
-/// UI-Refactor (Korrektur V4): Vergleichsbasis fuer `MeasurementView.isDirty`
+/// Vergleichsbasis fuer `MeasurementView.isDirty`
 /// — die neun Formularfelder, direkt nach dem Edit-Mode-Prefill erfasst
 /// (siehe `fieldsAtOpen`). Kein `apply(to:)`: anders als die autosave-
 /// Editoren dieser Epic schreibt `MeasurementView` Feldaenderungen NIE

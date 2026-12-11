@@ -40,7 +40,7 @@ public struct SettingsView: View {
     /// hat, mid-render crashen.
     @AppStorage("isResetting") private var isResetting: Bool = false
 
-    /// Bugfix (Audit, Modul 11): Gegenstueck zu `isResetting` fuer den
+    /// Gegenstueck zu `isResetting` fuer den
     /// Fall, dass der eigentliche Delete-Save scheitert. SettingsView ist
     /// dann schon durch `RootView.resettingPlaceholder` ersetzt — die
     /// Fehlermeldung muss also dort (nicht hier lokal) angezeigt werden,
@@ -90,7 +90,7 @@ public struct SettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix (schwarze View im Mehr-Tab): nach dem Zurueckswipen von einer
+        // Nach dem Zurueckswipen von einer
         // Sub-View, die .deltiqSwipeBackEnabled() hat, bleibt
         // interactivePopGestureRecognizer.isEnabled == true auf der Root-View.
         // Der native iOS-Recognizer feuert dann beim naechsten Edge-Swipe und
@@ -437,7 +437,7 @@ public struct SettingsView: View {
                 try UserDataWipe.deleteEach(of: ExerciseTemplate.self, in: self.modelContext)
                 try self.modelContext.save()
             } catch {
-                // Bugfix (Audit, Modul 11): ab hier ist `isResetting` schon
+                // Ab hier ist `isResetting` schon
                 // true, RootView hat SettingsView also bereits durch
                 // `resettingPlaceholder` ersetzt — ein hier gesetztes
                 // @State wie vorher `self.resetErrorMessage` sieht niemand

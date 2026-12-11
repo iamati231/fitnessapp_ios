@@ -54,7 +54,7 @@ public enum ExerciseTemplateIDBackfill {
     public static func runIfNeeded(in context: ModelContext, defaults: UserDefaults = .standard) -> Int {
         guard !defaults.bool(forKey: doneKey) else { return 0 }
 
-        // Bugfix (Geraetetest): erst Kollisionen auf den Vorlagen selbst
+        // Erst Kollisionen auf den Vorlagen selbst
         // reparieren (siehe Doc dort), bevor ueberhaupt irgendetwas anhand
         // der `id` verknuepft wird — sonst wuerde eine kollidierende ID in
         // genau diesem Lauf noch an eine falsche Uebung verknuepft.
@@ -73,7 +73,7 @@ public enum ExerciseTemplateIDBackfill {
             return matches[0].id
         }
 
-        // Bugfix (Geraetetest): Konsistenz-Check statt blindem "ueberspringen,
+        // Konsistenz-Check statt blindem "ueberspringen,
         // wenn schon gesetzt". Eine bereits gesetzte ID, die zu KEINER
         // (noch existierenden) Vorlage mehr gehoert (z.B. weil
         // `LibrarySeeder.deduplicateTemplatesIfNeeded` genau die Vorlage
@@ -148,7 +148,7 @@ public enum ExerciseTemplateIDBackfill {
         return fixed
     }
 
-    /// Bugfix (Geraetetest): Absicherung gegen ein von SwiftData nicht
+    /// Absicherung gegen ein von SwiftData nicht
     /// offiziell dokumentiertes, aber von mehreren Entwicklern berichtetes
     /// Lightweight-Migrations-Risiko: ein neu hinzugefuegtes Property mit
     /// Experession-Default (wie `ExerciseTemplate.id: UUID = UUID()`) MUSS

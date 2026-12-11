@@ -35,13 +35,13 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case rack
     case cableStation
     case machineStation
-    /// P1-Review: eine Smith Machine ist eine spezifische,
+    /// Eine Smith Machine ist eine spezifische,
     /// gefuehrte Langhantel-Station — nicht durch eine beliebige
     /// `.machineStation` abgedeckt (ein Gym mit Beinpresse/Kabelzug/Rudermaschine
     /// hat deswegen noch lange keine Smith Machine). Betrifft alle Uebungen,
     /// die im Namen explizit "Smith Machine"/"(Smith)" tragen.
     case smithMachine
-    /// P1-Review: eine Glute-Ham-Raise-Bank/-Maschine (GHD) fixiert
+    /// Eine Glute-Ham-Raise-Bank/-Maschine (GHD) fixiert
     /// die Fuesse fuer eine kontrollierte Kniebeuge-/Huefstreckung — ebenfalls
     /// nicht durch eine beliebige `.machineStation` abgedeckt (vorher als
     /// Proxy genutzt, siehe `ExerciseLibraryData`s "Glute-Ham Raise (Bodyweight)").

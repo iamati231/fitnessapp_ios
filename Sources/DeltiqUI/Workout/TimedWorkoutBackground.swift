@@ -288,7 +288,7 @@ final class TimedWorkoutBackgroundRun {
         )
     }
 
-    /// Bugfix (Audit, Lean-Fund): `startBackground()` sah in allen fuenf
+    /// `startBackground()` sah in allen fuenf
     /// Zeitformat-Playern (AMRAP, EMOM, Auf Zeit, Zirkel, Endurance-Intervalle)
     /// identisch aus bis auf den `format:`-Fall — `sessionKey`/`dayName` kamen
     /// jedes Mal aus genau denselben zwei `session`-Properties. Dieser

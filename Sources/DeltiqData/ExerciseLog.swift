@@ -192,7 +192,7 @@ public final class ExerciseLog {
     /// AI-Running-Coach Phase 1 (Nachbesserung nach gefundenem Migrations-
     /// Fehler, siehe Abschlussbericht): Sportart-Zugriff.
     ///
-    /// Bugfix: der urspruengliche Entwurf kopierte das `exerciseNameSnapshot
+    /// Der urspruengliche Entwurf kopierte das `exerciseNameSnapshot
     /// != nil`-Verzweigungsmuster von `resolvedIsCardio`/`resolvedIsTimeBased`
     /// - das war hier falsch. `exerciseNameSnapshot` wird seit DEL-051 (lange
     /// vor diesem Feld) fuer JEDEN Log mit `exercise != nil` gesetzt, also

@@ -314,7 +314,7 @@ public enum DataExportService {
             // (kein explizites Unknown aus dieser Zeile, identisch zum
             // Vorher-Verhalten).
             "equipment_unknown_items",
-            // Audit-Fund (Deltiq-Ernaehrungsassistent): vier weitere additive
+            // Vier weitere additive
             // Spalten fuer die Tagesziele — gleiches Prinzip, aeltere
             // Importer ignorieren sie, aeltere ZIPs liefern beim Import nil
             // (noch kein Ziel gesetzt).
@@ -434,7 +434,7 @@ public enum DataExportService {
         _ items: [PeriodicCheckIn],
         id: (AnyObject) -> String
     ) -> Data {
-        // Nachbesserung: `exertion_feedback` additiv angehaengt (gleiches
+        // `exertion_feedback` additiv angehaengt (gleiches
         // Rueckwaertskompatibilitaets-Muster wie `activated_at_utc` bei
         // Plans) - ein Export von vor dieser Aenderung hat die Spalte
         // nicht, der Import liest dann `nil`, nie einen erratenen Wert.
@@ -581,7 +581,7 @@ public enum DataExportService {
         _ items: [TrainingPlan],
         id: (AnyObject) -> String
     ) -> Data {
-        // Bugfix (Audit): `generator_input_raw` als additive Spalte - ohne sie
+        // `generator_input_raw` als additive Spalte - ohne sie
         // war "neu rechnen" nach jedem Export/Import-Roundtrip (Backup-
         // Restore eingeschlossen) fuer JEDEN Wizard-generierten Plan
         // stillschweigend deaktiviert (`plan.generatorInput` kam als `nil`
@@ -639,13 +639,13 @@ public enum DataExportService {
         _ items: [TrainingDay],
         id: (AnyObject) -> String
     ) -> Data {
-        // Bugfix (Audit): `time_format`/`time_cap_minutes` als additive
+        // `time_format`/`time_cap_minutes` als additive
         // Spalten - ohne sie verlor ein AMRAP/EMOM/Auf-Zeit-Tag nach jedem
         // Export/Import-Roundtrip sein Zeitformat komplett und wurde beim
         // naechsten Start faelschlich in ActiveWorkoutView statt
         // TimedWorkoutPlayerView geroutet.
         //
-        // Bugfix (Audit): `generation_fingerprint`/`generator_sequence_index`
+        // `generation_fingerprint`/`generator_sequence_index`
         // fehlten hier komplett - jeder mit "Plan bauen" erzeugte Plan
         // verlor nach einem Export/Import-Roundtrip (inkl. jedem
         // BackupService-Restore) stillschweigend seinen sequenceIndex.
@@ -801,12 +801,12 @@ public enum DataExportService {
         _ items: [WorkoutSession],
         id: (AnyObject) -> String
     ) -> Data {
-        // Bugfix (Audit): die sieben Zeitformat-Ergebnisfelder fehlten
+        // Die sieben Zeitformat-Ergebnisfelder fehlten
         // komplett als additive Spalten - eine abgeschlossene AMRAP/EMOM/
         // Auf-Zeit-Session (Runden, Restwdh., Zielzeit, ...) verlor ihr
         // Ergebnis vollstaendig bei jedem Export/Import-Roundtrip bzw.
         // Backup-Restore, obwohl Dauer/Volumen korrekt erhalten blieben.
-        // Bugfix (Nutzer-Feedback, Resume-Fix): additive Spalte
+        // Additive Spalte
         // `for_time_checked_rounds_raw` - sonst wuerde ein Backup/Restore
         // waehrend einer laufenden Auf-Zeit-Session denselben Fortschritt
         // verlieren, den `ForTimePlayerView` jetzt bei "Training

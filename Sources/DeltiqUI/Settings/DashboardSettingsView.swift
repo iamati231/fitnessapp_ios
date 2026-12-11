@@ -71,7 +71,7 @@ public struct DashboardSettingsView: View {
             )
 
             List {
-                // DEL-132 (Phase 1): Hero-Section ZUERST — sie sitzt auch im
+                // Hero-Section ZUERST — sie sitzt auch im
                 // gerenderten Dashboard oben, also matched die visuelle
                 // Vertikal-Reihenfolge das Settings-Layout.
                 heroActiveSection
@@ -86,7 +86,7 @@ public struct DashboardSettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()

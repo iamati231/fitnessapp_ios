@@ -107,7 +107,7 @@ public enum MuscleGroupProgressCalculator {
         overviewStats(inPeriod: filtered(sets: sets, period: period, now: now))
     }
 
-    /// Audit-Fund (2026-12-02): `MuscleVolumeProgressView` called `overviewStats`,
+    /// `MuscleVolumeProgressView` called `overviewStats`,
     /// `weeklyPoints` and `muscleRanking` with the SAME `sets`/`period` every
     /// render - each filtered the same array by period independently, 3 full
     /// passes for one render. This overload takes the already-filtered result
@@ -254,7 +254,7 @@ public enum MuscleGroupProgressCalculator {
 
     // MARK: - Helpers
 
-    /// Audit-Fund (2026-12-02): public so a caller needing more than one of
+    /// Public so a caller needing more than one of
     /// `overviewStats`/`weeklyPoints`/`muscleRanking` for the same `sets`/
     /// `period` can filter once and pass the result to their `(inPeriod:)`
     /// overloads, instead of each one re-filtering the same array.

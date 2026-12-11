@@ -275,7 +275,7 @@ public struct WaterTrackerView: View {
 
     private func delete(_ entry: WaterEntry) {
         modelContext.delete(entry)
-        // Audit-Fix (Save-Fehler): delete() wirkt sofort auf den Live-Graphen
+        // delete() wirkt sofort auf den Live-Graphen
         // (wie `ExerciseCard.unlogSet`), kein Undo sinnvoll moeglich.
         do {
             try modelContext.save()

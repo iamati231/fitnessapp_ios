@@ -55,7 +55,7 @@ public struct GearListView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -286,7 +286,7 @@ private struct GearEditorView: View {
     @State private var isActive: Bool = true
     @State private var didInit: Bool = false
     @State private var showingDiscardConfirm = false
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
+    /// Doppeltap-
     /// Schutz — `save()` legt im `.new`-Modus per `insert()` ein neues
     /// `Gear` an; ohne Guard koennten zwei schnell aufeinanderfolgende Taps
     /// zwei Eintraege anlegen.
@@ -319,7 +319,7 @@ private struct GearEditorView: View {
         .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
             dismiss()
         }
-        // UI-Refactor (Korrektur, Punkt 4): interaktives Wegziehen des
+        // Interaktives Wegziehen des
         // Sheets ist sonst ein ungesicherter Verlassen-Weg am Discard-Dialog
         // vorbei. Ohne Aenderungen (`!isDirty`) bleibt es normal moeglich.
         .interactiveDismissDisabled(isDirty)
@@ -403,7 +403,7 @@ private struct GearEditorView: View {
         return String(localized: "gear.editor.title.edit", bundle: .module)
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): `.new` vergleicht gegen die
+    /// `.new` vergleicht gegen die
     /// Init-Defaults, `.edit` gegen das geladene `Gear`.
     private var isDirty: Bool {
         switch mode {

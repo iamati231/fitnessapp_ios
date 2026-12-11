@@ -54,7 +54,7 @@ public final class UserBodyProfile {
     /// "wo sind meine Cards"-Panik.
     public var activeDashboardWidgetsRaw: [String] = DashboardWidgetType.defaultOrder.map { $0.rawValue }
 
-    /// DEL-132 (Phase 1): Hero-Metric-Slots fuer die Top-Reihe des
+    /// Hero-Metric-Slots fuer die Top-Reihe des
     /// Dashboards. Length 0-3. Identisches Pattern wie
     /// `activeDashboardWidgetsRaw`: rawValues in Render-Reihenfolge,
     /// nicht-enthaltene Cases sind versteckt, Length-0 versteckt die
@@ -184,7 +184,7 @@ public final class UserBodyProfile {
         Calendar.current.dateComponents([.year], from: birthDate, to: Date()).year ?? 0
     }
 
-    /// Bugfix (Audit): plausibler Bereich fuer `birthDate` — niemand ist
+    /// Plausibler Bereich fuer `birthDate` — niemand ist
     /// aelter als ~125 Jahre oder in der Zukunft geboren. `OnboardingView`
     /// erzwingt das schon ueber den DatePicker-Bound (`minBirthDate`), aber
     /// `DataImportService.importProfile` konnte diese Grenze bisher umgehen
@@ -317,7 +317,7 @@ public final class UserBodyProfile {
         set { activeDashboardWidgetsRaw = newValue.map { $0.rawValue } }
     }
 
-    /// DEL-132 (Phase 1): Typed Accessor fuer Hero-Slots. Setter clampt
+    /// Typed Accessor fuer Hero-Slots. Setter clampt
     /// auf `HeroMetricType.maxSlots` (3) — wenn die UI versehentlich mehr
     /// Slots schreiben wollte, ueberlebt das Layout. Stale rawStrings
     /// werden beim Lesen rausgefiltert (gleicher Robustness-Pattern wie

@@ -5,7 +5,7 @@ import DeltiqCore
 import DeltiqData
 import DeltiqAI
 
-/// Task 8: reine, UI-unabhaengige Gruppierung/Summierung ueber bereits
+/// Reine, UI-unabhaengige Gruppierung/Summierung ueber bereits
 /// geladene `[MealEntry]`. Synchron, kein `ModelContext`-Zugriff — der
 /// Caller (`NutritionDayView`) liefert die Tages-Auswahl per `@Query` +
 /// In-Memory-Filter, exakt das gleiche Prinzip wie
@@ -40,7 +40,7 @@ enum NutritionInsightVisibility {
     }
 }
 
-/// Task 8: Tagesuebersicht ueber alle erfassten Mahlzeiten eines Tages.
+/// Tagesuebersicht ueber alle erfassten Mahlzeiten eines Tages.
 /// Datumsnavigation (ein Tag vor/zurueck), Sektionen pro `MealType` (nur
 /// gerendert wenn sie Mahlzeiten enthaelt), Tagessumme, Fortschrittsbalken
 /// NUR fuer tatsaechlich gesetzte Ziele aus `UserBodyProfile` (Task 5, vier
@@ -64,7 +64,7 @@ public struct NutritionDayView: View {
     @Query(sort: \MealEntry.date, order: .reverse)
     private var allMeals: [MealEntry]
 
-    /// Bugfix (writing-block.md Punkt 6): fuer `resolvedMealItemName` — ein
+    /// Fuer `resolvedMealItemName` — ein
     /// katalogbasierter Mahlzeit-Eintrag muss seinen Namen per aktueller
     /// `FoodCatalogEntry` (locale-abhaengig), nicht per eingefrorenem
     /// `nameSnapshot` zeigen.
@@ -156,7 +156,7 @@ public struct NutritionDayView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -195,7 +195,7 @@ public struct NutritionDayView: View {
         }
     }
 
-    /// Bugfix (writing-block.md 4.3): `.graphical` DatePicker, dismissed
+    /// `.graphical` DatePicker, dismissed
     /// explizit ueber "Fertig" statt sofort beim ersten Tag-Tap - gleiches
     /// Bestaetigungs-Prinzip wie jeder andere Editor in diesem Designsystem
     /// (kein stiller Auto-Dismiss). `selectedDate` ist dieselbe Quelle, die
@@ -473,7 +473,7 @@ public struct NutritionDayView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .frame(minHeight: 44)
-                // Audit-Fund (Geraetetest): ohne contentShape war nur der
+                // Ohne contentShape war nur der
                 // Icon-/Namens-Bereich links tappbar, nicht der Spacer/
                 // kcal-Bereich rechts — derselbe Fund wie beim Dashboard-
                 // Nutrition-Tile, siehe dortigen Kommentar.

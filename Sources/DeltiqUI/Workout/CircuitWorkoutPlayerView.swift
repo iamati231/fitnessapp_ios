@@ -65,7 +65,7 @@ struct CircuitPlayerView: View {
     /// Handles raeumt dann auf.
     @State private var background = TimedWorkoutBackgroundRun()
 
-    /// Bugfix (Nutzer-Feedback): siehe ausfuehrliche Begruendung bei
+    /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - "Training fortsetzen" erzeugt eine
     /// komplett neue View-Instanz fuer dieselbe Session, jedes `@State`
     /// faellt auf seinen Default zurueck. `session.circuitRoundsCompleted`
@@ -92,7 +92,7 @@ struct CircuitPlayerView: View {
             // durchlaufen (siehe Guard dort).
             _isFinished = State(initialValue: existingRounds >= (session.contentSnapshotCircuitRounds ?? defaultCircuitRounds()))
             _restEndDate = State(initialValue: session.circuitRestEndDate)
-            // Audit-Fix (Modul 20): ohne das hier haetten beide Flags nach
+            // Ohne das hier haetten beide Flags nach
             // einem View-Neuaufbau waehrend einer laufenden Pause immer
             // false, selbst wenn ihre Schwelle in der vorigen Instanz schon
             // gefeuert hatte - checkRestElapsed() wuerde sie sofort erneut
@@ -245,7 +245,7 @@ struct CircuitPlayerView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
+        // .navigationBarBackButtonHidden(true) also disables the swipe-back
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
@@ -333,7 +333,7 @@ struct CircuitPlayerView: View {
 
     @ViewBuilder
     private var workingContent: some View {
-        // Crash-Fix: `exercises` re-invokes SessionContentResolver.resolve(...)
+        // `exercises` re-invokes SessionContentResolver.resolve(...)
         // on every access; the ForEach below additionally re-read
         // `exercises.count` inside its own row closure (N+1 re-walks for N
         // exercises). Snapshot once, matching the pattern ActiveWorkoutView

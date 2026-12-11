@@ -8,7 +8,7 @@ import DeltiqData
 /// Dauer/Belastung/Beschwerden/Ziel-noch-aktuell, alle fünf unabhängig
 /// überspringbar.
 ///
-/// Nachbesserung: "Belastung" ist eine EIGENE, periodenbezogene Frage
+/// "Belastung" ist eine EIGENE, periodenbezogene Frage
 /// innerhalb dieses Rückblicks (`ExertionFeedback`), NICHT
 /// `WorkoutSession.sessionFeeling` — jenes bewertet eine einzelne absolvierte
 /// Einheit, ist nicht optional und hat einen vorbelegten Default (`.okay`),
@@ -27,7 +27,7 @@ import DeltiqData
 /// `BodyMeasurement` ist jeder Rückblick ein eigener Zeitpunkt-Snapshot,
 /// kein einzelner, fortlaufend überschriebener Datensatz.
 ///
-/// Nachbesserung (TestingBot-Diagnose): **bewusst KEIN `@Query`** mehr für
+/// **bewusst KEIN `@Query`** mehr für
 /// das letzte-Rückblick-Datum. Per TestingBot-Bisektion + gezielter
 /// `NSLog`-Instrumentierung nachgewiesen, dass das vorherige
 /// `@Query(sort:order:)` hier — als Destination-Closure eines
@@ -60,7 +60,7 @@ public struct PeriodicCheckInView: View {
 
     @State private var frequencyAnswer: FrequencyAnswer = .skip
     @State private var durationAnswer: DurationAnswer = .skip
-    /// Nachbesserung: periodenbezogene, echt überspringbare Belastungsfrage
+    /// Periodenbezogene, echt überspringbare Belastungsfrage
     /// (siehe `ExertionFeedback`-Dokumentation in `DeltiqCore`) —
     /// ausdrücklich NICHT `WorkoutSession.sessionFeeling` (das ist pro
     /// Session, nicht optional, und hat einen vorbelegten Default).
@@ -247,7 +247,7 @@ public struct PeriodicCheckInView: View {
         )
     }
 
-    /// Nachbesserung: "Passend"/"Just right" ist DE/EN/TR identisch mit
+    /// "Passend"/"Just right" ist DE/EN/TR identisch mit
     /// `exertionPicker`s mittlerer Option — ohne eigenen Accessibility-Text
     /// wuerden beide Segmente fuer VoiceOver ununterscheidbar als "Passend,
     /// ausgewaehlt" angesagt. `accessibilityLabel` ergaenzt deshalb NUR hier

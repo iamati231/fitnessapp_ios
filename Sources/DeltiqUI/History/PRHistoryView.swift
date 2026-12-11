@@ -548,7 +548,7 @@ private struct PRHistoryRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                // Handoff 1.10: Gruen bleibt reserviert fuer "Rekord" - hier die
+                // Gruen bleibt reserviert fuer "Rekord" - hier die
                 // Verbesserung ggue. dem vorherigen Bestwert, statt einer der
                 // sieben Kind-Farben. Spiegelt PRBadge.improvementPill 1:1.
                 if let improvementText {

@@ -43,7 +43,7 @@ struct BodyDataEditorView: View {
     @State private var draftWeightKg: Double?
     @State private var weightTouched = false
     @State private var showingDiscardConfirm = false
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
+    /// Doppeltap-
     /// Schutz — `save()` legt bei gesetztem `weightTouched` eine neue
     /// `BodyMeasurement` an; ohne Guard koennten zwei schnell aufeinander-
     /// folgende Taps auf den Haekchen-Button zwei Zeilen anlegen.
@@ -95,7 +95,7 @@ struct BodyDataEditorView: View {
             .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
                 dismiss()
             }
-            // UI-Refactor (Korrektur, Punkt 4): interaktives Wegziehen des
+            // Interaktives Wegziehen des
             // Sheets ist sonst ein ungesicherter Verlassen-Weg am Discard-
             // Dialog vorbei. Ohne Aenderungen (`!isDirty`) bleibt es normal
             // moeglich (direktes Schliessen).
@@ -103,7 +103,7 @@ struct BodyDataEditorView: View {
         }
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): true sobald sich mind. ein Feld
+    /// True sobald sich mind. ein Feld
     /// vom Ausgangszustand unterscheidet. Ein beruehrtes, aber wieder auf
     /// "kein Wert"/0 zurueckgesetztes Gewichtsfeld zaehlt bewusst NICHT als
     /// Aenderung — `canSave`/`save()` behandeln einen solchen Zustand
@@ -250,7 +250,7 @@ struct BodyDataEditorView: View {
         guard !isSaving else { return }
         isSaving = true
 
-        // Audit-Fund (Rollback bei fehlgeschlagenem Save): Schnappschuss der beiden
+        // Schnappschuss der beiden
         // Felder, die gleich auf das bereits lebende `profile` mutiert werden - ohne
         // das bliebe `profile` nach einem fehlgeschlagenen `context.save()` mit den nie
         // bestaetigten Entwurfswerten stehen, und ein spaeterer, unabhaengiger Save
@@ -278,7 +278,7 @@ struct BodyDataEditorView: View {
             insertedMeasurement = measurement
         }
 
-        // Task 5: vorher GAR kein `context.save()` hier — Groesse/Zielgewicht
+        // Vorher GAR kein `context.save()` hier — Groesse/Zielgewicht
         // (per `@Bindable` bereits mutiert) UND ein frisch eingefuegter
         // Gewichtseintrag haengten komplett an SwiftDatas implizitem
         // Autosave, der einen Kaltstart kurz danach nicht zuverlaessig

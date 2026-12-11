@@ -14,7 +14,7 @@ import DeltiqFoodLookup
 /// from within `DeltiqUI` itself and, via `@testable import`, its tests.
 ///
 /// Two entry points share this controller (Task 4: manual search 0-Treffer;
-/// Task 5: AI candidate with no catalog match) — neither touches
+/// AI candidate with no catalog match) — neither touches
 /// `ModelContext`/`MealDraft` itself, that stays the View's job via the
 /// existing `addItem` path, exactly like `applyAICandidate` already does for
 /// AI matches.

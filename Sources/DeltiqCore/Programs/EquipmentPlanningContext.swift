@@ -112,7 +112,7 @@ public extension UserEquipmentProfile {
         // Fussschlaufe bzw. ein fester Band-Ankerpunkt an genau diesem
         // Geraet ist es nicht zwingend.
         .ankleStrap, .anchorPoint,
-        // P1-Review: dieselbe Vorsicht erneut — eine Smith
+        // Dieselbe Vorsicht erneut — eine Smith
         // Machine ist in vielen, aber nicht jedem "ueblichen" Studio
         // vorhanden; eine Glute-Ham-Raise-Maschine/-Bank ist deutlich
         // seltener und darf erst recht nicht fuer jedes Gym vorausgesetzt

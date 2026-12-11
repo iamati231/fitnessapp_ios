@@ -251,7 +251,7 @@ public enum PlanGeneratorInstantiator {
     /// waere genau der versteckte Default, den diese Korrektur vermeiden
     /// soll. Bleibt offene Anschlussaufgabe, sobald der zielorientierte
     /// Builder (P3) ein echtes Ziel liefert.
-    /// Nachbesserung (Review nach Task #197): arbeitet auf einem eigenen, isolierten
+    /// Arbeitet auf einem eigenen, isolierten
     /// `ModelContext` — siehe Typ-Doku "Operations-/Fehlervertrag" Punkt 1. Wirft
     /// `PlanCreationError.activePlanCheckFailed`, wenn die Zustandspruefung vor der Aktivierung
     /// selbst scheitert (KEINE Mutation in diesem Fall), und `.saveFailed`, wenn der abschliessende
@@ -289,7 +289,7 @@ public enum PlanGeneratorInstantiator {
         guard !result.days.isEmpty else { return nil }
         let template = makeTemplate(from: result, environment: environment)
 
-        // Nachbesserung (Review nach Task #197): ein eigener, gleichrangiger Context auf
+        // Ein eigener, gleichrangiger Context auf
         // demselben Store/Container - KEIN Kind-Context (SwiftData kennt das Konzept nicht), aber
         // vollstaendig unabhaengig von den Pending Changes des Aufrufer-Context. Schlaegt der Save
         // unten fehl, wird einfach dieser Context verworfen - der Aufrufer-Context wurde nie
@@ -297,7 +297,7 @@ public enum PlanGeneratorInstantiator {
         // Begruendung, warum `recalculate` das NICHT ebenso macht.
         let scratchContext = ModelContext(context.container)
 
-        // Nachbesserung (Review nach Task #197, Punkt 3 der Vorgabe): kein
+        // Kein
         // `(try? ...) ?? []` mehr - scheitert diese Pruefung, wissen wir NICHT, welche Plaene
         // aktiv waren, und duerfen deshalb GAR NICHT erst mutieren (gleiches Prinzip wie der
         // Session-Fetch in `recalculate`). Laeuft bewusst gegen `scratchContext`, nicht gegen
@@ -383,12 +383,12 @@ public enum PlanGeneratorInstantiator {
         do {
             try save(scratchContext)
         } catch {
-            // Nachbesserung (Review nach Task #197): kein Rueckbau noetig - `scratchContext` wird
+            // Kein Rueckbau noetig - `scratchContext` wird
             // mit dieser Funktion verworfen, der Aufrufer-`context` wurde nie veraendert.
             throw PlanCreationError.saveFailed
         }
 
-        // Nachbesserung (Review nach Task #197): das Ergebnis lebt im `scratchContext` - fuer den
+        // Das Ergebnis lebt im `scratchContext` - fuer den
         // Aufrufer (der seinen eigenen `context` fuer Navigation/@Query nutzt) muss es im
         // UEBERGEBENEN Context aufgeloest werden. SwiftData-Modelle sind an ihren Context gebunden;
         // Context-uebergreifend gueltig ist nur die `persistentModelID` (siehe Typ-Doku Punkt 1).
@@ -396,7 +396,7 @@ public enum PlanGeneratorInstantiator {
         // (derselbe Store, dieselbe ID, keine Nebenlaeufigkeit auf `@MainActor`) - trotzdem kein
         // Force-Unwrap/Crash, sondern ein benannter, catchbarer Fehler.
         //
-        // Nachbesserung (zweite Korrekturrunde, Punkt B): DER SAVE OBEN IST BEREITS ERFOLGREICH
+        // DER SAVE OBEN IST BEREITS ERFOLGREICH
         // DURCHGELAUFEN - ein Scheitern HIER ist kein Speicherfehler, sondern eine reine
         // Aufloesungs-Luecke. `.saveFailed` waere hier eine falsche Zustandsbeschreibung ("nichts
         // geaendert"); `createdButRebindFailed` traegt stattdessen die bereits persistierte ID
@@ -417,7 +417,7 @@ public enum PlanGeneratorInstantiator {
         return context.model(for: id) as? TrainingPlan
     }
 
-    /// Nachbesserung (zweite Korrekturrunde, Punkt B): oeffentliche Wiederaufnahme fuer
+    /// Oeffentliche Wiederaufnahme fuer
     /// `PlanCreationError.createdButRebindFailed` — der Plan WURDE bereits erfolgreich angelegt und
     /// gespeichert, nur die Rueckbindung in `context` ist gescheitert (auch nach `createPlan`s
     /// eigenem internen Versuch). Ruft denselben `rebind`-Pfad auf wie `build`/`createPlan` selbst —
@@ -469,7 +469,7 @@ public enum PlanGeneratorInstantiator {
             individualProfile: profile.equipmentProfile,
             confirmedComplete: profile.equipmentProfileConfirmedComplete
         ).effectiveProfile
-        // Nachbesserung (zweite Korrekturrunde, Punkt B): EIN automatischer Wiederholungsversuch
+        // EIN automatischer Wiederholungsversuch
         // fuer genau den Fall "Save war erfolgreich, nur die Rueckbindung ist gescheitert" - bevor
         // der Fehler ueberhaupt den Aufrufer erreicht. Ruft dafuer NIE erneut `build` auf (das
         // wuerde einen zweiten Plan anlegen), nur `resolveCreatedPlan` (reine Aufloesung). Jeder der
@@ -497,7 +497,7 @@ public enum PlanGeneratorInstantiator {
         /// Der abschliessende Save des isolierten Scratch-Context ist fehlgeschlagen. Es wurde
         /// NICHTS geaendert/persistiert — anders als `createdButRebindFailed` unten.
         case saveFailed
-        /// Nachbesserung (zweite Korrekturrunde, Punkt B): der Save war ERFOLGREICH — der Plan
+        /// Der Save war ERFOLGREICH — der Plan
         /// EXISTIERT bereits persistiert unter `planID` — nur die anschliessende Rueckbindung in
         /// den Aufrufer-Context ist (auch nach einem internen Wiederholungsversuch in `createPlan`)
         /// gescheitert. NIE als "nichts geaendert" behandeln; ein Aufrufer darf hierauf NIE erneut
@@ -515,7 +515,7 @@ public enum PlanGeneratorInstantiator {
         return try context.fetch(FetchDescriptor<TrainingPlan>(predicate: #Predicate { $0.isActive == true }))
     }
 
-    /// Nachbesserung (Task #197): DI-Seam fuer den Save-Fehlerpfad, analog
+    /// DI-Seam fuer den Save-Fehlerpfad, analog
     /// `fetchAllSessionsOverrideForTesting`. `nil` (Default) aendert nichts - `build`/`recalculate`
     /// rufen weiterhin den echten `context.save()` auf. `@testable import DeltiqData` kann
     /// hier eine werfende Closure setzen, um einen echten Speicherfehler deterministisch zu
@@ -552,7 +552,7 @@ public enum PlanGeneratorInstantiator {
     /// von `currentContentFingerprint`, schuetzen einen so geaenderten Tag
     /// also ohnehin vor dem Ueberschreiben).
     ///
-    /// Nachbesserung (P2.3-Review): Fehlerfall fuer `recalculate` — die
+    /// Fehlerfall fuer `recalculate` — die
     /// Sicherheitspruefung gegen Sessions konnte nicht durchgefuehrt werden
     /// (z.B. Fetch-Fehler). OHNE diese Pruefung darf KEINE Mutation
     /// stattfinden (Punkt 1 der Vorgabe) — der Aufrufer bekommt diesen
@@ -562,7 +562,7 @@ public enum PlanGeneratorInstantiator {
     public enum RecalculateError: Error, Equatable {
         case sessionCheckFailed
         case saveFailed
-        /// Nachbesserung (zweite Korrekturrunde, Punkt A): der geteilte Context hatte bereits VOR
+        /// Der geteilte Context hatte bereits VOR
         /// diesem Aufruf unabhaengige, nicht gespeicherte Aenderungen — ein Save hier wuerde die
         /// MIT committen (siehe Typ-Doku "Nachbesserung, zweite Korrekturrunde" Punkt A). KEINE
         /// Mutation hat stattgefunden.
@@ -571,7 +571,7 @@ public enum PlanGeneratorInstantiator {
         case inputUnreadable
     }
 
-    /// Nachbesserung (P2.3-Review): Rueckgabe von `recalculate` — getrennt
+    /// Rueckgabe von `recalculate` — getrennt
     /// nach tatsaechlich neu geschriebenen und wegen bestehender
     /// Trainingshistorie bewusst uebersprungenen Tagen (Punkt 2 der
     /// Vorgabe: "konservatives Ueberspringen ... sofern es sichtbar erklaert
@@ -597,7 +597,7 @@ public enum PlanGeneratorInstantiator {
         }
     }
 
-    /// Nachbesserung (P2.3-Review): DI-Seam fuer den Fehlerpfad, analog
+    /// DI-Seam fuer den Fehlerpfad, analog
     /// `BackupService.backupsDirectoryOverride`. `nil` (Default) aendert
     /// nichts — `recalculate` fetcht weiterhin ueber den echten `context`.
     /// `@testable import DeltiqData` kann hier eine werfende Closure
@@ -612,7 +612,7 @@ public enum PlanGeneratorInstantiator {
         return try context.fetch(FetchDescriptor<WorkoutSession>())
     }
 
-    /// Nachbesserung (zweite Korrekturrunde, Punkt A): `true`, wenn `context` ein Objekt
+    /// `true`, wenn `context` ein Objekt
     /// AUSSERHALB des Objektgraphen von `plan` (der Plan selbst, seine Tage, deren Uebungen -
     /// aktive UND archivierte) als ausstehende Aenderung haelt. Nutzt `insertedModelsArray`/
     /// `changedModelsArray`/`deletedModelsArray` (oeffentliche SwiftData-API seit iOS 17.0/
@@ -710,7 +710,7 @@ public enum PlanGeneratorInstantiator {
         // gemachter Start-Check blieb fuer "Neu rechnen" unsichtbar. `nil` laesst den Stand stehen.
         input = input.refreshing(baselineBands: baselineBands, experienceTrack: experienceTrack)
 
-        // Nachbesserung (zweite Korrekturrunde, Punkt A): `recalculate` bleibt bewusst auf dem
+        // `recalculate` bleibt bewusst auf dem
         // geteilten Context (siehe Typ-Doku Punkt 1) - ein ERFOLGREICHER Save wuerde deshalb
         // unbemerkt jede unabhaengige, bereits VOR diesem Aufruf im selben Context offene Aenderung
         // mitnehmen. Das wurde nicht als Produktverhalten akzeptiert. Da eine echte
@@ -725,7 +725,7 @@ public enum PlanGeneratorInstantiator {
             throw RecalculateError.independentChangesPending
         }
 
-        // Nachbesserung (P2.3-Review, Punkt 1): EINMAL, VOR jeder Mutation,
+        // EINMAL, VOR jeder Mutation,
         // nicht mehr pro Tag innerhalb der Schleife. `try`, NIEMALS
         // `(try? ...) ?? []` — ein Fetch-Fehler bedeutet "wir wissen es
         // nicht", nicht "keine Session vorhanden". Ein `(try? ...) ?? []`
@@ -843,7 +843,7 @@ public enum PlanGeneratorInstantiator {
             rewritten += 1
         }
 
-        // Nachbesserung (Review nach Task #197): echte Fehlerbehandlung statt reiner
+        // Echte Fehlerbehandlung statt reiner
         // Autosave-Abhaengigkeit. Nur speichern, wenn tatsaechlich etwas geaendert wurde
         // (begrenzter Commit-Scope, gleiches Muster wie `DeloadManager.startDeload`/`endDeload`) -
         // reines Ueberspringen allein loest keinen Save aus. Siehe Typ-Doku
@@ -881,7 +881,7 @@ public enum PlanGeneratorInstantiator {
         )
     }
 
-    /// Nachbesserung (Review nach Task #197): alles, was `apply` an EINEM Tag veraendert hat -
+    /// Alles, was `apply` an EINEM Tag veraendert hat -
     /// einzige Grundlage fuer `revert(...)`. Haelt bewusst nur die alten Feldwerte (einfache,
     /// sicher rueckschreibbare Zuweisungen) plus die betroffenen Uebungen selbst (keine Kopien
     /// ihrer Felder - `archivedExercises`/`insertedExercises` sind die echten Objekte, ihr
@@ -915,7 +915,7 @@ public enum PlanGeneratorInstantiator {
     /// gleiche Exercise-Anreicherung wie beim ersten Erzeugen
     /// (`ProgramInstantiator.makeExercise`), keine Zweit-Implementierung.
     ///
-    /// Nachbesserung (Review nach Task #197): ARCHIVIERT alte Uebungen (`isArchived = true`)
+    /// ARCHIVIERT alte Uebungen (`isArchived = true`)
     /// statt sie hart zu loeschen - siehe Typ-Doku "Operations-/Fehlervertrag" Punkt 3. Das ist
     /// zufaellig GENAU der Mechanismus, den `currentContentFingerprint`/`activeExercises` ohnehin
     /// schon fuer den Urlaubs-Modus-Swap respektieren (beide filtern `isArchived` konsequent aus) -
@@ -1065,7 +1065,7 @@ public enum PlanGeneratorInstantiator {
     }
 
 
-    /// Nachbesserung (Review nach Task #197): macht `apply(...)` fuer genau die Tage rueckgaengig,
+    /// Macht `apply(...)` fuer genau die Tage rueckgaengig,
     /// die diese `recalculate`-Ausfuehrung selbst veraendert hat - siehe Typ-Doku
     /// "Operations-/Fehlervertrag" Punkt 3. Reine Zuweisungen/Deletes frisch eingefuegter,
     /// NIE gespeicherter Objekte - keine der drei verwendeten Operationen (Attribut zuruecksetzen,

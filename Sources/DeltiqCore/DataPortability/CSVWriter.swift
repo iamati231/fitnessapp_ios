@@ -126,7 +126,7 @@ extension CSVWriter {
     /// pain). Trailing zeros after the requested fractions are kept for
     /// columnar alignment in spreadsheet preview.
     ///
-    /// Bugfix (Audit): truncates (via `Double.truncated(to:)`) before
+    /// Truncates (via `Double.truncated(to:)`) before
     /// formatting instead of letting `%f` round — matches the project-wide
     /// "never cosmetically round up a calculated metric" convention that
     /// every UI display site already follows for these same fields (bmi,

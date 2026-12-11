@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// DEL-052 + DEL-053: Wendet den `ProgressionEvaluator` auf eine
+/// Wendet den `ProgressionEvaluator` auf eine
 /// abgeschlossene `WorkoutSession` an. Pro Plan-Uebung in der Session:
 ///
 ///   1. Logs filtern auf DIESE Uebung

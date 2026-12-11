@@ -107,7 +107,7 @@ public struct ProgressHomeView: View {
             } else {
                 if !sessionsInPeriod.isEmpty {
                     HStack {
-                        // Bug-Fix: "figure.strengthtraining.traditional" und
+                        // "figure.strengthtraining.traditional" und
                         // "figure.stand" haben unterschiedliche native
                         // Seitenverhaeltnisse — beim bisherigen
                         // Label(_:systemImage:) rendern sie trotz gleicher

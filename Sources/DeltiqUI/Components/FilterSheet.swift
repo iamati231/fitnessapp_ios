@@ -2,7 +2,7 @@
 import SwiftUI
 import DeltiqCore
 
-/// DEL-136 Part D: Multi-Select-Filter für Equipment + Muscle Group.
+/// Multi-Select-Filter für Equipment + Muscle Group.
 /// Zwei Sections, jeweils mit allen verfuegbaren Cases als Toggle-Rows.
 /// Per-row Tap macht das Toggle smooth + spring-animiert. Footer-Button
 /// raeumt alle Filter weg. Dismissal via Drag-down oder "Fertig".

@@ -69,7 +69,7 @@ public struct WorkoutSummaryView: View {
     /// kein Dialog offen.
     @State private var exerciseToRemove: Exercise?
 
-    /// Audit-Fix (Save-Fehlerbehandlung): sichtbarer Hinweis statt stillem
+    /// Sichtbarer Hinweis statt stillem
     /// `try?`-Swallow fuer die diskreten Speicher-Aktionen unten (Edit-Mode
     /// verlassen, Satz/Uebung hinzufuegen/entfernen, Gear zuweisen). Bei
     /// einem Fehler wird NICHTS zurueckgerollt - die bereits mutierten
@@ -78,7 +78,7 @@ public struct WorkoutSummaryView: View {
     /// sie automatisch mit.
     @State private var saveErrorMessage: String?
 
-    /// Audit-Fund (Modul 23): ohne diesen Zaehler ueberschreibt der zuerst
+    /// Ohne diesen Zaehler ueberschreibt der zuerst
     /// geplante Dismiss-Timer eines frueheren Fehlers die Toast-Anzeige
     /// eines zweiten, innerhalb desselben 3-Sekunden-Fensters fehlschlagenden
     /// Saves vorzeitig - gleiches Muster wie `PlanEditorView.
@@ -139,7 +139,7 @@ public struct WorkoutSummaryView: View {
                 eyebrow: String(localized: "summary.eyebrow", bundle: .module).uppercased(),
                 title: navigationTitleText,
                 onBack: isReadOnly ? { dismiss() } : nil,
-                // DEL-032/DEL-136 Part A: History-Mode bekommt einen Edit-
+                // History-Mode bekommt einen Edit-
                 // Toggle + ein "..."-Loesch-Menu. Im New-Mode (post-finish)
                 // unsichtbar - Edit macht dort keinen Sinn (totals werden
                 // gerade erst geschrieben) und eine gerade gespeicherte
@@ -163,7 +163,7 @@ public struct WorkoutSummaryView: View {
                                 showSaveErrorToast()
                                 return
                             }
-                            // Bugfix (Audit): ohne dies blieb die Trophy Room
+                            // Ohne dies blieb die Trophy Room
                             // nach einer History-Korrektur (z.B. ein falsch
                             // getipptes Gewicht oder eine falsche AMRAP-
                             // Rundenzahl) auf dem alten, jetzt fabrizierten
@@ -236,7 +236,7 @@ public struct WorkoutSummaryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift. NUR im
         // History-Mode aktiviert (isReadOnly), damit der frische Post-
@@ -244,7 +244,7 @@ public struct WorkoutSummaryView: View {
         // und nicht per Wegwischen umgangen werden kann - identisch zum
         // `onBack: isReadOnly ? ... : nil` oben.
         .deltiqSwipeBackEnabled(isReadOnly)
-        // Crash-Fix (TestFlight, 2026-12): Refresh-Trigger fuer die gecachte
+        // Refresh-Trigger fuer die gecachte
         // `exercisesWithLogs` oben - `initial: true` laedt einmal beim
         // Erscheinen, danach nur noch bei tatsaechlicher Satz-/Uebungs-Aenderung
         // (Count-Delta), nicht bei jedem Re-Render. Gleiches Muster wie
@@ -589,7 +589,7 @@ public struct WorkoutSummaryView: View {
         return DashboardView.owningPlan(forSessionID: session.persistentModelID, in: allPlans)?.targetEnvironment
     }
 
-    /// DEL-136 Part B: Loescht ALLE Logs einer bestimmten Uebung aus dieser
+    /// Loescht ALLE Logs einer bestimmten Uebung aus dieser
     /// Session — die Uebung selbst (Plan-Side `Exercise`) bleibt fuer
     /// zukuenftige Sessions erhalten. Wenn die Uebung eine orphan-Uebung
     /// war (DEL-136 Part C, day=nil), loeschen wir sie mit, weil sie sonst
@@ -613,7 +613,7 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-136 Part C: Erstellt eine neue Exercise tied to session-only
+    /// Erstellt eine neue Exercise tied to session-only
     /// (day=nil) basierend auf einem ExerciseTemplate aus der Library,
     /// plus N leere ExerciseLog-Anker-Zeilen. orderIndex wird auf einen
     /// hohen Wert gesetzt, sodass die neue Uebung am Ende der Session
@@ -665,7 +665,7 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-136 Part C: Custom-Variante — User hat im Picker keinen Library-
+    /// Custom-Variante — User hat im Picker keinen Library-
     /// Pick, sondern einen freien Namen eingegeben. Erstellt eine generische
     /// Strength-Exercise mit dem User-Namen + 3 Default-Saetzen.
     private func addCustomExerciseToSession(_ draft: CustomExerciseDraft) {
@@ -844,7 +844,7 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-136 Part A: Loescht die komplette Session inkl. aller ExerciseLogs.
+    /// Loescht die komplette Session inkl. aller ExerciseLogs.
     /// Nach dem Delete dismissed der View — der User landet zurueck auf der
     /// History-Liste, in der die Session weg ist.
     ///
@@ -1118,7 +1118,7 @@ public struct WorkoutSummaryView: View {
                 Image(systemName: isEarlySaveTimedFormat ? "clock.badge.exclamationmark" : "checkmark.seal.fill")
                     .font(.system(size: 88))
                     .symbolRenderingMode(.hierarchical)
-                    // Handoff 1.10: bleibt Gruen - echtes Erfolgs-/Valenz-
+                    // Bleibt Gruen - echtes Erfolgs-/Valenz-
                     // Signal (Completion), keine zweite Akzentfarbe. Ueber
                     // den Deltiq.success-Token statt hartem .green, damit
                     // eine spaetere Token-Praezisierung hier mitzieht.
@@ -1542,7 +1542,7 @@ public struct WorkoutSummaryView: View {
                 }
             }
         }
-        // DEL-136 Part C: "+ Übung hinzufügen" Section nur im History-Edit-
+        // "+ Übung hinzufügen" Section nur im History-Edit-
         // Mode. Im New-Mode (post-finish) macht das keinen Sinn — User ist
         // gerade fertig und soll nicht zurueck zu mehr Volumen geprompted
         // werden. Tap → ExercisePicker Sheet → onSelect erstellt eine
@@ -1940,7 +1940,7 @@ public struct WorkoutSummaryView: View {
 
     private var finishSection: some View {
         Section {
-            // Handoff 1.9: Primaerer Hero-CTA statt gruen-hinterlegter
+            // Primaerer Hero-CTA statt gruen-hinterlegter
             // Row - .deltiqButtonStyle() bringt Gradient/Glow/Rundung schon
             // mit, listRowBackground/-Insets werden geleert, damit Listens
             // eigenes Zeilen-Chrome die Button-Optik nicht doppelt umrahmt.
@@ -1972,7 +1972,7 @@ public struct WorkoutSummaryView: View {
     /// siehe dort für orphane Logs (gelöschte `Exercise`) und die
     /// Duplikat-Namen-Absicherung.
     ///
-    /// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): war ein computed `var`,
+    /// War ein computed `var`,
     /// das auf JEDEM Body-Zugriff frisch `ExerciseLogGrouping.group(session.logs)`
     /// aufrief. `.live(exercise, logs)` haelt dabei eine STARKE Referenz auf jede
     /// `Exercise` - und `Exercise.logs` (die Inverse von `ExerciseLog.exercise`,

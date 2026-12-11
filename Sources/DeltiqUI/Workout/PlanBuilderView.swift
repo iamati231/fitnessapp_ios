@@ -40,7 +40,7 @@ import DeltiqData
 /// Anbindung fuehrt bewusst KEINE zweite Fixierungs-/Identitaets-/Reorder-
 /// Logik ein, siehe docs/PLANUNG_BEGLEITUNG_AUDIT.md (P2.4-Abschnitt).
 ///
-/// Nachbesserung: `currentResult` delegiert die eigentliche Rekonstruktion
+/// `currentResult` delegiert die eigentliche Rekonstruktion
 /// an `PlanDraftResultAdapter` (Core) - derselbe Adapter, den
 /// `PlanDraftResultAdapterTests` direkt und fuer sich (ohne SwiftUI) prueft.
 /// `loadLevel`/`explanationKey` sind ABGELEITETE, generatorspezifische
@@ -50,7 +50,7 @@ import DeltiqData
 /// Runde erzwingt das bereits dort, wo es ohne neue P3-UI moeglich ist: kein
 /// stilles `.medium`, falls eine `loadLevel`-Zuordnung fehlt (siehe
 /// `loadLevel(for:)`/`resultDayRow`s "nicht bewertet"-Badge-Zweig).
-/// Nachbesserung (Task #197, dritte Korrekturrunde): Rueckgabewert fuer `PlanBuilderView`s
+/// Rueckgabewert fuer `PlanBuilderView`s
 /// `onGenerated`-Callback. Bewusst KEIN `TrainingPlan`-Payload (anders als
 /// `PlanCreationOperation.Outcome` in DeltiqData) - im reinen Entwurfsuebergabe-Fall
 /// (`OnboardingView`) existiert zu diesem Zeitpunkt gar kein Plan, nur ein Draft. Bewusst auch
@@ -406,7 +406,7 @@ public struct PlanBuilderView: View {
     /// sichtbar, identisches Muster wie `SettingsView.resetErrorMessage`.
     @State private var missingProfileErrorMessage: String?
 
-    /// Nachbesserung (Task #197): `createPlan` wirft jetzt, wenn der
+    /// `createPlan` wirft jetzt, wenn der
     /// abschliessende Speichervorgang fehlschlaegt - eigener Alert statt
     /// Wiederverwendung von `missingProfileErrorMessage` (andere Ursache,
     /// anderer Titel, siehe `body`). `isAdopting` wird in diesem Fall
@@ -414,14 +414,14 @@ public struct PlanBuilderView: View {
     /// `PlanGeneratorInstantiator.build` hat den fehlgeschlagenen Plan
     /// bereits selbst zurueckgebaut (siehe dortige Doku).
     ///
-    /// Nachbesserung (zweite Korrekturrunde, Punkt C): dient jetzt ZWEI
+    /// Dient jetzt ZWEI
     /// Zwecken - dem eigenen `createPlan`-Fehlerpfad dieser View UND jeder
     /// ueber `onGenerated` zurueckgemeldeten Fehlermeldung (Cardio-"Plan
     /// anpassen"-Pfad, siehe `onGenerated`-Typ-Doku). In beiden Faellen
     /// bleibt das Sheet offen, der Entwurf unveraendert.
     @State private var adoptSaveErrorMessage: String?
 
-    /// Nachbesserung (dritte Korrekturrunde): `creationOperation.attempt(...)` kann nach einem
+    /// `creationOperation.attempt(...)` kann nach einem
     /// ERFOLGREICHEN Speichervorgang trotzdem `.committedButUnresolved` liefern, wenn NUR die
     /// Rueckbindung scheitert - "Es wurde nichts geaendert" waere dann falsch. Steuert, welcher
     /// Alert-Titel zu `adoptSaveErrorMessage` gezeigt wird - in diesem Zustand darf NIE wieder
@@ -456,7 +456,7 @@ public struct PlanBuilderView: View {
         }
     }
 
-    /// Nachbesserung (Task #197, dritte Korrekturrunde): der tatsaechliche Operationszustand
+    /// Der tatsaechliche Operationszustand
     /// fuer den EIGENEN, direkten `createPlan`-Pfad dieser View (NICHT fuer den
     /// `onGenerated`-Pfad - der Cardio-Aufrufer haelt dafuer seine EIGENE Instanz, siehe
     /// `PlanCreationOperation`-Typ-Doku). Einmal committed, ruft `attempt(...)` fuer diese
@@ -464,7 +464,7 @@ public struct PlanBuilderView: View {
     /// erneuter Tap auf denselben Button sonst ausloesen wuerde.
     @State private var creationOperation = PlanCreationOperation()
 
-    /// Nachbesserung (vierte Korrekturrunde, "zusaetzlicher kleiner UI-Fix"): im
+    /// Im
     /// `onGenerated`-Pfad (externer Handoff, z.B. Cardio-"Plan anpassen") liegt die
     /// tatsaechliche `PlanCreationOperation` beim AUFRUFER (siehe `creationOperation`-Doku oben) -
     /// diese View bekommt nur den `PlanBuilderHandoffOutcome` zurueck, nie die fremde Instanz
@@ -638,7 +638,7 @@ public struct PlanBuilderView: View {
             } message: {
                 Text(missingProfileErrorMessage ?? "")
             }
-            // Nachbesserung (zweite Korrekturrunde, Punkt B): Titel haengt vom genauen
+            // Titel haengt vom genauen
             // Fehlerfall ab - "konnte nicht gespeichert werden" waere falsch, wenn der
             // Plan tatsaechlich bereits gespeichert wurde und nur die Rueckbindung scheiterte.
             .alert(
@@ -970,7 +970,7 @@ public struct PlanBuilderView: View {
             daysPerWeek: daysPerWeek ?? current.daysPerWeek,
             sessionDurationMinutes: sessionDurationMinutes ?? current.sessionDurationMinutes,
             experience: experience ?? current.experience,
-            // Bugfix (README 2.35): ohne dieses Feld wuerde JEDE Aenderung
+            // Ohne dieses Feld wuerde JEDE Aenderung
             // an Tagen/Dauer/Erfahrung ueber diese Funktion die zuvor
             // gewaehlte Zeitformat-Struktur stillschweigend auf "Saetze &
             // Wdh." zuruecksetzen, weil der Memberwise-Reconstruct sonst
@@ -1409,7 +1409,7 @@ public struct PlanBuilderView: View {
         let recoveryDays: Int?
         if isPreSeededFlow {
             recoveryDays = nil
-            // Bug-Fix (Plan bauen Gym-Equipment): configByKind speichert
+            // configByKind speichert
             // equipmentPool=nil, weil selectKind() zum Zeitpunkt des Tippens
             // die noch unbekannte Ausstattung nicht kennt. Hier - beim Lesen
             // des finalen Inputs - leiten wir denselben Pool wie der
@@ -2314,7 +2314,7 @@ public struct PlanBuilderView: View {
         if spec.exercises.count == 1, let exercise = spec.exercises.first, exercise.isCardio {
             if let duration = exercise.targetDurationMinutes {
                 let durationText = String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), duration)
-                // Task 9: gleiche Pace-Ergaenzung wie
+                // Gleiche Pace-Ergaenzung wie
                 // `CardioFeasibilityDayRow.subtitle` - diese Zeile ist die
                 // "fuellere" Geschwister-Darstellung derselben
                 // Easy/Tempo-Tage, siehe dortige Doku.
@@ -2390,7 +2390,7 @@ public struct PlanBuilderView: View {
     }
 
     private func adoptPlan() {
-        // Bugfix (Nutzer-Feedback, "Neu rechnen"-Shuffle): der bereits in
+        // Der bereits in
         // Schritt 3 angezeigte Entwurf wird durchgereicht statt neu zu
         // rechnen (und damit wieder deterministisch, ohne Shuffle) - sonst
         // wuerde ein zuvor per "Neu rechnen" gefundener, dem User
@@ -2460,7 +2460,7 @@ public struct PlanBuilderView: View {
             return
         }
 
-        // Nachbesserung (Task #197, dritte Korrekturrunde): `creationOperation.attempt(...)`
+        // `creationOperation.attempt(...)`
         // ersetzt das vorherige direkte `do/catch` um `createPlan` - sobald einmal
         // `.committedButUnresolved` aufgetreten ist, ruft diese Instanz `create()` NIE WIEDER
         // auf (siehe `PlanCreationOperation`-Typ-Doku). Ein erneuter Tap auf denselben Button
@@ -2489,7 +2489,7 @@ public struct PlanBuilderView: View {
         case .nothingToCreate:
             isAdopting = false
         case .committedButUnresolved:
-            // Nachbesserung (dritte Korrekturrunde, Punkt B/5): der Plan WURDE bereits
+            // Der Plan WURDE bereits
             // gespeichert - "Es wurde nichts geaendert" (der generische Text) waere hier
             // falsch - eigener Titel + eigene Nachricht, Button-Beschriftung aendert sich.
             adoptErrorKind = .createdButUnresolved

@@ -59,7 +59,7 @@ struct NewCustomExerciseSheet: View {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): Chevron fragt nur nach, wenn der
+    /// Chevron fragt nur nach, wenn der
     /// User den Vorbelegungs-Namen oder einen der Metadaten-Defaults
     /// tatsaechlich geaendert hat (gleiches Prinzip wie
     /// `ExerciseLibraryEditorSheet.isDirty` im Create-Modus).

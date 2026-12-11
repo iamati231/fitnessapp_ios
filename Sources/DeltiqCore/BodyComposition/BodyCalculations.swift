@@ -150,7 +150,7 @@ public enum BodyCalculations {
     /// measure on the dot. Any reasonably-spaced "last week" sample counts.
     /// Used by `DashboardView`'s "+0.40 kg / Wo." badge.
     ///
-    /// Bugfix: Das Ergebnis wird auf sechs Nachkommastellen gerundet. Die
+    /// Das Ergebnis wird auf sechs Nachkommastellen gerundet. Die
     /// Subtraktion zweier Dezimalgewichte hinterlaesst Rauschen von mehreren
     /// hundert ULP des (kleinen) Ergebnisses - 70.3 - 70.2 ist in Gleitkomma
     /// 0.09999999999999432 -, und die Anzeige (`truncated(to: 1)`) schnitt das

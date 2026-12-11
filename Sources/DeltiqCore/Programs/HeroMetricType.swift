@@ -40,24 +40,24 @@ public enum HeroMetricType: String, Codable, Sendable, CaseIterable, Hashable {
     /// `profile.heightCm == 0`.
     case bmi
 
-    /// DEL-132 (Phase 2): Tagesaufnahme Wasser in ml. Summiert alle
+    /// Tagesaufnahme Wasser in ml. Summiert alle
     /// `WaterEntry`s mit `date >= Calendar.current.startOfDay(today)`.
     /// Im Card-Layout: "1.250" + "ml". 0 ist ein valider Wert (User
     /// hat heute noch nichts getrunken) und wird so angezeigt — kein
     /// Nil-Fallback noetig.
     case waterTodayMl
 
-    /// DEL-132 (Phase 2): Anzahl completed, non-rest-day WorkoutSessions
+    /// Anzahl completed, non-rest-day WorkoutSessions
     /// in der aktuellen Kalenderwoche (Mo-So via Locale). Im Card-
     /// Layout: "3" ohne Unit. 0 ist valide ("noch nichts diese Woche").
     case workoutsThisWeek
 
-    /// DEL-132 (Phase 3): Letzter Ruhepuls aus HealthKit (BPM). Apple
+    /// Letzter Ruhepuls aus HealthKit (BPM). Apple
     /// Watch schreibt den Wert ca. einmal pro Tag. Bei keinem Sample
     /// oder fehlender Permission → "—". Card-Layout: Wert + "bpm"-Unit.
     case restingHR
 
-    /// DEL-132 (Phase 3): Heutige Schritte aus HealthKit (cumulative
+    /// Heutige Schritte aus HealthKit (cumulative
     /// sum). Aktualisiert sich kontinuierlich; Dashboard fetched on
     /// `.task` + bei Slot-Aenderung. Bei fehlender Permission → "—".
     /// Card-Layout: Wert ohne Unit (Anzahl).

@@ -42,7 +42,7 @@ public struct CardioProgressView: View {
     // MARK: - Body
 
     public var body: some View {
-        // Crash-Fix: `allActivities`/`overviewStats`/`weeklyPoints` are computed
+        // `allActivities`/`overviewStats`/`weeklyPoints` are computed
         // properties that re-walk every WorkoutSession's logs via SwiftData
         // relationships from scratch on every access - Swift never memoizes a
         // computed getter. Snapshotting `allActivities` exactly once here and

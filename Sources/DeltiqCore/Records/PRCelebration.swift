@@ -124,7 +124,7 @@ public enum PRCelebration {
         case .fastestPace:
             return "\(record.exerciseName) — \(PaceCalculator.formatPace(record.newValue)) (vorher \(PaceCalculator.formatPace(record.previousValue)))"
         case .mostRounds:
-            // Bugfix (Teil-Wiederholungen entfernt): siehe PRHistoryView.swift
+            // Siehe PRHistoryView.swift
             // fuer die Begruendung des reps > 0-Gates.
             guard record.reps > 0 else {
                 return "\(record.exerciseName) — \(safeInt(record.newValue)) Runden (vorher \(safeInt(record.previousValue)) Runden)"
@@ -171,7 +171,7 @@ public enum PRCelebration {
         return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
-    /// Bugfix (Audit): `Int(Double)` traps on non-finite values (and on a
+    /// `Int(Double)` traps on non-finite values (and on a
     /// finite-but-out-of-Int-range magnitude) — this file converts record
     /// values (`PersonalRecord.newValue`/`.previousValue`/`.weightKg`) that
     /// have no upstream finiteness guarantee (`PersonalRecord`/`LiftAttempt`

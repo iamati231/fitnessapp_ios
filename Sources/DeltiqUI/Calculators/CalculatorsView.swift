@@ -8,7 +8,7 @@ public struct CalculatorsView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    /// Handoff 2.3: der Footer-Text "Alle Rechner arbeiten mit deiner
+    /// Der Footer-Text "Alle Rechner arbeiten mit deiner
     /// eingestellten Einheit" wird zur Kontextzeile. Der Vorschlag "EINHEIT:
     /// KG / CM" im Handoff nennt zwei unabhaengige Einheiten - es gibt aber
     /// nur eine einzige Praeferenz (`weight_unit`, kg/lbs), keine separate

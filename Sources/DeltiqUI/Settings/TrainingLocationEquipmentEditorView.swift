@@ -112,7 +112,7 @@ struct TrainingLocationEquipmentEditorView: View {
             .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
                 dismiss()
             }
-            // UI-Refactor (Korrektur, Punkt 4): interaktives Wegziehen des
+            // Interaktives Wegziehen des
             // Sheets ist sonst ein ungesicherter Verlassen-Weg am Discard-
             // Dialog vorbei. Ohne Aenderungen (`!isDirty`) bleibt es normal
             // moeglich (direktes Schliessen).
@@ -220,7 +220,7 @@ struct TrainingLocationEquipmentEditorView: View {
                         previews: envRestorePreviews,
                         mode: .restore,
                         onConfirm: {
-                            // Bugfix (Audit, Modul 11): bewusst OHNE
+                            // Bewusst OHNE
                             // `saveOrRollbackPlanMutation` — restoreOriginals()
                             // loescht bestehende Ersatz-Uebungen hart, siehe
                             // dessen Doc-Kommentar fuer die Begruendung.
@@ -288,7 +288,7 @@ struct TrainingLocationEquipmentEditorView: View {
         }
     }
 
-    /// Bugfix (Audit, Modul 11): gemeinsamer Rollback-Rahmen fuer
+    /// Gemeinsamer Rollback-Rahmen fuer
     /// Plan-Mutationen, die NUR Felder aendern + frische Uebungen einfuegen
     /// (nie bestehende Objekte loeschen) — `applyEquipmentAdaptations` und
     /// `applyEnvironmentSwapToAllPlans` liefen bisher ohne jeden Rollback:
@@ -453,7 +453,7 @@ struct TrainingLocationEquipmentEditorView: View {
             profile.equipmentProfileConfirmedComplete = false
         }
 
-        // Task 5: vorher GAR kein `context.save()` — `profile` ist
+        // Vorher GAR kein `context.save()` — `profile` ist
         // `@Bindable` und mutiert nur den Live-Objektgraphen. Besonders
         // wichtig: der Equipment-Anpassungs-Dialog (und damit
         // `applyEquipmentAdaptations`) darf erst NACH einem bestaetigten

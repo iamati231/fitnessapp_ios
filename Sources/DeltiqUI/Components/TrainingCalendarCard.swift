@@ -207,7 +207,7 @@ struct TrainingCalendarCard: View {
     }
 
     private func dayTextColor(isWorkout: Bool, isFuture: Bool) -> Color {
-        // Handoff 2.1: dunkle Schrift (#1A1A1A) auf vollem Orange statt
+        // Dunkle Schrift (#1A1A1A) auf vollem Orange statt
         // Weiss auf 85%-Orange — besserer Kontrast, siehe dayCellLabel.
         if isWorkout { return Color(red: 0.102, green: 0.102, blue: 0.102) }
         if isFuture { return Color.secondary.opacity(0.4) }

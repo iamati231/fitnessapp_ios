@@ -160,14 +160,14 @@ struct BaselineCheckFlowView: View {
                     onFinish(nil)
                     dismiss()
                 }
-                // Task 8: interaktives Wegziehen des Sheets ist sonst ein
+                // Interaktives Wegziehen des Sheets ist sonst ein
                 // ungesicherter Verlassen-Weg am Discard-Dialog vorbei.
                 // Ohne Fortschritt (`!isDirty`) bleibt es normal moeglich.
                 .interactiveDismissDisabled(isDirty)
         }
     }
 
-    /// Task 8: "bereits bearbeitete Bewegungsfamilie" (oder Sicherheitsfrage/
+    /// "bereits bearbeitete Bewegungsfamilie" (oder Sicherheitsfrage/
     /// Wochenintensitaet) als Entwurfs-Signal -- reine Navigation im `path`
     /// OHNE erfasste Daten zaehlt bewusst NICHT (Epic-Vorgabe "nie ein Gate":
     /// frei herumklicken ohne etwas einzugeben soll keine Rueckfrage ausloesen).

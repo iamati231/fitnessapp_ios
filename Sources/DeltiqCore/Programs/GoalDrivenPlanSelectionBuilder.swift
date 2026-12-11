@@ -107,7 +107,7 @@ public enum GoalDrivenPlanSelectionBuilder {
         return .bodyweight
     }
 
-    /// Bugfix (Epic #3.1): `preferredStrengthKind` above picks exactly ONE
+    /// `preferredStrengthKind` above picks exactly ONE
     /// kind by priority and discards the rest — selecting "Kurzhantel +
     /// Kettlebell" silently produced a Kurzhantel-only plan, and the
     /// selection ORDER (which equipment the user happened to tap first) had

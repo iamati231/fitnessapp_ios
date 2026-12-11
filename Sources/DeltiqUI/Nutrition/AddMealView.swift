@@ -6,7 +6,7 @@ import DeltiqData
 import DeltiqAI
 import DeltiqFoodLookup
 
-/// Task 8 (docs/superpowers/sdd/2026-10-22-ui-consistency): Feldwerte einer
+/// Feldwerte einer
 /// `MealDraft.Item`-Position fuer `AddMealView.isDirty` -- `MealDraft.Item`
 /// selbst ist nicht `Equatable` (siehe dortige Doku), und Edit-Mode startet
 /// mit vorbefuellten Items aus der bestehenden Mahlzeit, die fuer sich allein
@@ -28,7 +28,7 @@ struct MealDraftItemFieldsSnapshot: Equatable {
     }
 }
 
-/// Task 6: Erfassungs-Sheet fuer eine neue Mahlzeit. Sammelt Positionen in
+/// Erfassungs-Sheet fuer eine neue Mahlzeit. Sammelt Positionen in
 /// einem `MealDraft` (reine Vorschau, siehe dortige Doku) und persistiert
 /// erst beim expliziten "Speichern"-Tap ueber `MealDraft.save(into:)`.
 /// "Abbrechen" verwirft den Draft kommentarlos — kein `save()`-Aufruf, also
@@ -62,7 +62,7 @@ public struct AddMealView: View {
     @State private var showingDeleteConfirm: Bool = false
     @State private var showingDiscardConfirm: Bool = false
 
-    /// Task 8: Positionen beim Oeffnen -- Vergleichsbasis fuer `isDirty` im
+    /// Positionen beim Oeffnen -- Vergleichsbasis fuer `isDirty` im
     /// Edit-Mode (Task 7), wo `draft.items` von Anfang an vorbefuellt ist und
     /// deshalb allein NICHT als "etwas zu verlieren" zaehlen darf. New-Mode
     /// startet immer leer. Gleiches Prinzip wie `MeasurementView.fieldsAtOpen`.
@@ -79,7 +79,7 @@ public struct AddMealView: View {
     @State private var aiCandidates: [MealDraftCandidate] = []
     @State private var aiErrorMessage: String?
 
-    /// Task 4 (docs/superpowers/sdd/2026-10-22-online-food-lookup): same
+    /// Same
     /// AppStorage key/default Task 3 already declared in
     /// `SettingsDataConnectionsView` — today's behavior (no toggle = no
     /// online action at all) stays exactly as-is when this is `false`.
@@ -239,12 +239,12 @@ public struct AddMealView: View {
             .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
                 dismiss()
             }
-            // Task 8: interaktives Wegziehen des Sheets ist sonst ein
+            // Interaktives Wegziehen des Sheets ist sonst ein
             // ungesicherter Verlassen-Weg am Discard-Dialog vorbei (gleiches
             // Prinzip wie ExerciseLibraryEditorSheet/NewCustomExerciseSheet).
             // Ohne Entwurfsdaten (`!isDirty`) bleibt es normal moeglich.
             .interactiveDismissDisabled(isDirty)
-            // Task 4: preview/confirm for a tapped online-search result.
+            // Preview/confirm for a tapped online-search result.
             // `OnlineFoodCandidate` is `Identifiable`, so `.sheet(item:)`
             // both presents it and clears `selectedCandidate` on swipe-to-
             // dismiss — same effect as `onlineSearch.dismissPreview()`.
@@ -269,7 +269,7 @@ public struct AddMealView: View {
                     }
                 )
             }
-            // Task 6: manuelles Anlegen — `CustomFoodEntrySheet` persistiert
+            // Manuelles Anlegen — `CustomFoodEntrySheet` persistiert
             // den `FoodCatalogEntry(source: .userCreated)` bereits selbst
             // (siehe `CustomFoodDraft.save`); `onSave` routet ihn nur noch
             // durch denselben `selectEntry` -> `quantityBottomBar`-Pfad.
@@ -361,7 +361,7 @@ public struct AddMealView: View {
                     .foregroundStyle(Color.Deltiq.textSecondary)
                     .listRowBackground(Color.Deltiq.surface)
 
-                // Task 4: opt-in-only (Settings > Daten & Verbindungen),
+                // Opt-in-only (Settings > Daten & Verbindungen),
                 // default off — with the toggle off this whole branch is
                 // gone, today's behavior unchanged. Deliberately its OWN
                 // Section row (not nested inside the Text above's row) so
@@ -436,7 +436,7 @@ public struct AddMealView: View {
         .listRowBackground(Color.Deltiq.surface)
     }
 
-    /// Task 3 (docs/superpowers/sdd/2026-10-22-ui-consistency): same
+    /// Same
     /// icon+clear-button+`Color.Deltiq.fill` chrome as
     /// `ExerciseLibraryView.searchField` — duplicated rather than extracted
     /// into a shared component, since that view renders its search field
@@ -614,7 +614,7 @@ public struct AddMealView: View {
         String(localized: String.LocalizationValue(category.localizationKey), bundle: .module)
     }
 
-    /// Task 6: oeffnet `CustomFoodEntrySheet`, vorausgefuellt mit dem
+    /// Oeffnet `CustomFoodEntrySheet`, vorausgefuellt mit dem
     /// aktuellen Suchtext (leer, falls noch nichts getippt wurde) — kein
     /// Netz, keine KI, kein Opt-in noetig (anders als `onlineSearchButton`
     /// oben, daher auch ausserhalb von dessen `onlineFoodLookupEnabled`-Gate).
@@ -1026,7 +1026,7 @@ public struct AddMealView: View {
         .listRowBackground(Color.Deltiq.surface)
     }
 
-    /// Audit-Fund (Geraetetest): als Toolbar-Icon+Text-`Label` kollabierte
+    /// Als Toolbar-Icon+Text-`Label` kollabierte
     /// dieser Button auf echten Geraeten still auf reines Icon (iOS
     /// komprimiert ein `.destructiveAction`-Toolbar-Item neben
     /// `.confirmationAction`, wenn der Platz knapp wird) — die Global-
@@ -1055,7 +1055,7 @@ public struct AddMealView: View {
 
     // MARK: Derived
 
-    /// Task 8 (docs/superpowers/sdd/2026-10-22-ui-consistency): muss ALLE
+    /// Muss ALLE
     /// Entwurfs-Quellen erfassen, nicht nur eine -- geprueft gegen den
     /// aktuellen Stand der Datei (Task 6/7/Online-Food-Lookup haben seitdem
     /// mehrere unabhaengige Entwurfs-Pfade hinzugefuegt):

@@ -95,7 +95,7 @@ public struct ActiveWorkoutView: View {
 
     @State private var showingAdHocPicker = false
 
-    /// DEL-097 + DEL-108: Session-weiter Single-Lock fuer time-based Halte-
+    /// Session-weiter Single-Lock fuer time-based Halte-
     /// Timer. Nur EIN Halte-Set (Exercise × setIndex) darf gleichzeitig
     /// laufen. DEL-097 hat ursprünglich nur Exercise-Identitaet gespeichert
     /// → mehrere Saetze derselben Uebung konnten parallel starten (Regression
@@ -113,7 +113,7 @@ public struct ActiveWorkoutView: View {
     @State private var exerciseToEdit: Exercise?
     @State private var exercisePendingDelete: Exercise?
 
-    /// Bugfix (Audit): `discardWorkout()` deletes `session` (and its ad-hoc
+    /// `discardWorkout()` deletes `session` (and its ad-hoc
     /// `day`) and calls `dismiss()`, which triggers this view's own
     /// `.onDisappear { sweepEmptyAdHocSession() }` — that sweep re-reads
     /// `session.isAdHoc`/`isCompleted`/`logs.isEmpty` on the very object just
@@ -151,7 +151,7 @@ public struct ActiveWorkoutView: View {
         // NICHT, weil es eine eigene ScrollView um den gesamten Inhalt legt,
         // die mit der TabView-Pagination kollidieren wuerde.
         VStack(spacing: 0) {
-            // Bugfix (Audit): war ein `@State private var now` + `.onReceive`
+            // War ein `@State private var now` + `.onReceive`
             // -Combine-Timer, der `now` bei JEDEM Tick unbedingt schrieb, nur
             // um ein Redraw zu erzwingen - exakt das Muster, das in
             // TimedWorkoutPlayerView.swift bereits als Ursache des
@@ -187,7 +187,7 @@ public struct ActiveWorkoutView: View {
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -241,7 +241,7 @@ public struct ActiveWorkoutView: View {
                 onConfirm: { feeling, gear in
                     showingFinishConfirm = false
                     session.sessionFeeling = feeling.rawValue
-                    // DEL-084 + DEL-158: Gear zuweisen + Cardio-Distanz auf
+                    // Gear zuweisen + Cardio-Distanz auf
                     // Gear buchen (auch bei Mixed Workouts). `distanceKm` ist
                     // bei Strength-Logs nil → totalKm zaehlt nur die Cardio-km.
                     if let gear, sessionHasLoggedCardio {
@@ -574,7 +574,7 @@ public struct ActiveWorkoutView: View {
         if !exercises.isEmpty {
             #if os(iOS)
             TabView(selection: $currentPageIndex) {
-                // Bugfix (Audit): Identitaet ueber die Uebung selbst, nicht
+                // Identitaet ueber die Uebung selbst, nicht
                 // die Array-Position - sonst uebernimmt SwiftUI nach dem
                 // Loeschen einer Uebung mitten im Ad-Hoc-Workout die bereits
                 // gemountete SetRow-Instanz (samt getippter Werte) fuer die
@@ -876,7 +876,7 @@ public struct ActiveWorkoutView: View {
 
     // MARK: Rest-timer
 
-    /// Bugfix (Audit): das Widget-Target der Rest-Timer-Live-Activity hat
+    /// Das Widget-Target der Rest-Timer-Live-Activity hat
     /// keinen String-Katalog — die App uebersetzt hier und schickt das
     /// Ergebnis mit (siehe `RestTimerLiveTexts`).
     private func restTimerLiveTexts(setNumber: Int, totalSets: Int) -> RestTimerLiveTexts {
@@ -1048,7 +1048,7 @@ public struct ActiveWorkoutView: View {
         // (read-only) berechnet, daher hier Discard.
         _ = ProgressionApplicator.apply(to: session, in: modelContext)
 
-        // Audit-Fix (Save-Fehler): bis hierhin haengt der komplette Finish
+        // Bis hierhin haengt der komplette Finish
         // (finalizeTiming/recomputeTotals/isCompleted/PR-Sync/Progression)
         // am impliziten SwiftData-Autosave - ein Kaltstart direkt nach
         // "Speichern" konnte die ganze fertig trainierte Session verlieren,
@@ -1131,7 +1131,7 @@ public struct ActiveWorkoutView: View {
         if let adHocDay {
             modelContext.delete(adHocDay)
         }
-        // Audit-Fix (Save-Fehler): delete() wirkt sofort auf den Live-Graphen
+        // delete() wirkt sofort auf den Live-Graphen
         // (die Session ist fuer die App ab hier weg, unabhaengig vom Save),
         // ohne expliziten Save haengt das Persistieren dieser Loeschung aber
         // am impliziten Autosave. `dismiss()` direkt danach laesst keinen
@@ -1190,7 +1190,7 @@ public struct ActiveWorkoutView: View {
             modelContext.delete(exercise)
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        // Audit-Fix (Modul 19): wie deleteAdHocExercise - exerciseCount sonst
+        // Wie deleteAdHocExercise - exerciseCount sonst
         // bis zum finishWorkout() um die hinzugefuegte(n) Uebung(en) zu
         // niedrig. Bei gescheitertem Save ist der Insert oben schon
         // rueckgaengig gemacht, resolvedExercises.count spiegelt dann den
@@ -1276,7 +1276,7 @@ public struct ActiveWorkoutView: View {
         // 2) Uebung selbst entfernen.
         modelContext.delete(exercise)
 
-        // Audit-Fix (Save-Fehler): recordAdHocExerciseRemoved() oben speichert
+        // recordAdHocExerciseRemoved() oben speichert
         // schon, aber VOR diesen beiden deletes (siehe dessen Doku) - die
         // eigentliche Loeschung haengt bisher am impliziten Autosave. Delete
         // wirkt sofort auf den Live-Graphen (wie `unlogSet`), kein Undo
@@ -1319,7 +1319,7 @@ public struct ActiveWorkoutView: View {
         let day = session.day
         modelContext.delete(session)
         if let day { modelContext.delete(day) }
-        // Audit-Fix (Save-Fehler): siehe discardWorkout() - .onDisappear hat
+        // Siehe discardWorkout() - .onDisappear hat
         // keinen sinnvollen Toast-Ort mehr, best-effort speichern reicht.
         try? modelContext.save()
     }
@@ -1396,7 +1396,7 @@ private struct FinishWorkoutSheet: View {
     /// Algorithmus nicht.
     @State private var selected: SessionFeeling = .okay
     @State private var selectedGear: Gear?
-    /// Bugfix (Audit): Doppel-Tap-Sperre fuer den Speichern-Button unten
+    /// Doppel-Tap-Sperre fuer den Speichern-Button unten
     /// (gleiches Muster wie `NewCustomExerciseSheet`/`RecipeDetailView`).
     /// Ohne sie blieb der Button waehrend der Sheet-Dismiss-Animation
     /// antippbar - ein zweiter Tap rief `onConfirm` -> `finishWorkout()`

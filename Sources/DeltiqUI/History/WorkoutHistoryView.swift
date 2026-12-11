@@ -252,7 +252,7 @@ struct HistorySessionRow: View {
             ?? "\(session.durationMinutes) \(String(localized: "unit.minutes.short", bundle: .module))"
     }
 
-    /// DEL-063 + DEL-081: Drei-State-Stats-Zeile via `SessionCategory`.
+    /// Drei-State-Stats-Zeile via `SessionCategory`.
     ///   * pureStrength → Dauer · Saetze · Volumen-kg
     ///   * pureCardio   → Dauer · Distanz · Ø-Pace
     ///   * mixed        → Dauer · Volumen · Distanz (Pace + Saetze entfallen

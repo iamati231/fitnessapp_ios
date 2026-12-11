@@ -169,7 +169,7 @@ public final class HealthKitController {
         #endif
     }
 
-    /// DEL-132 (Phase 3): Letzter Ruhepuls aus HealthKit, in BPM. Identische
+    /// Letzter Ruhepuls aus HealthKit, in BPM. Identische
     /// nil-on-failure-Semantik wie die Body-Composition-Reader. Fehler
     /// landen in `lastError`, der Caller kriegt nil — die UI rendert dann
     /// "—" als Card-Wert.
@@ -187,7 +187,7 @@ public final class HealthKitController {
         #endif
     }
 
-    /// DEL-132 (Phase 3): Heutige Schritte aus HealthKit (cumulative sum
+    /// Heutige Schritte aus HealthKit (cumulative sum
     /// von startOfDay bis jetzt). nil-on-failure.
     public func stepCountToday() async -> Double? {
         #if canImport(HealthKit)

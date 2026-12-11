@@ -10,14 +10,14 @@ extension Double {
     ///
     /// Mirrors `Double.truncateTo(decimals: Int)` in `BodyCalculations.kt` (uses `floor`).
     ///
-    /// Bugfix (Audit): rounds TOWARD zero, not always down. For every
+    /// Rounds TOWARD zero, not always down. For every
     /// non-negative input (every confirmed call site today) this is
     /// identical to the previous floor-based behavior. For a negative input,
     /// flooring would grow the MAGNITUDE (-2.34 -> -2.4), i.e. overstate
     /// rather than avoid overstating - the opposite of this function's
     /// documented purpose.
     ///
-    /// Bugfix (Zehntelwerte): Dezimalwerte wie 64.1 sind binaer nicht exakt
+    /// Dezimalwerte wie 64.1 sind binaer nicht exakt
     /// darstellbar - `64.1 * 100` ergibt 6409.999999999999 und wurde zu 64.09
     /// abgeschnitten, obwohl genau 64.1 gemeint ist (betraf rund 8 % aller
     /// Zehntel-kg-Werte zwischen 50 und 150 und rund 6 % aller Hundertstel).
@@ -144,7 +144,7 @@ extension Float {
     /// Gemeinsamer Helfer fuer SetRow.swift und WorkoutSummaryView.swift.
     public var formattedRIR: String {
         let value = Double(self)
-        // Bugfix (Audit): `Int(value)` traps for non-finite or too-large
+        // `Int(value)` traps for non-finite or too-large
         // values. Not reachable today (RIR is Slider/Stepper-clamped to
         // 0...10 at every call site), but this is a shared, generically-
         // typed helper with no caller-side guarantee.

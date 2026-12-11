@@ -58,7 +58,7 @@ struct SetRow: View {
     /// "Satz entfernen". Der Parent (ExerciseCard) loescht den Log, reindext
     /// die verbleibenden Saetze und dekrementiert `exercise.sets`.
     var onRequestDelete: (() -> Void)? = nil
-    /// DEL-097 + DEL-108: Session-Lock fuer time-based Halte-Timer auf
+    /// Session-Lock fuer time-based Halte-Timer auf
     /// **Set-Ebene** (Exercise × setIndex). Nil = Slot frei. Die SetRow
     /// setzt diesen Slot in `startCountdown()`, raeumt ihn in
     /// `stopHoldAndLog()` wieder ab. Andere Rows (same exercise different
@@ -222,7 +222,7 @@ struct SetRow: View {
                 .onAppear { initializeOnce() }
                 .onDisappear {
                     invalidateHoldTimer()
-                    // Bugfix (Audit): ohne dies bleibt `activeTimedSet` fuer
+                    // Ohne dies bleibt `activeTimedSet` fuer
                     // den Rest der Session auf dieser Zeile stehen, wenn sie
                     // waehrend eines laufenden Holds verschwindet (z.B. die
                     // Uebung wird im Ad-Hoc-Workout geloescht) - danach kann
@@ -536,7 +536,7 @@ struct SetRow: View {
             .multilineTextAlignment(.center)
             .disabled(isCompleted)
             .opacity(isCompleted ? 0.6 : 1.0)
-            // Bug-Fix (Deltiq-Geraeteabnahme E04): bei groesster Dynamic-Type-
+            // Bei groesster Dynamic-Type-
             // Einstellung (Accessibility XXXL) schnitt ein Dezimalgewicht wie
             // "72,5" in diesem festbreiten Feld zu "7..." ab, da SwiftUI ohne
             // Skalierungs-Erlaubnis lieber abschneidet als schrumpft.
@@ -883,7 +883,7 @@ struct SetRow: View {
         .accessibilityLabel(blockingMessage + ". " + String(localized: "setRow.blocking.suffix", bundle: .module))
     }
 
-    /// DEL-097 + DEL-108: True wenn der Session-weite Time-Set-Lock von
+    /// True wenn der Session-weite Time-Set-Lock von
     /// einem ANDEREN Satz gehalten wird (gleiche oder fremde Uebung —
     /// egal, jeder andere Satz blockt). Delegiert an `TimedExerciseGuard.
     /// isBlockedByOther` (Core) mit dem zusammengesetzten Set-Identifier.
@@ -1000,7 +1000,7 @@ struct SetRow: View {
 
     /// 3-Sekunden-Countdown mit Per-Sekunde-Beeps. Bei 3/2/1 ertoent ein
     /// kurzer System-Beep, bei 0 (= "GO!") ein laengerer, tieferer Ton.
-    /// DEL-097 + DEL-108: Lock-Claim direkt beim Countdown-Start. Slot-
+    /// Lock-Claim direkt beim Countdown-Start. Slot-
     /// Identifier ist jetzt set-level (Exercise × setIndex), nicht mehr
     /// exercise-only. Damit blockt der naechste Plank-Satz, solange der
     /// vorige noch laeuft — Regression von DEL-097 geschlossen.
@@ -1057,7 +1057,7 @@ struct SetRow: View {
     private func stopHoldAndLog() {
         invalidateHoldTimer()
         guard case .holding(let elapsed) = holdState else { return }
-        // Audit-Fix (Modul 19): ein Tap direkt nach "GO!" (elapsed == 0, vor
+        // Ein Tap direkt nach "GO!" (elapsed == 0, vor
         // dem ersten Timer-Tick) ist ein Abbruch, kein abgeschlossener Satz
         // mit 0 Sekunden - sonst belegt ein Fehl-Tap den Slot dauerhaft als
         // erledigt. Lock trotzdem freigeben, sonst bleibt er verwaist haengen.
@@ -1086,7 +1086,7 @@ struct SetRow: View {
         releaseTimedExerciseLockIfHeld()
     }
 
-    /// DEL-097 + DEL-108: Identity-checked Lock-Release. Wird auch vom
+    /// Identity-checked Lock-Release. Wird auch vom
     /// Countdown-Abbruch (Tap waehrend "GO!") und vom `unlog`-Pfad genutzt,
     /// damit der Slot nicht verwaist haengen bleibt.
     /// Equality auf `ActiveTimedSetID` ist `(exerciseID, setIndex)` —
@@ -1453,7 +1453,7 @@ struct SetRow: View {
 
     /// Statuszeile unter den Inputs — abgeschlossener Set zeigt geloggtes
     /// Resultat, editable State zeigt previous-Run-Hint (falls vorhanden),
-    /// Task 8: sonst (noch nichts eingeloggt, kein vorheriger Lauf) die
+    /// Sonst (noch nichts eingeloggt, kein vorheriger Lauf) die
     /// Ziel-Pace des Tages, falls bestimmbar.
     @ViewBuilder
     private var cardioStatusZone: some View {

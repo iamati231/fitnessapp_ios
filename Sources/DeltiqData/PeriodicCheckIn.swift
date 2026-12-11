@@ -25,7 +25,7 @@ public final class PeriodicCheckIn {
     public var hadComplaints: Bool?
     public var complaintsNote: String?
     public var goalStillCurrent: Bool?
-    /// Nachbesserung: periodenbezogene, echt überspringbare Belastungsfrage
+    /// Periodenbezogene, echt überspringbare Belastungsfrage
     /// (siehe `ExertionFeedback`-Dokumentation) — additiv, ein Bestandseintrag
     /// ohne dieses Feld liest `nil` ("unbekannt"), nie einen erratenen Wert.
     public var exertionFeedbackRaw: Int?

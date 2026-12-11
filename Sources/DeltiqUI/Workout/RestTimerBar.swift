@@ -26,7 +26,7 @@ struct RestTimerBar: View {
     let originalSeconds: Int
     let onDismiss: (DismissReason) -> Void
 
-    /// Bugfix (Audit): dient nur noch dem einmaligen Null-Uebergang-Check
+    /// Dient nur noch dem einmaligen Null-Uebergang-Check
     /// (Feedback + Auto-Dismiss) - der Redraw der sichtbaren Uhr haengt
     /// jetzt an `TimelineView` (siehe `body`), nicht mehr an einem
     /// erzwungenen `@State`-Schreiben pro Tick.

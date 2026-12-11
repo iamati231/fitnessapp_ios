@@ -71,7 +71,7 @@ public struct TimedWorkoutPlayerView: View {
 /// Detection, HealthKit-Push und Summary-Navigation bleiben gleich. Caller
 /// setzt das format-spezifische Ergebnisfeld + `timeFormatSnapshot` auf
 /// `session`, BEVOR diese Funktion aufgerufen wird.
-/// Audit-Fix (Save-Fehler in Live-Workouts): gibt zurueck, ob der Abschluss
+/// Gibt zurueck, ob der Abschluss
 /// tatsaechlich persistiert wurde. Bei `false` NAVIGIERT diese Funktion
 /// bewusst NICHT zur Summary - ein Caller, der trotzdem weiterspringt,
 /// wuerde einen Abschluss zeigen, der nie gespeichert wurde (dieselbe
@@ -137,7 +137,7 @@ func finishTimedSession(
         return false
     }
 
-    // Audit-Fix (Modul 20): pushLive/Celebration sind externe, nicht
+    // pushLive/Celebration sind externe, nicht
     // wiederholbare Seiteneffekte - muessen NACH dem erfolgreichen Save
     // laufen, sonst loest ein erneuter "Speichern"-Tap nach einem
     // fehlgeschlagenen ersten Save (siehe Kommentar oben) HealthKit-Push
@@ -167,7 +167,7 @@ func finishTimedSession(
 /// schon loesen. `session.day` wird VOR dem Session-Delete gesichert statt
 /// danach gelesen, weil die Beziehung ohne Inverse nullified (Task #115).
 ///
-/// Audit-Fix (Save-Fehler in Live-Workouts): gibt zurueck, ob das Loeschen
+/// Gibt zurueck, ob das Loeschen
 /// tatsaechlich persistiert wurde. Bei `false` wird NICHT `dismiss()`
 /// aufgerufen - gleiches Prinzip wie `DayEditorView.discardOpenSession-
 /// AndStartNew()` (Audit-Fix dieser Session): der User soll nicht
@@ -197,7 +197,7 @@ func discardTimedSession(_ session: WorkoutSession, modelContext: ModelContext, 
 
 // MARK: - Gemeinsamer Vorlauf-Start-Pfad
 
-/// Audit-Fund (ponytail-audit, 2026-12-01): der Uebergang von Vorlauf in den
+/// Der Uebergang von Vorlauf in den
 /// echten Lauf war in allen fuenf Timer-Screens (AMRAP/EMOM/ForTime hier,
 /// `CircuitPlayerView`/`EnduranceIntervalPlayerView` je eigene Datei) fast
 /// identisch kopiert - `session.startTime` setzen, einen format-eigenen
@@ -233,7 +233,7 @@ func finishTimedWorkoutPreroll(
     afterSave()
 }
 
-/// Audit-Fix (Save-Fehler in Live-Workouts): gemeinsamer Toast-Helper fuer
+/// Gemeinsamer Toast-Helper fuer
 /// AMRAP/EMOM/ForTime (diese Datei) - `CircuitPlayerView`/
 /// `EnduranceIntervalPlayerView` haben je ihr eigenes, identisches Pendant
 /// in ihrer eigenen Datei (siehe Ticket: "gemeinsame private Helper pro
@@ -547,7 +547,7 @@ private struct AMRAPPlayerView: View {
     /// ueber Rekonstruktionen hinweg festgehalten, nur `@State` ist das.
     @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    /// Bugfix (Nutzer-Feedback): "Training fortsetzen" (z.B.
+    /// "Training fortsetzen" (z.B.
     /// `DayEditorView.resumeOpenSession`) haengt eine NEUE
     /// `ActiveSessionRoute` an den Navigationspfad, wodurch SwiftUI eine
     /// KOMPLETT NEUE `AMRAPPlayerView`-Instanz fuer dieselbe, bereits
@@ -662,7 +662,7 @@ private struct AMRAPPlayerView: View {
     }
 
     private var validBody: some View {
-        // Crash-Fix: `exercises` re-invokes SessionContentResolver.resolve(...)
+        // `exercises` re-invokes SessionContentResolver.resolve(...)
         // on every access; the ForEach below additionally re-read
         // `exercises.count` inside its own row closure (N+1 re-walks for N
         // exercises). Snapshot once, matching the pattern ActiveWorkoutView
@@ -754,7 +754,7 @@ private struct AMRAPPlayerView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
+        // .navigationBarBackButtonHidden(true) also disables the swipe-back
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
@@ -963,7 +963,7 @@ private struct AMRAPPlayerView: View {
         DeltiqHaptics.notify(.warning)
     }
 
-    /// Bugfix (Nutzer-Feedback): `session.roundsCompleted` wird jetzt bei
+    /// `session.roundsCompleted` wird jetzt bei
     /// JEDER Runde mitgeschrieben, nicht erst bei `saveNow()` - sonst wuerde
     /// ein "Training fortsetzen" zwischen zwei Runden wieder auf den zuletzt
     /// GESPEICHERTEN Stand zurueckfallen statt auf den zuletzt GEZAEHLTEN.
@@ -1178,7 +1178,7 @@ private struct EMOMPlayerView: View {
     /// Property in `AMRAPPlayerView`.
     @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    /// Bugfix (Nutzer-Feedback): siehe ausfuehrliche Begruendung bei
+    /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem ("Training fortsetzen"
     /// erzeugt eine komplett neue View-Instanz fuer dieselbe Session),
     /// identische Loesung. `session.completedMinuteCount` ist `nil`, bis
@@ -1401,7 +1401,7 @@ private struct EMOMPlayerView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
+        // .navigationBarBackButtonHidden(true) also disables the swipe-back
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
@@ -1672,7 +1672,7 @@ private struct EMOMPlayerView: View {
     private var doneBar: some View {
         Button {
             if completedMinutes.insert(currentMinute).inserted {
-                // Bugfix (Nutzer-Feedback): laufend persistieren statt erst
+                // Laufend persistieren statt erst
                 // bei `saveNow()` - sonst wuerde "Training fortsetzen"
                 // zwischen zwei abgehakten Minuten wieder auf den zuletzt
                 // GESPEICHERTEN statt den zuletzt ABGEHAKTEN Stand zurueckfallen.
@@ -1743,7 +1743,7 @@ private struct ForTimePlayerView: View {
     /// die App im Hintergrund war - siehe `elapsedSeconds` unten.
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Bugfix (Nutzer-Feedback): "Training fortsetzen" erzeugt eine neue
+    /// "Training fortsetzen" erzeugt eine neue
     /// View-Instanz fuer dieselbe Session (siehe ausfuehrliche Begruendung
     /// bei `AMRAPPlayerView.init`) - anders als dort reicht hier kein
     /// einzelner Int als Restore-Signal, weil der Fortschritt PRO UEBUNG
@@ -1782,7 +1782,7 @@ private struct ForTimePlayerView: View {
     /// Begruendung bei derselben Property in `AMRAPPlayerView`.
     @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    /// Bugfix (Nutzer-Feedback): siehe ausfuehrliche Begruendung bei
+    /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem, analoge Loesung.
     /// `session.forTimeCheckedRoundsRaw` ist `nil`, bis `finishPreroll()`
     /// es beim allerersten echten Start auf den "-"-Platzhalter setzt - ein
@@ -1948,7 +1948,7 @@ private struct ForTimePlayerView: View {
     }
 
     private var validBody: some View {
-        // Crash-Fix: `exercises` re-invokes SessionContentResolver.resolve(...)
+        // `exercises` re-invokes SessionContentResolver.resolve(...)
         // on every access; the ForEach below additionally re-read
         // `exercises.count` inside its own row closure (N+1 re-walks for N
         // exercises). Snapshot once, matching the pattern ActiveWorkoutView
@@ -2034,7 +2034,7 @@ private struct ForTimePlayerView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
+        // .navigationBarBackButtonHidden(true) also disables the swipe-back
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
@@ -2268,7 +2268,7 @@ private struct ForTimePlayerView: View {
     private func toggleRound(_ tappedIndex: Int, for exercise: Exercise) {
         let current = checkedRounds[exercise.persistentModelID] ?? 0
         checkedRounds[exercise.persistentModelID] = tappedIndex < current ? tappedIndex : tappedIndex + 1
-        // Bugfix (Nutzer-Feedback): laufend persistieren statt erst bei
+        // Laufend persistieren statt erst bei
         // `saveNow()` - sonst wuerde "Training fortsetzen" zwischen zwei
         // Haekchen wieder auf den zuletzt GESPEICHERTEN statt den zuletzt
         // ABGEHAKTEN Stand zurueckfallen.
@@ -2288,7 +2288,7 @@ private struct ForTimePlayerView: View {
         if checkedBoxes == totalBoxes {
             isFinished = true
             if let capSeconds, elapsedSeconds >= capSeconds {
-                // Bugfix (Audit): der Deckel hatte die Zeit schon eingefroren,
+                // Der Deckel hatte die Zeit schon eingefroren,
                 // BEVOR der letzte Kasten abgehakt wurde - `elapsedSeconds`
                 // lief seither als reine Wanduhr weiter und ist inzwischen
                 // groesser als der Deckel. Ohne diesen Zweig wuerde das

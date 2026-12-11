@@ -76,7 +76,7 @@ public struct DayPickerSheet: View {
             .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
                 onCancel()
             }
-            // UI-Refactor: interaktives Wegziehen des Sheets ist sonst ein
+            // Interaktives Wegziehen des Sheets ist sonst ein
             // ungesicherter Verlassen-Weg am Discard-Dialog vorbei. Ohne
             // abweichende Auswahl (`!isDirty`) bleibt es normal moeglich.
             .interactiveDismissDisabled(isDirty)

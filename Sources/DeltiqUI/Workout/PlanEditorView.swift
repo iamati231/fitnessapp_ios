@@ -46,7 +46,7 @@ public struct PlanEditorView: View {
     /// mehrere aktive Plaene hat und EINEN davon umstellt.
     @State private var pendingGlobalSync: PendingEnvironmentSwap?
     @State private var swapResultToast: String?
-    /// Audit-Fix (Modul 21): jeder Toast-Aufruf erhoeht dies und merkt sich
+    /// Jeder Toast-Aufruf erhoeht dies und merkt sich
     /// seinen eigenen Wert - der verzoegerte Clear darf `swapResultToast`
     /// nur loeschen, wenn seither kein neuerer Toast gesetzt wurde (sonst
     /// loescht ein aelterer Clear-Task eine juengere, noch aktive Meldung).
@@ -55,14 +55,14 @@ public struct PlanEditorView: View {
     @State private var showingDiscardConfirm = false
     @State private var pendingDeleteDayOffsets: IndexSet?
 
-    /// UI-Refactor (Korrektur): deckt ALLE Felder dieses Formulars ab,
+    /// Deckt ALLE Felder dieses Formulars ab,
     /// inklusive `targetEnvironment` und `isActive` — "Verwerfen" muss die
     /// Formular-Aenderungen vollstaendig zuruecknehmen, kein Teil-Rollback.
     /// Die Tage-Liste bleibt aus demselben Grund wie in `DayEditorView`
     /// aussen vor (eigene sofort wirksame Aktionen ohne Save/Cancel-Konzept).
     @State private var snapshot: PlanMetaSnapshot
 
-    /// UI-Refactor (Korrektur, 2. Anlauf): unterdrueckt genau EINE Reaktion
+    /// Unterdrueckt genau EINE Reaktion
     /// des `.onChange(of: plan.targetEnvironment)`-Handlers — ein Revert ist
     /// kein neuer User-Edit und darf nicht nochmal den Migrations-Dialog
     /// aufmachen. Scharf geschaltet in `revertToSnapshot()` (nur wenn sich
@@ -75,7 +75,7 @@ public struct PlanEditorView: View {
     /// beiden Stellen).
     @State private var isApplyingSnapshot = false
 
-    /// UI-Refactor (Korrektur): welcher ANDERE Plan beim Oeffnen aktiv war
+    /// Welcher ANDERE Plan beim Oeffnen aktiv war
     /// (falls dieser Plan es selbst nicht war) — noetig, um einen
     /// `isActive`-Toggle sauber zurueckzurollen: `setActive(true)`
     /// deaktiviert global alle anderen Plaene, ein reines
@@ -86,7 +86,7 @@ public struct PlanEditorView: View {
     @State private var otherActivePlanIDAtOpen: PersistentIdentifier?
     @State private var didCaptureOtherActivePlanBaseline = false
 
-    /// UI-Refactor (Korrektur V1): `weekday` pro Tag-ID beim Oeffnen, NUR fuer
+    /// `weekday` pro Tag-ID beim Oeffnen, NUR fuer
     /// die Reihenfolge-Erkennung. `plan.days` ist ein direkter Init-Parameter
     /// (kein `@Query`), deshalb hier in `init` erfassbar statt erst in
     /// `.onAppear`. Intersection-basiert: neu angelegte Tage haben keinen
@@ -191,10 +191,10 @@ public struct PlanEditorView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
-        // UI-Refactor (Korrektur, Punkt 4): bei Aenderungen bleibt die Geste
+        // Bei Aenderungen bleibt die Geste
         // bewusst AUS — ein ungesicherter Verlassen-Weg wuerde am Discard-
         // Dialog vorbei. Ohne Aenderungen funktioniert sie weiter normal.
         .deltiqSwipeBackEnabled(!isDirty)
@@ -458,7 +458,7 @@ public struct PlanEditorView: View {
     /// frisch aufgeloesten `equipmentPlanningContext` wie die Luecken-Warnung
     /// oben (`equipmentGapSection`), damit seither geaendertes Equipment auch
     /// tatsaechlich in die Neuberechnung einfliesst statt nur angezeigt zu werden.
-    /// Nachbesserung (Review nach P2.3-Nachbesserung): identisches
+    /// Identisches
     /// manuelles `.one`/`.other`-Muster wie `PlansListView.pluralizedCount`/
     /// `WorkoutSummaryView.formatBreakdownFooter` — bewusst NICHT xcstrings
     /// `variations.plural`, an denen Xcode 26.4.1s `GenerateStringSymbols`
@@ -474,7 +474,7 @@ public struct PlanEditorView: View {
     }
 
     private func recalculateFromGenerator() {
-        // Nachbesserung (P2.3-Review, Punkt 1+2): `recalculate` wirft jetzt,
+        // `recalculate` wirft jetzt,
         // wenn die Session-Sicherheitspruefung selbst fehlschlaegt (keine
         // Mutation in diesem Fall) — und meldet separat, wie viele Tage
         // wegen bestehender Trainingshistorie bewusst uebersprungen wurden
@@ -526,7 +526,7 @@ public struct PlanEditorView: View {
         String(localized: env.localizedName)
     }
 
-    /// UI-Refactor (Korrektur): rollt ALLE Formular-Felder vollstaendig
+    /// Rollt ALLE Formular-Felder vollstaendig
     /// zurueck, inklusive `targetEnvironment` (Migrations-Dialog bleibt
     /// waehrenddessen unterdrueckt, siehe `isApplyingSnapshot`), `isActive`
     /// und (Korrektur V1) die Tage-Reihenfolge. Bereits separat bestaetigte
@@ -535,7 +535,7 @@ public struct PlanEditorView: View {
     /// schon als neue Baseline festgeschrieben, bevor dieser Pfad ueberhaupt
     /// erreichbar ist (siehe dort).
     private func revertToSnapshot() {
-        // UI-Refactor (Korrektur, 2. Anlauf): das Flag NUR scharf schalten,
+        // Das Flag NUR scharf schalten,
         // wenn sich `targetEnvironment` hier nachweislich aendert — sonst
         // feuert `.onChange(of: plan.targetEnvironment)` fuer diesen Aufruf
         // gar nicht, niemand konsumiert das Flag, und es bliebe `true`
@@ -547,7 +547,7 @@ public struct PlanEditorView: View {
         }
         snapshot.apply(to: plan)
         revertDayOrder(usingSnapshot: dayWeekdayAtOpen)
-        // UI-Refactor (Korrektur V3): `snapshot.apply` schreibt `isActive`
+        // `snapshot.apply` schreibt `isActive`
         // immer auf den Baseline-Wert zurueck. `otherActivePlanIDAtOpen` ist
         // laut Invariante NUR gesetzt, wenn diese Baseline `false` war
         // (`setActive` haelt "hoechstens ein aktiver Plan" global ein) —
@@ -572,7 +572,7 @@ public struct PlanEditorView: View {
         dismiss()
     }
 
-    /// UI-Refactor (Korrektur V1): reine Rueckschreib-Logik mit explizitem
+    /// Reine Rueckschreib-Logik mit explizitem
     /// `weekdayAtOpen`-Parameter statt direktem `@State`-Zugriff — testbar
     /// ohne lebende SwiftUI-Umgebung (siehe Tests/DeltiqUITests).
     internal func revertDayOrder(usingSnapshot weekdayAtOpen: [PersistentIdentifier: Int]) {
@@ -583,7 +583,7 @@ public struct PlanEditorView: View {
         }
     }
 
-    /// UI-Refactor (Korrektur V2): macht NUR `targetEnvironment` zur neuen
+    /// Macht NUR `targetEnvironment` zur neuen
     /// Baseline — nicht den kompletten Snapshot. Aufgerufen direkt nachdem
     /// eine der eigenen, bereits explizit bestaetigten Umgebungs-Migrationen
     /// (Adapt/Restore) tatsaechlich gelaufen ist: dieses eine Feld (plus die
@@ -612,7 +612,7 @@ public struct PlanEditorView: View {
         false
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): Vergleich gegen `PlanMetaSnapshot`
+    /// Vergleich gegen `PlanMetaSnapshot`
     /// vom Oeffnen des Sheets — siehe dessen Scope-Begruendung oben. Plus
     /// (Korrektur V1/V3) die beiden Faelle, die ein reiner Feld-Vergleich
     /// nicht sieht: Tage-Reihenfolge und ein nur zwischenzeitlich
@@ -621,7 +621,7 @@ public struct PlanEditorView: View {
         snapshot != PlanMetaSnapshot.capture(from: plan) || isDayOrderDirty || isOtherActivePlanStateDirty
     }
 
-    /// UI-Refactor (Korrektur V1): true, wenn mindestens ein beim Oeffnen
+    /// True, wenn mindestens ein beim Oeffnen
     /// vorhandener Tag seitdem einen anderen Wochentag bekommen hat
     /// (Drag&Drop-Reorder, siehe `moveDays`). Neue/geloeschte Tage zaehlen
     /// bewusst nicht mit (siehe `dayWeekdayAtOpen`-Doc). Live-Property reicht
@@ -632,7 +632,7 @@ public struct PlanEditorView: View {
         dayOrderIsDirty(comparedTo: dayWeekdayAtOpen)
     }
 
-    /// UI-Refactor (Korrektur V1): reine Pruef-Logik mit explizitem
+    /// Reine Pruef-Logik mit explizitem
     /// `weekdayAtOpen`-Parameter statt direktem `@State`-Zugriff — testbar
     /// ohne lebende SwiftUI-Umgebung. Bewusst NICHT `isDayOrderDirty`
     /// genannt (anderer Name als die Property direkt darueber), um jede
@@ -644,7 +644,7 @@ public struct PlanEditorView: View {
         }
     }
 
-    /// UI-Refactor (Korrektur V3): faengt eine An-Aus-Toggle-Sequenz ab, die
+    /// Faengt eine An-Aus-Toggle-Sequenz ab, die
     /// ein reiner `snapshot.isActive`-Vergleich nicht sieht. Beispiel: Plan A
     /// ist beim Oeffnen aktiv (`otherActivePlanIDAtOpen == A`, `snapshot.
     /// isActive == false`), User schaltet diesen Plan an (verdraengt A) und
@@ -657,7 +657,7 @@ public struct PlanEditorView: View {
         otherActivePlanStateIsDirty(otherActivePlanIDAtOpen: otherActivePlanIDAtOpen, amongCandidates: allPlans)
     }
 
-    /// UI-Refactor (Korrektur post-Review): reine Entscheidungslogik, analog
+    /// Reine Entscheidungslogik, analog
     /// `planToReactivateOnDiscard` extrahiert (explizite Parameter statt
     /// `@State`/`@Query`, direkt testbar). `nil` (kein anderer Plan war beim
     /// Oeffnen aktiv) heisst explizit "keine Aenderung" — ein Vergleich wie
@@ -674,7 +674,7 @@ public struct PlanEditorView: View {
         return !other.isActive
     }
 
-    /// UI-Refactor (Korrektur V3): reine Entscheidungslogik fuer "welcher
+    /// Reine Entscheidungslogik fuer "welcher
     /// andere Plan muss beim Verwerfen reaktiviert werden" — `otherActive-
     /// PlanIDAtOpen` und die Plan-Liste als EXPLIZITE Parameter statt
     /// direktem `@State`/`@Query`-Zugriff, damit sie ohne lebende SwiftUI-/
@@ -689,7 +689,7 @@ public struct PlanEditorView: View {
         return candidates.first { $0.persistentModelID == otherID }
     }
 
-    /// UI-Refactor (Korrektur): der Save-Checkmark muss immer ganz rechts
+    /// Der Save-Checkmark muss immer ganz rechts
     /// erreichbar sein — darf weder durch den 2-Action-Cap verdraengt
     /// werden noch (waehrend des Reorder-Modus) Icon/Position mit einem
     /// "Reorder fertig"-Haekchen teilen. "Neu rechnen" (README 2.20) UND
@@ -1080,7 +1080,7 @@ public struct PlanEditorView: View {
     /// gleich Uebungen hinzufuegen kann. Ruhetage werden nur in der Liste
     /// gespeichert — kein Editor noetig.
     private func createNewDay(type: DayType) {
-        // Audit-Fix (Modul 21): ohne dieses Gate kollidiert der Wochentag-
+        // Ohne dieses Gate kollidiert der Wochentag-
         // Fallback unten deterministisch mit einem bereits vorhandenen Tag,
         // sobald alle 7 Wochentage vergeben sind - ein Plan hat nie mehr als
         // einen Tag pro Wochentag.
@@ -1088,7 +1088,7 @@ public struct PlanEditorView: View {
             showTransientToast(String(localized: "planEditor.days.add.limitReached", bundle: .module))
             return
         }
-        // Bugfix (Audit): ein numerisches max() ueber `weekday` behandelt
+        // Ein numerisches max() ueber `weekday` behandelt
         // Sonntag (1) faelschlich als kleinsten statt letzten Wochentag
         // (siehe `PlanNavigator.sortByWeekdayMondayFirst`) - bei einem Plan
         // mit Samstag(7)+Sonntag(1) landete der naechste Tag wieder auf
@@ -1111,7 +1111,7 @@ public struct PlanEditorView: View {
             plan: plan
         )
         modelContext.insert(day)
-        // Audit-Fix (Save-Fehler): derselbe Musterfehler wie bei
+        // Derselbe Musterfehler wie bei
         // `deleteDays(at:)` oben (siehe dortige Doku) - ohne sofortigen Save
         // haengt der neue Tag am impliziten Autosave. Bei einem Ruhetag gibt
         // es danach keine Folge-Aktion, die das erzwingen wuerde.
@@ -1198,7 +1198,7 @@ public struct PlanEditorView: View {
             modelContext: modelContext
         )
         showSwapToast(result: result)
-        // UI-Refactor (Korrektur V2): diese Migration ist bereits ueber ihren
+        // Diese Migration ist bereits ueber ihren
         // eigenen Dialog explizit bestaetigt — ab jetzt neue Baseline statt
         // ausstehender, nur per Discard scheinbar rueckrollbarer Aenderung.
         // Nur das betroffene Feld, siehe Doc an `rebaselineTargetEnvironment`.
@@ -1274,7 +1274,7 @@ private struct DayRow: View {
     }
 }
 
-/// UI-Refactor (Korrektur): `TrainingPlan` ist `@Bindable` — die Bindings
+/// `TrainingPlan` ist `@Bindable` — die Bindings
 /// mutieren den LIVE-Objektgraphen sofort, aber `@Bindable` ruft dabei
 /// selbst NIE `context.save()` auf (siehe `PlanEditorView.saveAndDismiss()`
 /// fuer den Persistenzbugfix, der diese frueher hier stehende, falsche

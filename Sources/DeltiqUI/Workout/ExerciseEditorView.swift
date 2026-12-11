@@ -12,7 +12,7 @@ import DeltiqData
 /// `NavigationStack` — diese View haelt KEINEN eigenen `NavigationStack`
 /// (kein NavigationLink im Body noetig).
 ///
-/// UI-Refactor (DeltiqHeader-Muster): ersetzt das vormals native, Cancel-
+/// Ersetzt das vormals native, Cancel-
 /// lose "Fertig"-Toolbar durch DeltiqHeader (Checkmark oben rechts, Chevron
 /// oben links). Autosave-Screen ohne eigenen Save-Schritt — der Chevron
 /// braucht trotzdem Discard-Schutz: `ExerciseSnapshot` haelt den Zustand
@@ -342,7 +342,7 @@ public struct ExerciseEditorView: View {
             revertToSnapshot()
             dismiss()
         }
-        // UI-Refactor (Korrektur, Punkt 4): interaktives Wegziehen des
+        // Interaktives Wegziehen des
         // Sheets ist sonst ein ungesicherter Verlassen-Weg am Discard-Dialog
         // vorbei. Ohne Aenderungen (`!isDirty`) bleibt es normal moeglich.
         .interactiveDismissDisabled(isDirty)
@@ -420,7 +420,7 @@ public struct ExerciseEditorView: View {
         }
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): rollt alle Felder auf den Zustand
+    /// Rollt alle Felder auf den Zustand
     /// beim Oeffnen zurueck — noetig, weil `exercise` live autosaved und
     /// "Verwerfen" sonst nur eine leere UI-Behauptung waere. Spiegelt eine
     /// evtl. verworfene Muskel-/Equipment-/Compound-Aenderung zusaetzlich
@@ -736,7 +736,7 @@ public struct ExerciseEditorView: View {
     }
 }
 
-/// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): `Exercise` ist
+/// `Exercise` ist
 /// `@Bindable` und autosaved direkt in SwiftData — es gibt keinen Draft wie
 /// bei den anderen Editoren. Dieser Snapshot haelt alle in diesem Sheet
 /// editierbaren Felder beim Oeffnen fest, damit `isDirty` (Chevron-Discard-

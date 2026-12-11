@@ -186,7 +186,7 @@ public struct ProgramTemplatePickerView: View {
             resolvedSelection: freshSelection,
             baselineBands: nil  // baseline already applied to freshSelection
         )
-        // Audit-Fix (Save-Fehler): instantiate() inserted Plan+Tage+Uebungen,
+        // instantiate() inserted Plan+Tage+Uebungen,
         // hing bisher aber komplett am impliziten SwiftData-Autosave - ein
         // Kaltstart direkt nach der Auswahl konnte den ganzen Plan verlieren.
         do {
@@ -300,7 +300,7 @@ public struct TemplatePreviewView: View {
 
     public init(
         template: ProgramTemplate,
-        // Audit-Fix (i18n): war ein hartkodierter deutscher Literal,
+        // War ein hartkodierter deutscher Literal,
         // unlokalisiert. Kein Default mehr (CI-Fix): ein `public init`s
         // Default-Argument-Ausdruck wird am Call-Site neu ausgewertet und
         // darf daher keine `internal`-Symbole referenzieren - `Bundle.module`
@@ -357,7 +357,7 @@ public struct TemplatePreviewView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()

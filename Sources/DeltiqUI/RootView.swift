@@ -41,7 +41,7 @@ public struct RootView: View {
     /// `resetSaveFailureMessage`.
     @AppStorage("isResetting") private var isResetting: Bool = false
 
-    /// Bugfix (Audit, Modul 11): gesetzt von `SettingsView.resetApp()`, wenn
+    /// Gesetzt von `SettingsView.resetApp()`, wenn
     /// der Delete-Save nach dem Loeschen scheitert. Solange nicht leer,
     /// bleibt `isResetting` bewusst auf true (siehe dortiger Kommentar) und
     /// `resettingPlaceholder` zeigt statt des Spinners Fehlertext + Retry —
@@ -90,7 +90,7 @@ public struct RootView: View {
             // dann auf der ProgressView haengen. Defensive reset.
             if isResetting {
                 isResetting = false
-                // Bugfix (Audit, Modul 11): war der vorige Versuch im
+                // War der vorige Versuch im
                 // Fehler-Retry-Zustand haengen geblieben, ist das nach
                 // einem Neustart hinfaellig — nichts wurde commitet, siehe
                 // `resetSaveFailureMessage`-Doc-Kommentar oben.
@@ -112,7 +112,7 @@ public struct RootView: View {
             // Deutsche Katalognamen aelterer Installationen zuerst auf die kanonischen englischen Namen heben.
             LibrarySeeder.renameLegacySystemTemplatesIfNeeded(in: modelContext)
 
-            // Bugfix (Geraetetest): raeumt vor jedem weiteren Seeder-Aufruf
+            // Raeumt vor jedem weiteren Seeder-Aufruf
             // bereits entstandene System-Template-Dubletten auf (siehe Doc
             // dort fuer die Ursache). MUSS vor `seedIfNeeded`/
             // `backfillNewLibraryEntriesIfNeeded` laufen — sonst wuerden
@@ -261,7 +261,7 @@ public struct RootView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                // Bugfix (Audit, Modul 11): siehe `resetSaveFailureMessage`-
+                // Siehe `resetSaveFailureMessage`-
                 // Doc-Kommentar — Retry ist sicher, weil die Deletes bereits
                 // im Context stehen und `modelContext.save()` sie einfach
                 // erneut zu commiten versucht.
@@ -288,7 +288,7 @@ public struct RootView: View {
         .background(Color.Deltiq.background.ignoresSafeArea())
     }
 
-    /// Bugfix (Audit, Modul 11): die beim ersten Versuch bereits gequeueten
+    /// Die beim ersten Versuch bereits gequeueten
     /// Deletes stehen noch im Context — hier wird nur der Save erneut
     /// versucht (idempotent), nichts erneut geloescht.
     private func retryFailedReset() {

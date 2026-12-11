@@ -6,7 +6,7 @@ import DeltiqCore
 import DeltiqData
 import DeltiqHealth
 
-/// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): `waterEntries`/`mealEntries`
+/// `waterEntries`/`mealEntries`
 /// below compare against this cutoff inside `#Predicate` - Swift's `#Predicate`
 /// macro fails to expand ("cannot convert value of type ... to closure result
 /// type 'any StandardPredicateExpression<Bool>'") when the right-hand side is a
@@ -30,7 +30,7 @@ public struct DashboardView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppNavigation.self) private var navigation
-    /// DEL-132 (Phase 3): HealthKit-Controller fuer Hero-Metric-Slots
+    /// HealthKit-Controller fuer Hero-Metric-Slots
     /// `.restingHR` + `.stepsToday`. Wird in RootView injected; falls
     /// nicht vorhanden (extrem unwahrscheinlich), bleiben die HK-Cards
     /// auf "—" stehen.
@@ -54,7 +54,7 @@ public struct DashboardView: View {
 
     /// Trophy-Room teaser uses this to show count + latest exercise.
     ///
-    /// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): war ein `@Query` ueber
+    /// War ein `@Query` ueber
     /// die KOMPLETTE, unsortiert wachsende `PersonalRecordEntry`-Tabelle - siehe
     /// Diagnose-Notiz oben an `measurements`/`waterEntries`/`mealEntries`:
     /// SwiftData refeuert jedes mitgeschriebene `@Query` auf JEDEN Write
@@ -79,7 +79,7 @@ public struct DashboardView: View {
     }, sort: \WorkoutSession.startTime, order: .reverse)
     private var openSessions: [WorkoutSession]
 
-    /// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): `waterEntries` +
+    /// `waterEntries` +
     /// `mealEntries` waren komplett unfiltered - volles Tabellen-Fetch+Sort bei
     /// JEDEM SwiftData-Write irgendwo in der App (siehe Diagnose: DashboardView
     /// ist Tab-Root, bleibt die gesamte App-Lebensdauer gemountet, und alle hier
@@ -92,7 +92,7 @@ public struct DashboardView: View {
     /// `@Query`, aktualisiert sich also weiterhin sofort z.B. nach dem
     /// Add-Meal-Sheet).
     ///
-    /// DEL-132 (Phase 2): WaterEntries fuer den `.waterTodayMl`-Hero-Slot.
+    /// WaterEntries fuer den `.waterTodayMl`-Hero-Slot.
     /// Predicate auf `date >= startOfToday` waere theoretisch effizienter,
     /// aber SwiftData's `#Predicate` macht bei `Calendar.current.startOfDay`
     /// Aerger (siehe WaterTrackerView Line 22-23) — daher weiterhin
@@ -102,7 +102,7 @@ public struct DashboardView: View {
            sort: \WaterEntry.date, order: .reverse)
     private var waterEntries: [WaterEntry]
 
-    /// Task 9: alle `MealEntry`s fuer die `nutritionCard`-Tagessumme.
+    /// Alle `MealEntry`s fuer die `nutritionCard`-Tagessumme.
     /// Gleiches In-Memory-Filter-Prinzip wie `waterEntries`/`todayWaterMl`
     /// oben — SwiftData-`#Predicate` mit `Calendar.startOfDay` ist
     /// unzuverlaessig (siehe WaterTrackerView).
@@ -124,7 +124,7 @@ public struct DashboardView: View {
     /// (`activePlans.first`), ein einzelner Bool reicht.
     @State private var isExercisesExpanded = false
 
-    /// DEL-132 (Phase 3): Async-fetched HealthKit-Werte fuer die
+    /// Async-fetched HealthKit-Werte fuer die
     /// entsprechenden Hero-Slots. Werden in `.task(id:)` auf Slot-
     /// Aenderung neu gezogen, sind nil solange noch nicht geholt /
     /// keine Permission / keine Daten.
@@ -184,7 +184,7 @@ public struct DashboardView: View {
     /// Fortsetzung des abgefangenen Trainingsstarts.
     @State private var pendingComebackStart: (() -> Void)?
 
-    /// Nachbesserung (Task #197, zweite Runde): "Onboarding nicht mit leerem
+    /// "Onboarding nicht mit leerem
     /// catch abschliessen" - `OnboardingView.finishOnboarding()` markiert
     /// einen gescheiterten initialen Plan nur noch ueber
     /// `OnboardingPlanCreationNotice`, OHNE selbst einen Alert zu zeigen
@@ -347,7 +347,7 @@ public struct DashboardView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix (schwarzes Bild beim Edge-Swipe auf Tab-Root): Dashboard ist
+        // Dashboard ist
         // immer Stack-Root — kein Screen zum Zurueckswipen. Ohne diesen Aufruf
         // bleibt interactivePopGestureRecognizer.isEnabled == true (geerbt von
         // einer vorherigen Sub-View), startet beim naechsten Swipe eine
@@ -365,7 +365,7 @@ public struct DashboardView: View {
         .sheet(isPresented: $showingAddMealFromDashboard) {
             AddMealView()
         }
-        // DEL-132 (Phase 3): HealthKit-Werte fuer aktive Hero-Slots
+        // HealthKit-Werte fuer aktive Hero-Slots
         // ziehen. `.task(id:)` schiesst neu, sobald sich die Slot-Liste
         // aendert (z.B. nach Settings-Toggle), zusaetzlich beim ersten
         // Render. Bei fehlender HK-Permission bleiben die @State-
@@ -387,7 +387,7 @@ public struct DashboardView: View {
             descriptor.fetchLimit = 1
             lastCheckInDate = (try? modelContext.fetch(descriptor))?.first?.date
         }
-        // Crash-Fix (TestFlight, 2026-12): `personalRecords` einmalig laden
+        // `personalRecords` einmalig laden
         // statt `@Query` — siehe Doku an der Deklaration oben. Laeuft wie
         // `autoEndDeloadIfExpired()`/der Onboarding-Check bei jedem Dashboard-
         // Erscheinen erneut (kein `id:`) — unschaedlich, holt nur den
@@ -398,7 +398,7 @@ public struct DashboardView: View {
             )
             personalRecords = (try? modelContext.fetch(descriptor)) ?? []
         }
-        // Nachbesserung (Task #197, zweite Runde): siehe
+        // Siehe
         // `showingOnboardingPlanCreationFailedAlert`-Doku. `.task` ohne
         // `id:` laeuft wie `autoEndDeloadIfExpired()` oben bei jedem
         // Dashboard-Erscheinen - unschaedlich, weil `consumeIfPending()`
@@ -716,7 +716,7 @@ public struct DashboardView: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.tertiary)
                     }
-                    // Audit-Fund (Geraetetest): ohne contentShape war nur das
+                    // Ohne contentShape war nur das
                     // Icon tappbar — der Spacer/Chevron-Bereich (der optisch
                     // groesste Teil der Zeile) reagierte auf keinen Tipp.
                     // Gleiches Muster wie die "Recent Workouts"-Zeile oben
@@ -763,7 +763,7 @@ public struct DashboardView: View {
 
     // MARK: - Hero metrics
 
-    /// DEL-132 (Phase 1): Hero-Slot-Liste vom User-Profil. Fallback auf
+    /// Hero-Slot-Liste vom User-Profil. Fallback auf
     /// `defaultOrder` falls (sehr selten) kein Profile existiert (Edge-
     /// Case waehrend Onboarding-Race).
     private var heroMetricSlots: [HeroMetricType] {
@@ -837,7 +837,7 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-132 (Phase 1): Hero-Reihe iteriert jetzt ueber die User-
+    /// Hero-Reihe iteriert jetzt ueber die User-
     /// gewaehlten Slots (vorher hartcodierte 3-Card-HStack). Length-0
     /// versteckt die Reihe komplett — Power-User die "nur Training,
     /// keine Body-Composition" wollen, koennen das Dashboard auf rein
@@ -863,7 +863,7 @@ public struct DashboardView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            // DEL-132 (Phase 4): Spring-Animation auf die ganze HStack,
+            // Spring-Animation auf die ganze HStack,
             // sodass auch das Reorder der Cards (Drag-and-Drop in
             // Settings) sanft animiert — sonst springen Cards beim
             // Index-Swap hart in ihre neue Position.
@@ -873,7 +873,7 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-132 (Phase 1): Slot → MetricCard-Mapping. Pro `HeroMetricType`
+    /// Slot → MetricCard-Mapping. Pro `HeroMetricType`
     /// ein Switch-Case der die richtigen Label/Wert/Unit-Werte aus dem
     /// `BodyMeasurement` + Profile zusammensetzt. Default-Label-
     /// Source ist jetzt `heroMetric.*.label` (statt der alten
@@ -932,7 +932,7 @@ public struct DashboardView: View {
                 delta: nil
             )
         case .waterTodayMl:
-            // DEL-132 (Phase 2): Wasser-Hero. Semantisch-korrekte-
+            // Wasser-Hero. Semantisch-korrekte-
             // Rendering-Iteration 2026-05-21: ml ist eine diskrete
             // Einheit — "1250,00 ml" macht keinen Sinn, weil keine
             // halben ml getrunken werden. Plain Int-String.
@@ -950,7 +950,7 @@ public struct DashboardView: View {
                 delta: nil
             )
         case .restingHR:
-            // DEL-132 (Phase 3): Ruhepuls in BPM — diskreter Counter
+            // Ruhepuls in BPM — diskreter Counter
             // pro Minute, keine "halben Pulse". Round-half-up + Int.
             healthKitGatedCard(
                 label: label,
@@ -987,7 +987,7 @@ public struct DashboardView: View {
         return source.date
     }
 
-    /// DEL-132 (Phase 1): BMI = weight_kg / (height_m)². Nil-Fallback
+    /// BMI = weight_kg / (height_m)². Nil-Fallback
     /// wenn entweder kein Measurement existiert oder die Profile-Hoehe
     /// 0 ist (theoretisch unmoeglich nach Onboarding, defensiv weil
     /// SwiftData ja keine Mind-Constraint hat).
@@ -997,7 +997,7 @@ public struct DashboardView: View {
         return measurement.weightKg / (heightM * heightM)
     }
 
-    /// DEL-132 (Phase 2): Summe aller heutigen `WaterEntry.amountMl`.
+    /// Summe aller heutigen `WaterEntry.amountMl`.
     /// In-memory-Filter weil SwiftData-`#Predicate` mit Calendar-startOfDay
     /// nicht zuverlaessig laeuft (siehe WaterTrackerView). 0 ist valider
     /// Returnwert ("noch nichts getrunken heute").
@@ -1008,7 +1008,7 @@ public struct DashboardView: View {
             .reduce(0) { $0 + $1.amountMl }
     }
 
-    /// DEL-132 (Phase 2): Anzahl completed-non-rest-day-Sessions in der
+    /// Anzahl completed-non-rest-day-Sessions in der
     /// aktuellen Kalenderwoche. Calendar.current respektiert das Locale-
     /// Setting (Mo-first in DE, So-first in US). Wenn die Woche im
     /// Calendar-Lookup nil ist (sehr selten — zerstoertes Profil),
@@ -1022,7 +1022,7 @@ public struct DashboardView: View {
             .count
     }
 
-    /// DEL-132 (Phase 4): MetricCard mit HealthKit-Permission-Gating.
+    /// MetricCard mit HealthKit-Permission-Gating.
     /// Drei Render-Branches:
     ///   1. Authorized + Value vorhanden → normale MetricCard mit Wert.
     ///   2. Authorized + nil Value (kein Sample) → MetricCard mit "—",
@@ -1070,7 +1070,7 @@ public struct DashboardView: View {
         }
     }
 
-    /// DEL-132 (Phase 3): Async refresh fuer HealthKit-gestuetzte Hero-
+    /// Async refresh fuer HealthKit-gestuetzte Hero-
     /// Slots. Nur die tatsaechlich aktiven Slots werden geholt — wenn
     /// User keinen restingHR/stepsToday-Slot in den Hero-Settings hat,
     /// triggert das gar keinen HK-Read. Parallel via `async let`, weil
@@ -1548,7 +1548,7 @@ public struct DashboardView: View {
     /// zurückschreiben. Wird in `.task` der View aufgerufen — der typische
     /// "App nach einer Woche wieder öffnen"-Pfad.
     ///
-    /// Bugfix: Der Ablauf haengt NUR am Timer (`DeloadAdvisor.hasExpired`).
+    /// Der Ablauf haengt NUR am Timer (`DeloadAdvisor.hasExpired`).
     /// Vorher stand hier `!isDeloadActive`, und `isDeloadActive` ist seit
     /// DEL-238 auch ueber die Daten wahr (gesicherte Originalgewichte) — also
     /// nach Ablauf weiterhin, solange die Gewichte nicht zurueckgestellt
@@ -2370,7 +2370,7 @@ public struct DashboardView: View {
         for open in openSessions {
             modelContext.delete(open)
         }
-        // Audit-Fix (Save-Fehler in Workout-Editoren): bei einem Fehlschlag
+        // Bei einem Fehlschlag
         // NICHT `pendingNewStart?()` ausfuehren - der User soll nicht
         // unbemerkt in eine neue Session geschickt werden, waehrend die
         // "verworfenen" alten Sessions noch unklar im ModelContext stehen
@@ -2560,7 +2560,7 @@ public struct DashboardView: View {
         // Vor dem Anlegen der Session fragen. Danach ist es zu spaet —
         // `SetRow` sperrt sich per `didInit` gegen ein zweites Befuellen, eine
         // spaetere Gewichtsaenderung erreicht die Felder nicht mehr.
-        // Bugfix (Comeback-Advisor bei Zeitformat-Sessions): reine
+        // Reine
         // Zeitformat-Tage werden nie abgefangen — siehe `actuallyStartNewSession`
         // in DayEditorView fuer die Begruendung.
         if day.timeFormat == nil {

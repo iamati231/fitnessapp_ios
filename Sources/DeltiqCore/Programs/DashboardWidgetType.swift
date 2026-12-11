@@ -29,7 +29,7 @@ public enum DashboardWidgetType: String, Codable, Sendable, CaseIterable {
     case cardioPace
     case volumeOverTime    // Wochen-Volume-Trend (BarMark)
     case trainingCalendar  // Monats-Kalender + Wochen-Streak
-    case nutrition         // Task 9: Tagesuebersicht-Teaser + "Mahlzeit hinzufuegen"
+    case nutrition         // Tagesuebersicht-Teaser + "Mahlzeit hinzufuegen"
 
     /// xcstrings-Lookup-Key: `widget.{rawValue}.name`.
     public var localizationKey: String {

@@ -67,11 +67,11 @@ public struct ExerciseLibraryView: View {
         !selectedEquipment.isEmpty || !selectedMuscles.isEmpty
     }
 
-    /// DEL-048 (portiert): Default an — im Bodyweight-Plan sieht der User
+    /// Default an — im Bodyweight-Plan sieht der User
     /// Maschinen-Übungen gar nicht erst.
     @State private var filterToPlanEnv: Bool = true
     @State private var showingDraftSheet: Bool = false
-    /// Audit-Fix (Save-Fehler): siehe `showTimedWorkoutSaveErrorToast`
+    /// Siehe `showTimedWorkoutSaveErrorToast`
     /// (TimedWorkoutPlayerView.swift) - geteilter Helper, gleiches Toast-Muster.
     @State private var saveErrorMessage: String?
 
@@ -146,7 +146,7 @@ public struct ExerciseLibraryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift. Harmlos im
         // Picker-Sheet-Modus (dort ist die View die Wurzel ihres eigenen
@@ -393,7 +393,7 @@ public struct ExerciseLibraryView: View {
 
     /// Such- + Filter-gefilterte Templates: Volltext (Display-Name + roher
     /// DE-Name) UND die Equipment-/Muskel-Multi-Select-Filter.
-    /// DEL-048 (portiert): "Nur Übungen für meinen Plan-Typ"-Toggle.
+    /// "Nur Übungen für meinen Plan-Typ"-Toggle.
     @ViewBuilder
     private var planEnvFilterSection: some View {
         if let env = planEnvironment {
@@ -426,7 +426,7 @@ public struct ExerciseLibraryView: View {
         // Deaktivierte System-Übungen (fachlich geprüft, Ersatz
         // steht noch aus oder wurde bereits zugewiesen) nicht mehr anbieten.
         list = list.filter { $0.isCustom || !$0.isDeactivated }
-        // DEL-048 (portiert): Env-Filter VOR der Suche. Custom-Übungen
+        // Env-Filter VOR der Suche. Custom-Übungen
         // sind ausgenommen — die hat der User bewusst angelegt.
         if let env = planEnvironment, filterToPlanEnv {
             list = list.filter {

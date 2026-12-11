@@ -20,7 +20,7 @@ public struct SettingsDataConnectionsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(HealthKitController.self) private var healthKit
-    /// Bugfix (Audit, Modul 11): ohne das hier unten war
+    /// Ohne das hier unten war
     /// `healthKit.authorizationStatus` nur der Stand vom App-Start
     /// (RootView.task) — aenderte der Nutzer die Health-Berechtigung in
     /// den iOS-Einstellungen und kehrte ohne App-Neustart hierher zurueck,

@@ -163,7 +163,7 @@ struct GifImageView: UIViewRepresentable {
         }
     }
 
-    /// Bugfix (Workout-GIF-Overlay): ohne diesen Override zieht SwiftUI bei
+    /// Ohne diesen Override zieht SwiftUI bei
     /// der Groessenverhandlung teils `UIImageView.intrinsicContentSize`
     /// heran — die springt, sobald `image`/`animationImages` gesetzt sind,
     /// auf die echten Pixelmasse des dekodierten GIFs (oft deutlich groesser

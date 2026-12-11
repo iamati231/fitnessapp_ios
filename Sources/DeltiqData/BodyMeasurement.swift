@@ -92,7 +92,7 @@ public final class BodyMeasurement: WeightSample {
         self.bmr = bmr
     }
 
-    /// Bugfix (Audit): plausibler Bereich fuer ein Alter in Jahren — analog zu
+    /// Plausibler Bereich fuer ein Alter in Jahren — analog zu
     /// `UserBodyProfile.isPlausibleBirthDate` (niemand ist aelter als ~125
     /// Jahre, ein negatives Alter ist unmoeglich). Ohne diesen Clamp fliesst
     /// ein implausibler Rohwert (z.B. aus einem Backup-Import) direkt in

@@ -73,10 +73,10 @@ public struct ProfileEditorView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
-        // UI-Refactor (Korrektur, Punkt 4): bei Aenderungen bleibt die Geste
+        // Bei Aenderungen bleibt die Geste
         // bewusst AUS — ein ungesicherter Verlassen-Weg wuerde am Discard-
         // Dialog vorbei. Ohne Aenderungen funktioniert sie weiter normal.
         .deltiqSwipeBackEnabled(!isDirty)
@@ -465,7 +465,7 @@ public struct ProfileEditorView: View {
                     get: { profile.trainingGoal },
                     set: { profile.trainingGoal = $0 }
                 )) {
-                    // Nachbesserung (P2.3-Review): `selectableInUI(current:)`
+                    // `selectableInUI(current:)`
                     // statt `currentlySelectableInUI` — ein bereits
                     // gespeichertes `.endurance` (P2.2-Zwischenstand) bleibt
                     // sichtbar/erhalten, auch wenn es fuer eine NEUE Auswahl
@@ -512,7 +512,7 @@ public struct ProfileEditorView: View {
     }
 }
 
-/// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): `UserBodyProfile`
+/// `UserBodyProfile`
 /// ist `@Bindable` und autosaved direkt in SwiftData. Haelt bewusst NUR die
 /// einfachen, rein lokalen Profil-Felder fest — siehe die Scope-Begruendung
 /// bei `ProfileEditorView.snapshot`. `internal` statt `private`, damit

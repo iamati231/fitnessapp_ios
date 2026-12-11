@@ -11,7 +11,7 @@ import Foundation
 /// SwiftData-Calls und ist daher 1:1 auf Windows-CI testbar.
 public enum ProgressionEvaluator {
 
-    /// Default-RIR-Schwellen pro Uebungs-Typ (DEL-053 + DEL-057).
+    /// Default-RIR-Schwellen pro Uebungs-Typ.
     ///
     /// **Semantik nach DEL-057-Fix:** `lastSet.rir >= safeRIRThreshold` =
     /// User hatte mindestens N Reps in Reserve, Set war also nicht am

@@ -31,7 +31,7 @@ public enum LibrarySeeder {
         let descriptor = FetchDescriptor<ExerciseTemplate>(
             predicate: #Predicate { $0.isCustom == false }
         )
-        // Bugfix (Geraetetest): ein fehlgeschlagener Fetch (`try?` → nil →
+        // Ein fehlgeschlagener Fetch (`try?` → nil →
         // `?? 0`) wurde bisher wie "Bibliothek ist leer" behandelt und hat
         // bei JEDEM App-Start die komplette ~229-Eintraege-Library erneut
         // eingefuegt — sichtbar als 8-fache Dubletten nach 8 Starts. Ein
@@ -114,7 +114,7 @@ public enum LibrarySeeder {
         let descriptor = FetchDescriptor<ExerciseTemplate>(
             predicate: #Predicate { $0.isCustom == false }
         )
-        // Bugfix (Geraetetest): wie bei `seedIfNeeded` — ein fehlgeschlagener
+        // Wie bei `seedIfNeeded` — ein fehlgeschlagener
         // Fetch darf nicht als "keine Namen vorhanden" gelten, sonst wuerde
         // JEDER Library-Eintrag faelschlich als "fehlt noch" erneut eingefuegt.
         let existingTemplates: [ExerciseTemplate]
@@ -398,7 +398,7 @@ public enum LibrarySeeder {
     /// tragen. Bei einem Cold-Start nach der ersten erfolgreichen Migration
     /// laeuft die Funktion praktisch leer durch.
     ///
-    /// Bugfix (Audit): das Plan-Gate (`plan.localizationKey == nil`) liess
+    /// Das Plan-Gate (`plan.localizationKey == nil`) liess
     /// einen Tag fuer immer ohne Key zurueck, wenn er beim EINEN Durchlauf,
     /// in dem sein Plan bearbeitet wurde, weder der Ruhetag-Sonderfall war
     /// noch einen Namenstreffer in `daySpecsByName` fand — sein Plan faellt

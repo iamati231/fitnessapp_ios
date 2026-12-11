@@ -7,7 +7,7 @@ import DeltiqCore
 /// `TrainingPlan` + `TrainingDay` + `Exercise` graph in SwiftData. Called from
 /// `ProgramTemplatePickerView` (Picker) und `OnboardingView` (Quiz-Result).
 ///
-/// DEL-088 (Rolling Days): Templates enthalten KEINE festen Wochentage mehr.
+/// Templates enthalten KEINE festen Wochentage mehr.
 /// Statt `daySpec.weekday` haben sie `sequenceIndex` (1...daysPerWeek).
 /// Der Caller liefert ein `selectedWeekdays: [Int]`-Array mit den vom User
 /// ausgewaehlten Apple-Calendar-Wochentagen (Mo=2, Di=3, ..., So=1). Der

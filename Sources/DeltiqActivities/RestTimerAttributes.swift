@@ -31,7 +31,7 @@ public struct RestTimerAttributes: ActivityAttributes {
         public let totalSets: Int
         public let isFinished: Bool
         public let prMessage: String?
-        /// Bugfix (Audit): fertig uebersetzte Anzeige-Texte — das Widget-
+        /// Fertig uebersetzte Anzeige-Texte — das Widget-
         /// Target hat keinen String-Katalog (siehe `RestTimerLiveTexts`).
         public let texts: RestTimerLiveTexts
 

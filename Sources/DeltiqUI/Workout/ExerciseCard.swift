@@ -27,7 +27,7 @@ struct ExerciseCard: View {
     /// wenn Tag/Plan/Quelle unbekannt ist (`nil`) - siehe
     /// `SetRow.targetPaceHint` fuer die konkrete Gating-Verwendung.
     let isGeneratorPlan: Bool
-    /// DEL-097 + DEL-108: Session-weiter Time-Set-Lock (Exercise × setIndex).
+    /// Session-weiter Time-Set-Lock (Exercise × setIndex).
     /// Reicht durch zur SetRow, die den Lock claimt bzw. den eigenen
     /// Start-Button blockiert, wenn ein anderer Satz (gleicher oder fremder
     /// Uebung) den Slot bereits haelt.
@@ -78,7 +78,7 @@ struct ExerciseCard: View {
     /// braucht (ein `enum` mit `static let` hat keinen).
     @ScaledMetric(relativeTo: .title2) private var checkmarkColumnPlaceholderWidth: CGFloat = 28
 
-    /// Audit-Fix (Save-Fehler in Satz-Logging): sichtbarer Hinweis statt
+    /// Sichtbarer Hinweis statt
     /// stillem `try?`-Swallow in `logSet`/`unlogSet`. Kein globaler Toast -
     /// eine Karte pro Uebung, der Hinweis gehoert zu GENAU dieser Karte.
     @State private var saveErrorMessage: String?

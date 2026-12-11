@@ -89,14 +89,14 @@ public struct DayEditorView: View {
 
     @State private var showingDiscardConfirm = false
 
-    /// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): Zustand der
+    /// Zustand der
     /// `metaSection`-Felder beim Oeffnen — siehe `TrainingDaySnapshot`. Die
     /// Uebungsliste (Hinzufuegen/Loeschen/Reorder/Training starten) bleibt
     /// bewusst ausserhalb: das sind eigene, sofort wirksame Aktionen ohne
     /// Save/Cancel-Konzept, kein Teil dieses "Formulars".
     @State private var snapshot: TrainingDaySnapshot
 
-    /// UI-Refactor (Korrektur V1): `orderIndex` pro Uebung beim Oeffnen, NUR
+    /// `orderIndex` pro Uebung beim Oeffnen, NUR
     /// fuer die Reihenfolge-Erkennung — analog zu `PlanEditorView.
     /// dayWeekdayAtOpen`. `day.activeExercises` ist ueber den direkten
     /// `day`-Init-Parameter (kein `@Query`) schon in `init` verfuegbar.
@@ -195,10 +195,10 @@ public struct DayEditorView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
-        // UI-Refactor (Korrektur, Punkt 4): bei Aenderungen bleibt die Geste
+        // Bei Aenderungen bleibt die Geste
         // bewusst AUS — die Wisch-Geste ist sonst ein ungesicherter
         // Verlassen-Weg, der am Discard-Dialog vorbeigeht. Ohne Aenderungen
         // (`!isDirty`) funktioniert sie weiter normal (direktes Schliessen).
@@ -341,7 +341,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// UI-Refactor (Korrektur): der Save-Checkmark muss auf jedem
+    /// Der Save-Checkmark muss auf jedem
     /// bearbeitbaren Formular immer ganz rechts erreichbar sein — er darf
     /// weder durch den 2-Action-Cap von `DeltiqHeader` verdraengt werden
     /// noch (waehrend des Reorder-Modus) dasselbe Icon/dieselbe Position
@@ -364,7 +364,7 @@ public struct DayEditorView: View {
     }
 
     #if os(iOS)
-    /// UI-Refactor (Korrektur): Reorder-Start/-Ende als EIN stabiler
+    /// Reorder-Start/-Ende als EIN stabiler
     /// Ellipsis-Menu-Eintrag statt eines eigenen Top-Level-Icons — das
     /// Menu selbst traegt immer dasselbe `"ellipsis"`-Icon (Konvention
     /// dieses Repos, siehe z.B. `WorkoutSummaryView`/`PRHistoryView`),
@@ -390,7 +390,7 @@ public struct DayEditorView: View {
     }
     #endif
 
-    /// UI-Refactor (DeltiqHeader-Muster): Autosave-Screen (siehe
+    /// Autosave-Screen (siehe
     /// `ExerciseEditorView`). Kein Validitaets-Gate auf diesem Screen → kein
     /// `isDisabled`. Ruft seit dem Day-Editor-Persistenzbugfix `saveAndDismiss()`
     /// auf (siehe dortige Dokumentation) — vorher war das ein reines "Fertig"
@@ -404,7 +404,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// Bugfix (Day-Editor-Persistenzbug, Tag-Level-Stepper/Picker): die
+    /// Die
     /// `metaSection`-Felder (u.a. `timeFormat`/`circuitRounds`/
     /// `circuitRestSeconds`, siehe `TrainingDaySnapshot`) galten laut
     /// Typ-Doku als "autosaved direkt in SwiftData" ueber `@Bindable` —
@@ -487,7 +487,7 @@ public struct DayEditorView: View {
         day.type == .rest
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): Vergleich gegen `TrainingDaySnapshot`
+    /// Vergleich gegen `TrainingDaySnapshot`
     /// vom Oeffnen des Sheets — nur die `metaSection`-Felder, siehe dort. Plus
     /// (Korrektur V1) die Uebungs-Reihenfolge, die ein reiner Feld-Vergleich
     /// nicht sieht.
@@ -495,7 +495,7 @@ public struct DayEditorView: View {
         snapshot != TrainingDaySnapshot.capture(from: day) || isExerciseOrderDirty
     }
 
-    /// UI-Refactor (Korrektur V1): true, wenn mindestens eine beim Oeffnen
+    /// True, wenn mindestens eine beim Oeffnen
     /// vorhandene Uebung seitdem einen anderen `orderIndex` bekommen hat
     /// (Drag&Drop-Reorder, siehe `moveExercises`). Neue/geloeschte Uebungen
     /// zaehlen bewusst nicht mit (siehe `exerciseOrderIndexAtOpen`-Doc).
@@ -506,7 +506,7 @@ public struct DayEditorView: View {
         exerciseOrderIsDirty(comparedTo: exerciseOrderIndexAtOpen)
     }
 
-    /// UI-Refactor (Korrektur V1): reine Pruef-Logik mit explizitem
+    /// Reine Pruef-Logik mit explizitem
     /// `orderIndexAtOpen`-Parameter statt direktem `@State`-Zugriff — testbar
     /// ohne lebende SwiftUI-Umgebung. Bewusst NICHT `isExerciseOrderDirty`
     /// genannt (anderer Name als die Property direkt darueber), um jede
@@ -876,7 +876,7 @@ public struct DayEditorView: View {
     private var adaptiveStartSection: some View {
         let openForThisDay = openSessionForCurrentDay
         Section {
-            // Handoff 1.9: Primaerer Hero-CTA statt gruen-hinterlegter Row -
+            // Primaerer Hero-CTA statt gruen-hinterlegter Row -
             // .deltiqButtonStyle() bringt Gradient/Glow/Rundung schon mit,
             // listRowBackground/-Insets werden geleert, damit Listens eigenes
             // Zeilen-Chrome die Button-Optik nicht doppelt umrahmt.
@@ -1234,7 +1234,7 @@ public struct DayEditorView: View {
         // ProgramInstantiator), damit spontane Cardio-Einheiten denselben
         // resolvedEnduranceSportKind liefern wie plan-generierte.
         exercise.enduranceSportKind = template.enduranceSportKind
-        // Audit-Fix (Save-Fehler): dieser Screen ist laut Typ-Doku ein
+        // Dieser Screen ist laut Typ-Doku ein
         // "Autosave-Screen ohne eigenen Save-Schritt" - man verlaesst ihn
         // normal ueber den Zurueck-Chevron, nicht nur ueber "Fertig". Ohne
         // expliziten Save hing die neue Uebung am impliziten Autosave -
@@ -1291,7 +1291,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// UI-Refactor (Korrektur V1): Name/Struktur analog zu
+    /// Name/Struktur analog zu
     /// `PlanEditorView.revertToSnapshot()` — rollt die `metaSection`-Felder
     /// UND (neu) die Uebungs-Reihenfolge zurueck.
     private func revertToSnapshot() {
@@ -1305,7 +1305,7 @@ public struct DayEditorView: View {
         dismiss()
     }
 
-    /// UI-Refactor (Korrektur V1): reine Rueckschreib-Logik mit explizitem
+    /// Reine Rueckschreib-Logik mit explizitem
     /// `orderIndexAtOpen`-Parameter statt direktem `@State`-Zugriff — testbar
     /// ohne lebende SwiftUI-Umgebung (siehe Tests/DeltiqUITests).
     /// Uebungen, die beim Oeffnen schon da waren, zurueck auf ihren
@@ -1353,7 +1353,7 @@ public struct DayEditorView: View {
     /// Modus-Snapshot (`swappedFromOriginal`), sonst bleibt ein toter
     /// Eintrag in der Datenbank zurueck, den der User nirgendwo mehr sieht.
     ///
-    /// Bugfix (Day-Editor-Persistenzbug, Swipe-Loeschen): Loeschen/Reorder
+    /// Loeschen/Reorder
     /// sind bewusst "sofort wirksame Aktionen ohne Save/Cancel-Konzept"
     /// (siehe `snapshot`-Typ-Doku) — sie haengen deshalb NICHT am
     /// "Fertig"-Checkmark (`saveAndDismiss()`), sondern muessen SOFORT
@@ -1507,7 +1507,7 @@ public struct DayEditorView: View {
         // Rueckfrage nach langer Pause, VOR dem Insert. Derselbe
         // Abfang wie in DashboardView — sonst waere das Verhalten davon
         // abhaengig, von welchem Screen aus gestartet wird.
-        // Bugfix (Comeback-Advisor bei Zeitformat-Sessions): reine
+        // Reine
         // Zeitformat-Tage (AMRAP/EMOM/Auf Zeit) haben keine Zielgewichte,
         // die eine Reduktion betreffen koennte — die Rueckfrage waere hier
         // irrefuehrend. `timeFormat` ist ein einzelnes Feld pro TrainingDay,
@@ -1555,7 +1555,7 @@ public struct DayEditorView: View {
     private func sweepAbandonedAdHocDayIfNeeded() {
         guard day.plan == nil, !didStartSessionForAdHocDay else { return }
         modelContext.delete(day)
-        // Audit-Fix (Save-Fehler): siehe `ActiveWorkoutView.discardWorkout()` -
+        // Siehe `ActiveWorkoutView.discardWorkout()` -
         // .onDisappear hat keinen sinnvollen Toast-Ort mehr, best-effort
         // speichern reicht fuer diesen Low-Stakes-Sweep.
         try? modelContext.save()
@@ -1593,7 +1593,7 @@ public struct DayEditorView: View {
         // P8 Stufe-2: kein erneuter capture-Aufruf — siehe
         // ActiveWorkoutView.finishWorkout für die Begründung.
         open.isCompleted = true
-        // Audit-Fix (Save-Fehlerbehandlung): bei einem fehlgeschlagenen Save
+        // Bei einem fehlgeschlagenen Save
         // NICHT weiter in `actuallyStartNewSession()` - das wuerde den User
         // unbemerkt in eine neue Session schicken, waehrend die alte in einem
         // unklaren Zwischenzustand haengt. Nichts wird zurueckgerollt: `open`
@@ -1616,7 +1616,7 @@ public struct DayEditorView: View {
             return
         }
         modelContext.delete(open)
-        // Audit-Fix (Save-Fehlerbehandlung): gleiches Muster wie
+        // Gleiches Muster wie
         // `completeOpenSessionAndStartNew` oben - kein stilles Weitermachen,
         // kein Rollback des bereits vorgemerkten Deletes.
         do {
@@ -1649,7 +1649,7 @@ public struct DayEditorView: View {
             day: day
         )
         modelContext.insert(session)
-        // Audit-Fix (Save-Fehler): anders als `actuallyStartNewSession()`
+        // Anders als `actuallyStartNewSession()`
         // oben ruft dieser Pfad nie `TrainingDayContentSnapshotWriter.capture`
         // auf (wo der andere Insert seinen Save "gratis" bekommt) - ohne
         // expliziten Save hing die "uebersprungen"-Session komplett am
@@ -1809,7 +1809,7 @@ private struct ExerciseRow: View {
     }
 }
 
-/// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): `TrainingDay` ist
+/// `TrainingDay` ist
 /// `@Bindable` und autosaved direkt in SwiftData. Haelt nur die `metaSection`-
 /// Felder fest (Name/Wochentag/Typ/Intensitaet/Zeitformat + dessen Unterfelder)
 /// — NICHT die Uebungsliste, deren Hinzufuegen/Loeschen/Reorder/Training-

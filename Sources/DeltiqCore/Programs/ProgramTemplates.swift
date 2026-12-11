@@ -2,7 +2,7 @@ import Foundation
 
 /// All shipped program templates. Order = display order in the picker.
 ///
-/// DEL-088 (Rolling Days): Templates enthalten NUR Trainings-Tage, sortiert
+/// Templates enthalten NUR Trainings-Tage, sortiert
 /// nach `sequenceIndex` (1, 2, 3, ...). Der `ProgramInstantiator` mappt
 /// diese Sequenz beim Adopt auf vom User gewaehlte Apple-Calendar-Wochentage
 /// und fuellt die restlichen Wochentage mit `DayType.rest` automatisch auf.

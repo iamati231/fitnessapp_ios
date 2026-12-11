@@ -288,7 +288,7 @@ public struct DeltiqIconBadgeModifier: ViewModifier {
             .background(tint.gradient)
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input))
             .innerLightStroke(cornerRadius: Deltiq.Radius.input)
-            // Audit-Fund (Modul e, WorkoutSummaryView): alle drei Aufrufstellen
+            // Alle drei Aufrufstellen
             // (PRBadge/AchievementBadge/ProgressionBadge) stellen das Icon rein
             // dekorativ neben bereits vollstaendig beschreibendem Text dar.
             .accessibilityHidden(true)
@@ -352,7 +352,7 @@ public extension Color.Deltiq {
         endPoint: .trailing
     )
 
-    /// Handoff 2.5: "Apple-Health-Hinweis bleibt in Health-Rot — das ist
+    /// "Apple-Health-Hinweis bleibt in Health-Rot — das ist
     /// eine Fremdmarke, keine Deltiq-Farbe, und darf abweichen." Bisher
     /// stand an dieser Stelle System-`.pink`; das Geruest nennt explizit
     /// den Hex-Wert, daher als eigenes Token statt weiter `.pink` zu
@@ -470,7 +470,7 @@ public struct DeltiqHeaderAction: Identifiable {
     /// keinen gesprochenen Namen. `nil` aendert nichts am bisherigen
     /// Verhalten — additiv, kein Eingriff in bestehende Call-Sites.
     public let accessibilityLabel: String?
-    /// UI-Refactor (DeltiqHeader-Muster fuer Editoren): fuer einen
+    /// Fuer einen
     /// Speichern-Checkmark, der nur bei gueltigem Formular aktiv sein soll
     /// (`!canSave`). Additiv, Default `false` aendert nichts an bestehenden
     /// Call-Sites. Dimmt das Icon UND deaktiviert den Tap — ein deaktivierter
@@ -619,7 +619,7 @@ public struct DeltiqHeader: View {
 
 // MARK: - UI-Refactor: einheitlicher Discard-Dialog fuer Editoren
 
-/// UI-Refactor (DeltiqHeader-Muster fuer Editoren): gemeinsamer "Änderungen
+/// Gemeinsamer "Änderungen
 /// verwerfen?"-Dialog, den jeder Editor mit Entwurfs-/Autosave-Zustand ueber
 /// seinen Zurueck-/Abbrechen-Trigger einhaengt, statt die Dialog-Bausteine
 /// pro Screen zu duplizieren. Der Aufrufer traegt die eigentliche
@@ -877,7 +877,7 @@ public struct DeltiqSegmentedOption<Value: Hashable>: Identifiable {
     }
 }
 
-/// Handoff 2.4: Ersatz fuer den System-Segmented-Picker (Systemgrau-
+/// Ersatz fuer den System-Segmented-Picker (Systemgrau-
 /// Segmente) - aktives Segment Orange mit dunkler #1A1A1A-Schrift, Spur
 /// Weiss/Fill 7%. Eigenbau statt `UISegmentedControl.appearance()`-Proxy:
 /// dieser gilt GLOBAL fuer jeden Segmented-Picker im Repo (siehe z.B.
@@ -1105,7 +1105,7 @@ public struct DeltiqRow: View {
 // MARK: - 6.10 Swipe-Back-Fix (Bug-Report)
 
 #if canImport(UIKit)
-/// Bug-Fix: `.navigationBarBackButtonHidden(true)` deaktiviert auf iOS als
+/// `.navigationBarBackButtonHidden(true)` deaktiviert auf iOS als
 /// dokumentierte Nebenwirkung auch den `interactivePopGestureRecognizer`
 /// der UINavigationController - obwohl das Verstecken des nativen Zurueck-
 /// Buttons rein visuell gemeint war. Jeder Signature-Geruest-Screen
