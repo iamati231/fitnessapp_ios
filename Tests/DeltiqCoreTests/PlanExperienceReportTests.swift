@@ -160,6 +160,44 @@ final class PlanExperienceReportTests: XCTestCase {
         return (report.verdict, firstDay.joined(separator: ";"))
     }
 
+    /// Ab diesem Anteil getauschter Uebungen einer Top-1-Vorlage bei einem realen Start-Check-Band lohnt Phase 4
+    /// (Ausloeser aus dem Entwurf: mehr als ein Drittel).
+    static let phase4Threshold = 1.0 / 3.0
+
+    /// Je Tag (gleicher Index): die Uebungen aus `before`, die in `after` keine 1:1-Entsprechung nach Namen haben.
+    /// Multimenge, weil Zeitformat-Tage gleichnamige Paare enthalten; entfernte Uebungen zaehlen mit.
+    static func swappedCount(before: [DaySpec], after: [DaySpec]) -> Int {
+        var count = 0
+        for (index, day) in before.enumerated() {
+            var remaining = after.indices.contains(index) ? after[index].exercises.map(\.name) : []
+            for exercise in day.exercises {
+                if let match = remaining.firstIndex(of: exercise.name) {
+                    remaining.remove(at: match)
+                } else {
+                    count += 1
+                }
+            }
+        }
+        return count
+    }
+
+    /// Anteil der Uebungen einer Vorlage, die der Start-Check mit `bands` austauscht oder entfernt. Aufgeloest wie
+    /// `Matrix.resolvedOutcome`: Standardort der Vorlage, erstes Ziel der Vorlage, Einsteiger-Track.
+    static func swapShare(_ template: ProgramTemplate, bands: BaselineBands) -> Double {
+        let goal = template.targetGoals.first ?? .functional
+        let s = Matrix.scenario(
+            goal, .beginner, days: template.daysPerWeek, shape: Matrix.baseShape(for: template.targetEnvironment)
+        )
+        let resolved = PlanSelectionResolver.resolve(
+            template: template, profile: Matrix.context(s).effectiveProfile,
+            context: SubstitutionContext(goal: s.goal, experienceTrack: s.track)
+        )
+        let total = resolved.days.reduce(0) { $0 + $1.exercises.count }
+        guard total > 0 else { return 0 }
+        let swapped = swappedCount(before: resolved.days, after: resolved.withBaselineSubstitution(bands: bands).days)
+        return Double(swapped) / Double(total)
+    }
+
     /// Eine Berichtszeile im CI-Log.
     static func report(_ line: String) {
         print("\(tag) \(line)")
@@ -348,6 +386,52 @@ final class PlanExperienceReportTests: XCTestCase {
         }
         let experienced = Self.templates(for: .v3, request: Self.request(Self.cells()[0], .experienced))
         XCTAssertTrue(experienced.allSatisfy { Self.contentShares($0.days).beginner < Self.beginnerContentThreshold })
+    }
+
+    // MARK: - Start-Check-Tausch
+
+    func testSwappedCountComparesPerDayAsMultiset() {
+        func day(_ names: [String]) -> DaySpec {
+            DaySpec(name: "Tag", type: .fullBody, sequenceIndex: 1, exercises:
+                names.map { ExerciseSpec(name: $0, sets: 3, repsMin: 8, repsMax: 12) })
+        }
+        XCTAssertEqual(Self.swappedCount(before: [day(["A", "A"])], after: [day(["A"])]), 1)
+        XCTAssertEqual(Self.swappedCount(before: [day(["A", "B"])], after: [day(["A", "C"])]), 1)
+        XCTAssertEqual(Self.swappedCount(before: [day(["A", "B"])], after: [day(["B", "A"])]), 0)
+        XCTAssertEqual(Self.swappedCount(before: [day(["A"])], after: [day(["A"])]), 0)
+        // Je Tag, nicht ueber den ganzen Plan: A wandert von Tag 1 auf Tag 2, das zaehlt als Tausch.
+        XCTAssertEqual(Self.swappedCount(before: [day(["A"]), day(["B"])], after: [day(["B"]), day(["A"])]), 2)
+    }
+
+    func testSwapShareIsMonotoneInTheBands() throws {
+        let byName = Dictionary(uniqueKeysWithValues: Matrix.bandVariants.map { ($0.name, $0.bands) })
+        let high = try XCTUnwrap(byName["high"])
+        let conservative = try XCTUnwrap(byName["conservative"])
+        let veryLow = try XCTUnwrap(byName["veryLow"])
+        for template in ProgramTemplates.all where !template.isSportSpecific {
+            let shares = [high, conservative, veryLow].map { Self.swapShare(template, bands: $0) }
+            XCTAssertGreaterThanOrEqual(shares[0], 0, template.id)
+            XCTAssertLessThanOrEqual(shares[0], shares[1], template.id)
+            XCTAssertLessThanOrEqual(shares[1], shares[2], template.id)
+            XCTAssertLessThanOrEqual(shares[2], 1, template.id)
+        }
+    }
+
+    func testReportBaselineSwapsAndPhase4Trigger() {
+        var triggered = Set<String>()
+        for id in Self.top1Templates().keys.sorted() {
+            guard let template = ProgramTemplates.all.first(where: { $0.id == id }) else { continue }
+            var parts: [String] = []
+            for variant in Matrix.bandVariants {
+                let share = Self.swapShare(template, bands: variant.bands)
+                parts.append("\(variant.name)=\(Self.percent(share))")
+                if variant.name == "veryLow" || variant.name == "mixed", share > Self.phase4Threshold {
+                    triggered.insert(id)
+                }
+            }
+            Self.report("tausch \(id) \(parts.joined(separator: " "))")
+        }
+        Self.report("ausloeser-phase4=\(triggered.isEmpty ? "nein" : "ja") vorlagen=\(triggered.sorted().joined(separator: ","))")
     }
 
     func testGeneratedVerdictNamesTheFirstDayOfAGeneratedPlan() throws {
