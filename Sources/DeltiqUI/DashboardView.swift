@@ -3070,9 +3070,8 @@ public struct DashboardView: View {
 
     // MARK: - DEL-179 Compound-Forecast
 
-    /// Wieviele Wochen voraus projizieren wir? 4 Wochen ist der Schoenfeld-
-    /// "messbar progress"-Bereich — kürzer ist Noise, länger linear-
-    /// extrapoliert utopisch. UI rendert genau diesen einen Endpunkt; die
+    /// Wieviele Wochen voraus projizieren wir? 4 Wochen sind eine Produktentscheidung (Faustregel, keine belegte
+    /// Schwelle): kürzer ist Noise, länger linear-extrapoliert utopisch. UI rendert genau diesen einen Endpunkt; die
     /// gestrichelte Linie verbindet ihn mit dem letzten echten Datenpunkt.
     private static let compoundForecastWeeksAhead = 4
 

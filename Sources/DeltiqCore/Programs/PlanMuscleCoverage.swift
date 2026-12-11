@@ -63,6 +63,65 @@ public struct PlanMuscleCoverage: Sendable, Equatable {
     }
 }
 
+/// P0 Evidenzbasierte Planung: das WOCHENVOLUMEN je Muskelgruppe. Dieselbe Klassifikation wie `PlanMuscleCoverage`
+/// (Primaermuskel einer Kraftuebung = direkt, Sekundaermuskel einer MEHRGELENKIGEN Kraftuebung = indirekt), aber als
+/// Satzzahl und Trainingshaeufigkeit statt als Menge - die Groessen, ueber die die Dosis-Wirkungs-Literatur spricht.
+///
+/// Gezaehlt werden nur harte Krafttage und deren Arbeitssaetze: Cardio, Zeitformat-Tage (EMOM/AMRAP), Aufwaermsaetze
+/// und "Aktive Erholung" (`ActiveRecoveryDay`) zaehlen nicht. Reine Messgroesse - ohne Schwellen (die sind Produkt-
+/// regeln, siehe docs/TRAININGSPLANUNG_EVIDENZ.md).
+public struct PlanMuscleVolume: Sendable, Equatable {
+    /// Arbeitssaetze mit dem Muskel als Primaermuskel.
+    public let directSets: [MuscleGroup: Int]
+    /// Arbeitssaetze mehrgelenkiger Uebungen, die den Muskel nur als Sekundaermuskel belasten.
+    public let indirectSets: [MuscleGroup: Int]
+    /// Trainingstage der Woche mit mindestens einem direkten Satz fuer den Muskel.
+    public let frequency: [MuscleGroup: Int]
+
+    /// `days`: die Tage einer Woche - Katalogvorlage oder generierter Plan.
+    public init(days: [DaySpec]) {
+        var direct: [MuscleGroup: Int] = [:]
+        var indirect: [MuscleGroup: Int] = [:]
+        var frequency: [MuscleGroup: Int] = [:]
+        for day in days where day.timeFormat == nil && !ActiveRecoveryDay.isRecoveryDay(day) {
+            var trainedToday = Set<MuscleGroup>()
+            for exercise in day.exercises {
+                guard let stimulus = Self.stimulus(of: exercise) else { continue }
+                direct[stimulus.primary, default: 0] += exercise.sets
+                trainedToday.insert(stimulus.primary)
+                for muscle in stimulus.secondary { indirect[muscle, default: 0] += exercise.sets }
+            }
+            for muscle in trainedToday { frequency[muscle, default: 0] += 1 }
+        }
+        self.directSets = direct
+        self.indirectSets = indirect
+        self.frequency = frequency
+    }
+
+    /// Welche Muskeln eine Arbeitsuebung belastet: der Primaermuskel direkt, die Sekundaermuskeln einer MEHRGELENKIGEN
+    /// Uebung indirekt. `nil` = kein Kraftreiz (Cardio, Aufwaermen, Dehnung, Konditionierung, unbekannte Uebung).
+    public static func stimulus(of exercise: ExerciseSpec) -> (primary: MuscleGroup, secondary: [MuscleGroup])? {
+        guard !exercise.isCardio, exercise.role == .workingSet,
+              let template = ExerciseLibraryData.byName[exercise.name],
+              PlanMuscleCoverage.isStrengthStimulus(template) else { return nil }
+        guard template.planPattern.isMultiJoint else { return (template.primaryMuscle, []) }
+        return (template.primaryMuscle, ExerciseSecondaryMuscles.filtered(
+            for: ExerciseMediaProvider.normalizedKey(for: template.name), excluding: template.primaryMuscle
+        ))
+    }
+
+    public func direct(_ muscle: MuscleGroup) -> Int { directSets[muscle] ?? 0 }
+    public func indirect(_ muscle: MuscleGroup) -> Int { indirectSets[muscle] ?? 0 }
+    public func frequency(of muscle: MuscleGroup) -> Int { frequency[muscle] ?? 0 }
+
+    /// Direkte Saetze plus halbe indirekte - die "fractional"-Zaehlung, die in Pelland et al. 2026 (Sports Med
+    /// 56(2):481-505) am besten zu den Studiendaten passte (direkt 1, indirekt 0,5). Eine Rechenkonvention fuer den
+    /// Vergleich von Plaenen, kein gemessener Reizwert.
+    public func effectiveSets(of muscle: MuscleGroup) -> Double {
+        Double(direct(muscle)) + 0.5 * Double(indirect(muscle))
+    }
+}
+
 public extension TrainingGoal {
     /// Hauptmuskelgruppen, die dieses Ziel DIREKT trainiert sehen will; die uebrigen der sieben duerfen
     /// ueber relevante indirekte Last gedeckt sein. Der Generator strebt fuer JEDES Ziel direkte Last

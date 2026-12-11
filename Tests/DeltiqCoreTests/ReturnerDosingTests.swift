@@ -271,8 +271,11 @@ final class ReturnerDosingTests: XCTestCase {
         let onboarding = try Self.source("Sources/DeltiqUI/OnboardingView.swift")
         XCTAssertEqual(count("baselineAssessmentResult?.desiredFirstWeekIntensity", in: onboarding), 1,
                        "eine Quelle: `onboardingFirstWeekIntensity`")
-        XCTAssertEqual(count("firstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 3,
-                       "Vorlagen-Vorschau, Empfehlungs-Hinweis (`coverageHint`) und Uebernahme - alle aus derselben Quelle")
+        // P0: vier Stellen, alle aus derselben Quelle - die vierte ist die Empfehlungseingabe (`planRequest`), die seit der
+        // Frequenz-Abfrage noch einen Parameter (`useMaximumTrainingDays`) hinter dem Wunsch traegt und deshalb jetzt mit
+        // Komma endet (vorher stand der Wunsch dort als letztes Argument und wurde von diesem Muster nicht erfasst).
+        XCTAssertEqual(count("firstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 4,
+                       "Empfehlungseingabe (`planRequest`), Vorlagen-Vorschau, Empfehlungs-Hinweis (`coverageHint`) und Uebernahme - alle aus derselben Quelle")
         XCTAssertEqual(count("preseededFirstWeekIntensity: onboardingFirstWeekIntensity,", in: onboarding), 1, "Builder")
 
         let builder = try Self.source("Sources/DeltiqUI/Workout/PlanBuilderView.swift")

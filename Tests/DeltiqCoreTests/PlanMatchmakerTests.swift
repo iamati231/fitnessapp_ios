@@ -799,14 +799,34 @@ final class PlanMatchmakerTests: XCTestCase {
         let unknownResult = PlanMatchmaker.rankPlansDetailed(for: unknown, templates: allTemplates)
         XCTAssertTrue(unknownResult.templates.contains { $0.id == "bro_split" },
                       "Unbekannte Ausstattung ist 'nicht gepflegt' -> kein Equipment-Filter (hergeleiteter Pfad)")
-        XCTAssertTrue(unknownResult.templates.contains { $0.id == "hybrid_balanced" },
-                      "Unbekannte Ausstattung ist 'nicht gepflegt' -> kein Equipment-Filter (Variant-Pfad)")
 
         let bodyweightResult = PlanMatchmaker.rankPlansDetailed(for: confirmedBodyweightOnly, templates: allTemplates)
         XCTAssertFalse(bodyweightResult.templates.contains { $0.id == "push_pull_legs" },
                        "Bestaetigtes 'Nur Koerpergewicht' ist NICHT leer und muss Langhantel/Kurzhantel-Anforderungen durchsetzen")
-        XCTAssertFalse(bodyweightResult.templates.contains { $0.id == "hybrid_balanced" },
-                       "Keine der vier EquipmentProfile-Varianten ist mit reinem Koerpergewicht erreichbar")
+
+        // P0 Onboarding-Planempfehlung: ein Hybridplan (zwei Lauftage) wird Muskelaufbau nicht mehr angeboten
+        // (`PlanMatchmaker.goalCompatible`), er bleibt aber der Weg, den Variant-Pfad zu pruefen - dann mit dem Ziel,
+        // fuer das er gedacht ist. Dieselben Aussagen wie zuvor, nur mit passendem Ziel.
+        let unknownHybrid = QuizAnswers(
+            goal: .hybrid, experience: .advanced, preferredDays: 5, environment: .gym, equipmentPreferences: []
+        )
+        let bodyweightHybrid = QuizAnswers(
+            goal: .hybrid, experience: .advanced, preferredDays: 5, environment: .gym, equipmentPreferences: [.bodyweight]
+        )
+        XCTAssertTrue(
+            PlanMatchmaker.rankPlansDetailed(for: unknownHybrid, templates: allTemplates).templates
+                .contains { $0.id == "hybrid_balanced" },
+            "Unbekannte Ausstattung ist 'nicht gepflegt' -> kein Equipment-Filter (Variant-Pfad)"
+        )
+        XCTAssertFalse(
+            PlanMatchmaker.rankPlansDetailed(for: bodyweightHybrid, templates: allTemplates).templates
+                .contains { $0.id == "hybrid_balanced" },
+            "Keine der vier EquipmentProfile-Varianten ist mit reinem Koerpergewicht erreichbar"
+        )
+        XCTAssertFalse(
+            unknownResult.templates.contains { $0.id == "hybrid_balanced" },
+            "Muskelaufbau bekommt keinen Hybridplan mit Lauftagen angeboten"
+        )
     }
 
     // MARK: - Phase 1 Regressions (Smart-Onboarding-Epic)

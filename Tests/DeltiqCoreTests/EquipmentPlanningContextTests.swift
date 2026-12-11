@@ -39,19 +39,41 @@ final class EquipmentPlanningContextTests: XCTestCase {
 
     // MARK: - Pflicht-Test 2: Gym mit explizit fehlendem Gerät
 
-    /// Ohne confirmedComplete gilt gymFull — individuelle Korrekturen haben
-    /// keinen Effekt auf das effektive Planungsprofil. Nur eine abgeschlossene
-    /// Bestaetigung (confirmedComplete=true) ersetzt gymFull.
-    func testGymWithoutConfirmationIgnoresIndividualCorrections() {
+    /// P0 Evidenzbasierte Planung (bewusste Produktaenderung, vorher: "individuelle Korrekturen ohne
+    /// confirmedComplete haben keinen Effekt"): "Individuell ausgeschlossene Geraete haben immer Vorrang". Ein Gym ohne
+    /// abgeschlossene Erfassung plant mit der Standardannahme MINUS dessen, was der Nutzer ausdruecklich als nicht
+    /// vorhanden gemeldet hat - sonst plante die App weiter ein Geraet, das er schon abgelehnt hat. Die Annahme bleibt eine
+    /// Annahme (nie "bestaetigt"), `.available`/`.unknown` aus dem Nutzerprofil aendern sie nicht.
+    func testGymWithoutConfirmationHonoursIndividualExclusions() {
         var individual = UserEquipmentProfile()
         individual.availability[.rack] = .unavailable
+        individual.availability[.cableStation] = .unavailable
+        individual.availability[.landmine] = .available
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: individual, confirmedComplete: false
         )
-        XCTAssertEqual(context.source, .gymAssumption)
-        XCTAssertEqual(context.effectiveProfile.availability(for: .rack), .available,
-                       "gymFull gewinnt — individuelle Korrektur ohne confirmedComplete hat keinen Effekt")
-        XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .available)
+        XCTAssertEqual(context.source, .gymAssumption, "eine Annahme mit Ausschluessen bleibt eine Annahme")
+        XCTAssertTrue(context.isAssumption)
+        XCTAssertEqual(context.effectiveProfile.availability(for: .rack), .unavailable)
+        XCTAssertEqual(context.effectiveProfile.availability(for: .cableStation), .unavailable)
+        XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .available, "alles Uebrige bleibt Standardannahme")
+        XCTAssertNotEqual(context.effectiveProfile.availability(for: .landmine), .available,
+                          "ein positiver Eintrag allein erweitert die Annahme nicht (Spezialgeraet bleibt unbestaetigt)")
+        let untouched = EquipmentPlanningResolver.resolve(
+            environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
+        )
+        XCTAssertEqual(untouched.effectiveProfile, UserEquipmentProfile.gymFull, "ohne Ausschluss ist es unveraendert die Standardannahme")
+    }
+
+    /// Ausschluesse gelten nur fuer die Gym-Annahme: eine abgeschlossene Erfassung gewinnt weiterhin vollstaendig.
+    func testConfirmedProfileStillReplacesTheAssumptionEntirely() {
+        var individual = UserEquipmentProfile()
+        individual.availability[.dumbbell] = .available
+        individual.confirmRemainingAsUnavailable()
+        let context = EquipmentPlanningResolver.resolve(environment: .gym, individualProfile: individual, confirmedComplete: true)
+        XCTAssertEqual(context.source, .confirmed)
+        XCTAssertEqual(context.effectiveProfile.availability(for: .barbell), .unavailable)
+        XCTAssertEqual(context.effectiveProfile.availability(for: .dumbbell), .available)
     }
 
     /// gymFull hat Kettlebell bereits als available. Individuelle Zaehlangaben
@@ -208,10 +230,11 @@ final class EquipmentPlanningContextTests: XCTestCase {
     /// und ein Standard-Item explizit als fehlend bestaetigt), muss
     /// `isStale` das erkennen — "veränderte Inhalte benötigen erneute
     /// Freigabe" (Vorgabe wörtlich).
-    /// Individuelle Korrekturen ohne confirmedComplete aendern das effektive
-    /// Gym-Profil nicht (gymFull bleibt). Vorschau und Übernahme liefern
-    /// dasselbe gymFull → kein Stale.
-    func testGymSelectionNotStaleWhenIndividualCorrectionWithoutConfirmation() {
+    /// P0 Evidenzbasierte Planung: ein individuell AUSGESCHLOSSENES Geraet ueberlagert die Gym-Annahme auch ohne
+    /// confirmedComplete (`EquipmentPlanningResolver`) - frueher blieb `gymFull` unveraendert (kein Stale). Jetzt aendert
+    /// der Ausschluss das effektive Profil, eine Vorschau mit der unveraenderten Annahme ist veraltet und braucht erneute
+    /// Freigabe - genau die "veraenderte Inhalte benoetigen erneute Freigabe"-Regel dieser Gegenprobe.
+    func testGymSelectionBecomesStaleWhenAnIndividualExclusionChangesTheAssumption() {
         let template = ProgramTemplates.all.first { $0.id == "hybrid_balanced" }!
         let initialContext = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false
@@ -226,8 +249,9 @@ final class EquipmentPlanningContextTests: XCTestCase {
         let laterContext = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: corrected, confirmedComplete: false
         )
-        // Beide Kontexte liefern gymFull — identisches effektives Profil, kein Stale
-        XCTAssertFalse(previewSelection.isStale(comparedTo: laterContext.effectiveProfile),
-                       "Ohne confirmedComplete bleibt gymFull unveraendert — kein Stale")
+        XCTAssertEqual(laterContext.source, .gymAssumption, "der Ausschluss macht aus der Annahme keine bestaetigte Ausstattung")
+        XCTAssertEqual(laterContext.effectiveProfile.availability(for: .barbell), .unavailable)
+        XCTAssertTrue(previewSelection.isStale(comparedTo: laterContext.effectiveProfile),
+                      "Mit ausgeschlossener Langhantel unterscheidet sich das effektive Profil - die Vorschau ist veraltet")
     }
 }

@@ -23,8 +23,8 @@ import SwiftData
 @MainActor
 public enum DeloadManager {
 
-    /// Standard-Reduktion: 50% — mittig im evidenzbasierten Deload-Band
-    /// (40-60% Last bei gleichbleibender Bewegung).
+    /// Standard-Reduktion: 50% — gaengige Praxis-Faustregel (40-60% Last bei gleichbleibender Bewegung), eine
+    /// Produktentscheidung; die Quellen in `docs/TRAININGSPLANUNG_EVIDENZ.md` belegen keinen bestimmten Deload-Faktor.
     public static let defaultFactor: Double = 0.5
 
     /// Standard-Dauer einer Deload-Woche in Tagen.

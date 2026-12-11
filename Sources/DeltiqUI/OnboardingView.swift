@@ -157,9 +157,17 @@ public struct OnboardingView: View {
     /// Gym ist und keine individuelle Erfassung abgeschlossen wurde.
     private var equipmentPlanningContext: EquipmentPlanningContext {
         EquipmentPlanningResolver.resolve(
-            environment: environment, individualProfile: equipmentProfile,
+            environment: environment, individualProfile: individualEquipmentProfile,
             confirmedComplete: equipmentProfileConfirmedComplete
         )
+    }
+
+    /// Im Gym gibt es im Onboarding keine verpflichtende Erfassung: solange sie nicht ueber das optionale Sheet
+    /// abgeschlossen ist, gilt die Standardannahme. Angaben, die noch von einem frueheren Home-Gym-/Ohne-Equipment-Entwurf
+    /// stammen ("Zurueck" und Ort wechseln, `equipmentProfile` bleibt bewusst vorbelegt), sind KEINE Ausschluesse fuer
+    /// dieses Gym - der Resolver gibt ausdruecklich als nicht vorhanden gemeldete Geraete Vorrang vor der Annahme.
+    private var individualEquipmentProfile: UserEquipmentProfile {
+        environment == .gym && !equipmentProfileConfirmedComplete ? UserEquipmentProfile() : equipmentProfile
     }
 
     // Step 4 — Präferenzen + Plan
@@ -190,6 +198,17 @@ public struct OnboardingView: View {
     @State private var customPlanResult: PlanGenerator.Result?
     @State private var customPlanEnduranceModality: EnduranceModality?
     @State private var enduranceModality: EnduranceModality?
+
+    /// P0 Onboarding-Planempfehlung: bewusstes "Ohne Plan starten". "Fertig" uebernimmt dann KEINE Empfehlung (weder
+    /// Vorlage noch eigenen Plan); jede spaetere Auswahl (Vorlage, Builder) hebt es wieder auf.
+    @State private var planSkipped: Bool = false
+    /// Der Builder startet direkt im Ergebnis (der empfohlene eigene Plan zum Ansehen/Anpassen) statt im Ziel-Schritt.
+    @State private var builderStartsAtResult: Bool = false
+    /// Evidenzbasierte Trainingsplanung (`WeeklyLoadPolicy`): freie Tage sind keine harten Einheiten. Hat der Nutzer mehr
+    /// Tage gewaehlt, als die Empfehlung harte Einheiten vorsieht, erklaert die Karte das und er bestaetigt: Empfehlung oder
+    /// (falls erlaubt) die Hoechstzahl. `nil` = noch nicht entschieden - "Fertig" bleibt dann gesperrt.
+    @State private var frequencyChoice: FrequencyChoice?
+    private enum FrequencyChoice { case recommended, maximum }
 
     // DEL-088: Tag-Auswahl-Sheet, das nach Plan-Adopt erscheint. Sobald
     // `dayPickerTemplate != nil`, oeffnet sich das DayPickerSheet mit dem
@@ -281,6 +300,13 @@ public struct OnboardingView: View {
             .onChange(of: environment) { _, _ in
                 equipmentProfileConfirmedComplete = false
             }
+            // Eine andere Tagezahl oder ein anderer Verlauf ist eine neue Abweichung - die Bestaetigung gilt nicht weiter.
+            .onChange(of: weeklyGoal) { _, _ in
+                frequencyChoice = nil
+            }
+            .onChange(of: resolvedExperienceTrack) { _, _ in
+                frequencyChoice = nil
+            }
             // DEL-056: Plan-Detail-Sheet. Wird auf Step 3 geoeffnet, wenn der
             // User einen Template-Row antippt. Adopt-Button finalisiert die
             // Auswahl und triggert direkt das Onboarding-Finish — sonst
@@ -308,6 +334,7 @@ public struct OnboardingView: View {
                         // hergeleitet (PLAN_SUBSTITUTION_ENGINE.md Abschnitt 4).
                         selectedTemplate = template
                         resolvedPlanSelection = selection
+                        planSkipped = false
                         previewingTemplate = nil
                         dayPickerTemplate = template
                         // DEL-243: ein
@@ -407,9 +434,12 @@ public struct OnboardingView: View {
                 preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile,
                 preseededExperienceTrack: resolvedExperienceTrack,
                 preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
+                preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
+                startAtResult: builderStartsAtResult,
                 onGenerated: { input, result in
                     customPlanInput = input
                     customPlanResult = result
+                    planSkipped = false
                     clearSelectedTemplate()
                     return .success
                 }, onEnduranceModalityChosen: { modality in
@@ -1473,6 +1503,10 @@ public struct OnboardingView: View {
             // PlanMatchmaker.rankPlans — kein zweites Quiz mehr. Top-Match
             // zuerst als grosse Karte, dann 2-3 Alternativen, der Rest
             // eingeklappt.
+            if let deviation = planRequest.frequencyDeviation, customPlanInput == nil, !planSkipped {
+                frequencySection(deviation)
+            }
+
             if let top = rankedTemplates.first {
                 Section {
                     recommendedPlanCard(top)
@@ -1486,42 +1520,17 @@ public struct OnboardingView: View {
                 }
             }
 
-            // Kein passender Plan gefunden (Ziel/Tage/Equipment ohne Katalog-
-            // Template) → prominenter Hinweis mit direktem Plan-Builder-Einstieg.
-            // Alle Onboarding-Antworten sind bereits vorausgefuellt.
-            if rankedPlanResult.isFallback && rankedTemplates.isEmpty {
-                Section {
-                    Button {
-                        showingPlanBuilder = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "wand.and.stars.inverse")
-                                .font(.title2)
-                                .foregroundStyle(.white)
-                                .frame(width: 44, height: 44)
-                                .background(Color.accentColor.gradient)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("onboarding.plan.noMatch.action", bundle: .module)
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                Text("onboarding.plan.noMatch.actionSubtitle", bundle: .module)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                } header: {
-                    Text("onboarding.plan.noMatch.header", bundle: .module)
-                } footer: {
-                    Text("onboarding.plan.noMatch.footer", bundle: .module)
-                        .font(.footnote)
-                }
+            // P0 Onboarding-Planempfehlung: findet der Katalog KEINE passende Vorlage, entsteht der Plan hier aus den
+            // Antworten (Core: `OnboardingPlanRecommender`) - frueher stand an dieser Stelle nur ein Builder-Knopf, und
+            // 38 von 70 Kombinationen aus Ziel x Tage x Einsteiger/Wiedereinsteiger endeten ohne jeden Plan.
+            // Nur wenn auch der Generator nichts liefern kann, bleibt ein sichtbarer Konflikt mit Loesungswegen.
+            switch planRecommendation {
+            case .template:
+                EmptyView()
+            case .generated(let generated):
+                generatedPlanSection(generated)
+            case .conflict(let conflict):
+                planConflictSection(conflict)
             }
 
             let alternatives = Array(rankedTemplates.dropFirst().prefix(3))
@@ -1565,6 +1574,7 @@ public struct OnboardingView: View {
             // "bauen" bewusst kein Vorschlag ist, sondern der Gegenentwurf dazu.
             Section {
                 Button {
+                    builderStartsAtResult = false
                     showingPlanBuilder = true
                 } label: {
                     HStack(spacing: 12) {
@@ -1601,7 +1611,266 @@ public struct OnboardingView: View {
                 Text("onboarding.plan.builderCard.footnote", bundle: .module)
                     .font(.footnote)
             }
+
+            // P0 Onboarding-Planempfehlung: bewusstes Ueberspringen. Ohne diese Zeile uebernimmt "Fertig" IMMER die
+            // Empfehlung (Vorlage oder eigener Plan) - es gaebe keinen Weg mehr, das Onboarding ohne Plan abzuschliessen.
+            Section {
+                Button {
+                    planSkipped.toggle()
+                    if planSkipped {
+                        clearSelectedTemplate()
+                        clearCustomPlan()
+                    }
+                } label: {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("onboarding.plan.skip.title", bundle: .module)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text("onboarding.plan.skip.subtitle", bundle: .module)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: planSkipped ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(planSkipped ? Color.green : Color.secondary)
+                            .font(.title3)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(planSkipped ? [.isSelected] : [])
+            }
         }
+    }
+
+    /// P0 Onboarding-Planempfehlung: Karte fuer den aus den Antworten erzeugten Plan (keine passende Vorlage). Die
+    /// Wochenstruktur, die Dosierung und die Hinweise stehen direkt auf der Karte (dieselbe Analyse und dieselben
+    /// Dosierungssaetze wie im Plan-Builder); "Ansehen & anpassen" oeffnet den Builder direkt im Ergebnis - derselbe
+    /// Plan, frei aenderbar -, "Fertig" uebernimmt ihn unveraendert.
+    @ViewBuilder
+    private func generatedPlanSection(_ generated: GeneratedPlanRecommendation) -> some View {
+        let days = generated.result.days.map(\.spec)
+        let isChosen = customPlanInput == nil && !planSkipped
+        let dosingKeys = DosingExplanation.keys(for: generated.input, days: days)
+        let notices = PlanCoverageNotice.notices(for: generated.result, input: generated.input)
+        Section {
+            Button {
+                builderStartsAtResult = true
+                showingPlanBuilder = true
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "wand.and.stars")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .frame(width: 48, height: 48)
+                            .background(Color.deltiqOrange.gradient)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("onboarding.plan.generated.title", bundle: .module)
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(2)
+                            Text("onboarding.plan.generated.subtitle", bundle: .module)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                        Spacer()
+                        if isChosen {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                                .font(.title3)
+                        }
+                    }
+                    reasonLine(String(
+                        format: String(localized: "onboarding.plan.reason.days", bundle: .module), generated.trainingDayCount
+                    ))
+                    if generated.recoveryDayCount > 0 {
+                        reasonLine(String(
+                            format: String(localized: "onboarding.plan.generated.recovery", bundle: .module),
+                            generated.recoveryDayCount
+                        ))
+                    }
+                    if !notices.isEmpty {
+                        PlanCoverageNoticeView(notices: notices)
+                    }
+                    firstWeekPreview(days: days)
+                    ForEach(dosingKeys, id: \.self) { key in
+                        Text(String(localized: String.LocalizationValue(key), bundle: .module))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Label {
+                        Text("onboarding.plan.generated.review", bundle: .module)
+                    } icon: {
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.deltiqOrange)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.deltiqOrange.opacity(0.08))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(Color.deltiqOrange.opacity(0.3), lineWidth: 1)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } header: {
+            Text("onboarding.plan.recommended", bundle: .module)
+        } footer: {
+            Text("onboarding.plan.generated.footnote", bundle: .module)
+                .font(.footnote)
+        }
+    }
+
+    /// P0 Onboarding-Planempfehlung: auch der Generator liefert keinen Plan - der Nutzer sieht den Grund und waehlt
+    /// den Weg (mehr Tage, anderes Ziel, eigener Plan im Builder oder bewusst ohne Plan). "Fertig" bleibt bis dahin
+    /// gesperrt (`hasUnresolvedPlanConflict`), statt still ohne Plan zu enden.
+    @ViewBuilder
+    private func planConflictSection(_ conflict: OnboardingPlanConflict) -> some View {
+        Section {
+            switch conflict {
+            case .tooFewDays(let tooFew):
+                Text(String(
+                    format: String(localized: "onboarding.plan.conflict.tooFewDays", bundle: .module),
+                    tooFew.requiredDays, tooFew.availableDays
+                ))
+                .font(.callout)
+                Button {
+                    weeklyGoal = tooFew.requiredDays
+                } label: {
+                    Text(String(
+                        format: String(localized: "onboarding.plan.conflict.raiseDays", bundle: .module), tooFew.requiredDays
+                    ))
+                }
+                Button {
+                    discardPlanSelection()
+                    step = .coachingStyle
+                } label: {
+                    Text("onboarding.plan.conflict.changeGoal", bundle: .module)
+                }
+            case .noExercises:
+                Text("onboarding.plan.conflict.noExercises", bundle: .module)
+                    .font(.callout)
+                Button {
+                    builderStartsAtResult = false
+                    showingPlanBuilder = true
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "wand.and.stars.inverse")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .frame(width: 44, height: 44)
+                            .background(Color.accentColor.gradient)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("onboarding.plan.noMatch.action", bundle: .module)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text("onboarding.plan.noMatch.actionSubtitle", bundle: .module)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        } header: {
+            Text("onboarding.plan.noMatch.header", bundle: .module)
+        } footer: {
+            if case .noExercises = conflict {
+                Text("onboarding.plan.noMatch.footer", bundle: .module)
+                    .font(.footnote)
+            }
+        }
+    }
+
+    /// P0 Onboarding-Planempfehlung: es gibt weder eine Vorlage noch einen erzeugbaren Plan (Konflikt), und der Nutzer
+    /// hat weder bewusst uebersprungen noch einen Plan gebaut - "Fertig" waere ein stilles Ende ohne Plan.
+    private var hasUnresolvedPlanConflict: Bool {
+        guard !planSkipped, customPlanInput == nil, selectedTemplate == nil else { return false }
+        if case .conflict = planRecommendation { return true }
+        return false
+    }
+
+    /// Weniger harte Tage als gewaehlte Tage, und der Nutzer hat das weder bestaetigt noch den Plan selbst gebaut bzw.
+    /// bewusst uebersprungen: "Fertig" waere eine stille Abweichung vom Wunsch (`frequencySection`).
+    private var hasUnconfirmedFrequency: Bool {
+        guard !planSkipped, customPlanInput == nil else { return false }
+        return planRequest.frequencyDeviation != nil && frequencyChoice == nil
+    }
+
+    /// Evidenzbasierte Trainingsplanung: die Abweichung von den gewaehlten Tagen wird erklaert (vorsichtige Produktregel,
+    /// keine wissenschaftliche Obergrenze) und bestaetigt - Empfehlung oder, falls erlaubt, die Hoechstzahl harter Tage.
+    @ViewBuilder
+    private func frequencySection(_ deviation: WeeklyLoadPolicy.Deviation) -> some View {
+        Section {
+            if deviation.canRaise {
+                Text(String(
+                    format: String(localized: "onboarding.plan.frequency.explain", bundle: .module),
+                    deviation.availableDays, deviation.recommendedTrainingDays
+                ))
+                .font(.callout)
+            } else {
+                Text(String(
+                    format: String(localized: "onboarding.plan.frequency.explainExperienced", bundle: .module),
+                    deviation.availableDays, deviation.recommendedTrainingDays
+                ))
+                .font(.callout)
+            }
+            frequencyOption(
+                title: String(
+                    format: String(localized: "onboarding.plan.frequency.option.recommended", bundle: .module),
+                    deviation.recommendedTrainingDays
+                ),
+                isSelected: frequencyChoice == .recommended
+            ) { frequencyChoice = .recommended }
+            if deviation.canRaise {
+                frequencyOption(
+                    title: String(
+                        format: String(localized: "onboarding.plan.frequency.option.maximum", bundle: .module),
+                        deviation.maximumChoice
+                    ),
+                    isSelected: frequencyChoice == .maximum
+                ) { frequencyChoice = .maximum }
+            }
+        } header: {
+            Text("onboarding.plan.frequency.header", bundle: .module)
+        } footer: {
+            if frequencyChoice == nil {
+                Text("onboarding.plan.frequency.confirm.hint", bundle: .module)
+                    .font(.footnote)
+            }
+        }
+    }
+
+    private func frequencyOption(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? Color.green : Color.secondary)
+                    .font(.title3)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     /// Fix "doppeltes Onboarding": die Antworten, mit denen der
@@ -1609,39 +1878,38 @@ public struct OnboardingView: View {
     /// dient zugleich als `preferredDays`, eine zweite "wie oft"-Frage nur
     /// fuers Matching gaebe es sonst doppelt.
     private var planMatchAnswers: QuizAnswers {
-        QuizAnswers(
-            goal: trainingGoal,
-            experience: (resolvedExperienceTrack ?? .experienced).asExperienceLevel,
-            preferredDays: weeklyGoal,
-            environment: environment,
-            equipmentPreferences: derivedLegacyEquipment,
-            // Smart-Onboarding-Epic Phase 4: das volle, lebende Profil geht
-            // IMMER mit — auch vor der vollstaendigen Bestaetigung. Eine
-            // unvollstaendige Erfassung liefert dadurch korrekt `.unknown`
-            // (siehe PlanEquipmentChecker), nie einen verfruehten Ausschluss
-            // UND nie ein stillschweigendes "passt schon". Unabhaengiges
-            // Review PR #309 Runde 5 (Issue #308): `equipmentPlanningContext.
-            // effectiveProfile` statt des rohen `equipmentProfile`, damit ein
-            // unbestaetigter Gym-User hier dieselbe Annahme (`.gymFull`) fuers
-            // Matching sieht wie Vorschau/Uebernahme (sonst raet das Matching
-            // faelschlich auf ein komplett leeres Profil und bevorzugt
-            // Koerpergewicht-Plaene fuer einen Gym-User ohne jede Bestaetigung).
-            equipmentProfile: equipmentPlanningContext.effectiveProfile,
-            enduranceModality: enduranceModality
+        planRequest.quizAnswers
+    }
+
+    /// P0 Onboarding-Planempfehlung: ALLE Antworten, die in die Planempfehlung eingehen - EINE Eingabe fuer das
+    /// Vorlagen-Ranking, den aus den Antworten erzeugten Plan und die Testmatrix (`OnboardingPlanRequest`, Core).
+    /// Smart-Onboarding-Epic Phase 4 / Review PR #309 Runde 5 (Issue #308): der EFFEKTIVE Planungskontext geht mit
+    /// (`equipmentPlanningContext`, inkl. der Gym-Annahme) - ein unvollstaendig erfasstes Profil liefert dadurch
+    /// korrekt `.unknown` statt eines verfruehten Ausschlusses oder eines stillen "passt schon", und Matching, Vorschau
+    /// und Uebernahme sehen dasselbe Profil.
+    private var planRequest: OnboardingPlanRequest {
+        OnboardingPlanRequest(
+            goal: trainingGoal, track: resolvedExperienceTrack, days: weeklyGoal, environment: environment,
+            equipmentContext: equipmentPlanningContext, confirmedLegacyEquipment: derivedLegacyEquipment,
+            enduranceModality: enduranceModality,
+            baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+            firstWeekIntensity: onboardingFirstWeekIntensity,
+            useMaximumTrainingDays: frequencyChoice == .maximum
         )
+    }
+
+    /// P0 Onboarding-Planempfehlung: der produktive Empfehlungsweg - Vorlage, sonst eigener Plan, sonst Konflikt.
+    private var planRecommendation: OnboardingPlanRecommendation {
+        OnboardingPlanRecommender.recommend(planRequest)
     }
 
     /// Komplettes Matcher-Ergebnis samt Fallback-Kennzeichnung (UX-Fix
     /// "Empfehlung wirkt immer gleich" Punkt 5) fuer die aktuellen
     /// Onboarding-Antworten. `experienceTrack` filtert zusaetzlich reine
     /// Expertenplaene fuer Starter/Wiedereinsteiger komplett raus (siehe
-    /// `PlanMatchmaker`).
+    /// `PlanMatchmaker`). Dieselbe Rangliste, auf der `planRecommendation` aufbaut.
     private var rankedPlanResult: PlanMatchmaker.RankedPlanResult {
-        PlanMatchmaker.rankPlansDetailed(
-            for: planMatchAnswers,
-            templates: ProgramTemplates.all,
-            experienceTrack: resolvedExperienceTrack
-        )
+        OnboardingPlanRecommender.rankedTemplates(for: planRequest)
     }
 
     /// Nach Score sortierte Templates — reine Bequemlichkeits-Projektion auf
@@ -1744,13 +2012,19 @@ public struct OnboardingView: View {
     /// Scroll-Geste innerhalb des tappbaren Karten-`Button` entsteht.
     @ViewBuilder
     private func firstWeekPreview(_ template: ProgramTemplate) -> some View {
+        firstWeekPreview(days: template.days)
+    }
+
+    /// P0 Onboarding-Planempfehlung: dieselbe Tagesraster-Zeile fuer jede Tagesliste - Vorlage ODER erzeugter Plan.
+    @ViewBuilder
+    private func firstWeekPreview(days: [DaySpec]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("onboarding.plan.firstWeek.title", bundle: .module)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.Deltiq.textSecondary)
                 .padding(.top, 6)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 6)], alignment: .leading, spacing: 6) {
-                ForEach(template.days, id: \.sequenceIndex) { day in
+                ForEach(days, id: \.sequenceIndex) { day in
                     VStack(spacing: 2) {
                         Text("\(day.sequenceIndex)")
                             .font(.caption2.weight(.bold))
@@ -2004,8 +2278,10 @@ public struct OnboardingView: View {
             // und "Spaeter" sind alle gleichwertig gueltige Abschluesse.
             return true
         case .preferencesAndPlan:
-            // Plan + Reminder sind beide optional — immer fertig erlaubt.
-            return true
+            // Plan + Reminder sind beide optional — fertig ist erlaubt, ausser ein Konflikt ohne jeden Plan ist noch
+            // ungeloest (P0 Onboarding-Planempfehlung): dann waehlt der Nutzer bewusst einen Weg (mehr Tage, anderes
+            // Ziel, eigener Plan, "Ohne Plan starten"), statt still ohne Plan zu enden.
+            return !hasUnresolvedPlanConflict && !hasUnconfirmedFrequency
         }
     }
 
@@ -2061,6 +2337,7 @@ public struct OnboardingView: View {
         clearCustomPlan()
         resolvedPlanSelection = nil
         selectedWeekdays = []
+        planSkipped = false
     }
 
     // MARK: - Validation
@@ -2166,7 +2443,7 @@ public struct OnboardingView: View {
         // Teil-Auswahl ("später einrichten" nach 2 von 10 Kategorien) geht
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
-        profile.equipmentProfile = equipmentProfile
+        profile.equipmentProfile = individualEquipmentProfile
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
         // DEL-207: Wochenziel aus dem Coaching-Step — der Kalender-Streak
         // (DEL-203) zählt ab Tag 1 gegen dieses Ziel.
@@ -2232,6 +2509,21 @@ public struct OnboardingView: View {
         // durchlaufene Screen der App. `profileDidSave` gated die
         // optionalen Plan-Zweige: ein Plan auf einem nicht persistierten
         // Profil zu erzeugen waere ohnehin sinnlos.
+        // P0 Onboarding-Planempfehlung: hat der Nutzer nichts ausdruecklich gewaehlt, uebernimmt "Fertig" die
+        // Empfehlung - eine Vorlage ODER, wenn der Katalog keine passende hat, den aus den Antworten erzeugten Plan
+        // (dasselbe Input/Result-Paar, das die Karte zeigt, wie ein Builder-Ergebnis 1:1 uebernommen). Ein bewusstes
+        // "Ohne Plan starten" (`planSkipped`) uebernimmt nichts. Die lokalen Namen ueberdecken die gleichnamigen
+        // Eigenschaften, damit beide Zweige unten unveraendert auf Builder-Plan bzw. Vorlage schauen.
+        let generatedRecommendation: GeneratedPlanRecommendation?
+        if !planSkipped, case .generated(let generated) = planRecommendation {
+            generatedRecommendation = generated
+        } else {
+            generatedRecommendation = nil
+        }
+        let customPlanInput = self.customPlanInput ?? generatedRecommendation?.input
+        let customPlanResult = self.customPlanResult ?? generatedRecommendation?.result
+        let recommendedTemplate = planSkipped ? nil : rankedTemplates.first
+
         let profileDidSave: Bool
         do {
             try modelContext.save()
@@ -2241,7 +2533,7 @@ public struct OnboardingView: View {
             // Audit B7: ein beabsichtigter Plan entfaellt hier still (beide Zweige unten haengen
             // an `profileDidSave`) - der Nutzer bekommt denselben Dashboard-Hinweis wie bei einem
             // Plan-Speicherfehler.
-            if selectedTemplate != nil || customPlanInput != nil || rankedTemplates.first != nil {
+            if selectedTemplate != nil || customPlanInput != nil || recommendedTemplate != nil {
                 OnboardingPlanCreationNotice.markFailed()
             }
         }
@@ -2265,7 +2557,7 @@ public struct OnboardingView: View {
         // (`rankedTemplates.first`) übernommen — kein neuer Empfehlungsweg,
         // dieselbe Berechnung, die der Screen längst anzeigt.
         if profileDidSave, let template = Self.templateToAdopt(
-            explicit: selectedTemplate, hasCustomPlan: customPlanInput != nil, recommended: rankedTemplates.first
+            explicit: selectedTemplate, hasCustomPlan: customPlanInput != nil, recommended: recommendedTemplate
         ) {
             // Smart-Onboarding-Epic Phase 5.4 (PLAN_SUBSTITUTION_ENGINE.md
             // Abschnitt 4): "Before saving, recheck against the current

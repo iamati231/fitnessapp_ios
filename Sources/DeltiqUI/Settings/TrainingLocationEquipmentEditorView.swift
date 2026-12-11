@@ -135,16 +135,16 @@ struct TrainingLocationEquipmentEditorView: View {
             // Dialog vorbei. Ohne Aenderungen (`!isDirty`) bleibt es normal
             // moeglich (direktes Schliessen).
             .interactiveDismissDisabled(isDirty || pendingEquipmentAdaptation != nil || pendingEnvSwap != nil || pendingEnvRestore != nil)
-            .onAppear {
-                if draftEnvironment == .gym, !profile.equipmentProfileConfirmedComplete {
-                    equipmentTouched = true
-                }
-            }
+            // P0 Evidenzbasierte Planung: das reine Oeffnen und Speichern des Editors bestaetigt die Gym-Standardannahme
+            // NICHT mehr (vorher setzte `.onAppear` die Beruehrung - ein unveraendertes Speichern machte aus der Annahme
+            // eine "bestaetigte" Ausstattung und stufte acht Spezialgeraete als nicht vorhanden ein, woraufhin die
+            // Plan-Anpassung Uebungen tauschen konnte). Bestaetigt wird nur, was der Nutzer wirklich anfasst.
             .onChange(of: draftEnvironment) { _, newValue in
                 switch newValue {
                 case .gym:
+                    // Standardannahme zur Anzeige vorbelegen - bewusst nicht "beruehrt": sie ist keine Aussage des Nutzers.
                     draftEquipmentProfile = .gymFull
-                    equipmentTouched = true
+                    equipmentTouched = false
                 case .noEquipment:
                     var bodyweight = UserEquipmentProfile()
                     bodyweight.confirmRemainingAsUnavailable()
@@ -472,6 +472,10 @@ struct TrainingLocationEquipmentEditorView: View {
         profile.equipmentProfile = draftEquipmentProfile
         if equipmentTouched {
             profile.confirmEquipmentProfileComplete()
+        } else if draftEnvironment == .gym, originalEnvironment != .gym {
+            // Ort gewechselt, Ausstattung nicht angefasst: eine fruehere Bestaetigung (Home-Gym/Ohne Equipment) gilt nicht
+            // fuer das Gym - es bleibt bei der Standardannahme, nie als bestaetigt gespeichert.
+            profile.equipmentProfileConfirmedComplete = false
         }
 
         // Task 5: vorher GAR kein `context.save()` — `profile` ist

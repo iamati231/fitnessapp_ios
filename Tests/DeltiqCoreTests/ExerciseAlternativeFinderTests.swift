@@ -4,6 +4,62 @@ import XCTest
 /// UI-Ticket ("Plan Bauen Schritt 3: Template-Layout und Übungsalternativen").
 final class ExerciseAlternativeFinderTests: XCTestCase {
 
+    // MARK: - P0 Evidenzbasierte Planung: Ranking statt Alphabet
+
+    /// Jede Alternative ist mindestens so nah am Original wie die danach folgende (stabil nach Name bei Gleichstand), und
+    /// hat ein Kandidat dasselbe Bewegungsmuster wie das Original, steht der erste Treffer nie mit einem anderen Muster.
+    func testAlternativesAreRankedByClosenessToTheOriginalNotAlphabetically() {
+        let pool: Set<Equipment> = [.barbell, .dumbbell, .machine, .cable, .bodyweight, .kettlebell, .band]
+        var checkedOriginals = 0
+        var rankedDiffersFromAlphabet = 0
+        for original in ExerciseLibraryData.all where !original.isCardio && original.planPattern.isStrengthStimulus {
+            let result = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: pool, maxExperience: .advanced, limit: 50
+            )
+            guard result.count >= 3 else { continue }
+            checkedOriginals += 1
+            let scores = result.map { ExerciseAlternativeFinder.rankScore($0, replacing: original) }
+            for index in 1..<result.count {
+                XCTAssertGreaterThanOrEqual(scores[index - 1], scores[index], "\(original.name): Ranking nicht absteigend")
+                if scores[index - 1] == scores[index] {
+                    XCTAssertLessThan(result[index - 1].name, result[index].name, "\(original.name): Gleichstand nicht nach Name")
+                }
+            }
+            if result.contains(where: { $0.movementPattern == original.movementPattern }) {
+                XCTAssertEqual(result[0].movementPattern, original.movementPattern, "\(original.name): bestes Muster zuerst")
+            }
+            if result.map(\.name) != result.map(\.name).sorted() { rankedDiffersFromAlphabet += 1 }
+        }
+        XCTAssertGreaterThan(checkedOriginals, 20, "genug Uebungen mit Alternativen geprueft")
+        XCTAssertGreaterThan(rankedDiffersFromAlphabet, 0, "das Ranking muss sich tatsaechlich von der Alphabet-Reihenfolge unterscheiden")
+    }
+
+    /// Ein Spezialgeraet (Landmine/Smith/GHD ...) steht nie VOR einer sonst gleichwertigen Uebung mit gewoehnlichem Geraet.
+    func testSpecialtyEquipmentIsNeverRankedAheadOfAnOtherwiseEquivalentOrdinaryExercise() {
+        let specialty = UserEquipmentProfile.gymFullExcludedSpecialtyItems
+        func isSpecialty(_ spec: ExerciseTemplateSpec) -> Bool {
+            spec.equipmentRequirement?.referencedItems.contains(where: specialty.contains) ?? false
+        }
+        var comparedPairs = 0
+        for original in ExerciseLibraryData.all where !original.isCardio && original.planPattern.isStrengthStimulus {
+            let result = ExerciseAlternativeFinder.alternatives(
+                for: original.name, equipmentPool: [.barbell, .dumbbell, .machine, .cable, .bodyweight, .kettlebell, .band],
+                maxExperience: .advanced, limit: 50
+            )
+            for (index, first) in result.enumerated() where isSpecialty(first) {
+                for later in result[(index + 1)...] where !isSpecialty(later) {
+                    let sameKind = later.movementPattern == first.movementPattern && later.planPattern == first.planPattern
+                        && later.difficultyLevel == first.difficultyLevel
+                        && (ExerciseMediaProvider.gifFileName(forExerciseName: later.name) != nil)
+                            == (ExerciseMediaProvider.gifFileName(forExerciseName: first.name) != nil)
+                    comparedPairs += 1
+                    XCTAssertFalse(sameKind, "\(original.name): Spezialgeraet \(first.name) vor gleichwertigem \(later.name)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(comparedPairs, 0, "der Vergleich muss tatsaechlich Spezialgeraete sehen")
+    }
+
     // MARK: - alternatives(for:equipmentPool:maxExperience:)
 
     func testAlternativesExcludesTheOriginalExerciseItself() {

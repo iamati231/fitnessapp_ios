@@ -147,6 +147,10 @@ public struct PlanBuilderView: View {
     /// Profil nachgeladen.
     private let preseededFirstWeekIntensity: FirstWeekIntensity?
 
+    /// Evidenzbasierte Trainingsplanung: der Nutzer hat im Onboarding die HOECHSTZAHL harter Tage statt der Empfehlung
+    /// bestaetigt (`WeeklyLoadPolicy`) - "Ansehen & anpassen" zeigt dann genau diesen Plan. `false` im eigenstaendigen Einstieg.
+    private let preseededUseMaximumTrainingDays: Bool
+
     /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
     /// Gym-Nutzer muesste sonst jede Ausstattung im Wizard einzeln antippen,
@@ -188,15 +192,22 @@ public struct PlanBuilderView: View {
         preseededEquipmentProfile: UserEquipmentProfile? = nil,
         preseededExperienceTrack: ExperienceTrack? = nil,
         preseededFirstWeekIntensity: FirstWeekIntensity? = nil,
+        preseededUseMaximumTrainingDays: Bool = false,
+        startAtResult: Bool = false,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
     ) {
+        // P0 Onboarding-Planempfehlung: der Onboarding-Plan "Ansehen & anpassen" zeigt den empfohlenen Plan sofort im
+        // Ergebnis (Vorschau, Tage/Uebungen aendern, uebernehmen); "Zurueck" fuehrt zu den vorbelegten Antworten. Das
+        // Ergebnis rechnet seine Vorschau beim Erscheinen selbst (`generatePreviewIfNeeded`).
+        _step = State(initialValue: startAtResult ? .result : .types)
         self.onGenerated = onGenerated
         self.onEnduranceModalityChosen = onEnduranceModalityChosen
         self.preseededBaselineBands = preseededBaselineBands
         self.preseededEquipmentProfile = preseededEquipmentProfile
         self.preseededExperienceTrack = preseededExperienceTrack
         self.preseededFirstWeekIntensity = preseededFirstWeekIntensity
+        self.preseededUseMaximumTrainingDays = preseededUseMaximumTrainingDays
         self.hasExplicitEquipmentPreferences = initialInput != nil
         self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
         if let initialInput {
@@ -1418,7 +1429,10 @@ public struct PlanBuilderView: View {
 
     private var currentInput: PlanGeneratorInput {
         let selections: [PlanGeneratorTypeSelection]
+        // P0 Onboarding-Planempfehlung: nur der zielorientierte Pfad kennt Erholungstage (`WeeklyLoadPolicy`).
+        let recoveryDays: Int?
         if isPreSeededFlow {
+            recoveryDays = nil
             // Bug-Fix (Plan bauen Gym-Equipment): configByKind speichert
             // equipmentPool=nil, weil selectKind() zum Zeitpunkt des Tippens
             // die noch unbekannte Ausstattung nicht kennt. Hier - beim Lesen
@@ -1447,14 +1461,23 @@ public struct PlanBuilderView: View {
             // in dieselben `PlanGeneratorTypeSelection`-Eingaben, die der
             // UNVERAENDERTE `PlanGenerator` schon immer erwartet hat - siehe
             // dortige Typ-Doku.
-            selections = GoalDrivenPlanSelectionBuilder.makeSelections(
+            //
+            // P0 Onboarding-Planempfehlung: `WeeklyLoadPolicy.shape` statt `makeSelections` direkt - "5-7 freie Tage"
+            // heisst nicht "5-7 harte Einheiten"; die Obergrenze je Erfahrungsstufe und die Erholungstage sind
+            // dieselbe Regel wie in der Onboarding-Empfehlung (`OnboardingPlanRecommender`), damit "Anpassen" genau
+            // den empfohlenen Plan zeigt.
+            let shape = WeeklyLoadPolicy.shape(
                 goal: selectedTrainingGoal ?? .hybrid,
                 enduranceModality: selectedEnduranceModality,
                 totalDaysPerWeek: totalDaysPerWeek,
                 sessionDurationMinutes: sessionDurationMinutes,
                 experience: experience,
-                equipmentPreferences: equipmentPreferences
+                equipmentPreferences: equipmentPreferences,
+                track: preseededExperienceTrack ?? profiles.first?.experienceTrack,
+                useMaximumTrainingDays: preseededUseMaximumTrainingDays
             )
+            selections = shape.selections
+            recoveryDays = shape.activeRecoveryDays
         }
         // Eigenstaendiger "+"-Einstieg (kein `preseededBaselineBands`): der gespeicherte Start-Check zaehlt - wie bei
         // Vorlagen-Picker und "Neu rechnen" -, sonst bekaeme ein "sehr niedrig"-Nutzer hier andere Uebungen und keine
@@ -1472,7 +1495,8 @@ public struct PlanBuilderView: View {
             baselineBands: preseededBaselineBands ?? storedBands ?? .conservative,
             equipmentProfile: preseededEquipmentProfile,
             experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
-            firstWeekIntensity: preseededFirstWeekIntensity
+            firstWeekIntensity: preseededFirstWeekIntensity,
+            activeRecoveryDays: recoveryDays
         )
     }
 

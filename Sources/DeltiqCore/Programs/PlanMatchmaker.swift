@@ -513,35 +513,23 @@ public enum PlanMatchmaker {
         }
     }
 
-    /// Wenn die K.O.-Kriterien ALLES rausfiltern (extrem strenge Auswahl
-    /// wie "Powerlifting + No-Equipment + 2 Tage"), liefern wir wenigstens
-    /// die "harmlosen" Bodyweight-Plaene zurueck statt einer leeren Liste —
-    /// aber NUR, solange sie tatsaechlich bestaetigt Track- und Equipment-
-    /// vertraeglich sind. Zwei Stufen, strikt in dieser Prioritaet:
-    ///   1. Tage-Obergrenze UND Track UND Equipment respektiert.
-    ///   2. Nur Track UND Equipment respektiert (Tage-Obergrenze faellt als
-    ///      einzige Praeferenz zuerst — ein laengerer, aber sicherer Plan
-    ///      schlaegt einen kurzen ungeeigneten).
-    ///
-    /// Plan-Katalog-Audit Befund 4, verschaerft: eine fruehere Fassung hatte
-    /// zwei weitere, noch laxere Notfall-Stufen ("nur Equipment, Track faellt"
-    /// / "weder Track noch Equipment") — mit dem heutigen Katalog unerreichbar
-    /// (siehe `testFallbackNeverDropsConfirmedTrackOrEquipmentEvenAsLastResort`:
-    /// `bodyweight_mastery` ist komplett unannotiert und damit IMMER
-    /// equipment-ok, egal was der Nutzer bestaetigt hat), aber als Garantie
-    /// der Funktion selbst falsch: eine kuenftige Katalog-Aenderung (z.B. die
-    /// in PLAN_CATALOG_AUDIT.md dokumentierte Luecke "Tuerrahmen/Dip-Barren
     /// Ziel-Kompatibilitaets-Hard-Filter: verhindert, dass ein Ausdauer-Nutzer
     /// einen reinen Kraft-Plan bekommt oder ein Kraft-Nutzer einen Ausdauer-Plan.
     /// `.weightLoss` schliesst Kraft-/Hypertrophie-Templates ausdruecklich ein —
     /// Muskeln schuetzen im Kaloriendefizit, kein CrossFit-Automatismus.
+    ///
+    /// P0 Onboarding-Planempfehlung: ein Hybrid-Template (Kraft + Lauftage, z.B. `hybrid_beginner` mit zwei Lauftagen)
+    /// ist KEIN Muskelaufbau-, Maximalkraft- oder Funktionell-Plan - es wurde diesen Zielen bisher nur wegen seines
+    /// `.hybrid`-Tags zugelassen und war so fuer Starter/Wiedereinsteiger mit 4 Tagen die EINZIGE Empfehlung: ein
+    /// Muskelaufbau-Nutzer bekam zwei Lauftage statt Krafttraining. Hybrid-Plaene gehoeren nur zu `.hybrid` und
+    /// `.endurance`; fehlt fuer ein anderes Ziel eine Vorlage, erzeugt `OnboardingPlanRecommender` einen eigenen Plan.
     static func goalCompatible(_ userGoal: TrainingGoal, with template: ProgramTemplate) -> Bool {
         let goals = template.targetGoals
         switch userGoal {
         case .strength:
-            return goals.contains(.strength) || goals.contains(.hybrid)
+            return goals.contains(.strength)
         case .hypertrophy:
-            return goals.contains(.hypertrophy) || goals.contains(.hybrid)
+            return goals.contains(.hypertrophy)
         case .weightLoss:
             return goals.contains(.weightLoss) || goals.contains(.hypertrophy) || goals.contains(.strength)
         case .endurance:
@@ -549,7 +537,7 @@ public enum PlanMatchmaker {
         case .hybrid:
             return goals.contains(.hybrid) || (goals.contains(.strength) && goals.contains(.endurance))
         case .functional:
-            return goals.contains(.functional) || goals.contains(.hybrid) || goals.contains(.weightLoss)
+            return goals.contains(.functional) || goals.contains(.weightLoss)
         }
     }
 }

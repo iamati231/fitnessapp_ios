@@ -73,14 +73,52 @@ public enum PlanQualityAnalyzer {
     /// Ausdauer-Selections (Laufen/Radfahren) werden separat gegen ihre Tage geprueft
     /// (Phase 4): Tagesanzahl je Sportart, Sportart-Kennzeichnung, Dauer-/Streckenziel.
     public static func analyze(_ result: PlanGenerator.Result, input: PlanGeneratorInput) -> PlanQualityReport {
-        let strength = analyzeStrength(result, input: input)
-        let cardio = cardioFindings(result, input: input)
+        // P0 Onboarding-Planempfehlung: Erholungstage gehoeren zu keiner Selection - Tagesanzahl, Pool-, Dosierungs- und
+        // Abdeckungspruefung der Kraft-/Cardio-Tage sehen nur die harten Tage; die Erholungstage prueft `recoveryFindings`.
+        let training = PlanGenerator.Result(
+            days: result.days.filter { !ActiveRecoveryDay.isRecoveryDay($0.spec) }, explanationKey: result.explanationKey
+        )
+        let strength = analyzeStrength(training, input: input)
+        let cardio = cardioFindings(training, input: input)
         return PlanQualityReport(
-            issues: strength.issues + cardio.issues, limitations: strength.limitations + cardio.limitations,
+            issues: strength.issues + cardio.issues + recoveryFindings(result, input: input),
+            limitations: strength.limitations + cardio.limitations,
             weeklyExerciseCount: strength.weeklyExerciseCount, coveredMajorMuscles: strength.coveredMajorMuscles,
             indirectMajorMuscles: strength.indirectMajorMuscles, coveredPatterns: strength.coveredPatterns,
             estimatedSessionMinutes: strength.estimatedSessionMinutes
         )
+    }
+
+    /// Erholungstage (`ActiveRecoveryDay`): so viele wie `input.activeRecoveryDays` verlangt, jeder mit bekannten, fuer
+    /// die Baseline ausfuehrbaren und wirklich LEICHTEN Uebungen (hoechstens 3 Saetze, mindestens RIR 3) - sonst waere
+    /// der "Erholungstag" ein versteckter harter Tag.
+    private static func recoveryFindings(
+        _ result: PlanGenerator.Result, input: PlanGeneratorInput
+    ) -> [PlanQualityReport.Finding] {
+        let recovery = result.days.map(\.spec).filter(ActiveRecoveryDay.isRecoveryDay)
+        let requested = max(input.activeRecoveryDays ?? 0, 0)
+        var issues: [PlanQualityReport.Finding] = []
+        // Ein ganz leerer Plan ist schon als `emptyPlan`/`emptyPool` gemeldet - kein zweiter Befund dazu.
+        if !result.days.isEmpty, recovery.count != requested {
+            issues.append(.init(code: "recoveryDayCountMismatch", detail: "\(recovery.count) Erholungstage statt \(requested)"))
+        }
+        for day in recovery {
+            if day.exercises.isEmpty { issues.append(.init(code: "emptyDay", detail: day.name)) }
+            for exercise in day.exercises {
+                guard let template = ExerciseLibraryData.byName[exercise.name] else {
+                    issues.append(.init(code: "unknownExercise", detail: "\(day.name): \(exercise.name) nicht im Katalog"))
+                    continue
+                }
+                if let minBand = template.effectiveBaselineMinBand, let bands = input.baselineBands,
+                   !bands.band(for: template.primaryMuscle).meetsMinimum(minBand) {
+                    issues.append(.init(code: "bandViolation", detail: "\(day.name): \(exercise.name) braucht Band \(minBand.rawValue)"))
+                }
+                if exercise.sets > 3 || exercise.targetRir < 3 {
+                    issues.append(.init(code: "recoveryDayTooHard", detail: "\(day.name): \(exercise.name) \(exercise.sets) Saetze, RIR \(exercise.targetRir)"))
+                }
+            }
+        }
+        return issues
     }
 
     private static func cardioFindings(
