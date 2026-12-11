@@ -64,8 +64,7 @@ public enum PlanMovementPattern: String, Sendable, CaseIterable, Hashable {
         let name = spec.name.lowercased()
         func has(_ keywords: [String]) -> Bool { keywords.contains { name.contains($0) } }
 
-        // "Cable Lat Stretch" ist ein Kabel-Zug mit geraden Armen, keine Dehnung.
-        if name.contains("stretch") && name != "cable lat stretch" { return .stretch }
+        if name.contains("stretch") { return .stretch }
         if conditioningNames.contains(spec.name) { return .conditioning }
         if let annotated = spec.movementPattern {
             switch annotated {

@@ -6,10 +6,10 @@ final class ExerciseMediaProviderTests: XCTestCase {
     // MARK: Namensnormalisierung
 
     func testNormalizesCaseAndTrimsWhitespace() {
-        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "  Kniebeuge  "), "kniebeuge")
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "  Back Squat  "), "back squat")
         XCTAssertEqual(
             ExerciseMediaProvider.normalizedKey(for: "Bench Press"),
-            ExerciseMediaProvider.normalizedKey(for: "BANKDRÜCKEN")
+            ExerciseMediaProvider.normalizedKey(for: "BENCH PRESS")
         )
     }
 
@@ -18,24 +18,32 @@ final class ExerciseMediaProviderTests: XCTestCase {
         // dieselben Transformationsregeln, damit generierte Keys und
         // Laufzeit-Lookup zusammenpassen.
         XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Reißen (Snatch)"), "reissen snatch")
-        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Incline Bench Press"), "schragbankdrucken aufwarts")
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Schrägbank Öl für Ärmel"), "schragbank ol fur armel")
     }
 
     func testCollapsesPunctuationAndMultipleSpaces() {
-        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Chin-Up"), "klimmzuge eng chin up")
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Chin-Up"), "chin up")
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "  Cable   Pushdown -- (Rope) "), "cable pushdown rope")
     }
 
     /// Klammern werden nur als Satzzeichen entfernt, ihr INHALT bleibt
-    /// erhalten. "Dumbbell Shrug" (Kurzhantel) und "Barbell Shrug" (Langhantel)
-    /// sind zwei verschiedene Uebungen in `ExerciseLibraryData` — wuerden
-    /// sie auf denselben Key kollabieren, bekaeme eine der beiden am Ende
-    /// das GIF der anderen untergeschoben.
+    /// erhalten. "Cable Pushdown (Bar)" und "Cable Pushdown (Rope)" sind zwei
+    /// verschiedene Uebungen in `ExerciseLibraryData` — wuerden sie auf
+    /// denselben Key kollabieren, bekaeme eine der beiden am Ende das GIF der
+    /// anderen untergeschoben.
     func testKeepsParentheticalQualifiersDistinct() {
-        let kh = ExerciseMediaProvider.normalizedKey(for: "Dumbbell Shrug")
-        let lh = ExerciseMediaProvider.normalizedKey(for: "Barbell Shrug")
-        XCTAssertEqual(kh, "shrug kh")
-        XCTAssertEqual(lh, "shrug lh")
-        XCTAssertNotEqual(kh, lh)
+        let bar = ExerciseMediaProvider.normalizedKey(for: "Cable Pushdown (Bar)")
+        let rope = ExerciseMediaProvider.normalizedKey(for: "Cable Pushdown (Rope)")
+        XCTAssertEqual(bar, "cable pushdown bar")
+        XCTAssertEqual(rope, "cable pushdown rope")
+        XCTAssertNotEqual(bar, rope)
+    }
+
+    /// Fruehere deutsche Katalognamen landen auf dem Key ihres englischen Nachfolgers - GIF-Overrides und Mapping
+    /// (englisch verschluesselt) finden sie weiter.
+    func testLegacyGermanNamesShareTheKeyOfTheirEnglishSuccessor() {
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Bankdrücken"), ExerciseMediaProvider.normalizedKey(for: "Bench Press"))
+        XCTAssertEqual(ExerciseMediaProvider.normalizedKey(for: "Kniebeuge"), ExerciseMediaProvider.normalizedKey(for: "Back Squat"))
     }
 
     /// Haerteste Garantie gegen ein falsches GIF: alle 186 echten
@@ -58,8 +66,8 @@ final class ExerciseMediaProviderTests: XCTestCase {
     func testOverrideWinsOverResolvedMap() {
         let gif = ExerciseMediaProvider.gifFileName(
             forExerciseName: "Bench Press",
-            overrides: ["bankdrucken": "override.gif"],
-            resolved: ["bankdrucken": "resolved.gif"]
+            overrides: ["bench press": "override.gif"],
+            resolved: ["bench press": "resolved.gif"]
         )
         XCTAssertEqual(gif, "override.gif")
     }
@@ -68,7 +76,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
         let gif = ExerciseMediaProvider.gifFileName(
             forExerciseName: "Bench Press",
             overrides: [:],
-            resolved: ["bankdrucken": "resolved.gif"]
+            resolved: ["bench press": "resolved.gif"]
         )
         XCTAssertEqual(gif, "resolved.gif")
     }
@@ -76,8 +84,8 @@ final class ExerciseMediaProviderTests: XCTestCase {
     func testOverrideForDifferentExerciseDoesNotLeakIntoAnotherLookup() {
         let gif = ExerciseMediaProvider.gifFileName(
             forExerciseName: "Back Squat",
-            overrides: ["bankdrucken": "override.gif"],
-            resolved: ["kniebeuge": "resolved.gif"]
+            overrides: ["bench press": "override.gif"],
+            resolved: ["back squat": "resolved.gif"]
         )
         XCTAssertEqual(gif, "resolved.gif")
     }
@@ -87,8 +95,8 @@ final class ExerciseMediaProviderTests: XCTestCase {
     func testReturnsNilWhenNameInNeitherMap() {
         let gif = ExerciseMediaProvider.gifFileName(
             forExerciseName: "Komplett unbekannte Uebung",
-            overrides: ["bankdrucken": "a.gif"],
-            resolved: ["kniebeuge": "b.gif"]
+            overrides: ["bench press": "a.gif"],
+            resolved: ["back squat": "b.gif"]
         )
         XCTAssertNil(gif)
     }

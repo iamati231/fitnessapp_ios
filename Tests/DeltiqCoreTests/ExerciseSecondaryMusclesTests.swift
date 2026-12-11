@@ -4,8 +4,8 @@ import XCTest
 final class ExerciseSecondaryMusclesTests: XCTestCase {
 
     func testPrimaryRemovedFromSecondary() {
-        // "ausfallschritt ruckwarts lh" → [.glutes, .quads, .hamstrings, .calves]; primary = .quads
-        let result = ExerciseSecondaryMuscles.filtered(for: "ausfallschritt ruckwarts lh", excluding: .quads)
+        // "barbell rear lunge" → [.glutes, .quads, .hamstrings, .calves]; primary = .quads
+        let result = ExerciseSecondaryMuscles.filtered(for: "barbell rear lunge", excluding: .quads)
         XCTAssertEqual(result, [.glutes, .hamstrings, .calves])
         XCTAssertFalse(result.contains(.quads))
     }
@@ -15,9 +15,9 @@ final class ExerciseSecondaryMusclesTests: XCTestCase {
     /// "Gesaess nicht trainiert".
     func testSquatLungeAndDeadliftFamilyLoadTheGlutes() {
         let keys = [
-            "kniebeuge", "front squat", "goblet squat", "hack squat", "ausfallschritte lh", "ausfallschritte kh",
-            "ausfallschritte bw", "ausfallschritt ruckwarts lh", "ausfallschritt ruckwarts kh", "beinpresse",
-            "kreuzheben konventionell", "kniebeuge bw", "kabel kniebeuge gegengewicht"
+            "back squat", "front squat", "goblet squat", "hack squat", "barbell lunges", "dumbbell lunges",
+            "bodyweight lunges", "barbell rear lunge", "dumbbell rear lunge", "leg press",
+            "conventional deadlift", "bodyweight squat", "counterbalanced cable squat"
         ]
         for key in keys {
             let secondary = ExerciseSecondaryMuscles.byNormalizedName[key]
@@ -31,9 +31,11 @@ final class ExerciseSecondaryMusclesTests: XCTestCase {
     /// Beinpresse "45° Leg Press" ist, galt dann als "Gesaess nicht trainiert". Die Regel gilt deshalb fuer den GANZEN
     /// aktiven Katalog: jede Kniebeuge-/Ausfallschritt-/Beinpressen-/Kreuzheben-Variante belastet das Gesaess.
     func testEverySquatLungeLegPressAndDeadliftVariantInTheCatalogLoadsTheGlutes() {
-        let family = ["kniebeuge", "squat", "ausfallschritt", "beinpresse", "kreuzheben", "good morning"]
+        let family = ["squat", "lunge", "leg press", "deadlift", "good morning"]
         // Keine Gesaess-Last im Sinn der Regel: Quadrizeps-Isolation, Wadenheben an der Beinpresse, Rumpf-/Mobilitaetsuebung.
-        let exempt: Set<String> = ["Sissy Squat", "Leg Press Calf Raise", "Kettlebell Turkish Get-Up (Squat Style)"]
+        let exempt: Set<String> = [
+            "Sissy Squat", "Leg Press Calf Raise", "Sled Leg Press Calf Raise", "Kettlebell Turkish Get-Up (Squat Style)"
+        ]
         let missing = ExerciseLibraryData.all.filter { spec in
             guard !spec.isDeactivated, !spec.isCardio, spec.primaryMuscle != .glutes, !exempt.contains(spec.name) else {
                 return false

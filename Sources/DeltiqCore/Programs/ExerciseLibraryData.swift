@@ -910,7 +910,7 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Cable Standing Row",                        equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableStandingRow",
                              equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
         ExerciseTemplateSpec(name: "Cable Front Raise",                         equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableFrontRaise",                    equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Cable Lat Stretch",                         equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLatStretch",                    equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Straight-Arm Pulldown",                         equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLatStretch",                    equipmentRequirement: .item(.cableStation)),
         ExerciseTemplateSpec(name: "Cable Seated Wide-Grip Row",                equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableEZRow",
                              equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
 

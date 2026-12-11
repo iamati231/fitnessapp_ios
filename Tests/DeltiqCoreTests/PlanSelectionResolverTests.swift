@@ -60,7 +60,7 @@ final class PlanSelectionResolverTests: XCTestCase {
             return XCTFail("hybrid_balanced + KB-only muss .unavailable sein, ist: \(selection.equipmentStatus)")
         }
         let gapNames = gaps.map(\.exerciseName).sorted()
-        XCTAssertEqual(gapNames, ["Dumbbell Curl", "Conventional Deadlift", "Barbell Bent-Over Row", "Romanian Deadlift", "Cable Triceps Pushdown", "Barbell Standing Calf Raise"])
+        XCTAssertEqual(gapNames, ["Dumbbell Curl", "Conventional Deadlift", "Barbell Bent-Over Row", "Romanian Deadlift", "Cable Triceps Pushdown", "Barbell Standing Calf Raise"].sorted())
         XCTAssertNil(selection.variantProfile, "Slot-Resolution ist an kein einzelnes benanntes EquipmentProfile gebunden")
         XCTAssertFalse(selection.isAdapted, "Gaps verhindern reines Adapted-Ergebnis")
         XCTAssertNil(selection.appliedAdaptation, "appliedAdaptation bleibt nil solange gaps vorhanden sind")

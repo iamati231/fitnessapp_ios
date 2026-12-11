@@ -12,7 +12,7 @@ final class PRDetectorTests: XCTestCase {
     }
 
     private func squat(_ weight: Double, _ reps: Int, _ date: Date? = nil) -> LiftAttempt {
-        LiftAttempt(exerciseName: "Back Squat", weightKg: weight, reps: reps,
+        LiftAttempt(exerciseName: "Kniebeuge", weightKg: weight, reps: reps,
                     date: date ?? now)
     }
 
@@ -101,12 +101,12 @@ final class PRDetectorTests: XCTestCase {
 
     func testCardioAttemptsAreIgnored() {
         let cardioRun = LiftAttempt(
-            exerciseName: "Treadmill", weightKg: 0, reps: 30,
+            exerciseName: "Laufband", weightKg: 0, reps: 30,
             date: now, isCardio: true
         )
         let prs = PRDetector.detectPRs(
             sessionLifts: [cardioRun],
-            history: [LiftAttempt(exerciseName: "Treadmill", weightKg: 0, reps: 20,
+            history: [LiftAttempt(exerciseName: "Laufband", weightKg: 0, reps: 20,
                                   date: weekAgo, isCardio: true)]
         )
         XCTAssertTrue(prs.isEmpty,
@@ -118,7 +118,7 @@ final class PRDetectorTests: XCTestCase {
     // refactor.)
 
     func testMixedSessionDetectsLiftPRsAndIgnoresCardio() {
-        let cardio = LiftAttempt(exerciseName: "Treadmill", weightKg: 0, reps: 30,
+        let cardio = LiftAttempt(exerciseName: "Laufband", weightKg: 0, reps: 30,
                                  date: now, isCardio: true)
         let prs = PRDetector.detectPRs(
             sessionLifts: [cardio, bench(85, 5)],
@@ -138,7 +138,7 @@ final class PRDetectorTests: XCTestCase {
         )
         let exercises = Set(prs.map(\.exerciseName))
         XCTAssertTrue(exercises.contains("Bankdruecken"))
-        XCTAssertFalse(exercises.contains("Back Squat"))
+        XCTAssertFalse(exercises.contains("Kniebeuge"))
     }
 
     // MARK: Output ordering
@@ -156,7 +156,7 @@ final class PRDetectorTests: XCTestCase {
                 squat(100, 8, weekAgo)
             ]
         )
-        // First exercise is "Bankdruecken" (alphabetical), then "Back Squat".
+        // First exercise is "Bankdruecken" (alphabetical), then "Kniebeuge".
         // Within each: estimated1RM kind first.
         XCTAssertEqual(prs.first?.exerciseName, "Bankdruecken")
         XCTAssertEqual(prs.first?.kind, .estimated1RM)

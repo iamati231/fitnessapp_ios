@@ -173,7 +173,7 @@ public enum ExerciseLegacyNames {
         "Kabelzug Schulterdrücken": "Cable Shoulder Press",
         "Kabelzug Rudern (stehend)": "Cable Standing Row",
         "Kabelzug Frontheben": "Cable Front Raise",
-        "Kabelzug Latissimus Strecken": "Cable Lat Stretch",
+        "Kabelzug Latissimus Strecken": "Cable Straight-Arm Pulldown",
         "Kabelzug Rudern EZ": "Cable Seated Wide-Grip Row",
         "Kabelzug Flyes unten": "Cable Low Fly",
         "Kabelzug Flyes stehend": "Cable Standing Fly",

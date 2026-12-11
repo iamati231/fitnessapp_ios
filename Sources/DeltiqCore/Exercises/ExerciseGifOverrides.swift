@@ -82,7 +82,7 @@ public enum ExerciseGifOverrides {
             ("cable standing fly", "0188.gif"),
             ("cable low fly", "0179.gif"),
             ("cable front raise", "0162.gif"),
-            ("cable lat stretch", "0238.gif"),
+            ("cable straight arm pulldown", "0238.gif"),
             ("cable seated wide grip row", "0218.gif"),
             ("cable standing row", "0234.gif"),
             ("cable shoulder press", "0219.gif"),
