@@ -149,15 +149,18 @@ final class PlanExperienceReportTests: XCTestCase {
         return result
     }
 
-    /// Urteil des Qualitaetspruefers fuer den erzeugten Plan einer Zelle und die Uebungen seines ersten Tages
-    /// (mit `;` getrennt). Der erzeugte Plan haengt nicht von der Vorlagenliste ab, gilt also fuer jede Variante.
-    static func generatedVerdict(_ cell: Cell, _ track: ExperienceTrack) -> (verdict: PlanQualityReport.Verdict, firstDay: String) {
+    /// Urteil des Qualitaetspruefers fuer den erzeugten Plan einer Zelle, die Codes seiner Einschraenkungen und die
+    /// Uebungen seines ersten Tages (mit `;` getrennt). Der erzeugte Plan haengt nicht von der Vorlagenliste ab,
+    /// gilt also fuer jede Variante.
+    static func generatedVerdict(
+        _ cell: Cell, _ track: ExperienceTrack
+    ) -> (verdict: PlanQualityReport.Verdict, limits: [String], firstDay: String) {
         guard case let .generated(generated) = OnboardingPlanRecommender.generate(request(cell, track)) else {
-            return (.fail, "kein erzeugter Plan")
+            return (.fail, [], "kein erzeugter Plan")
         }
         let report = PlanQualityAnalyzer.analyze(generated.result, input: generated.input)
         let firstDay = generated.result.days.first?.spec.exercises.map(\.name) ?? []
-        return (report.verdict, firstDay.joined(separator: ";"))
+        return (report.verdict, report.limitations.map(\.code), firstDay.joined(separator: ";"))
     }
 
     /// Ab diesem Anteil getauschter Uebungen einer Top-1-Vorlage bei einem realen Start-Check-Band lohnt Phase 4
@@ -302,42 +305,90 @@ final class PlanExperienceReportTests: XCTestCase {
         }
     }
 
+    /// Berichtsfelder fuer eine Menge Uebungen: Anteil je Geraeteart, Saetze und Wiederholungs-Minimum je Uebung.
+    /// `nil` ohne Uebungen.
+    static func mixFields(_ exercises: [ExerciseSpec]) -> String? {
+        guard !exercises.isEmpty else { return nil }
+        let total = Double(exercises.count)
+        var byClass: [String: Int] = [:]
+        for exercise in exercises { byClass[equipmentClass(exercise.name), default: 0] += 1 }
+        func share(_ key: String) -> String { percent(Double(byClass[key] ?? 0) / total) }
+        let sets = Double(exercises.reduce(0) { $0 + $1.sets }) / total
+        let repsMin = Double(exercises.reduce(0) { $0 + $1.repsMin }) / total
+        return "maschineKabel=\(share("maschineKabel")) kurzhantel=\(share("kurzhantel")) langhantel=\(share("langhantel"))"
+            + " koerpergewicht=\(share("koerpergewicht")) uebrige=\(share("uebrige"))"
+            + " saetzeProUebung=\(String(format: "%.2f", sets)) wdhMin=\(String(format: "%.1f", repsMin))"
+    }
+
     /// Nur Kraftuebungen (`!isCardio`): Saetze und Wiederholungen von Ausdauer-Eintraegen sind nicht vergleichbar.
     func testReportGeneratedPlansByExperience() {
         for environment in EnvironmentType.allCases {
             for track in ExperienceTrack.allCases {
                 var cellCount = 0
-                var exerciseCount = 0
-                var totalSets = 0
-                var totalRepsMin = 0
-                var byClass: [String: Int] = [:]
+                var exercises: [ExerciseSpec] = []
                 for cell in Self.cells() where cell.shape.environment == environment {
                     let outcome = Matrix.recommended(Self.scenario(cell, track))
                     guard outcome.kind == .generated else { continue }
                     cellCount += 1
-                    for exercise in outcome.days.flatMap(\.exercises) where !exercise.isCardio {
-                        exerciseCount += 1
-                        totalSets += exercise.sets
-                        totalRepsMin += exercise.repsMin
-                        byClass[Self.equipmentClass(exercise.name), default: 0] += 1
-                    }
+                    exercises += outcome.days.flatMap(\.exercises).filter { !$0.isCardio }
                 }
                 let prefix = "erzeugt \(environment.rawValue) \(track.rawValue) zellen=\(cellCount)"
-                guard exerciseCount > 0 else {
-                    Self.report("\(prefix) uebungen=0")
-                    continue
-                }
-                let total = Double(exerciseCount)
-                func share(_ key: String) -> String { Self.percent(Double(byClass[key] ?? 0) / total) }
-                Self.report(
-                    "\(prefix) maschineKabel=\(share("maschineKabel")) kurzhantel=\(share("kurzhantel"))"
-                        + " langhantel=\(share("langhantel")) koerpergewicht=\(share("koerpergewicht"))"
-                        + " uebrige=\(share("uebrige"))"
-                        + " saetzeProUebung=\(String(format: "%.2f", Double(totalSets) / total))"
-                        + " wdhMin=\(String(format: "%.1f", Double(totalRepsMin) / total))"
-                )
+                Self.report(Self.mixFields(exercises).map { "\(prefix) \($0)" } ?? "\(prefix) uebungen=0")
             }
         }
+    }
+
+    /// Kraftuebungen des Plans, den `generate` fuer diese Zelle baut (unabhaengig davon, ob die App dort eine
+    /// Vorlage empfiehlt); leer, wenn `generate` keinen Plan liefert.
+    static func generatedExercises(_ cell: Cell, _ track: ExperienceTrack) -> [ExerciseSpec] {
+        guard case let .generated(generated) = OnboardingPlanRecommender.generate(request(cell, track)) else { return [] }
+        return generated.result.days.flatMap { $0.spec.exercises }.filter { !$0.isCardio }
+    }
+
+    /// Gleiche Zelle, nur der Track wechselt: baut `generate` fuer Einsteiger und Erfahrene verschiedene Plaene?
+    /// `testReportGeneratedPlansByExperience` zaehlt je Track andere Zellen (nur die, in denen die App heute erzeugt);
+    /// hier ist die Zellenmenge fuer beide Tracks dieselbe.
+    func testReportGeneratedPlansPairedByCell() {
+        for environment in EnvironmentType.allCases {
+            var cellCount = 0
+            var sameExercises = 0
+            var starter: [ExerciseSpec] = []
+            var experienced: [ExerciseSpec] = []
+            for cell in Self.cells() where cell.shape.environment == environment {
+                let forStarter = Self.generatedExercises(cell, .starter)
+                let forExperienced = Self.generatedExercises(cell, .experienced)
+                guard !forStarter.isEmpty, !forExperienced.isEmpty else { continue }
+                cellCount += 1
+                if forStarter.map(\.name) == forExperienced.map(\.name) { sameExercises += 1 }
+                starter += forStarter
+                experienced += forExperienced
+            }
+            Self.report("gepaart \(environment.rawValue) zellen=\(cellCount) gleicheUebungen=\(sameExercises)")
+            if let starterMix = Self.mixFields(starter), let experiencedMix = Self.mixFields(experienced) {
+                Self.report("gepaart \(environment.rawValue) einsteiger \(starterMix)")
+                Self.report("gepaart \(environment.rawValue) erfahren \(experiencedMix)")
+            }
+            // Ein greifbares Beispiel: Muskelaufbau mit 3 Tagen, erster Tag beider Plaene.
+            if let sample = Self.cells().first(where: { $0.shape.environment == environment && $0.days == 3 && $0.goal == .hypertrophy }) {
+                for track in [ExperienceTrack.starter, .experienced] {
+                    Self.report("gepaart-beispiel \(environment.rawValue) \(sample.key) \(track.rawValue) tag1=\(Self.generatedVerdict(sample, track).firstDay)")
+                }
+            }
+        }
+    }
+
+    func testMixFieldsAveragesPerExerciseAndHandlesEmptyInput() throws {
+        XCTAssertNil(Self.mixFields([]))
+        let machine = try XCTUnwrap(ExerciseLibraryData.all.first { $0.equipment == .machine }?.name)
+        let barbell = try XCTUnwrap(ExerciseLibraryData.all.first { $0.equipment == .barbell }?.name)
+        let fields = try XCTUnwrap(Self.mixFields([
+            ExerciseSpec(name: machine, sets: 2, repsMin: 10, repsMax: 12),
+            ExerciseSpec(name: barbell, sets: 4, repsMin: 6, repsMax: 8)
+        ]))
+        XCTAssertEqual(
+            fields,
+            "maschineKabel=50% kurzhantel=0% langhantel=50% koerpergewicht=0% uebrige=0% saetzeProUebung=3.00 wdhMin=8.0"
+        )
     }
 
     // MARK: - Was-waere-wenn-Varianten
@@ -350,10 +401,13 @@ final class PlanExperienceReportTests: XCTestCase {
                     let before = Self.path(cell, track, .current)
                     let after = Self.path(cell, track, variant)
                     guard before != after else { continue }
-                    var line = "\(cell.key) \(track.rawValue) \(before) -> \(after)"
+                    // `vorher` = Urteil des Plans, den die App heute liefert; `urteil` = Urteil des erzeugten Ersatzes.
+                    let today = Matrix.recommended(Self.scenario(cell, track)).verdict.rawValue.lowercased()
+                    var line = "\(cell.key) \(track.rawValue) \(before) -> \(after) vorher=\(today)"
                     if after == "generated" {
                         let generated = Self.generatedVerdict(cell, track)
-                        line += " urteil=\(generated.verdict.rawValue.lowercased()) tag1=\(generated.firstDay)"
+                        let limits = generated.limits.isEmpty ? "-" : generated.limits.joined(separator: ",")
+                        line += " urteil=\(generated.verdict.rawValue.lowercased()) grenzen=\(limits) tag1=\(generated.firstDay)"
                     }
                     lines.append(line)
                 }
