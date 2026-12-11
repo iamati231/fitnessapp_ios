@@ -305,8 +305,9 @@ final class PlanExperienceReportTests: XCTestCase {
         }
     }
 
-    /// Berichtsfelder fuer eine Menge Uebungen: Anteil je Geraeteart, Saetze und Wiederholungs-Minimum je Uebung.
-    /// `nil` ohne Uebungen.
+    /// Berichtsfelder fuer eine Menge Uebungen: Anteil je Geraeteart, Saetze je Uebung und Wiederholungs-Minimum je
+    /// Uebung. Haltezeiten (`isTimeBased`) stehen in Sekunden in `repsMin` und zaehlen nicht ins Wiederholungs-Minimum;
+    /// ohne eine einzige Wiederholungs-Uebung steht `wdhMin=-`. `nil` ohne Uebungen.
     static func mixFields(_ exercises: [ExerciseSpec]) -> String? {
         guard !exercises.isEmpty else { return nil }
         let total = Double(exercises.count)
@@ -314,13 +315,16 @@ final class PlanExperienceReportTests: XCTestCase {
         for exercise in exercises { byClass[equipmentClass(exercise.name), default: 0] += 1 }
         func share(_ key: String) -> String { percent(Double(byClass[key] ?? 0) / total) }
         let sets = Double(exercises.reduce(0) { $0 + $1.sets }) / total
-        let repsMin = Double(exercises.reduce(0) { $0 + $1.repsMin }) / total
+        let repBased = exercises.filter { !$0.isTimeBased }
+        let repsMin = repBased.isEmpty ? "-" : String(format: "%.1f", Double(repBased.reduce(0) { $0 + $1.repsMin }) / Double(repBased.count))
         return "maschineKabel=\(share("maschineKabel")) kurzhantel=\(share("kurzhantel")) langhantel=\(share("langhantel"))"
             + " koerpergewicht=\(share("koerpergewicht")) uebrige=\(share("uebrige"))"
-            + " saetzeProUebung=\(String(format: "%.2f", sets)) wdhMin=\(String(format: "%.1f", repsMin))"
+            + " saetzeProUebung=\(String(format: "%.2f", sets)) wdhMin=\(repsMin)"
     }
 
-    /// Nur Kraftuebungen (`!isCardio`): Saetze und Wiederholungen von Ausdauer-Eintraegen sind nicht vergleichbar.
+    /// Arbeitsuebungen der harten Krafttage (`Matrix.strengthExercises`, wie in den uebrigen Matrix-Berichten): ohne
+    /// "Aktive Erholung", Ausdauer-Eintraege und Warm-up - ihre Saetze und Wiederholungen sind nicht vergleichbar, und
+    /// Einsteiger haben mehr Erholungstage als Erfahrene.
     func testReportGeneratedPlansByExperience() {
         for environment in EnvironmentType.allCases {
             for track in ExperienceTrack.allCases {
@@ -330,7 +334,7 @@ final class PlanExperienceReportTests: XCTestCase {
                     let outcome = Matrix.recommended(Self.scenario(cell, track))
                     guard outcome.kind == .generated else { continue }
                     cellCount += 1
-                    exercises += outcome.days.flatMap(\.exercises).filter { !$0.isCardio }
+                    exercises += Matrix.strengthExercises(outcome.days)
                 }
                 let prefix = "erzeugt \(environment.rawValue) \(track.rawValue) zellen=\(cellCount)"
                 Self.report(Self.mixFields(exercises).map { "\(prefix) \($0)" } ?? "\(prefix) uebungen=0")
@@ -338,11 +342,11 @@ final class PlanExperienceReportTests: XCTestCase {
         }
     }
 
-    /// Kraftuebungen des Plans, den `generate` fuer diese Zelle baut (unabhaengig davon, ob die App dort eine
-    /// Vorlage empfiehlt); leer, wenn `generate` keinen Plan liefert.
+    /// Arbeitsuebungen der harten Krafttage des Plans, den `generate` fuer diese Zelle baut (unabhaengig davon, ob die
+    /// App dort eine Vorlage empfiehlt); leer, wenn `generate` keinen Plan liefert.
     static func generatedExercises(_ cell: Cell, _ track: ExperienceTrack) -> [ExerciseSpec] {
         guard case let .generated(generated) = OnboardingPlanRecommender.generate(request(cell, track)) else { return [] }
-        return generated.result.days.flatMap { $0.spec.exercises }.filter { !$0.isCardio }
+        return Matrix.strengthExercises(generated.result.days.map(\.spec))
     }
 
     /// Pfad-Bilanz eines Ortes fuer einen Track: wie viele Zellen heute eine Vorlage, einen erzeugten Plan oder einen
@@ -350,7 +354,19 @@ final class PlanExperienceReportTests: XCTestCase {
     static func pathBalance(
         _ environment: EnvironmentType, _ track: ExperienceTrack
     ) -> (cells: Int, templates: Int, generated: Int, conflicts: [String]) {
-        (0, 0, 0, [])
+        var balance = (cells: 0, templates: 0, generated: 0, conflicts: [String]())
+        for cell in cells() where cell.shape.environment == environment {
+            let resolved = path(cell, track, .current)
+            balance.cells += 1
+            if resolved.hasPrefix("template:") {
+                balance.templates += 1
+            } else if resolved == "generated" {
+                balance.generated += 1
+            } else {
+                balance.conflicts.append("\(cell.key) \(resolved)")
+            }
+        }
+        return balance
     }
 
     /// Gleiche Zelle, nur der Track wechselt: baut `generate` fuer Einsteiger und Erfahrene verschiedene Plaene?
