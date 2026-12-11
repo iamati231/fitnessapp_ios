@@ -1,5 +1,3 @@
-// DEL-174: DataImportService — Phase 2 (Import) für die CSV-in-ZIP-Datenportabilität.
-//
 // Symmetrisch zu DataExportService. Akzeptiert ein ZIP-Archiv, das vom
 // Export-Pfad (oder einem schema-kompatiblen anderen Tool) erzeugt wurde,
 // und merged die Daten in den aktiven SwiftData-Container.
@@ -35,7 +33,6 @@ import SwiftData
 import DeltiqCore
 import ZIPFoundation
 
-/// Welche Strategie der ImportService beim Mergen anwendet.
 public enum DataImportStrategy: String, Sendable, CaseIterable {
     /// Default. Fügt fehlende Zeilen hinzu, erkennt Duplikate über
     /// natürliche Schlüssel (date+name etc.) und überspringt sie — keine
@@ -52,7 +49,7 @@ public enum DataImportStrategy: String, Sendable, CaseIterable {
     case replace
 }
 
-/// DEL-176: Live-Progress-Tick, den der ImportService an einen optionalen
+/// Live-Progress-Tick, den der ImportService an einen optionalen
 /// Handler weiterreicht. Pro CSV-Phase einmal — die UI rendert daraus eine
 /// Linear-ProgressView + aktuellen Dateinamen.
 ///
@@ -88,12 +85,7 @@ public struct DataImportResult: Sendable {
     public var totalSkipped:  Int { skipped.values.reduce(0, +) }
 }
 
-/// DEL-226: Ergebnis des Trockenlaufs — was steckt in dieser Datei?
-///
-/// Existiert, weil der Import bis hierher ein Sprung ins Dunkle war: der User
-/// waehlte eine ZIP und erfuhr erst NACH dem Schreiben, was drin war. Bei der
-/// `replace`-Strategie ist das der Moment, in dem der eigene Bestand schon weg
-/// ist. Genau so ist der Datenverlust im Mai 2026 gelaufen.
+/// Ergebnis des Trockenlaufs — was steckt in dieser Datei?
 public struct DataImportPreview: Sendable {
     public let formatVersion: String
     public let exportedAt: String
@@ -103,7 +95,7 @@ public struct DataImportPreview: Sendable {
     /// Enthaelt das Backup einen aktiven Trainingsplan? Der Punkt, an dem sich
     /// ein Import am sichtbarsten auf den Alltag auswirkt.
     public let containsActivePlan: Bool
-    /// Audit-Fund: Dateien, die nicht als UTF-8/CSV lesbar waren. Diese
+    /// Dateien, die nicht als UTF-8/CSV lesbar waren. Diese
     /// durften bisher NICHT als "0 Zeilen" (= echte Leerdatei) erscheinen,
     /// weil der Nutzer sonst faelschlich glaubt, die Vorschau haette alles
     /// korrekt erfasst, waehrend eine kaputte Datei stillschweigend aus
@@ -137,7 +129,6 @@ public struct DataImportPreview: Sendable {
     }
 }
 
-/// Stateless service. Mirrors DataExportService.
 public enum DataImportService {
 
     /// Mit welchen `formatVersion`s der Importer kompatibel ist. Patch- und
@@ -156,7 +147,7 @@ public enum DataImportService {
     /// nicht zwingend Main); UI-Code im Handler also via `Task { @MainActor }`
     /// oder analog dispatchen.
     ///
-    /// Settings-Epic Phase 5 (Befund DI-03/DI-09): `async`, damit zwei Dinge
+    /// `async`, damit zwei Dinge
     /// off-Main laufen koennen: das Entpacken/Parsen (`extractAndValidate` —
     /// reine Byte-/Foundation-Arbeit, kein `ModelContext`, sicher per
     /// `Task.detached`) UND, innerhalb von `runImport` (`@MainActor`, da dort
@@ -191,7 +182,7 @@ public enum DataImportService {
         // unzipItem nur URL-zu-URL kann (keine Data-Variante). Bei einem
         // Power-User-Backup mit ~50KB-ZIP ist die zusätzliche Disk-IO
         // vernachlässigbar.
-        // DEL-226: Entpacken + Validieren liegt in `extractAndValidate`, damit
+        // Entpacken + Validieren liegt in `extractAndValidate`, damit
         // der Dry-Run (`preview`) EXAKT dieselben Pruefungen durchlaeuft. Eine
         // zweite Kopie waere genau die Art Divergenz, bei der die Vorschau
         // "sieht gut aus" sagt und der Import danach scheitert.
@@ -211,7 +202,7 @@ public enum DataImportService {
         )
     }
 
-    /// DEL-226: Trockenlauf. Entpackt und validiert das ZIP genau wie ein
+    /// Trockenlauf. Entpackt und validiert das ZIP genau wie ein
     /// echter Import, schreibt aber NICHTS. Liefert, was in der Datei steckt,
     /// damit der User vor dem Zugriff auf seinen Bestand sieht, ob es die
     /// richtige Datei ist.
@@ -236,8 +227,6 @@ public enum DataImportService {
             rowCounts[name] = reader.rows().count
         }
 
-        // Ein aktiver Plan im Backup ist der Punkt, an dem sich ein Import
-        // sichtbar auf den Alltag auswirkt — deshalb explizit ausweisen.
         var containsActivePlan = false
         if let plans = files["plans.csv"],
            let text = String(data: plans, encoding: .utf8),
@@ -263,7 +252,6 @@ public enum DataImportService {
         try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmpDir) }
 
-        // ZIP-Bytes als File schreiben, dann unzippen.
         let zipFileURL = tmpDir.appendingPathComponent("import.zip")
         try zipData.write(to: zipFileURL)
 
@@ -294,7 +282,6 @@ public enum DataImportService {
             if fileURL.pathComponents.contains("__MACOSX") { continue }
             if key.hasPrefix("._") || key == ".DS_Store" { continue }
 
-            // Nur regular files lesen, keine Directories.
             let resourceValues = try? fileURL.resourceValues(forKeys: [.isRegularFileKey])
             guard resourceValues?.isRegularFile == true else { continue }
 
@@ -304,7 +291,6 @@ public enum DataImportService {
             files[key] = data
         }
 
-        // 2) meta.json validieren — strukturelle Voraussetzung.
         guard let metaData = files["meta.json"], !metaData.isEmpty else {
             throw ImportError.missingMeta
         }
@@ -351,7 +337,7 @@ public enum DataImportService {
     /// Getrennt von `extractAndValidate`, damit der Dry-Run dieselbe
     /// Validierung nutzen kann, ohne diesen schreibenden Teil zu beruehren.
     ///
-    /// Settings-Epic Phase 5 (Befund DI-09): explizit `@MainActor` — hier wird
+    /// Explizit `@MainActor` — hier wird
     /// `context` (SwiftData) geschrieben, das muss auf dessen Actor bleiben.
     /// `async`, damit `tick(_:_:)` nach jedem Fortschritts-Tick per
     /// `Task.yield()` den Main-Thread kurz freigibt; sonst kommt der
@@ -367,7 +353,7 @@ public enum DataImportService {
         progressHandler: (@Sendable (ImportProgress) -> Void)?
     ) async throws -> DataImportResult {
 
-        // Audit-Fund: die "ein einziges save() committet Wipe+Merge atomisch"
+        // Die "ein einziges save() committet Wipe+Merge atomisch"
         // Garantie unten gilt nur, wenn SwiftData zwischendurch nicht von
         // selbst autosaved — `context` ist der geteilte App-weite
         // mainContext (siehe DataImportView/BackupListView), dessen
@@ -381,30 +367,12 @@ public enum DataImportService {
 
         // 4) ERST JETZT — nach voll-validiertem ZIP — dürfen wir die
         //    bestehenden Daten anfassen.
-        //
-        // Settings-Epic Phase 5 (Befund: ungesicherter Zwischenzustand beim
-        // destruktiven Replace): das fruehere `try context.save()` direkt
-        // nach dem Wipe ist ENTFERNT — es widersprach dem eigenen
-        // Doc-Kommentar auf `wipeAllUserData` ("Save passiert NICHT hier...
-        // ein einziges save(), das den Wipe und den Merge atomisch
-        // committet") und schuf genau die Luecke, die dieser Kommentar
-        // ausschliessen wollte: wird der Import zwischen Wipe und dem
-        // Merge-Ende abgebrochen (Crash, Force-Quit, Speicherdruck), waere
-        // der Wipe bereits dauerhaft committet, der Merge aber nicht — der
-        // Bestand waere leer UND der Import nicht abgeschlossen. Jetzt
-        // committet GENAU EIN `context.save()` (Schritt 7 unten) Wipe und
-        // Merge atomisch zusammen; schlaegt irgendetwas davor fehl, ist auf
-        // der Platte nach wie vor der alte Stand.
         if strategy == .replace {
             progressHandler?(ImportProgress(phase: "wipe", filesCompleted: 0, filesTotal: 0))
             await Task.yield()
             try wipeAllUserData(context: context)
         }
 
-        // 3) Pro-Zeile-Fehler werden hier gesammelt.
-        // (DEL-199: Das DEL-184/186-Diagnose-Gerüst — _decode/_reader-Rows
-        // mit Byte-Dumps pro File — ist nach dem DEL-188-Parser-Fix wieder
-        // ausgebaut. errors.csv enthält jetzt nur noch echte Row-Errors.)
         var errorBuffer = ErrorBuffer()
         var imported: [String: Int] = [:]
         var skipped:  [String: Int] = [:]
@@ -433,7 +401,7 @@ public enum DataImportService {
         var completed = 0
         let totalFiles = allFiles.count
 
-        // Settings-Epic Phase 5 (Befund DI-09): `async` + `Task.yield()` NACH
+        // `async` + `Task.yield()` NACH
         // dem Tick-Signal — gibt dem Main-Thread eine echte Chance, den neuen
         // `importProgress`-Wert zu rendern, bevor der (synchrone) Insert für
         // diese Datei laeuft. Vorher lief alles in einem Zug durch, der
@@ -570,7 +538,7 @@ public enum DataImportService {
         // ueberhaupt etwas dauerhaft wird.
         try context.save()
 
-        // Modul-6-Audit: `settings.csv` ERST NACH dem SwiftData-Save
+        // `settings.csv` ERST NACH dem SwiftData-Save
         // anwenden, nicht als Tick Nr. 2 von 16 wie zuvor. `SettingsPortability.
         // apply` schreibt sofort und ungepuffert in UserDefaults - lief das
         // vorher, waeren Reminder-/Einheiten-/Theme-Praeferenzen bereits
@@ -582,7 +550,7 @@ public enum DataImportService {
         // uebrigen 15 Dateien ist beliebig.
         try await tick("settings.csv") {
             if let csv = files["settings.csv"] {
-                // DEL-209: App-Einstellungen (Reminder, kg/lbs, Theme, ...).
+                // App-Einstellungen (Reminder, kg/lbs, Theme, ...).
                 // Whitelist-gefiltert in SettingsPortability — unbekannte
                 // Keys landen im skipped-Counter, nie in UserDefaults.
                 let (ok, dup, errs) = importSettings(csv: csv)
@@ -613,7 +581,7 @@ public enum DataImportService {
     /// löschen würde nur die Custom-Eintragsdaten und User-Renames der
     /// System-Lifts beeinflussen, was wir nicht wollen.
     ///
-    /// Settings-Epic Phase 5 (Befund RS-03a): die 10 Typen, deren
+    /// Die 10 Typen, deren
     /// Loeschumfang mit `SettingsView.resetApp` identisch ist, kommen jetzt
     /// aus der gemeinsamen `UserDataWipe.deleteSharedUserData` — nur
     /// `ExerciseTemplate` bleibt hier (Custom-only-Filter unterscheidet sich
@@ -663,7 +631,7 @@ public enum DataImportService {
         /// strukturelle Archiv-Schaeden jenseits von "meta.json fehlt ganz".
         case corruptStructure
 
-        // Bugfix (Audit): hartcodierte deutsche Strings ersetzt. `DeltiqData`
+        // Hartcodierte deutsche Strings ersetzt. `DeltiqData`
         // hat kein Resource-Bundle (siehe Package.swift) und kann nicht
         // lokalisieren — dieselbe Begruendung wie bei `ImportProgress.phase`
         // oben: der Service bleibt sprachfest, die UI uebersetzt. Englisch als
@@ -719,7 +687,7 @@ public enum DataImportService {
         let reader: CSVReader
         do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
-        // DEL-191: Profil ist ein Singleton — "append" macht keinen Sinn,
+        // Profil ist ein Singleton — "append" macht keinen Sinn,
         // ein Restore SOLL die Profil-Präferenzen (Dashboard-Layout, Ziele,
         // Vorname, Coaching-Ton, Equipment) zurückbringen. Vorher wurde der
         // Import komplett geskippt wenn schon ein Profil existierte (z.B.
@@ -741,7 +709,7 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "missing birth_date or height_cm"))
                 continue
             }
-            // Bugfix (Audit): ein zukuenftiges oder >125 Jahre altes birth_date
+            // Ein zukuenftiges oder >125 Jahre altes birth_date
             // parst erfolgreich, ist aber nicht plausibel — ohne diese Pruefung
             // landete es unveraendert in UserBodyProfile.birthDate und liess
             // `ageYears` negativ werden (siehe UserBodyProfile.isPlausibleBirthDate).
@@ -749,7 +717,7 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "birth_date out of plausible range"))
                 continue
             }
-            // Bugfix (Audit): dieselbe Plausibilitaetsgrenze wie Onboarding/
+            // Dieselbe Plausibilitaetsgrenze wie Onboarding/
             // BodyDataEditorView (100...250 cm) — ein kaputter/manipulierter
             // Wert durfte sonst unveraendert in heightCm landen und BMI/BMR/
             // FFMI/Koerperfett-% auf absurde Groessenordnungen verzerren.
@@ -762,7 +730,7 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "invalid profile or environment"))
                 continue
             }
-            // Bugfix (Audit): ein negativer/nicht-endlicher Wert wurde bisher
+            // Ein negativer/nicht-endlicher Wert wurde bisher
             // klaglos uebernommen und erschien als Goal-Linie unterhalb der
             // Chart-Achse (derselbe Bug, den BodyDataEditorView fuer den
             // manuellen Editier-Pfad im "Modul-6-Audit" bereits gefixt hat) —
@@ -789,7 +757,7 @@ public enum DataImportService {
             p.coachingToneRaw = row.optionalString("coaching_tone") ?? CoachingTone.analytical.rawValue
             p.trainingGoalRaw = row.optionalString("training_goal") ?? TrainingGoal.hybrid.rawValue
             p.equipmentPreferencesRaw = splitMulti(row["equipment_preferences"])
-            // Smart-Onboarding-Epic Phase 2: additive Spalten, gleiches
+            // Additive Spalten, gleiches
             // Prinzip wie `equipment_preferences` direkt darueber — kein
             // headerSet-Guard noetig, weil "Spalte fehlt" (aelterer Export)
             // und "Spalte vorhanden, aber leer" hier auf denselben Wert
@@ -807,7 +775,7 @@ public enum DataImportService {
             // (noch nicht bestaetigt), identisches Muster wie
             // cardio_coaching_enabled oben.
             p.equipmentProfileConfirmedComplete = row.bool("equipment_profile_confirmed_complete") ?? false
-            // Bugfix (Audit): Spalten-PRAESENZ statt Wert-Leerheit pruefen.
+            // Spalten-PRAESENZ statt Wert-Leerheit pruefen.
             // Eine leere Liste ist ein gueltiger, bewusst vom User gewaehlter
             // Zustand ("alle Hero-Metriken/Dashboard-Widgets ausgeblendet",
             // siehe DashboardSettingsView) - kein Zeichen fuer "alter Export
@@ -824,7 +792,7 @@ public enum DataImportService {
             if headerSet.contains("hero_metric_slots") {
                 p.heroMetricSlotsRaw = splitMulti(row["hero_metric_slots"])
             }
-            // DEL-203: additive Spalte — ältere ZIPs ohne sie → Default 1.
+            // Additive Spalte — ältere ZIPs ohne sie → Default 1.
             p.weeklyWorkoutGoal = row.int("weekly_workout_goal") ?? 1
 
             // Smart-Onboarding-Epic: additive Spalte — fehlt sie (aelterer Export)
@@ -855,7 +823,7 @@ public enum DataImportService {
             p.baselinePullSelfAssessmentRaw = row.optionalString("baseline_pull_self_assessment")
             p.baselineDesiredFirstWeekIntensityRaw = row.optionalString("baseline_desired_first_week_intensity")
 
-            // Audit-Fund (Deltiq-Ernaehrungsassistent): vier additive
+            // Vier additive
             // Spalten, gleiches Prinzip — fehlen sie (aelterer Export) oder
             // sind sie leer, liefert der jeweilige Row-Accessor nil, was
             // hier "noch kein Ziel gesetzt" bedeutet, nie ein erfundener Wert.
@@ -874,7 +842,7 @@ public enum DataImportService {
         return (imported, 0, errors)
     }
 
-    // MARK: - Pass 1: Settings (DEL-209)
+    // MARK: - Pass 1: Settings
 
     /// Wendet die Whitelist-Settings aus settings.csv an. Kein FK, kein
     /// SwiftData — reine UserDefaults-Anwendung. (applied, skipped).
@@ -975,7 +943,7 @@ public enum DataImportService {
 
         for row in reader.rows() {
             let exportID = row["id"]
-            // Settings-Epic Phase 6 (EXLIB-07/09): die stabile Vorlagen-ID,
+            // Die stabile Vorlagen-ID,
             // getrennt von der obigen Export-Lauf-lokalen `exportID`. `nil`
             // bei einem Backup von vor dieser Phase (Spalte fehlt) — dann
             // bleibt die neue Vorlage ohne wiederhergestellte ID (bekommt
@@ -1081,12 +1049,6 @@ public enum DataImportService {
                 programType: row["program_type"],
                 descriptionText: row["description"],
                 weeks: row.int("weeks") ?? 12,
-                // DEL-192: aktiven Zustand aus dem Backup honorieren. Vorher
-                // hardcoded false → nach Restore war kein Plan aktiv, der
-                // User musste manuell aktivieren. Da wir oben alle
-                // bestehenden Aktiven deaktiviert haben, gibt es keinen
-                // Doppel-Aktiv-Konflikt.
-                // DEL-225: nur wenn aktuell kein Plan aktiv ist (siehe oben).
                 isActive: mayActivate && (row.bool("is_active") ?? false),
                 targetEnvironment: env,
                 isTemplate: row.bool("is_template") ?? false,
@@ -1095,7 +1057,7 @@ public enum DataImportService {
             if let override = row.double("progression_target_rir_override") {
                 plan.progressionTargetRIROverride = Float(override)
             }
-            // Bugfix (Audit): additive Spalte, siehe DataExportService.buildPlans.
+            // Additive Spalte, siehe DataExportService.buildPlans.
             // Aeltere ZIPs ohne die Spalte -> nil, "neu rechnen" bleibt fuer sie
             // einfach deaktiviert (unveraendertes Verhalten von vorher), statt
             // dass diese Zeile crasht oder eine leere Zeichenkette als "echtes"
@@ -1108,7 +1070,7 @@ public enum DataImportService {
             // Spalte fallen auf den Default `.manual` zurueck statt zu
             // crashen.
             plan.generationSourceRaw = row.optionalString("generation_source") ?? GenerationSource.manual.rawValue
-            // P6.1: additive Spalte, siehe DataExportService.buildPlans.
+            // Additive Spalte, siehe DataExportService.buildPlans.
             // Explizit ueberschreiben statt dem Init-Default zu vertrauen —
             // dessen Auto-"jetzt"-Stempel (greift, wenn `isActive == true`
             // und kein `activatedAt` explizit uebergeben wurde) waere hier
@@ -1117,7 +1079,7 @@ public enum DataImportService {
             // oder ist sie leer, bleibt es bewusst `nil` ("unbekannt"), nie
             // ein erfundenes historisches Datum.
             plan.activatedAt = row.date("activated_at_utc")
-            // P7.3: additive Spalten, siehe DataExportService.buildPlans.
+            // Additive Spalten, siehe DataExportService.buildPlans.
             // Fehlen sie (Backup von vor P7.3) oder sind sie leer, bleibt es
             // bewusst `nil` — "noch nie abgeschlossen" bzw. kein
             // Beobachtungs-Fallback, NIE ein erfundenes Datum/Ergebnis.
@@ -1131,7 +1093,7 @@ public enum DataImportService {
             // `FourWeekReviewDueStatus.history(for:)`), NIE eine erfundene
             // Blockhistorie.
             plan.blockReviewHistoryJSON = row.optionalString("block_review_history_json")
-            // DEL-225: Sobald ein Plan aktiv gesetzt wurde, darf kein weiterer
+            // Sobald ein Plan aktiv gesetzt wurde, darf kein weiterer
             // folgen — ein Backup mit mehreren aktiven Plaenen soll nicht in
             // zwei gleichzeitig aktiven Plaenen resultieren.
             if plan.isActive { mayActivate = false }
@@ -1232,7 +1194,7 @@ public enum DataImportService {
         var skipped  = 0
 
         for row in reader.rows() {
-            // Bugfix (Audit): row.int("amount_ml") parste jede Zahl, auch 0
+            // row.int("amount_ml") parste jede Zahl, auch 0
             // oder negativ — analog zum bereits gefixten quantity>0-Guard in
             // importMealItems. Ohne denselben Guard hier konnte ein Import
             // eine negative Trinkmenge uebernehmen, die die Tagessumme in
@@ -1279,7 +1241,7 @@ public enum DataImportService {
         }
     }
 
-    /// P6.3: `periodic_checkins.csv` — jede Antwortspalte ist nil-sicher
+    /// `periodic_checkins.csv` — jede Antwortspalte ist nil-sicher
     /// (fehlende/alte Spalte oder übersprungene Frage lesen als `nil`, nie
     /// als ein "negativer" Default). Dedup-Key über Datum + alle Antworten,
     /// nicht nur Datum, damit zwei inhaltlich unterschiedliche Rückblicke
@@ -1481,7 +1443,7 @@ public enum DataImportService {
         for row in reader.rows() {
             let exportID = row["id"]
             let planID = row["plan_id"]
-            // DEL-189: Orphan-Toleranz. TrainingDay.plan ist optional, also
+            // Orphan-Toleranz. TrainingDay.plan ist optional, also
             // erlauben wir Days mit nil plan (z.B. exportierter Bestand,
             // dessen ursprünglicher Plan via .nullify-deleteRule entfernt
             // wurde). Wenn planID leer ist → kein Lookup, day kommt rein
@@ -1499,7 +1461,7 @@ public enum DataImportService {
             }
             let type = DayType(rawValue: row["type"]) ?? .custom
             let intensity = DayIntensity(rawValue: row["next_intensity"]) ?? .normal
-            // Bugfix (Audit): additive Spalten, siehe DataExportService.buildDays.
+            // Additive Spalten, siehe DataExportService.buildDays.
             // Aeltere ZIPs ohne sie -> beide nil, exakt der schon immer
             // bestehende "normaler Satz/Wiederholungs-Tag"-Bestandsfall.
             let timeFormat = row.optionalString("time_format").flatMap(WorkoutTimeFormat.init(rawValue:))
@@ -1516,7 +1478,7 @@ public enum DataImportService {
             let enduranceWorkDurationSeconds = row.int("endurance_work_duration_seconds")
             let enduranceWorkDistanceKm = row.double("endurance_work_distance_km")
             let enduranceRestDurationSeconds = row.int("endurance_rest_duration_seconds")
-            // Bugfix (Audit): `generation_fingerprint`/`generator_sequence_index`
+            // `generation_fingerprint`/`generator_sequence_index`
             // fehlten hier komplett, siehe DataExportService.buildDays. Aeltere
             // ZIPs ohne die Spalten -> beide nil, exakt der Bestandsfall
             // "kein Wizard-Tag" (siehe Feld-Dokumentation auf TrainingDay).
@@ -1604,7 +1566,7 @@ public enum DataImportService {
                 skipped += 1
                 continue
             }
-            // Bugfix (Audit): additive Spalten, siehe DataExportService.
+            // Additive Spalten, siehe DataExportService.
             // buildWorkouts. Aeltere ZIPs ohne sie -> `timeFormatSnapshot`
             // bleibt nil (normale Krafteinheit), die restlichen Felder ihre
             // Modell-Defaults (nil/false) - unveraendertes Verhalten von vorher.
@@ -1615,8 +1577,6 @@ public enum DataImportService {
             // "keine Ausdauer-Intervall-Session".
             let endurancePhase = row.optionalString("endurance_phase").flatMap(EnduranceIntervalPhase.init(rawValue:))
 
-            // Bugfix (Audit): alle vier Felder parsen jede Zahl, auch
-            // negative — analog zum PR-Guard in importPRs, siehe dort.
             let durationMinutes = row.int("duration_minutes") ?? 0
             let exerciseCount = row.int("exercise_count") ?? 0
             let totalSets = row.int("total_sets") ?? 0
@@ -1675,7 +1635,6 @@ public enum DataImportService {
             // nil -> "nie erfasst", niemals rueckwirkend aufgefuellt.
             s.contentSnapshotJSON = row.optionalString("content_snapshot_json")
             s.contentSnapshotCapturedAt = row.date("content_snapshot_captured_at_utc")
-            // Gear/Day-Backref via idMap (lookup nur, kein Fehler wenn nicht da).
             if let gear = idMap[row["gear_id"]] as? Gear { s.gear = gear }
             let dayID = row["day_id"]
             let day = idMap[dayID] as? TrainingDay
@@ -1705,13 +1664,12 @@ public enum DataImportService {
 
         var errors: [RowError] = []
         var imported = 0
-        // DEL-225: gesammelte Swap-Referenzen fuer den Nachlauf unten.
         var pendingSwapRefs: [(exercise: Exercise, originalExportID: String)] = []
 
         for row in reader.rows() {
             let exportID = row["id"]
             let dayID = row["day_id"]
-            // DEL-189: Orphan-Toleranz analog zu PlanDays. Exercise.day ist
+            // Orphan-Toleranz analog zu PlanDays. Exercise.day ist
             // Optional — wir importieren auch wenn day nicht in idMap, mit
             // einer Info-Zeile in den errors.csv (nicht abbrechend).
             let day = idMap[dayID] as? TrainingDay
@@ -1728,7 +1686,7 @@ public enum DataImportService {
             let supersetId = UUID(uuidString: row["superset_id"])
             let primaryMuscle = MuscleGroup(rawValue: row["primary_muscle"])
             let equipment = Equipment(rawValue: row["equipment"])
-            // Settings-Epic Phase 6 (EXLIB-07/09): "exercise_template_id"
+            // "exercise_template_id"
             // traegt die STABILE Vorlagen-ID (siehe importCustomExercises),
             // aufgeloest ueber idMap auf die tatsaechlich in DIESEM Import
             // verwendete Vorlage (neu angelegt ODER per Dedup wiederverwendet
@@ -1740,7 +1698,7 @@ public enum DataImportService {
                 (idMap[raw] as? ExerciseTemplate)?.id ?? UUID(uuidString: raw)
             }
 
-            // Bugfix (Audit): alle vier Felder parsen jede Zahl, auch
+            // Alle vier Felder parsen jede Zahl, auch
             // negative — ein negatives `sets` liess ExerciseCard beim
             // Oeffnen abstuerzen (`0..<content.sets` verletzt Swifts
             // Range-Vorbedingung), analog zum bestehenden Guard in importPRs.
@@ -1795,11 +1753,11 @@ public enum DataImportService {
             if let sportKindRaw = row.optionalString("endurance_sport_kind") {
                 e.enduranceSportKindRaw = sportKindRaw
             }
-            // Phase 5 (#312): additive Spalten, aeltere ZIPs ohne sie -> nil.
+            // Phase 5: additive Spalten, aeltere ZIPs ohne sie -> nil.
             e.targetPaceMinutesPerKm = row.double("target_pace_minutes_per_km")
             e.coachingRationale = row.optionalString("coaching_rationale")
-            // DEL-208: Deload-Zustand normalisieren. Wurde das Backup mitten
-            // in einer Deload-Woche (DEL-200) erstellt, enthält
+            // Deload-Zustand normalisieren. Wurde das Backup mitten
+            // in einer Deload-Woche erstellt, enthält
             // suggested_weight_kg das HALBIERTE Gewicht und
             // deload_original_weight das Original. Der Deload-Timer lebt in
             // AppStorage und ist nicht portabel — ohne Normalisierung
@@ -1812,7 +1770,7 @@ public enum DataImportService {
             }
             context.insert(e)
             if !exportID.isEmpty { idMap[exportID] = e }
-            // DEL-225: Swap-Referenz erst nach dem Durchlauf aufloesen — die
+            // Swap-Referenz erst nach dem Durchlauf aufloesen — die
             // Original-Uebung kann in derselben Datei WEITER UNTEN stehen und
             // waere hier noch nicht in der idMap.
             if let originalID = row.optionalString("swapped_from_original") {
@@ -1821,7 +1779,7 @@ public enum DataImportService {
             imported += 1
         }
 
-        // DEL-225: Zweiter Durchlauf fuer die Swap-Referenzen (DEL-091
+        // Zweiter Durchlauf fuer die Swap-Referenzen (DEL-091
         // Urlaubs-Modus). Ohne diese Spalte war das Original nach einem Restore
         // verloren und der Tausch nicht mehr zuruecknehmbar. Nicht aufloesbare
         // Referenzen sind kein Fehler, sondern erwartbar bei Teil-Backups —
@@ -1860,7 +1818,7 @@ public enum DataImportService {
         var dupSet = Set<String>()
         for l in existing {
             dupSet.insert(Self.logKey(
-                // DEL-230: `?? l.date` ist entscheidend und war der Grund,
+                // `?? l.date` ist entscheidend und war der Grund,
                 // warum Orphan-Logs bei JEDEM Import erneut eingefuegt wurden.
                 // Die Lese-Seite unten setzt bei fehlender Session den
                 // Log-eigenen `date` als Session-Anker ein (`?? date`), diese
@@ -1868,8 +1826,6 @@ public enum DataImportService {
                 // mit "-1". Fuer Logs ohne Session-Backref (DEL-189-Pfad)
                 // konnten die beiden Schluessel deshalb nie uebereinstimmen —
                 // ein Re-Import derselben ZIP legte den Orphan jedes Mal neu an.
-                // Der Fehler ist aelter als DEL-225 und blieb unsichtbar, weil
-                // `swift test` seit Mitte Mai nicht mehr lief (DEL-230).
                 sessionStart: l.session?.startTime ?? l.date,
                 logDate: l.date,
                 setIndex: l.setIndex,
@@ -1883,7 +1839,7 @@ public enum DataImportService {
 
         for row in reader.rows() {
             let sessionID = row["session_id"]
-            // DEL-189: ExerciseLog.session ist optional (DEL-051 Snapshot-
+            // ExerciseLog.session ist optional (DEL-051 Snapshot-
             // Pattern: PR-Detection liest exerciseNameSnapshot, nicht den
             // session-Pointer). Orphan-Logs werden importiert, damit die
             // History (32KB workout_sets!) zurückkommt, auch wenn der
@@ -1914,7 +1870,7 @@ public enum DataImportService {
 
             let exercise = idMap[row["exercise_id"]] as? Exercise
 
-            // Bugfix (Audit): alle Zahlenfelder parsten jede Zahl, auch
+            // Alle Zahlenfelder parsten jede Zahl, auch
             // negative — ein Satz kann nie negatives Gewicht/Wdh./RPE/RIR/
             // Distanz/Dauer haben. Ohne diesen Guard landete ein korrupter
             // Wert unveraendert in SetRow.previousLogHint (zeigt weight/reps
@@ -1949,7 +1905,7 @@ public enum DataImportService {
             // (manuell gepflegte oder migrierte Snapshots dürfen nicht
             // verlorengehen).
             log.exerciseNameSnapshot = nameSnap
-            // Settings-Epic Phase 6 (EXLIB-07/09): wie bei exercise_template_id
+            // Wie bei exercise_template_id
             // auf Exercise (importPlanExercises) — ueber idMap auf die in
             // DIESEM Import tatsaechlich verwendete Vorlage aufloesen.
             log.exerciseTemplateIDSnapshot = row.optionalString("exercise_template_id_snapshot").flatMap { raw in
@@ -1968,7 +1924,7 @@ public enum DataImportService {
 
     /// Dedup-Schluessel eines Satzes.
     ///
-    /// DEL-225: `logDate` ist neu und behebt einen stillen Datenverlust. Vorher
+    /// `logDate` ist neu und behebt einen stillen Datenverlust. Vorher
     /// bestand der Schluessel aus (session.startTime, setIndex, nameSnapshot).
     /// Wer dieselbe Uebung ZWEIMAL in einem Training hatte — schwerer
     /// Hauptsatz frueh, Back-off-Saetze spaeter, ein voellig normales Muster,
@@ -2047,7 +2003,7 @@ public enum DataImportService {
             if !mealID.isEmpty && meal == nil {
                 errors.append(.init(line: row.lineNumber, reason: "meal_id \(mealID) not found — importing as orphan"))
             }
-            // Bugfix (Audit): row.double("quantity") parst jede Zahl, auch
+            // row.double("quantity") parst jede Zahl, auch
             // 0 oder negativ — der Live-Logging-Pfad
             // (NutritionCalculations.nutrients(for:quantity:unit:)) verlangt
             // `quantity > 0` und ist dafuer getestet (negative Menge -> nil).
@@ -2059,7 +2015,7 @@ public enum DataImportService {
                 continue
             }
             let catalogID = row.optionalString("catalog_id")
-            // Bugfix (Audit): Key muss mit dem NORMALISIERTEN Unit-Wert
+            // Key muss mit dem NORMALISIERTEN Unit-Wert
             // gebildet werden (wie `i.unitRaw` bei bestehenden Eintraegen,
             // das immer `FoodUnit.rawValue` ist) — sonst erzeugt ein
             // nicht-kanonischer Rohwert (altes Locale-Kuerzel, Tippfehler)
@@ -2146,14 +2102,14 @@ public enum DataImportService {
             if !sessionID.isEmpty && session == nil {
                 errors.append(.init(line: row.lineNumber, reason: "session_id \(sessionID) not found — importing as orphan"))
             }
-            // Settings-Epic Phase 6 (EXLIB-07/09): wie bei exercise_template_id
+            // Wie bei exercise_template_id
             // auf Exercise/ExerciseLog — leer bei WOD-Zeitformat-PRs und bei
             // Backups von vor dieser Phase.
             let exerciseTemplateID: UUID? = row.optionalString("exercise_template_id").flatMap { raw in
                 (idMap[raw] as? ExerciseTemplate)?.id ?? UUID(uuidString: raw)
             }
 
-            // Bugfix (Audit): alle vier Felder parsen jede Zahl, auch
+            // Alle vier Felder parsen jede Zahl, auch
             // negative — ein PR kann nie einen negativen Wert/Gewicht/
             // Wdh.-Zaehler haben. Ohne diesen Guard landete ein korrupter
             // Wert unveraendert in PRHistoryView.detailLine (zeigt

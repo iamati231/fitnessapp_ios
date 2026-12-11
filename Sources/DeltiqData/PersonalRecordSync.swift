@@ -101,7 +101,7 @@ public enum PersonalRecordSync {
     /// Enum-Feld — SwiftData-Predicates auf optionalen Codable-RawValue-
     /// Enums sind unzuverlaessig.
     ///
-    /// Bugfix (Audit): filterte vorher nur die ID der aktuellen Session raus,
+    /// Filterte vorher nur die ID der aktuellen Session raus,
     /// nicht das Datum — analog zum bereits gefixten `fetchHistoricalLifts`
     /// (siehe dort) zaehlte so auch eine SPAETERE Session als "Historie".
     private static func fetchHistoricalTimedAttempts(
@@ -139,11 +139,6 @@ public enum PersonalRecordSync {
     /// every completed session in chronological order. Each session sees only
     /// the sessions BEFORE it as history, matching the live save-hook semantics.
     ///
-    /// Use this for:
-    ///   - First-launch backfill when the user already has completed sessions
-    ///     from before this feature shipped.
-    ///   - Manual "neu berechnen" after the user deleted/edited sessions.
-    ///
     /// Returns the number of PR rows produced (useful for a confirmation toast).
     @discardableResult
     public static func rebuild(in context: ModelContext) -> Int {
@@ -161,7 +156,7 @@ public enum PersonalRecordSync {
 
         // 3) Walk chronologically, accumulating history-as-we-go.
         var historyLifts: [LiftAttempt] = []
-        // Bugfix (Audit): Zeitformat-Sessions (AMRAP/EMOM/Auf Zeit) schreiben
+        // Zeitformat-Sessions (AMRAP/EMOM/Auf Zeit) schreiben
         // nie `ExerciseLog`s, `sessionLifts` ist fuer sie also immer leer -
         // ohne diesen zweiten Akkumulator erkannte ein Rebuild ihre PRs nie
         // erneut, waehrend Schritt 1) oben alle bestehenden Zeilen (auch die
@@ -206,18 +201,18 @@ public enum PersonalRecordSync {
 
     // MARK: - Internals
 
-    /// DEL-051: Maps `ExerciseLog` to `LiftAttempt`, snapshot-first. Logs
+    /// Maps `ExerciseLog` to `LiftAttempt`, snapshot-first. Logs
     /// ohne Snapshot UND ohne Live-Exercise (sehr alte Orphans) werden
     /// uebersprungen, sonst nutzen wir entweder den persistierten Snapshot
     /// oder fallbacken auf die noch-lebende Exercise-Referenz.
-    /// Audit-Fix: Warmup-/Cooldown-Saetze duerfen nie einen PR setzen oder
+    /// Warmup-/Cooldown-Saetze duerfen nie einen PR setzen oder
     /// verdecken (dieselbe Rollen-Pruefung wie `MuscleSetExtractor`, #79).
     private static func liftAttempts(from logs: [ExerciseLog]) -> [LiftAttempt] {
         logs.compactMap { log -> LiftAttempt? in
             guard let name = log.resolvedExerciseName, log.resolvedIsWorkingSet else { return nil }
             return LiftAttempt(
                 exerciseName: name,
-                // Settings-Epic Phase 6 (EXLIB-07/09): stabile ID durchreichen,
+                // Stabile ID durchreichen,
                 // damit PRDetector ueber Umbenennen hinweg korrekt gruppiert.
                 exerciseTemplateID: log.resolvedExerciseTemplateID,
                 weightKg: log.weight,
@@ -225,24 +220,24 @@ public enum PersonalRecordSync {
                 date: log.date,
                 isCardio: log.resolvedIsCardio,
                 isTimeBased: log.resolvedIsTimeBased,
-                // DEL-064: Cardio-Felder mit-mappen, sodass der PRDetector
+                // Cardio-Felder mit-mappen, sodass der PRDetector
                 // distance/pace-PRs detecten kann.
                 distanceKm: log.distanceKm,
                 durationSeconds: log.durationSeconds,
-                // DEL-156: Equipment fuer die PR-Gruppierung pro Modalitaet.
+                // Equipment fuer die PR-Gruppierung pro Modalitaet.
                 cardioEquipment: log.resolvedCardioEquipment
             )
         }
     }
 
-    /// DEL-051: Pulls every log from completed sessions BEFORE `session`.
+    /// Pulls every log from completed sessions BEFORE `session`.
     /// Wichtig: vorher hatte ein `.cascade`-Delete der Plan-Uebung den
     /// `log.exercise`-Pointer mit-genommen → Historie verschwand aus PR-
     /// Detection. Jetzt nutzen wir die Snapshot-Felder, sodass auch
     /// orphan-Logs (Plan-Uebung geloescht) als historische Lifts in die
     /// PR-Berechnung eingehen.
     ///
-    /// Bugfix (Audit): filterte vorher nur die ID der aktuellen Session raus,
+    /// Filterte vorher nur die ID der aktuellen Session raus,
     /// nicht das Datum — jede andere abgeschlossene Session zaehlte als
     /// "Historie", auch eine mit SPAETEREM `startTime` (z.B. nachtraeglich
     /// rueckdatierter Workout-Log). `rebuild(in:)` lief chronologisch und sah
@@ -302,7 +297,7 @@ public enum PersonalRecordSync {
     /// Ergebnis wird am Ende nach Datum sortiert, um die vorherige
     /// Reihenfolge exakt zu erhalten.
     ///
-    /// Bugfix (Audit): dieselbe `resolvedIsWorkingSet`-Pruefung wie in
+    /// Dieselbe `resolvedIsWorkingSet`-Pruefung wie in
     /// `liftAttempts(from:)` - sonst zaehlt ein schwerer Warmup-/Cooldown-Satz
     /// als Historie und verdeckt einen spaeteren echten Arbeitssatz-PR.
     private static func fetchHistoricalLifts(
@@ -384,7 +379,7 @@ public enum PersonalRecordSync {
                     isTimeBased: log.resolvedIsTimeBased,
                     distanceKm: log.distanceKm,
                     durationSeconds: log.durationSeconds,
-                    // DEL-156: Equipment fuer die PR-Gruppierung pro Modalitaet.
+                    // Equipment fuer die PR-Gruppierung pro Modalitaet.
                     cardioEquipment: log.resolvedCardioEquipment
                 )
             }

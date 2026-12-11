@@ -59,7 +59,7 @@ public enum BodyMeasurementMigrator {
         guard !candidates.isEmpty else { return 0 }
 
         var updated = 0
-        // Audit-Fix: `deurenbergBodyFatPct` wird in `makeDerived` IMMER gesetzt,
+        // `deurenbergBodyFatPct` wird in `makeDerived` IMMER gesetzt,
         // sobald BMI verfuegbar ist - unabhaengig davon, ob es tatsaechlich in
         // `chosenBf` (= selectedBodyFatPct ?? navyBf ?? deurenBf) eingeflossen
         // ist. Ohne den zusaetzlichen Guard nullte dieser Pass faelschlich

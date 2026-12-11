@@ -1,6 +1,6 @@
 import Foundation
 
-/// P6.3: Die beiden skalaren Antwortoptionen des kurzen, überspringbaren
+/// Die beiden skalaren Antwortoptionen des kurzen, überspringbaren
 /// Alltags-Rückblicks (Dok03 §4 — "Häufigkeit/Dauer/Belastung/Beschwerden/
 /// Ziel-noch-aktuell"). `SessionFeeling` deckt "Belastung" bereits pro
 /// Session ab; diese beiden Enums sind die subjektive Selbsteinschätzung zu
@@ -24,7 +24,7 @@ public enum DurationFeedback: Int, Sendable, Equatable, CaseIterable, Codable {
     case tooLong = 2
 }
 
-/// Nachbesserung (Vier-Wochen-Rückblick-Runde): subjektives Belastungs-
+/// Subjektives Belastungs-
 /// empfinden über den GESAMTEN Rückblickzeitraum — bewusst eine eigene,
 /// optionale Frage INNERHALB `PeriodicCheckIn`, keine Wiederverwendung von
 /// `WorkoutSession.sessionFeeling`. `sessionFeeling` bewertet eine einzelne

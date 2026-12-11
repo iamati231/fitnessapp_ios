@@ -8,8 +8,6 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
-/// DEL-Progress-02C: Wochenverlauf einer einzelnen Muskelgruppe.
-///
 /// Zeigt einen Balken-Chart mit wöchentlichen Arbeitssätzen + den Volume-Bucket-
 /// Hinweis. Navigation via `MuscleVolumeProgressView.selectedMuscle`.
 @available(iOS 17.0, macOS 14.0, *)
@@ -56,7 +54,7 @@ public struct MuscleGroupDetailView: View {
     // MARK: - Body
 
     public var body: some View {
-        // Review-Fund (PR #299): snapshot `points` exactly once per render -
+        // Review-Fund: snapshot `points` exactly once per render -
         // `total`/`bucket`/`tickDates` used to each be their own computed
         // property independently re-reading `points`, so a single render
         // re-ran `weeklyPointsForMuscle` 4x (once per property, plus once

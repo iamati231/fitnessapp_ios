@@ -16,7 +16,7 @@ import DeltiqHealth
 @MainActor
 enum HealthWorkoutWriter {
 
-    /// Audit-Fix: `pushLive` ist bewusst nicht-blockierend (siehe dort) - das
+    /// `pushLive` ist bewusst nicht-blockierend (siehe dort) - das
     /// oeffnet ein Fenster, in dem `session.healthKitExportedAt` noch `nil`
     /// ist, obwohl ein Live-Schreiben fuer genau diese Session schon laeuft.
     /// Ohne diesen Zusatz-Guard haelt `WorkoutHealthExportService.prepare()`

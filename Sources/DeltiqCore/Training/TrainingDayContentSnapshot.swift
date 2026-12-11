@@ -47,7 +47,7 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
         /// Sprung noetig) — der Resolver faellt dann auf
         /// `exerciseTemplateID`+`orderIndex` zurueck.
         public let instanceID: UUID?
-        /// Settings-Epic Phase 6 (EXLIB-07/09) Stabil-Referenz-Muster,
+        /// Settings-Epic Phase 6 Stabil-Referenz-Muster,
         /// identisch zu `Exercise.exerciseTemplateID`/
         /// `ExerciseLog.exerciseTemplateIDSnapshot`. `nil` nur bei
         /// Alt-Einträgen ohne Vorlagen-Zuordnung.
@@ -142,8 +142,6 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
     public let enduranceWorkDurationSeconds: Int?
     public let enduranceWorkDistanceKm: Double?
     public let enduranceRestDurationSeconds: Int?
-    /// Paket 2 (Sportart-Unterscheidung): wie die anderen `endurance*`-Felder
-    /// oben additiv, gleiche Begruendung.
     public let enduranceSportKind: TrainingTypeKind?
     /// Geordnete, VOLLSTÄNDIGE Liste — eine leere Liste ist ein gültiger
     /// Zustand (z. B. ein Ad-hoc-Training im Moment der Erzeugung, bevor die

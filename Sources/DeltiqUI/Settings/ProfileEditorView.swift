@@ -9,7 +9,7 @@ import DeltiqHealth
 /// just under user-controlled re-edit. `@Bindable` autosaves to SwiftData on every
 /// keystroke; no explicit "Save" button needed.
 ///
-/// **HealthKit-Pull** (DEL-011): wenn der User Apple Health verbunden hat, gibt
+/// **HealthKit-Pull**: wenn der User Apple Health verbunden hat, gibt
 /// es einen "Aus Apple Health uebernehmen"-Button, der DOB/Geschlecht/Groesse
 /// in einem Rutsch nachzieht — analog zum Onboarding.
 @available(iOS 17.0, macOS 14.0, *)
@@ -23,8 +23,7 @@ public struct ProfileEditorView: View {
     @State private var healthKitFetchInProgress: Bool = false
     @State private var healthKitFilledFields: Set<String> = []
 
-    /// Settings-Epic Phase 4 (docs/SETTINGS_UX_AUDIT.md, Befund PE-H1):
-    /// haelt den geladenen, noch UNBESTAETIGTEN Health-Snapshot. Non-nil
+    /// Haelt den geladenen, noch UNBESTAETIGTEN Health-Snapshot. Non-nil
     /// zeigt die Bestaetigungs-Frage; vor dem Bestaetigen findet KEINE
     /// Profil-Mutation statt (reiner Lese-Fetch in `requestHealthPull()`).
     @State private var pendingHealthPull: OnboardingHealthSnapshot?
@@ -33,30 +32,16 @@ public struct ProfileEditorView: View {
     /// nichts zu bestaetigen, aber auch keinen stillen No-Op ohne Rueckmeldung.
     @State private var healthPullFoundNothing = false
 
-    /// Settings-Epic Phase 3: Re-Entry-Punkte fuer die kombinierten
-    /// Koerperdaten-/Trainingsort-Editoren (siehe `bodyDataCard`/
-    /// `trainingLocationCard`).
     @State private var showingBodyDataEditor = false
     @State private var showingTrainingLocationEditor = false
 
-    /// Settings-Epic Phase 3: fuer die Gewicht-mit-Datum-Zeile in
-    /// `bodyDataCard`s Zusammenfassung — derselbe Query wie in
-    /// `BodyDataEditorView`.
     @Query(sort: \BodyMeasurement.date, order: .reverse)
     private var bodyMeasurements: [BodyMeasurement]
 
-    /// Geraete-Abnahme (Runde 9, docs/DELTIQ_DEVICE_ACCEPTANCE.md, kg/lbs):
-    /// `bodyDataSummaryText` zeigte Gewicht/Zielgewicht hart als " kg", auch
-    /// nach Umstellung auf Imperial.
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
-    /// UI-Refactor (DeltiqHeader-Muster): zeigt den Verwerfen-Dialog, wenn
-    /// der Zurueck-Chevron bei vorhandenen Aenderungen (`isDirty`) angetippt
-    /// wird, statt sofort zu schliessen.
     @State private var showingDiscardConfirm = false
 
-    /// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): Zustand der
-    /// einfachen, lokalen Profil-Felder beim Oeffnen — siehe
     @State private var snapshot: ProfileMetaSnapshot
 
     public init(profile: UserBodyProfile) {
@@ -66,9 +51,6 @@ public struct ProfileEditorView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt von SettingsView gepusht (kein
-            // eigener Zwischen-Hub) - Eyebrow zeigt den Tab, selbes Muster wie
-            // BackupListView/GearListView.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "profile.editor.title", bundle: .module),
@@ -91,10 +73,10 @@ public struct ProfileEditorView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
-        // UI-Refactor (Korrektur, Punkt 4): bei Aenderungen bleibt die Geste
+        // Bei Aenderungen bleibt die Geste
         // bewusst AUS — ein ungesicherter Verlassen-Weg wuerde am Discard-
         // Dialog vorbei. Ohne Aenderungen funktioniert sie weiter normal.
         .deltiqSwipeBackEnabled(!isDirty)
@@ -103,7 +85,7 @@ public struct ProfileEditorView: View {
             revertToSnapshot()
             dismiss()
         }
-        // Settings-Epic Phase 4 (Befund PE-H1): zeigt NUR die tatsaechlich
+        // Zeigt NUR die tatsaechlich
         // verfuegbaren Felder mit ihrem konkreten Wert, bevor Geburtsdatum/
         // Geschlecht/Groesse ueberschrieben werden. "Abbrechen" (bzw. Wegtippen)
         // verwirft den geladenen Snapshot vollstaendig — keine Mutation.
@@ -269,7 +251,7 @@ public struct ProfileEditorView: View {
         }
     }
 
-    /// Settings-Epic Phase 4 (Befund PE-H1): reiner Lese-Schritt — holt den
+    /// Reiner Lese-Schritt — holt den
     /// Snapshot und zeigt ihn zur Bestaetigung, OHNE das Profil anzufassen.
     /// Die eigentliche Mutation passiert ausschliesslich in
     /// `applyHealthPull(_:)`, ausgeloest durch den expliziten "Uebernehmen"-
@@ -377,12 +359,6 @@ public struct ProfileEditorView: View {
         }
     }
 
-    /// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md, Befunde `PE-B1`/
-    /// `PE-G1`): kombinierte Koerperdaten-Zeile — Groesse, aktuelles Gewicht
-    /// (mit Datum) und Zielgewicht an einem Ort statt auf `bodyCard`/
-    /// `goalCard` verteilt. Oeffnet `BodyDataEditorView` als Draft-Sheet mit
-    /// explizitem Speichern/Abbrechen; die Zeile selbst zeigt nur den
-    /// aktuellen Stand, nie editierbar direkt hier.
     private var bodyDataCard: some View {
         DeltiqSection(String(localized: "profile.bodyData.title", bundle: .module).uppercased()) {
             DeltiqRow(
@@ -414,10 +390,6 @@ public struct ProfileEditorView: View {
         return parts.joined(separator: " · ")
     }
 
-    /// Settings-Epic Phase 3: kombinierter Trainingsort+Ausstattung-Editor
-    /// ersetzt die getrennte Umgebungs-Picker-Zeile (vormals in `goalCard`)
-    /// und das eigenstaendige `equipmentCard`-Sheet. Oeffnet
-    /// `TrainingLocationEquipmentEditorView` als Draft-Sheet — Details dort.
     private var trainingLocationCard: some View {
         DeltiqSection(String(localized: "profile.trainingLocation.title", bundle: .module).uppercased()) {
             DeltiqRow(
@@ -436,7 +408,6 @@ public struct ProfileEditorView: View {
         }
     }
 
-    // DEL-118: same helper as SettingsView — routes through .localizedName.
     private func environmentLabel(_ env: EnvironmentType) -> String {
         String(localized: env.localizedName)
     }
@@ -460,7 +431,7 @@ public struct ProfileEditorView: View {
         return String(localized: isBodyweightOnly ? "profile.equipment.status.bodyweightOnly" : "profile.equipment.status.confirmed", bundle: .module)
     }
 
-    /// DEL-203: Wochenziel für den Trainings-Streak. Stepper 1-7 —
+    /// Wochenziel für den Trainings-Streak. Stepper 1-7 —
     /// der Kalender-Streak zählt nur Wochen, die das Ziel erfüllen.
     private var weeklyGoalCard: some View {
         DeltiqSection(String(localized: "profile.weeklyGoal.header", bundle: .module).uppercased()) {
@@ -483,17 +454,10 @@ public struct ProfileEditorView: View {
         }
     }
 
-    /// DEL-101: Nachträgliche Bearbeitung des Coaching-Stils. Bind direkt
+    /// Nachträgliche Bearbeitung des Coaching-Stils. Bind direkt
     /// auf die Computed-Properties von `UserBodyProfile` (die sich um das
     /// rawValue-Mapping kuemmern). Picker-Style "menu" damit beide Werte
     /// kompakt in eine Zeile passen.
-    ///
-    /// Korrektur V6: der Start-Check-Wiedereinstieg (UX-Fix P3 §6) wurde aus
-    /// diesem Screen entfernt ("Profil bearbeiten" ausserhalb des
-    /// Onboardings). `profile.baselineAssessment` selbst und sein Flow im
-    /// Onboarding (`OnboardingView.baselineCheckStep`/`BaselineCheckFlowView`)
-    /// sind davon unberuehrt — nur dieser zusaetzliche Re-Entry-Punkt faellt
-    /// weg.
     private var coachingCard: some View {
         DeltiqSection(String(localized: "profile.section.coach", bundle: .module).uppercased()) {
             DeltiqControlRow(label: String(localized: "profile.coaching.goal", bundle: .module)) {
@@ -501,7 +465,7 @@ public struct ProfileEditorView: View {
                     get: { profile.trainingGoal },
                     set: { profile.trainingGoal = $0 }
                 )) {
-                    // Nachbesserung (P2.3-Review): `selectableInUI(current:)`
+                    // `selectableInUI(current:)`
                     // statt `currentlySelectableInUI` — ein bereits
                     // gespeichertes `.endurance` (P2.2-Zwischenstand) bleibt
                     // sichtbar/erhalten, auch wenn es fuer eine NEUE Auswahl
@@ -543,13 +507,12 @@ public struct ProfileEditorView: View {
 
     // MARK: - Row helpers
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
     private static var minBirthDate: Date {
         Calendar.current.date(byAdding: .year, value: -125, to: Date()) ?? Date.distantPast
     }
 }
 
-/// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): `UserBodyProfile`
+/// `UserBodyProfile`
 /// ist `@Bindable` und autosaved direkt in SwiftData. Haelt bewusst NUR die
 /// einfachen, rein lokalen Profil-Felder fest — siehe die Scope-Begruendung
 /// bei `ProfileEditorView.snapshot`. `internal` statt `private`, damit

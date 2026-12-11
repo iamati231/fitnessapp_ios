@@ -2,7 +2,7 @@ import Foundation
 
 /// Fertig uebersetzte Texte der Rest-Timer-Live-Activity.
 ///
-/// Bugfix (Audit): das Widget-Extension-Target hat keinen String-Katalog
+/// Das Widget-Extension-Target hat keinen String-Katalog
 /// (siehe `TimedWorkoutLiveTexts` fuer dasselbe Problem beim Zeitformat-
 /// Lauf) — bisher zeigte `RestTimerLiveActivity` deshalb fest deutsche
 /// Literale, egal welche Geraetesprache eingestellt war. Die App uebersetzt

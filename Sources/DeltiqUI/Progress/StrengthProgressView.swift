@@ -41,8 +41,6 @@ private struct SelectedExerciseDetail: Hashable {
     #endif
 }
 
-/// DEL-Progress-02A: Kraftfortschritt-Übersicht.
-///
 /// Zeigt Trainingsüberblick (Sessions, Sätze, Volumen, PRs) gefiltert nach
 /// Periode (4W/12W/1J/Gesamt) und eine priorisierte Übungsliste mit geschätztem
 /// 1-Wiederholungsmaximum. Tippen auf eine Übung öffnet `StrengthExerciseDetailView`
@@ -194,17 +192,10 @@ public struct StrengthProgressView: View {
 
     // Logs filtered to the selected period — feeds the exercise list and detail view.
     // Uses the same lower+upper-bound period check as StrengthProgressCalculator.overviewStats
-    // (Audit-Fix: this used to only check the lower bound, so a future-dated log stayed out of
-    // the Overview card's counts but still showed up in the exercise list/1RM chart/best sets).
     private var filteredLogs: [StrengthProgressCalculator.StrengthLog] {
         StrengthProgressCalculator.filteredLogs(cachedLogs ?? [], period: period)
     }
 
-    // Audit-Fund (2026-12-02): overviewStats and exerciseSummaries each read
-    // `filteredLogs` independently (one computed property re-filtering
-    // `cachedLogs` by period each access) - 2 full passes over the same array
-    // per render. Now a function taking the already-filtered logs, called
-    // once from body with one shared snapshot.
     private func overviewStats(filteredLogs logs: [StrengthProgressCalculator.StrengthLog]) -> StrengthProgressCalculator.OverviewStats {
         StrengthProgressCalculator.overviewStats(
             filteredLogs: logs,
@@ -283,7 +274,6 @@ public struct StrengthProgressView: View {
         }
         .task {
             #if DEBUG
-            // Load once per process — not on every navigation push/appear.
             if !Self._diskLoadedOnce {
                 Self._diskLoadedOnce = true
                 StrengthProgressDiagnostics.loadFromDisk()
@@ -403,7 +393,7 @@ public struct StrengthProgressView: View {
     // (instead of re-reading it) makes `summary` and its logs atomic by
     // construction, regardless of what triggers a `cachedLogs` refresh.
     //
-    // Review-Fund (PR #299): `summary` and `logs` used to live in two
+    // Review-Fund: `summary` and `logs` used to live in two
     // separately-set @State vars (`selectedExercise`/`selectedExerciseLogs`),
     // written by two sequential statements in this same button action. In
     // practice that's atomic (SwiftUI doesn't re-render between two
@@ -537,7 +527,7 @@ struct StrengthExerciseDetailView: View {
             renderCount: Self._debugRenderCount
         )
         #endif
-        // Review-Fund (PR #299): snapshot each computed property exactly once
+        // Review-Fund: snapshot each computed property exactly once
         // per render - reading `points`/`bestSets` independently for the
         // isEmpty checks, the tick-date derivation and the section arguments
         // re-ran `oneRMHistory`/`bestSets` 2-3x each. Matches the snapshot-
@@ -580,7 +570,7 @@ struct StrengthExerciseDetailView: View {
                 if !bestSets.isEmpty {
                     bestSetsSection(bestSets)
                 }
-                // Review-Fund (PR #299): without this, an exercise with
+                // Review-Fund: without this, an exercise with
                 // neither 1RM points nor best sets for the selected period
                 // (e.g. only cardio/placeholder sets logged under this
                 // template) rendered a permanently blank body - header only,
@@ -678,7 +668,7 @@ struct StrengthExerciseDetailView: View {
                                     if let frame = proxy.plotFrame {
                                         let x = val.location.x - geo[frame].origin.x
                                         if let date = proxy.value(atX: x, as: Date.self) {
-                                            // Review-Fund (PR #299): reuse the `points` snapshot
+                                            // Review-Fund: reuse the `points` snapshot
                                             // already passed into this section, instead of reading
                                             // the `points` computed property again on every drag
                                             // update - a fast-moving drag could otherwise re-run

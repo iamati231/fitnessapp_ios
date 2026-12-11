@@ -4,7 +4,7 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// DEL-109: Dashboard-Widget-Manager. Erlaubt dem User:
+/// Dashboard-Widget-Manager. Erlaubt dem User:
 ///   * Reihenfolge der aktiven Widgets per Drag & Drop zu ändern
 ///   * einzelne Widgets per Toggle zu deaktivieren
 ///   * inaktive Widgets per "+"-Button wieder zu aktivieren
@@ -43,8 +43,6 @@ public struct DashboardSettingsView: View {
             DeltiqHeaderAction(
                 systemImage: isEditing ? "checkmark" : "arrow.up.arrow.down",
                 isHighlighted: isEditing,
-                // SV-F07/08/09 / DSV-01: schwerste Einzel-Accessibility-Luecke
-                // im Audit — komplett icon-only, kein Label in keinem Zustand.
                 accessibilityLabel: isEditing
                     ? String(localized: "common.done", bundle: .module)
                     : String(localized: "dashboardSettings.reorder.action", bundle: .module)
@@ -60,7 +58,6 @@ public struct DashboardSettingsView: View {
     }
 
     public var body: some View {
-        // Signature-Geruest: eigene Kopfzone statt navigationTitle/Toolbar.
         // `List` bleibt als Container (DEL-109: .onMove braucht sie fuer
         // Drag-Handles) - nur Hintergrund/Zeilen-Chrome wird umgestylt,
         // anders als bei den reinen Navigations-Listen (Rechner, Bibliothek),
@@ -74,7 +71,7 @@ public struct DashboardSettingsView: View {
             )
 
             List {
-                // DEL-132 (Phase 1): Hero-Section ZUERST — sie sitzt auch im
+                // Hero-Section ZUERST — sie sitzt auch im
                 // gerenderten Dashboard oben, also matched die visuelle
                 // Vertikal-Reihenfolge das Settings-Layout.
                 heroActiveSection
@@ -89,7 +86,7 @@ public struct DashboardSettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -132,7 +129,7 @@ public struct DashboardSettingsView: View {
                 .foregroundStyle(Color.primary)
             Spacer()
             #if os(iOS)
-            // Settings-Epic Phase 6: Sortieren auch ohne zwingendes Dragging
+            // Sortieren auch ohne zwingendes Dragging
             // — Auf/Ab-Buttons als Alternative zum Drag-Handle, nur im
             // Edit-Modus sichtbar (dort ist Dragging ohnehin die einzige
             // Reorder-Moeglichkeit).
@@ -164,7 +161,7 @@ public struct DashboardSettingsView: View {
     }
 
     #if os(iOS)
-    /// Settings-Epic Phase 6: Auf/Ab-Buttons als Alternative zum
+    /// Auf/Ab-Buttons als Alternative zum
     /// Drag-Handle — Dragging bleibt moeglich, ist aber nicht mehr die
     /// EINZIGE Art zu sortieren (z.B. fuer VoiceOver/Switch-Control oder
     /// einfach, wer Drag-Gesten umstaendlich findet).
@@ -262,12 +259,6 @@ public struct DashboardSettingsView: View {
                 }
             }
             #endif
-            // DEL-132 (Phase 1): gleiche Toggle-as-removal-Logic wie
-            // aktiver Widget-Section.
-            // DEL-132 (Phase 4): Spring-Animation um die Mutation,
-            // sodass die Row beim Toggle-Off rauschmelzt statt
-            // schlagartig zu poppen — sieht weicher aus auf der
-            // Settings-List.
             Toggle("", isOn: Binding(
                 get: { true },
                 set: { isActive in
@@ -287,8 +278,6 @@ public struct DashboardSettingsView: View {
     }
 
     private func moveHero(from source: IndexSet, to destination: Int) {
-        // DEL-132 (Phase 4): Spring auch beim Reorder — sieht smooth
-        // aus, die Cards animieren in ihre neuen Slots.
         withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
             var arr = profile.heroMetricSlots
             arr.move(fromOffsets: source, toOffset: destination)
@@ -315,10 +304,6 @@ public struct DashboardSettingsView: View {
                             .foregroundStyle(Color.Deltiq.textSecondary)
                         Spacer()
                         Button {
-                            // DEL-132 (Phase 4): Spring beim Add-Tap, damit
-                            // der neue Slot smooth in die aktive Liste
-                            // einsliden + auf dem Dashboard mit dem
-                            // entsprechenden Hero-Transition erscheinen.
                             withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
                                 var arr = profile.heroMetricSlots
                                 arr.append(slot)

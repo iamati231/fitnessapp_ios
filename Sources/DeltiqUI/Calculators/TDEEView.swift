@@ -28,8 +28,6 @@ public struct TDEEView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: Eyebrow zeigt den Elternscreen (Rechner-Hub),
-            // nicht den Tab - selbes Muster wie WaterTrackerView.
             DeltiqHeader(
                 eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
                 title: String(localized: "calc.tdee.title", bundle: .module),
@@ -57,13 +55,9 @@ public struct TDEEView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
-        // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
-        // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
         .onAppear {
-            // Prefill with latest measured weight when the user lands on the screen.
             if weightKg == nil {
                 weightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
             }
@@ -130,8 +124,6 @@ public struct TDEEView: View {
 
                 VStack(spacing: 4) {
                     Text(String(localized: "calc.tdee.tdee", bundle: .module).uppercased())
-                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
-                        // Apples iOS-Minimum von 11pt (typography.md).
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
@@ -172,9 +164,6 @@ public struct TDEEView: View {
 
     // MARK: Row helpers
 
-    /// DEL-106-Muster (siehe MeasurementView.decimalField): TextField mit Decimal-Keyboard,
-    /// rechtsbuendig, `fitnessNumberStyle()`. Kein FocusState/Feld-Enum noetig — dieser
-    /// Screen hat keine Previous/Next-Tastatur-Navigation zwischen Feldern.
     @ViewBuilder
     private func decimalField(_ label: String, value: Binding<Double?>, placeholder: String) -> some View {
         TextField(label, value: value, format: .number, prompt: Text(placeholder))
@@ -209,7 +198,6 @@ public struct TDEEView: View {
         }
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
     // MARK: Helpers
 
     /// Katch-McArdle uses fat-free mass — we use the FFM from the latest measurement
@@ -245,7 +233,6 @@ public enum ActivityLevel: String, CaseIterable, Sendable {
         }
     }
 
-    // DEL-120: lokalisierte Varianten von label + description.
     public var localizedName: LocalizedStringResource {
         switch self {
         case .sedentary:  LocalizedStringResource("activity.sedentary.label",  bundle: .atURL(Bundle.module.bundleURL))
@@ -269,15 +256,6 @@ public enum ActivityLevel: String, CaseIterable, Sendable {
 
 // MARK: - Calorie goal type (Bulk / Cut / Maintenance)
 
-/// writing-block.md Punkt 5 ("Tagesziel-Rechner um Bulk/Cut ergaenzen"): the
-/// cut (-500 kcal)/maintenance/bulk (+300 kcal) adjustment was previously
-/// three magic numbers inline in `resultsCard` below, with no way to pick
-/// one of them as the actual daily goal in `NutritionGoalsView` — that
-/// screen could only ever adopt the plain maintenance TDEE. Centralizing it
-/// here (same file/module as the already-established `ActivityLevel`
-/// precedent, which has the identical case+factor+localizedName shape)
-/// means both screens share one definition instead of duplicating the
-/// adjustment values.
 @available(iOS 17.0, macOS 14.0, *)
 public enum CalorieGoalType: String, CaseIterable, Sendable {
     case cut

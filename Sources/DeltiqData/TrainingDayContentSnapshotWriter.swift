@@ -95,9 +95,6 @@ public enum TrainingDayContentSnapshotWriter {
 
         session.contentSnapshotJSON = json
         session.contentSnapshotCapturedAt = Date()
-        // Audit-Fix: `try?` meldete einen fehlgeschlagenen Save hier bisher
-        // als Erfolg (`return true`) — kein Aufrufer konnte den Fehlschlag
-        // je bemerken, selbst wenn er den Rueckgabewert prueft.
         do {
             try context.save()
         } catch {
@@ -144,9 +141,6 @@ public enum TrainingDayContentSnapshotWriter {
 
         session.contentSnapshotJSON = json
         session.contentSnapshotCapturedAt = Date()
-        // Audit-Fix: `try?` meldete einen fehlgeschlagenen Save hier bisher
-        // als Erfolg (`return true`) — kein Aufrufer konnte den Fehlschlag
-        // je bemerken, selbst wenn er den Rueckgabewert prueft.
         do {
             try context.save()
         } catch {
@@ -176,9 +170,6 @@ public enum TrainingDayContentSnapshotWriter {
 
         session.contentSnapshotJSON = json
         session.contentSnapshotCapturedAt = Date()
-        // Audit-Fix: `try?` meldete einen fehlgeschlagenen Save hier bisher
-        // als Erfolg (`return true`) — kein Aufrufer konnte den Fehlschlag
-        // je bemerken, selbst wenn er den Rueckgabewert prueft.
         do {
             try context.save()
         } catch {
@@ -227,9 +218,6 @@ public enum TrainingDayContentSnapshotWriter {
 
         session.contentSnapshotJSON = json
         session.contentSnapshotCapturedAt = Date()
-        // Audit-Fix: `try?` meldete einen fehlgeschlagenen Save hier bisher
-        // als Erfolg (`return true`) — kein Aufrufer konnte den Fehlschlag
-        // je bemerken, selbst wenn er den Rueckgabewert prueft.
         do {
             try context.save()
         } catch {
@@ -297,9 +285,6 @@ public enum TrainingDayContentSnapshotWriter {
 
         session.contentSnapshotJSON = json
         session.contentSnapshotCapturedAt = Date()
-        // Audit-Fix: `try?` meldete einen fehlgeschlagenen Save hier bisher
-        // als Erfolg (`return true`) — kein Aufrufer konnte den Fehlschlag
-        // je bemerken, selbst wenn er den Rueckgabewert prueft.
         do {
             try context.save()
         } catch {

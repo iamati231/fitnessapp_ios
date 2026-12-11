@@ -73,8 +73,6 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
     /// direktem "Fertig" im Onboarding (Audit B3).
     public var hasCriticalConflict: Bool { baselineConflicts.contains(where: \.isCritical) }
 
-    /// Smart-Onboarding-Epic Phase 5.4: "Before saving, recheck against the
-    /// current equipment snapshot and reject stale/incompatible selection."
     /// Ein einfacher Wertevergleich reicht — `UserEquipmentProfile` ist
     /// `Equatable`, jede Aenderung (auch nur eine neu erfasste Stueckzahl)
     /// macht die Auswahl veraltet und verlangt eine frische Freigabe.
@@ -95,7 +93,7 @@ extension ResolvedPlanSelection {
         pool.insert(.bodyweight)
         var conflicts = baselineConflicts
         let adjustedDays = days.map { day in
-            // Issue #311: pro Tag mitfuehren, was schon vorkommt (Originale + bereits
+            // Pro Tag mitfuehren, was schon vorkommt (Originale + bereits
             // gewaehlte Ersatzuebungen) - sonst bekommen zwei gesperrte Uebungen
             // derselben Muskelgruppe dieselbe "erste passende" Ersatzuebung.
             // Ausgenommen: Zeitformat-Tage (EMOM, Zirkel) - dort sind gleichnamige Paare gewollt
@@ -113,7 +111,6 @@ extension ResolvedPlanSelection {
                 }
                 return result
             }
-            // Validate: a non-rest training day must not become empty.
             if day.type != .rest && !day.exercises.isEmpty && adjusted.isEmpty {
                 conflicts.append(BaselineConflict(
                     dayName: day.name,

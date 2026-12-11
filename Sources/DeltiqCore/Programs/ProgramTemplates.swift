@@ -2,7 +2,7 @@ import Foundation
 
 /// All shipped program templates. Order = display order in the picker.
 ///
-/// DEL-088 (Rolling Days): Templates enthalten NUR Trainings-Tage, sortiert
+/// Templates enthalten NUR Trainings-Tage, sortiert
 /// nach `sequenceIndex` (1, 2, 3, ...). Der `ProgramInstantiator` mappt
 /// diese Sequenz beim Adopt auf vom User gewaehlte Apple-Calendar-Wochentage
 /// und fuellt die restlichen Wochentage mit `DayType.rest` automatisch auf.
@@ -84,8 +84,6 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Glute Bridge (on Bench)",            sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2),
                 ExerciseSpec(name: "Cable Seated Row",           sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2),
                 ExerciseSpec(name: "Dumbbell Shoulder Press",    sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
-                // Review PR #317: Beinbeuger direkt statt Seitheben - der Plan hatte nur indirekte Beinbeuger-Last
-                // (Kniebeuge/Kreuzheben), Hypertrophie verlangt sie direkt. Die Schultern tragen Schulterdruecken.
                 ExerciseSpec(name: "Lying Leg Curl",             sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90,  targetRir: 2),
                 ExerciseSpec(name: "Cable Triceps Pushdown",    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 75)
             ])
@@ -99,7 +97,7 @@ public enum ProgramTemplates {
     // MARK: - 3. Fatburn Ganzkörper
 
     private static let fatLossFullBody = ProgramTemplate(
-        // DEL-169: Evidence-Rework. Vorher als "Fatburn"-Plan mit kurzen
+        // Evidence-Rework. Vorher als "Fatburn"-Plan mit kurzen
         // 60-Sekunden-Pausen und 12–15-Reps-Mythik verpackt. Jetzt ehrlich
         // gerahmt als Cut-Phase / Defizit-Plan — Fettverlust kommt aus der
         // Kalorienbilanz, das Training erhaelt Muskel + Kraft im Defizit.
@@ -136,7 +134,6 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Glute Bridge (on Bench)",              sets: 3, repsMin: 6,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Cable Seated Row",             sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Dumbbell Bench Press",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
-                // Review PR #317: Schulterdruecken statt Seitheben - dem Plan fehlte das vertikale Druecken.
                 ExerciseSpec(name: "Dumbbell Shoulder Press",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Incline Dumbbell Curl",            sets: 2, repsMin: 8,  repsMax: 15, restSeconds: 75),
                 ExerciseSpec(name: "Stair Stepper",       sets: 1, repsMin: 15, repsMax: 15, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 15)
@@ -167,8 +164,6 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Dumbbell Bench Press",          sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Dumbbell One-Arm Row",           sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Dumbbell Romanian Deadlift",          sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                // #318 Vorlagen-Abdeckung: das Gesaess lief nur indirekt mit (Hypertrophie verlangt es direkt),
-                // der Rumpf gar nicht. Beides ohne Geraet, also fuer jede Home-Gym-Ausstattung ausfuehrbar.
                 ExerciseSpec(name: "Glute Bridge",                 sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Lateral Raise",                sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60)
             ]),
@@ -212,8 +207,6 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Push & Core", localizationKey: "plan.day.pushAndCore", type: .push, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Push-Up",                     sets: 4, repsMin: 10, repsMax: 15, restSeconds: 60),
-                // #318 Vorlagen-Abdeckung: das vertikale Druecken fehlte (nur Brust-Varianten, die Schulter lief
-                // nur indirekt). Pike Liegestuetze ersetzt die dritte Brust-Variante, gleiche Saetze/Pause.
                 ExerciseSpec(name: "Pike Push-up",                   sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
                 ExerciseSpec(name: "Diamond Push-Up",              sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60, targetRir: 3.0),
@@ -314,7 +307,7 @@ public enum ProgramTemplates {
     // MARK: - 6. Push-Pull-Legs + Aktive Erholung (7 days)
     //
     // Echtes 7-Tage-Template: PPL-Doppel (6 Tage) plus ein leichter
-    // Aktiv-Erholungstag — keine stille Reduktion auf 6 Tage (Issue #51).
+    // Aktiv-Erholungstag — keine stille Reduktion auf 6 Tage.
     // Ausschließlich für Fortgeschrittene mit nachweislicher Regenerations-
     // fähigkeit; mittleres/hohes Volumen, RIR bewusst nicht fixiert.
 
@@ -534,7 +527,7 @@ public enum ProgramTemplates {
             // jetzt explizit auf 0–0.5 → Progression triggert sauber ohne
             // dass kleine Muskeln in einer Hypertrophie-Sackgasse landen.
             DaySpec(name: "Brust", localizationKey: "plan.day.chest", type: .chest, sequenceIndex: 1, exercises: [
-                // DEL-087: Warmup — Rotatoren + leichte Aktivierung vor
+                // Warmup — Rotatoren + leichte Aktivierung vor
                 // schwerem Bankdruecken.
                 ExerciseSpec(name: "Reverse Cable Fly",                    sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
                 ExerciseSpec(name: "Bench Press",                 sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 1.5),
@@ -570,8 +563,6 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Romanian Deadlift",           sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 1.5),
                 ExerciseSpec(name: "Leg Press",                    sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120, targetRir: 1.0),
                 ExerciseSpec(name: "Lying Leg Curl",               sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90,  targetRir: 0.5),
-                // Review PR #317: Glute Bridge statt Beinstrecker - die Quadrizeps tragen Kniebeuge und Beinpresse,
-                // das Gesaess lief nur indirekt mit (Hypertrophie verlangt es direkt).
                 ExerciseSpec(name: "Glute Bridge (on Bench)",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 1.0),
                 ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 4, repsMin: 12, repsMax: 20, restSeconds: 60,  targetRir: 0)
             ])
@@ -596,7 +587,7 @@ public enum ProgramTemplates {
         focusKey: "plan.template.powerlifting5x5.focus",
         daysPerWeek: 3,
         days: [
-            // DEL-087: Warmup-Saetze fuer die schweren 5x5 Working-Sets.
+            // Warmup-Saetze fuer die schweren 5x5 Working-Sets.
             // Face Pulls bereiten die Schultern auf Bank vor (Rotatoren-
             // Aktivierung); leichtere Squats / Bank-Saetze als Ramp-Up.
             // Alle Warmup-Sätze tragen `role: .warmup` — sie werden vom
@@ -612,8 +603,6 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Back Squat",                   sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 210),
                 ExerciseSpec(name: "Standing Overhead Press",     sets: 5, repsMin: 5,  repsMax: 5,  restSeconds: 180),
                 ExerciseSpec(name: "Conventional Deadlift",        sets: 1, repsMin: 5,  repsMax: 5,  restSeconds: 210),
-                // Review PR #317: das klassische 5x5 hat kein vertikales Ziehen; der Latzug ergaenzt es,
-                // ohne den Tag laenger als Workout A zu machen.
                 ExerciseSpec(name: "Cable Pulldown",               sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120)
             ]),
             DaySpec(name: "Workout A", localizationKey: "plan.day.workoutA", type: .fullBody, sequenceIndex: 3, exercises: [
@@ -682,8 +671,6 @@ public enum ProgramTemplates {
             DaySpec(name: "Unterkörper & Core", localizationKey: "plan.day.lowerAndCore", type: .legs, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Back Squat",                   sets: 3, repsMin: 5,  repsMax: 5,  restSeconds: 150, targetRir: 2.5),
                 ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
-                // Review PR #317: Rumaenisches Kreuzheben statt Beinbeuger-Isolation - echte Hueftstreckung
-                // (Fussball-Athletik braucht Sprint-/Sprungkraft aus der hinteren Kette).
                 ExerciseSpec(name: "Romanian Deadlift",                  sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Barbell Standing Calf Raise",  sets: 4, repsMin: 12, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
                 ExerciseSpec(name: "Plank",                        sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60,  targetRir: 3.5)
@@ -691,7 +678,6 @@ public enum ProgramTemplates {
             DaySpec(name: "Oberkörper & Explosivität", localizationKey: "plan.day.upperAndPower", type: .upper, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Bench Press",                 sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
                 ExerciseSpec(name: "Wide-Grip Pull-Up",           sets: 3, repsMin: 8,  repsMax: 10, restSeconds: 120, targetRir: 2.5),
-                // Review PR #317: der Oberkoerpertag hatte weder vertikales Druecken noch horizontales Ziehen.
                 ExerciseSpec(name: "Standing Overhead Press",     sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Barbell Bent-Over Row",       sets: 3, repsMin: 6,  repsMax: 8,  restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Side Plank",                  sets: 3, repsMin: 20, repsMax: 30, restSeconds: 60,  targetRir: 3.5),
@@ -709,7 +695,7 @@ public enum ProgramTemplates {
         isSportSpecific: true
     )
 
-    // MARK: - 12. Hybrid Athlete — Beginner (DEL-055)
+    // MARK: - 12. Hybrid Athlete — Beginner
 
     /// 4-Tage-Plan fuer Einsteiger ins Concurrent Training (Kraft + Laufen).
     /// 2 Kraft-Tage mit Ganzkoerper-Compounds, 2 Lauf-Tage (1 Easy, 1 Long).
@@ -750,9 +736,6 @@ public enum ProgramTemplates {
         iconSystemName: "figure.run",
         targetExperience: [.beginner, .intermediate],
         targetGoals: [.hybrid],
-        // DEL-172: Dumbbell-Only-Variante. Cardio-Tage unverändert; Strength-
-        // Compounds auf KH-Versionen umgemappt (Goblet/KH-Bench/KH-Row).
-        //
         // Equipment-Vielfalt Phase 1 Task 4 (Controller-Ruling, final):
         // `PlanSelectionResolver.resolve` liest jetzt `resolvedSlots(against:)`
         // ZUERST (siehe `ResolvedPlanSelection.swift`) — Vorschau/Instanziierung
@@ -789,7 +772,6 @@ public enum ProgramTemplates {
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 50, enduranceSportKind: .running)
                 ])
             ]),
-            // DEL-171: Kettlebell-Only-Variante. Cardio-Tage unverändert.
             EquipmentVariant(profile: .kettlebellOnly, days: [
                 DaySpec(name: "Strength Ganzkörper A", localizationKey: "plan.day.strengthFullBodyA", type: .fullBody, sequenceIndex: 1, exercises: [
                     ExerciseSpec(name: "Kettlebell Goblet Squat",       sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120, targetRir: 2.5),
@@ -854,7 +836,7 @@ public enum ProgramTemplates {
         ]
     )
 
-    // MARK: - 13. Hybrid Athlete — Balanced (DEL-055)
+    // MARK: - 13. Hybrid Athlete — Balanced
 
     /// 5-Tage-Plan: 3 Strength + 2 Run. Klassische "Hybrid"-Balance fuer
     /// Fortgeschrittene, die Kraft UND Ausdauer parallel halten/steigern wollen.
@@ -899,7 +881,7 @@ public enum ProgramTemplates {
         targetEnvironment: .gym,
         iconSystemName: "figure.mixed.cardio",
         targetExperience: [.intermediate, .advanced],
-        // P2.2: `.endurance` ergänzt (additiv, `.hybrid` bleibt unverändert
+        // `.endurance` ergänzt (additiv, `.hybrid` bleibt unverändert
         // Haupt-Tag) — dieses Template hat als einziges im Katalog bereits
         // echte Lauf-Tage mit Distanz/Dauer-Zielen ("Easy Run"/"Long Run"),
         // deshalb hier statt bei einem neu erfundenen Inhalt angehängt.
@@ -913,16 +895,11 @@ public enum ProgramTemplates {
         // ist eine bewusst noch offene P3-Entscheidung (siehe
         // docs/PLANUNG_BEGLEITUNG_AUDIT.md, "Goal→Generierung-Zuordnungsregeln").
         targetGoals: [.hybrid, .endurance],
-        // DEL-170: Equipment-Varianten. Cardio-Tage bleiben unverändert (gleiche
+        // Equipment-Varianten. Cardio-Tage bleiben unverändert (gleiche
         // Distanzen/Dauer). Strength-Tage werden auf die jeweilige Implement-
         // Familie umgemappt. RIR-Puffer + Volumen bleiben strukturell identisch
         // zur Barbell-Variante, damit die Concurrent-Logik nicht kippt.
-        //
-        // Equipment-Vielfalt Phase 1 Task 4 (Controller-Ruling, final): siehe
-        // ausfuehrlichen Kommentar bei hybridBeginner oben — bleibt DAUERHAFT
-        // bestehen (Controller-Entscheidung, nicht nur vorlaeufig).
         equipmentVariants: [
-            // ── Dumbbell-Only (Home-Gym ohne Rack) ─────────────────────────
             EquipmentVariant(profile: .dumbbellOnly, days: [
                 DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
                     ExerciseSpec(name: "Dumbbell Bench Press",            sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
@@ -950,10 +927,6 @@ public enum ProgramTemplates {
                     ExerciseSpec(name: "Plank",                           sets: 3, repsMin: 30, repsMax: 60, restSeconds: 60,  targetRir: 3.0)
                 ])
             ]),
-            // ── Kettlebell-Only (DEL-171) ─────────────────────────────────
-            // Reine KB-Variante mit Floor Press / Row / RDL / Push Press —
-            // erfordert die DEL-171 Library-Erweiterung. Cardio-Tage bleiben
-            // unverändert; Strength-RIR-Puffer 2.5 wie bei der Barbell-Basis.
             EquipmentVariant(profile: .kettlebellOnly, days: [
                 DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
                     ExerciseSpec(name: "Kettlebell One Arm Floor Press",  sets: 4, repsMin: 6,  repsMax: 10, restSeconds: 150, targetRir: 2.5),
@@ -982,9 +955,6 @@ public enum ProgramTemplates {
                 ])
             ])
         ],
-        // Equipment-Vielfalt Phase 1 Task 3: siehe hybridBeginner-Kommentar
-        // oben fuer die Begruendung des Slot-Modells und der Alternativen-
-        // Reihenfolge. Parity-Beweis: `HybridTemplateSlotParityTests`.
         slots: [
             [
                 TemplateSlot(defaultExerciseName: "Bench Press", reviewedAlternatives: ["Dumbbell Bench Press", "Kettlebell One Arm Floor Press"],
@@ -1013,8 +983,6 @@ public enum ProgramTemplates {
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
                 TemplateSlot(defaultExerciseName: "Romanian Deadlift", reviewedAlternatives: ["Dumbbell Romanian Deadlift"],
                              sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120),
-                // Review PR #317: Ausdauer-Ziel verlangt direkte Gesaess-Last - ohne diesen Slot trainierte die Einheit
-                // das Gesaess nur indirekt (Bulgarische Kniebeuge/RDL). Ohne Geraet, daher in jeder Variante gleich.
                 TemplateSlot(defaultExerciseName: "Glute Bridge (on Bench)", reviewedAlternatives: [],
                              sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
                 TemplateSlot(defaultExerciseName: "Barbell Standing Calf Raise", reviewedAlternatives: ["Dumbbell Lunges"],
@@ -1025,7 +993,7 @@ public enum ProgramTemplates {
         ]
     )
 
-    // MARK: - 14. Hybrid Athlete — Performance (DEL-055)
+    // MARK: - 14. Hybrid Athlete — Performance
 
     /// 6-Tage-Plan: 3 Strength + 3 Run (inkl. Intervall-Einheit). Ambitioniert,
     /// fuer User, die wissen was sie tun (z.B. Hyrox-/Triathlon-Vorbereitung).
@@ -1053,7 +1021,7 @@ public enum ProgramTemplates {
             DaySpec(name: "Easy Run", localizationKey: "plan.day.easyRun", type: .cardio, sequenceIndex: 2, exercises: [
                 ExerciseSpec(name: "Warm-Up Walk",                 sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup, enduranceSportKind: .running),
                 ExerciseSpec(name: "Easy Run",                     sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 8.0, targetDurationMinutes: 45, enduranceSportKind: .running),
-                // P5.3: erster real erzeugter `.cooldown`-Eintrag im gesamten
+                // Erster real erzeugter `.cooldown`-Eintrag im gesamten
                 // Katalog (vorher existierte der `ExerciseRole`-Case nur im
                 // Datenmodell + UI-Handling, aber kein Generator-/Template-Pfad
                 // erzeugte ihn je). Dieselbe Uebung wie der Warmup oben
@@ -1085,14 +1053,10 @@ public enum ProgramTemplates {
         iconSystemName: "figure.run.circle.fill",
         targetExperience: [.advanced],
         targetGoals: [.hybrid],
-        // DEL-172: Dumbbell-Only-Variante. Strength-Tage auf KH umgemappt.
+        // Dumbbell-Only-Variante. Strength-Tage auf KH umgemappt.
         // Wadenheben (LH) → Farmer's Walk (timeBased Carry) als KH-realistischer
         // Posterior-Chain-Ersatz; alles andere via existierende KH-Versionen
         // aus der Library.
-        //
-        // Equipment-Vielfalt Phase 1 Task 4 (Controller-Ruling, final): siehe
-        // ausfuehrlichen Kommentar bei hybridBeginner oben — bleibt DAUERHAFT
-        // bestehen (Controller-Entscheidung, nicht nur vorlaeufig).
         equipmentVariants: [
             EquipmentVariant(profile: .dumbbellOnly, days: [
                 DaySpec(name: "Strength Push", localizationKey: "plan.day.strengthPush", type: .push, sequenceIndex: 1, exercises: [
@@ -1125,7 +1089,6 @@ public enum ProgramTemplates {
                     ExerciseSpec(name: "Long Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDistanceKm: 15.0, targetDurationMinutes: 85, enduranceSportKind: .running)
                 ])
             ]),
-            // ── Kettlebell-Only (DEL-171) ─────────────────────────────────
             // Cardio-Tage bleiben unverändert; Strength-RIR 2.5 wie bei der
             // Basis. Slots ohne KB-Alternative behalten den Default-Namen
             // (Gap-Verhalten; Caller muss Lücken anzeigen).
@@ -1161,9 +1124,6 @@ public enum ProgramTemplates {
                 ])
             ])
         ],
-        // Equipment-Vielfalt Phase 1 Task 3: siehe hybridBeginner-Kommentar
-        // oben fuer die Begruendung des Slot-Modells. Parity-Beweis:
-        // `HybridTemplateSlotParityTests`.
         slots: [
             [
                 TemplateSlot(defaultExerciseName: "Bench Press", reviewedAlternatives: ["Dumbbell Bench Press", "Kettlebell One Arm Floor Press"],
@@ -1360,8 +1320,6 @@ public enum ProgramTemplates {
         days: [
             DaySpec(name: "Grundlagen-Zirkel", localizationKey: "plan.day.kbFoundationsCircuit", type: .fullBody, sequenceIndex: 1,
                     exercises: [
-                        // #318 Vorlagen-Abdeckung: das Rumaenische Kreuzheben ist dieselbe Huefte-Beugen-Grundtechnik, belastet
-                        // aber den Beinbeuger direkt (Funktional/Abnehmen verlangen ihn direkt; vorher nur indirekt).
                         ExerciseSpec(name: "Dumbbell Romanian Deadlift", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                         ExerciseSpec(name: "Kettlebell Goblet Squat",     sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60),
                         ExerciseSpec(name: "Plank",                       sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
@@ -1398,7 +1356,7 @@ public enum ProgramTemplates {
     // WOD-Teil gewinnt (zeigt das neue Feature), der Kraft-Teil entfällt
     // hier bewusst. Tag 3 der Quelle ("Aktive Erholung") ist kein
     // Trainingstag und wird wie jeder andere Rest-Day nicht als eigener
-    // DaySpec abgebildet (DEL-088) - der Instantiator füllt ihn beim Adopt
+    // DaySpec abgebildet - der Instantiator füllt ihn beim Adopt
     // automatisch; `daysPerWeek` zählt darum 3 statt der 4 Tage aus der Quelle.
 
     private static let kettlebellAdvanced = ProgramTemplate(
@@ -1528,9 +1486,6 @@ public enum ProgramTemplates {
         daysPerWeek: 1,
         days: [
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
-                // Review PR #317: die Beschreibung verspricht "alle grossen Muskelgruppen" - vorher fehlten Beinbeuger/
-                // Gesaess (direkt), vertikales Ziehen und der Core. Rumaenisches Kreuzheben, Latzug und Plank
-                // ersetzen Bizeps-Curl und ergaenzen; die Einheit liegt bei rund 45 Minuten (2 724 s nach PlanTimeEstimate).
                 ExerciseSpec(name: "Leg Press",              sets: 3, repsMin: 10, repsMax: 15, restSeconds: 120),
                 ExerciseSpec(name: "Romanian Deadlift", sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
                 ExerciseSpec(name: "Bench Press",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 120),
@@ -1574,8 +1529,6 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Reverse Grip Machine Lat Pulldown", sets: 4, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Dumbbell Shoulder Press",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5),
                 ExerciseSpec(name: "Barbell Curl",                      sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60,  targetRir: 2.5),
-                // Review PR #317: Glute Bridge statt Trizepskickback - das Gesaess lief nur indirekt mit
-                // (Kniebeuge, Kreuzheben), Hypertrophie verlangt es direkt.
                 ExerciseSpec(name: "Glute Bridge (on Bench)",           sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90,  targetRir: 2.5)
             ])
         ],
@@ -1591,7 +1544,6 @@ public enum ProgramTemplates {
         id: "home_gym_1x",
         name: "Ganzkörper 1× (Home-Gym)",
         localizationKey: "plan.template.homeGym1x.name",
-        // #318: Glute Bridge und Plank brauchen keine Kurzhanteln - "Alles mit Kurzhanteln" stimmte nicht mehr.
         tagline: "1 Tag · Kurzhanteln & Körpergewicht",
         taglineKey: "plan.template.homeGym1x.tagline",
         descriptionText: "Eine vollständige Ganzkörper-Einheit pro Woche — für das Home-Gym mit Kurzhanteln und einer Bank.",
@@ -1606,7 +1558,6 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Dumbbell One-Arm Row",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Dumbbell Shoulder Press",   sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Dumbbell Romanian Deadlift", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                // #318 Vorlagen-Abdeckung: Gesaess direkt (vorher nur indirekt) und Rumpf (fehlte ganz) - ohne Geraet.
                 ExerciseSpec(name: "Glute Bridge",              sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Hammer Curl",               sets: 2, repsMin: 10, repsMax: 15, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                     sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
@@ -1708,8 +1659,6 @@ public enum ProgramTemplates {
             DaySpec(name: "Ganzkörper", localizationKey: "plan.day.fullBody1x", type: .fullBody, sequenceIndex: 1, exercises: [
                 ExerciseSpec(name: "Bodyweight Squat",     sets: 3, repsMin: 12, repsMax: 20, restSeconds: 90),
                 ExerciseSpec(name: "Push-Up",              sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
-                // #318 Vorlagen-Abdeckung: die Beschreibung verspricht "Drücken, Hüfte" - vertikales Druecken (Schulter
-                // direkt) und die Hueft-Streckung (Gesaess) fehlten. Wie in bodyweight_2x, ohne Geraet.
                 ExerciseSpec(name: "Pike Push-up",         sets: 3, repsMin: 8,  repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Bodyweight Lunges", sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Glute Bridge",         sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),

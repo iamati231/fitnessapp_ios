@@ -79,7 +79,6 @@ public final class PRNotificationCenter {
         #if canImport(UserNotifications)
         let center = UNUserNotificationCenter.current()
 
-        // Sync our cache with reality + handle never-prompted users.
         await refreshAuthorizationStatus()
         if isAuthorized == nil {
             _ = await requestAuthorization()

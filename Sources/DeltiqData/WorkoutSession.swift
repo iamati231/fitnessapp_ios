@@ -29,7 +29,7 @@ public final class WorkoutSession {
     /// sessions.
     public var isRestDay: Bool = false
 
-    /// DEL-096: True wenn diese Session als "Spontanes Workout" gestartet
+    /// True wenn diese Session als "Spontanes Workout" gestartet
     /// wurde — kein Plan, kein Tag-Template, der User picked seine Uebungen
     /// in der ActiveWorkoutView selber. Steuert:
     ///   * Empty-State-Branch in der ActiveWorkoutView ("Uebung hinzufuegen"-
@@ -161,7 +161,6 @@ public final class WorkoutSession {
     /// True wenn das Einlaufen manuell vorzeitig beendet wurde (nicht
     /// regulaer ausgelaufen) - fuer eine ehrliche Zusammenfassung.
     public var enduranceWarmupSkipped: Bool = false
-    /// Wie `enduranceWarmupSkipped`, fuer das Auslaufen.
     public var enduranceCooldownSkipped: Bool = false
 
     /// Name der Quell-App, wenn diese Session automatisch aus einem externen
@@ -188,7 +187,7 @@ public final class WorkoutSession {
     /// Bestands-Session (Lightweight-Migration).
     public var healthKitExportedAt: Date?
 
-    /// DEL-057: Vom User auf der Finish-Half-Sheet gewaehltes Session-Gefuehl.
+    /// Vom User auf der Finish-Half-Sheet gewaehltes Session-Gefuehl.
     /// 1 = Grossartig, 2 = Gut, 3 = Okay, 4 = Sehr schwer, 5 = Zerstoert.
     /// Wird vom `ProgressionApplicator` ausgewertet: bei 4/5 wird jede
     /// `.increaseWeight`-Action zwingend auf `.hold` ueberschrieben
@@ -196,7 +195,7 @@ public final class WorkoutSession {
     /// kein Gefuehl tragen und auch nicht muessen.
     public var sessionFeeling: Int?
 
-    /// DEL-084: Auf welchem Gear (Schuh / Bike) wurde diese Session
+    /// Auf welchem Gear (Schuh / Bike) wurde diese Session
     /// gemacht? Nullify-Delete-Rule ist auf `Gear.sessions` deklariert
     /// (P8-Fund: inverse Relationship noetig, damit SwiftData das
     /// zuverlaessig durchsetzt) — ein geloeschtes Gear reisst die
@@ -331,11 +330,9 @@ public final class WorkoutSession {
         isCompleted && !isRestDay
     }
 
-    /// DEL-081: Drei-State-Kategorisierung der Session aus den geloggten
+    /// Drei-State-Kategorisierung der Session aus den geloggten
     /// Saetzen. UI-Surfaces (HistorySessionRow, WorkoutSummary, ActiveWorkout-
     /// Header) lesen das hier und schalten ihre Stats-Zeile entsprechend.
-    /// DEL-093: Cardio-Detection beruecksichtigt auch `durationSeconds` —
-    /// ein Ad-Hoc-Laufband ohne km-Eingabe gilt jetzt korrekt als Cardio.
     public var sessionCategory: SessionCategory {
         SessionCategory.evaluate(logs: logs.map {
             (isCardio: $0.resolvedIsCardio,
@@ -344,8 +341,6 @@ public final class WorkoutSession {
         })
     }
 
-    /// DEL-081 Convenience — Summe `log.distanceKm` ueber alle Logs der
-    /// Session. Strength-Logs tragen nil → 0 bei.
     public var totalDistanceKm: Double {
         logs.compactMap(\.distanceKm).reduce(0.0, +)
     }
@@ -363,7 +358,7 @@ public final class WorkoutSession {
     /// Summe der CNS-Belastung aller geloggten Saetze dieser Session.
     /// Cardio-/Time-Based-Logs fliessen mit ihrem dauerbasierten Score ein,
     /// Strength-Logs mit gewicht-/RIR-skaliertem Set-Load.
-    // Audit-Fix: `workingSetLogs` statt rohem `logs` — sonst blaehen
+    // `workingSetLogs` statt rohem `logs` — sonst blaehen
     // Warmup-/Cooldown-Saetze und nie ausgefuellte Platzhalter-Zeilen
     // die CNS-/Muskel-Last auf, auf deren Basis `isCNSOverloaded` live
     // die `.cnsOverloaded`-Coaching-Message ausloest (dieselbe Luecke wie
@@ -372,7 +367,6 @@ public final class WorkoutSession {
         workingSetLogs.reduce(0.0) { $0 + $1.cnsFatigueScore }
     }
 
-    /// Summe der lokalen Muskel-Belastung aller geloggten Saetze.
     public var totalSessionMuscleDamage: Double {
         workingSetLogs.reduce(0.0) { $0 + $1.localMuscleDamageScore }
     }
@@ -383,7 +377,6 @@ public final class WorkoutSession {
     /// damit Bestands-Aufrufer (DEL-099-Pre-Welle 16) nicht brechen.
     public var totalCNSLoad: Double { totalSessionCNSLoad }
 
-    /// Kuerzer-Alias auf `totalSessionMuscleDamage`.
     public var totalMuscleDamage: Double { totalSessionMuscleDamage }
 
     /// DEL-099 + DEL-100 Bruecke: True wenn die Session den

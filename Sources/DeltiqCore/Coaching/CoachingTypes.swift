@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-100: Persoenlicher Kommunikations-Stil. Steuert den Tonfall, in dem
+/// Persoenlicher Kommunikations-Stil. Steuert den Tonfall, in dem
 /// die App Insights, Recovery-Hinweise und Plateau-Warnungen kommuniziert.
 ///
 ///   * `.analytical` — Fakten, Zahlen, neutrales Reporting. Fuer Datenmenschen.
@@ -39,7 +39,7 @@ public enum CoachingTone: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// DEL-100: Trainings-Hauptziel fuer die Coaching-Engine UND (seit dem
+/// Trainings-Hauptziel fuer die Coaching-Engine UND (seit dem
 /// Smart-Onboarding-Epic) fuer das Quiz-/Template-Matching
 /// (`ProgramTemplate.targetGoals`, `QuizAnswers.goal`). Bis dahin gab es
 /// hier zwei getrennte Enums (`TrainingGoal` + `GoalType` aus DEL-090) mit
@@ -61,14 +61,12 @@ public enum TrainingGoal: String, Codable, Sendable, CaseIterable {
     case hypertrophy
     case strength
     case hybrid
-    /// DEL-206: Abnehmen/Fettabbau als eigenständige Coaching-Achse. Die
+    /// Abnehmen/Fettabbau als eigenständige Coaching-Achse. Die
     /// Goal-Matrix gibt Weight-Loss-Usern andere Tages-Empfehlungen
     /// (z.B. "häng noch Cardio dran") als Aufbau-Usern ("ruh dich aus").
     /// RawValue-Stabilität: neue Cases NUR anhängen, nie umbenennen —
     /// der String persistiert in UserBodyProfile.trainingGoalRaw.
     case weightLoss
-    /// Smart-Onboarding-Epic: ehemals `GoalType.functional`, hierher
-    /// konsolidiert.
     case functional
     /// Planung-&-Trainingsbegleitung-Epic, P2.2 (docs/PLANUNG_BEGLEITUNG_AUDIT.md,
     /// Konflikt 1, ENTSCHIEDEN) als eigenständige Zielkarte — unabhängig vom
@@ -150,7 +148,7 @@ public extension TrainingGoal {
         allCases.filter { $0 != .endurance }
     }
 
-    /// Nachbesserung (P2.3-Review): fuer einen Picker, der einen BEREITS
+    /// Fuer einen Picker, der einen BEREITS
     /// gespeicherten Wert anzeigen muss. Ein gespeichertes `.endurance` ist
     /// KEIN hypothetischer Fall — der Wert war im P2.2-Zwischenstand kurz
     /// waehlbar und bleibt unabhaengig davon ein gueltiger Core-/Importwert
@@ -167,12 +165,11 @@ public extension TrainingGoal {
     }
 }
 
-/// DEL-100: Coaching-Kontext, in dem die App eine Insight-Message ausgeben
+/// Coaching-Kontext, in dem die App eine Insight-Message ausgeben
 /// will. Wird vom Caller anhand der Trainings-Analyse (DEL-099 Recovery-
 /// Scores etc.) gewaehlt. RawValue wird in den Localization-Key fuer die
 /// Matrix `coaching.{context}.{tone}.{goal}` eingesetzt.
 public enum CoachingContext: String, Sendable {
-    /// Heutiger Plan-Tag ist ein Ruhetag.
     case restDay
     /// CNS-Score ueber Schwelle — schwere Compounds sind heute keine
     /// gute Idee.
@@ -195,7 +192,7 @@ public enum CoachingContext: String, Sendable {
     case newPR
     /// Stagnation ueber mehrere Wochen erkannt.
     ///
-    /// Modul-5-Audit: anders als `newPR` hat dieser Case SEHR WOHL einen
+    /// Anders als `newPR` hat dieser Case SEHR WOHL einen
     /// Emitter — `DashboardView.activeCoachingContext` waehlt ihn (Prioritaet
     /// 3) sobald ein `cachedPlateauFinding` vorliegt, gesteuert ueber
     /// `@AppStorage("pref_plateau_detection_enabled")` (Default: an). Der
@@ -237,19 +234,19 @@ public enum CoachingContext: String, Sendable {
     /// Länger nicht trainiert — sanfter Wiedereinstiegs-Hinweis.
     case reEntry
 
-    /// DEL-211: Gestern trainiert (BELIEBIGE reale Session, auch spontane
+    /// Gestern trainiert (BELIEBIGE reale Session, auch spontane
     /// Workouts unterhalb der postVolume-/postCardio-Schwellen). Schließt
     /// die Lücke "User trainierte gestern moderat, Coach tut als wäre
     /// nichts gewesen und ruft den Plan-Tag aus". Rangiert vor planPreview.
     case trainedYesterday
 
-    /// DEL-177: Länger als 30 Tage kein CSV-Export erstellt (oder noch nie,
+    /// Länger als 30 Tage kein CSV-Export erstellt (oder noch nie,
     /// obwohl der User schon eine Weile trainiert). Niedrigste Priorität —
     /// nur P2-Fallback, wenn keine der Trainings-Insights greift. Catalog
     /// folgt dem gleichen Soft-Schema `coaching.soft.backupOverdue.{tone}`.
     case backupOverdue
 
-    /// DEL-196: Overreaching-Muster erkannt — drei Wochen steigende
+    /// Overreaching-Muster erkannt — drei Wochen steigende
     /// Trainings-Last (>= +20%) PLUS mindestens zwei subjektiv harte
     /// Sessions (Feeling >= 4) in den letzten 14 Tagen. Höchste Soft-
     /// Priorität: eine Deload-Empfehlung ist gesundheitsrelevanter als

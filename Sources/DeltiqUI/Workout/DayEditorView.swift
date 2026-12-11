@@ -26,7 +26,7 @@ public struct DayEditorView: View {
     @State private var showingPicker = false
     @State private var exerciseToEdit: Exercise?
 
-    // DEL-048: Bottom-Up Konflikt-Detection. Wenn der User eine Uebung aus
+    // Bottom-Up Konflikt-Detection. Wenn der User eine Uebung aus
     // dem Picker waehlt, deren Equipment im aktuellen Plan-Env nicht
     // funktioniert (z.B. Beinpresse in einem Bodyweight-Plan), halten wir
     // sie hier zwischen und zeigen einen Confirmation-Dialog.
@@ -44,7 +44,7 @@ public struct DayEditorView: View {
         let planEnv: EnvironmentType
     }
 
-    /// DEL-042: laeuft eine WorkoutSession noch im Hintergrund (z.B. wegen
+    /// Laeuft eine WorkoutSession noch im Hintergrund (z.B. wegen
     /// App-Crash oder vergessenes Speichern)? Wenn ja, blockiert ein Confirm-
     /// Dialog den Direktstart und gibt dem User drei Optionen.
     @Query(filter: #Predicate<WorkoutSession> { $0.isCompleted == false && $0.isRestDay == false },
@@ -55,7 +55,7 @@ public struct DayEditorView: View {
 
     @State private var showingOpenSessionDialog = false
 
-    /// PR #309-Review (Issue #308, P1-4): der Picker braucht das AKTUELLE
+    /// PR #309-Review: der Picker braucht das AKTUELLE
     /// Equipment-Profil, nicht `day.plan?.generatorInput?.equipmentProfile`
     /// (eingefrorener Generator-Snapshot von der Planerstellung) — gleiches
     /// Prinzip wie `PlanEditorView.equipmentPlanningContext`, hier NICHT in
@@ -70,7 +70,7 @@ public struct DayEditorView: View {
         )
     }
 
-    /// DEL-238/239: Deload-Automatik + Absenz-Rueckfrage. Gleiche Semantik wie
+    /// Deload-Automatik + Absenz-Rueckfrage. Gleiche Semantik wie
     /// im Dashboard; der Schalter gated nur die Frage, nie einen laufenden
     /// Deload.
     @AppStorage("pref_deload_enabled") private var deloadEnabled: Bool = true
@@ -87,19 +87,16 @@ public struct DayEditorView: View {
     /// von "abgebrochen".
     @State private var didStartSessionForAdHocDay = false
 
-    /// UI-Refactor (DeltiqHeader-Muster): zeigt den Verwerfen-Dialog, wenn
-    /// der Zurueck-Chevron bei vorhandenen Aenderungen (`isDirty`) angetippt
-    /// wird, statt sofort zu schliessen.
     @State private var showingDiscardConfirm = false
 
-    /// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): Zustand der
+    /// Zustand der
     /// `metaSection`-Felder beim Oeffnen — siehe `TrainingDaySnapshot`. Die
     /// Uebungsliste (Hinzufuegen/Loeschen/Reorder/Training starten) bleibt
     /// bewusst ausserhalb: das sind eigene, sofort wirksame Aktionen ohne
     /// Save/Cancel-Konzept, kein Teil dieses "Formulars".
     @State private var snapshot: TrainingDaySnapshot
 
-    /// UI-Refactor (Korrektur V1): `orderIndex` pro Uebung beim Oeffnen, NUR
+    /// `orderIndex` pro Uebung beim Oeffnen, NUR
     /// fuer die Reihenfolge-Erkennung — analog zu `PlanEditorView.
     /// dayWeekdayAtOpen`. `day.activeExercises` ist ueber den direkten
     /// `day`-Init-Parameter (kein `@Query`) schon in `init` verfuegbar.
@@ -122,16 +119,6 @@ public struct DayEditorView: View {
     /// Save synchron `nil` — derselbe etablierte Gueltigkeits-Check.
     /// `internal` (nicht `private`), damit Tests dies ohne lebenden
     /// SwiftUI-Graph pruefen koennen (siehe `EditorDiscardSnapshotTests`).
-    ///
-    /// PR #56 Review: war vorher ein `let`, einmalig in `init` erfasst — ein
-    /// `day`, der ZWISCHEN `init` und einem SPAETEREN `body`-Durchlauf
-    /// derselben View-Instanz geloescht wird, waere dadurch nicht erkannt
-    /// worden (ein `body`-Rerun, z.B. durch `@State` hier in der View, ruft
-    /// NICHT erneut `init` auf — SwiftUI haelt die Property-Wrapper-Storage
-    /// ueber die View-Identitaet hinweg und wertet nur `body` neu aus).
-    /// Jetzt eine computed Property, damit jeder `body`-Zugriff
-    /// `day.modelContext` frisch liest (identische Korrektur wie
-    /// `PlanEditorView.isPlanStillValid`, PR #54 Review).
     ///
     /// CI-Fund (identischer Fund wie PR #54, Apple-Runner): `init` darf diese
     /// computed Property NICHT lesen, bevor ALLE gespeicherten Properties
@@ -184,7 +171,7 @@ public struct DayEditorView: View {
 
             if isRestDay {
                 // Ruhetag bekommt eine drastisch reduzierte Layout-Variante
-                // (DEL-015) — keine Picker, keine Übungen-Section, nur Hero-
+                // — keine Picker, keine Übungen-Section, nur Hero-
                 // Icon + Skip-Button. Vermeidet die irritierenden "0 Übungen"-
                 // und "Intensität: Keine"-Eintraege.
                 restDayLayout
@@ -198,13 +185,6 @@ public struct DayEditorView: View {
                     metaSection
                     startSection
                     exercisesSection
-                    // DEL-142: Tagesanalyse-Card UNTER der Übungs-Liste.
-                    // Empty-State wenn keine Übungen, sonst die berechnete
-                    // Analyse aus dem `DayAnalyzer`. SwiftUI re-evaluiert
-                    // `dayAnalysisSection` bei jeder Re-Render-Pass des
-                    // Forms — sobald der User Übungen mutate (add/remove,
-                    // sets/reps-changes via Editor), kommt die nächste
-                    // Pass mit aktualisierten Werten.
                     dayAnalysisSection
                 }
                 .scrollContentBackground(.hidden)
@@ -215,10 +195,10 @@ public struct DayEditorView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
-        // UI-Refactor (Korrektur, Punkt 4): bei Aenderungen bleibt die Geste
+        // Bei Aenderungen bleibt die Geste
         // bewusst AUS — die Wisch-Geste ist sonst ein ungesicherter
         // Verlassen-Weg, der am Discard-Dialog vorbeigeht. Ohne Aenderungen
         // (`!isDirty`) funktioniert sie weiter normal (direktes Schliessen).
@@ -228,8 +208,6 @@ public struct DayEditorView: View {
             revertToSnapshot()
         }
         .sheet(isPresented: $showingPicker) {
-            // DEL-210: einheitliche Übungs-Auswahl — dieselbe View wie die
-            // Bibliothek unter Einstellungen, im Picker-Modus.
             ExerciseLibraryPickerSheet(
                 planEnvironment: day.plan?.targetEnvironment,
                 equipmentProfile: equipmentPlanningContext?.effectiveProfile,
@@ -237,8 +215,6 @@ public struct DayEditorView: View {
                 onCreateCustom: { draft in addCustomExercise(draft) }
             )
         }
-        // DEL-048: Equipment-Konflikt-Confirmation. Wenn der User mit Filter
-        // OFF eine inkompatible Uebung gewaehlt hat, fragen wir hier nach.
         .confirmationDialog(
             Text("day.editor.equipmentConflict.title", bundle: .module),
             isPresented: Binding(
@@ -299,7 +275,6 @@ public struct DayEditorView: View {
                 ExerciseEditorView(exercise: exercise)
             }
         }
-        // DEL-239: Absenz-Deload-Rueckfrage (siehe `actuallyStartNewSession`).
         .sheet(item: $comebackAssessment) { assessment in
             ComebackPromptSheet(assessment: assessment) { factor in
                 let pending = comebackAssessment
@@ -317,8 +292,6 @@ public struct DayEditorView: View {
                 start?()
             }
         }
-        // DEL-042: Open-Session-Recovery-Dialog. Triggered von startSession()
-        // wenn eine ungespeicherte Session existiert. Drei Optionen plus Cancel.
         .confirmationDialog(
             Text("plans.active.title", bundle: .module),
             isPresented: $showingOpenSessionDialog,
@@ -338,7 +311,7 @@ public struct DayEditorView: View {
             }
         } message: {
             if let open = openSessions.first {
-                // DEL-129: displayDayName liefert hier den lokalisierten
+                // displayDayName liefert hier den lokalisierten
                 // Day-Title, sodass der Recovery-Dialog im EN/TR-Mode den
                 // richtigen Namen statt eines stale DE-Snapshots zeigt.
                 let dayName = (open.day != nil || open.dayName != nil)
@@ -368,7 +341,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// UI-Refactor (Korrektur): der Save-Checkmark muss auf jedem
+    /// Der Save-Checkmark muss auf jedem
     /// bearbeitbaren Formular immer ganz rechts erreichbar sein — er darf
     /// weder durch den 2-Action-Cap von `DeltiqHeader` verdraengt werden
     /// noch (waehrend des Reorder-Modus) dasselbe Icon/dieselbe Position
@@ -391,7 +364,7 @@ public struct DayEditorView: View {
     }
 
     #if os(iOS)
-    /// UI-Refactor (Korrektur): Reorder-Start/-Ende als EIN stabiler
+    /// Reorder-Start/-Ende als EIN stabiler
     /// Ellipsis-Menu-Eintrag statt eines eigenen Top-Level-Icons — das
     /// Menu selbst traegt immer dasselbe `"ellipsis"`-Icon (Konvention
     /// dieses Repos, siehe z.B. `WorkoutSummaryView`/`PRHistoryView`),
@@ -417,7 +390,7 @@ public struct DayEditorView: View {
     }
     #endif
 
-    /// UI-Refactor (DeltiqHeader-Muster): Autosave-Screen (siehe
+    /// Autosave-Screen (siehe
     /// `ExerciseEditorView`). Kein Validitaets-Gate auf diesem Screen → kein
     /// `isDisabled`. Ruft seit dem Day-Editor-Persistenzbugfix `saveAndDismiss()`
     /// auf (siehe dortige Dokumentation) — vorher war das ein reines "Fertig"
@@ -431,7 +404,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// Bugfix (Day-Editor-Persistenzbug, Tag-Level-Stepper/Picker): die
+    /// Die
     /// `metaSection`-Felder (u.a. `timeFormat`/`circuitRounds`/
     /// `circuitRestSeconds`, siehe `TrainingDaySnapshot`) galten laut
     /// Typ-Doku als "autosaved direkt in SwiftData" ueber `@Bindable` —
@@ -453,9 +426,6 @@ public struct DayEditorView: View {
         }
     }
 
-    /// Eyebrow-Stil statt der nativen List-Section-Header-Konvention.
-    /// `.textCase(nil)` verhindert, dass List den bereits grossgeschriebenen
-    /// String noch einmal automatisch transformiert.
     /// Hero-Card-Layout fuer Ruhetage: grosses Sofa-Icon, klare Botschaft,
     /// prominenter "Abschliessen"-Button. Versteckt alle Editor-Metadaten,
     /// die fuer einen "Tag-ohne-Training" sinnlos sind.
@@ -505,7 +475,6 @@ public struct DayEditorView: View {
     /// True wenn der Tag aus einem Template-basierten Plan stammt
     /// (`plan.isTemplate`). Editor-Felder werden dann disabled um die
     /// kuratierte Library-Struktur nicht versehentlich zu zerschiessen.
-    /// Custom-Plaene bleiben editierbar (DEL-013-Fix).
     private var isReadOnly: Bool {
         day.plan?.isTemplate ?? false
     }
@@ -513,12 +482,12 @@ public struct DayEditorView: View {
     /// True nur wenn der Tag explizit als `.rest` markiert ist. Frueher
     /// haben wir `exercises.isEmpty` als Fallback genommen, was leere Tage
     /// faelschlich als Ruhetag detektierte — User konnte gar keinen
-    /// Trainingstag mehr anlegen. Jetzt strikt nach Typ (DEL-021/023).
+    /// Trainingstag mehr anlegen. Jetzt strikt nach Typ.
     private var isRestDay: Bool {
         day.type == .rest
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): Vergleich gegen `TrainingDaySnapshot`
+    /// Vergleich gegen `TrainingDaySnapshot`
     /// vom Oeffnen des Sheets — nur die `metaSection`-Felder, siehe dort. Plus
     /// (Korrektur V1) die Uebungs-Reihenfolge, die ein reiner Feld-Vergleich
     /// nicht sieht.
@@ -526,7 +495,7 @@ public struct DayEditorView: View {
         snapshot != TrainingDaySnapshot.capture(from: day) || isExerciseOrderDirty
     }
 
-    /// UI-Refactor (Korrektur V1): true, wenn mindestens eine beim Oeffnen
+    /// True, wenn mindestens eine beim Oeffnen
     /// vorhandene Uebung seitdem einen anderen `orderIndex` bekommen hat
     /// (Drag&Drop-Reorder, siehe `moveExercises`). Neue/geloeschte Uebungen
     /// zaehlen bewusst nicht mit (siehe `exerciseOrderIndexAtOpen`-Doc).
@@ -537,7 +506,7 @@ public struct DayEditorView: View {
         exerciseOrderIsDirty(comparedTo: exerciseOrderIndexAtOpen)
     }
 
-    /// UI-Refactor (Korrektur V1): reine Pruef-Logik mit explizitem
+    /// Reine Pruef-Logik mit explizitem
     /// `orderIndexAtOpen`-Parameter statt direktem `@State`-Zugriff — testbar
     /// ohne lebende SwiftUI-Umgebung. Bewusst NICHT `isExerciseOrderDirty`
     /// genannt (anderer Name als die Property direkt darueber), um jede
@@ -551,7 +520,6 @@ public struct DayEditorView: View {
 
     private var metaSection: some View {
         Section {
-            // DEL-125: customName + localizedSystemName-Placeholder.
             TextField(
                 text: Binding(
                     get: { day.customName ?? "" },
@@ -895,17 +863,11 @@ public struct DayEditorView: View {
             }
             .listRowSeparatorTint(Color.Deltiq.divider)
         } else {
-            // DEL-127: Adaptive Start-CTA. Wenn fuer diesen Day bereits eine
-            // offene Session existiert (App-Crash, vergessenes Speichern,
-            // oder User hat das Workout abgebrochen ohne zu finishen), zeigen
-            // wir "Training fortsetzen" statt "Training starten" — analog zum
-            // DashboardView-PlanDayCard-Pattern. Klick fuehrt direkt in die
-            // bestehende Session, ohne Recovery-Dialog.
             adaptiveStartSection
         }
     }
 
-    /// DEL-127: ausgelagerter Builder fuer den adaptiven Start-CTA. Wird in
+    /// Ausgelagerter Builder fuer den adaptiven Start-CTA. Wird in
     /// eine eigene @ViewBuilder-Property gezogen, damit das `let openForThisDay`
     /// nicht in einem if-else-Branch der parent-ViewBuilder steht (Swift-5.9-
     /// ResultBuilder-Quirk — Bindings innerhalb verschachtelter Branches
@@ -914,7 +876,7 @@ public struct DayEditorView: View {
     private var adaptiveStartSection: some View {
         let openForThisDay = openSessionForCurrentDay
         Section {
-            // Handoff 1.9: Primaerer Hero-CTA statt gruen-hinterlegter Row -
+            // Primaerer Hero-CTA statt gruen-hinterlegter Row -
             // .deltiqButtonStyle() bringt Gradient/Glow/Rundung schon mit,
             // listRowBackground/-Insets werden geleert, damit Listens eigenes
             // Zeilen-Chrome die Button-Optik nicht doppelt umrahmt.
@@ -959,7 +921,7 @@ public struct DayEditorView: View {
         .listRowSeparatorTint(Color.Deltiq.divider)
     }
 
-    /// DEL-127: liefert die offene Session, deren `.day` mit dem aktuell
+    /// Liefert die offene Session, deren `.day` mit dem aktuell
     /// editierten Tag uebereinstimmt. Wenn nil → kein Resume-Pfad,
     /// regulaerer Start-Button wird gerendert.
     private var openSessionForCurrentDay: WorkoutSession? {
@@ -999,7 +961,7 @@ public struct DayEditorView: View {
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(Color.Deltiq.surface)
-                    // DEL-083: Swipe-Action "Mit oberer verbinden" / "Trennen".
+                    // Swipe-Action "Mit oberer verbinden" / "Trennen".
                     // Nur sinnvoll ab Index 1 (es muss eine Uebung darueber
                     // existieren). Toggle-Verhalten: angeklickt → verbinden,
                     // erneut angeklickt → wieder aus Superset rausnehmen.
@@ -1084,12 +1046,6 @@ public struct DayEditorView: View {
     /// Section-Header bleibt leer — die Card hat ihren eigenen Header
     /// mit Icon + Titel. listRowInsets removed so the Bento-Card-Look
     /// dasselbe Padding-System hat wie auf dem Dashboard.
-    ///
-    /// README 2.13 (hebt README 2.10/19f auf): `DayAnalyzer` rechnet fuer
-    /// Zeitformat-Tage aus der Dauer statt aus Saetzen × Wdh × Pause - die
-    /// Karte war deshalb frueher fuer diese Tage komplett unterdrueckt
-    /// (falsche Aussage schlimmer als keine), das ist mit der dauer-
-    /// basierten Berechnung nicht mehr noetig.
     @ViewBuilder
     private var dayAnalysisSection: some View {
         Section {
@@ -1114,7 +1070,7 @@ public struct DayEditorView: View {
 
     // MARK: Derived
 
-    /// DEL-049: archivierte Snapshots (Urlaubs-Modus) sind aus der UI raus —
+    /// Archivierte Snapshots (Urlaubs-Modus) sind aus der UI raus —
     /// nur aktive Uebungen anzeigen + sortieren.
     private var orderedExercises: [Exercise] {
         day.activeExercises
@@ -1129,7 +1085,7 @@ public struct DayEditorView: View {
 
     // MARK: Actions
 
-    /// DEL-048: Entry-Point fuer eine Picker-Auswahl. Checked, ob das
+    /// Entry-Point fuer eine Picker-Auswahl. Checked, ob das
     /// Template-Equipment zum aktuellen Plan-Env passt. Bei Konflikt wird
     /// statt sofortigem Insert der Confirmation-Dialog aufgemacht.
     /// Custom-Templates werden NIE als Konflikt gewertet — der User hat sie
@@ -1142,8 +1098,6 @@ public struct DayEditorView: View {
             addExercise(from: template)
             return
         }
-        // Konflikt: schlage das minimal-passende Env vor (homeGym fuer KH/KB/
-        // Band, Gym fuer Maschinen/Kabel/LH).
         let required = minimumEnvironment(for: template.equipment)
         pendingEquipmentConflict = PendingEquipmentConflict(
             template: template,
@@ -1152,7 +1106,7 @@ public struct DayEditorView: View {
         )
     }
 
-    /// DEL-048: Mappt Equipment auf das niedrigst-passende Env, das der User
+    /// Mappt Equipment auf das niedrigst-passende Env, das der User
     /// braucht, um die Uebung sinnvoll auszufuehren. Dumbbells/Kettlebells/
     /// Bands gehen schon in HomeGym; Barbell/Machine/Cable brauchen Gym.
     private func minimumEnvironment(for equipment: Equipment) -> EnvironmentType {
@@ -1163,7 +1117,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// DEL-048: User waehlt "Plan umstellen". Wir setzen das neue Env auf
+    /// User waehlt "Plan umstellen". Wir setzen das neue Env auf
     /// dem Plan UND lassen den `PlanEnvironmentMigrator` ueber die bereits
     /// vorhandenen Uebungen drueberlaufen (damit z.B. eine KH-Variante nicht
     /// neben einer auf einmal hinfaelligen BW-Variante stehen bleibt). Dann
@@ -1183,7 +1137,6 @@ public struct DayEditorView: View {
         // selber gleich umsortiert/ersetzt).
         addExercise(from: conflict.template)
 
-        // Toast
         var parts: [String] = []
         parts.append(
             String(localized: "day.editor.switchPlan.toast.environment", bundle: .module)
@@ -1206,12 +1159,11 @@ public struct DayEditorView: View {
         }
     }
 
-    // DEL-118: route durch die zentrale .localizedName-Extension.
     private func environmentLabel(_ env: EnvironmentType) -> String {
         String(localized: env.localizedName)
     }
 
-    /// DEL-083: Verbindet die Uebung an `idx` mit der direkt darueber zum
+    /// Verbindet die Uebung an `idx` mit der direkt darueber zum
     /// Superset. Beide bekommen die selbe `supersetId`. Wenn die obere
     /// bereits in einem Superset ist, schliessen wir uns dem an statt einen
     /// neuen anzulegen. Erneuter Aufruf → loest die Verbindung.
@@ -1230,8 +1182,6 @@ public struct DayEditorView: View {
             current.supersetId = nil
             Self.exercisesToUnlinkAfterSupersetSplit(arr, groupID: id).forEach { $0.supersetId = nil }
         } else {
-            // Verbinden: gleicher supersetId wie previous (entweder dessen
-            // existierende ID oder eine neu erstellte).
             let id = previous.supersetId ?? UUID()
             previous.supersetId = id
             current.supersetId = id
@@ -1239,8 +1189,8 @@ public struct DayEditorView: View {
     }
 
     private func addExercise(from template: ExerciseTemplate) {
-        // DEL-149: NUR der deutsche Library-Base-Name landet in
-        // `Exercise.name`. Frueher (DEL-111) wurde hier `template.displayName`
+        // NUR der deutsche Library-Base-Name landet in
+        // `Exercise.name`. Frueher wurde hier `template.displayName`
         // genommen — das fror die aktuelle Locale ein und produzierte
         // Eintraege wie "Koşu Bandı"/"Treadmill" in der DB, die nach einem
         // Sprachwechsel falsch gerendert wurden. Der DE-Base ist der stabile
@@ -1248,26 +1198,25 @@ public struct DayEditorView: View {
         // `displayName` (Extension) wieder lokalisiert.
         let exercise = Exercise(
             name: template.name,
-            // Settings-Epic Phase 6 (EXLIB-07/09): stabile Rueckreferenz,
+            // Stabile Rueckreferenz,
             // ueberlebt ein spaeteres Umbenennen der Vorlage.
             exerciseTemplateID: template.id,
-            // DEL-157: Cardio- + Time-Based-Uebungen starten mit genau 1 Satz
+            // Cardio- + Time-Based-Uebungen starten mit genau 1 Satz
             // (eine Distanz-/Dauer- bzw. Halte-Zeile). Die Standard-3-Saetze
             // ergeben fuer einen Lauf/Plank keinen Sinn. Strength bleibt 3.
             sets: (template.isCardio || template.isTimeBased) ? 1 : 3,
             orderIndex: day.activeExercises.count,
-            // DEL-080: Cardio-Flag aus dem Library-Template propagieren.
             // Picker-Pick einer Cardio-Uebung (z.B. "Outdoor Run") soll
             // direkt mit `isCardio = true` im Plan landen — sonst kriegt
             // der User die falsche SetRow-UI.
             isCardio: template.isCardio,
             isTimeBased: template.isTimeBased,
-            // DEL-053: Compound-Flag aus dem Library-Template ziehen. Die
+            // Compound-Flag aus dem Library-Template ziehen. Die
             // 5 kanonischen Barbell-Lifts werden als Compound markiert,
             // alles andere als Isolation. User kann's spaeter im
             // ExerciseEditor manuell ueberschreiben.
             isCompound: template.isSystemCompound,
-            // DEL-098: Belastungsfaktoren aus dem Library-Template ziehen,
+            // Belastungsfaktoren aus dem Library-Template ziehen,
             // damit Recovery-/Fatigue-Scoring schon ab dem ersten Workout
             // mit den richtigen Werten rechnet.
             systemicFatigueFactor: template.systemicFatigueFactor,
@@ -1276,20 +1225,16 @@ public struct DayEditorView: View {
             axialLoadFactor: template.axialLoadFactor,
             technicalComplexityFactor: template.technicalComplexityFactor,
             recoveryClass: template.recoveryClass,
-            // DEL-163: Muskel + Equipment vom Template uebernehmen. Vorher
-            // gingen diese beim Adopt verloren (Exercise fiel im Editor auf
-            // Brust/Koerpergewicht zurueck), weil nur isCompound + Faktoren
-            // kopiert wurden. Gilt fuer Custom- UND System-Templates.
             primaryMuscle: template.primaryMuscle,
             equipment: template.equipment,
             day: day
         )
         modelContext.insert(exercise)
-        // Issue #29: Sportart aus dem Library-Template propagieren (analog
+        // Sportart aus dem Library-Template propagieren (analog
         // ProgramInstantiator), damit spontane Cardio-Einheiten denselben
         // resolvedEnduranceSportKind liefern wie plan-generierte.
         exercise.enduranceSportKind = template.enduranceSportKind
-        // Audit-Fix (Save-Fehler): dieser Screen ist laut Typ-Doku ein
+        // Dieser Screen ist laut Typ-Doku ein
         // "Autosave-Screen ohne eigenen Save-Schritt" - man verlaesst ihn
         // normal ueber den Zurueck-Chevron, nicht nur ueber "Fertig". Ohne
         // expliziten Save hing die neue Uebung am impliziten Autosave -
@@ -1309,7 +1254,7 @@ public struct DayEditorView: View {
 
         // Persist as a custom template too — the exercise reappears in the picker
         // next time so the user doesn't have to retype it.
-        // DEL-159: Metadaten aus dem Erstell-Sheet (Muskel/Equipment/Compound)
+        // Metadaten aus dem Erstell-Sheet (Muskel/Equipment/Compound)
         // statt neutraler Defaults — Picker zeigt sie korrekt an, DayAnalyzer
         // kann den Muscle-Focus berechnen.
         let loadFactors = ExerciseTemplate.customLoadFactors(isCompound: draft.isCompound)
@@ -1337,8 +1282,6 @@ public struct DayEditorView: View {
             day: day
         )
         modelContext.insert(exercise)
-        // Audit-Fix (Save-Fehler): siehe addExercise - gleicher Fix, hier
-        // mit zwei frisch eingefuegten Objekten (Template + Exercise).
         do {
             try modelContext.save()
         } catch {
@@ -1348,7 +1291,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// UI-Refactor (Korrektur V1): Name/Struktur analog zu
+    /// Name/Struktur analog zu
     /// `PlanEditorView.revertToSnapshot()` — rollt die `metaSection`-Felder
     /// UND (neu) die Uebungs-Reihenfolge zurueck.
     private func revertToSnapshot() {
@@ -1362,7 +1305,7 @@ public struct DayEditorView: View {
         dismiss()
     }
 
-    /// UI-Refactor (Korrektur V1): reine Rueckschreib-Logik mit explizitem
+    /// Reine Rueckschreib-Logik mit explizitem
     /// `orderIndexAtOpen`-Parameter statt direktem `@State`-Zugriff — testbar
     /// ohne lebende SwiftUI-Umgebung (siehe Tests/DeltiqUITests).
     /// Uebungen, die beim Oeffnen schon da waren, zurueck auf ihren
@@ -1376,7 +1319,7 @@ public struct DayEditorView: View {
         }
     }
 
-    /// DEL-095: Reorder via Drag&Drop. Per `Array.move` umschichten, dann
+    /// Reorder via Drag&Drop. Per `Array.move` umschichten, dann
     /// alle `orderIndex` neu kontinuierlich 0..n-1 vergeben — sonst entstehen
     /// Luecken, die nach dem naechsten Delete unstable sortieren.
     /// **Superset-aware**: Wenn der User eine Uebung zieht, die zu einem
@@ -1406,11 +1349,11 @@ public struct DayEditorView: View {
         return expanded
     }
 
-    /// DEL-049: Loescht eine aktive Uebung UND ihren archivierten Urlaubs-
+    /// Loescht eine aktive Uebung UND ihren archivierten Urlaubs-
     /// Modus-Snapshot (`swappedFromOriginal`), sonst bleibt ein toter
     /// Eintrag in der Datenbank zurueck, den der User nirgendwo mehr sieht.
     ///
-    /// Bugfix (Day-Editor-Persistenzbug, Swipe-Loeschen): Loeschen/Reorder
+    /// Loeschen/Reorder
     /// sind bewusst "sofort wirksame Aktionen ohne Save/Cancel-Konzept"
     /// (siehe `snapshot`-Typ-Doku) — sie haengen deshalb NICHT am
     /// "Fertig"-Checkmark (`saveAndDismiss()`), sondern muessen SOFORT
@@ -1536,10 +1479,6 @@ public struct DayEditorView: View {
         }
     }
 
-    /// Bugfix (Day-Editor-Persistenzbug): gemeinsamer Helfer fuer die
-    /// bestehende `swapResultToast`-Konvention (siehe `switchPlanEnvAndAdd`)
-    /// — vermeidet doppelten Animations-/Dispatch-Code an den zwei neuen
-    /// Fehler-Aufrufstellen (`deleteExercises`, `saveAndDismiss`).
     private func showTransientToast(_ message: String) {
         withAnimation(.easeOut(duration: 0.2)) {
             swapResultToast = message
@@ -1552,7 +1491,7 @@ public struct DayEditorView: View {
     }
 
     /// Triggered vom "Training starten"-Button. Wenn eine ungespeicherte
-    /// Session existiert (DEL-042), oeffnet sich der Recovery-Dialog —
+    /// Session existiert, oeffnet sich der Recovery-Dialog —
     /// erst nach User-Entscheidung wird tatsaechlich neu gestartet.
     private func startSession() {
         if !openSessions.isEmpty {
@@ -1565,10 +1504,10 @@ public struct DayEditorView: View {
     /// Erstellt + navigiert in eine neue Session. Wird sowohl direkt
     /// (kein Konflikt) als auch nach Recovery-Entscheidung aufgerufen.
     private func actuallyStartNewSession() {
-        // DEL-239: Rueckfrage nach langer Pause, VOR dem Insert. Derselbe
+        // Rueckfrage nach langer Pause, VOR dem Insert. Derselbe
         // Abfang wie in DashboardView — sonst waere das Verhalten davon
         // abhaengig, von welchem Screen aus gestartet wird.
-        // Bugfix (Comeback-Advisor bei Zeitformat-Sessions): reine
+        // Reine
         // Zeitformat-Tage (AMRAP/EMOM/Auf Zeit) haben keine Zielgewichte,
         // die eine Reduktion betreffen koennte — die Rueckfrage waere hier
         // irrefuehrend. `timeFormat` ist ein einzelnes Feld pro TrainingDay,
@@ -1602,12 +1541,7 @@ public struct DayEditorView: View {
             day: day
         )
         modelContext.insert(session)
-        // P8 Stufe-2: Initial-Snapshot bei Erzeugung (Plan-Tag ODER
-        // Ad-hoc-Zeitformat-Tag ueber diesen Editor-Pfad).
         TrainingDayContentSnapshotWriter.capture(for: session, in: modelContext)
-        // README 2.35: schuetzt den Ad-Hoc-Tag jetzt endgueltig vor
-        // `sweepAbandonedAdHocDayIfNeeded()` - siehe Doc-Kommentar bei
-        // `didStartSessionForAdHocDay`.
         didStartSessionForAdHocDay = true
         navigation.workoutPath.append(ActiveSessionRoute(session: session))
     }
@@ -1621,7 +1555,7 @@ public struct DayEditorView: View {
     private func sweepAbandonedAdHocDayIfNeeded() {
         guard day.plan == nil, !didStartSessionForAdHocDay else { return }
         modelContext.delete(day)
-        // Audit-Fix (Save-Fehler): siehe `ActiveWorkoutView.discardWorkout()` -
+        // Siehe `ActiveWorkoutView.discardWorkout()` -
         // .onDisappear hat keinen sinnvollen Toast-Ort mehr, best-effort
         // speichern reicht fuer diesen Low-Stakes-Sweep.
         try? modelContext.save()
@@ -1630,7 +1564,7 @@ public struct DayEditorView: View {
     /// DEL-042 "Fortsetzen": navigiere in die existing offene Session ohne
     /// eine neue zu erstellen.
     ///
-    /// DEL-127: optionaler `session`-Parameter — wenn vom Dialog-Pfad
+    /// Optionaler `session`-Parameter — wenn vom Dialog-Pfad
     /// (Recovery) ohne Argument aufgerufen, fallbacked es auf
     /// `openSessions.first`. Aus dem adaptiven Plan-Detail-CTA wird die
     /// konkrete `openSessionForCurrentDay` reingereicht, damit auch bei
@@ -1652,14 +1586,14 @@ public struct DayEditorView: View {
         let now = Date()
         open.endTime = now
         open.durationMinutes = max(0, Int(now.timeIntervalSince(open.startTime) / 60))
-        // DEL-221: Aggregate ueber den einen Schreiber. `exerciseCount` bleibt
+        // Aggregate ueber den einen Schreiber. `exerciseCount` bleibt
         // hier absichtlich unangetastet — die Session traegt den Wert, den sie
         // beim Start bekommen hat.
         open.recomputeTotals()
         // P8 Stufe-2: kein erneuter capture-Aufruf — siehe
         // ActiveWorkoutView.finishWorkout für die Begründung.
         open.isCompleted = true
-        // Audit-Fix (Save-Fehlerbehandlung): bei einem fehlgeschlagenen Save
+        // Bei einem fehlgeschlagenen Save
         // NICHT weiter in `actuallyStartNewSession()` - das wuerde den User
         // unbemerkt in eine neue Session schicken, waehrend die alte in einem
         // unklaren Zwischenzustand haengt. Nichts wird zurueckgerollt: `open`
@@ -1682,7 +1616,7 @@ public struct DayEditorView: View {
             return
         }
         modelContext.delete(open)
-        // Audit-Fix (Save-Fehlerbehandlung): gleiches Muster wie
+        // Gleiches Muster wie
         // `completeOpenSessionAndStartNew` oben - kein stilles Weitermachen,
         // kein Rollback des bereits vorgemerkten Deletes.
         do {
@@ -1715,7 +1649,7 @@ public struct DayEditorView: View {
             day: day
         )
         modelContext.insert(session)
-        // Audit-Fix (Save-Fehler): anders als `actuallyStartNewSession()`
+        // Anders als `actuallyStartNewSession()`
         // oben ruft dieser Pfad nie `TrainingDayContentSnapshotWriter.capture`
         // auf (wo der andere Insert seinen Save "gratis" bekommt) - ohne
         // expliziten Save hing die "uebersprungen"-Session komplett am
@@ -1780,7 +1714,7 @@ private struct ExerciseRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // DEL-083: Superset-Indikator — farbige Klammer/Linie am
+            // Superset-Indikator — farbige Klammer/Linie am
             // linken Rand. Nur sichtbar, wenn die Uebung Teil einer
             // verknuepften Gruppe ist.
             Rectangle()
@@ -1795,15 +1729,8 @@ private struct ExerciseRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    // DEL-124: displayName resolved via Exercise+DisplayName-
-                    // Library-Lookup (DEL-118). Plan-Detail-Row zeigt jetzt
-                    // multilinguale Namen statt das deutsche `name`-Snapshot.
                     Text(exercise.displayName)
                         .font(.body)
-                    // P5.3: gleiche Pill wie im aktiven Workout (`ExerciseCard`)
-                    // — vorher sah man im Editor nicht, dass eine Uebung
-                    // Warmup/Cooldown ist (keine Referenz auf `ExerciseRole`
-                    // in dieser Datei).
                     if let pillText = exercise.role.localizedPillText {
                         Text(pillText)
                             .font(.caption2.weight(.bold))
@@ -1842,12 +1769,6 @@ private struct ExerciseRow: View {
         .contentShape(Rectangle())
     }
 
-    // DEL-118: format-string via xcstrings statt hardcoded DE-Interpolation.
-    // Drei Varianten:
-    //   * Cardio → "workout.detail.cardio"
-    //   * Time-based (Plank, Wall Sit) → "workout.detail.seconds"
-    //   * Standard Strength → "workout.detail.reps"
-    //
     // README 2.10/19c-19d: Zeitformat-Tage (`exercise.day?.timeFormat`)
     // zeigen stattdessen nur das Ziel pro Runde (`timedFormatCircuitLabel`,
     // TimedWorkoutPlayerView.swift - dieselbe Fassung wie im Player und in
@@ -1888,7 +1809,7 @@ private struct ExerciseRow: View {
     }
 }
 
-/// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): `TrainingDay` ist
+/// `TrainingDay` ist
 /// `@Bindable` und autosaved direkt in SwiftData. Haelt nur die `metaSection`-
 /// Felder fest (Name/Wochentag/Typ/Intensitaet/Zeitformat + dessen Unterfelder)
 /// — NICHT die Uebungsliste, deren Hinzufuegen/Loeschen/Reorder/Training-

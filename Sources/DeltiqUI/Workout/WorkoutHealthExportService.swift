@@ -46,7 +46,6 @@ enum WorkoutHealthExportService {
 
     // MARK: Typen
 
-    /// Ein zu schreibendes Training als reiner Wert.
     struct PlannedWorkout: Equatable {
         /// Schluessel zum Wiederfinden der Session (natuerlicher Schluessel wie
         /// beim CSV-Import).
@@ -129,7 +128,7 @@ enum WorkoutHealthExportService {
         var preparation = Preparation()
         var eligible: [HealthWorkoutCandidate] = []
         for session in sessions {
-            // Audit-Fix: eine Session, fuer die gerade ein `pushLive` noch
+            // Eine Session, fuer die gerade ein `pushLive` noch
             // unbestaetigt laeuft, NICHT als "nie exportiert" einstufen - der
             // Export-Marker kommt erst NACH dem bestaetigten Live-Schreiben
             // (siehe `HealthWorkoutWriter.pushLive`). Sie wird beim naechsten
@@ -185,7 +184,6 @@ enum WorkoutHealthExportService {
     ) async -> Outcome {
         var outcome = Outcome()
 
-        // In Health schon vorhandene Trainings als behandelt markieren.
         if !preparation.alreadyInHealth.isEmpty {
             for startTime in preparation.alreadyInHealth {
                 markExported(startTime: startTime, in: context)

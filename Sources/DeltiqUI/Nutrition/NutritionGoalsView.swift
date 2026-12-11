@@ -30,7 +30,6 @@ public struct NutritionGoalsView: View {
 
     @State private var tdeeWeightKg: Double?
     @State private var tdeeActivity: ActivityLevel = .moderate
-    /// writing-block.md Punkt 5: welches Ziel "Aus TDEE übernehmen" schreibt.
     @State private var tdeeGoalType: CalorieGoalType = .maintenance
 
     public init() {}
@@ -63,14 +62,12 @@ public struct NutritionGoalsView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
         .onAppear {
-            // Gleiches Prefill-Muster wie TDEEView: letzte Messung, sonst
-            // Ziel-Gewicht aus dem Profil.
             if tdeeWeightKg == nil {
                 tdeeWeightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
             }
@@ -136,10 +133,6 @@ public struct NutritionGoalsView: View {
                 } label: { EmptyView() }
                 .pickerStyle(.menu)
             }
-            // writing-block.md Punkt 5: direkte Auswahl, ob das uebernommene
-            // Ziel auf Erhaltung, Bulk oder Cut ausgerichtet sein soll, statt
-            // immer stillschweigend nur die reine Erhaltungs-TDEE zu
-            // schreiben.
             VStack(alignment: .leading, spacing: 8) {
                 Text(String(localized: "calc.tdee.goalType", bundle: .module))
                     .font(.system(size: 12, weight: .semibold))

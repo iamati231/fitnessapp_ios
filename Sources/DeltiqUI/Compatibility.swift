@@ -8,7 +8,7 @@ public extension Color {
     /// Aktion-Highlights in der ActiveWorkoutView (Checkmark, RIR-Slider,
     /// Hold-Timer-Countdown, Progress-Rings). Als Code-Konstante statt
     /// Asset-Catalog, damit der Wert ohne Bundle-Path-Magic ueberall in
-    /// der Library + Widget-Target verfuegbar ist (DEL-045).
+    /// der Library + Widget-Target verfuegbar ist.
     ///
     /// Light- + Dark-Mode identisch — Apple's HIG-Standard "vibrant"-
     /// Akzent, der auf beiden Hintergrund-Tones funktioniert.
@@ -21,7 +21,7 @@ public extension View {
     /// Subtile Licht-Kante on top of a card/input. Erzeugt das "plastisch
     /// erhabene"-Gefuehl aus teuren macOS/iOS-Apps.
     ///
-    /// DEL-066: ColorScheme-aware Fallback.
+    /// ColorScheme-aware Fallback.
     ///   * **Dark Mode**: 1 px weisser Stroke + `.blendMode(.screen)` →
     ///     feiner Highlight-Saum auf dunklem Hintergrund.
     ///   * **Light Mode**: 1 px schwarzer Stroke + `.blendMode(.multiply)` →
@@ -33,9 +33,6 @@ public extension View {
     func innerLightStroke(cornerRadius: CGFloat = 8, opacity: Double = 0.10) -> some View {
         modifier(InnerLightStrokeModifier(cornerRadius: cornerRadius, opacity: opacity))
     }
-
-    /// DEL-066 — internes ViewModifier-Backing fuer `innerLightStroke`, das
-    /// per `@Environment(\.colorScheme)` zwischen Dark/Light Variante wechselt.
 
     /// Premium-Label-Styling: winziger, gesperrter, fetter Caption-Text.
     /// "KG", "WDH", "PACE", "RIR" — alles sekundaere Labels, die durch
@@ -65,7 +62,7 @@ extension ToolbarItemPlacement {
     /// Trailing-Position in der Navigation-Bar, plattform-sicher.
     ///
     /// `.topBarTrailing` ist `@available(macOS, unavailable)`. Fuenf Views
-    /// haben es direkt benutzt (DEL-096 und DEL-136, Mai 2026), womit der
+    /// haben es direkt benutzt, womit der
     /// macOS-Build des Pakets seit dem scheiterte — und mit ihm
     /// `swift test`, weil der auf dem Host baut. Aufgefallen ist das erst,
     /// als DEL-217 den Test-Lauf ins Release-Gate gehaengt hat: die
@@ -106,12 +103,6 @@ extension View {
     ///      `.onTapGesture` chain below, which fires `resignFirstResponder`
     ///      on the responder chain).
     ///
-    /// DEL-045-Update Punkt 3: Wir haben den frueheren "Fertig"-Button im
-    /// keyboard-accessory entfernt, weil er Platz wegnimmt und unsauber
-    /// aussieht. Die Dismiss-UX laeuft jetzt rein ueber Hintergrund-Tap +
-    /// Scroll-Geste — was wesentlich naeher am System-Default ist (Notes-/
-    /// Mail-App).
-    ///
     /// No-op on macOS (keine On-Screen-Tastatur).
     @ViewBuilder
     func keyboardDismissToolbar() -> some View {
@@ -142,8 +133,6 @@ extension View {
 
 // MARK: - DEL-066 InnerLightStrokeModifier
 
-/// ColorScheme-aware Inner-Stroke. Dark-Mode → weiss + screen-blend
-/// (Highlight). Light-Mode → schwarz + multiply-blend (subtiler Schatten).
 private struct InnerLightStrokeModifier: ViewModifier {
     let cornerRadius: CGFloat
     let opacity: Double

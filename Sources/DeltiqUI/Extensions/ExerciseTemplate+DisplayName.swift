@@ -3,7 +3,7 @@ import Foundation
 import DeltiqCore
 import DeltiqData
 
-/// DEL-111: Lokalisierter Display-Name fuer Library-`ExerciseTemplate`s.
+/// Lokalisierter Display-Name fuer Library-`ExerciseTemplate`s.
 ///
 /// **Vertrag:**
 ///   * Wenn `localizationKey` non-nil ist (kanonische Library-Lifts mit
@@ -42,18 +42,11 @@ extension ExerciseTemplate {
 ///      - User-Renamen nach dem Plan-Adopt
 ///      - Library-Eintraege ohne Annotation (defensiv — DEL-113 hat alle
 ///        119 Eintraege durch annotiert, der Pfad sollte nicht greifen).
-///
-/// Performance-Hinweis: `ExerciseLibraryData.all.first(where:)` ist O(n)
-/// pro Aufruf bei n≈123. Hot-paths (Dashboard-Plan-Vorschau, History)
-/// rendern max. ~10 Uebungen pro Frame → vernachlaessigbar. Bei Bedarf
-/// later via `static let nameToKeyMap: [String: String]` cachen.
 extension Exercise {
     public var displayName: String {
-        // DEL-125: User-Custom-Override gewinnt vor lokalisiertem System-Namen.
         if let custom = customName, !custom.isEmpty {
             return custom
         }
-        // Sonst Library-Lookup ueber den (deutschen) System-Namen.
         if let entry = ExerciseLibraryData.byName[name],
            let key = entry.localizationKey, !key.isEmpty {
             return String(localized: String.LocalizationValue(key), bundle: .module)
@@ -61,7 +54,7 @@ extension Exercise {
         return name
     }
 
-    /// DEL-125: nur der lokalisierte System-Name (ohne customName-Fallback).
+    /// Nur der lokalisierte System-Name (ohne customName-Fallback).
     /// Wird vom TextField im ExerciseEditor als Placeholder verwendet, damit
     /// der User sieht, was der System-Default in seiner Sprache wäre.
     public var localizedSystemName: String {
@@ -72,7 +65,7 @@ extension Exercise {
         return name
     }
 
-    /// DEL-149: Sprachsichere Aufloesung eines persistierten Snapshot-Namens
+    /// Sprachsichere Aufloesung eines persistierten Snapshot-Namens
     /// (PR-Entry, ExerciseLog.exerciseNameSnapshot, History-Row-Group-Key).
     ///
     /// Wird ueberall dort verwendet, wo eine roh persistierte String-Snapshot

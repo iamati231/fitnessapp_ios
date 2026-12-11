@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-081: Drei-State-Klassifizierung einer abgeschlossenen Workout-Session.
+/// Drei-State-Klassifizierung einer abgeschlossenen Workout-Session.
 /// Steuert die UI-Stats-Zeile in HistorySessionRow, WorkoutSummary und den
 /// Live-Header in ActiveWorkoutView.
 ///
@@ -20,12 +20,6 @@ public enum SessionCategory: Equatable, Sendable {
     ///
     /// - Parameter logs: pro Log ein Tuple `(isCardio, distanceKm, durationSeconds)`.
     ///
-    /// **DEL-093: Ad-Hoc-Cardio-Fix.** Frueher haben wir Cardio-Logs ohne
-    /// Distanz als "nicht absolviert" gewertet — das fuehrte dazu, dass ein
-    /// reines Laufband-Workout mit nur Dauer-Eingabe als `.pureStrength`
-    /// gekippt ist und in History "0 Sätze · 0 kg" anzeigte. Die neue
-    /// Logik:
-    ///
     ///   * **Reines Cardio-Workout** (keine Strength-Logs, mind. ein
     ///     Cardio-Log) → `.pureCardio`, unabhaengig von Distanz/Dauer.
     ///     Defensiver Fallback fuer freie Ad-Hoc-Trainings.
@@ -42,11 +36,8 @@ public enum SessionCategory: Equatable, Sendable {
         }
         let hasAnyCardio = logs.contains { $0.isCardio }
 
-        // Reines Cardio: keine Strength-Logs + mind. ein Cardio-Log →
-        // pureCardio, unabhaengig vom Distanz-/Dauer-Fuell-Stand.
         if !hasStrength && hasAnyCardio { return .pureCardio }
 
-        // Mixed nur, wenn der Cardio-Anteil substanziell ist.
         if hasStrength && hasMeaningfulCardio { return .mixed }
 
         return .pureStrength

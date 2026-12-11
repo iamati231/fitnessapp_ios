@@ -7,7 +7,7 @@ import DeltiqCore
 /// Backs the Exercise Library and the "swap exercise" flow.
 @Model
 public final class ExerciseTemplate {
-    /// Settings-Epic Phase 6 (EXLIB-07/09): stabile Identitaet, unabhaengig
+    /// Stabile Identitaet, unabhaengig
     /// vom (beim Custom-Template umbenennbaren) `name`. `Exercise`,
     /// `ExerciseLog` und `PersonalRecordEntry` referenzieren diese ID statt
     /// (nur) den Namen zu kopieren, damit ein Umbenennen Verlauf/PRs nicht
@@ -31,14 +31,14 @@ public final class ExerciseTemplate {
     /// True for isometric/time-based exercises — reps records seconds held (F161).
     public var isTimeBased: Bool
 
-    /// DEL-080: True fuer Cardio-Lifts. Wird vom DayEditor beim Picker-Pick
+    /// True fuer Cardio-Lifts. Wird vom DayEditor beim Picker-Pick
     /// auf `Exercise.isCardio` propagiert — sodass Ad-Hoc-Cardio-Einheiten
     /// (z.B. "Outdoor Run" am Ende eines Strength-Tags) automatisch korrekt
     /// klassifiziert sind. Default false → bestehende Library-Eintraege
     /// (Strength) bleiben unangetastet.
     public var isCardio: Bool = false
 
-    /// Issue #29: Sportart fuer Cardio-Uebungen. Nil fuer mehrdeutige
+    /// Sportart fuer Cardio-Uebungen. Nil fuer mehrdeutige
     /// Geraete (Crosstrainer, Stepper). Lightweight-Migration: nil default.
     public var enduranceSportKindRaw: String? = nil
     public var enduranceSportKind: TrainingTypeKind? {
@@ -46,14 +46,14 @@ public final class ExerciseTemplate {
         set { enduranceSportKindRaw = newValue?.rawValue }
     }
 
-    /// DEL-111: i18n-Lookup-Key fuer den Anzeige-Namen. Optional. Wenn
+    /// i18n-Lookup-Key fuer den Anzeige-Namen. Optional. Wenn
     /// non-nil, soll `displayName` den Catalog-Eintrag dieses Keys
     /// rendern; sonst faellt es auf das rohe `name`-Feld zurueck. Custom-
     /// User-Uebungen tragen nil — wir lokalisieren keine Eigennamen.
     /// Format-Konvention: `exercise.name.{canonical}` (siehe xcstrings).
     public var localizationKey: String?
 
-    /// DEL-111: True fuer Library-Seed-Eintraege; false fuer alle
+    /// True fuer Library-Seed-Eintraege; false fuer alle
     /// vom User selbst erstellten Custom-Uebungen. Erlaubt eine spaetere
     /// Locale-Switch-Migration, die nur die Library-Eintraege nachzieht.
     /// Default true ist defensiv: pre-DEL-111-Bestand vom LibrarySeeder
@@ -62,7 +62,7 @@ public final class ExerciseTemplate {
     /// mit `isSystemProvided: false` erzeugt).
     public var isSystemProvided: Bool = true
 
-    /// Issue #314: True, sobald eine fachliche Pruefung ergeben hat, dass
+    /// True, sobald eine fachliche Pruefung ergeben hat, dass
     /// diese Uebung (fehlende oder fachlich falsch zugeordnete GIF-
     /// Animation) nicht mehr fuer NEUE Plan-/Picker-Auswahl angeboten
     /// werden soll. Gated nur die Kandidaten-Pools fuer neue Auswahl
@@ -105,7 +105,7 @@ public final class ExerciseTemplate {
         set { recoveryClassRaw = newValue.rawValue }
     }
 
-    /// Audit-Fix: Custom-Uebungen (alle 3 Erstellungsstellen) riefen bisher
+    /// Custom-Uebungen (alle 3 Erstellungsstellen) riefen bisher
     /// nur `ExerciseTemplate(name:equipment:primaryMuscle:isCustom:isSystemCompound:)`
     /// auf und bekamen dadurch immer die Isolations-Init-Defaults unten,
     /// unabhaengig vom gewaehlten isCompound-Flag. Compound-Satz orientiert

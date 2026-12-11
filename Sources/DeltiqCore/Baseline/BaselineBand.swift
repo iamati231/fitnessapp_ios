@@ -33,7 +33,6 @@ public struct BaselineBands: Sendable, Equatable, Codable, Hashable {
         self.cardio = cardio
     }
 
-    /// Issue #51: maps a MuscleGroup to its owning movement family.
     public func band(for muscle: MuscleGroup) -> BaselineBand {
         switch muscle {
         case .chest, .shoulders, .triceps: return push
@@ -45,7 +44,6 @@ public struct BaselineBands: Sendable, Equatable, Codable, Hashable {
 }
 
 extension BaselineBand {
-    /// Issue #51: true when this band meets `required`.
     /// `.unknown` is conservative: behaves like `.low` (passes .veryLow/.low,
     /// fails .moderate/.high). Prevents unrestricted access when test was skipped.
     public func meetsMinimum(_ required: BaselineBand) -> Bool {

@@ -1,4 +1,4 @@
-// DEL-173: Daten-Export UI (Phase 1 — Export only).
+// Daten-Export UI (Phase 1 — Export only).
 //
 // User-Flow:
 //   1. SettingsView → Tap "Daten exportieren (CSV)"
@@ -8,10 +8,6 @@
 //   5. Bei Erfolg: Share-Sheet rauf, User teilt das ZIP per AirDrop / Files /
 //      Mail / Messenger / iCloud Drive (alle Standard-iOS-Ziele)
 //   6. Bei Fehler: rote Alert mit Beschreibung
-//
-// **Threading**: Der Export läuft in einem `Task.detached` — sonst blockiert
-// das Fetchen + CSV-Serialisieren bei großen History-Dumps den Main-Thread
-// für mehrere Sekunden und die ProgressView friert ein.
 
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
@@ -28,7 +24,7 @@ public struct DataExportView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    /// DEL-177: Letzter erfolgreicher Export als UTC-Timestamp
+    /// Letzter erfolgreicher Export als UTC-Timestamp
     /// (`Date.timeIntervalSince1970`). 0 = nie. Wird vom Dashboard gelesen,
     /// um nach 30 Tagen einen sanften Backup-Reminder einzublenden.
     /// AppStorage statt Profil-Property, damit die Migration leichtgewichtig
@@ -40,7 +36,7 @@ public struct DataExportView: View {
     @State private var temporaryFileURL: URL?
     @State private var showShareSheet = false
     @State private var errorMessage: String?
-    /// Settings-Epic Phase 5 (Befund DX-03/04): die lokale Zusatzsicherung
+    /// Die lokale Zusatzsicherung
     /// (`BackupService.store`) ist ein zweiter, unabhaengiger Schritt NACH
     /// dem Export selbst. Scheitert nur sie, bleibt Teilen trotzdem moeglich
     /// — dieser Hinweis macht den Teilfehler sichtbar, statt ihn wie vorher
@@ -57,9 +53,6 @@ public struct DataExportView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt von SettingsView gepusht (kein
-            // eigener Zwischen-Hub) - Eyebrow zeigt den Tab, selbes Muster wie
-            // DashboardSettingsView/ExerciseLibraryView.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "settings.dataExport.title", bundle: .module),
@@ -81,7 +74,7 @@ public struct DataExportView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -229,7 +222,6 @@ public struct DataExportView: View {
         .background(Color.Deltiq.error.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
     // MARK: - Export logic
 
     private func startExport() {
@@ -246,7 +238,7 @@ public struct DataExportView: View {
 
         Task {
             do {
-                // Settings-Epic Phase 5 (Befund DX-02c): Fetch + CSV-Bau
+                // Fetch + CSV-Bau
                 // bleiben auf dem Actor von `ctx` (schnell, SwiftData-
                 // gebunden); die ZIP-Kompression — der dominante Kostenfaktor
                 // bei grosser Historie — laeuft in `makeExportAsync` off-Main.
@@ -257,7 +249,7 @@ public struct DataExportView: View {
                     try Self.writeToTempFile(bundle: bundle)
                 }.value
 
-                // DEL-228: Das ZIP zusätzlich dauerhaft als Backup-Generation
+                // Das ZIP zusätzlich dauerhaft als Backup-Generation
                 // hinterlegen. Vorher war ein manueller Export flüchtig — die
                 // Datei lag nur im Caches-Ordner für das Share-Sheet, und wenn
                 // der User sie nicht selbst irgendwohin schob (oder das Sheet
@@ -265,7 +257,7 @@ public struct DataExportView: View {
                 // erneuter Export nötig: `store` nimmt das schon gebaute
                 // Bundle.
                 //
-                // Settings-Epic Phase 5 (Befund DX-03/04): das ist ein
+                // Das ist ein
                 // zweiter, von Teilen UNABHÄNGIGER Schritt. Scheitert NUR er,
                 // bleibt Teilen trotzdem möglich (vorher: `try?`, Fehler
                 // komplett verschluckt) — `lastDataExportAt` bedeutet ab jetzt
@@ -288,7 +280,7 @@ public struct DataExportView: View {
                     self.phase = .finished(bundle: bundle)
                     self.backupWarning = backupFailureMessage
                     if backupFailureMessage == nil {
-                        // DEL-177: Backup-Reminder-Timestamp setzen. Dashboard
+                        // Backup-Reminder-Timestamp setzen. Dashboard
                         // checkt diesen Wert; bei > 30 Tagen Distanz wird die
                         // soft-coaching .backupOverdue-Message gezündet.
                         self.lastDataExportAt = Date().timeIntervalSince1970
@@ -316,7 +308,6 @@ public struct DataExportView: View {
         let exportDir = cachesDir.appendingPathComponent("exports", isDirectory: true)
         try FileManager.default.createDirectory(at: exportDir, withIntermediateDirectories: true)
         let url = exportDir.appendingPathComponent(bundle.suggestedFilename)
-        // Überschreiben falls aus einem früheren Lauf noch da.
         try? FileManager.default.removeItem(at: url)
         try bundle.data.write(to: url)
         return url
@@ -326,9 +317,6 @@ public struct DataExportView: View {
 // MARK: - ShareSheet wrapper
 
 #if os(iOS)
-/// Dünner UIKit-Wrapper. Reicht völlig für Files/AirDrop/Mail-Targets — und
-/// alles, was wir hier brauchen, ist "User wählt ein Ziel, iOS macht den
-/// Rest". Kein eigener Sharing-State.
 private struct ShareSheet: UIViewControllerRepresentable {
     let activityItems: [Any]
 

@@ -37,8 +37,6 @@ struct CircuitPlayerView: View {
     @State private var roundsCompleted = 0
     @State private var isFinished = false
     @State private var showingDiscardConfirm = false
-    /// Audit-Fix (Save-Fehler in Live-Workouts): siehe `showTimedWorkoutSaveErrorToast`
-    /// (TimedWorkoutPlayerView.swift) - geteilter Helper, gleiches Toast-Muster.
     @State private var saveErrorMessage: String?
 
     /// `.fixedReps`: welche Uebungen der LAUFENDEN Runde schon abgehakt
@@ -57,8 +55,6 @@ struct CircuitPlayerView: View {
     @State private var hasFiredRest60 = false
     @State private var hasFiredRest30 = false
 
-    /// README 2.15/23b-23c: Vorlauf-Countdown vor der allerersten Runde -
-    /// identisches Muster wie bei den anderen drei Playern.
     @State private var prerollRemaining: Int
     private let prerollTotal: Int
     @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -69,7 +65,7 @@ struct CircuitPlayerView: View {
     /// Handles raeumt dann auf.
     @State private var background = TimedWorkoutBackgroundRun()
 
-    /// Bugfix (Nutzer-Feedback): siehe ausfuehrliche Begruendung bei
+    /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - "Training fortsetzen" erzeugt eine
     /// komplett neue View-Instanz fuer dieselbe Session, jedes `@State`
     /// faellt auf seinen Default zurueck. `session.circuitRoundsCompleted`
@@ -96,7 +92,7 @@ struct CircuitPlayerView: View {
             // durchlaufen (siehe Guard dort).
             _isFinished = State(initialValue: existingRounds >= (session.contentSnapshotCircuitRounds ?? defaultCircuitRounds()))
             _restEndDate = State(initialValue: session.circuitRestEndDate)
-            // Audit-Fix (Modul 20): ohne das hier haetten beide Flags nach
+            // Ohne das hier haetten beide Flags nach
             // einem View-Neuaufbau waehrend einer laufenden Pause immer
             // false, selbst wenn ihre Schwelle in der vorigen Instanz schon
             // gefeuert hatte - checkRestElapsed() wuerde sie sofort erneut
@@ -122,8 +118,6 @@ struct CircuitPlayerView: View {
         }
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56).
     internal var isSessionStillValid: Bool { session.modelContext != nil }
 
     /// Serialisiert, welche Uebungen der laufenden Runde abgehakt sind, als
@@ -251,7 +245,7 @@ struct CircuitPlayerView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
+        // .navigationBarBackButtonHidden(true) also disables the swipe-back
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
@@ -332,9 +326,6 @@ struct CircuitPlayerView: View {
                 Text("timedWorkout.discard.confirmButton", bundle: .module)
             }
         }
-        // Audit-Fix (Save-Fehler in Live-Workouts): sichtbarer Hinweis statt
-        // stillem `try?`-Swallow in den Checkpoint-Saves unten sowie einem
-        // fehlgeschlagenen saveNow()/Verwerfen oben.
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
@@ -342,7 +333,7 @@ struct CircuitPlayerView: View {
 
     @ViewBuilder
     private var workingContent: some View {
-        // Crash-Fix: `exercises` re-invokes SessionContentResolver.resolve(...)
+        // `exercises` re-invokes SessionContentResolver.resolve(...)
         // on every access; the ForEach below additionally re-read
         // `exercises.count` inside its own row closure (N+1 re-walks for N
         // exercises). Snapshot once, matching the pattern ActiveWorkoutView
@@ -436,8 +427,6 @@ struct CircuitPlayerView: View {
                     }
                     .frame(width: 200, height: 200)
                     Text("timedWorkout.circuit.pauseLabel", bundle: .module)
-                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
-                        // Apples iOS-Minimum von 11pt (typography.md).
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.0)
                         .foregroundStyle(Color.Deltiq.textSecondary)
@@ -548,7 +537,7 @@ struct CircuitPlayerView: View {
         // Kaltstart (siehe TimedWorkoutPlayerView.completeRound()-Doku,
         // identisches Muster).
         session.circuitCurrentRoundCheckedRaw = Self.encodeCheckedInRound(checkedInRound, exercises: resolvedExercises)
-        // Audit-Fix: Fehler sichtbar machen, das Haekchen selbst aber NICHT
+        // Fehler sichtbar machen, das Haekchen selbst aber NICHT
         // zurueckdrehen (real abgehakt, siehe AMRAPs `completeRound()`-
         // Begruendung).
         do {
@@ -579,11 +568,7 @@ struct CircuitPlayerView: View {
         guard roundsCompleted < totalRounds else { return }
         roundsCompleted += 1
         session.circuitRoundsCompleted = roundsCompleted
-        // TestingBot-Regressionscheck (Block B, Deltiq-Abnahme): wie
-        // `toggleExerciseChecked` oben - der Finish-Zweig unten speichert
-        // bereits ueber `saveNow()`, der Zwischenstand hier (noch nicht
-        // letzte Runde) bisher nicht.
-        // Audit-Fix: Fehler sichtbar machen, die gezaehlte Runde aber NICHT
+        // Fehler sichtbar machen, die gezaehlte Runde aber NICHT
         // zurueckdrehen (real geschafft).
         do {
             try modelContext.save()
@@ -613,7 +598,7 @@ struct CircuitPlayerView: View {
         // `completeCurrentRound()` oben - ohne Save uebersteht weder das
         // Zuruecksetzen von `circuitCurrentRoundCheckedRaw` noch der neue
         // Pausen-Anker einen echten Kaltstart.
-        // Audit-Fix: Fehler sichtbar machen, Pausen-Uebergang selbst NICHT
+        // Fehler sichtbar machen, Pausen-Uebergang selbst NICHT
         // zurueckgesetzt.
         do {
             try modelContext.save()
@@ -632,15 +617,7 @@ struct CircuitPlayerView: View {
     private func endRest() {
         restEndDate = nil
         session.circuitRestEndDate = nil
-        // TestingBot-Geraetebefund (Deltiq-Abnahme, Punkt 4): `beginRest()`
-        // (oben) speichert den neuen Pausen-Anker explizit, `endRest()`
-        // (Pausenablauf UND "Skip rest") hatte denselben Sofort-Save bisher
-        // NICHT - auf echtem Geraet reproduziert: Pause ueberspringen, sofort
-        // Force-Quit + Kaltstart -> die App zeigte nach dem Neustart wieder
-        // die (eigentlich schon beendete) Pause an, weil `circuitRestEndDate`
-        // auf der Store-Datei nie auf `nil` gesetzt wurde. Gleiches
-        // Fix-Muster wie die uebrigen zehn Fundstellen aus f2a31a5.
-        // Audit-Fix: Fehler sichtbar machen, Pausen-Ende selbst NICHT
+        // Fehler sichtbar machen, Pausen-Ende selbst NICHT
         // zurueckgesetzt.
         do {
             try modelContext.save()

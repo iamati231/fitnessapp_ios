@@ -7,12 +7,6 @@ import DeltiqCore
 /// oder als statisches erstes Frame (Auswahl-Listen, kein Ruckeln beim
 /// Scrollen). Zeigt einen Platzhalter, wenn `ExerciseMediaProvider` kein
 /// GIF kennt — nie ein falsches GIF, nie ein Crash.
-///
-/// Erstes `UIViewRepresentable` in diesem Repo (siehe `SwipeBackEnabler`
-/// in `Theme.swift` fuer das einzige bisherige UIKit-Interop-Beispiel,
-/// dort allerdings `UIViewControllerRepresentable`) — entsprechend
-/// ausfuehrlich kommentiert, weil es hier keine etablierte Konvention
-/// gibt, an der sich spaetere Aenderungen orientieren koennten.
 public struct ExerciseGifView: View {
     private let exerciseName: String
     private let displayName: String
@@ -169,7 +163,7 @@ struct GifImageView: UIViewRepresentable {
         }
     }
 
-    /// Bugfix (Workout-GIF-Overlay): ohne diesen Override zieht SwiftUI bei
+    /// Ohne diesen Override zieht SwiftUI bei
     /// der Groessenverhandlung teils `UIImageView.intrinsicContentSize`
     /// heran — die springt, sobald `image`/`animationImages` gesetzt sind,
     /// auf die echten Pixelmasse des dekodierten GIFs (oft deutlich groesser

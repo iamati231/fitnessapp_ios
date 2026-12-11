@@ -1,5 +1,3 @@
-// DEL-173: DataExportService — Phase 1 (Export only).
-//
 // Sammelt alle User-Daten aus der SwiftData-Datenbank, serialisiert sie in
 // eine Reihe RFC-4180-CSV-Files und packt sie in ein ZIP-Archiv, das die
 // UI anschließend per Share-Sheet/UIDocumentPicker rausgibt.
@@ -65,7 +63,7 @@ public enum DataExportService {
         return try buildBundle(from: snapshot, appVersion: appVersion)
     }
 
-    /// Settings-Epic Phase 5 (Befund DX-02c): derselbe Export, aber mit der
+    /// Derselbe Export, aber mit der
     /// ZIP-Kompression off-Main — fuer UI-Aufrufe (Settings-Export,
     /// "Jetzt sichern", Vorab-Sicherung vor Import/Reset), bei denen der
     /// Main-Thread waehrend des Exports responsiv bleiben soll.
@@ -146,7 +144,6 @@ public enum DataExportService {
         let allTemplates = try context.fetch(FetchDescriptor<ExerciseTemplate>())
         let customExercises = allTemplates.filter { $0.isCustom }
 
-        // 3) CSV-Builds.
         var files: [(name: String, data: Data)] = []
 
         files.append(("profile.csv",          buildProfile(profiles, id: id)))
@@ -166,7 +163,7 @@ public enum DataExportService {
         files.append(("personal_records.csv", buildPRs(prs, id: id)))
         files.append(("gear.csv",             buildGear(gears, id: id)))
         files.append(("custom_exercises.csv", buildCustomExercises(customExercises, id: id)))
-        // DEL-209: App-Einstellungen (Reminder, kg/lbs, Theme, Timer, ...) —
+        // App-Einstellungen (Reminder, kg/lbs, Theme, Timer, ...) —
         // Whitelist-basiert aus UserDefaults, siehe SettingsPortability.
         files.append(("settings.csv",         buildSettings()))
 
@@ -280,13 +277,10 @@ public enum DataExportService {
         _ profiles: [UserBodyProfile],
         id: (AnyObject) -> String
     ) -> Data {
-        // DEL-203: weekly_workout_goal als additive Spalte — ältere Importer
+        // weekly_workout_goal als additive Spalte — ältere Importer
         // lesen Spalten per Name und ignorieren Unbekanntes, ältere ZIPs
         // ohne die Spalte fallen beim Import auf Default 1. Kein
         // formatVersion-Bump nötig (additiv-rückwärtskompatibel).
-        // DEL-250: sechs weitere additive Spalten fürs Cardio-Profil, gleiches
-        // Prinzip — ältere Importer ignorieren sie, ältere ZIPs liefern beim
-        // Import row.optionalString/.date/.int/.double == nil bzw. den
         var w = CSVWriter(headers: [
             "id", "birth_date", "height_cm", "profile", "goal_weight_kg",
             "environment", "first_name", "coaching_tone", "training_goal",
@@ -304,12 +298,12 @@ public enum DataExportService {
             "baseline_plank_seconds", "baseline_cardio_answer",
             "baseline_push_self_assessment", "baseline_legs_self_assessment", "baseline_pull_self_assessment",
             "baseline_desired_first_week_intensity",
-            // Smart-Onboarding-Epic Phase 2: drei weitere additive Spalten
+            // Drei weitere additive Spalten
             // fuer die dreiwertige Equipment-Erfassung — aeltere Importer
             // ignorieren sie, aeltere ZIPs liefern beim Import ueberall ""
             // (= alles unbekannt, siehe `UserBodyProfile.equipmentProfile`).
             "equipment_available_items", "equipment_unavailable_items", "equipment_item_counts",
-            // Smart-Onboarding-Epic Phase 3: vierte additive Spalte, gleiches
+            // Vierte additive Spalte, gleiches
             // Prinzip — aeltere Importer ignorieren sie, aeltere ZIPs liefern
             // beim Import "" = false (noch nicht bestaetigt).
             "equipment_profile_confirmed_complete",
@@ -320,7 +314,7 @@ public enum DataExportService {
             // (kein explizites Unknown aus dieser Zeile, identisch zum
             // Vorher-Verhalten).
             "equipment_unknown_items",
-            // Audit-Fund (Deltiq-Ernaehrungsassistent): vier weitere additive
+            // Vier weitere additive
             // Spalten fuer die Tagesziele — gleiches Prinzip, aeltere
             // Importer ignorieren sie, aeltere ZIPs liefern beim Import nil
             // (noch kein Ziel gesetzt).
@@ -440,7 +434,7 @@ public enum DataExportService {
         _ items: [PeriodicCheckIn],
         id: (AnyObject) -> String
     ) -> Data {
-        // Nachbesserung: `exertion_feedback` additiv angehaengt (gleiches
+        // `exertion_feedback` additiv angehaengt (gleiches
         // Rueckwaertskompatibilitaets-Muster wie `activated_at_utc` bei
         // Plans) - ein Export von vor dieser Aenderung hat die Spalte
         // nicht, der Import liest dann `nil`, nie einen erratenen Wert.
@@ -587,18 +581,18 @@ public enum DataExportService {
         _ items: [TrainingPlan],
         id: (AnyObject) -> String
     ) -> Data {
-        // Bugfix (Audit): `generator_input_raw` als additive Spalte - ohne sie
+        // `generator_input_raw` als additive Spalte - ohne sie
         // war "neu rechnen" nach jedem Export/Import-Roundtrip (Backup-
         // Restore eingeschlossen) fuer JEDEN Wizard-generierten Plan
         // stillschweigend deaktiviert (`plan.generatorInput` kam als `nil`
         // zurueck). Gleiches additiv-rueckwaertskompatibles Muster wie DEL-203
         // (`weekly_workout_goal`): aeltere Importer/aeltere ZIPs kennen die
         // Spalte nicht, kein formatVersion-Bump noetig.
-        // P6.1: `activated_at_utc` additiv (gleiches Muster wie
+        // `activated_at_utc` additiv (gleiches Muster wie
         // `generator_input_raw` oben) - ein Backup von vor P6.1 hat die
         // Spalte nicht, der Import liest dann `nil` (unbekannt), NIE ein
         // erfundenes "jetzt".
-        // P7.3: `review_completed_at_utc`/`review_decision`/
+        // `review_completed_at_utc`/`review_decision`/
         // `review_observation_started_at_utc` additiv, gleiches Prinzip -
         // ein Backup von vor P7.3 hat die Spalten nicht, der Import liest
         // dann `nil` (noch nie abgeschlossen bzw. kein Beobachtungs-
@@ -645,13 +639,13 @@ public enum DataExportService {
         _ items: [TrainingDay],
         id: (AnyObject) -> String
     ) -> Data {
-        // Bugfix (Audit): `time_format`/`time_cap_minutes` als additive
+        // `time_format`/`time_cap_minutes` als additive
         // Spalten - ohne sie verlor ein AMRAP/EMOM/Auf-Zeit-Tag nach jedem
         // Export/Import-Roundtrip sein Zeitformat komplett und wurde beim
         // naechsten Start faelschlich in ActiveWorkoutView statt
         // TimedWorkoutPlayerView geroutet.
         //
-        // Bugfix (Audit): `generation_fingerprint`/`generator_sequence_index`
+        // `generation_fingerprint`/`generator_sequence_index`
         // fehlten hier komplett - jeder mit "Plan bauen" erzeugte Plan
         // verlor nach einem Export/Import-Roundtrip (inkl. jedem
         // BackupService-Restore) stillschweigend seinen sequenceIndex.
@@ -677,8 +671,6 @@ public enum DataExportService {
             "endurance_interval_rounds", "endurance_work_duration_seconds",
             "endurance_work_distance_km", "endurance_rest_duration_seconds",
             "generation_fingerprint", "generator_sequence_index",
-            // Paket 2 (Sportart-Unterscheidung): additive Spalte, gleiches
-            // Muster wie oben.
             "endurance_sport_kind",
             // Phase B (Laufcoaching Dual-Path, Task 5): additive Spalte,
             // gleiches Muster wie oben - ohne sie wuerde ein exportierter
@@ -722,7 +714,7 @@ public enum DataExportService {
     ) -> Data {
         var w = CSVWriter(headers: [
             "id", "day_id", "name", "custom_name",
-            // Settings-Epic Phase 6 (EXLIB-07/09): stabile Rueckreferenz auf
+            // Stabile Rueckreferenz auf
             // custom_exercises.csv's "template_id" — ueberlebt ein
             // Umbenennen der Vorlage, anders als "name" (reiner Snapshot).
             "exercise_template_id",
@@ -737,20 +729,18 @@ public enum DataExportService {
             "systemic_fatigue_factor", "local_muscle_damage_factor",
             "cns_demand_factor", "axial_load_factor",
             "technical_complexity_factor", "recovery_class",
-            // DEL-208: additive Spalte. Sichert das Original-Gewicht, falls
-            // der Export mitten in einer Deload-Woche (DEL-200) passiert —
+            // Additive Spalte. Sichert das Original-Gewicht, falls
+            // der Export mitten in einer Deload-Woche passiert —
             // sonst wären nur die halbierten Gewichte im Backup.
             "deload_original_weight",
-            // DEL-225: additive Spalte. `swappedFromOriginal` zeigt bei einer
-            // getauschten Übung (DEL-091 Urlaubs-Modus) auf die ursprüngliche
+            // Additive Spalte. `swappedFromOriginal` zeigt bei einer
+            // getauschten Übung auf die ursprüngliche
             // Übung. Ohne die Spalte war das Original nach einem Restore nicht
             // mehr herleitbar — der User konnte den Tausch nicht
             // zurücknehmen. Enthält die Export-ID der Original-Übung.
             "swapped_from_original",
-            // Paket 2 (Sportart-Unterscheidung): additive Spalte, gleiches
-            // Muster wie bei den Tagen.
             "endurance_sport_kind",
-            // Phase 5 (#312): additive Spalten. Ziel-Pace und Coaching-
+            // Phase 5: additive Spalten. Ziel-Pace und Coaching-
             // Begruendung (Lauf-Coach-Plaene) fehlten im Backup — nach dem
             // Restore war die Pace weg, und weil sie im Tages-Fingerprint
             // steckt, ueberspringt "Neu rechnen" den Tag als editiert.
@@ -796,7 +786,6 @@ public enum DataExportService {
             row.append(CSVWriter.decimal(e.technicalComplexityFactor))
             row.append(e.recoveryClassRaw)
             row.append(CSVWriter.decimal(e.deloadOriginalWeight))
-            // DEL-225: Referenz auf die Original-Übung als Export-ID.
             row.append(e.swappedFromOriginal.map { id($0) } ?? "")
             row.append(e.enduranceSportKindRaw ?? "")
             // 4 Nachkommastellen: der Fingerprint hasht die Pace als volle
@@ -812,18 +801,16 @@ public enum DataExportService {
         _ items: [WorkoutSession],
         id: (AnyObject) -> String
     ) -> Data {
-        // Bugfix (Audit): die sieben Zeitformat-Ergebnisfelder fehlten
+        // Die sieben Zeitformat-Ergebnisfelder fehlten
         // komplett als additive Spalten - eine abgeschlossene AMRAP/EMOM/
         // Auf-Zeit-Session (Runden, Restwdh., Zielzeit, ...) verlor ihr
         // Ergebnis vollstaendig bei jedem Export/Import-Roundtrip bzw.
         // Backup-Restore, obwohl Dauer/Volumen korrekt erhalten blieben.
-        // Bugfix (Nutzer-Feedback, Resume-Fix): additive Spalte
+        // Additive Spalte
         // `for_time_checked_rounds_raw` - sonst wuerde ein Backup/Restore
         // waehrend einer laufenden Auf-Zeit-Session denselben Fortschritt
         // verlieren, den `ForTimePlayerView` jetzt bei "Training
         // fortsetzen" korrekt erhaelt.
-        // Nutzer-Feedback (13. August, zweite Runde): gleiches Muster fuer
-        // die drei Zirkel-Resume-Felder.
         var w = CSVWriter(headers: [
             "id", "start_time_utc", "end_time_utc", "duration_minutes",
             "exercise_count", "total_sets", "total_volume_kg",
@@ -837,9 +824,6 @@ public enum DataExportService {
             "circuit_rounds_completed", "circuit_rest_end_date_utc",
             "circuit_current_round_checked_raw",
             "completed_target",
-            // Paket 2 (Komponente 4): additive Spalten fuer die sieben
-            // Ausdauer-Intervall-Ergebnisfelder, gleiches Muster wie die
-            // Zirkel-Resume-Felder direkt darueber.
             "endurance_phase", "endurance_current_round_number",
             "endurance_rounds_completed", "endurance_phase_end_date_utc",
             "endurance_paused_remaining_seconds",
@@ -908,8 +892,6 @@ public enum DataExportService {
             "date_utc", "set_index",
             "weight_kg", "reps", "rpe", "rir", "comment",
             "exercise_name_snapshot",
-            // Settings-Epic Phase 6 (EXLIB-07/09): Snapshot der stabilen
-            // Vorlagen-ID, analog zu exercise_name_snapshot.
             "exercise_template_id_snapshot",
             "exercise_is_cardio_snapshot", "exercise_is_time_based_snapshot",
             "exercise_cardio_equipment_snapshot",
@@ -946,7 +928,7 @@ public enum DataExportService {
     ) -> Data {
         var w = CSVWriter(headers: [
             "id", "date_utc", "exercise_name",
-            // Settings-Epic Phase 6 (EXLIB-07/09): stabile Vorlagen-ID, leer
+            // Stabile Vorlagen-ID, leer
             // fuer WOD-Zeitformat-PRs (exercise_name traegt dort den
             // WOD-Namen) sowie fuer nicht per Backfill aufloesbare Alt-PRs.
             "exercise_template_id",
@@ -994,7 +976,6 @@ public enum DataExportService {
         return w.data()
     }
 
-    /// DEL-209: Whitelist-Settings als key/value-CSV.
     private static func buildSettings() -> Data {
         var w = CSVWriter(headers: ["key", "value"])
         for (key, value) in SettingsPortability.collect() {
@@ -1019,7 +1000,7 @@ public enum DataExportService {
         for t in items {
             w.appendRow([
                 id(t),
-                // Settings-Epic Phase 6 (EXLIB-07/09): die STABILE Vorlagen-ID
+                // Die STABILE Vorlagen-ID
                 // (anders als die obige "id"-Spalte, die nur ein pro Export-
                 // Lauf frisch generierter Cross-CSV-Schluessel ist). Wird beim
                 // Import 1:1 wiederhergestellt, damit exercise_template_id auf

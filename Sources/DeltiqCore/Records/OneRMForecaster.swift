@@ -1,5 +1,3 @@
-// DEL-179: e1RM-Forecast für Compound-Lifts.
-//
 // Analog zu BodyCalculations.projectWeightTrend, aber für die geschätzten
 // 1RM-Werte einzelner Compound-Lifts. Lineare Regression über die letzten
 // N Datenpunkte, Projektion auf X Wochen voraus, mit defensiver
@@ -39,8 +37,6 @@ public struct OneRMSample: Equatable, Sendable {
 
 public enum OneRMForecaster {
 
-    /// Wieviele Wochen pro Sekunde — vorsichtig statt 1.0/(7*86_400) für
-    /// die Compile-Time-Konstante.
     private static let secondsPerWeek: Double = 7 * 24 * 3600
 
     /// Anzahl letzter Sessions, die in die Regression eingehen. Spiegelt
@@ -99,13 +95,6 @@ public enum OneRMForecaster {
         let targetDate = now.addingTimeInterval(Double(weeksAhead) * secondsPerWeek)
         return OneRMSample(date: targetDate, oneRM: value)
     }
-
-    // DEL-242: Die public `isUnreliable(samples:)`-Ueberladung ist entfernt —
-    // repo-weit ohne Aufrufer. Der interne Aufruf weiter oben lautet
-    // `isUnreliable(points:)` und traf immer die private Fassung unten; die
-    // Argument-Labels trennen die beiden Overloads sauber, es gab also keine
-    // versteckte Nutzung. `projectOneRM` prueft die Verlaesslichkeit selbst,
-    // die UI blendet den Forecast damit ohnehin schon aus.
 
     private static func isUnreliable(points: [OneRMSample]) -> Bool {
         guard points.count >= 3 else { return false }

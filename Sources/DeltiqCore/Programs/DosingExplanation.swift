@@ -28,7 +28,7 @@ public enum DosingExplanation {
     }
 
     /// Erklaert die Progressionsschwelle: gilt fuer Generator- UND Vorlagen-Plaene, weil `ProgressionEvaluator`
-    /// die Schwelle aus dem Ziel-RIR der einzelnen Uebung nimmt (#318 Punkt 1).
+    /// die Schwelle aus dem Ziel-RIR der einzelnen Uebung nimmt.
     public static let reserveKey = "plan.dosing.reserve"
 
     /// Nur fuer Wiedereinsteiger: ein Satz weniger, ein RIR mehr (`ReturnerDosing`).

@@ -41,7 +41,7 @@ public struct ProgressHomeView: View {
             },
             hasBodyMeasurements: !measurementsInPeriod.isEmpty,
             hasPersonalRecords: sessionsInPeriod.contains { !$0.personalRecords.isEmpty },
-            hasNutritionLogs: false     // Phase 2
+            hasNutritionLogs: false
         )
     }
 
@@ -107,7 +107,7 @@ public struct ProgressHomeView: View {
             } else {
                 if !sessionsInPeriod.isEmpty {
                     HStack {
-                        // Bug-Fix: "figure.strengthtraining.traditional" und
+                        // "figure.strengthtraining.traditional" und
                         // "figure.stand" haben unterschiedliche native
                         // Seitenverhaeltnisse — beim bisherigen
                         // Label(_:systemImage:) rendern sie trotz gleicher

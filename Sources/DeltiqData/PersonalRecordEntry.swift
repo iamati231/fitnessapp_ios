@@ -25,7 +25,7 @@ public final class PersonalRecordEntry {
 
     public var date: Date
     public var exerciseName: String
-    /// Settings-Epic Phase 6 (EXLIB-07/09): stabile Rueckreferenz auf die
+    /// Stabile Rueckreferenz auf die
     /// `ExerciseTemplate`, aus der dieser PR entstand (ueber `LiftAttempt` /
     /// `PersonalRecord.exerciseTemplateID` propagiert). `nil` fuer
     /// WOD-Zeitformat-PRs (`exerciseName` traegt dort den WOD-Namen, keine
@@ -34,7 +34,6 @@ public final class PersonalRecordEntry {
     /// Verhalten vor dieser Phase.
     public var exerciseTemplateID: UUID?
 
-    /// `PersonalRecord.Kind.rawValue`. Exposed via the typed `kind` accessor below.
     public var kindRaw: String
 
     /// Achieved metric value. Unit is kind-dependent (see type-doc).
@@ -53,13 +52,11 @@ public final class PersonalRecordEntry {
     /// of the hold (matches the source `LiftAttempt` convention).
     public var reps: Int
 
-    /// DEL-156: Cardio-Equipment-RawValue dieses PRs. `nil` = pre-DEL-156-
+    /// Cardio-Equipment-RawValue dieses PRs. `nil` = pre-DEL-156-
     /// Bestand oder Non-Cardio-PR → Computed `cardioEquipment` liefert `.none`.
     /// Trennt Cardio-PRs nach Modalitaet im Trophy-Room (Laufband ≠ Fahrrad).
     public var cardioEquipmentRaw: String? = nil
 
-    /// Typed accessor. `.none` als Default fuer Strength/Bodyweight/TimeBased
-    /// und Bestandsdaten ohne Snapshot.
     public var cardioEquipment: CardioEquipment {
         cardioEquipmentRaw.flatMap(CardioEquipment.init(rawValue:)) ?? .none
     }
@@ -112,7 +109,6 @@ public final class PersonalRecordEntry {
             previousValue: record.previousValue,
             weightKg: record.weightKg,
             reps: record.reps,
-            // DEL-156: Equipment aus dem detektierten Record uebernehmen.
             cardioEquipmentRaw: record.cardioEquipment == .none ? nil : record.cardioEquipment.rawValue,
             session: session
         )

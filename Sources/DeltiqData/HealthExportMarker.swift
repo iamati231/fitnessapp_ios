@@ -64,7 +64,7 @@ public enum HealthExportMarker {
         do {
             try save(context)
         } catch {
-            // Audit-Fix: ein fehlgeschlagenes Save meldete bisher die volle
+            // Ein fehlgeschlagenes Save meldete bisher die volle
             // Anzahl als Erfolg (try?) UND liess die Marker in-memory auf nil
             // stehen - der naechste Health-Abgleich haette sie faelschlich
             // als "schon erledigt" angezeigt, bis ein Kaltstart das wieder

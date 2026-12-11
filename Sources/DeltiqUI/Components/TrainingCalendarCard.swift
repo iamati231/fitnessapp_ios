@@ -2,7 +2,7 @@
 import SwiftUI
 import DeltiqCore
 
-/// DEL-197: Trainings-Kalender-Card fürs Dashboard — Monatsraster mit
+/// Trainings-Kalender-Card fürs Dashboard — Monatsraster mit
 /// Workout-Dots plus Wochen-Streak-Pill im Header.
 ///
 /// Bewusst eine EIGENE Komponenten-Datei statt weiterer computed
@@ -19,7 +19,7 @@ struct TrainingCalendarCard: View {
     /// `TrainingCalendarAggregator.weekStreak`.
     let streak: Int
 
-    /// DEL-202: Tap auf einen Workout-Tag. Nil = Card ist read-only.
+    /// Tap auf einen Workout-Tag. Nil = Card ist read-only.
     /// Nur Tage MIT Workout sind tappbar — ein leerer Dienstag hat kein
     /// sinnvolles Detail.
     var onDaySelected: ((Date) -> Void)? = nil
@@ -40,7 +40,7 @@ struct TrainingCalendarCard: View {
                 dayGrid
             }
         }
-        // DEL-202: .contain statt .combine — combine hätte die Monats-
+        // .contain statt .combine — combine hätte die Monats-
         // Chevrons und die tappbaren Workout-Tage für VoiceOver
         // verschluckt. Die Zusammenfassung hängt am Header (s.u.).
         .accessibilityElement(children: .contain)
@@ -51,8 +51,6 @@ struct TrainingCalendarCard: View {
     private var header: some View {
         HStack {
             Text(String(localized: "dashboard.calendar.title", bundle: .module).uppercased())
-                // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
-                // Apples iOS-Minimum von 11pt (typography.md).
                 .font(.system(size: 11, weight: .heavy))
                 .tracking(1.5)
                 .foregroundStyle(Color.deltiqOrange)
@@ -169,7 +167,7 @@ struct TrainingCalendarCard: View {
     private func dayCell(_ day: Date) -> some View {
         let isWorkout = workoutDays.contains(calendar.startOfDay(for: day))
         let label = dayCellLabel(day, isWorkout: isWorkout)
-        // DEL-202: Workout-Tage werden tappbar, wenn der Parent einen
+        // Workout-Tage werden tappbar, wenn der Parent einen
         // Callback liefert. Plain-Button, damit das Zellen-Layout
         // unverändert bleibt.
         if isWorkout, let onDaySelected {
@@ -209,7 +207,7 @@ struct TrainingCalendarCard: View {
     }
 
     private func dayTextColor(isWorkout: Bool, isFuture: Bool) -> Color {
-        // Handoff 2.1: dunkle Schrift (#1A1A1A) auf vollem Orange statt
+        // Dunkle Schrift (#1A1A1A) auf vollem Orange statt
         // Weiss auf 85%-Orange — besserer Kontrast, siehe dayCellLabel.
         if isWorkout { return Color(red: 0.102, green: 0.102, blue: 0.102) }
         if isFuture { return Color.secondary.opacity(0.4) }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-142: Result-Wert der Tagesanalyse fuer den Day-Editor.
+/// Result-Wert der Tagesanalyse fuer den Day-Editor.
 ///
 /// Reines Value-Type-Bundle ohne SwiftData-Bezug, damit das Modell
 /// shareable bleibt zwischen Day-Editor, Dashboard-Vorschau und
@@ -79,7 +79,6 @@ public struct DayAnalysis: Equatable, Sendable {
 public enum LoadCategory: String, Sendable, CaseIterable {
     case low, moderate, high, veryHigh
 
-    /// xcstrings-Key fuer das User-facing Label.
     public var localizationKey: String {
         "day.analysis.load.\(rawValue)"
     }

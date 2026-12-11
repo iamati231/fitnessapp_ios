@@ -51,12 +51,10 @@ public enum PRCelebration {
                 return "\(trophyPrefix)\(formatNumber(headline.newValue)) kg \(exercise)"
             case .bestSet:
                 return "\(trophyPrefix)\(formatNumber(headline.weightKg))×\(headline.reps) \(exercise)"
-            // DEL-064 Cardio
             case .longestDistance:
                 return "\(trophyPrefix)\(formatNumber(headline.newValue)) km \(exercise)"
             case .fastestPace:
                 return "\(trophyPrefix)\(PaceCalculator.formatPace(headline.newValue)) \(exercise)"
-            // Zeitformate (README 2.9)
             case .mostRounds:
                 return "\(trophyPrefix)\(safeInt(headline.newValue)) Runden \(exercise)"
             case .fastestTime:
@@ -126,7 +124,7 @@ public enum PRCelebration {
         case .fastestPace:
             return "\(record.exerciseName) — \(PaceCalculator.formatPace(record.newValue)) (vorher \(PaceCalculator.formatPace(record.previousValue)))"
         case .mostRounds:
-            // Bugfix (Teil-Wiederholungen entfernt): siehe PRHistoryView.swift
+            // Siehe PRHistoryView.swift
             // fuer die Begruendung des reps > 0-Gates.
             guard record.reps > 0 else {
                 return "\(record.exerciseName) — \(safeInt(record.newValue)) Runden (vorher \(safeInt(record.previousValue)) Runden)"
@@ -140,12 +138,9 @@ public enum PRCelebration {
     // MARK: - Helpers
 
     /// Same priority as PRDetector.kindOrder. Lower = more impressive.
-    /// DEL-064: Cardio-PRs ans Ende — bei Mixed-Sessions sollen Strength-
+    /// Cardio-PRs ans Ende — bei Mixed-Sessions sollen Strength-
     /// PRs zuerst gefeiert werden (Brand-Erinnerung: wir sind primaer eine
     /// Strength-App; Cardio ist Add-On fuer Hybrid-Athleten).
-    ///
-    /// DEL-218: liest jetzt `PersonalRecord.Kind.displayPriority` statt eine
-    /// eigene Kopie der Reihenfolge zu halten.
     private static func priority(_ kind: PersonalRecord.Kind) -> Int {
         kind.displayPriority
     }
@@ -176,7 +171,7 @@ public enum PRCelebration {
         return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
-    /// Bugfix (Audit): `Int(Double)` traps on non-finite values (and on a
+    /// `Int(Double)` traps on non-finite values (and on a
     /// finite-but-out-of-Int-range magnitude) — this file converts record
     /// values (`PersonalRecord.newValue`/`.previousValue`/`.weightKg`) that
     /// have no upstream finiteness guarantee (`PersonalRecord`/`LiftAttempt`

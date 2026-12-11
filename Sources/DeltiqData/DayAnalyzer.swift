@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// DEL-142: Heuristischer Tages-Analyzer.
+/// Heuristischer Tages-Analyzer.
 ///
 /// Nimmt eine Liste von `Exercise`-Models (typischerweise
 /// `day.activeExercises`) und liefert ein `DayAnalysis`-Value-Bundle.
@@ -70,28 +70,22 @@ public enum DayAnalyzer {
 
         let isCardioOnly = working.allSatisfy { $0.isCardio }
 
-        // ── 1) Muscle-Focus ────────────────────────────────────────────
         let muscleFocus = computeMuscleFocus(working: working)
 
-        // ── 2) Load-Score ──────────────────────────────────────────────
         let loadScore = computeLoadScore(working: working)
         let loadCategory = categorize(loadScore: loadScore)
 
-        // ── 3) Systemic-Load (separate Achse) ──────────────────────────
         let systemicScore = computeSystemicScore(working: working)
         let systemicLoad = categorize(loadScore: systemicScore, scale: .systemic)
 
-        // ── 4) Dauer-Range ─────────────────────────────────────────────
         let durationRange = computeDurationRange(working: working)
 
-        // ── 5) Recovery-Range (lokal, Top-Muskel) ──────────────────────
         let recoveryRange = recoveryRangeForTopStimulus(
             muscleFocus: muscleFocus,
             isCardioOnly: isCardioOnly,
             systemicLoad: systemicLoad
         )
 
-        // ── 6) Coach-Note ──────────────────────────────────────────────
         let coachNote = selectCoachNote(
             loadCategory: loadCategory,
             systemicLoad: systemicLoad,
@@ -99,9 +93,6 @@ public enum DayAnalyzer {
             isCardioOnly: isCardioOnly
         )
 
-        // ── 7) "Estimated"-Flag ────────────────────────────────────────
-        // Wenn irgendeine Übung 0 Sätze oder repsMin=0 hat, kennzeichnen
-        // wir die Analyse als grobe Schätzung.
         let isEstimated = working.contains { $0.sets <= 0 || $0.repsMin <= 0 }
 
         return DayAnalysis(
@@ -313,7 +304,7 @@ public enum DayAnalyzer {
         }
         // Tier-Bucketing relativ zum Maximum:
         //   >= 70% → primary, >= 30% → secondary, sonst tertiary.
-        // Modul-3-Audit: gleiche Dictionary-Iterationsreihenfolge-Falle wie
+        // Gleiche Dictionary-Iterationsreihenfolge-Falle wie
         // MuscleGroupProgressCalculator (Commit 069fa3a, PR #58/#59) -
         // `perMuscle.map` iteriert ein Dictionary, der Tie-Breaker ueber den
         // Muskelnamen verhindert, dass `muscleFocusRow` zwei Muskeln mit
@@ -339,7 +330,7 @@ public enum DayAnalyzer {
     /// Muskel, die Card hat einen Cardio-Fokus-Hint statt Heatmap).
     private static func primaryMuscle(for exercise: Exercise) -> MuscleGroup? {
         if exercise.isCardio { return nil }
-        // DEL-159: Custom-Override gewinnt vor dem Library-Lookup. Damit
+        // Custom-Override gewinnt vor dem Library-Lookup. Damit
         // tragen frei angelegte Uebungen (kein Library-Match) ihren beim
         // Erstellen gewaehlten Zielmuskel in den Muscle-Focus.
         if let override = exercise.primaryMuscle { return override }
@@ -355,7 +346,6 @@ public enum DayAnalyzer {
     private static func computeLoadScore(working: [Exercise]) -> Double {
         var score: Double = 0
         for ex in working {
-            // Komposit-Faktor pro Satz aus den 4 Achsen.
             let perSet =
                 ex.systemicFatigueFactor    * 0.30 +
                 ex.localMuscleDamageFactor  * 0.30 +
@@ -371,9 +361,6 @@ public enum DayAnalyzer {
     /// Separate System-Achse: berücksichtigt nur CNS- + systemicFatigue-
     /// Faktoren + axialLoad. Wird zur Recovery-Empfehlung herangezogen.
     ///
-    /// **Iteration 2026-05-22**: Der naive ungedaempfte Score liess Tage
-    /// mit vielen Isolationen (Curls, Face Pulls, Calf Raises) auf
-    /// "Sehr hoch" hochpoppen, obwohl ZNS-Belastung dort minimal ist.
     /// Drei-Wege-Branch:
     ///   * Cardio: pauschaler Mini-Beitrag (0.5 pro Satz). Cardio
     ///     belastet das ZNS anders als schwere Compounds — Ausnahme
@@ -470,7 +457,7 @@ public enum DayAnalyzer {
             let perSetWork = workTimePerSet(exercise: ex)
             let restMin = max(ex.restSeconds - 15, 30)
             let restMax = ex.restSeconds + 15
-            // Audit-Fix: negatives `sets` (sollte nicht vorkommen, ist aber
+            // Negatives `sets` (sollte nicht vorkommen, ist aber
             // ungeschuetzt) liess `0..<ex.sets` mit einem Swift-Range-
             // Precondition-Trap abstuerzen. Schwester-Funktion
             // `computeForTimeDurationEstimate` clamped bereits analog.

@@ -1,7 +1,7 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// DEL-143: Erklärungs-"Bloop" für RIR-Slider.
+/// Erklärungs-"Bloop" für RIR-Slider.
 ///
 /// Erscheint beim Drag-Start (`isVisible == true`), zeigt einen kurzen,
 /// dynamisch zum aktuellen RIR-Wert passenden Erklärungstext, und
@@ -88,11 +88,6 @@ public struct RIRTooltipBloop: View {
     }
 
     /// Maps Float-RIR → Catalog-Key im 0.5er-Raster des Sliders.
-    ///
-    /// DEL-205: Vorher floorte das Mapping auf Integer-Buckets — 2.5 zeigte
-    /// denselben Text wie 2 ("noch 2 Wiederholungen möglich"), was bei einem
-    /// bewusst gewählten Halbwert irreführend war. Jetzt hat jeder Halbschritt
-    /// einen eigenen Range-Text ("noch 2-3 Wiederholungen möglich").
     /// Mapping über `rir * 2` gerundet, damit Float-Wackler (2.4999) nicht
     /// in den falschen Bucket kippen.
     static func tooltipKey(for rir: Float) -> String {
@@ -111,7 +106,7 @@ public struct RIRTooltipBloop: View {
     }
 }
 
-/// DEL-143: State-Holder + Auto-Hide-Timer für Tooltip-Sichtbarkeit.
+/// State-Holder + Auto-Hide-Timer für Tooltip-Sichtbarkeit.
 /// Wird als `@State`-Property in der Slider-View instanziiert; ihre
 /// `setVisible(_:)`-Methode handhabt das Show-Immediately/Hide-Delayed-
 /// Verhalten zentral.
@@ -143,8 +138,6 @@ public final class RIRTooltipController {
 
     public init() {}
 
-    /// Hide-Delay nach Drag-Release. Ticket: 1.5-2 Sekunden — wir
-    /// nehmen den Mittelwert.
     private let hideDelay: Duration = .milliseconds(1800)
 
     /// Triggert show/hide basierend auf dem Slider-Edit-State.

@@ -3,10 +3,10 @@ import Foundation
 /// Ernährungsstil des Nutzers — steuert die Rezeptauswahl im MealPlanGenerator.
 /// Kein automatisches Ableiten aus Zutaten: nur redaktionell oder vom Nutzer gesetzt.
 public enum DietaryStyle: String, Codable, CaseIterable, Sendable {
-    case omnivor      // Keine Einschränkung
-    case vegetarian   // Rezept muss RecipeDietaryTag.vegetarian tragen
-    case vegan        // Rezept muss RecipeDietaryTag.vegan tragen
-    case pescetarian  // Rezept muss RecipeDietaryTag.pescetarian tragen
+    case omnivor
+    case vegetarian
+    case vegan
+    case pescetarian
 }
 
 /// Ernährungspräferenzen des Nutzers für den MealPlanGenerator.
@@ -19,7 +19,6 @@ public struct UserNutritionPreferences: Equatable, Sendable {
     /// Ausgeschlossene Allergene. Bei aktivem Ausschluss werden Rezepte mit
     /// `allergenVerified=false` sicher herausgefiltert.
     public var allergenExclusions: Set<RecipeAllergen>
-    /// Manuell vom Nutzer ausgeschlossene Rezept-IDs.
     public var excludedRecipeIDs: Set<String>
 
     public var hasAllergenFilter: Bool { !allergenExclusions.isEmpty }

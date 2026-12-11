@@ -117,7 +117,6 @@ public struct HealthWorkoutCandidate: Sendable, Equatable {
     }
 }
 
-/// Was fuer ein Training nach Apple Health geschrieben werden soll.
 public struct HealthWorkoutPlan: Sendable, Equatable {
     public var activity: HealthWorkoutActivity
     public var start: Date
