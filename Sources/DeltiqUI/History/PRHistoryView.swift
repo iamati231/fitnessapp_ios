@@ -699,7 +699,7 @@ enum PRKindStyle {
 
     /// Short label for chips + segmented picker — full label lives in PRBadge.
     ///
-    /// lokalisiert. Vorher hartkodiertes Deutsch, was durch das
+    /// Lokalisiert. Vorher hartkodiertes Deutsch, was durch das
     /// Sichtbarmachen der Cardio-Kinds erst aufgefallen ist — "Distanz" und
     /// "Pace" waeren sonst neu an EN/TR-Nutzer gegangen. Explizite
     /// Key-Literale (keine rawValue-Interpolation), damit das
