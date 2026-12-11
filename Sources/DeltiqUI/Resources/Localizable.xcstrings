@@ -46365,19 +46365,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternativen"
+            "value": "Alternative Pläne"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternatives"
+            "value": "Alternative plans"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternatifler"
+            "value": "Alternatif planlar"
           }
         }
       }
@@ -46746,29 +46746,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld gün · %2$@"
-          }
-        }
-      }
-    },
-    "onboarding.plan.morePlans": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weitere Pläne"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More plans"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diğer planlar"
           }
         }
       }
