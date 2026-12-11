@@ -34,4 +34,36 @@ final class ExerciseSlugTests: XCTestCase {
         XCTAssertEqual(target.slug, ExerciseLibraryData.alternatives["benchpress"]?[.noEquipment])
         XCTAssertEqual(ExerciseLibraryData.resolveAlternative(forExerciseName: "Bankdrücken", targetEnvironment: .noEquipment), canonical)
     }
+
+    /// Der Slug-Einstieg ist der primaere, die Namens-Bruecke darf nie etwas anderes liefern.
+    func testSlugEntryPointsAgreeWithTheNameBridge() {
+        for spec in ExerciseLibraryData.all {
+            for env in EnvironmentType.allCases {
+                XCTAssertEqual(
+                    ExerciseLibraryData.resolveAlternative(forSlug: spec.slug, targetEnvironment: env),
+                    ExerciseLibraryData.resolveAlternative(forExerciseName: spec.name, targetEnvironment: env),
+                    "\(spec.slug) / \(env)")
+                XCTAssertEqual(
+                    ExerciseLibraryData.isCompatibleWith(slug: spec.slug, environment: env),
+                    ExerciseLibraryData.isCompatibleWith(exerciseName: spec.name, environment: env),
+                    "\(spec.slug) / \(env)")
+            }
+        }
+    }
+
+    func testMissingOrUnknownSlugIsKeptAndNeverCompatible() {
+        for slug: ExerciseSlug? in [nil, "doesNotExist"] {
+            XCTAssertEqual(ExerciseLibraryData.resolveAlternative(forSlug: slug, targetEnvironment: .homeGym), .keep)
+            XCTAssertFalse(ExerciseLibraryData.isCompatibleWith(slug: slug, environment: .gym))
+        }
+    }
+
+    /// Gespeicherte Vorlagen tragen nur den Key; sie muessen denselben Slug ergeben wie der Katalog-Eintrag.
+    func testSlugFromStoredLocalizationKeyMatchesTheCatalogSlug() {
+        XCTAssertEqual(ExerciseTemplateSpec.slug(forLocalizationKey: "exercise.name.benchpress"), "benchpress")
+        for spec in ExerciseLibraryData.all {
+            guard let key = spec.localizationKey else { continue }
+            XCTAssertEqual(ExerciseTemplateSpec.slug(forLocalizationKey: key), spec.slug)
+        }
+    }
 }

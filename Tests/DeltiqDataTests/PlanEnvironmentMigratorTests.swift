@@ -233,5 +233,110 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(Set(previewed), Set(day.activeExercises.map(\.name)))
         XCTAssertEqual(previewed.count, 3)
     }
+
+    // MARK: - Issue 336: Zuordnung ueber die stabile Vorlage statt ueber den Namen
+
+    /// Katalog-Vorlage wie vom `LibrarySeeder` angelegt (Key aus dem Katalog).
+    @discardableResult
+    private func insertCatalogTemplate(slug: ExerciseSlug) throws -> ExerciseTemplate {
+        let spec = try XCTUnwrap(ExerciseLibraryData.bySlug[slug])
+        let template = ExerciseTemplate(
+            name: spec.name, equipment: spec.equipment, primaryMuscle: spec.primaryMuscle,
+            localizationKey: spec.localizationKey)
+        context.insert(template)
+        return template
+    }
+
+    /// Eine Bench-Press-Zeile, deren gespeicherter Name der Katalog nicht kennt (nur die Vorlagen-ID haelt sie am Eintrag).
+    private func makeBenchPressRowWithUnknownName() throws -> (plan: TrainingPlan, day: TrainingDay, row: Exercise) {
+        let template = try insertCatalogTemplate(slug: "benchpress")
+        let plan = makePlan(exercises: [("Flachbank (alter Eintrag)", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        let row = try XCTUnwrap(day.exercises.first)
+        row.exerciseTemplateID = template.id
+        return (plan, day, row)
+    }
+
+    /// Vorher: Name unbekannt -> kein Eintrag -> `.keep` -> die Uebung wurde archiviert statt ersetzt.
+    func testCatalogRowIsSwappedViaItsTemplateEvenWhenTheStoredNameIsUnknown() throws {
+        let (plan, day, row) = try makeBenchPressRowWithUnknownName()
+        guard case .swap(let expected) = ExerciseLibraryData.resolveAlternative(forExerciseName: "Bench Press", targetEnvironment: .homeGym) else {
+            return XCTFail("Bench Press braucht zuhause einen Ersatz")
+        }
+
+        let result = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+
+        XCTAssertEqual(result.swapped, 1)
+        XCTAssertEqual(result.kept, 0)
+        XCTAssertTrue(row.isArchived)
+        XCTAssertEqual(day.activeExercises.map(\.name), [expected.name])
+    }
+
+    /// Der Rueckweg findet das Original ebenfalls ueber die Vorlage; vorher blieb es dauerhaft archiviert.
+    func testCatalogOriginalWithUnknownNameIsRestoredViaItsTemplate() throws {
+        let (plan, _, row) = try makeBenchPressRowWithUnknownName()
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+        XCTAssertTrue(row.isArchived)
+
+        let restored = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+
+        XCTAssertEqual(restored.restored, 1)
+        XCTAssertFalse(row.isArchived)
+    }
+
+    /// "Push-Up" liegt unter seinem alten deutschen Namen im Tag; der kuratierte Ersatz fuer Bench Press waere derselbe
+    /// Eintrag. Vorher verglich die Dubletten-Sperre Namen und erzeugte ihn trotzdem ein zweites Mal.
+    func testRowWithLegacyNameBlocksItsOwnReplacementInTheSameDay() throws {
+        let legacyPushUp = try XCTUnwrap(ExerciseLegacyNames.canonicalByLegacyName.first { $0.value == "Push-Up" }?.key)
+        let plan = makePlan(exercises: [("Bench Press", nil), (legacyPushUp, nil)])
+        let previewed = try XCTUnwrap(PlanEnvironmentMigrator.previewMigrateAll(plans: [plan], toEnvironment: .homeGym).first)
+            .swaps.map(\.replacement)
+
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+
+        let day = try XCTUnwrap(plan.days.first)
+        let slugs = day.activeExercises.compactMap { ExerciseLibraryData.byName[$0.name]?.slug }
+        XCTAssertEqual(slugs.count, Set(slugs).count, "derselbe Eintrag zweimal im Tag: \(day.activeExercises.map(\.name))")
+        let created = day.activeExercises.filter { $0.swappedFromOriginal != nil }.map(\.name)
+        XCTAssertEqual(Set(previewed), Set(created), "Vorschau und Migration muessen dasselbe zeigen")
+    }
+
+    /// Eine eigene Uebung mit Katalognamen bleibt eine eigene (Namenskollision), egal wie sie heisst.
+    func testCustomRowWithACatalogNameStaysCustom() throws {
+        let custom = ExerciseTemplate(name: "Bench Press", equipment: .barbell, primaryMuscle: .chest, isCustom: true)
+        context.insert(custom)
+        let plan = makePlan(exercises: [("Bench Press", .barbell)])
+        let row = try XCTUnwrap(plan.days.first?.exercises.first)
+        row.exerciseTemplateID = custom.id
+
+        XCTAssertEqual(row.catalogIdentity(in: context), .custom)
+        let result = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+        XCTAssertEqual(result.swapped, 0, "eigene Uebung: eigenes equipment-Feld entscheidet, kein Katalog-Ersatz")
+        XCTAssertEqual(result.kept, 1)
+    }
+
+    func testCatalogIdentityResolvesTemplateBeforeName() throws {
+        let legacyBenchPress = try XCTUnwrap(ExerciseLegacyNames.canonicalByLegacyName.first { $0.value == "Bench Press" }?.key)
+        func row(_ name: String, template: ExerciseTemplate? = nil, templateID: UUID? = nil) -> Exercise {
+            let exercise = Exercise(name: name, exerciseTemplateID: template?.id ?? templateID)
+            context.insert(exercise)
+            return exercise
+        }
+        let system = try insertCatalogTemplate(slug: "benchpress")
+        let withoutKey = ExerciseTemplate(name: "Bench Press", equipment: .barbell, primaryMuscle: .chest)
+        let unresolvable = ExerciseTemplate(name: "Mystery Move", equipment: .barbell, primaryMuscle: .chest, localizationKey: "exercise.name.mystery")
+        context.insert(withoutKey)
+        context.insert(unresolvable)
+
+        // Ohne Vorlagen-ID entscheidet der Name, auch ein alter deutscher.
+        XCTAssertEqual(row("Bench Press").catalogIdentity(in: context), .catalog(slug: "benchpress"))
+        XCTAssertEqual(row(legacyBenchPress).catalogIdentity(in: context), .catalog(slug: "benchpress"))
+        XCTAssertEqual(row("Gibt es nicht").catalogIdentity(in: context), .custom)
+        // Mit Vorlagen-ID entscheidet die Vorlage, nicht der Zeilenname.
+        XCTAssertEqual(row("Gibt es nicht", template: system).catalogIdentity(in: context), .catalog(slug: "benchpress"))
+        XCTAssertEqual(row("Gibt es nicht", template: withoutKey).catalogIdentity(in: context), .catalog(slug: "benchpress"), "aeltere Installation ohne Key: Name der Vorlage")
+        XCTAssertEqual(row("Gibt es nicht", template: unresolvable).catalogIdentity(in: context), .catalog(slug: nil), "Katalog-Zeile ohne auffindbaren Eintrag")
+        XCTAssertEqual(row("Bench Press", templateID: UUID()).catalogIdentity(in: context), .custom, "Vorlage geloescht: defensiv eigene Uebung")
+    }
 }
 #endif

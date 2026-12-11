@@ -108,13 +108,14 @@ public enum PlanEnvironmentMigrator {
             // beruehren waere boese — die sind absichtlich aus dem aktiven
             // Slot raus).
             let snapshot = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+            let identities = snapshot.map { $0.catalogIdentity(in: modelContext) }
             // Namen im Tag (Originale und schon gewaehlte Ersatzuebungen): kein Ersatz darf eine Dublette erzeugen.
-            var taken = Set(snapshot.map(\.name))
-            for exercise in snapshot {
-                let isInCatalog = isSystemExercise(exercise, in: modelContext)
-                if isInCatalog {
+            // Katalog-Zeilen zaehlen mit ihrem kanonischen Namen, sonst blockiert eine Zeile mit altem Namen ihren Ersatz nicht.
+            var taken = Set(zip(snapshot, identities).map { $1.catalogName ?? $0.name })
+            for (exercise, identity) in zip(snapshot, identities) {
+                if case .catalog(let slug) = identity {
                     switch ExerciseLibraryData.resolveAlternative(
-                        forExerciseName: exercise.name,
+                        forSlug: slug,
                         targetEnvironment: newEnv,
                         excluding: taken
                     ) {
@@ -289,11 +290,12 @@ public enum PlanEnvironmentMigrator {
             var swaps: [EnvSwapPlanPreview.Swap] = []
             var archived: [String] = []
             for day in plan.days {
-                var taken = Set(day.activeExercises.map(\.name))
-                for exercise in day.activeExercises.sorted(by: { $0.orderIndex < $1.orderIndex }) {
-                    let isInCatalog = isSystemExercise(exercise)
-                    if isInCatalog {
-                        switch ExerciseLibraryData.resolveAlternative(forExerciseName: exercise.name, targetEnvironment: newEnv, excluding: taken) {
+                let active = day.activeExercises.sorted(by: { $0.orderIndex < $1.orderIndex })
+                let identities = active.map { $0.catalogIdentity() }
+                var taken = Set(zip(active, identities).map { $1.catalogName ?? $0.name })
+                for (exercise, identity) in zip(active, identities) {
+                    if case .catalog(let slug) = identity {
+                        switch ExerciseLibraryData.resolveAlternative(forSlug: slug, targetEnvironment: newEnv, excluding: taken) {
                         case .swap(let spec):
                             swaps.append(.init(original: exercise.name, replacement: spec.name))
                             taken.insert(spec.name)
@@ -370,47 +372,28 @@ public enum PlanEnvironmentMigrator {
     // MARK: - Helpers
 
     /// Prüft ob eine Swap-Original-Exercise im Ziel-Env kompatibel ist.
-    /// System-Exercises: ExerciseLibraryData (inkl. equipmentRequirement).
+    /// Katalog-Exercises: ExerciseLibraryData über den Slug (inkl. equipmentRequirement); Zuordnung siehe
+    /// `Exercise.catalogIdentity` (Vorlagen-ID vor Name, korrekt auch bei Namenskollisionen).
     private static func isOriginalCompatible(
         _ exercise: Exercise,
         with env: EnvironmentType
     ) -> Bool {
-        if isSystemExercise(exercise) {
-            return ExerciseLibraryData.isCompatibleWith(exerciseName: exercise.name, environment: env)
+        switch exercise.catalogIdentity() {
+        case .catalog(let slug):
+            return ExerciseLibraryData.isCompatibleWith(slug: slug, environment: env)
+        case .custom:
+            // Nil equipment = unbekannt → als kompatibel werten (kein stiller Datenverlust).
+            return exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? true
         }
-        // Nil equipment = unbekannt → als kompatibel werten (kein stiller Datenverlust).
-        return exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? true
     }
 
-    /// Prüft ob eine via .keep archivierte Custom-/System-Exercise
-    /// im neuen Env reaktivierbar ist.
+    /// Prüft ob eine via .keep archivierte Custom-/System-Exercise im neuen Env reaktivierbar ist
+    /// (gleiche Regel wie beim Swap-Original; nil equipment = Legacy-Archiv wiederherstellen).
     private static func isArchivedExerciseCompatible(
         _ exercise: Exercise,
         with env: EnvironmentType
     ) -> Bool {
-        if isSystemExercise(exercise) {
-            return ExerciseLibraryData.isCompatibleWith(exerciseName: exercise.name, environment: env)
-        }
-        // Nil equipment = unbekannt → als kompatibel werten (Legacy-Archiv wiederherstellen).
-        return exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? true
-    }
-
-    /// Bestimmt ob eine Exercise eine System-Exercise (im Katalog) oder eine Custom-Exercise ist.
-    /// Primär: exerciseTemplateID → ExerciseTemplate.isCustom (korrekt auch bei Namenskollisionen).
-    /// Fallback: ExerciseLibraryData.byName (Legacy, wenn kein templateID vorhanden).
-    private static func isSystemExercise(_ exercise: Exercise, in context: ModelContext? = nil) -> Bool {
-        if let templateID = exercise.exerciseTemplateID {
-            let ctx = context ?? exercise.modelContext
-            if let ctx {
-                let desc = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { t in t.id == templateID })
-                if let tmpl = try? ctx.fetch(desc).first {
-                    return !tmpl.isCustom
-                }
-            }
-            // Template-ID vorhanden, Template gelöscht → defensiv als Custom
-            return false
-        }
-        return ExerciseLibraryData.byName[exercise.name] != nil
+        isOriginalCompatible(exercise, with: env)
     }
 }
 #endif
