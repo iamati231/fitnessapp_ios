@@ -198,10 +198,15 @@ final class PlanExperienceReportTests: XCTestCase {
         return Double(swapped) / Double(total)
     }
 
-    /// Eine Berichtszeile im CI-Log.
+    /// Eine Berichtszeile im CI-Log. Sofort geleert: `print` puffert block-weise, XCTest schreibt ungepuffert, sonst
+    /// landen Testzeilen mitten in einer Berichtszeile und deren Rest verliert die Kennung.
     static func report(_ line: String) {
         print("\(tag) \(line)")
+        fflush(stdout)
     }
+
+    /// Meldung der gepinnten Kernzahlen: eine Katalogaenderung soll den Bericht neu lesen lassen, nicht still durchlaufen.
+    static let pinMessage = "Messbericht-Zahl geaendert: Bericht neu lesen und die Zahl bewusst anpassen (Entwurf 2026-12-11, Tore 1 bis 4)"
 
     static func percent(_ share: Double) -> String {
         "\(Int((share * 100).rounded()))%"
@@ -242,7 +247,7 @@ final class PlanExperienceReportTests: XCTestCase {
         }
     }
 
-    // MARK: - Bericht (druckt Zeilen, pinnt nichts; die Kernzahlen pinnt Aufgabe 5)
+    // MARK: - Bericht (druckt Zeilen; gepinnt sind nur die fuenf Kernzahlen, die Tabellen stehen im Messbericht)
 
     func testReportSameTemplateForBeginnersAndExperienced() {
         var lines: [String] = []
@@ -253,6 +258,7 @@ final class PlanExperienceReportTests: XCTestCase {
         }
         Self.report("gleiche-vorlage anzahl=\(lines.count)")
         for line in lines { Self.report("gleiche-vorlage \(line)") }
+        XCTAssertEqual(lines.count, 24, Self.pinMessage)
     }
 
     func testReportTemplateContentLevelAndTop1Counts() {
@@ -354,8 +360,12 @@ final class PlanExperienceReportTests: XCTestCase {
             }
             Self.report("wennDann \(variant.rawValue) aenderungen=\(lines.count)")
             for line in lines { Self.report("wennDann \(variant.rawValue) \(line)") }
+            XCTAssertEqual(lines.count, Self.pinnedWhatIfChanges[variant], "\(variant.rawValue): \(Self.pinMessage)")
         }
     }
+
+    /// Geaenderte Laeufe je Variante (Zelle x Track), Stand Messbericht 2026-12-11.
+    static let pinnedWhatIfChanges: [Variant: Int] = [.v1: 8, .v2: 8, .v3: 6]
 
     func testV1ChangesOnlyTheExperienceTagOfFullBody2x() {
         let list = Self.templates(for: .v1, request: Self.request(Self.cells()[0], .starter))
@@ -432,7 +442,16 @@ final class PlanExperienceReportTests: XCTestCase {
             Self.report("tausch \(id) \(parts.joined(separator: " "))")
         }
         Self.report("ausloeser-phase4=\(triggered.isEmpty ? "nein" : "ja") vorlagen=\(triggered.sorted().joined(separator: ","))")
+        XCTAssertFalse(triggered.isEmpty, Self.pinMessage)
+        XCTAssertEqual(triggered.sorted(), Self.pinnedPhase4Templates, Self.pinMessage)
     }
+
+    /// Top-1-Vorlagen mit mehr als einem Drittel getauschter Uebungen bei `veryLow` oder `mixed`, Stand Messbericht 2026-12-11.
+    static let pinnedPhase4Templates = [
+        "bro_split", "crossfit_weighted", "fat_loss_fullbody", "full_body", "full_body_1x", "full_body_2x",
+        "full_body_3x_experienced", "home_gym_1x", "home_gym_2x", "home_gym_hero", "hybrid_balanced", "hybrid_beginner",
+        "hybrid_performance", "kettlebell_complexes", "powerlifting_5x5", "push_pull_legs", "push_pull_legs_7x", "upper_lower"
+    ]
 
     func testGeneratedVerdictNamesTheFirstDayOfAGeneratedPlan() throws {
         let generatedCell = try XCTUnwrap(Self.cells().first { Self.path($0, .starter, .current) == "generated" })
@@ -440,9 +459,10 @@ final class PlanExperienceReportTests: XCTestCase {
         XCTAssertFalse(generated.firstDay.isEmpty, generatedCell.key)
         XCTAssertNotEqual(generated.verdict, .fail, generatedCell.key)
 
-        // Eine Zelle, in der die App eine Vorlage empfiehlt, hat keinen erzeugten Plan.
+        // Auch in einer Zelle, in der die App eine Vorlage empfiehlt, liefert der Helfer den Plan, den `generate` baut:
+        // die Was-waere-wenn-Zeilen brauchen ihn, sobald eine Variante von der Vorlage auf "generated" wechselt.
         let templateCell = try XCTUnwrap(Self.cells().first { Self.template(for: Self.path($0, .starter, .current)) != nil })
-        XCTAssertEqual(Self.generatedVerdict(templateCell, .starter).firstDay, "kein erzeugter Plan")
+        XCTAssertNotEqual(Self.generatedVerdict(templateCell, .starter).firstDay, "kein erzeugter Plan", templateCell.key)
     }
 }
 
