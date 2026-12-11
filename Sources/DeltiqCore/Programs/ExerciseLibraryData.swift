@@ -8,13 +8,14 @@ import Foundation
 /// modified or removed entries require a manual user library reset.
 public enum ExerciseLibraryData {
 
-    /// Plan-Katalog-Audit: Name-Lookup fuer `PlanMatchmaker.requiredEquipment`
-    /// (leitet das tatsaechlich benoetigte Equipment eines Templates aus
-    /// seinen Uebungen her, statt Templates ohne `equipmentVariants` blind
-    /// durchzulassen). `uniquingKeysWith` statt `uniqueKeysWithValues`
-    /// bewusst defensiv: ein zukuenftiger Namenskonflikt soll den Matcher nie
-    /// zum Absturz bringen (aktuell 229 von 229 Namen eindeutig, siehe
-    /// docs/PLAN_CATALOG_AUDIT.md).
+    /// Primaerer Lookup: Slug -> Spec. Tabellen, die Uebungen aufeinander abbilden (`alternatives`,
+    /// `ReviewedSubstitutionCatalog`), sind nach Slug geschluesselt und ueberleben so jede Umbenennung.
+    /// `uniquingKeysWith` bewusst defensiv: ein Konflikt soll nie abstuerzen (`ExerciseSlugTests` prueft Eindeutigkeit).
+    public static let bySlug: [ExerciseSlug: ExerciseTemplateSpec] = Dictionary(
+        all.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
+
+    /// Lookup fuer Aufrufer, die nur einen Namen halten (gespeicherte Plan-/Log-Zeilen, UI, Suche), inkl. der alten
+    /// deutschen Namen aus `ExerciseLegacyNames`. Defensiv wie `bySlug`.
     public static let byName: [String: ExerciseTemplateSpec] = {
         var map = Dictionary(all.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
         for (legacy, canonical) in ExerciseLegacyNames.canonicalByLegacyName {
@@ -961,341 +962,353 @@ public enum ExerciseLibraryData {
 
     ]
 
-    public static let alternatives: [String: [EnvironmentType: String]] = [
+    public static let alternatives: [ExerciseSlug: [EnvironmentType: ExerciseSlug]] = validated([
         // ── CHEST ──────────────────────────────────────────────────────────
-        "Bench Press": [
-            .homeGym:     "Push-Up",
-            .noEquipment: "Push-Up"
+        "benchpress": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Incline Bench Press": [
-            .homeGym:     "Pike Push-up",
-            .noEquipment: "Pike Push-up"
+        "inclineBenchPress": [
+            .homeGym:     "pikePushup",
+            .noEquipment: "pikePushup"
         ],
-        "Decline Bench Press": [
-            .homeGym:     "Decline Push-Up",
-            .noEquipment: "Decline Push-Up"
+        "declineBenchPress": [
+            .homeGym:     "declinePushUp",
+            .noEquipment: "declinePushUp"
         ],
-        "Dumbbell Bench Press": [
-            .homeGym:     "Push-Up",
-            .noEquipment: "Push-Up"
+        "dumbbellBenchPress": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Dumbbell Flat Fly": [
-            .homeGym:     "Wide Push-Up",
-            .noEquipment: "Wide Push-Up"
+        "dumbbellFlyFlat": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
 
         // ── BACK ───────────────────────────────────────────────────────────
-        "Conventional Deadlift": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Glute Bridge"
+        "deadlift": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "gluteBridge"
         ],
-        "Romanian Deadlift": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Bodyweight Hip Thrust"
+        "romanianDeadlift": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Barbell Bent-Over Row": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "barbellrow": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Pendlay Row": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "pendlayRow": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
 
         // ── SHOULDERS ──────────────────────────────────────────────────────
-        "Standing Overhead Press": [
-            .homeGym:     "Dumbbell Shoulder Press",
-            .noEquipment: "Pike Push-up"
+        "overheadpress": [
+            .homeGym:     "dumbbellShoulderPress",
+            .noEquipment: "pikePushup"
         ],
-        "Dumbbell Push Press": [
-            .noEquipment: "Handstand Push-Up"
+        "dumbbellPushPress": [
+            .noEquipment: "handstandPushup"
         ],
-        "Behind-the-Neck Press": [
-            .homeGym:     "Dumbbell Shoulder Press",
-            .noEquipment: "Pike Push-up"
+        "behindNeckPress": [
+            .homeGym:     "dumbbellShoulderPress",
+            .noEquipment: "pikePushup"
         ],
-        "Dumbbell Shoulder Press": [
-            .noEquipment: "Pike Push-up"
+        "dumbbellShoulderPress": [
+            .noEquipment: "pikePushup"
         ],
 
         // ── LEGS · QUADS ───────────────────────────────────────────────────
-        "Back Squat": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Bodyweight Squat"
+        "squat": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightSquat"
         ],
-        "Front Squat": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Bodyweight Squat"
+        "frontSquat": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightSquat"
         ],
-        "Goblet Squat": [
-            .noEquipment: "Bodyweight Squat"
+        "gobletSquat": [
+            .noEquipment: "bodyweightSquat"
         ],
-        "Dumbbell Bulgarian Split Squat": [
-            .noEquipment: "Bodyweight Lunges"
+        "bulgarianSplitSquatDB": [
+            .noEquipment: "bodyweightLunge"
         ],
-        "Barbell Lunges": [
-            .homeGym:     "Dumbbell Lunges",
-            .noEquipment: "Bodyweight Lunges"
+        "barbellLunge": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightLunge"
         ],
-        "Dumbbell Lunges": [
-            .noEquipment: "Bodyweight Lunges"
+        "dumbbellLunge": [
+            .noEquipment: "bodyweightLunge"
         ],
 
         // ── LEGS · HAMSTRINGS / GLUTES ────────────────────────────────────
-        "Good Morning": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Bodyweight Hip Thrust"
+        "goodMorning": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
 
         // ── CALVES ─────────────────────────────────────────────────────────
-        "Barbell Standing Calf Raise": [
-            .homeGym:     "Bodyweight Calf Raise",
-            .noEquipment: "Bodyweight Calf Raise"
+        "barbellStandingCalfRaise": [
+            .homeGym:     "bodyweightCalfRaise",
+            .noEquipment: "bodyweightCalfRaise"
         ],
 
         // ── ARMS ───────────────────────────────────────────────────────────
-        "Barbell Curl": [
-            .homeGym:     "Band Curls",
-            .noEquipment: "Push-Up"
+        "barbellCurl": [
+            .homeGym:     "bandCurl",
+            .noEquipment: "pushup"
         ],
-        "Skull Crusher": [
-            .homeGym:     "Diamond Push-Up",
-            .noEquipment: "Diamond Push-Up"
+        "skullCrusher": [
+            .homeGym:     "diamondPushup",
+            .noEquipment: "diamondPushup"
         ],
-        "Close-Grip Bench Press": [
-            .homeGym:     "Diamond Push-Up",
-            .noEquipment: "Diamond Push-Up"
+        "closeGripBenchPress": [
+            .homeGym:     "diamondPushup",
+            .noEquipment: "diamondPushup"
         ],
 
         // ── MACHINES · CHEST ────────────────────────────────────────────────
-        "Machine Inner Chest Press": [
-            .homeGym:     "Push-Up",
-            .noEquipment: "Push-Up"
+        "machineInnerChestPress": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Cable Crossover": [
-            .homeGym:     "Wide Push-Up",
-            .noEquipment: "Wide Push-Up"
+        "cableCrossover": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
 
         // ── MACHINES / CABLES · BACK ────────────────────────────────────────
-        "Reverse Grip Machine Lat Pulldown": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "latPulldownClose": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
 
         // ── MACHINES / CABLES · SHOULDERS ──────────────────────────────────
-        "Machine Reverse Fly": [
-            .homeGym:     "Dumbbell Reverse Fly"
+        "leverSeatedReverseFly": [
+            .homeGym:     "reverseFlyDB"
         ],
-        "Machine Shoulder Press": [
-            .homeGym:     "Dumbbell Shoulder Press",
-            .noEquipment: "Pike Push-up"
+        "shoulderPressMachine": [
+            .homeGym:     "dumbbellShoulderPress",
+            .noEquipment: "pikePushup"
         ],
 
         // ── MACHINES · LEGS (QUADS) ────────────────────────────────────────
-        "Leg Press": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Bodyweight Squat"
+        "legpress": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightSquat"
         ],
         // Kein Sissy Squat als Ersatz: zu hohe Knielast fuer Einsteiger.
-        "Leg Extension": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Bodyweight Lunges"
+        "legExtension": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightLunge"
         ],
-        "Hack Squat": [
-            .homeGym:     "Dumbbell Lunges",
-            .noEquipment: "Bodyweight Squat"
+        "hackSquat": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightSquat"
         ],
 
         // ── MACHINES · LEGS (HAMSTRINGS / GLUTES) ──────────────────────────
-        "Seated Leg Curl": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Bodyweight Hip Thrust"
+        "seatedLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Lying Leg Curl": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Bodyweight Hip Thrust"
+        "lyingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
 
         // ── CABLES · ARMS ──────────────────────────────────────────────────
-        "Machine Preacher Curl": [
-            .homeGym:     "Concentration Curl",
-            .noEquipment: "Push-Up"
+        "preacherCurl": [
+            .homeGym:     "concentrationCurl",
+            .noEquipment: "pushup"
         ],
 
         // ── CABLES · CORE ──────────────────────────────────────────────────
-        "Cable Crunch": [
-            .homeGym:     "Crunches",
-            .noEquipment: "Crunches"
+        "cableCrunch": [
+            .homeGym:     "crunch",
+            .noEquipment: "crunch"
         ],
-        "Hanging Straight Leg Raise": [
-            .homeGym:     "Lying Leg Raise",
-            .noEquipment: "Lying Leg Raise"
+        "hangingStraightLegRaise": [
+            .homeGym:     "lyingLegRaise",
+            .noEquipment: "lyingLegRaise"
         ],
 
         // ── CABLES / MACHINES · TEMPLATE EXERCISES ───────────────────────────────
-        "Cable Seated Row": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "seatedCableRow": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Cable Lateral Raise": [
-            .homeGym:     "Lateral Raise",
-            .noEquipment: "Pike Push-up"
+        "cableLateralRaise": [
+            .homeGym:     "lateralRaise",
+            .noEquipment: "pikePushup"
         ],
-        "Cable Curl": [
-            .homeGym:     "Hammer Curl",
-            .noEquipment: "Push-Up"
+        "cableCurl": [
+            .homeGym:     "hammerCurl",
+            .noEquipment: "pushup"
         ],
-        "Cable Triceps Pushdown": [
-            .homeGym:     "Dumbbell Triceps Kickback",
-            .noEquipment: "Diamond Push-Up"
+        "tricepPushdown": [
+            .homeGym:     "dumbbellTricepKickback",
+            .noEquipment: "diamondPushup"
         ],
-        "Cable Overhead Triceps Extension": [
-            .homeGym:     "Dumbbell Standing Triceps Extension",
-            .noEquipment: "Diamond Push-Up"
+        "cableOverheadTricepExtension": [
+            .homeGym:     "dumbbellStandingTricepsExt",
+            .noEquipment: "diamondPushup"
         ],
-        "Machine Chest Press": [
-            .homeGym:     "Push-Up",
-            .noEquipment: "Push-Up"
+        "chestPressMachine": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Pec Deck": [
-            .homeGym:     "Wide Push-Up",
-            .noEquipment: "Wide Push-Up"
+        "pecDeck": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
-        "Seated Calf Press": [
-            .homeGym:     "Bodyweight Calf Raise",
-            .noEquipment: "Bodyweight Calf Raise"
+        "seatedCalfRaise": [
+            .homeGym:     "bodyweightCalfRaise",
+            .noEquipment: "bodyweightCalfRaise"
         ],
 
         // ── DUMBBELLS · BODYWEIGHT PATH ──────────────────────────────────────────
-        "Hammer Curl": [
-            .noEquipment: "Push-Up"
+        "hammerCurl": [
+            .noEquipment: "pushup"
         ],
-        "Dumbbell Curl": [
-            .noEquipment: "Push-Up"
+        "bicepcurl": [
+            .noEquipment: "pushup"
         ],
-        "Dumbbell Incline Bench Press": [
-            .homeGym:     "Pike Push-up",
-            .noEquipment: "Pike Push-up"
+        "dumbbellInclineBenchPress": [
+            .homeGym:     "pikePushup",
+            .noEquipment: "pikePushup"
         ],
-        "Dumbbell Incline Fly": [
-            .homeGym:     "Wide Push-Up",
-            .noEquipment: "Wide Push-Up"
+        "dumbbellFlyIncline": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
 
-        "Dumbbell Romanian Deadlift": [
-            .noEquipment: "Bodyweight Hip Thrust"
+        "dumbbellRDL": [
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Dumbbell Seated Calf Raise": [
-            .noEquipment: "Bodyweight Calf Raise"
+        "dumbbellSeatedCalfRaise": [
+            .noEquipment: "bodyweightCalfRaise"
         ],
-        "Concentration Curl": [
-            .noEquipment: "Push-Up"
+        "concentrationCurl": [
+            .noEquipment: "pushup"
         ],
-        "Incline Dumbbell Curl": [
-            .noEquipment: "Push-Up"
+        "inclineDumbbellCurl": [
+            .noEquipment: "pushup"
         ],
-        "Dumbbell Standing Triceps Extension": [
-            .noEquipment: "Diamond Push-Up"
+        "dumbbellStandingTricepsExt": [
+            .noEquipment: "diamondPushup"
         ],
-        "Dumbbell Triceps Kickback": [
-            .noEquipment: "Diamond Push-Up"
+        "dumbbellTricepKickback": [
+            .noEquipment: "diamondPushup"
         ],
-        "Cable Pulldown": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "cablePulldown": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Lateral Raise": [
-            .noEquipment: "Pike Push-up"
+        "lateralRaise": [
+            .noEquipment: "pikePushup"
         ],
 
         // ── MACHINES / CABLES · ADDITIONAL CATALOG ENTRIES ───────────────────────
-        "Barbell Hack Squat": [
-            .homeGym:     "Dumbbell Lunges",
-            .noEquipment: "Bodyweight Squat"
+        "barbellHackSquat": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightSquat"
         ],
-        "Smith Hack Squat": [
-            .homeGym:     "Dumbbell Lunges",
-            .noEquipment: "Bodyweight Squat"
+        "smithHackSquat": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightSquat"
         ],
-        "Lying Leg Extension": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Bodyweight Lunges"
+        "lyingLegExtension": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightLunge"
         ],
-        "Standing Leg Curl": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Bodyweight Hip Thrust"
+        "standingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Standing Cable Leg Curl": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Bodyweight Hip Thrust"
+        "cableStandingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Lying Band Leg Curl": [
-            .homeGym:     "Dumbbell Romanian Deadlift",
-            .noEquipment: "Bodyweight Hip Thrust"
+        "bandLyingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Vertical Leg Raise": [
-            .homeGym:     "Lying Leg Raise",
-            .noEquipment: "Lying Leg Raise"
+        "verticalLegRaise": [
+            .homeGym:     "lyingLegRaise",
+            .noEquipment: "lyingLegRaise"
         ],
-        "Hanging Leg Raise": [
-            .homeGym:     "Lying Leg Raise",
-            .noEquipment: "Lying Leg Raise"
+        "hangingLegRaise": [
+            .homeGym:     "lyingLegRaise",
+            .noEquipment: "lyingLegRaise"
         ],
-        "Cable Lat Pulldown Neutral Grip": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "neutralGripLatPulldown": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Cable Bar Lateral Pulldown": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "cableBarLateralPulldown": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Cable Lat Pulldown (Full ROM)": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "cableLatPulldownFull": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Machine Front Pulldown": [
-            .homeGym:     "Dumbbell Bent-Over Row"
+        "leverFrontPulldown": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Reverse Cable Fly": [
-            .homeGym:     "Dumbbell Reverse Fly"
+        "reverseCableFly": [
+            .homeGym:     "reverseFlyDB"
         ],
-        "Cable Supine Reverse Fly": [
-            .homeGym:     "Dumbbell Reverse Fly"
+        "cableSupineReverseFly": [
+            .homeGym:     "reverseFlyDB"
         ],
-        "Cable Cross-Over Variation": [
-            .homeGym:     "Wide Push-Up",
-            .noEquipment: "Wide Push-Up"
+        "cableCrossOverVariation": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
-        "Cable Low Fly": [
-            .homeGym:     "Wide Push-Up",
-            .noEquipment: "Wide Push-Up"
+        "cableLowFly": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
-        "Cable Standing Fly": [
-            .homeGym:     "Wide Push-Up",
-            .noEquipment: "Wide Push-Up"
+        "cableStandingFly": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
-        "Treadmill": [
-            .homeGym:     "Easy Run",
-            .noEquipment: "Easy Run"
+        "treadmill": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
         ],
-        "Stair Stepper": [
-            .homeGym:     "Easy Run",
-            .noEquipment: "Easy Run"
+        "stairStepper": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
         ],
-        "Elliptical": [
-            .homeGym:     "Easy Run",
-            .noEquipment: "Easy Run"
+        "elliptical": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
         ],
-        "Cross Trainer (Cycling)": [
-            .homeGym:     "Easy Run",
-            .noEquipment: "Easy Run"
+        "cycleCrossTrainer": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
         ],
-        "Exercise Bike": [
-            .homeGym:     "Outdoor Cycling",
-            .noEquipment: "Outdoor Cycling"
+        "stationaryBike": [
+            .homeGym:     "cycling",
+            .noEquipment: "cycling"
         ],
-        "Stationary Bike (Easy)": [
-            .homeGym:     "Outdoor Cycling",
-            .noEquipment: "Outdoor Cycling"
+        "stationaryBikeWalk": [
+            .homeGym:     "cycling",
+            .noEquipment: "cycling"
         ],
-        "Walking on Incline Treadmill": [
-            .homeGym:     "Warm-Up Walk",
-            .noEquipment: "Warm-Up Walk"
+        "walkingInclineTreadmill": [
+            .homeGym:     "warmupWalk",
+            .noEquipment: "warmupWalk"
         ]
-    ]
+    ])
+
+    private static func validated(_ table: [ExerciseSlug: [EnvironmentType: ExerciseSlug]]) -> [ExerciseSlug: [EnvironmentType: ExerciseSlug]] {
+        #if DEBUG
+        for (source, targets) in table {
+            assert(bySlug[source] != nil, "alternatives: unbekannter Quell-Slug \(source)")
+            for target in targets.values {
+                assert(bySlug[target] != nil, "alternatives: unbekannter Ziel-Slug \(target) (Quelle \(source))")
+            }
+        }
+        #endif
+        return table
+    }
 
     /// Resolves the best alternative for `exerciseName` in `environment`. Returns:
     ///   - `.swap(spec)`: a different exercise should replace the old one
@@ -1313,7 +1326,6 @@ public enum ExerciseLibraryData {
         targetEnvironment env: EnvironmentType,
         excluding taken: Set<String> = []
     ) -> AlternativeResolution {
-        let name = ExerciseLegacyNames.canonicalName(for: name)
         let sourceSpec = byName[name]
         // Eine deaktivierte Quelluebung darf NIE stayCompatible
         // liefern, auch wenn ihr Equipment zur Umgebung passt - sonst bleibt
@@ -1327,8 +1339,8 @@ public enum ExerciseLibraryData {
             return .stayCompatible
         }
 
-        if let altName = alternatives[name]?[env],
-           let altSpec = byName[altName],
+        if let altSlug = sourceSpec.flatMap({ alternatives[$0.slug]?[env] }),
+           let altSpec = bySlug[altSlug],
            !altSpec.isDeactivated,
            !taken.contains(altSpec.name),
            isCompatible(altSpec, with: env) {

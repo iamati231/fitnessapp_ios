@@ -10,7 +10,8 @@ final class NoEquipmentAlternativesCompatibilityTests: XCTestCase {
     func testAllNoEquipmentAlternativesAreCompatible() {
         var failures: [String] = []
         for (source, envMap) in ExerciseLibraryData.alternatives {
-            guard let altName = envMap[.noEquipment] else { continue }
+            guard let altSlug = envMap[.noEquipment] else { continue }
+            let altName = ExerciseLibraryData.bySlug[altSlug]?.name ?? altSlug
             let ok = ExerciseLibraryData.isCompatibleWith(exerciseName: altName, environment: .noEquipment)
             if !ok {
                 failures.append("\(source) → \(altName)")
@@ -27,7 +28,8 @@ final class NoEquipmentAlternativesCompatibilityTests: XCTestCase {
                                 "Chin-Up", "Nordic Curls",
                                 "Towel Row (Doorframe)"]
         for (source, envMap) in ExerciseLibraryData.alternatives {
-            if let altName = envMap[.noEquipment] {
+            if let altSlug = envMap[.noEquipment] {
+                let altName = ExerciseLibraryData.bySlug[altSlug]?.name ?? altSlug
                 XCTAssertFalse(requiresFixation.contains(altName),
                     "\(source): noEquipment maps to '\(altName)' which needs equipment")
             }

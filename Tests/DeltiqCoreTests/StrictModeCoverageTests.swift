@@ -186,13 +186,13 @@ final class StrictModeCoverageTests: XCTestCase {
     /// kein hinzunehmender Bestand.
     func testStrictMode_CuratedSubstitutionRuleTargetsAllHaveGifMappingsToday() {
         for rule in ReviewedSubstitutionCatalog.all {
-            guard let targetSpec = ExerciseLibraryData.byName[rule.targetExerciseName] else {
-                XCTFail("Regel \(rule.id): Ziel '\(rule.targetExerciseName)' ist kein Library-Treffer")
+            guard let targetSpec = ExerciseLibraryData.bySlug[rule.targetSlug] else {
+                XCTFail("Regel \(rule.id): Ziel '\(rule.targetSlug)' ist kein Library-Treffer")
                 continue
             }
             XCTAssertTrue(
                 ExerciseEligibilityGate.isEligible(targetSpec, equipmentProfile: nil, allowedDifficulties: nil, isStrictGateActive: true),
-                "Regel \(rule.id): Ziel '\(rule.targetExerciseName)' hat kein GIF-Mapping -- wuerde unter striktem Gate stillschweigend nie mehr feuern"
+                "Regel \(rule.id): Ziel '\(rule.targetSlug)' hat kein GIF-Mapping -- wuerde unter striktem Gate stillschweigend nie mehr feuern"
             )
         }
     }
