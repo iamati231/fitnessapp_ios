@@ -9,8 +9,6 @@ import WidgetKit
 
 /// Daily water-intake tracker. Target = `weight × 35 ml` from the most recent
 /// measurement (falls back to profile goal-weight, then to a 70-kg default).
-/// Quick-add buttons insert `WaterEntry` rows; today's list shows entries with
-/// a per-row delete button (no more List, so no more swipe-to-delete).
 @available(iOS 17.0, macOS 14.0, *)
 public struct WaterTrackerView: View {
 
@@ -28,18 +26,12 @@ public struct WaterTrackerView: View {
     @Query(sort: \WaterEntry.date, order: .reverse)
     private var allEntries: [WaterEntry]
 
-    /// Audit-Fix (Save-Fehler): siehe `showTimedWorkoutSaveErrorToast`
-    /// (TimedWorkoutPlayerView.swift) — addEntry/delete/deleteTodayEntries
-    /// hingen bisher am impliziten Autosave.
     @State private var saveErrorMessage: String?
 
     public init() {}
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: Eyebrow zeigt den unmittelbaren Elternscreen
-            // (Rechner), nicht den Tab (Werkzeuge) - das entspricht "der Kontext,
-            // aus dem der Screen kommt" praeziser als der Tab-Name.
             DeltiqHeader(
                 eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
                 title: String(localized: "water.title", bundle: .module),
@@ -78,9 +70,6 @@ public struct WaterTrackerView: View {
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
-        // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
-        // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
     }
 
@@ -122,8 +111,6 @@ public struct WaterTrackerView: View {
                 .trim(from: 0, to: CGFloat(progress))
                 .stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                // Handoff 2.3: Fortschritt in Akzent-Orange statt Cyan; "erledigt"
-                // (Ziel erreicht) bleibt Gruen (1.7: Gruen nur fuer diesen Fall).
                 // Explizites LinearGradient statt Color.green.gradient (AnyGradient) -
                 // die beiden Ternary-Zweige muessen denselben konkreten Typ haben wie
                 // Color.Deltiq.primaryGradient.
@@ -155,8 +142,6 @@ public struct WaterTrackerView: View {
         DeltiqCard {
             VStack(alignment: .leading, spacing: 12) {
                 Text(String(localized: "water.quickAdd.section", bundle: .module).uppercased())
-                    // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
-                    // Apples iOS-Minimum von 11pt (typography.md).
                     .font(.system(size: 11, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Color.deltiqOrange)
@@ -194,10 +179,6 @@ public struct WaterTrackerView: View {
         .buttonStyle(.plain)
     }
 
-    /// Ersetzt das bisherige `.onDelete`-Swipe (List-exklusiv, funktioniert
-    /// nicht mehr ausserhalb einer List) durch einen expliziten Loesch-Knopf
-    /// pro Zeile — nebenbei entdeckungsfreundlicher als eine versteckte
-    /// Swipe-Geste.
     private var todayEntriesSection: some View {
         DeltiqSection(String(localized: "water.todaySection.title", bundle: .module).uppercased()) {
             ForEach(Array(todayEntries.enumerated()), id: \.offset) { index, entry in
@@ -263,9 +244,6 @@ public struct WaterTrackerView: View {
     }
 
     private var targetSourceLabel: String {
-        // DEL-128: i18n der drei Quellen-Strings — vorher inline DE, was
-        // im EN/TR-Mode als "Kaynak: letzte Messung" mit gemischten Sprachen
-        // ausgegeben wurde (User-Smoke-Test-Befund).
         if measurements.first?.weightKg ?? 0 > 0 {
             return String(localized: "water.source.lastMeasurement", bundle: .module)
         }
@@ -285,8 +263,6 @@ public struct WaterTrackerView: View {
     private func addEntry(amount: Int) {
         let entry = WaterEntry(date: Date(), amountMl: amount)
         modelContext.insert(entry)
-        // Audit-Fix (Save-Fehler): fehlender context.save() nach dem Insert -
-        // derselbe Musterfehler wie `ExerciseCard.logSet`.
         do {
             try modelContext.save()
         } catch {
@@ -299,7 +275,7 @@ public struct WaterTrackerView: View {
 
     private func delete(_ entry: WaterEntry) {
         modelContext.delete(entry)
-        // Audit-Fix (Save-Fehler): delete() wirkt sofort auf den Live-Graphen
+        // delete() wirkt sofort auf den Live-Graphen
         // (wie `ExerciseCard.unlogSet`), kein Undo sinnvoll moeglich.
         do {
             try modelContext.save()
@@ -321,7 +297,7 @@ public struct WaterTrackerView: View {
         reloadWaterWidget()
     }
 
-    /// DEL-216: Stoesst den Timeline-Refresh des Home-Screen-Wasser-Widgets
+    /// Stoesst den Timeline-Refresh des Home-Screen-Wasser-Widgets
     /// an, damit der Ring sofort den neuen Stand zeigt. Umgekehrt (Widget-
     /// Intent → App) ist kein Refresh noetig: die @Query laedt beim
     /// naechsten App-Foreground ohnehin frisch aus dem geteilten Store.

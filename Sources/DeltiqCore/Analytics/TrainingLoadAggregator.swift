@@ -1,6 +1,6 @@
 import Foundation
 
-/// AI-Running-Coach Phase 2, Work Package 2A: Wochen-Bucketing der
+/// Wochen-Bucketing der
 /// vereinheitlichten Trainingshistorie. Reine Funktion, keine SwiftData-
 /// Abhaengigkeit - die SwiftData-Glue lebt in
 /// `DeltiqData/TrainingActivityExtractor.swift`.

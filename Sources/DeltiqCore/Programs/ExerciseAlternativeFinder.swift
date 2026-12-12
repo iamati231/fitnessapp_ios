@@ -24,7 +24,7 @@ public enum ExerciseAlternativeFinder {
     /// Uebung (kein Katalog-Eintrag) - "Trainingsart" bleibt damit gewahrt
     /// (nie eine Kraft- gegen eine Cardio-Uebung tauschen, oder umgekehrt).
     ///
-    /// Phase-2-Spezifikation (Issue #308), "Übungsalternativen ... vollständig
+    /// Phase-2-Spezifikation, "Übungsalternativen ... vollständig
     /// auf das Equipment-Profil umstellen": vorher filterte diese Funktion
     /// (der manuelle "Übung ersetzen"-Dialog in `PlanBuilderView`)
     /// ausschliesslich nach der groben `Equipment`-Kategorie - ein Nutzer ohne
@@ -70,12 +70,8 @@ public enum ExerciseAlternativeFinder {
                 && $0.planPattern != .stretch
                 && ($0.planPattern != .conditioning || originalIsConditioning)
                 && meetsBaseline($0, bands: baselineBands)
-                // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Equipment/
-                // Schwierigkeit jetzt ueber das gemeinsame Gate statt Inline-Logik.
                 && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
         }
-        // P0 Evidenzbasierte Planung: gerankt statt alphabetisch (siehe `rankScore`); der Name bleibt der letzte
-        // Tiebreaker, die Reihenfolge ist also weiter deterministisch.
         let scored: [(candidate: ExerciseTemplateSpec, score: Int)] = eligible.map { ($0, rankScore($0, replacing: original)) }
         let ranked = scored.sorted { lhs, rhs in
             lhs.score != rhs.score ? lhs.score > rhs.score : lhs.candidate.name < rhs.candidate.name
@@ -239,8 +235,6 @@ public enum ExerciseAlternativeFinder {
                     // (ExerciseTemplateSpec.swift equipmentRequirement-Doku)
                     || ($0.equipmentRequirement.map(\.requiresNoPhysicalItem) ?? false))
                 && (movementPattern == nil || $0.movementPattern == movementPattern)
-                // PR-#316-Review Punkt 3 (Issue #314): Deaktivierung/Equipment/
-                // Schwierigkeit jetzt ueber das gemeinsame Gate statt Inline-Logik.
                 && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
         }
     }

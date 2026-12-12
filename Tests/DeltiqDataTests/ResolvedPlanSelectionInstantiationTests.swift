@@ -76,8 +76,8 @@ final class ResolvedPlanSelectionInstantiationTests: XCTestCase {
         XCTAssertEqual(materializedNames, expectedNames)
         // Die tatsaechlich adaptierten Uebungsnamen (nicht die urspruenglichen
         // Barbell-Defaults) muessen im gespeicherten Plan landen.
-        XCTAssertTrue(materializedNames.contains("Kettlebell Floor Press"))
-        XCTAssertFalse(materializedNames.contains("Bankdrücken"))
+        XCTAssertTrue(materializedNames.contains("Kettlebell One Arm Floor Press"))
+        XCTAssertFalse(materializedNames.contains("Bench Press"))
     }
 
     /// Test 18 (Substitutions-Fall): ein synthetisches Template mit einer
@@ -87,7 +87,7 @@ final class ResolvedPlanSelectionInstantiationTests: XCTestCase {
     func testAdaptedSubstitutionIsMaterializedAndUntouchedCircuitMetadataIsPreserved() throws {
         let strengthDay = DaySpec(
             name: "Strength", type: .fullBody, sequenceIndex: 1,
-            exercises: [ExerciseSpec(name: "Bulgarische Kniebeuge (KH)", sets: 3, repsMin: 8, repsMax: 12)]
+            exercises: [ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8, repsMax: 12)]
         )
         let circuitDay = DaySpec(
             name: "Circuit", type: .fullBody, sequenceIndex: 2,
@@ -102,12 +102,12 @@ final class ResolvedPlanSelectionInstantiationTests: XCTestCase {
         let substitutionContext = SubstitutionContext(goal: .hypertrophy, experienceTrack: .experienced)
         let selection = PlanSelectionResolver.resolve(template: template, profile: profile, context: substitutionContext)
         XCTAssertTrue(selection.isAdapted)
-        XCTAssertEqual(selection.appliedAdaptation?.replacements.first?.replacementName, "Ausfallschritte (KH)")
+        XCTAssertEqual(selection.appliedAdaptation?.replacements.first?.replacementName, "Dumbbell Lunges")
 
         let plan = ProgramInstantiator.instantiate(template, in: context, resolvedSelection: selection)
 
         let strengthPlanDay = plan.days.first { $0.name == "Strength" }
-        XCTAssertEqual(strengthPlanDay?.exercises.map(\.name), ["Ausfallschritte (KH)"], "Die ERSETZTE Uebung wird gespeichert, nicht die urspruengliche")
+        XCTAssertEqual(strengthPlanDay?.exercises.map(\.name), ["Dumbbell Lunges"], "Die ERSETZTE Uebung wird gespeichert, nicht die urspruengliche")
 
         let circuitPlanDay = plan.days.first { $0.name == "Circuit" }
         XCTAssertEqual(circuitPlanDay?.timeCapMinutes, 15)
@@ -145,7 +145,7 @@ final class ResolvedPlanSelectionInstantiationTests: XCTestCase {
     /// — by construction, da `ProgramInstantiator.makeExercise` weder
     /// `suggestedWeight` noch `progressionStep` je aus einem Spec uebernimmt.
     func testSubstitutedExerciseStartsWithoutAnyCopiedWorkingWeightOrProgressionStep() throws {
-        let day = DaySpec(name: "Tag", type: .fullBody, sequenceIndex: 1, exercises: [ExerciseSpec(name: "Bulgarische Kniebeuge (KH)", sets: 3, repsMin: 8, repsMax: 12)])
+        let day = DaySpec(name: "Tag", type: .fullBody, sequenceIndex: 1, exercises: [ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8, repsMax: 12)])
         let template = ProgramTemplate(id: "test_no_copied_weight", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test", daysPerWeek: 1, days: [day])
         let profile = fullyConfirmedProfile(available: [.dumbbell: 2])
         let selection = PlanSelectionResolver.resolve(
@@ -154,7 +154,7 @@ final class ResolvedPlanSelectionInstantiationTests: XCTestCase {
         XCTAssertTrue(selection.isAdapted)
 
         let plan = ProgramInstantiator.instantiate(template, in: context, resolvedSelection: selection)
-        let substituted = try XCTUnwrap(plan.days.first?.exercises.first { $0.name == "Ausfallschritte (KH)" })
+        let substituted = try XCTUnwrap(plan.days.first?.exercises.first { $0.name == "Dumbbell Lunges" })
         XCTAssertNil(substituted.suggestedWeight, "Keine uebernommene Quell-Last")
         XCTAssertEqual(substituted.progressionStep, 2.5, "Der neutrale Standardwert, nicht aus der Quell-Uebung abgeleitet")
     }

@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import DeltiqCore
 
-/// DEL-180: Lokalisiertes Bucket-Label fuer `MuscleVolumeBucket`. Core
+/// Lokalisiertes Bucket-Label fuer `MuscleVolumeBucket`. Core
 /// (`MuscleVolumeBucket.label`) bleibt bewusst hartcodiert deutsch —
 /// View-Layer ist der richtige Ort fuer i18n. Gemeinsam genutzt von
 /// `DashboardView` (Muscle-Heatmap) und `MuscleGroupDetailView`.

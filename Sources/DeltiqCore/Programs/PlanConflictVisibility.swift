@@ -1,6 +1,6 @@
 import Foundation
 
-/// Phase 4 (Issue #311): WO der Nutzer eine Einschraenkung eines Plans
+/// Phase 4: WO der Nutzer eine Einschraenkung eines Plans
 /// (`PlanQualityReport.limitations`) tatsaechlich sieht.
 ///
 /// Ein CONFLICT der Testmatrix zaehlt nur dann als "Nutzer ist informiert", wenn sein

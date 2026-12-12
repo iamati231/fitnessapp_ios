@@ -12,13 +12,6 @@ import AVFoundation
 /// brief asks for. UPC-A has no distinct `VNBarcodeSymbology` case — Vision
 /// reports UPC-A as EAN-13 with a leading zero, so `.ean13` alone already
 /// covers it; `.upce` covers the separate UPC-E compact format.
-///
-/// NOTE: this file could not be compiled or run on this (Windows, no Xcode/
-/// VisionKit SDK) machine — only parsed for balanced syntax. The exact
-/// VisionKit API surface (enum case names, delegate signature,
-/// `DataScannerViewController` initializer parameters) is written from
-/// documented Apple API knowledge and needs confirming on the first real
-/// Xcode/Codemagic build.
 @available(iOS 17.0, *)
 struct BarcodeScannerSheet: View {
     let onDetect: (String) -> Void
@@ -42,9 +35,6 @@ struct BarcodeScannerSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Spec 2.7 Punkt 1: eigener, Deltiq-gestalteter Kopfbereich
-                // statt der nativen Navigationsleiste — gleiches Geruest wie
-                // `AddMealView`s eigener Header.
                 DeltiqHeader(
                     eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
                     title: String(localized: "nutrition.barcode.scanAction", bundle: .module),

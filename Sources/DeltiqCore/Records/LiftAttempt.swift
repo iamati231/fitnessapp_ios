@@ -19,13 +19,13 @@ public struct LiftAttempt: Sendable, Hashable {
     public let isCardio: Bool
     public let isTimeBased: Bool
 
-    /// DEL-064: Cardio-Distanz in km. Nil bei Strength + TimeBased.
+    /// Cardio-Distanz in km. Nil bei Strength + TimeBased.
     public let distanceKm: Double?
-    /// DEL-064: Cardio-Dauer in Sekunden. Nil bei Strength; bei TimeBased
+    /// Cardio-Dauer in Sekunden. Nil bei Strength; bei TimeBased
     /// optional (kann gesetzt sein als Spiegel von `reps`).
     public let durationSeconds: Int?
 
-    /// DEL-156: Cardio-Equipment des Versuchs. Bei Strength/Bodyweight/
+    /// Cardio-Equipment des Versuchs. Bei Strength/Bodyweight/
     /// TimeBased immer `.none`. Fliesst in den PR-Gruppierungs-Key, sodass
     /// z.B. ein Laufband-Lauf und eine Fahrradfahrt getrennte PR-Reihen
     /// bilden.
@@ -61,7 +61,7 @@ public struct LiftAttempt: Sendable, Hashable {
         weightKg * Double(reps)
     }
 
-    /// DEL-064: Pace fuer Cardio-Attempts (min/km). Nil wenn keine Distanz
+    /// Pace fuer Cardio-Attempts (min/km). Nil wenn keine Distanz
     /// ODER keine Dauer ODER Distanz <= 0.
     public var paceMinPerKm: Double? {
         guard let distanceKm, distanceKm > 0,

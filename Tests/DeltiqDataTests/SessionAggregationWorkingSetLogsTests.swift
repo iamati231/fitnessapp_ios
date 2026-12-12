@@ -21,9 +21,9 @@ final class SessionAggregationWorkingSetLogsTests: XCTestCase {
     func testWorkingSetLogsExcludesWarmupAndCooldownButKeepsWorkingSets() throws {
         let context = try makeContext()
 
-        let working = Exercise(name: "Kniebeuge", role: .workingSet)
-        let warmup = Exercise(name: "Kniebeuge", role: .warmup)
-        let cooldown = Exercise(name: "Kniebeuge", role: .cooldown)
+        let working = Exercise(name: "Back Squat", role: .workingSet)
+        let warmup = Exercise(name: "Back Squat", role: .warmup)
+        let cooldown = Exercise(name: "Back Squat", role: .cooldown)
         context.insert(working)
         context.insert(warmup)
         context.insert(cooldown)

@@ -18,7 +18,7 @@ public enum CardioExerciseZone: Sendable, Equatable {
     public static func forExerciseName(_ name: String) -> CardioExerciseZone {
         switch name {
         case "Easy Run": return .easy
-        case "Long Run": return .easy   // backwards-compat: genuine long run pace
+        case "Long Run": return .easy
         case "Tempo Run": return .tempo
         default: return .other
         }

@@ -364,9 +364,9 @@ final class PersonalRecordSyncTests: XCTestCase {
 
     func testRebuildIgnoresCardioCompletely() throws {
         // Cardio sessions should never produce PRs (separate metric domain).
-        makeSession(exerciseName: "Laufband", weight: 0, reps: 20,
+        makeSession(exerciseName: "Treadmill", weight: 0, reps: 20,
                     date: day(1), isCardio: true)
-        makeSession(exerciseName: "Laufband", weight: 0, reps: 30,
+        makeSession(exerciseName: "Treadmill", weight: 0, reps: 30,
                     date: day(2), isCardio: true)
         try context.save()
 
@@ -537,7 +537,7 @@ final class PersonalRecordSyncTests: XCTestCase {
     /// best, in the same `recordPRs` call.
     func testForwardSaveFindsCorrectHistoryAcrossMultipleExercisesInOneSession() throws {
         makeSession(exerciseName: "Bankdruecken", weight: 80, reps: 5, date: day(1))
-        makeSession(exerciseName: "Kniebeuge", weight: 100, reps: 5, date: day(1))
+        makeSession(exerciseName: "Back Squat", weight: 100, reps: 5, date: day(1))
         try context.save()
 
         let session = WorkoutSession(
@@ -547,7 +547,7 @@ final class PersonalRecordSyncTests: XCTestCase {
         )
         context.insert(session)
         let bench = fetchOrCreateExercise(name: "Bankdruecken")
-        let squat = fetchOrCreateExercise(name: "Kniebeuge")
+        let squat = fetchOrCreateExercise(name: "Back Squat")
         context.insert(ExerciseLog(date: day(2), setIndex: 0, weight: 85, reps: 5, rir: 2, exercise: bench, session: session))
         context.insert(ExerciseLog(date: day(2), setIndex: 0, weight: 110, reps: 5, rir: 2, exercise: squat, session: session))
         try context.save()
@@ -558,7 +558,7 @@ final class PersonalRecordSyncTests: XCTestCase {
         let heaviest = detected.filter { $0.kind == .heaviestWeight }
         XCTAssertEqual(heaviest.count, 2, "Both exercises must find their own history and each produce a PR")
         XCTAssertTrue(heaviest.contains { $0.exerciseName == "Bankdruecken" && $0.newValue == 85 && $0.previousValue == 80 })
-        XCTAssertTrue(heaviest.contains { $0.exerciseName == "Kniebeuge" && $0.newValue == 110 && $0.previousValue == 100 })
+        XCTAssertTrue(heaviest.contains { $0.exerciseName == "Back Squat" && $0.newValue == 110 && $0.previousValue == 100 })
     }
 
     /// Regression (Audit-Fix): irrelevant history for an exercise NOT present

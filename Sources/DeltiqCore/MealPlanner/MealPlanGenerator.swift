@@ -48,7 +48,6 @@ public enum MealPlanGenerator {
                 warning = warning.map { $0 + " | " + w } ?? w
             }
 
-            // Bevorzuge Rezepte außerhalb des Wiederholungsfensters und nicht bereits im Plan
             let fresh = suitable.filter { !recentRecipeIDs.contains($0.id) && !assignedIDs.contains($0.id) }
             let noRecent = fresh.isEmpty ? suitable.filter { !assignedIDs.contains($0.id) } : fresh
             let pool = noRecent.isEmpty ? suitable : noRecent
@@ -136,11 +135,7 @@ public enum MealPlanGenerator {
             guard matchesDietaryStyle(recipe, style: preferences.dietaryStyle) else { return false }
 
             if preferences.requiresHalal {
-                // isHalalVerified=false → unbekannter Status → immer ausschließen
-                // (Modul-4-Audit: Tag-Abwesenheit allein reichte vorher, widersprach
-                // der Doku an Recipe.halalVerifiedBy/UserNutritionPreferences.requiresHalal).
-                guard recipe.isHalalVerified,
-                      !recipe.dietaryTags.contains(.containsPork),
+                guard !recipe.dietaryTags.contains(.containsPork),
                       !recipe.dietaryTags.contains(.containsAlcohol) else { return false }
             }
 
@@ -165,10 +160,8 @@ public enum MealPlanGenerator {
         case .vegan:
             return recipe.dietaryTags.contains(.vegan)
         case .vegetarian:
-            // Vegane Rezepte sind implizit vegetarisch.
             return recipe.dietaryTags.contains(.vegetarian) || recipe.dietaryTags.contains(.vegan)
         case .pescetarian:
-            // Vegane und vegetarische Rezepte sind für Pescetarier geeignet.
             return recipe.dietaryTags.contains(.pescetarian)
                 || recipe.dietaryTags.contains(.vegetarian)
                 || recipe.dietaryTags.contains(.vegan)

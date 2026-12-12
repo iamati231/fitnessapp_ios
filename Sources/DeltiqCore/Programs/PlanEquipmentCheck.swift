@@ -89,7 +89,7 @@ public struct ExerciseSlot: Sendable, Hashable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: EIN Pruefergebnis-Eintrag fuer eine NICHT
+/// EIN Pruefergebnis-Eintrag fuer eine NICHT
 /// bestaetigt erfuellte Uebung (erfuellte Uebungen tauchen hier nicht auf).
 /// Im Unterschied zu `PlanEquipmentGap` traegt dieser Eintrag seine
 /// `ExerciseSlot`-Position — fuer die Substitutions-Engine zwingend, um eine
@@ -106,7 +106,7 @@ public struct PlanEquipmentFinding: Sendable, Equatable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: vollstaendiger Pro-Uebung-Bericht einer
+/// Vollstaendiger Pro-Uebung-Bericht einer
 /// Tage-Liste, GETRENNT nach `missing` (definitiv fehlend — einzige
 /// zulaessige Substitutions-Kandidaten) und `uncertain` (unbekannt/nicht
 /// annotiert — reine Klaerungs-Hinweise, NIE automatisch ersetzt, Vorgabe
@@ -133,7 +133,7 @@ public struct PlanEquipmentReport: Sendable, Equatable {
 /// `ExerciseRequirement.evaluate(against:)` — die eigentliche Drei-Werte-Logik
 /// pro Uebung lebt unveraendert in `EquipmentRequirement.swift`.
 public enum PlanEquipmentChecker {
-    /// Smart-Onboarding-Epic Phase 5: der vollstaendige, slot-genaue Bericht
+    /// Der vollstaendige, slot-genaue Bericht
     /// — Grundlage sowohl fuer `check(days:against:)` (Phase 4, aggregiert)
     /// als auch fuer `ExerciseSubstitutionEngine` (braucht `missing` UND
     /// `uncertain` gleichzeitig, nie nur die "gewinnende" Kategorie).

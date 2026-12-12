@@ -2,7 +2,7 @@
 import SwiftUI
 import DeltiqCore
 
-/// DEL-142: SwiftUI-Rendering fuer eine `DayAnalysis`. Drei Branches:
+/// SwiftUI-Rendering fuer eine `DayAnalysis`. Drei Branches:
 ///   1. `nil` Analysis (leere Übungs-Liste) → Empty-State-Card
 ///   2. Rest-Day → "Heute ist Ruhetag"-Card (vom Caller getriggert via
 ///      `restDay` initializer-Variante)
@@ -12,11 +12,9 @@ import DeltiqCore
 public struct DayAnalysisCard: View {
 
     public enum Mode {
-        /// Normale Analyse, gerendert aus dem DayAnalysis-Bundle.
         case analysis(DayAnalysis)
         /// Empty-State: keine Übungen vorhanden.
         case empty
-        /// Rest-Day-Special-Case.
         case restDay
     }
 
@@ -193,7 +191,6 @@ public struct DayAnalysisCard: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.Deltiq.textSecondary)
             Spacer()
-            // Mini-4-Segment-Bar — leer/gefuellt je nach Stufe.
             HStack(spacing: 3) {
                 ForEach(LoadCategory.allCases.indices, id: \.self) { i in
                     let cat = LoadCategory.allCases[i]
@@ -272,7 +269,6 @@ public struct DayAnalysisCard: View {
         }
     }
 
-    /// Eine Metric-Zeile mit Icon + Label + Wert.
     private func metricRow(icon: String, labelKey: LocalizedStringKey, value: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
@@ -350,8 +346,6 @@ extension MuscleStimulus.Tier {
 
 @available(iOS 17.0, macOS 14.0, *)
 #Preview("Analysis — AMRAP mit Deckel") {
-    // README 2.13: Format-Kapsel statt Schaetzung-Pille, kein Tilde vor
-    // der Dauer - der Deckel IST die Dauer.
     DayAnalysisCard(mode: .analysis(DayAnalysis(
         loadScore: 20,
         loadCategory: .high,
@@ -371,8 +365,6 @@ extension MuscleStimulus.Tier {
 
 @available(iOS 17.0, macOS 14.0, *)
 #Preview("Analysis — Auf Zeit ohne Deckel") {
-    // README 2.13, "Auf Zeit ohne Deckel": echte Schaetzung aus Runden ×
-    // Wiederholungen, Schaetzung-Pille bleibt statt Format-Kapsel.
     DayAnalysisCard(mode: .analysis(DayAnalysis(
         loadScore: 14,
         loadCategory: .moderate,

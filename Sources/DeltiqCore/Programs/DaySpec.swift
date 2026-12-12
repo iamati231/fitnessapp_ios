@@ -2,7 +2,7 @@ import Foundation
 
 /// One training day inside a `ProgramTemplate`.
 ///
-/// DEL-088: Wochentag-unabhaengig. Templates enthalten nur Trainings-Tage,
+/// Wochentag-unabhaengig. Templates enthalten nur Trainings-Tage,
 /// sortiert nach `sequenceIndex` (1, 2, 3, ...). Beim Plan-Adopt waehlt der
 /// User in einem `DayPickerSheet` echte Wochentage; der `ProgramInstantiator`
 /// mappt Sequenz → Apple-Calendar-Wochentag und fuellt die restlichen Tage
@@ -10,13 +10,13 @@ import Foundation
 public struct DaySpec: Sendable, Hashable {
     public let name: String
     public let type: DayType
-    /// DEL-088: 1-basierter Index in der Trainings-Wochen-Sequenz. Erster
+    /// 1-basierter Index in der Trainings-Wochen-Sequenz. Erster
     /// Trainings-Tag = `1`, zweiter = `2`, etc. Templates enthalten KEINE
     /// Rest-Days mehr; `sequenceIndex` laeuft kontinuierlich 1...daysPerWeek.
     public let sequenceIndex: Int
     public let exercises: [ExerciseSpec]
 
-    /// DEL-115: i18n-Lookup-Key fuer den Tag-Namen (Namespace `plan.day.*`;
+    /// i18n-Lookup-Key fuer den Tag-Namen (Namespace `plan.day.*`;
     /// DEL-247 ergaenzt zusammengesetzte Keys fuer generierte Plaene, siehe
     /// `PlanGenerator`-Datei-Kommentar). Optional — User-generierte
     /// Custom-Tage haben naturgemaess keinen Key und fallen via

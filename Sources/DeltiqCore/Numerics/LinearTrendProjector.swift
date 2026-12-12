@@ -1,6 +1,6 @@
 import Foundation
 
-/// Audit-Fund (2026-12-01): `OneRMForecaster.projectOneRM` and
+/// `OneRMForecaster.projectOneRM` and
 /// `BodyCalculations.projectWeightTrend` were two copies of the same
 /// least-squares trend projection that had already drifted apart — only the
 /// 1RM version clamped the regression slope before projecting, so a short,

@@ -78,6 +78,18 @@ public enum SessionContentResolver {
             }
     }
 
+    /// Die Live-Zeilen, gegen die eine Session ihren Snapshot aufloest: die aktiven Uebungen des Tages plus die
+    /// ARCHIVIERTEN Ersatz-Zeilen, auf die ein Eintrag mit `replacesInstanceID` zeigt (Austausch "nur diese Session":
+    /// der Plan behaelt das Original aktiv, die Session trainiert die archivierte Ersatz-Zeile). Ohne einen solchen
+    /// Eintrag exakt `day.activeExercises` - jede andere archivierte Zeile (Urlaubs-Modus, Neu-Berechnen) bleibt
+    /// ausgeblendet wie bisher.
+    public static func liveExercises(for day: TrainingDay, snapshot: TrainingDayContentSnapshot) -> [Exercise] {
+        let replacementIDs = Set(snapshot.exercises.compactMap { $0.replacesInstanceID == nil ? nil : $0.instanceID })
+        return day.exercises.filter { exercise in
+            !exercise.isArchived || (exercise.instanceID.map(replacementIDs.contains) ?? false)
+        }
+    }
+
     private static func matchByInstanceID(
         _ entry: TrainingDayContentSnapshot.ExerciseEntry,
         in liveExercises: [Exercise]

@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import DeltiqCore
 
-/// DEL-115: Lokalisierter Display-Name fuer `DaySpec` (Tagesname innerhalb
+/// Lokalisierter Display-Name fuer `DaySpec` (Tagesname innerhalb
 /// eines `ProgramTemplate`).
 ///
 /// **Vertrag:**
@@ -20,7 +20,7 @@ import DeltiqCore
 /// `ProgramTemplatePickerView`, "Plan bauen"-Wizard-Vorschau in
 /// `PlanBuilderView`. SwiftData-Side `TrainingDay`-Models nutzen ihre
 /// eigene, analoge `displayName` (`TrainingDay+DisplayName.swift`) — beim
-/// Adopt wird `localizationKey` mitpropagiert (DEL-123), `name` bleibt der
+/// Adopt wird `localizationKey` mitpropagiert, `name` bleibt der
 /// Snapshot-Fallback, ist aber danach frei editierbar.
 extension DaySpec {
     public var displayName: String {
@@ -31,7 +31,7 @@ extension DaySpec {
     }
 }
 
-/// DEL-247: gemeinsamer Resolver fuer `DaySpec.displayName` und
+/// Gemeinsamer Resolver fuer `DaySpec.displayName` und
 /// `TrainingDay.displayName`/`.localizedSystemName`. Liegt hier (statt in
 /// der SwiftData-gated `TrainingDay+DisplayName.swift`), weil er nur
 /// `canImport(SwiftUI)` braucht - die staerker eingeschraenkte Datei kann

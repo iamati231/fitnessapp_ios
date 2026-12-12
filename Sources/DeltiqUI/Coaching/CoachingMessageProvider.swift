@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import DeltiqCore
 
-/// DEL-100: Resolved den richtigen Localization-Key fuer eine
+/// Resolved den richtigen Localization-Key fuer eine
 /// `(CoachingContext, CoachingTone, TrainingGoal)`-Kombination aus
 /// `Localizable.xcstrings`. Lebt im UI-Modul, weil nur das Modul-Bundle
 /// die `.xcstrings`-Resources kennt.
@@ -29,13 +29,11 @@ public enum CoachingMessageProvider {
         tone: CoachingTone,
         goal: TrainingGoal
     ) -> String {
-        // Primaerer Key.
         let primaryKey = key(context: context, tone: tone, goal: goal)
         if let resolved = resolve(key: primaryKey) {
             return resolved
         }
 
-        // Tone-Fallback auf .analytical (neutralster Ton).
         if tone != .analytical {
             let toneFallback = key(context: context, tone: .analytical, goal: goal)
             if let resolved = resolve(key: toneFallback) {
@@ -62,7 +60,7 @@ public enum CoachingMessageProvider {
         return ""
     }
 
-    /// DEL-167: Soft-Coaching-Variante. Resolved den Schlüssel
+    /// Soft-Coaching-Variante. Resolved den Schlüssel
     /// `coaching.soft.{context}.{tone}` (ohne Goal-Achse — Soft-Insights sind
     /// goal-agnostisch). Fallback-Kette:
     ///   1. Varianten-Pool des gewünschten Tons (Basis-Key + numerierte
@@ -75,7 +73,7 @@ public enum CoachingMessageProvider {
     /// Basis-Key `coaching.soft.{context}.{tone}` numerierte Varianten
     /// `...{tone}.1`, `...{tone}.2`, … im Catalog liegen. Der Provider
     /// sammelt den Pool und rotiert tag-stabil über den Tag-im-Jahr —
-    /// gleiche Mechanik wie die Edu-Tipps (DEL-168): derselbe Spruch bleibt
+    /// gleiche Mechanik wie die Edu-Tipps: derselbe Spruch bleibt
     /// einen Kalendertag stehen, am nächsten Tag kommt der nächste. Ein
     /// täglich triggernder Kontext (Streak, Plan-Preview) liest sich damit
     /// nicht mehr wie ein eingefrorenes Template.
@@ -114,7 +112,7 @@ public enum CoachingMessageProvider {
         return pool
     }
 
-    /// DEL-168: Edu-Coaching-Tipp (P3-Fallback). Wird auf dem Dashboard
+    /// Edu-Coaching-Tipp (P3-Fallback). Wird auf dem Dashboard
     /// gerendert, wenn weder eine P1-Warnung noch ein datengetriebener
     /// P2-Soft-Insight greift — die App ist nie stumm, sondern liefert
     /// jeden Tag einen kleinen Wissens-/Mindset-Snack passend zum
@@ -134,7 +132,7 @@ public enum CoachingMessageProvider {
         calendar: Calendar = .current
     ) -> String {
         let dayOfYear = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
-        let index = ((dayOfYear - 1) % eduTipCount) + 1   // 1-indexed fuer Lesbarkeit
+        let index = ((dayOfYear - 1) % eduTipCount) + 1
         let primaryKey = "coaching.edu.\(tone.rawValue).\(index)"
         if let resolved = resolve(key: primaryKey) {
             return resolved
@@ -173,15 +171,13 @@ public enum CoachingMessageProvider {
     /// Anzahl der Lifestyle-Blindtipps pro Tonfall (Wasser/Schlaf/Protein/Dehnen/Erholung).
     public static let lifestyleTipCount: Int = 5
 
-    /// DEL-168: Anzahl der gepflegten Edu-Tipps pro Tonfall. Wenn du neue
+    /// Anzahl der gepflegten Edu-Tipps pro Tonfall. Wenn du neue
     /// Eintraege im Catalog ergaenzt (`coaching.edu.<tone>.<n>`), diesen
     /// Wert mit dem hoechsten neuen Index updaten.
-    /// DEL-198: 15 → 21 (6 neue Tipps pro Ton).
     public static let eduTipCount: Int = 21
 
     // MARK: - Internals
 
-    /// Baut den dotted Localization-Key fuer eine Matrix-Position.
     private static func key(
         context: CoachingContext,
         tone: CoachingTone,
@@ -190,7 +186,6 @@ public enum CoachingMessageProvider {
         "coaching.\(context.rawValue).\(tone.rawValue).\(goal.rawValue)"
     }
 
-    /// DEL-167: Schlüssel-Schema für Soft-Coaching (keine Goal-Achse).
     private static func softKey(context: CoachingContext, tone: CoachingTone) -> String {
         "coaching.soft.\(context.rawValue).\(tone.rawValue)"
     }

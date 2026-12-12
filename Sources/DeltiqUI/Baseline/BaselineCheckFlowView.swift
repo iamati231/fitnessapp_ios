@@ -67,8 +67,6 @@ struct BaselineCheckFlowView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var path: [Route] = []
-    /// Task 8 (docs/superpowers/sdd/2026-10-22-ui-consistency): siehe
-    /// `isDirty`/`discardChangesConfirmation` unten.
     @State private var showingDiscardConfirm = false
 
     // Sicherheit — UX-Fix vereinfacht auf 2 Antworten (das Datenmodell
@@ -146,13 +144,6 @@ struct BaselineCheckFlowView: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        // Task 8: ohne bereits erfasste Fortschritte
-                        // weiterhin sofortiges kommentarloses Schliessen
-                        // (`isDirty == false`) -- mit mindestens einer
-                        // bereits bearbeiteten Bewegungsfamilie (oder
-                        // Sicherheitsfrage/Wochenintensitaet) fragt derselbe
-                        // Button jetzt erst per `discardChangesConfirmation`
-                        // nach.
                         Button {
                             if isDirty {
                                 showingDiscardConfirm = true
@@ -169,14 +160,14 @@ struct BaselineCheckFlowView: View {
                     onFinish(nil)
                     dismiss()
                 }
-                // Task 8: interaktives Wegziehen des Sheets ist sonst ein
+                // Interaktives Wegziehen des Sheets ist sonst ein
                 // ungesicherter Verlassen-Weg am Discard-Dialog vorbei.
                 // Ohne Fortschritt (`!isDirty`) bleibt es normal moeglich.
                 .interactiveDismissDisabled(isDirty)
         }
     }
 
-    /// Task 8: "bereits bearbeitete Bewegungsfamilie" (oder Sicherheitsfrage/
+    /// "bereits bearbeitete Bewegungsfamilie" (oder Sicherheitsfrage/
     /// Wochenintensitaet) als Entwurfs-Signal -- reine Navigation im `path`
     /// OHNE erfasste Daten zaehlt bewusst NICHT (Epic-Vorgabe "nie ein Gate":
     /// frei herumklicken ohne etwas einzugeben soll keine Rueckfrage ausloesen).
@@ -529,7 +520,7 @@ struct BaselineCheckFlowView: View {
                     title: familyOverviewTitle(.push),
                     cue1: String(localized: "baseline.family.push.cue1", bundle: .module),
                     cue2: String(localized: "baseline.family.push.cue2", bundle: .module),
-                    exerciseName: "Liegestütze"
+                    exerciseName: "Push-Up"
                 )
                 if !isGuidedTestAllowed || pushMode == .selfAssess {
                     selfAssessPicker(
@@ -598,7 +589,7 @@ struct BaselineCheckFlowView: View {
                     title: familyOverviewTitle(.legs),
                     cue1: String(localized: "baseline.family.legs.cue1", bundle: .module),
                     cue2: String(localized: "baseline.family.legs.cue2", bundle: .module),
-                    exerciseName: "Kniebeuge (BW)"
+                    exerciseName: "Bodyweight Squat"
                 )
                 if !isGuidedTestAllowed || legsMode == .selfAssess {
                     VStack(alignment: .leading, spacing: 10) {
@@ -686,7 +677,7 @@ struct BaselineCheckFlowView: View {
                     title: familyOverviewTitle(.pull),
                     cue1: String(localized: "baseline.family.pull.cue1", bundle: .module),
                     cue2: String(localized: "baseline.family.pull.cue2", bundle: .module),
-                    exerciseName: pullHasGymEquipment ? "Latzug (weit)" : "Klimmzug (assistiert)"
+                    exerciseName: pullHasGymEquipment ? "Latzug (weit)" : "Assisted Pull-Up"
                 )
                 pullBodyContent
                 modeFooter(mode: $pullMode, testAvailable: pullTestPhysicallyAvailable) {
@@ -889,7 +880,7 @@ struct BaselineCheckFlowView: View {
                     title: familyOverviewTitle(.cardio),
                     cue1: String(localized: "baseline.family.cardio.cue1", bundle: .module),
                     cue2: String(localized: "baseline.family.cardio.cue2", bundle: .module),
-                    exerciseName: "Freier Lauf"
+                    exerciseName: "Outdoor Run"
                 )
                 VStack(spacing: 8) {
                     ForEach(CardioBaselineAnswer.allCases, id: \.self) { answer in
@@ -1122,7 +1113,7 @@ struct BaselineCheckFlowView: View {
         return BaselineAssessment(
             date: Date(),
             source: entryMode == .guidedTest ? .guidedTest : .selfAssessment,
-            // Modul-5-Audit: NIE auf `.clear` erzwingen - fuer den
+            // NIE auf `.clear` erzwingen - fuer den
             // `.selfAssessment`-Einstieg wird die Sicherheitsfrage nie
             // gestellt (siehe `rootContent`), `nil` muss das auch bleiben,
             // sonst liest `BaselineAssessmentEvaluator` ein ungestelltes

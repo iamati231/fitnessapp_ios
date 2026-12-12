@@ -112,7 +112,7 @@ final class PlanTimeEstimateTests: XCTestCase {
         XCTAssertTrue(plank.isTimeBased)
         XCTAssertEqual(PlanTimeEstimate.seconds(of: plank), 3 * (40 + 60) + 20)
         // Eine rep-basierte Uebung hat mindestens 30 s Arbeitszeit je Satz.
-        let squat = ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90)
+        let squat = ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90)
         XCTAssertFalse(squat.isTimeBased)
         XCTAssertEqual(PlanTimeEstimate.seconds(of: squat), 3 * (30 + 90) + 20)
         // Lange Haltezeit: 60 s Halten kosten mehr als der Pauschalsatz - die tatsaechliche Vorgabe zaehlt.
@@ -129,13 +129,13 @@ final class PlanTimeEstimateTests: XCTestCase {
     }
 
     func testCardioWithoutADurationIsNotEstimableAndBlocksTheDay() {
-        let noTarget = ExerciseSpec(name: "Laufband", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, isCardio: true)
+        let noTarget = ExerciseSpec(name: "Treadmill", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, isCardio: true)
         XCTAssertNil(PlanTimeEstimate.seconds(of: noTarget))
         let day = DaySpec(name: "Kraft + Cardio", type: .fullBody, sequenceIndex: 1, exercises: [
-            ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90), noTarget
+            ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90), noTarget
         ])
         XCTAssertNil(PlanTimeEstimate.seconds(of: day), "ein Tag mit nicht schaetzbarer Uebung ist nicht schaetzbar")
-        let paced = ExerciseSpec(name: "Laufband", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, isCardio: true,
+        let paced = ExerciseSpec(name: "Treadmill", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, isCardio: true,
                                  targetDistanceKm: 5, targetPaceMinutesPerKm: 6)
         XCTAssertEqual(PlanTimeEstimate.seconds(of: paced), 5 * 6 * 60, "Strecke x Pace ersetzt die fehlende Dauer")
     }
@@ -143,13 +143,13 @@ final class PlanTimeEstimateTests: XCTestCase {
     // MARK: - Generator, Analyzer und Matchmaker rechnen gleich
 
     func testGeneratorAnalyzerAndMatchmakerUseTheSameEstimate() throws {
-        let spec = ExerciseSpec(name: "Kniebeuge", sets: 4, repsMin: 6, repsMax: 10, restSeconds: 120)
+        let spec = ExerciseSpec(name: "Back Squat", sets: 4, repsMin: 6, repsMax: 10, restSeconds: 120)
         // 4 x (30 s Arbeit + 120 s Pause) + 20 s Wechsel.
         XCTAssertEqual(PlanTimeEstimate.seconds(of: spec), 620)
         // Generator: dieselbe Rechnung, die er beim Auffuellen eines Tages als Uebungskosten ansetzt.
         XCTAssertEqual(
             PlanGenerator.additionSeconds(
-                of: try XCTUnwrap(ExerciseLibraryData.byName["Kniebeuge"]), sets: 4, experience: .intermediate,
+                of: try XCTUnwrap(ExerciseLibraryData.byName["Back Squat"]), sets: 4, experience: .intermediate,
                 repsMin: 6, repsMax: 10, restSeconds: 120
             ),
             620

@@ -23,9 +23,9 @@ final class CardioExerciseZoneTests: XCTestCase {
     }
 
     func testIntervalZoneNameMapsToOther() {
-        // "Intervalle" is RunZone's own interval exercise name - it must NOT
+        // "Intervals" is RunZone's own interval exercise name - it must NOT
         // get its own case, per the corrected brief (nothing downstream
         // needs to distinguish interval days from any other non-match here).
-        XCTAssertEqual(CardioExerciseZone.forExerciseName("Intervalle"), .other)
+        XCTAssertEqual(CardioExerciseZone.forExerciseName("Intervals"), .other)
     }
 }

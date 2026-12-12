@@ -1,5 +1,3 @@
-// DEL-174: Daten-Import UI (Phase 2 — Import-Flow).
-//
 // User-Flow:
 //   1. SettingsView → Tap "Daten importieren (CSV)"
 //   2. DataImportView öffnet sich → erklärt Append-only-Strategie
@@ -32,7 +30,7 @@ import UIKit
 import WidgetKit
 #endif
 
-// Bugfix (Audit): `DataImportService.ImportError.errorDescription` (DeltiqData)
+// `DataImportService.ImportError.errorDescription` (DeltiqData)
 // hat kein Resource-Bundle und liefert nur einen englischen Fallback-Text —
 // die eigentliche Lokalisierung (DE/EN/TR) passiert hier, wo `Bundle.module`
 // existiert. Ersetzt `error.localizedDescription` an allen drei Call-Sites
@@ -73,17 +71,17 @@ public struct DataImportView: View {
     @State private var errorsCSVURL: URL?
     @State private var showShareSheet = false
 
-    // DEL-175: Append-only ist Default. Replace ist destruktiv — wir
+    // Append-only ist Default. Replace ist destruktiv — wir
     // verlangen einen zusätzlichen "ja wirklich"-Confirm-Dialog bevor wir
     // löschen.
     @State private var strategy: DataImportStrategy = .appendOnly
 
-    // DEL-176: Live-Progress-Tick aus dem ImportService. Wird vor jeder
+    // Live-Progress-Tick aus dem ImportService. Wird vor jeder
     // Phase aktualisiert; UI bindet daran eine ProgressView + den
     // lokalisierten Phasennamen.
     @State private var importProgress: ImportProgress?
 
-    /// DEL-226: Ergebnis des Trockenlaufs zur ausgewaehlten Datei. `nil`
+    /// Ergebnis des Trockenlaufs zur ausgewaehlten Datei. `nil`
     /// solange nichts gewaehlt ist; `previewFailed` wenn die Datei kein
     /// gueltiges Backup ist — dann muss der Import-Button gesperrt bleiben,
     /// statt den User in einen Fehlschlag laufen zu lassen.
@@ -104,9 +102,6 @@ public struct DataImportView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt von SettingsView gepusht (kein
-            // eigener Zwischen-Hub) - Eyebrow zeigt den Tab, selbes Muster wie
-            // DashboardSettingsView/ExerciseLibraryView.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "settings.dataImport.title", bundle: .module),
@@ -117,7 +112,7 @@ public struct DataImportView: View {
                 introCard
                 strategyCard
                 if case .picked = phase {
-                    // DEL-226: Vorschau VOR dem Strategie-Picker — erst
+                    // Vorschau VOR dem Strategie-Picker — erst
                     // wissen, was in der Datei steckt, dann entscheiden, wie
                     // aggressiv importiert wird.
                     previewCard
@@ -135,7 +130,7 @@ public struct DataImportView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -146,7 +141,6 @@ public struct DataImportView: View {
         ) { result in
             handlePickerResult(result)
         }
-        // Default-Confirm — milder Ton, .appendOnly
         .confirmationDialog(
             Text("settings.dataImport.confirm.title", bundle: .module),
             isPresented: $showConfirmDialog,
@@ -165,9 +159,6 @@ public struct DataImportView: View {
         } message: {
             Text("settings.dataImport.confirm.message", bundle: .module)
         }
-        // DEL-175: destruktiver Confirm für .replace — eigener Dialog mit
-        // Warning-Ton, .destructive role auf dem Confirm-Button damit iOS
-        // ihn rot rendert.
         .confirmationDialog(
             Text("settings.dataImport.replaceConfirm.title", bundle: .module),
             isPresented: $showReplaceConfirmDialog,
@@ -219,7 +210,7 @@ public struct DataImportView: View {
         }
     }
 
-    /// DEL-175: Strategy-Picker erscheint erst NACHDEM eine Datei gewählt
+    /// Strategy-Picker erscheint erst NACHDEM eine Datei gewählt
     /// wurde — vorher wäre der Picker bedeutungslos. Sortiert: Append-only
     /// (Recommended) als erster Eintrag, Replace zweitens mit deutlichem
     /// Warning-Look bei Auswahl.
@@ -300,9 +291,6 @@ public struct DataImportView: View {
                     .frame(height: 1)
 
                 Button {
-                    // DEL-175: je nach Strategy einen anderen
-                    // Confirm-Dialog präsentieren. Replace bekommt den
-                    // destruktiven Warning-Dialog.
                     if strategy == .replace {
                         showReplaceConfirmDialog = true
                     } else {
@@ -331,20 +319,15 @@ public struct DataImportView: View {
                 .background(strategy == .replace ? Color.Deltiq.error : Color.deltiqOrange)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(14)
-                // DEL-226: Nicht startbar, solange der Trockenlauf laeuft
-                // oder die Datei als unlesbar erkannt wurde. Vorher fuehrte
-                // ein kaputtes ZIP erst nach dem Tap in einen Fehler —
-                // beim Replace-Pfad war das der Moment maximaler Nervosität.
                 .disabled(previewFailed || preview == nil)
             }
 
         case .importing:
-            // DEL-176: Live-Progress-Card statt nur Spinner. Bei großen
+            // Live-Progress-Card statt nur Spinner. Bei großen
             // Backups (Jahre History) braucht der Import sichtbar Sekunden
             // — der User soll sehen, dass die App nicht hängt.
             DeltiqSection(String(localized: "settings.dataImport.importing.header", bundle: .module).uppercased()) {
                 VStack(alignment: .leading, spacing: 10) {
-                    // Phase-Text (lokalisiert) + N / M Counter
                     HStack {
                         Text(progressPhaseLabel)
                             .font(.callout)
@@ -426,9 +409,6 @@ public struct DataImportView: View {
                 .fill(Color.Deltiq.divider)
                 .frame(height: 1)
 
-            // Pro-File-Breakdown (klein, monospaced — debugging-freundlich,
-            // aber unaufdringlich). DEL-199: Byte-Größen-Anzeige aus der
-            // DEL-185-Debug-Phase wieder entfernt.
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(filesInResult(result), id: \.self) { file in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -470,10 +450,6 @@ public struct DataImportView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(14)
             }
-
-            // DEL-199: Das DEL-187-Inline-Diagnose-Panel ist wieder ausgebaut
-            // — es war Notfall-Werkzeug während der DEL-188-Parser-Jagd.
-            // Echte Row-Errors bleiben über den Share-Button oben zugänglich.
         }
     }
 
@@ -504,7 +480,6 @@ public struct DataImportView: View {
         .background(Color.Deltiq.error.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
     // MARK: - Logic
 
     private func filesInResult(_ r: DataImportResult) -> [String] {
@@ -513,7 +488,7 @@ public struct DataImportView: View {
     }
 
 
-    /// DEL-176: Mappt den Service-`phase`-Identifier auf einen lokalisierten
+    /// Mappt den Service-`phase`-Identifier auf einen lokalisierten
     /// Anzeigetext. Service liefert stable identifiers ("workouts.csv",
     /// "wipe", "save"); die Sprach-Verantwortung liegt in der UI.
     private var progressPhaseLabel: String {
@@ -541,7 +516,6 @@ public struct DataImportView: View {
         return String(localized: key, bundle: .module)
     }
 
-    /// DEL-226: Was steckt in der gewaehlten Datei?
     @ViewBuilder
     private var previewCard: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -648,7 +622,7 @@ public struct DataImportView: View {
                 pickedURL = cacheURL
                 phase = .picked(filename: url.lastPathComponent)
                 errorMessage = nil
-                // DEL-226: Trockenlauf direkt beim Auswaehlen. Der Import war
+                // Trockenlauf direkt beim Auswaehlen. Der Import war
                 // bis hierher ein Sprung ins Dunkle — der User erfuhr erst
                 // NACH dem Schreiben, was in der Datei stand. Bei der
                 // replace-Strategie ist das der Moment, in dem der eigene
@@ -663,11 +637,11 @@ public struct DataImportView: View {
         }
     }
 
-    /// DEL-226: Trockenlauf. Nutzt exakt dieselbe Entpack- und
+    /// Trockenlauf. Nutzt exakt dieselbe Entpack- und
     /// Validierungs-Strecke wie der echte Import (`DataImportService.preview`
     /// und `performImport` teilen `extractAndValidate`), schreibt aber nichts.
     ///
-    /// Settings-Epic Phase 5 (Befund DI-03): Lesen + Entpacken + Parsen
+    /// Lesen + Entpacken + Parsen
     /// beruehren kein `ModelContext`/SwiftData-Objekt (`preview(zipData:)`
     /// nimmt gar keinen Context entgegen) — sicher per `Task.detached`, haelt
     /// den Main-Thread bei jeder Dateiauswahl responsiv statt bei einer
@@ -754,7 +728,7 @@ public struct DataImportView: View {
         let ctx = modelContext
         Task {
             do {
-                // DEL-226: Restore-Point VOR jedem Import — auch bei
+                // Restore-Point VOR jedem Import — auch bei
                 // appendOnly. Der Rueckweg fehlte genau in dem Vorfall, der
                 // diesem Ticket zugrunde liegt: der Import loeschte den
                 // Bestand und es gab keinen Stand von gestern. `try?`, weil
@@ -769,14 +743,8 @@ public struct DataImportView: View {
                 // Reines Datei-I/O auf der bereits lokal kopierten ZIP —
                 // sicher per `Task.detached`.
                 let zipData = try await Task.detached { try Data(contentsOf: url) }.value
-                // DEL-176: progressHandler ist @Sendable; wir reichen
+                // progressHandler ist @Sendable; wir reichen
                 // Updates über einen MainActor-Hop an unseren @State weiter.
-                // Settings-Epic Phase 5 (Befund DI-09): der Service ist jetzt
-                // echt `async` — das Entpacken laeuft off-Main
-                // (`Task.detached`), die SwiftData-Schreibphase bleibt
-                // explizit `@MainActor` mit `Task.yield()` zwischen den
-                // Datei-Phasen, damit die Fortschrittsanzeige tatsaechlich
-                // sichtbar mitlaeuft statt erst am Ende zu "springen".
                 let result = try await DataImportService.performImport(
                     zipData: zipData,
                     context: ctx,
@@ -790,7 +758,7 @@ public struct DataImportView: View {
                 // Nachgetragene Laeufe aus einer Sicherung vor dem Dauer-Fix
                 // (1-2 Min statt der eingetragenen Laufzeit) nachziehen.
                 SessionDurationRepair.repairAfterImport(in: ctx)
-                // DEL-209: Importierte Reminder-Präferenzen sofort beim
+                // Importierte Reminder-Präferenzen sofort beim
                 // System anmelden — sonst greifen sie erst beim naechsten
                 // App-Start (RootView gleicht dann ab). Der Scheduler prüft
                 // die Notification-Permission selbst.
@@ -803,7 +771,7 @@ public struct DataImportView: View {
                     }
                     self.phase = .finished(result: result)
                     self.importProgress = nil
-                    // DEL-216: Import kann heutige Wasser-Einträge geändert
+                    // Import kann heutige Wasser-Einträge geändert
                     // haben — Home-Screen-Widget sofort aktualisieren.
                     #if canImport(WidgetKit)
                     WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.waterWidgetKind)
@@ -820,7 +788,7 @@ public struct DataImportView: View {
         }
     }
 
-    /// DEL-209: Wendet die frisch importierten Reminder-Präferenzen aufs
+    /// Wendet die frisch importierten Reminder-Präferenzen aufs
     /// System an (Wasser + Messung). Liest direkt aus UserDefaults — die
     /// settings.csv-Werte sind zu diesem Zeitpunkt bereits geschrieben.
     private func rescheduleImportedReminders() async {

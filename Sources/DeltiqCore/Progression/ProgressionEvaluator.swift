@@ -1,7 +1,5 @@
 import Foundation
 
-/// DEL-052 + DEL-053: Smart Auto-Progression.
-///
 /// Pure value-type-Algorithmus, der nach Abschluss einer Workout-Session
 /// auswertet, ob das Gewicht fuer DIESE Uebung im naechsten Workout steigen,
 /// gleich bleiben oder sinken soll. "Double Progression" mit dynamischer
@@ -13,7 +11,7 @@ import Foundation
 /// SwiftData-Calls und ist daher 1:1 auf Windows-CI testbar.
 public enum ProgressionEvaluator {
 
-    /// Default-RIR-Schwellen pro Uebungs-Typ (DEL-053 + DEL-057).
+    /// Default-RIR-Schwellen pro Uebungs-Typ.
     ///
     /// **Semantik nach DEL-057-Fix:** `lastSet.rir >= safeRIRThreshold` =
     /// User hatte mindestens N Reps in Reserve, Set war also nicht am
@@ -32,7 +30,7 @@ public enum ProgressionEvaluator {
     public static let defaultRIRForCompound: Float = 2
     public static let defaultRIRForIsolation: Float = 1
 
-    /// Issue #318: die EINE Stelle, die die Progressionsschwelle bestimmt (Auswertung UND Footer-Text).
+    /// Die EINE Stelle, die die Progressionsschwelle bestimmt (Auswertung UND Footer-Text).
     /// Prioritaet: 1. ausdruecklicher Plan-Override, 2. Ziel-RIR der Uebung, 3. Compound-/Isolation-Standard.
     /// Ein Kraftplan (Ziel-RIR 1) steigert so bei RIR >= 1, ein Abnehmen-Plan (Ziel-RIR 3) erst bei RIR >= 3 -
     /// vorher nahm die Schwelle das Ziel-RIR gar nicht zur Kenntnis (nur 2 bzw. 1).
@@ -78,7 +76,7 @@ public enum ProgressionEvaluator {
     /// - Parameter incrementStep: `progressionStep` der Plan-Uebung (kg).
     /// - Parameter targetRIROverride: Wenn vom User in den Plan-Settings
     ///   gesetzt, schlaegt sie jede andere Schwelle. Nil = Auto.
-    /// - Parameter exerciseTargetRIR: Ziel-RIR der Plan-Uebung (Issue #318). Ohne Override ist
+    /// - Parameter exerciseTargetRIR: Ziel-RIR der Plan-Uebung. Ohne Override ist
     ///   sie die Schwelle; nil = Compound-/Isolation-Standard (`requiredRIR`).
     public static func evaluate(
         loggedSets: [ProgressionInputSet],
@@ -92,7 +90,6 @@ public enum ProgressionEvaluator {
         // Ohne Daten kein Update — defensive Default, der User merkt's nicht.
         guard !loggedSets.isEmpty else { return .hold }
 
-        // Sortier-stabile "letzter Satz"-Auswahl: per orderIndex aufsteigend.
         let ordered = loggedSets.sorted { $0.setIndex < $1.setIndex }
         guard let lastSet = ordered.last else { return .hold }
 
@@ -177,7 +174,7 @@ public enum ProgressionAction: Equatable, Sendable {
     }
 }
 
-/// DEL-052: erlaubte Inkrement-Stufen pro Uebung. UI-Picker mappt diese
+/// Erlaubte Inkrement-Stufen pro Uebung. UI-Picker mappt diese
 /// auf das `progressionStep`-Double-Feld der Plan-Uebung.
 public enum ProgressionStep: Double, CaseIterable, Sendable, Hashable {
     case quarter = 1.25   // Iso-Lifts mit Fractional-Plates

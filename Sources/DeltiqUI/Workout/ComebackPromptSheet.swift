@@ -1,4 +1,4 @@
-// DEL-239: Rueckfrage beim Trainingsstart nach einer langen Pause.
+// Rueckfrage beim Trainingsstart nach einer langen Pause.
 //
 // Wird VOR dem Anlegen der Session gezeigt. Das ist keine Kosmetik: sobald die
 // ActiveWorkoutView ihre Saetze gerendert hat, sperrt sich `SetRow` per
@@ -209,7 +209,6 @@ struct ComebackPromptSheet: View {
                 percent
             )
         }
-        // Audit-Fund Modul 19: war hartcodiert "\(percent) %" statt lokalisiert -
         // TR setzt das Prozentzeichen vor die Zahl ("%15"), siehe comeback.prompt.recommended.
         return String(
             format: String(localized: "comeback.prompt.percentOnly", bundle: .module),

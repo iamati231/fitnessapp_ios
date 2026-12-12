@@ -20,8 +20,8 @@ final class WorkoutSessionCNSLoadExcludesWarmupTests: XCTestCase {
     func testCNSLoadAndMuscleDamageExcludeWarmupAndPlaceholderLogs() throws {
         let context = try makeContext()
 
-        let working = Exercise(name: "Kniebeuge", role: .workingSet)
-        let warmup = Exercise(name: "Kniebeuge", role: .warmup)
+        let working = Exercise(name: "Back Squat", role: .workingSet)
+        let warmup = Exercise(name: "Back Squat", role: .warmup)
         context.insert(working)
         context.insert(warmup)
 

@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import DeltiqData
 
-/// DEL-129: Lokalisierter Display-Name für `WorkoutSession`.
+/// Lokalisierter Display-Name für `WorkoutSession`.
 ///
 /// Bug-Hintergrund: `WorkoutSession.dayName` ist ein Snapshot-Feld, das beim
 /// Session-Start mit `day.name` (System-Default in Deutsch) belegt wird.
@@ -26,9 +26,9 @@ extension WorkoutSession {
     /// Kanonischer Display-Name für UI-Rendering. Ersetzt direkte
     /// `session.dayName ?? "Training"` Patterns in allen Call-Sites.
     public var displayDayName: String {
-        // DEL-164: Spontane (ad-hoc) Sessions IMMER über den lokalisierten
+        // Spontane (ad-hoc) Sessions IMMER über den lokalisierten
         // Key rendern — unabhängig vom (ggf. deutsch eingefrorenen) Day-Namen
-        // bzw. Snapshot. Der frühere Weg über `day.localizationKey` (DEL-150)
+        // bzw. Snapshot. Der frühere Weg über `day.localizationKey`
         // griff nicht zuverlässig (Day nil, Key nicht gesetzt, Pre-DEL-150-
         // Bestand) → im Verlauf blieb "Spontanes Training/Workout" deutsch
         // stehen, obwohl die TR-Übersetzung existiert. `isAdHoc` ist der
@@ -49,7 +49,7 @@ extension WorkoutSession {
         return String(localized: "history.session.fallback", bundle: .module)
     }
 
-    /// DEL-164: Fängt ganz alten Bestand ab, dessen `isAdHoc`-Flag evtl. nicht
+    /// Fängt ganz alten Bestand ab, dessen `isAdHoc`-Flag evtl. nicht
     /// gesetzt ist, der aber den hartcodierten DE-Ad-hoc-Namen trägt.
     private var isLegacyAdHocName: Bool {
         let legacy: Set<String> = ["Spontanes Workout", "Spontanes Training"]

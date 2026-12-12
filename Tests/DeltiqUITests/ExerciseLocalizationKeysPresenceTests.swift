@@ -34,10 +34,10 @@ final class ExerciseLocalizationKeysPresenceTests: XCTestCase {
     func testLocalizationKeysHaveDeEnTrEntries() throws {
         let content = try xcstringsContent
         let requiredKeys = [
-            ("exercise.name.bodyweightSquat", "Kniebeuge (BW)", "Bodyweight Squat"),
-            ("exercise.name.pikePushup", "Pike Liegestütze", "Pike Push-up"),
-            ("exercise.name.bodyweightHipThrust", "Hip Thrust (BW)", "Bodyweight Hip Thrust"),
-            ("exercise.name.lyingLegRaise", "Beinheben (liegend)", "Lying Leg Raise"),
+            ("exercise.name.bodyweightSquat", "Bodyweight Squat", "Bodyweight Squat"),
+            ("exercise.name.pikePushup", "Pike Push-up", "Pike Push-up"),
+            ("exercise.name.bodyweightHipThrust", "Bodyweight Hip Thrust", "Bodyweight Hip Thrust"),
+            ("exercise.name.lyingLegRaise", "Lying Leg Raise", "Lying Leg Raise"),
             ("exercise.name.nordicCurls", "Nordic Curls", "Nordic Curls")
         ]
         for (key, deValue, enValue) in requiredKeys {

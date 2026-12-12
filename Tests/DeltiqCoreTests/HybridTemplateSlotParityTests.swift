@@ -20,7 +20,7 @@ import XCTest
 /// wording for this matrix is "the EXACT SAME exercise name".
 ///
 /// One further known, accepted exception (2 of 33 slots, both the
-/// "Kniebeuge" slot in `hybrid_beginner`/`hybrid_performance`'s Legs day):
+/// "Back Squat" slot in `hybrid_beginner`/`hybrid_performance`'s Legs day):
 /// "Goblet Squat" and "Kettlebell Goblet Squat" carry the IDENTICAL
 /// `equipmentRequirement` (`.any([.item(.kettlebell), .item(.dumbbell)])`,
 /// `ExerciseLibraryData.swift` lines 154/386) — equipment alone cannot tell
@@ -136,7 +136,7 @@ final class HybridTemplateSlotParityTests: XCTestCase {
         assertParity(templateId: "hybrid_beginner", expectations: [
             DayExpectation(
                 dayIndex: 0, dayLabel: "Strength Ganzkörper A",
-                base: ["Kniebeuge", "Bankdrücken", "Rudern vorgebeugt", "Plank"],
+                base: ["Back Squat", "Bench Press", "Barbell Bent-Over Row", "Plank"],
                 // "Goblet Squat" and "Kettlebell Goblet Squat" carry the IDENTICAL
                 // equipmentRequirement (`.any([.item(.kettlebell), .item(.dumbbell)])`,
                 // ExerciseLibraryData.swift lines 154/386) — equipment alone cannot
@@ -146,18 +146,18 @@ final class HybridTemplateSlotParityTests: XCTestCase {
                 // Step 4 "if a cell cannot be made to match, STOP" clause anticipated;
                 // the production slot data is correct as-is, this is what the
                 // resolver actually, correctly produces for dumbbellOnly too.
-                dumbbellOnly: ["Kettlebell Goblet Squat", "Bankdrücken (KH)", "Rudern einarmig (KH)", "Plank"],
-                kettlebellOnly: ["Kettlebell Goblet Squat", "Kettlebell Floor Press", "Kettlebell Row einarmig", "Plank"]
+                dumbbellOnly: ["Kettlebell Goblet Squat", "Dumbbell Bench Press", "Dumbbell One-Arm Row", "Plank"],
+                kettlebellOnly: ["Kettlebell Goblet Squat", "Kettlebell One Arm Floor Press", "Kettlebell Single-Arm Row", "Plank"]
             ),
             DayExpectation(
                 dayIndex: 2, dayLabel: "Strength Ganzkörper B",
-                base: ["Rumänisches Kreuzheben", "Schulterdrücken (KH)", "Latzug (Kabel)", "Bizeps-Curl (KH)"],
-                dumbbellOnly: ["Rumänisches Kreuzheben (KH)", "Schulterdrücken (KH)", "Chest Supported Row (KH)", "Bizeps-Curl (KH)"],
-                // "Rumänisches Kreuzheben" and "Bizeps-Curl (KH)" have no KB alternatives
+                base: ["Romanian Deadlift", "Dumbbell Shoulder Press", "Cable Pulldown", "Dumbbell Curl"],
+                dumbbellOnly: ["Dumbbell Romanian Deadlift", "Dumbbell Shoulder Press", "Chest-Supported Dumbbell Row", "Dumbbell Curl"],
+                // "Romanian Deadlift" and "Dumbbell Curl" have no KB alternatives
                 // → gaps; resolver keeps the DEFAULT exercise name in the day output.
-                kettlebellOnly: ["Rumänisches Kreuzheben", "Kettlebell Schulterdrücken sitzend", "Kettlebell Row einarmig", "Bizeps-Curl (KH)"]
+                kettlebellOnly: ["Romanian Deadlift", "Kettlebell Seated Press", "Kettlebell Single-Arm Row", "Dumbbell Curl"]
             )
-        ], expectedKettlebellGaps: ["Bizeps-Curl (KH)", "Rumänisches Kreuzheben"])
+        ], expectedKettlebellGaps: ["Dumbbell Curl", "Romanian Deadlift"])
     }
 
     // MARK: - hybrid_balanced (5 Tage: Push, Easy Run, Pull, Long Run, Legs)
@@ -166,28 +166,28 @@ final class HybridTemplateSlotParityTests: XCTestCase {
         assertParity(templateId: "hybrid_balanced", expectations: [
             DayExpectation(
                 dayIndex: 0, dayLabel: "Strength Push",
-                base: ["Bankdrücken", "Schulterdrücken (stehend)", "Schrägbankdrücken (aufwärts)", "Trizepsdrücken (Kabel)"],
-                dumbbellOnly: ["Bankdrücken (KH)", "Schulterdrücken (KH)", "Schrägbankdrücken aufwärts (KH)", "Sitzendes Trizepsstrecken (KH)"],
-                // "Trizepsdrücken (Kabel)" has no KB alternative → gap; default name kept.
-                kettlebellOnly: ["Kettlebell Floor Press", "Kettlebell Schulterdrücken sitzend", "Kettlebell Clean & Press", "Trizepsdrücken (Kabel)"]
+                base: ["Bench Press", "Standing Overhead Press", "Incline Bench Press", "Cable Triceps Pushdown"],
+                dumbbellOnly: ["Dumbbell Bench Press", "Dumbbell Shoulder Press", "Dumbbell Incline Bench Press", "Dumbbell Seated Triceps Extension"],
+                // "Cable Triceps Pushdown" has no KB alternative → gap; default name kept.
+                kettlebellOnly: ["Kettlebell One Arm Floor Press", "Kettlebell Seated Press", "Kettlebell Clean & Press", "Cable Triceps Pushdown"]
             ),
             DayExpectation(
                 dayIndex: 2, dayLabel: "Strength Pull",
-                base: ["Kreuzheben (konventionell)", "Klimmzüge (weit)", "Rudern vorgebeugt", "Bizeps-Curl (KH)"],
-                dumbbellOnly: ["Rumänisches Kreuzheben (KH)", "Rudern einarmig (KH)", "Chest Supported Row (KH)", "Bizeps-Curl (KH)"],
-                // "Rudern vorgebeugt" and "Bizeps-Curl (KH)" have no KB alternatives
+                base: ["Conventional Deadlift", "Wide-Grip Pull-Up", "Barbell Bent-Over Row", "Dumbbell Curl"],
+                dumbbellOnly: ["Dumbbell Romanian Deadlift", "Dumbbell One-Arm Row", "Chest-Supported Dumbbell Row", "Dumbbell Curl"],
+                // "Barbell Bent-Over Row" and "Dumbbell Curl" have no KB alternatives
                 // → gaps; default names kept in the resolved day.
-                kettlebellOnly: ["Kreuzheben (konventionell)", "Kettlebell Row einarmig", "Rudern vorgebeugt", "Bizeps-Curl (KH)"]
+                kettlebellOnly: ["Conventional Deadlift", "Kettlebell Single-Arm Row", "Barbell Bent-Over Row", "Dumbbell Curl"]
             ),
             DayExpectation(
                 dayIndex: 4, dayLabel: "Strength Legs (Light)",
-                base: ["Bulgarische Kniebeuge (KH)", "Rumänisches Kreuzheben", "Glute Bridge (auf Bank)", "Wadenheben (stehend, LH)", "Plank"],
-                dumbbellOnly: ["Bulgarische Kniebeuge (KH)", "Rumänisches Kreuzheben (KH)", "Glute Bridge (auf Bank)", "Ausfallschritte (KH)", "Plank"],
-                // "Wadenheben (stehend, LH)" has no KB alternative → gap; default name kept. "Glute Bridge (auf Bank)"
+                base: ["Dumbbell Bulgarian Split Squat", "Romanian Deadlift", "Glute Bridge (on Bench)", "Barbell Standing Calf Raise", "Plank"],
+                dumbbellOnly: ["Dumbbell Bulgarian Split Squat", "Dumbbell Romanian Deadlift", "Glute Bridge (on Bench)", "Dumbbell Lunges", "Plank"],
+                // "Barbell Standing Calf Raise" has no KB alternative → gap; default name kept. "Glute Bridge (on Bench)"
                 // braucht kein Geraet → in jedem Profil derselbe Name.
-                kettlebellOnly: ["Kettlebell Goblet Squat", "Rumänisches Kreuzheben", "Glute Bridge (auf Bank)", "Wadenheben (stehend, LH)", "Plank"]
+                kettlebellOnly: ["Kettlebell Goblet Squat", "Romanian Deadlift", "Glute Bridge (on Bench)", "Barbell Standing Calf Raise", "Plank"]
             )
-        ], expectedKettlebellGaps: ["Trizepsdrücken (Kabel)", "Rudern vorgebeugt", "Bizeps-Curl (KH)", "Wadenheben (stehend, LH)", "Kreuzheben (konventionell)", "Rumänisches Kreuzheben"])
+        ], expectedKettlebellGaps: ["Cable Triceps Pushdown", "Barbell Bent-Over Row", "Dumbbell Curl", "Barbell Standing Calf Raise", "Conventional Deadlift", "Romanian Deadlift"])
     }
 
     // MARK: - hybrid_performance (6 Tage: Push, Easy Run, Pull, Intervalle, Legs, Long Run)
@@ -197,30 +197,30 @@ final class HybridTemplateSlotParityTests: XCTestCase {
         assertParity(templateId: "hybrid_performance", expectations: [
             DayExpectation(
                 dayIndex: 0, dayLabel: "Strength Push",
-                base: ["Bankdrücken", "Schulterdrücken (stehend)", "Schrägbankdrücken (aufwärts)", "Seitheben", "Trizepsdrücken (Kabel)"],
-                dumbbellOnly: ["Bankdrücken (KH)", "Schulterdrücken (KH)", "Schrägbankdrücken aufwärts (KH)", "Seitheben", "Sitzendes Trizepsstrecken (KH)"],
-                // "Seitheben" and "Trizepsdrücken (Kabel)" have no KB alternatives → gaps;
+                base: ["Bench Press", "Standing Overhead Press", "Incline Bench Press", "Lateral Raise", "Cable Triceps Pushdown"],
+                dumbbellOnly: ["Dumbbell Bench Press", "Dumbbell Shoulder Press", "Dumbbell Incline Bench Press", "Lateral Raise", "Dumbbell Seated Triceps Extension"],
+                // "Lateral Raise" and "Cable Triceps Pushdown" have no KB alternatives → gaps;
                 // default names kept in the resolved day.
-                kettlebellOnly: ["Kettlebell Floor Press", "Kettlebell Schulterdrücken sitzend", "Kettlebell Clean & Press", "Seitheben", "Trizepsdrücken (Kabel)"]
+                kettlebellOnly: ["Kettlebell One Arm Floor Press", "Kettlebell Seated Press", "Kettlebell Clean & Press", "Lateral Raise", "Cable Triceps Pushdown"]
             ),
             DayExpectation(
                 dayIndex: 2, dayLabel: "Strength Legs",
-                base: ["Kniebeuge", "Rumänisches Kreuzheben", "Bulgarische Kniebeuge (KH)", "Wadenheben (stehend, LH)"],
+                base: ["Back Squat", "Romanian Deadlift", "Dumbbell Bulgarian Split Squat", "Barbell Standing Calf Raise"],
                 // Same "Goblet Squat"/"Kettlebell Goblet Squat" equipment-requirement
                 // tie as hybrid_beginner's Strength A slot 0 above — see that comment.
-                dumbbellOnly: ["Kettlebell Goblet Squat", "Rumänisches Kreuzheben (KH)", "Bulgarische Kniebeuge (KH)", "Farmer's Walk"],
-                // "Bulgarische Kniebeuge (KH)" and "Wadenheben (stehend, LH)" have no
+                dumbbellOnly: ["Kettlebell Goblet Squat", "Dumbbell Romanian Deadlift", "Dumbbell Bulgarian Split Squat", "Farmer's Walk"],
+                // "Dumbbell Bulgarian Split Squat" and "Barbell Standing Calf Raise" have no
                 // KB alternatives → gaps; default names kept.
-                kettlebellOnly: ["Kettlebell Goblet Squat", "Rumänisches Kreuzheben", "Bulgarische Kniebeuge (KH)", "Wadenheben (stehend, LH)"]
+                kettlebellOnly: ["Kettlebell Goblet Squat", "Romanian Deadlift", "Dumbbell Bulgarian Split Squat", "Barbell Standing Calf Raise"]
             ),
             DayExpectation(
                 dayIndex: 3, dayLabel: "Strength Pull",
-                base: ["Kreuzheben (konventionell)", "Klimmzüge (weit)", "Rudern vorgebeugt", "Bizeps-Curl (KH)"],
-                dumbbellOnly: ["Rumänisches Kreuzheben (KH)", "Rudern einarmig (KH)", "Chest Supported Row (KH)", "Bizeps-Curl (KH)"],
-                // "Rudern vorgebeugt" and "Bizeps-Curl (KH)" have no KB alternatives → gaps.
-                kettlebellOnly: ["Kreuzheben (konventionell)", "Kettlebell Row einarmig", "Rudern vorgebeugt", "Bizeps-Curl (KH)"]
+                base: ["Conventional Deadlift", "Wide-Grip Pull-Up", "Barbell Bent-Over Row", "Dumbbell Curl"],
+                dumbbellOnly: ["Dumbbell Romanian Deadlift", "Dumbbell One-Arm Row", "Chest-Supported Dumbbell Row", "Dumbbell Curl"],
+                // "Barbell Bent-Over Row" and "Dumbbell Curl" have no KB alternatives → gaps.
+                kettlebellOnly: ["Conventional Deadlift", "Kettlebell Single-Arm Row", "Barbell Bent-Over Row", "Dumbbell Curl"]
             )
-        ], expectedKettlebellGaps: ["Seitheben", "Trizepsdrücken (Kabel)", "Bulgarische Kniebeuge (KH)", "Wadenheben (stehend, LH)", "Rudern vorgebeugt", "Bizeps-Curl (KH)", "Rumänisches Kreuzheben", "Kreuzheben (konventionell)"])
+        ], expectedKettlebellGaps: ["Lateral Raise", "Cable Triceps Pushdown", "Dumbbell Bulgarian Split Squat", "Barbell Standing Calf Raise", "Barbell Bent-Over Row", "Dumbbell Curl", "Romanian Deadlift", "Conventional Deadlift"])
     }
 
     // MARK: - Cardio days stay untouched (no slots -> `days` passthrough)
@@ -248,9 +248,9 @@ final class HybridTemplateSlotParityTests: XCTestCase {
     // MARK: - Final-review Fix 4: gap reason is the resolver's OR-aggregate,
     // never recomputed from the default exercise alone.
 
-    /// `hybrid_balanced`'s "Kreuzheben (konventionell)" slot: the default
+    /// `hybrid_balanced`'s "Conventional Deadlift" slot: the default
     /// (barbell, confirmed `.unavailable`) is definitively unmet, but its
-    /// first alternative "Rumänisches Kreuzheben (KH)" (`.item(.dumbbell,
+    /// first alternative "Dumbbell Romanian Deadlift" (`.item(.dumbbell,
     /// minimumCount: 2)`) is merely UNKNOWN here (dumbbell `.available`, but
     /// no count ever recorded -> `RequirementStatus.unknown` per
     /// `ExerciseRequirement.evaluate`, `EquipmentRequirement.swift` line
@@ -273,7 +273,7 @@ final class HybridTemplateSlotParityTests: XCTestCase {
         guard let result = template("hybrid_balanced").resolvedSlots(against: profile) else {
             return XCTFail("hybrid_balanced: resolvedSlots(against:) lieferte nil")
         }
-        guard let gap = result.gaps.first(where: { $0.exerciseName == "Kreuzheben (konventionell)" }) else {
+        guard let gap = result.gaps.first(where: { $0.exerciseName == "Conventional Deadlift" }) else {
             return XCTFail("Erwartet einen Gap fuer den 'Kreuzheben (konventionell)'-Slot, gaps: \(result.gaps)")
         }
         guard case let .uncertain(reasons) = gap.reason else {
@@ -310,8 +310,8 @@ final class HybridTemplateSlotParityTests: XCTestCase {
     /// `hybrid_balanced`'s "Strength Push" day (dayIndex 0) under
     /// `dumbbellOnlyProfile`: per `testHybridBalancedExhaustiveSlotParity`
     /// above, every slot resolves to a REVIEWED ALTERNATIVE (barbell
-    /// unavailable) — "Bankdrücken (KH)", "Schulterdrücken (KH)",
-    /// "Schrägbankdrücken aufwärts (KH)", "Sitzendes Trizepsstrecken (KH)".
+    /// unavailable) — "Dumbbell Bench Press", "Dumbbell Shoulder Press",
+    /// "Dumbbell Incline Bench Press", "Dumbbell Seated Triceps Extension".
     /// Hand-traced against the template's own authored `targetRir` values
     /// (`ProgramTemplates.swift` "Strength Push" day, line ~729-732: 2.5,
     /// 2.5, 2.5, 1.0) and the OLD hand-authored `dumbbellOnly` equipment
@@ -325,7 +325,7 @@ final class HybridTemplateSlotParityTests: XCTestCase {
         }
         let pushDay = result.days[0]
         XCTAssertEqual(pushDay.exercises.map(\.name),
-                        ["Bankdrücken (KH)", "Schulterdrücken (KH)", "Schrägbankdrücken aufwärts (KH)", "Sitzendes Trizepsstrecken (KH)"],
+                        ["Dumbbell Bench Press", "Dumbbell Shoulder Press", "Dumbbell Incline Bench Press", "Dumbbell Seated Triceps Extension"],
                         "Vorbedingung: alle 4 Slots muessen auf eine Alternative aufgeloest werden")
         XCTAssertEqual(pushDay.exercises.map(\.targetRir), [2.5, 2.5, 2.5, 1.0],
                         "Eine aufgeloeste Alternative muss den targetRir des DEFAULT-Slots erben, nicht ExerciseSpec's generischen 2.0-Fallback")

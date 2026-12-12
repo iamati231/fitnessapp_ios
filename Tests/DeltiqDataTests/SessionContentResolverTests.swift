@@ -40,7 +40,7 @@ final class SessionContentResolverTests: XCTestCase {
         context.insert(plan)
         let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
-        let bench = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), sets: 3, orderIndex: 0, day: day)
+        let bench = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), sets: 3, orderIndex: 0, day: day)
         let rows = Exercise(name: "Kurzhantel-Rudern", exerciseTemplateID: UUID(), sets: 3, orderIndex: 1, day: day)
         context.insert(bench)
         context.insert(rows)
@@ -78,7 +78,7 @@ final class SessionContentResolverTests: XCTestCase {
             return XCTFail("beide Einträge müssen trotz Umsortierung noch live auflösbar sein: \(resolved)")
         }
         // Reihenfolge bleibt die AUFNAHME-Reihenfolge (entry.orderIndex), nicht die jetzt live vertauschte.
-        XCTAssertEqual(entry0.nameSnapshot, "Bankdrücken")
+        XCTAssertEqual(entry0.nameSnapshot, "Bench Press")
         XCTAssertEqual(entry1.nameSnapshot, "Kurzhantel-Rudern")
         XCTAssertTrue(exercise0 === fixture.bench, "der 'Bankdrücken'-Eintrag muss weiterhin auf das Bankdrücken-Objekt zeigen, nicht auf das nach dem Tausch an Position 0 stehende Rudern")
         XCTAssertTrue(exercise1 === fixture.rows, "der 'Rudern'-Eintrag muss weiterhin auf das Rudern-Objekt zeigen")
@@ -120,7 +120,7 @@ final class SessionContentResolverTests: XCTestCase {
         guard case .removedFromLiveDay(let removedEntry) = resolved[0] else {
             return XCTFail("der gelöschte Eintrag muss als .removedFromLiveDay markiert sein, nicht fehlen: \(resolved)")
         }
-        XCTAssertEqual(removedEntry.nameSnapshot, "Bankdrücken")
+        XCTAssertEqual(removedEntry.nameSnapshot, "Bench Press")
 
         guard case .live(_, let stillLive) = resolved[1] else {
             return XCTFail("die nicht gelöschte Übung muss weiterhin .live auflösen")
@@ -167,7 +167,7 @@ final class SessionContentResolverTests: XCTestCase {
         let fixture = try makeTwoExerciseFixture()
         let legacyEntry = TrainingDayContentSnapshot.ExerciseEntry(
             orderIndex: 0, instanceID: nil, exerciseTemplateID: fixture.bench.exerciseTemplateID,
-            nameSnapshot: "Bankdrücken", customNameSnapshot: nil, role: .workingSet, supersetId: nil,
+            nameSnapshot: "Bench Press", customNameSnapshot: nil, role: .workingSet, supersetId: nil,
             isCardio: false, isTimeBased: false, cardioEquipment: .none,
             sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90,
             targetRir: 2, targetDistanceKm: nil, targetDurationMinutes: nil

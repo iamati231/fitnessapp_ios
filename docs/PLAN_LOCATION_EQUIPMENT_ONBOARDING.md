@@ -243,6 +243,8 @@ korrekt verarbeitet werden.
 
 ## 9. Abschlussbericht (Phase 6.10)
 
+> Nachtrag: Den Trainingsort wählt der Nutzer seit der Onboarding-Umstellung am Anfang des Ausstattungsschritts (`environmentPickerCard`), nicht mehr bei den persönlichen Daten.
+
 **Welche Schritte pro Trainingsort tatsächlich erscheinen.**
 
 - **Fitnessstudio**: `equipmentPreferencesStep` zeigt `gymEquipmentStep` —

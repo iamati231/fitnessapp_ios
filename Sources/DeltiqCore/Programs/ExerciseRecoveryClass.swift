@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-098: Grobe Recovery-Einordnung einer Uebung — als zusaetzliche
+/// Grobe Recovery-Einordnung einer Uebung — als zusaetzliche
 /// Heuristik neben den feingranularen Faktoren (systemic, local, cns,
 /// axial, technical).
 ///
@@ -13,7 +13,6 @@ public enum ExerciseRecoveryClass: String, Codable, Sendable, CaseIterable {
     case high
     case extreme
 
-    /// Display-Label (DE) fuer UI-Surfaces.
     public var label: String {
         switch self {
         case .low:     return "Leicht"

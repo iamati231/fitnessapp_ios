@@ -147,10 +147,6 @@ public final class MealDraft: ObservableObject {
         items.append(Item(catalogID: catalogID, nameSnapshot: nameSnapshot, quantity: quantity, unit: unit, nutrients: nutrients))
     }
 
-    /// Final-review fix (important): einzelne Position wieder entfernen —
-    /// vorher gab es dafuer in der UI keinen Weg, weder im Neuanlage- noch
-    /// im Edit-Flow. Ersetzt das Test-only `draft.items.removeAll()`
-    /// (`items` ist dafuer wieder `private(set)`).
     public func removeItem(id: Item.ID) {
         items.removeAll { $0.id == id }
     }
@@ -179,13 +175,6 @@ public final class MealDraft: ObservableObject {
     ///   GESAMTEN, geteilten Context und wuerde unabhaengige, anderswo
     ///   bereits bestaetigte Aenderungen mit zerstoeren (gleiche Begruendung
     ///   wie `PlanGeneratorInstantiator`-Typ-Doku/`PlansListView.deletePlans`).
-    ///
-    ///   **NUT-01-Fix (Audit docs/AUDIT_2026-10-23_DELTIQ.md): Rueckbau
-    ///   geschieht INNERHALB der Commit-Grenze.** Bisher wurde vor dem Save
-    ///   geloescht und im Fehlerfall als Kopie neu eingefuegt, ohne zu
-    ///   speichern: der Store behielt die alten Zeilen, `meal.items` zeigte
-    ///   schon auf die Kopien — der naechste fremde Save schrieb den
-    ///   Mischstand mit.
     ///
     ///   Bewusst NICHT gewaehlt: ein `persist` im Fehlerpfad (bestaetigt
     ///   fremde, offene Aenderungen im selben Context).
@@ -244,7 +233,7 @@ public final class MealDraft: ObservableObject {
             guard let meal = context.model(for: originalMealID) as? MealEntry else {
                 return .failure(MealDraftError.originalMealMissing)
             }
-            // Modul-4-Audit: `model(for:)` liefert fuer eine extern bereits
+            // `model(for:)` liefert fuer eine extern bereits
             // geloeschte Zeile kein nil/fehlschlagenden Cast, sondern ein
             // invalidiertes Objekt - erst ein Property-Zugriff crasht. Deshalb
             // zusaetzlich das projektweite Loeschungs-Race-Pattern pruefen,
@@ -312,7 +301,6 @@ public final class MealDraft: ObservableObject {
                 return .failure(error)
             }
 
-            // Ab hier ist der Editiervorgang gespeichert.
             didSaveSuccessfully = true
             guard !oldItems.isEmpty else { return .success(()) }
 
@@ -473,7 +461,6 @@ public struct MealDraftItemCleanupError: Error, CustomStringConvertible {
     }
 }
 
-/// Fehler, die `MealDraft.save` zurueckgeben kann.
 public enum MealDraftError: Error, Equatable {
     /// Die `MealEntry`, aus der dieser Entwurf per `init(editing:)` gebaut
     /// wurde, existiert im uebergebenen Context nicht mehr (z.B. zwischen-

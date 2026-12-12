@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// P7.2: Baut die reale Eingabe für `FourWeekReviewOrchestrator` (P7.1) aus
+/// Baut die reale Eingabe für `FourWeekReviewOrchestrator` (P7.1) aus
 /// SwiftData zusammen. Reiner Daten-Zubringer — trifft selbst KEINE
 /// Progressions-/Deload-Entscheidung, sondern ruft ausschließlich die
 /// bestehenden, bereits an anderer Stelle produktiv genutzten Bausteine auf:
@@ -111,7 +111,7 @@ public enum FourWeekReviewAssembler {
         primaryActivePlan(in: context)
     }
 
-    /// P9: alle aktuell aktiven Pläne, sortiert nach Anzeigename — EINZIGE
+    /// Alle aktuell aktiven Pläne, sortiert nach Anzeigename — EINZIGE
     /// Quelle der Wahrheit für "gibt es mehr als einen aktiven Plan", damit
     /// UI-Picker (`FourWeekReviewEntryView`) und die Fälligkeits-Aggregation
     /// (`FourWeekReviewDueStatus.isAnyDue`) dieselbe Grundmenge sehen.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-251: berechnet eine realistische Cardio-Baseline (Wochenvolumen +
+/// Berechnet eine realistische Cardio-Baseline (Wochenvolumen +
 /// Referenzpace) aus bereits in Deltiq geloggten Laeufen — der "Retro-Sync"
 /// aus dem Ticket, diese Runde bewusst NUR mit In-App-Daten
 /// (`ExerciseLog.distanceKm`/`.durationSeconds` via `resolvedIsCardio`).
@@ -57,7 +57,6 @@ public enum CardioBaselineCalculator {
         case returningRunner(pauseWeeks: Int)
         /// Keine verwertbare Laufhistorie — Anfaenger-Einstieg.
         case beginner
-        /// Zu wenige Daten fuer eine belastbare Klassifizierung.
         case insufficientData
     }
 
@@ -107,13 +106,9 @@ public enum CardioBaselineCalculator {
         }
     }
 
-    /// Zeitfenster fuer die Wochenvolumen-Berechnung (Ticket-Vorgabe: "die
-    /// letzten 4 Wochen").
     public static let weeklyVolumeWindowDays: Int = 28
     public static let weeklyVolumeWeeks: Int = 4
 
-    /// Zeitfenster fuer die Referenzpace-Suche (Ticket-Vorgabe: "letzten 60
-    /// Tage").
     public static let referenceWindowDays: Int = 60
 
     /// Laeufe unter dieser Dauer zaehlen nicht als Referenz-Kandidat -
@@ -176,7 +171,6 @@ public enum CardioBaselineCalculator {
                 let bucket = min(daysFromLast / 7, 3)
                 preWeeklyKm[bucket] += entry.distanceKm
             }
-            // Bei ≥ 2 aktiven Wochen: Median nur ueber aktive Wochen (leere ignorieren)
             let preActive = preWeeklyKm.filter { $0 > 0 }.count
             let historicalKm: Double
             if preActive >= 2 {
@@ -186,10 +180,6 @@ public enum CardioBaselineCalculator {
                     ? (preActiveKm[preMid - 1] + preActiveKm[preMid]) / 2.0
                     : preActiveKm[preMid]
             } else {
-                // Audit-Fix: summierte zuvor `windowEntries` (volles 90-Tage-Fenster)
-                // statt `preWeeklyKm` (die 4 Wochen direkt vor der Pause) - ein
-                // einzelner alter Lauf weit vor der Pause konnte das vorgeschlagene
-                // Wiedereinstiegs-Volumen so kuenstlich erhoehen.
                 historicalKm = preWeeklyKm.reduce(0.0, +) / 4.0
             }
 
@@ -201,7 +191,6 @@ public enum CardioBaselineCalculator {
             return (.returningRunner(pauseWeeks: pauseWeeks), max(historicalKm * factor, beginnerDefaultKm))
         }
 
-        // Aktiver Laeuer: 4 Wochenbuckets der letzten 28 Tage
         let fourWeekStart = cal.date(byAdding: .day, value: -28, to: referenceDate) ?? .distantPast
         var weeklyKm = [Double](repeating: 0.0, count: 4)
         for entry in windowEntries where entry.date >= fourWeekStart {
@@ -216,7 +205,6 @@ public enum CardioBaselineCalculator {
             return (.insufficientData, max(mean, beginnerDefaultKm))
         }
 
-        // Median nur ueber aktive Wochen — leere Wochen nicht einrechnen
         let activeKm = weeklyKm.filter { $0 > 0 }.sorted()
         let mid = activeKm.count / 2
         let median = activeKm.count.isMultiple(of: 2)

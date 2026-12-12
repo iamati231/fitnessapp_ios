@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 
 /// README 2.20 "Plan bauen": rechnet aus mehreren Trainingsarten eine
 /// Wochen-Struktur, statt sie aus einer festen `ProgramTemplate` zu
@@ -15,7 +15,7 @@ import Foundation
 /// nicht numerische Parität mit `DayAnalyzer`.
 ///
 /// **`ExerciseSpec.name`-Werte sind bewusst die exakten Library-Strings**
-/// ("Easy Run", "Intervalle", ...), keine eigenen Erfindungen - nur so
+/// ("Easy Run", "Intervals", ...), keine eigenen Erfindungen - nur so
 /// findet `ProgramInstantiator`s namensbasierter Library-Abgleich die
 /// bereits getunten DEL-098-Faktoren wieder (sonst landen generische
 /// Isolations-Defaults im Plan, siehe `ProgramInstantiator.swift`).
@@ -28,7 +28,7 @@ import Foundation
 /// `DaySpec(name: "Push A", ...)` in `ProgramTemplates.swift`, und weiterhin
 /// der Fallback falls ein Key mal nicht aufloest.
 ///
-/// DEL-247: zusaetzlich traegt jede `DaySpec` einen ZUSAMMENGESETZTEN
+/// Zusaetzlich traegt jede `DaySpec` einen ZUSAMMENGESETZTEN
 /// `localizationKey` im Format `"key1[·key2[&key3]][#rawSuffix]"` -
 /// `DaySpec+DisplayName`/`TrainingDay+DisplayName` in DeltiqUI loesen
 /// das auf (Details dort) und geben generierten Tagen damit dieselbe
@@ -61,9 +61,6 @@ public enum PlanGenerator {
             /// `nil` fuer Cardio- und EMOM-Tage.
             public let focusMuscle: MuscleGroup?
 
-            /// P2.4: expliziter Public-Init. `focusMuscle` hat Default `nil`
-            /// — bestehende externe Aufrufer (z.B. PlanBuilderView) kompilieren
-            /// ohne Aenderung weiter.
             public init(spec: DaySpec, loadLevel: PlanLoadLevel, focusMuscle: MuscleGroup? = nil) {
                 self.spec = spec
                 self.loadLevel = loadLevel
@@ -79,7 +76,6 @@ public enum PlanGenerator {
         /// macht `String(localized: String.LocalizationValue(key), bundle: .module)`.
         public let explanationKey: String?
 
-        /// P2.4: siehe `GeneratedDay.init` oben — derselbe Grund.
         public init(days: [GeneratedDay], explanationKey: String? = nil) {
             self.days = days
             self.explanationKey = explanationKey
@@ -90,13 +86,7 @@ public enum PlanGenerator {
     /// geschaetzter Belastung fuer die Reihenfolge-Regel.
     private struct Candidate {
         var name: String
-        /// DEL-247: siehe Datei-Kommentar. `nil` bleibt moeglich, falls ein
-        /// kuenftiger Candidate-Erzeuger mal keinen Key beitragen kann -
-        /// `DaySpec.localizationKey` ist schon lange optional.
         var localizationKey: String?
-        /// Issue #51 Punkt 1: `var` statt `let` — `ensureWeeklyMuscleCoverage`
-        /// ergaenzt hier gezielt eine Uebung fuer eine Woche-weit fehlende
-        /// Muskelgruppe, siehe dort.
         var exercises: [ExerciseSpec]
         let timeFormat: WorkoutTimeFormat?
         let timeCapMinutes: Int?
@@ -106,13 +96,11 @@ public enum PlanGenerator {
         /// sodass Tests und UI den Tagesfokus stabil lesen koennen.
         /// `nil` fuer Cardio- und EMOM-Kandidaten ohne Muskelfokus.
         let focusMuscle: MuscleGroup?
-        /// Phase 3 (Issue #310, "Sinnvolle Wochenstruktur"): ersetzt das
-        /// bisherige hartcodierte `type: .fullBody` in `generate(from:)` -
         /// Kraft-Kandidaten setzen hier den tatsaechlichen Split-Tag
         /// (`.push`/`.pull`/.../`.fullBody`), Cardio/EMOM bleiben bei den
         /// bisher sinngemaess passenden Werten (`.cardio`/`.fullBody`).
         let dayType: DayType
-        /// Bugfix (Audit): Cardio-Kandidaten setzen dieses Feld analog zum
+        /// Cardio-Kandidaten setzen dieses Feld analog zum
         /// bereits auf `ExerciseSpec`-Ebene befuellten `enduranceSportKind`
         /// (siehe `cardioCandidates`/`timedCardioCandidates`), damit es bis
         /// zur generierten `DaySpec` durchgereicht wird. `nil` fuer Kraft-
@@ -142,7 +130,8 @@ public enum PlanGenerator {
                 candidates.append(contentsOf: strengthCandidates(
                     for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
                     equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
-                    firstWeekIntensity: input.firstWeekIntensity, shuffle: shuffle
+                    firstWeekIntensity: input.firstWeekIntensity, shuffle: shuffle,
+                    focus: input.trainingFocus ?? .balanced
                 ))
             }
         }
@@ -155,8 +144,10 @@ public enum PlanGenerator {
         // bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze - sonst unterschieden sich beide Plaene.
         let ceilingTrack: ExperienceTrack? =
             ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity) ? .returner : input.experienceTrack
+        let focusForSpread = input.trainingFocus ?? .balanced
         let ordered = renumberedInWeekOrder(capWeeklyVolume(
-            spreadByHardness(candidates), ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
+            focusForSpread == .balanced ? spreadByHardness(candidates) : candidates,
+            ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
         ))
         let levels = loadLevels(for: ordered.map(\.hardness))
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
@@ -297,7 +288,7 @@ public enum PlanGenerator {
                 equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
                 firstWeekIntensity: input.firstWeekIntensity, shuffle: true
             )
-            // Phase 5 (Issue #312): `candidates` enthaelt die Kandidaten der GANZEN
+            // Phase 5: `candidates` enthaelt die Kandidaten der GANZEN
             // Woche. Ohne diesen Filter konnte die Alternative fuer einen
             // Push-Tag der Inhalt eines Beintags sein - `type: day.type` (unten)
             // haette den Tag trotzdem weiter "Push" genannt. Gleicher Platz in
@@ -375,8 +366,8 @@ public enum PlanGenerator {
     /// vorerst wirkungslos, siehe `ExerciseEligibilityGate.isStrictGateActive`),
     /// danach das Baseline-Band.
     ///
-    /// Phase 3 Teil 2 (Issue #310): Dehnungen sind nie Arbeitssaetze (vorher
-    /// konnte z.B. "Oberschenkel-Dehnung" als "Beinbeuger-Abdeckung" von
+    /// Phase 3 Teil 2: Dehnungen sind nie Arbeitssaetze (vorher
+    /// konnte z.B. "Hamstring Stretch" als "Beinbeuger-Abdeckung" von
     /// Koerpergewicht-Nutzern gewaehlt werden), und Konditionierungsdrills
     /// (Burpees, Hampelmann ...) bleiben nur fuer Muskelgruppen im Pool, die
     /// sonst GAR keine Krafttrainings-Uebung haben (z.B. Kurzhantel-Core).
@@ -410,22 +401,11 @@ public enum PlanGenerator {
         }
     }
 
-    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
-    /// Issue #308): vorher filterte dieser Pool ausschliesslich nach der groben
-    /// `Equipment`-Kategorie (Langhantel/Kurzhantel/...) — eine Uebung mit
-    /// annotiertem `equipmentRequirement` (z.B. "T-Bar Rudern" braucht eine
-    /// Landmine) konnte so ausgewaehlt werden, obwohl der Nutzer das konkrete
-    /// Geraet nie bestaetigt hat. `equipmentProfile` ist `nil` fuer
-    /// Bestandsplaene ohne dieses Feld (siehe `PlanGeneratorInput`-Doku) — dann
-    /// bleibt das bisherige, rein kategoriebasierte Verhalten unveraendert.
-    /// P1-Review (Issue #314): die Equipment-Pruefung (inkl. Fail-safe fuer
-    /// fehlendes `equipmentRequirement` bei bekanntem Profil) lebt jetzt
-    /// vollstaendig im gemeinsamen Gate (`ExerciseEligibilityGate`) statt hier
-    /// separat dupliziert zu sein — siehe dessen `equipmentProfile`-Doku.
     private static func strengthCandidates(
         for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?,
         equipmentProfile: UserEquipmentProfile?, experienceTrack: ExperienceTrack?,
-        firstWeekIntensity: FirstWeekIntensity?, shuffle: Bool
+        firstWeekIntensity: FirstWeekIntensity?, shuffle: Bool,
+        focus: TrainingFocus = .balanced
     ) -> [Candidate] {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
@@ -437,14 +417,6 @@ public enum PlanGenerator {
         let (sets, repsMin, repsMax, restSeconds, targetRir) = strengthVolume(
             for: selection.experience, goal: goal, track: experienceTrack, firstWeekIntensity: firstWeekIntensity
         )
-        // Befund 8 (Issue #310): die alte, rein dauerbasierte Formel konnte das
-        // Zeitbudget der Basisauswahl bereits bei kurzen/anspruchsvollen
-        // Kombinationen (z.B. advanced + kurze Session) ueberschreiten, bevor
-        // `ensureWeeklyMuscleCoverage` ueberhaupt zum Zug kam. `min(...)` mit der
-        // alten Formel stellt sicher, dass sich am Ergebnis nur dort etwas
-        // aendert, wo die alte Formel tatsaechlich zu viel versprochen hat -
-        // jede Session, deren altes Ergebnis schon ins Budget passte, bleibt
-        // bytegleich (siehe Testmatrix in PlanGeneratorTests.swift).
         let exerciseCountByDuration = max(3, min(7, selection.sessionDurationMinutes / 7))
         // Typische Wiederholungsuebung als Referenz fuer die Obergrenze; die tatsaechlichen Kosten
         // (Haltezeiten, hohe Wiederholungszahlen) prueft der Budget-Waechter in der Auswahl unten.
@@ -497,23 +469,69 @@ public enum PlanGenerator {
             var selectedSpecs: [ExerciseTemplateSpec] = []
             var pickedMuscles: [MuscleGroup] = []
             var hardness = 0.0
-            var muscleCursor = selection.daysPerWeek < 4 ? dayIndex : 0
-            var guardCount = 0
-            // CNS-Last-Tracking (der fruehere Equipment-Vielfaltsbonus je Tag entfaellt, siehe `selectionBias`).
+>>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
             var cnsLoadToday = 0.0
             var secondsToday = 0
-            let maxPicksForAnyMuscle = byMuscle.values.map(\.count).max() ?? 1
-            while selectedSpecs.count < exerciseCount, guardCount < dayMuscleOrder.count * maxPicksForAnyMuscle {
-                defer { guardCount += 1 }
-                let muscle = dayMuscleOrder[muscleCursor % dayMuscleOrder.count]
-                muscleCursor += 1
-                guard let group = byMuscle[muscle], !group.isEmpty else { continue }
-                // Review PR #317: nur Uebungen, die nach echter Rechnung (Haltezeiten, hohe Wdh.) noch ins
-                // Budget passen - die erste Uebung eines Tages bleibt immer erlaubt (Mindestinhalt).
-                let available = group.filter { c in
-                    !selectedSpecs.contains(where: { $0.name == c.name })
-                        && (selectedSpecs.isEmpty || secondsToday + additionCost(c) <= budgetSeconds)
+            func pick(from order: [MuscleGroup], target: Int) {
+                var cursor = 0
+                var gc = 0
+                let maxPicks = byMuscle.values.map(\.count).max() ?? 1
+                while selectedSpecs.count < target, gc < order.count * maxPicks {
+                    defer { gc += 1 }
+                    let muscle = order[cursor % order.count]
+                    cursor += 1
+                    guard let group = byMuscle[muscle], !group.isEmpty else { continue }
+                    // Review PR #317: nur Uebungen, die nach echter Rechnung (Haltezeiten, hohe Wdh.) noch ins
+                    // Budget passen - die erste Uebung eines Tages bleibt immer erlaubt (Mindestinhalt).
+                    let available = group.filter { c in
+                        !selectedSpecs.contains(where: { $0.name == c.name })
+                            && (selectedSpecs.isEmpty || secondsToday + additionCost(c) <= budgetSeconds)
+                    }
+                    guard !available.isEmpty else { continue }
+                    let spec = shuffle
+                        ? available.randomElement()!
+                        : available.max(by: {
+                            exerciseScore($0, goal: goal, experience: selection.experience,
+                                          cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
+                            < exerciseScore($1, goal: goal, experience: selection.experience,
+                                             cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
+                        })!
+                    selectedSpecs.append(spec)
+                    pickedMuscles.append(muscle)
+                    cnsLoadToday += spec.cnsDemandFactor
+                    secondsToday += additionCost(spec)
+                    hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
                 }
+            }
+            if focus == .balanced {
+                let startAt = selection.daysPerWeek < 4 ? dayIndex % dayMuscleOrder.count : 0
+                let rotated = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+                pick(from: rotated, target: exerciseCount)
+            } else {
+                // Gleiche Tages-Rotation wie balanced, damit Fuell-Pick pro Tag variiert.
+                let fillerOrder: [MuscleGroup]
+                if selection.daysPerWeek < 4 {
+                    let startAt = dayIndex % dayMuscleOrder.count
+                    fillerOrder = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+                } else {
+                    fillerOrder = dayMuscleOrder
+                }
+                let q = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
+                                               daysPerWeek: selection.daysPerWeek, focus: focus)
+                if q == 0 {
+                    pick(from: fillerOrder, target: exerciseCount)
+                } else {
+                    let region = focus.region!
+                    let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
+                        + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
+                    // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
+                    // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
+                    pick(from: focusMuscleOrder, target: q)
+                    // Bereits gewaehnte Muskeln ausschliessen (verhindert Doppelplanung z.B. Waeden)
+                    let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
+                    pick(from: fillerExcludingFocusPicked, target: exerciseCount)
+                }
+<<<<<<< HEAD
                 guard !available.isEmpty else { continue }
                 let spec = shuffle
                     ? available.randomElement()!
@@ -528,6 +546,7 @@ public enum PlanGenerator {
                 cnsLoadToday += spec.cnsDemandFactor
                 secondsToday += additionCost(spec)
                 hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
+=======
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
             // dann absteigend nach Erholungsanforderung, Ermuedungs-Puffer.
@@ -654,8 +673,7 @@ public enum PlanGenerator {
         }
     }
 
-    /// Phase 3 (Issue #310, "Sinnvolle Wochenstruktur fuer 1-7 Trainingstage"):
-    /// ab 4 Tagen/Woche bekommt jeder Tag einen erkennbaren Split-Typ statt der
+    /// Ab 4 Tagen/Woche bekommt jeder Tag einen erkennbaren Split-Typ statt der
     /// flachen Ganzkoerper-Rotation. 1-3 Tage bleiben `.fullBody` (siehe Aufrufer
     /// in `strengthCandidates`, der dafuer das alte Cursor-Verhalten beibehaelt).
     /// Der letzte von 7 Tagen ist bewusst wieder `.fullBody` statt eines
@@ -737,7 +755,7 @@ public enum PlanGenerator {
     /// wird sie uebersprungen statt eine unzugaengliche Uebung zu erzwingen
     /// (dieselbe Konvention wie ueberall sonst in dieser Datei). EMOM-Tage
     /// (fixe, zeitgetaktete Uebungszahl) sind nie Ziel der Ergaenzung.
-    // Bugfix (Audit): war `Set<MuscleGroup>` - Swifts Hasher nutzt einen
+    // War `Set<MuscleGroup>` - Swifts Hasher nutzt einen
     // zufaelligen Prozess-Seed, Set-Iterationsreihenfolge ist deshalb NICHT
     // ueber zwei Prozesslaeufe hinweg garantiert gleich. Das widersprach dem
     // deterministischen `shuffle: false`-Vertrag von `generate(from:)`, auf
@@ -763,7 +781,7 @@ public enum PlanGenerator {
     private static func rankedForCoverage(
         _ candidates: [ExerciseTemplateSpec], goal: TrainingGoal, experience: DifficultyLevel, isShortSession: Bool
     ) -> [ExerciseTemplateSpec] {
-        // Mehrgelenksuebungen bevorzugt (Issue #310): eine Kniebeuge/Rumaenisches
+        // Mehrgelenksuebungen bevorzugt: eine Kniebeuge/Rumaenisches
         // Kreuzheben deckt mehr ab als ein Beinstrecker/Beincurl.
         func score(_ spec: ExerciseTemplateSpec) -> Double {
             goalFit(spec, goal) - mediaPenalty(for: spec) + selectionBias(for: spec, experience: experience)
@@ -818,7 +836,7 @@ public enum PlanGenerator {
             guard let available = byMuscle[muscle]?.filter({ !usedNames.contains($0.name) }), !available.isEmpty else { continue }
             let ranked = rankedForCoverage(available, goal: goal, experience: experience, isShortSession: isShortSession)
 
-            // Befund 8 (Issue #310): zuerst das SPARE Zeitbudget nutzen (nur Tage, die noch mindestens
+            // Befund 8: zuerst das SPARE Zeitbudget nutzen (nur Tage, die noch mindestens
             // einen 2-Satz-Zusatz fassen) - der beste Kandidat, der irgendwo hineinpasst. Reicht es
             // nirgends, wird eine entbehrliche Uebung ERSETZT statt das Budget zu sprengen.
             var placed = false
@@ -856,7 +874,7 @@ public enum PlanGenerator {
         return result
     }
 
-    /// Phase 3 Teil 2 (Issue #310, Befund 8): die Uebung, die ersetzt werden darf,
+    /// Phase 3 Teil 2: die Uebung, die ersetzt werden darf,
     /// ohne eine grosse Muskelgruppe oder ein Grundmuster der Woche zu verlieren -
     /// ein Nicht-Major-Muskel (Arme/Waden) oder ein Muskel/Muster, das die Woche
     /// mehrfach enthaelt. Bevorzugt die "wertloseste" (Isolation, niedriger
@@ -927,7 +945,7 @@ public enum PlanGenerator {
         usedNames.insert(replacement.name)
     }
 
-    /// Phase 3 Teil 2 (Issue #310): "horizontales und vertikales Druecken und
+    /// Phase 3 Teil 2: "horizontales und vertikales Druecken und
     /// Ziehen, knie- und huefdominante Muster". Fehlt der Woche ein Grundmuster,
     /// das der Pool hergibt, wird eine Uebung durch eine Mehrgelenksuebung dieses
     /// Musters ERSETZT - nie ergaenzt (Anzahl und Zeitbudget bleiben unveraendert).
@@ -1073,7 +1091,7 @@ public enum PlanGenerator {
             nextLetterIndex[baseName] = letterIndex + 1
             let suffix = disambiguationSuffix(for: letterIndex)
             candidates[index].name = "\(baseName) \(suffix)"
-            // DEL-247: derselbe rohe (nicht zu lokalisierende) Buchstaben-
+            // Derselbe rohe (nicht zu lokalisierende) Buchstaben-
             // Suffix wird ans `#`-Ende des Keys gehaengt - siehe
             // Datei-Kommentar fuer das Format. Kollidiert nie mit dem
             // "Ganzkoerper N"-Fallback-Suffix aus `muscleFocusKey`, weil
@@ -1148,11 +1166,6 @@ public enum PlanGenerator {
         var muscleCursor = 0
         var guardCount = 0
         let effectiveMinutes = min(30, max(10, sessionDurationMinutes))
-        // Befund (Issue #310, "Tatsaechliches Zeitbudget"): die Haerte nutzte
-        // bisher immer `sets: 3`, unabhaengig von `effectiveMinutes` - ein
-        // 10-Minuten- und ein 30-Minuten-EMOM bekamen dieselbe Einordnung,
-        // obwohl die 4 Uebungen bei laengerer Dauer entsprechend mehr Runden
-        // durchlaufen (ca. 1 Runde/4 Min.).
         let rounds = max(1, effectiveMinutes / 4)
         while exercises.count < 4, guardCount < muscleOrder.count * 2 {
             defer { guardCount += 1 }
@@ -1225,7 +1238,6 @@ public enum PlanGenerator {
         case .intermediate: base = (3, 8, 12, 90)
         case .advanced:     base = (4, 6, 10, 100)
         }
-        // #318 Punkt 4: dieselbe Regel (`ReturnerDosing`) gilt fuer Vorlagen-Plaene.
         let isReturner = ReturnerDosing.applies(track: track, firstWeekIntensity: firstWeekIntensity)
         let sets = isReturner ? ReturnerDosing.sets(base.sets) : base.sets
         func reserve(_ rir: Float) -> Float { isReturner ? ReturnerDosing.reserve(rir) : rir }
@@ -1243,8 +1255,7 @@ public enum PlanGenerator {
 
     // MARK: - Exercise scoring (F1–F4)
 
-    /// Gesamtscore einer Uebung im Kontext des aktuellen Tages und der Woche.
-    /// Alle Gewichte addieren sich zu 1.0 im Best-Case (keine Penalties).
+>>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
     static func exerciseScore(
         _ spec: ExerciseTemplateSpec,
         goal: TrainingGoal,
@@ -1252,18 +1263,18 @@ public enum PlanGenerator {
         cnsLoadToday: Double,
         weeklyNames: Set<String>
     ) -> Double {
-        // F1 (35 %): Ziel-Passgenauigkeit
         let gf = goalFit(spec, goal) * 0.35
         // F2: Equipment-Praeferenz/Behelfsuebung (`selectionBias`). P1 Planwahl: ersetzt den frueheren Vielfaltsbonus
         // (+0.15 je Geraeteart, die der Tag noch nicht nutzte) - er erzwang "eine Uebung pro Geraeteart" und hob
         // Behelfs- und Zusatzgeraete-Uebungen in Studio-Plaene, statt die am besten passende Uebung zu waehlen.
         let ev = selectionBias(for: spec, experience: experience)
+<<<<<<< HEAD
         // F3 (40 % Strafe): technische Komplexitaet penalisieren je nach Erfahrung
+=======
         let threshold = technicalThreshold(experience)
         let tp = max(0, spec.technicalComplexityFactor - threshold) * 0.40
         // CNS-Ueberlastungs-Penalty: Compound-Stapelung bremsen
         let cnsOverload = max(0, cnsLoadToday + spec.cnsDemandFactor - 2.0) * 0.20
-        // F4 (10 % Strafe): Soft-Wochenwiederholung — bereits diese Woche genutzt
         let rp = weeklyNames.contains(spec.name) ? 0.10 : 0.0
         return 0.50 + gf + ev - tp - cnsOverload - rp - mediaPenalty(for: spec)
     }
@@ -1283,7 +1294,7 @@ public enum PlanGenerator {
         ExerciseMediaProvider.gifFileName(forExerciseName: spec.name) == nil ? 0.08 : 0.0
     }
 
-    /// P1 Planwahl: Rangkorrektur neben `mediaPenalty` - EINE Stelle fuer alle Ranglisten der Auswahl
+    /// Rangkorrektur neben `mediaPenalty` - EINE Stelle fuer alle Ranglisten der Auswahl
     /// (`exerciseScore`, Muskel- und Mustergaenzung), damit keine davon sie umgeht.
     ///  - Einsteiger: Maschine/Kabel vor Kurzhantel vor Langhantel (leicht erlernbar, gut kontrollierbar). Nur ein
     ///    Ranking bei sonst vergleichbarer Eignung - Ziel-Passung und Technik-Malus bleiben massgeblich, nie ein
@@ -1408,7 +1419,7 @@ public enum PlanGenerator {
         spec.axialLoadFactor >= 0.90 && spec.cnsDemandFactor >= 0.80
     }
 
-    /// Bugfix (Nutzer-Feedback): gemeinsamer Gruppierungs-Helfer fuer
+    /// Gemeinsamer Gruppierungs-Helfer fuer
     /// `strengthCandidates`/`kettlebellEmomCandidate` - mischt jede
     /// Muskelgruppen-Liste GENAU EINMAL (nicht bei jedem einzelnen Zugriff),
     /// bevor `dayIndex % group.count` daraus auswaehlt. Ein Mischen pro
@@ -1465,7 +1476,7 @@ public enum PlanGenerator {
     /// Gym-Fachbegriffe (siehe z.B. `DaySpec(name: "Push & Core", ...)` in
     /// `ProgramTemplates.swift` und den DE-Wert von `muscle.core`).
     ///
-    /// DEL-247: `germanLabel`/`localizationKey` sitzen bewusst NEBENEINANDER
+    /// `germanLabel`/`localizationKey` sitzen bewusst NEBENEINANDER
     /// in derselben Switch-Anweisung (statt in zwei getrennten Funktionen
     /// wie zuvor) - der Compiler erzwingt so Exhaustivitaet fuer BEIDE
     /// Repraesentationen gleichzeitig, sie koennen nicht mehr auseinander-
@@ -1507,7 +1518,7 @@ public enum PlanGenerator {
 
     /// Erste zwei UNTERSCHIEDLICHEN Muskel-Kategorien aus den tatsaechlich
     /// gewaehlten Uebungen, in Auftrittsreihenfolge - gemeinsame Auswahl-
-    /// Logik fuer `muscleFocusLabel`/`muscleFocusKey` (DEL-247), die nur
+    /// Logik fuer `muscleFocusLabel`/`muscleFocusKey`, die nur
     /// noch unterschiedlich FORMATIEREN muessen, nicht mehr getrennt
     /// AUSWAEHLEN. Leer, wenn nichts Eindeutiges herauskommt (leerer Tag
     /// oder mehr als zwei Kategorien gleichmaessig vertreten) - beide
@@ -1530,7 +1541,7 @@ public enum PlanGenerator {
         return categories.map(\.germanLabel).joined(separator: " & ")
     }
 
-    /// DEL-247: Key-Pendant zu `muscleFocusLabel` - siehe Datei-Kommentar
+    /// Key-Pendant zu `muscleFocusLabel` - siehe Datei-Kommentar
     /// fuer das `key1&key2`-Format. Der "Ganzkoerper N"-Fallback kodiert
     /// die Zahl als rohes `#`-Suffix (nicht zu lokalisieren - Ziffern
     /// brauchen in DE/EN/TR keine Uebersetzung).
@@ -1548,12 +1559,12 @@ public enum PlanGenerator {
     /// Typologie fuer Lauf-Einheiten. Bewusst nur intern in diesem
     /// Generator, keine neuen Felder auf `ExerciseSpec`/`Exercise`: eine
     /// Zone entscheidet lediglich Tages-Titel, welche existierende
-    /// Library-Uebung ("Easy Run"/"Long Run"/"Intervalle") gewaehlt wird,
+    /// Library-Uebung ("Easy Run"/"Long Run"/"Intervals") gewaehlt wird,
     /// Ziel-Dauer und Haerte zum Erzeugungs-Zeitpunkt - sie muss danach
     /// nirgendwo mehr gelesen werden. "Long Run" steht fuer die Tempo-
     /// Zone ein: die Library hat keine eigene Tempo-Lauf-Uebung, aber
     /// "Long Run"s DEL-098-Faktoren (0.70/0.35 systemisch/CNS) liegen
-    /// bereits sinnvoll zwischen "Easy Run" (0.50/0.25) und "Intervalle"
+    /// bereits sinnvoll zwischen "Easy Run" (0.50/0.25) und "Intervals"
     /// (0.75/0.55).
     private enum RunZone: Equatable {
         case easy, tempo, interval
@@ -1562,7 +1573,7 @@ public enum PlanGenerator {
             switch self {
             case .easy:     return "Easy Run"
             case .tempo:    return "Tempo Run"
-            case .interval: return "Intervalle"
+            case .interval: return "Intervals"
             }
         }
 
@@ -1572,11 +1583,11 @@ public enum PlanGenerator {
             switch self {
             case .easy:     return "Ruhiger Lauf"
             case .tempo:    return "Tempolauf"
-            case .interval: return "Intervalle"
+            case .interval: return "Intervals"
             }
         }
 
-        /// DEL-247: echte NEUE Keys (Namespace `planBuilder.day.*`) - anders
+        /// Echte NEUE Keys (Namespace `planBuilder.day.*`) - anders
         /// als die Trainingsart-/Muskel-Fokus-Keys gibt es fuer diese drei
         /// Lauf-Zonen-Titel noch keine wiederverwendbare Entsprechung.
         /// Bewusst UNABHAENGIG von `exercise.name.intervals` etc., obwohl der
@@ -1626,7 +1637,7 @@ public enum PlanGenerator {
                     name: title,
                     localizationKey: titleKey,
                     exercises: [ExerciseSpec(
-                        name: "Radfahren (outdoor)",
+                        name: "Outdoor Cycling",
                         sets: 1, repsMin: 0, repsMax: 0,
                         isCardio: true,
                         targetDurationMinutes: selection.sessionDurationMinutes,
@@ -1689,9 +1700,6 @@ public enum PlanGenerator {
                 enduranceSportKind: .running
             )
         }
-        // Bugfix (Audit): der 3-Zonen-Zyklus wiederholt sich ab Tag 4 (z.B.
-        // 5x/Woche -> Tag 1 und 4 beide "Ruhiger Lauf") - ohne Disambiguierung
-        // stehen dann zwei identisch benannte Lauf-Tage in der Uebersicht.
         disambiguateDuplicateNames(&result)
         return result
     }
@@ -1700,8 +1708,8 @@ public enum PlanGenerator {
     /// Auf Zeit) bekommen eine einzelne, wiederholte Cardio-Uebung statt
     /// mehrerer Kraft-Uebungen pro Runde - "dieselbe Mechanik, nur mit einer
     /// Uebung" (README-Formulierung). Referenziert bewusst die eigenen
-    /// "Lauf-Intervall"/"Rad-Intervall"-Library-Eintraege statt "Easy Run"/
-    /// "Radfahren (outdoor)" wiederzuverwenden: nur die neuen Eintraege sind
+    /// "Run Interval"/"Cycling Interval"-Library-Eintraege statt "Easy Run"/
+    /// "Outdoor Cycling" wiederzuverwenden: nur die neuen Eintraege sind
     /// `isTimeBased` (siehe `ExerciseLibraryData`), also zeigt
     /// `timedFormatTargetLabel` in DeltiqUI korrekt "N Sek." statt "N
     /// Wdh." - exakt derselbe Anzeige-Pfad, den Bodyweight-Holds (Plank im
@@ -1716,7 +1724,7 @@ public enum PlanGenerator {
         for selection: PlanGeneratorTypeSelection,
         format: WorkoutTimeFormat
     ) -> [Candidate] {
-        let exerciseName = selection.kind == .running ? "Lauf-Intervall" : "Rad-Intervall"
+        let exerciseName = selection.kind == .running ? "Run Interval" : "Cycling Interval"
         // 40 Sek. Arbeit passt in jedes der drei Formate: laesst bei EMOM
         // Puffer bis zur vollen Minute, ist bei AMRAP ein uebliches
         // Intervall-Mass, und ergibt bei Auf Zeit (5 Runden) ein kurzes,
@@ -1763,8 +1771,6 @@ public enum PlanGenerator {
                 enduranceSportKind: selection.kind
             )
         }
-        // Gleicher Bugfix wie beim uniformen Radfahren-Zweig oben: mehrere
-        // Tage derselben Trainingsart brauchen eindeutige Titel.
         disambiguateDuplicateNames(&result)
         return result
     }

@@ -110,9 +110,9 @@ final class BaselinePlanFilterTests: XCTestCase {
         let veryLowPush = BaselineBands(push: .veryLow, legs: .moderate, pull: .moderate, core: .moderate, cardio: .unknown)
         let result = PlanGenerator.generate(from: bodyweightInput(bands: veryLowPush))
         let allExerciseNames = result.days.flatMap { $0.spec.exercises.map(\.name) }
-        XCTAssertFalse(allExerciseNames.contains("Liegestütze"),
+        XCTAssertFalse(allExerciseNames.contains("Push-Up"),
                        "veryLow push band must exclude standard push-ups")
-        XCTAssertFalse(allExerciseNames.contains("Breite Liegestütze"),
+        XCTAssertFalse(allExerciseNames.contains("Wide Push-Up"),
                        "veryLow push band must exclude wide push-ups")
     }
 
@@ -120,11 +120,11 @@ final class BaselinePlanFilterTests: XCTestCase {
         let veryLowPush = BaselineBands(push: .veryLow, legs: .moderate, pull: .moderate, core: .moderate, cardio: .unknown)
         let result = PlanGenerator.generate(from: bodyweightInput(bands: veryLowPush))
         let allExerciseNames = result.days.flatMap { $0.spec.exercises.map(\.name) }
-        // "Liegestütze (Knie)" has no baselineMinBand — must remain eligible
+        // "Knee Push-Up" has no baselineMinBand — must remain eligible
         // (at least one day should have beginner bodyweight exercises for chest)
-        let hasKneeOrAlternative = allExerciseNames.contains("Liegestütze (Knie)")
-            || allExerciseNames.contains("Pike Liegestütze")
-            || allExerciseNames.contains("Liegestütz aufwärts")
+        let hasKneeOrAlternative = allExerciseNames.contains("Knee Push-Up")
+            || allExerciseNames.contains("Pike Push-up")
+            || allExerciseNames.contains("Incline Push-Up")
         XCTAssertTrue(hasKneeOrAlternative,
                       "veryLow push user must still receive an accessible chest alternative")
     }
@@ -226,22 +226,22 @@ final class BaselinePlanFilterTests: XCTestCase {
     func testBaselineSubstituteBlockedPushUp() {
         let veryLowPush = BaselineBands(push: .veryLow, legs: .moderate, pull: .moderate,
                                         core: .moderate, cardio: .unknown)
-        let blocked = ExerciseSpec(name: "Liegestütze", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+        let blocked = ExerciseSpec(name: "Push-Up", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
         let result = ExerciseAlternativeFinder.baselineSubstitute(
             blocked, bands: veryLowPush, equipmentPool: [.bodyweight])
         XCTAssertNotNil(result, "A blocked push-up with accessible bodyweight alternatives must substitute, not skip")
-        XCTAssertNotEqual(result?.name, "Liegestütze",
+        XCTAssertNotEqual(result?.name, "Push-Up",
                           "Blocked push-up must be replaced for veryLow push band")
     }
 
     func testBaselineSubstituteAccessibleExerciseUnchanged() {
         let highBands = BaselineBands(push: .high, legs: .high, pull: .high,
                                       core: .high, cardio: .unknown)
-        let spec = ExerciseSpec(name: "Liegestütze", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+        let spec = ExerciseSpec(name: "Push-Up", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
         let result = ExerciseAlternativeFinder.baselineSubstitute(
             spec, bands: highBands, equipmentPool: [.bodyweight])
         XCTAssertNotNil(result, "Accessible exercise must be returned unchanged")
-        XCTAssertEqual(result?.name, "Liegestütze",
+        XCTAssertEqual(result?.name, "Push-Up",
                        "Exercise accessible for high band must remain unchanged")
     }
 
@@ -259,7 +259,7 @@ final class BaselinePlanFilterTests: XCTestCase {
     func testBaselineSubstituteAlternativePreservesSetCount() {
         let veryLowPush = BaselineBands(push: .veryLow, legs: .moderate, pull: .moderate,
                                         core: .moderate, cardio: .unknown)
-        let blocked = ExerciseSpec(name: "Liegestütze", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 90)
+        let blocked = ExerciseSpec(name: "Push-Up", sets: 4, repsMin: 8, repsMax: 12, restSeconds: 90)
         let result = ExerciseAlternativeFinder.baselineSubstitute(
             blocked, bands: veryLowPush, equipmentPool: [.bodyweight])
         XCTAssertNotNil(result, "A blocked push-up with accessible bodyweight alternatives must substitute")
@@ -267,29 +267,29 @@ final class BaselinePlanFilterTests: XCTestCase {
     }
 
     func testBaselineSubstituteNeverReturnsSilentlyBlockedExercise() {
-        // "Klimmzüge" is a confirmed library entry (baselineMinBand: .low, equipment: .bodyweight,
+        // "Pull-Up" is a confirmed library entry (baselineMinBand: .low, equipment: .bodyweight,
         // equipmentRequirement: .item(.pullUpBar)). With veryLow pull and pool [.bodyweight],
-        // pass 1 may find "Australian Pull-ups" (back, no baselineMinBand, pool check passes).
+        // pass 1 may find "Australian Pull-Up" (back, no baselineMinBand, pool check passes).
         // The invariant: the original blocked exercise must NEVER be returned unchanged.
         let veryLowAll = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow,
                                        core: .veryLow, cardio: .unknown)
-        let blocked = ExerciseSpec(name: "Klimmzüge", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
+        let blocked = ExerciseSpec(name: "Pull-Up", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
         let result = ExerciseAlternativeFinder.baselineSubstitute(
             blocked, bands: veryLowAll, equipmentPool: [.bodyweight])
         if let r = result {
-            XCTAssertNotEqual(r.name, "Klimmzüge",
+            XCTAssertNotEqual(r.name, "Pull-Up",
                               "A demonstrably blocked exercise must never be silently returned unchanged")
         }
         // nil is also valid — the caller tracks it as a BaselineConflict
     }
 
     func testBaselineSubstituteReturnsNilWhenNoAccessibleAlternative() {
-        // "Klimmzüge" blocked (veryLow pull, .low gate), pool empty → pass 1 finds nothing.
+        // "Pull-Up" blocked (veryLow pull, .low gate), pool empty → pass 1 finds nothing.
         // Pass 2 uses strictBodyweight: all back bodyweight exercises require .item(.pullUpBar)
         // so none pass requiresNoPhysicalItem → nil.
         let veryLowAll = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow,
                                        core: .veryLow, cardio: .unknown)
-        let blocked = ExerciseSpec(name: "Klimmzüge", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
+        let blocked = ExerciseSpec(name: "Pull-Up", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
         let result = ExerciseAlternativeFinder.baselineSubstitute(
             blocked, bands: veryLowAll, equipmentPool: [])
         XCTAssertNil(result,
@@ -301,7 +301,7 @@ final class BaselinePlanFilterTests: XCTestCase {
         guard let template = ProgramTemplates.all.first(where: { $0.id == "push_pull_legs_7x" }) else {
             return XCTFail("PPL 7x template not found")
         }
-        // veryLow pull → "Klimmzüge (weit)" in Pull A is blocked; empty pool → no alternative
+        // veryLow pull → "Wide-Grip Pull-Up" in Pull A is blocked; empty pool → no alternative
         let veryLowAll = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow,
                                        core: .veryLow, cardio: .unknown)
         let profile = UserEquipmentProfile(availability: [:])
@@ -321,7 +321,7 @@ final class BaselinePlanFilterTests: XCTestCase {
     /// Anfaenger-Ersatz: die Uebung faellt weg, der Konflikt ist sichtbar, der Tag bleibt benutzbar (kein kritischer Konflikt).
     func testKettlebellBeginnerKeepsDumbbellRDLExceptForVeryLowLegs() throws {
         let template = try XCTUnwrap(ProgramTemplates.all.first { $0.id == "kettlebell_beginner" })
-        let rdl = "Rumänisches Kreuzheben (KH)"
+        let rdl = "Dumbbell Romanian Deadlift"
         func selection(legs: BaselineBand) -> ResolvedPlanSelection {
             PlanSelectionResolver.resolve(
                 template: template, profile: .gymFull,
@@ -431,9 +431,9 @@ final class BaselinePlanFilterTests: XCTestCase {
     /// P0: an empty-day conflict must set isCritical = true.
     /// Minimal targeted case: one non-rest day with only a blocked exercise + empty pool → isCritical.
     func testCriticalConflictIsFlaggedOnEmptyDay() {
-        // "Klimmzüge (weit)" has baselineMinBand: .low — blocked with veryLow pull.
+        // "Wide-Grip Pull-Up" has baselineMinBand: .low — blocked with veryLow pull.
         // Empty equipment pool + no profile → no substitute found → day becomes empty → isCritical.
-        let blocked = ExerciseSpec(name: "Klimmzüge (weit)", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
+        let blocked = ExerciseSpec(name: "Wide-Grip Pull-Up", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 120)
         let day = DaySpec(name: "Pull", type: .pull, sequenceIndex: 1, exercises: [blocked])
         let profile = UserEquipmentProfile(availability: [:])
         let selection = ResolvedPlanSelection(
@@ -510,11 +510,11 @@ final class BaselinePlanFilterTests: XCTestCase {
     }
 
     func testRealAdvancedUnannotatedExerciseIsGatedForVeryLowTestedUser() {
-        // "Kreuzheben (konventionell)": .advanced, kein explizites baselineMinBand —
+        // "Conventional Deadlift": .advanced, kein explizites baselineMinBand —
         // genau der Fall aus der PR-Beschreibung ("besonders anspruchsvolle
         // Uebungen ohne Baseline-Annotation duerfen nicht ungeprueft im
         // Anfaengerplan landen").
-        guard let spec = ExerciseLibraryData.byName["Kreuzheben (konventionell)"] else {
+        guard let spec = ExerciseLibraryData.byName["Conventional Deadlift"] else {
             return XCTFail("Kreuzheben (konventionell) missing from catalog")
         }
         XCTAssertNil(spec.baselineMinBand, "Precondition: this exercise has no explicit annotation")
@@ -529,7 +529,7 @@ final class BaselinePlanFilterTests: XCTestCase {
         // Uebungen weiterhin durchlassen — neu gesperrt werden nur
         // tatsaechlich als veryLow GETESTETE Nutzer, nicht der haeufigste
         // "Test uebersprungen"-Default.
-        guard let spec = ExerciseLibraryData.byName["Kreuzheben (konventionell)"] else {
+        guard let spec = ExerciseLibraryData.byName["Conventional Deadlift"] else {
             return XCTFail("Kreuzheben (konventionell) missing from catalog")
         }
         XCTAssertTrue(BaselineBands.conservative.band(for: spec.primaryMuscle).meetsMinimum(spec.effectiveBaselineMinBand ?? .veryLow),
@@ -544,7 +544,7 @@ final class BaselinePlanFilterTests: XCTestCase {
         )
         let result = PlanGenerator.generate(from: planInput)
         let allNames = result.days.flatMap { $0.spec.exercises.map(\.name) }
-        XCTAssertFalse(allNames.contains("Kreuzheben (konventionell)"),
+        XCTAssertFalse(allNames.contains("Conventional Deadlift"),
             "veryLow-tested user must not receive the advanced, unannotated Kreuzheben")
     }
 }

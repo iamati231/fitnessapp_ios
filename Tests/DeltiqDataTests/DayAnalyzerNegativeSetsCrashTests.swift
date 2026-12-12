@@ -13,7 +13,7 @@ import DeltiqCore
 final class DayAnalyzerNegativeSetsCrashTests: XCTestCase {
 
     func testAnalyzeDoesNotCrashOnNegativeSets() throws {
-        let exercise = Exercise(name: "Kniebeuge", sets: -2)
+        let exercise = Exercise(name: "Back Squat", sets: -2)
 
         let analysis = try XCTUnwrap(DayAnalyzer.analyze(exercises: [exercise]))
 

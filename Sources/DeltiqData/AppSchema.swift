@@ -6,22 +6,6 @@ import SwiftData
 /// new `@Model` class lands in `Sources/DeltiqData/` — the App-Target's entry
 /// point reads it via `.modelContainer(for: AppSchema.types)` and never needs to
 /// list models manually.
-///
-/// Use from the App entry point:
-///
-/// ```swift
-/// import SwiftUI
-/// import DeltiqUI
-/// import DeltiqData
-///
-/// @main
-/// struct Deltiq: App {
-///     var body: some Scene {
-///         WindowGroup { RootView() }
-///             .modelContainer(for: AppSchema.types)
-///     }
-/// }
-/// ```
 public enum AppSchema {
     /// All persistent models the app stores. Keep this list current — every new
     /// `@Model` class needs an entry, otherwise SwiftData throws at startup

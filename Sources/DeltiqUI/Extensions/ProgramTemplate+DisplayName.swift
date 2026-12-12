@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import DeltiqCore
 
-/// DEL-115: Lokalisierter Display-Name fuer `ProgramTemplate`.
+/// Lokalisierter Display-Name fuer `ProgramTemplate`.
 ///
 /// **Vertrag (analog zu `ExerciseTemplate.displayName`):**
 ///   * Wenn `localizationKey` non-nil + non-empty ist (alle 14 Shipped-
@@ -27,7 +27,7 @@ extension ProgramTemplate {
         return name
     }
 
-    /// DEL-116: Lokalisierter Tagline-Helper.
+    /// Lokalisierter Tagline-Helper.
     /// Vertrag analog zu `displayName` — Catalog-Lookup wenn Key gesetzt,
     /// sonst Fallback auf das rohe `tagline`-Feld.
     public var displayTagline: String {
@@ -37,7 +37,6 @@ extension ProgramTemplate {
         return tagline
     }
 
-    /// DEL-116: Lokalisierter Focus-Label-Helper.
     public var displayFocus: String {
         if let key = focusKey, !key.isEmpty {
             return String(localized: String.LocalizationValue(key), bundle: .module)
@@ -45,7 +44,6 @@ extension ProgramTemplate {
         return focus
     }
 
-    /// DEL-116: Lokalisierter Description-Helper.
     public var displayDescription: String {
         if let key = descriptionKey, !key.isEmpty {
             return String(localized: String.LocalizationValue(key), bundle: .module)

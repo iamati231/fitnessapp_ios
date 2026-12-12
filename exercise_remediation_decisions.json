@@ -3,29 +3,29 @@
   "_readme": "Issue #314 Teil 2: fachliche Entscheidung fuer jeden der 62 'WEAK'-Faelle aus exercise_replacement_candidates.json (kein sicherer mechanischer Treffer, echte Pruefung noetig). Methode pro Fall: 1) existiert eine bereits aktive, korrekt bebilderte Schwester-Uebung, die dieselbe Bewegung+Equipment-Klasse abdeckt? -> deactivate. 2) sonst: volltextliche Pruefung der Top-Kandidaten-Instruktionen aus exercises.json + Kollisionspruefung gegen alle 207 bestehenden exercise_gif_overrides.json-Eintraege (keine zwei Uebungen teilen sich ein GIF). 3) kein sicherer Kandidat -> bleibt wie bisher ohne GIF (kein erzwungener Fehlgriff). 'applied_this_pr' ist bereits umgesetzt; 'pending_license_apply_when_bundled' ist die vollstaendige Ersatzmatrix (Punkt 4 des Nutzer-Auftrags) -- Zuordnung fachlich abgeschlossen, Integration der GIF-Binaerdatei wartet bewusst auf Rechteklaerung (keine der 34 Ziel-Dateien ist aktuell unter Sources/DeltiqUI/ExerciseGifs/ gebuendelt).",
   "applied_this_pr": [
     {
-      "exercise": "T-Bar Rudern",
+      "exercise": "T-Bar Row",
       "action": "isDeactivated = true (ExerciseLibraryData.swift) UND Override-Eintrag 0606.gif aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (Nachtrag: die Deaktivierung allein liess die falsche Bindung stehen, die bei historischen Logs dieser Uebung weiter die falsche Hebelmaschine gezeigt haette)",
       "reason": "Bisheriger Override 0606.gif zeigt eine Hebelmaschine statt Barbell+Landmine (User-bestaetigtes Gegenbeispiel). Kein Datensatz-Kandidat zeigt eine echte Landmine-T-Bar-Row. Sibling 'Rudern vorgebeugt' (equipmentRequirement nur .item(.barbell), keine Landmine) deckt dieselbe Bewegung fuer JEDEN Nutzer ab, der T-Bar Rudern bisher erfuellen konnte (T-Bar-Anforderung ist eine echte Obermenge: Barbell UND Landmine) -- keine Luecke in der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert. 0606.gif wird sonst von keiner anderen Uebung genutzt und passt auch zu keiner no-GIF-Uebung (keine Hebelmaschinen-Rudervariante in der Library) -- bleibt unreferenziert."
     },
     {
-      "exercise": "Thruster (KH)",
+      "exercise": "Dumbbell Thruster",
       "action": "Override-Eintrag aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt (zeigt jetzt kein GIF statt eines falschen)",
       "reason": "0550.gif ist bereits korrekt an 'Kettlebell Thruster' vergeben (gleiches Equipment, exakter Name). 'Thruster (KH)' (Dumbbell) hat denselben GIF-Eintrag faelschlich mitbenutzt -- echter Equipment-Fehlgriff (Kettlebell statt Dumbbell gezeigt), kein Geschmacksfall. Kein Dumbbell-Thruster im Datensatz vorhanden (einziger Kandidat 3305 'barbell thruster' ist Barbell UND nicht gebuendelt) -- bleibt bewusst ohne GIF statt falsch zugeordnet."
     },
     {
-      "exercise": "Radfahren (outdoor)",
+      "exercise": "Outdoor Cycling",
       "action": "Override-Eintrag aus exercise_gif_overrides.json + ExerciseGifOverrides.swift entfernt",
       "reason": "2138.gif ('stationary bike run') zeigt ein stationaeres Indoor-Geraet fuer eine Uebung, deren Name explizit 'outdoor' sagt -- direkter Widerspruch, keine Geschmacksfrage. Dieselbe Datei bleibt korrekt bei 'Fahrradergometer' (Exercise Bike, passender Name) und bei 'Rad-Intervall' (kein Indoor/Outdoor-Widerspruch im Namen, generische Cycling-Darstellung bleibt akzeptabel). Datensatz hat keinen eigenen Outdoor-Cycling-Eintrag -- bleibt ohne GIF statt irrefuehrend."
     },
     {
-      "exercise": "Kabelzug Flyes stehend",
+      "exercise": "Cable Standing Fly",
       "action": "Neuer Override-Eintrag 0188.gif (exercise_gif_overrides.json + ExerciseGifOverrides.swift) -- gefunden bei der Pruefung der 18 unreferenzierten lokalen GIF-Dateien (Punkt 2 des Nutzer-Auftrags), keine neue Binaerdatei noetig, da 0188.gif bereits unter Sources/DeltiqUI/ExerciseGifs/ gebuendelt ist.",
       "reason": "Datensatz-Eintrag 0188 'cable middle fly' (equipment=cable, target=pectorals): Equipment und Zielmuskel exakt passend, und die Mittelhoehe-Variante ist visuell klar von der bereits korrekt vergebenen 'Kabelzug Flyes unten' (0179.gif, Low-to-High) unterschieden -- keine Doppelvergabe."
     }
   ],
   "reversed_decision": [
     {
-      "exercise": "Hip Thrust (BW)",
+      "exercise": "Bodyweight Hip Thrust",
       "initial_consideration": "deactivate (Sibling 'Glute Bridge (BW)' deckt scheinbar dieselbe Bodyweight-Huefthebung ab)",
       "why_rejected": "Hip Thrust (BW) ist in ExerciseLibraryData.alternatives als .noEquipment-Ersatzziel fuer MINDESTENS 5 andere Uebungen hartcodiert: 'Rumänisches Kreuzheben', 'Good Morning', 'Beinbeuger (liegend)', 'Hip Thrust (Maschine)', 'Hip Thrust (KH)'. Deaktivierung haette PlanEnvironmentMigrator.resolveAlternative(...) fuer all diese Faelle lautlos auf eine deaktivierte Zielt-Uebung verweisen lassen -- genau die Art Regression, die der Nutzer-Auftrag ausdruecklich verbietet.",
       "final_decision": "bleibt AKTIV, bleibt ohne GIF (echte Datensatz-Luecke: einzige 'hip thrust'-Dataset-Eintrag ist eine Resistance-Band-Variante, kein Bodyweight-Pendant vorhanden).",
@@ -44,27 +44,27 @@
       "note": "'band squat' -- Equipment+Bewegung korrekt. Flag kam vom Muskel-Bucket (Datensatz-Ziel 'glutes' primaer, App klassifiziert 'quads') -- Taxonomie-Nuance, kein visueller Fehler."
     },
     {
-      "exercise": "Fahrradergometer",
+      "exercise": "Exercise Bike",
       "currentGif": "2138.gif",
       "note": "'stationary bike run v. 3' -- exakter Namens-/Equipment-Treffer fuer Exercise Bike. Automatik-Matcher kennt 'stationary bike' nicht als Equipment-Bucket-Synonym fuer 'machine' -> falsches Mismatch-Flag."
     },
     {
-      "exercise": "Crosstrainer",
+      "exercise": "Elliptical",
       "currentGif": "2141.gif",
       "note": "'walk elliptical cross trainer' -- exakter Treffer fuer Elliptical. Gleicher Bucket-Grund wie oben."
     },
     {
-      "exercise": "Stepper",
+      "exercise": "Stair Stepper",
       "currentGif": "2311.gif",
       "note": "'walking on stepmill' -- exakter Treffer fuer Stair Stepper. Gleicher Bucket-Grund wie oben."
     },
     {
-      "exercise": "Rad-Intervall",
+      "exercise": "Cycling Interval",
       "currentGif": "2138.gif",
       "note": "Name enthaelt keinen Indoor/Outdoor-Widerspruch (anders als 'Radfahren (outdoor)') -- generische stationaere Rad-Darstellung fuer ein Cycling-Intervall bleibt akzeptabel."
     },
     {
-      "exercise": "Laufband",
+      "exercise": "Treadmill",
       "currentGif": "0684.gif",
       "note": "'run (equipment)' -- App nutzt 0684 bereits konsistent fuer JEDE treadmill-kontextuelle Lauf-Uebung (auch 'Gehen / Einlaufen'), waehrend 0685 'run' fuer Outdoor-Lauf steht ('Easy Run', 'Freier Lauf', 'Long Run', 'Tempo Run', 'Lauf-Intervall', 'Intervalle'). 3666 ('walking on incline treadmill') ist zudem bereits korrekt an 'Gehen am Laufband (Steigung)' vergeben -- keine Aenderung noetig."
     },
@@ -74,7 +74,7 @@
       "note": "'battling ropes' -- exakter Treffer. App-Equipment 'bodyweight' ist eine grobe Bucket-Wahl fuer 'kein festes Geraet, nur ein Hilfsmittel' -- visuell korrekt."
     },
     {
-      "exercise": "Medizinball-Slam",
+      "exercise": "Medicine Ball Slam",
       "currentGif": "1354.gif",
       "note": "'medicine ball overhead slam' -- exakter Treffer. Gleicher Equipment-Bucket-Grund wie Battle Ropes."
     },
@@ -96,7 +96,7 @@
   ],
   "genuine_dataset_gap_keep_as_is": [
     {
-      "exercise": "Hip Thrust (BW)",
+      "exercise": "Bodyweight Hip Thrust",
       "note": "Siehe reversed_decision oben."
     }
   ],
@@ -104,181 +104,181 @@
     "_note": "Fachlich entschieden und gegen alle 204 bestehenden Overrides kollisionsgeprueft (keine Datei wird zwei Uebungen zugewiesen). Erst nach Rechteklaerung in exercise_gif_overrides.json + ExerciseGifOverrides.swift + Sources/DeltiqUI/ExerciseGifs/<id>.gif uebernehmen.",
     "entries": [
       {
-        "exercise": "Kabel Wadenheben einbeinig",
+        "exercise": "Single-Leg Cable Calf Raise",
         "datasetId": "1376",
         "datasetName": "cable standing one leg calf raise",
         "caveat": null
       },
       {
-        "exercise": "Band Schulterdrücken",
+        "exercise": "Band Overhead Press",
         "datasetId": "0997",
         "datasetName": "band shoulder press",
         "caveat": null
       },
       {
-        "exercise": "Band Rumänisches Kreuzheben",
+        "exercise": "Band Romanian Deadlift",
         "datasetId": "1010",
         "datasetName": "band straight leg deadlift",
         "caveat": null
       },
       {
-        "exercise": "Dips weiter Griff (Brust)",
+        "exercise": "Wide-Grip Chest Dip",
         "datasetId": "2363",
         "datasetName": "wide-grip chest dip on high parallel bars",
         "caveat": null
       },
       {
-        "exercise": "Latzug voll (Kabel)",
+        "exercise": "Cable Lat Pulldown (Full ROM)",
         "datasetId": "2330",
         "datasetName": "cable lat pulldown full range of motion",
         "caveat": null
       },
       {
-        "exercise": "Latzug vorn (Maschine)",
+        "exercise": "Machine Front Pulldown",
         "datasetId": "0579",
         "datasetName": "lever front pulldown",
         "caveat": null
       },
       {
-        "exercise": "Smith Press stehend",
+        "exercise": "Smith Machine Standing Press",
         "datasetId": "0774",
         "datasetName": "smith standing military press",
         "caveat": null
       },
       {
-        "exercise": "Hinteres Seitheben (KH)",
+        "exercise": "Dumbbell Rear Delt Fly",
         "datasetId": "0378",
         "datasetName": "dumbbell rear fly",
         "caveat": null
       },
       {
-        "exercise": "Reverse Flyes Maschine",
+        "exercise": "Machine Reverse Fly",
         "datasetId": "0602",
         "datasetName": "lever seated reverse fly",
         "caveat": null
       },
       {
-        "exercise": "Bizeps-Curl alternierend (LH)",
+        "exercise": "Barbell Alternating Curl",
         "datasetId": "0023",
         "datasetName": "barbell alternate biceps curl",
         "caveat": null
       },
       {
-        "exercise": "Bizeps-Curl alternierend (KH)",
+        "exercise": "Dumbbell Alternating Curl",
         "datasetId": "0285",
         "datasetName": "dumbbell alternate biceps curl",
         "caveat": null
       },
       {
-        "exercise": "Trizeps Overhead Seil (Kabel)",
+        "exercise": "Cable Overhead Triceps Ext. (Rope)",
         "datasetId": "0194",
         "datasetName": "cable overhead triceps extension (rope attachment)",
         "caveat": null
       },
       {
-        "exercise": "Trizepsdrücken Seil (Kabel)",
+        "exercise": "Cable Pushdown (Rope)",
         "datasetId": "0200",
         "datasetName": "cable pushdown (with rope attachment)",
         "caveat": null
       },
       {
-        "exercise": "Handgelenk-Roller",
+        "exercise": "Wrist Roller",
         "datasetId": "0859",
         "datasetName": "wrist rollerer",
         "caveat": "Datensatz-Equipment 'weighted' statt App-Equipment 'bodyweight' -- App-eigene Equipment-Klassifikation fuer diese Uebung ist separat fragwuerdig (ein Wrist Roller braucht ein Zusatzgewicht), aber ausserhalb des GIF-Audit-Scopes"
       },
       {
-        "exercise": "Beinpresse 45° weiter Stand",
+        "exercise": "45° Wide-Stance Leg Press",
         "datasetId": "0740",
         "datasetName": "sled 45° leg wide press",
         "caveat": null
       },
       {
-        "exercise": "Glute Bridge (auf Bank)",
+        "exercise": "Glute Bridge (on Bench)",
         "datasetId": "3523",
         "datasetName": "glute bridge two legs on bench (male)",
         "caveat": null
       },
       {
-        "exercise": "Wadenheben (Stufe)",
+        "exercise": "Calf Raise (Staircase)",
         "datasetId": "1490",
         "datasetName": "standing calf raise (on a staircase)",
         "caveat": null
       },
       {
-        "exercise": "Beinheben senkrecht (Dips-Stange)",
+        "exercise": "Vertical Leg Raise",
         "datasetId": "0826",
         "datasetName": "vertical leg raise (on parallel bars)",
         "caveat": null
       },
       {
-        "exercise": "Schräger Seitstütz",
+        "exercise": "Incline Side Plank",
         "datasetId": "3544",
         "datasetName": "bodyweight incline side plank",
         "caveat": null
       },
       {
-        "exercise": "Rollout stehend",
+        "exercise": "Standing Wheel Rollout",
         "datasetId": "0796",
         "datasetName": "standing wheel rollerout",
         "caveat": "Datensatz-Equipment 'wheel roller' statt App-Equipment 'bodyweight' -- gleicher Taxonomie-Hinweis wie Handgelenk-Roller"
       },
       {
-        "exercise": "Crosstrainer (Rad)",
+        "exercise": "Cross Trainer (Cycling)",
         "datasetId": "2331",
         "datasetName": "cycle cross trainer",
         "caveat": "eigenstaendige Uebung, keine Kollision mit 'Crosstrainer' (2141.gif)"
       },
       {
-        "exercise": "Ergometer leicht",
+        "exercise": "Stationary Bike (Easy)",
         "datasetId": "0798",
         "datasetName": "stationary bike walk",
         "caveat": null
       },
       {
-        "exercise": "Hampelmann",
+        "exercise": "Star Jump",
         "datasetId": "3223",
         "datasetName": "star jump (male)",
         "caveat": null
       },
       {
-        "exercise": "Wadendehnung (an der Wand)",
+        "exercise": "Calf Stretch (Wall)",
         "datasetId": "1377",
         "datasetName": "calf stretch with hands against wall",
         "caveat": null
       },
       {
-        "exercise": "Wadendehnung Schritt (an der Wand)",
+        "exercise": "Calf Push Stretch (Wall)",
         "datasetId": "1407",
         "datasetName": "calf push stretch with hands against wall",
         "caveat": "eigenstaendige Uebung, keine Kollision mit 'Wadendehnung (an der Wand)' (1377.gif)"
       },
       {
-        "exercise": "Hüftbeuger-Dehnung (Ball)",
+        "exercise": "Hip Flexor Stretch (Ball)",
         "datasetId": "1559",
         "datasetName": "exercise ball hip flexor stretch",
         "caveat": null
       },
       {
-        "exercise": "Brust-Dehnung (Ball)",
+        "exercise": "Chest Stretch (Ball)",
         "datasetId": "1272",
         "datasetName": "chest stretch with exercise ball",
         "caveat": null
       },
       {
-        "exercise": "Dips Brust (Stange)",
+        "exercise": "Chest Dip (Bar)",
         "datasetId": "2462",
         "datasetName": "chest dip on straight bar",
         "caveat": "Top-Kandidat 0251 ('chest dip') ist bereits an 'Dips (Brust)' vergeben -- 2462 ist der naechstbeste, kollisionsfreie Treffer und passt sogar besser zum '(Stange)'-Namenszusatz."
       },
       {
-        "exercise": "TRX Rudern",
+        "exercise": "Suspended Row (TRX)",
         "datasetId": "0808",
         "datasetName": "suspended row",
         "caveat": null
       },
       {
-        "exercise": "Trizepsdrücken Stange (Kabel)",
+        "exercise": "Cable Pushdown (Bar)",
         "datasetId": "0201",
         "datasetName": "cable pushdown",
         "caveat": null
@@ -290,37 +290,37 @@
         "caveat": null
       },
       {
-        "exercise": "Beinheben gestreckt (Stütz)",
+        "exercise": "Captain's Chair Straight Leg Raise",
         "datasetId": "2963",
         "datasetName": "captains chair straight leg raise",
         "caveat": null
       },
       {
-        "exercise": "Plank mit Rotation",
+        "exercise": "Plank with Twist",
         "datasetId": "0464",
         "datasetName": "front plank with twist",
         "caveat": null
       },
       {
-        "exercise": "Rollout (LH)",
+        "exercise": "Barbell Rollout",
         "datasetId": "0084",
         "datasetName": "barbell rollerout",
         "caveat": null
       },
       {
-        "exercise": "Läufer-Dehnung",
+        "exercise": "Runner's Stretch",
         "datasetId": "1585",
         "datasetName": "runners stretch",
         "caveat": null
       },
       {
-        "exercise": "Plank (gewichtet)",
+        "exercise": "Weighted Plank",
         "datasetId": "2135",
         "datasetName": "weighted front plank",
         "caveat": null
       },
       {
-        "exercise": "Wadenpresse Schrägpresse",
+        "exercise": "Sled Leg Press Calf Raise",
         "datasetId": "1385",
         "datasetName": "lever seated squat calf raise on leg press machine",
         "caveat": null
@@ -451,27 +451,27 @@
     "templates_reference_zero_deactivated_exercises": true,
     "templates_reference_gif_less_active_exercises": [
       {
-        "exercise": "Thruster (KH)",
+        "exercise": "Dumbbell Thruster",
         "has_individual_decision": true,
         "decision_ref": "applied_this_pr (GIF-Fehlzuordnung 0550.gif entfernt, kein Ersatz im Datensatz vorhanden)"
       },
       {
-        "exercise": "Kniebeuge (BW)",
+        "exercise": "Bodyweight Squat",
         "has_individual_decision": true,
         "decision_ref": "genuine_dataset_gap_keep_as_is"
       },
       {
-        "exercise": "Pike Liegestütze",
+        "exercise": "Pike Push-up",
         "has_individual_decision": true,
         "decision_ref": "genuine_dataset_gap_keep_as_is + reversed_decision"
       },
       {
-        "exercise": "Rückenstrecken (Boden)",
+        "exercise": "Floor Back Extension",
         "has_individual_decision": true,
         "decision_ref": "genuine_dataset_gap_keep_as_is"
       },
       {
-        "exercise": "Glute Bridge (auf Bank)",
+        "exercise": "Glute Bridge (on Bench)",
         "has_individual_decision": true,
         "decision_ref": "pending_license_apply_when_bundled"
       },
@@ -481,12 +481,12 @@
         "decision_ref": null
       },
       {
-        "exercise": "Liegestütz aufwärts",
+        "exercise": "Incline Push-Up",
         "has_individual_decision": false,
         "decision_ref": null
       },
       {
-        "exercise": "Walking Ausfallschritt",
+        "exercise": "Walking Lunge",
         "has_individual_decision": false,
         "decision_ref": null
       }
@@ -504,21 +504,21 @@
         "reason": "Kein 'nordic' Treffer im Datensatz. Glute-Ham Raise ist die in Kraft-/Reha-Literatur anerkannte Alternative ohne Nordic-Curl-spezifisches Geraet, gleiche Equipment-Kategorie (Bodyweight) und gleiches primaeres Zielmuskel-Tag (Hamstrings)."
       },
       {
-        "oldExercise": "Band Trizepsdrücken",
-        "newExercise": "Band Trizeps-Seitstreckung",
+        "oldExercise": "Band Triceps Pushdown",
+        "newExercise": "Band Side Triceps Extension",
         "datasetId": "0998",
         "datasetName": "band side triceps extension",
         "reason": "Urspruenglich faelschlich an 'Band Kickback' vergeben (PR-#316-Review Pkt. 1), jetzt frei. Band+Trizeps-Isolation ohne Brust-Beteiligung (secondary_muscles nur shoulders) -- kein exaktes Pushdown-Pendant, aber fachlich im selben Uebungsfamilien-Slot (Band-Trizeps-Isolation, stehend) einsetzbar."
       },
       {
-        "oldExercise": "Beinpresse",
+        "oldExercise": "Leg Press",
         "newExercise": "Beinpresse (Smith Machine)",
         "datasetId": "0760",
         "datasetName": "smith leg press",
         "reason": "Kein generischer beidbeiniger Leg-Press-Datensatzeintrag vorhanden (alle Eintraege Smith/Sled/Hack/alternierend/einbeinig). Smith Leg Press ist echte beidbeinige Beinpresse-Bewegung, nur anderes Geraet -- bewusst NICHT der bereits verworfene 2287 (einbeinig/alternierend, fachlich andere Uebung)."
       },
       {
-        "oldExercise": "Band Chest Press stehend",
+        "oldExercise": "Standing Band Chest Press",
         "newExercise": "Band Chest Press einarmig (Rotation)",
         "datasetId": "0989",
         "datasetName": "band one arm twisting chest press",
@@ -530,67 +530,67 @@
     "_note": "PR-#316-Review, Nutzerantwort vom 2026-12-08: 'Falls kein geeigneter Ersatz existiert, den Fall ausdruecklich als offenen Blocker dokumentieren.' Diese Uebungen bleiben aktiv und anzeigbar ohne GIF (keine stillschweigende Dauerloesung wie zuvor 'genuine_dataset_gap_keep_as_is' suggerierte) -- sie benoetigen eine nicht-datensatzbasierte Loesung (z.B. kommissionierte Foto-/Videoaufnahme) ausserhalb dieses Datensatzes, bevor Fortschritt moeglich ist.",
     "entries": [
       {
-        "exercise": "Kniebeuge (BW)",
+        "exercise": "Bodyweight Squat",
         "reason": "Kein einfacher beidbeiniger Bodyweight-Squat im Datensatz -- alle Treffer bereits anderweitig vergeben (Jump Squat, Pistol Squat, Sissy Squats, Split Squat, TRX Split Squat) oder fachlich andere Variante (Curtsey/One-Leg/Potty/Bosu)."
       },
       {
-        "exercise": "Pike Liegestütze",
+        "exercise": "Pike Push-up",
         "reason": "Einziger freier Kandidat (3662 'pike-to-cobra push-up') ist laut Datensatz-Tags (muscle_group=core, secondary=[core,shoulders,triceps]) eine Mobility-/Flow-Uebung, keine Druckuebung."
       },
       {
-        "exercise": "Kabel-Kniebeuge (Gegengewicht)",
+        "exercise": "Counterbalanced Cable Squat",
         "reason": "Kein Cable-Squat-Analogon im Datensatz -- einzige 'squat'-Substring-Treffer (cable squat row, cable squatting curl) sind fachlich andere Uebungen."
       },
       {
-        "exercise": "Kabel Ausfallschritt rückwärts",
+        "exercise": "Cable Reverse Lunge",
         "reason": "Kein einziger Cable-Lunge-Eintrag im gesamten Datensatz (Lunges existieren nur mit Barbell/Dumbbell/Kettlebell/Bodyweight/Smith/Weighted)."
       },
       {
-        "exercise": "Band Liegestütz",
+        "exercise": "Banded Push-Up",
         "reason": "Einziger Kandidat (0975 'band close-grip push-up') ist laut Tags (target=triceps, keine Brust in secondary) eine Trizeps-Isolationsvariante, keine brustfokussierte Uebung."
       },
       {
-        "exercise": "Band Beinbeuge liegend",
+        "exercise": "Lying Band Leg Curl",
         "reason": "Kein einziger Band-Beincurl-Eintrag im Datensatz -- alle 'band'+'curl'-Treffer sind Bizeps-/Unterarm-Uebungen."
       },
       {
-        "exercise": "Rückenstrecken (Boden)",
+        "exercise": "Floor Back Extension",
         "reason": "Einziger freier Kandidat (0488 'hyperextension (on bench)') benoetigt eine Bank -- widerspricht der Boden-/Equipment-losen Identitaet."
       },
       {
-        "exercise": "Skull Crusher enger Griff (LH)",
+        "exercise": "Barbell Close-Grip Skull Crusher",
         "reason": "Einziger Close-Grip-Kandidat (0035) ist laut Tags (muscle_group=chest, kein Trizeps in secondary) eine Brust-Druckbewegung, keine Trizeps-Isolation."
       },
       {
-        "exercise": "Beinheben (liegend)",
+        "exercise": "Lying Leg Raise",
         "reason": "Einziger echter 'lying leg raise'-Eintrag (0620) ist bereits an 'Beinheben auf Flachbank' vergeben (andere Geraete-Identitaet). Verbleibende Kandidaten sind Oblique-Varianten."
       },
       {
-        "exercise": "Kabel Beinbeuge stehend",
+        "exercise": "Standing Cable Leg Curl",
         "reason": "Einziger Kandidat (3235) bereits in PR-#316-Review Pkt. 1 verworfen (invertiert/assistiert statt stehend). Kein weiterer Cable-Beincurl im Datensatz."
       },
       {
-        "exercise": "Kabel Rumänisches Kreuzheben",
+        "exercise": "Cable Romanian Deadlift",
         "reason": "Einziger Kandidat (0157 'cable deadlift') bereits in PR-#316-Review Pkt. 1 verworfen (klassisches Kreuzheben statt Hip-Hinge-RDL, andere Trainingsrolle)."
       },
       {
-        "exercise": "Band Kickback",
+        "exercise": "Band Triceps Kickback",
         "reason": "Kein einziger Band-Kickback-Eintrag im Datensatz (einziger Band-Trizeps-Kandidat 0998 wird 'Band Trizepsdrücken' zugeordnet, siehe new_exercise_identity_required_full_library_rule)."
       },
       {
-        "exercise": "Beincurl stehend",
+        "exercise": "Standing Leg Curl",
         "reason": "Einziger freier Kandidat (0795) ist Bodyweight statt Maschine -- wuerde Trainingsplanabdeckung fuer Maschinen-Nutzer:innen brechen. Maschinen-Kandidat (0582) bereits in PR-#316-Review Pkt. 1 verworfen (kniend statt stehend)."
       },
       {
-        "exercise": "Dip (assistiert)",
+        "exercise": "Assisted Dip",
         "reason": "Alle 3 identifizierbaren 'assisted dip'-Kandidaten (0009 bereits verworfen; 1451, 0019 neu geprueft) sind laut muscle_group/secondary_muscles (durchgaengig chest/shoulders) tatsaechlich Brust-Druckbewegungen trotz target=triceps-Tag."
       },
       {
-        "exercise": "Band Seitheben",
+        "exercise": "Band Lateral Raise",
         "reason": "Einziger Kandidat (0977 'band front lateral raise') beschreibt laut Uebungsanleitung ein Frontheben (sagittale Ebene), kein Seitheben, trotz irrefuehrenden Namens."
       },
       {
-        "exercise": "Band Wadenheben",
+        "exercise": "Band Calf Raise",
         "reason": "Einzige band-aequippte Wadenheben-Uebung im Datensatz (0999) bereits korrekt an 'Band Wadenheben einbeinig' vergeben -- keine zweite, beidbeinige Variante vorhanden."
       }
     ]
@@ -599,7 +599,7 @@
     "_note": "PR-#317-Review (P2 Equipment-Luecken, 2026-12-09): fehlende horizontale Zugubungen fuer Kurzhanteln ohne Bank, Maschinen und Widerstandsbaender. Befund: im Katalog gab es fuer diese Ausstattungen KEINE Uebung - keine Fehlklassifikation (Equipment-Anforderungen, Bewegungsmuster und Primaermuskel der vorhandenen Rudern sind konsistent). Vorgehen gemaess new_exercise_identity_required_full_library_rule und Produktentscheidung 'keine neuen GIF-Binaerdateien vor der Rechteklaerung': nur Uebungen anlegen, deren GIF bereits gebuendelt ist; alles andere bleibt dokumentierter Folgepunkt in Issue #314. Keine Equipment-Anforderung wurde gelockert, GIF-Strict-Mode bleibt deaktiviert.",
     "applied": [
       {
-        "exercise": "Rudern vorgebeugt (KH)",
+        "exercise": "Dumbbell Bent-Over Row",
         "gifId": "0293",
         "datasetName": "dumbbell bent over row",
         "equipment": "zwei Kurzhanteln, keine Bank (equipmentRequirement .item(.dumbbell, minimumCount: 2))",
@@ -608,7 +608,7 @@
         "supersedes": "unreferenced_local_gif_files_checked: 0293 galt als 'keine GIF-lose beidarmige Dumbbell-Rudervariante in der Library' - die Plan-Abdeckung verlangt jetzt eine eigene neue Uebungsidentitaet."
       },
       {
-        "exercise": "T-Bar Rudern (Maschine)",
+        "exercise": "Lever T-Bar Row",
         "gifId": "0606",
         "datasetName": "lever t bar row",
         "equipment": "Maschinenstation (equipmentRequirement .item(.machineStation))",

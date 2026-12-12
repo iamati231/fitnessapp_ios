@@ -1,7 +1,3 @@
-// DEL-178: Volume-Over-Time-Aggregator — pure-function bucketing von
-// Strength-Logs in Kalenderwochen. Wird vom Dashboard-Chart genutzt; lebt
-// in Core, weil reines Number-Crunching und ohne SwiftData-Abhängigkeit.
-//
 // Bewusste Designentscheidungen:
 //   - Cardio-/Time-based Logs werden ausgeklammert (kein Volume-Begriff).
 //   - Eine Woche wird durch `Calendar.dateInterval(of: .weekOfYear, ...)`
@@ -15,7 +11,6 @@
 
 import Foundation
 
-/// Ein Datenpunkt: eine Kalenderwoche + das Strength-Volumen darin.
 public struct VolumeWeekPoint: Identifiable, Equatable, Sendable {
     public let weekStart: Date        // Mo (DE) bzw. So (US) 00:00 lokal
     public let volumeKg: Double
@@ -47,7 +42,6 @@ public enum VolumeOverTimeAggregator {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> [VolumeWeekPoint] {
-        // 1) Strength-Volume pro Log (weight × reps), gruppiert nach Wochenbeginn.
         var bucketTotals: [Date: Double] = [:]
         for log in logs {
             guard !log.isCardio, !log.isTimeBased else { continue }
@@ -57,9 +51,6 @@ public enum VolumeOverTimeAggregator {
             bucketTotals[weekStart, default: 0] += setVolume
         }
 
-        // 2) Lückenloses Array über den gesamten Bereich. Das macht die
-        //    BarMark-Darstellung ehrlich — Wochen ohne Training erscheinen
-        //    als 0-Bars und sind sofort als Pausen erkennbar.
         var result: [VolumeWeekPoint] = []
         var cursor = weekStartFor(windowStart, calendar: calendar)
         let upper = weekStartFor(now, calendar: calendar)

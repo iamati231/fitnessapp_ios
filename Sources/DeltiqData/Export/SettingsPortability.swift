@@ -1,5 +1,3 @@
-// DEL-209: App-Einstellungen in der CSV-Portabilität.
-//
 // Die SwiftData-Modelle decken Trainings-/Körperdaten ab — aber Reminder-
 // Präferenzen, Einheiten (kg/lbs), Theme, Timer-Feedback usw. leben in
 // UserDefaults (@AppStorage) und gingen beim Gerätewechsel bisher verloren.
@@ -32,7 +30,7 @@ public enum SettingsPortability {
         // Einheiten + Erscheinungsbild
         ("weight_unit",                       .string),  // kg | lbs
         ("pref_appearance",                   .string),  // system | light | dark
-        // Timer-Feedback (DEL-018/078)
+        // Timer-Feedback
         ("pref_timer_sound",                  .bool),
         ("pref_timer_haptics",                .bool),
         // Zeitformate im Hintergrund weiterlaufen lassen (stilles Audio): eine
@@ -40,7 +38,7 @@ public enum SettingsPortability {
         ("pref_timer_background_audio",       .bool),
         ("pref_pr_celebrations",              .bool),
         ("pref_preroll_seconds",              .int),
-        // Erinnerungen (DEL-018/028)
+        // Erinnerungen
         ("pref_water_reminder",               .bool),
         ("pref_water_reminder_hours",         .int),
         ("pref_measurement_reminder",         .bool),
@@ -51,7 +49,7 @@ public enum SettingsPortability {
         ("showRirTooltips",                   .bool),
         ("pref_deload_enabled",               .bool),
         ("pref_plateau_detection_enabled",    .bool),
-        // Chart-Zeiträume (DEL-152/178)
+        // Chart-Zeiträume
         ("dashboard.compoundChartRange",      .string),
         ("dashboard.cardioChartRange",        .string),
         ("dashboard.volumeChartRange",        .string),

@@ -27,7 +27,6 @@ public final class BodyMeasurement: WeightSample {
     public var upperArmCm: Double?
     public var thighCm: Double?  // siehe upperArmCm-Hinweis
     public var calfCm: Double?
-    // DEL-016: Left/Right-Pairs fuer Bizeps + Oberschenkel.
     public var upperArmLeftCm: Double?
     public var upperArmRightCm: Double?
     public var thighLeftCm: Double?
@@ -68,9 +67,6 @@ public final class BodyMeasurement: WeightSample {
         normalizedFfmi: Double? = nil,
         bmr: Double? = nil
     ) {
-        // Bugfix (Audit): wie `UserBodyProfile.isPlausibleBirthDate` — ein
-        // Import/Caller kann ein implausibles Alter liefern, das direkt in
-        // `BodyCalculations.bmrMifflinStJeor`/`deurenbergBodyFat` einfliesst.
         self.date = date
         self.ageYearsAtMeasurement = Self.plausibleAge(ageYearsAtMeasurement)
         self.weightKg = weightKg
@@ -96,7 +92,7 @@ public final class BodyMeasurement: WeightSample {
         self.bmr = bmr
     }
 
-    /// Bugfix (Audit): plausibler Bereich fuer ein Alter in Jahren — analog zu
+    /// Plausibler Bereich fuer ein Alter in Jahren — analog zu
     /// `UserBodyProfile.isPlausibleBirthDate` (niemand ist aelter als ~125
     /// Jahre, ein negatives Alter ist unmoeglich). Ohne diesen Clamp fliesst
     /// ein implausibler Rohwert (z.B. aus einem Backup-Import) direkt in
@@ -172,7 +168,7 @@ extension BodyMeasurement {
         )
     }
 
-    /// Settings-Epic Phase 2: Build a row for a weight-only entry — no
+    /// Build a row for a weight-only entry — no
     /// circumferences were collected, so there is nothing to derive body
     /// composition from. Deliberately does NOT fall back to
     /// `BodyCalculations.deurenbergBodyFat` (a BMI-only *estimate*) the way

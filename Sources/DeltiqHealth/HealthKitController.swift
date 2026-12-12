@@ -169,7 +169,7 @@ public final class HealthKitController {
         #endif
     }
 
-    /// DEL-132 (Phase 3): Letzter Ruhepuls aus HealthKit, in BPM. Identische
+    /// Letzter Ruhepuls aus HealthKit, in BPM. Identische
     /// nil-on-failure-Semantik wie die Body-Composition-Reader. Fehler
     /// landen in `lastError`, der Caller kriegt nil — die UI rendert dann
     /// "—" als Card-Wert.
@@ -187,7 +187,7 @@ public final class HealthKitController {
         #endif
     }
 
-    /// DEL-132 (Phase 3): Heutige Schritte aus HealthKit (cumulative sum
+    /// Heutige Schritte aus HealthKit (cumulative sum
     /// von startOfDay bis jetzt). nil-on-failure.
     public func stepCountToday() async -> Double? {
         #if canImport(HealthKit)
@@ -213,7 +213,6 @@ public final class HealthKitController {
             return .empty
         }
 
-        // Run the four reads in parallel — none depends on another.
         async let dob = service.dateOfBirth()
         async let sexHK = service.biologicalSex()
         async let height: Double? = {
@@ -343,7 +342,7 @@ public final class HealthKitController {
         #endif
     }
 
-    /// Audit-Fix: `.unverified` (siehe `HealthWorkoutWriteOutcome`-Doc) ist per
+    /// `.unverified` (siehe `HealthWorkoutWriteOutcome`-Doc) ist per
     /// Definition NICHT "nachweislich erfolgreich" — `lastSyncDate` darf dafuer
     /// nicht gesetzt werden, sonst zeigt Settings/Measurement faelschlich
     /// "gerade synchronisiert", obwohl der Workout evtl. gar nicht in Health

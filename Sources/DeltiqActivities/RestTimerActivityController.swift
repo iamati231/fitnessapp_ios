@@ -33,7 +33,7 @@ public final class RestTimerActivityController {
     private var current: Activity<RestTimerAttributes>?
     #endif
 
-    /// Bugfix (Audit): `startRestTimer`/`endRestTimer` are `async`, and the UI
+    /// `startRestTimer`/`endRestTimer` are `async`, and the UI
     /// fires them from separate, un-awaited `Task { }` blocks (set-save →
     /// end-then-start back to back). Without serialization, `endRestTimer`'s
     /// first `await` can suspend, let `startRestTimer` run and set `current`,
@@ -133,7 +133,7 @@ public final class RestTimerActivityController {
             staleDate: endDate.addingTimeInterval(60)
         )
 
-        // DEL-112: Wiederverwendbare Activity finden — gleicher exerciseName,
+        // Wiederverwendbare Activity finden — gleicher exerciseName,
         // noch nicht im ended-State (d.h. fuer sie wurde noch kein `end(...)`
         // aufgerufen). Ein Linger NACH einem bereits erfolgten `.completed`-
         // End zaehlt NICHT mehr dazu, da `activityState` sofort auf `.ended`
@@ -152,7 +152,6 @@ public final class RestTimerActivityController {
             }
             lastError = nil
         } else {
-            // Kein wiederverwendbarer Slot — alle stale killen + neu requesten.
             for stale in allActivities {
                 await stale.end(nil, dismissalPolicy: .immediate)
             }
@@ -174,7 +173,7 @@ public final class RestTimerActivityController {
     }
 
     /// Ends the current activity with a dismissal-policy that depends on the reason.
-    /// DEL-044: Defensiv auch fuer Skip — alle stale Activities aufraeumen,
+    /// Defensiv auch fuer Skip — alle stale Activities aufraeumen,
     /// damit kein Geister-Timer auf dem Lock-Screen weiterlaeuft.
     public func endRestTimer(reason: RestTimerEndReason = .skipped) {
         enqueue { [self] in
@@ -192,9 +191,7 @@ public final class RestTimerActivityController {
                 await stale.end(nil, dismissalPolicy: .immediate)
             }
         case .completed:
-            // .completed-Pfad: nur die aktuelle bekommt das "Pause vorbei"-
-            // Final-State, andere stale Activities werden hard-killt.
-            // DEL-112: setNumber/totalSets aus dem letzten bekannten State
+            // setNumber/totalSets aus dem letzten bekannten State
             // ziehen, damit der Counter im "Pause vorbei"-Banner nicht
             // visuell auf 1/1 zurueckspringt.
             let lastState = current?.content.state
@@ -233,7 +230,7 @@ public final class RestTimerActivityController {
     ///
     /// No-op when no activity is running — finishing a workout without a timer
     /// in flight just means the celebration only goes via local notification.
-    /// DEL-044: stale activities werden hard-killt, nur die getrackte
+    /// Stale activities werden hard-killt, nur die getrackte
     /// `current` bekommt den Celebration-Linger.
     public func endRestTimerWithPR(prMessage: String) {
         enqueue { [self] in
@@ -243,7 +240,6 @@ public final class RestTimerActivityController {
 
     private func performEndRestTimerWithPR(prMessage: String) async {
         #if os(iOS)
-        // DEL-112: setNumber/totalSets aus letztem bekannten State preserven.
         let lastState = current?.content.state
         let celebrationState = RestTimerAttributes.ContentState(
             endDate: Date(),                // already "over"

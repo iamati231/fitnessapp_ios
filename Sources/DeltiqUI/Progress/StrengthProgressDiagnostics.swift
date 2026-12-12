@@ -70,7 +70,6 @@ enum StrengthProgressDiagnostics {
         }
     }
 
-    // Call on app launch to restore prior session events.
     static func loadFromDisk() {
         bufferQueue.async {
             guard let url = diagnosticsFileURL,
@@ -83,7 +82,6 @@ enum StrengthProgressDiagnostics {
         }
     }
 
-    // Write to disk immediately (call from onDisappear or export trigger).
     static func triggerExport() {
         bufferQueue.async { flushToDisk() }
     }
@@ -150,7 +148,6 @@ enum StrengthProgressDiagnostics {
     }
 
     static func recordGesture(navID: UInt64, gestureCount: Int) {
-        // Only log every 20th call to avoid buffer flooding
         if gestureCount % 20 == 0 {
             logger.debug("dragGesture n=\(gestureCount) navID=\(navID)")
             record(kind: "gesture", navID: navID, detail: "n=\(gestureCount)")
@@ -158,7 +155,6 @@ enum StrengthProgressDiagnostics {
     }
 
     static func recordSlowMainActor(label: String, durationMs: Double) {
-        // Only log when >= 1 frame (16ms)
         guard durationMs >= 16 else { return }
         logger.warning("⚠️ slowMainActor \(label) ms=\(durationMs, format: .fixed(precision: 1))")
         record(kind: "slowMainActor.\(label)", detail: "ms=\(durationMs)")

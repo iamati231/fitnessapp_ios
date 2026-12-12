@@ -116,8 +116,8 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         let container = try makeContainer()
         let ctx = container.mainContext
         let sharedID = UUID()
-        let first = ExerciseTemplate(id: sharedID, name: "Bankdrücken", equipment: .barbell, primaryMuscle: .chest)
-        let second = ExerciseTemplate(id: sharedID, name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        let first = ExerciseTemplate(id: sharedID, name: "Bench Press", equipment: .barbell, primaryMuscle: .chest)
+        let second = ExerciseTemplate(id: sharedID, name: "Back Squat", equipment: .barbell, primaryMuscle: .quads)
         ctx.insert(first)
         ctx.insert(second)
         try ctx.save()
@@ -132,8 +132,8 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         let container = try makeContainer()
         let ctx = container.mainContext
         let sharedID = UUID()
-        ctx.insert(ExerciseTemplate(id: sharedID, name: "Bankdrücken", equipment: .barbell, primaryMuscle: .chest))
-        ctx.insert(ExerciseTemplate(id: sharedID, name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads))
+        ctx.insert(ExerciseTemplate(id: sharedID, name: "Bench Press", equipment: .barbell, primaryMuscle: .chest))
+        ctx.insert(ExerciseTemplate(id: sharedID, name: "Back Squat", equipment: .barbell, primaryMuscle: .quads))
         try ctx.save()
 
         _ = ExerciseTemplateIDBackfill.repairDuplicateTemplateIDsIfNeeded(in: ctx)
@@ -153,12 +153,12 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         let container = try makeContainer()
         let ctx = container.mainContext
         let staleID = UUID()
-        let survivor = ExerciseTemplate(name: "Bankdrücken", equipment: .barbell, primaryMuscle: .chest, isCustom: true)
+        let survivor = ExerciseTemplate(name: "Bench Press", equipment: .barbell, primaryMuscle: .chest, isCustom: true)
         ctx.insert(survivor)
         // Simuliert: die Exercise zeigte urspruenglich auf ein Duplikat, das
         // inzwischen geloescht wurde — `staleID` existiert auf keiner
         // aktuellen Vorlage mehr.
-        let exercise = Exercise(name: "Bankdrücken", exerciseTemplateID: staleID, sets: 3)
+        let exercise = Exercise(name: "Bench Press", exerciseTemplateID: staleID, sets: 3)
         ctx.insert(exercise)
         try ctx.save()
         XCTAssertNotEqual(exercise.exerciseTemplateID, survivor.id)
@@ -231,9 +231,9 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         XCTAssertGreaterThan(fixedFirstRun, 0, "erster Lauf muss den eindeutigen Treffer verknuepfen")
 
         // Naechster Kaltstart: neue Zeile, die an sich eindeutig verknuepfbar waere.
-        let second = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        let second = ExerciseTemplate(name: "Back Squat", equipment: .barbell, primaryMuscle: .quads)
         ctx.insert(second)
-        let secondExercise = Exercise(name: "Kniebeuge", sets: 3)
+        let secondExercise = Exercise(name: "Back Squat", sets: 3)
         ctx.insert(secondExercise)
         try ctx.save()
 

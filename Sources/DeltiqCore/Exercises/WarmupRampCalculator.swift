@@ -1,4 +1,4 @@
-// DEL-195: Warmup-Ramp-Rechner — klassisches Aufwärm-Schema für Barbell-
+// Warmup-Ramp-Rechner — klassisches Aufwärm-Schema für Barbell-
 // Lifts. Aus einem Ziel-Arbeitsgewicht wird eine Rampe erzeugt:
 //
 //   Leere Stange ×10  →  ~55% ×5  →  ~75% ×3  →  (~90% ×1 bei schweren
@@ -9,15 +9,13 @@
 // aktiviert wird, ohne Ermüdung vor den Arbeitssätzen aufzubauen.
 //
 // Pure function in Core — UI-Layer (ExerciseCard) rendert das Ergebnis,
-// gated über den bestehenden `pref_show_warmups`-Toggle (DEL-092).
+// gated über den bestehenden `pref_show_warmups`-Toggle.
 
 import Foundation
 
-/// Ein Schritt der Aufwärm-Rampe.
 public struct WarmupStep: Equatable, Sendable {
     /// Gesamtgewicht in kg (inkl. Stange). Bei `isBarOnly` == Stangengewicht.
     public let weightKg: Double
-    /// Empfohlene Wiederholungen für diesen Schritt.
     public let reps: Int
     /// True für den Leere-Stange-Schritt — UI rendert dann "Leere Stange"
     /// statt der kg-Zahl.
@@ -34,7 +32,7 @@ public enum WarmupRampCalculator {
 
     /// Standard-Stangengewicht (kg). Mirrors PlateCalculator-Konvention.
     ///
-    /// DEL-242: `public` ist PFLICHT, auch wenn kein externer Aufrufer
+    /// `public` ist PFLICHT, auch wenn kein externer Aufrufer
     /// existiert — die Konstante ist Default-Argument von `ramp(...)`, und
     /// Default-Argumente werden an der AUFRUFSTELLE eingesetzt. Auf `internal`
     /// reduziert bricht der Build von DeltiqData/DeltiqUI, nicht der
@@ -75,7 +73,6 @@ public enum WarmupRampCalculator {
         roundingIncrementKg: Double = 2.5,
         heavySingleThreshold: Double = heavySingleThresholdKg
     ) -> [WarmupStep] {
-        // Unterhalb von Stange + einem Plate-Paar gibt es nichts zu rampen.
         guard workingWeightKg > barWeightKg + roundingIncrementKg else { return [] }
 
         var steps: [WarmupStep] = [
@@ -83,7 +80,6 @@ public enum WarmupRampCalculator {
         ]
 
         for stage in stages {
-            // 90%-Single nur bei schweren Lifts.
             if stage.fraction >= 0.90 && workingWeightKg < heavySingleThreshold {
                 continue
             }

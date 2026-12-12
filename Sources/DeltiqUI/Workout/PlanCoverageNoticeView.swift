@@ -2,7 +2,7 @@
 import SwiftUI
 import DeltiqCore
 
-/// Phase 4 (Issue #311): sagt dem Nutzer, was ein Plan NICHT abdeckt - eine fehlende Muskelgruppe oder
+/// Phase 4: sagt dem Nutzer, was ein Plan NICHT abdeckt - eine fehlende Muskelgruppe oder
 /// ein fehlendes Grundmuster, jeweils mit Grund (kein passendes Geraet im Katalog, Einheitsdauer zu kurz,
 /// Vorlage trainiert es nicht direkt). Die Testmatrix wertet so einen CONFLICT nur als "Nutzer ist
 /// informiert", WEIL diese Karte ihn zeigt (`PlanConflictSurface.coverageNotice`); die Hinweise kommen

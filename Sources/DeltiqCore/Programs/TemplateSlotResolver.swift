@@ -55,7 +55,7 @@ public enum TemplateSlotResolver {
         let candidates = [slot.defaultExerciseName] + slot.reviewedAlternatives
 
         for (index, name) in candidates.enumerated() {
-            // P1-Review (Issue #314): eine deaktivierte Uebung darf als Slot-
+            // Eine deaktivierte Uebung darf als Slot-
             // Default oder -Alternative nie gewinnen -- faellt komplett aus der
             // Kandidatenliste heraus (wie gar nicht erst gelistet), anders als
             // ein unbekannter/unannotierter Kandidat (der unten bewusst ein

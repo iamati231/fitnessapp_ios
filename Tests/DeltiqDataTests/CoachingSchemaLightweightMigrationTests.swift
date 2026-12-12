@@ -106,7 +106,7 @@ final class CoachingSchemaLightweightMigrationTests: XCTestCase {
         let exercises = try ctx.fetch(FetchDescriptor<Exercise>())
         XCTAssertEqual(exercises.count, 1, "Exercise count after migration")
         let exercise = try XCTUnwrap(exercises.first)
-        XCTAssertEqual(exercise.name, "Bankdrücken")
+        XCTAssertEqual(exercise.name, "Bench Press")
         XCTAssertEqual(exercise.day?.name, day.name,
                        "Exercise.day relationship must resolve")
 
@@ -131,7 +131,7 @@ final class CoachingSchemaLightweightMigrationTests: XCTestCase {
         // ── ExerciseTemplate ─────────────────────────────────────────────────
         let templates = try ctx.fetch(FetchDescriptor<ExerciseTemplate>())
         XCTAssertEqual(templates.count, 1, "ExerciseTemplate count after migration")
-        XCTAssertEqual(templates.first?.name, "Bankdrücken")
+        XCTAssertEqual(templates.first?.name, "Bench Press")
 
         // ── BodyMeasurement ───────────────────────────────────────────────────
         let measurements = try ctx.fetch(FetchDescriptor<BodyMeasurement>())
@@ -161,7 +161,7 @@ final class CoachingSchemaLightweightMigrationTests: XCTestCase {
         let prs = try ctx.fetch(FetchDescriptor<PersonalRecordEntry>())
         XCTAssertEqual(prs.count, 1, "PersonalRecordEntry count after migration")
         let pr = try XCTUnwrap(prs.first)
-        XCTAssertEqual(pr.exerciseName, "Bankdrücken")
+        XCTAssertEqual(pr.exerciseName, "Bench Press")
         XCTAssertEqual(pr.kindRaw,       "heaviestWeight")
         XCTAssertEqual(pr.value,          100.0, accuracy: 0.001)
         XCTAssertNotNil(pr.session, "PersonalRecordEntry.session must resolve")

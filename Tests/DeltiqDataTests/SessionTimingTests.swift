@@ -49,7 +49,7 @@ final class SessionTimingTests: XCTestCase {
             date: start, setIndex: 0, weight: 0, reps: 0, rir: 0,
             session: session, distanceKm: km, durationSeconds: seconds
         )
-        log.exerciseNameSnapshot = "Freier Lauf"
+        log.exerciseNameSnapshot = "Outdoor Run"
         log.exerciseIsCardioSnapshot = true
         context.insert(log)
         try? context.save()

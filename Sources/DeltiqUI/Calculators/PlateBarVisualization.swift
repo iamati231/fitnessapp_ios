@@ -43,7 +43,6 @@ public struct PlateBarVisualization: View {
         let stubW: CGFloat  = 20
         let stubH = barH * 2.6
 
-        // Bar takes 50% of canvas width — fixed, plate-count-independent.
         let rodRight = size.width * 0.5
 
         // ── 1) Rod ────────────────────────────────────────────────────────────
@@ -159,7 +158,6 @@ public struct PlateBarVisualization: View {
         }
     }
 
-    /// Two width tiers — heavy plates (≥10) get 10pt, light ones 5pt.
     private func plateWidth(for w: Double) -> CGFloat { w >= 10 ? 10 : 5 }
 
     /// IWF competition colours for kg, US gym standard for lbs.
@@ -187,9 +185,6 @@ public struct PlateBarVisualization: View {
         }
     }
 
-    /// Bugfix (Audit, Modul 10): Text war hartcodiert Deutsch, waehrend jedes
-    /// andere accessibilityLabel im Projekt lokalisiert ist — VoiceOver hoerte
-    /// deutschen Text unabhaengig von der Geraete-Sprache.
     private var accessibilityDescription: String {
         guard !plates.isEmpty else {
             return String(localized: "calc.plate.barEmpty.a11y", bundle: .module)
@@ -202,10 +197,6 @@ public struct PlateBarVisualization: View {
                        parts.joined(separator: ", "))
     }
 
-    /// Bugfix (Audit): war `specifier: "%g"` ohne Locale, zeigte VoiceOver
-    /// also immer den Punkt als Dezimaltrenner, waehrend der sichtbare Text
-    /// auf dem selben Screen (`PlateCalculatorView.formatPlate`) korrekt das
-    /// lokalisierte Komma nutzt. Gleiches Muster wie dort.
     private func formattedWeight(_ w: Double) -> String {
         w == w.rounded() ? "\(Int(w))" : w.formattedTwoDecimals
     }

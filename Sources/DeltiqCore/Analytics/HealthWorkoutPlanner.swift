@@ -117,7 +117,6 @@ public struct HealthWorkoutCandidate: Sendable, Equatable {
     }
 }
 
-/// Was fuer ein Training nach Apple Health geschrieben werden soll.
 public struct HealthWorkoutPlan: Sendable, Equatable {
     public var activity: HealthWorkoutActivity
     public var start: Date
@@ -490,6 +489,8 @@ public enum HealthWorkoutPlanner {
         "exercise.name.elliptical":      Modality(group: .mixed, indoor: true),
         "exercise.name.stairStepper":    Modality(group: .mixed, indoor: true),
         "exercise.name.swimming":        Modality(group: .mixed, indoor: nil),
+        "exercise.name.skiErgometer":    Modality(group: .mixed, indoor: true),
+        "exercise.name.jumpingJack":     Modality(group: .mixed, indoor: nil),
     ]
 
     private static let keyByName: [String: String] = {

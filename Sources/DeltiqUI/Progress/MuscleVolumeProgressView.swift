@@ -10,8 +10,6 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
-/// DEL-Progress-02C: Trainingsvolumen & Muskelgruppen-Fortschritt.
-///
 /// Zeigt wöchentliche Arbeitssätze (gesamt + je Muskelgruppe) gefiltert nach
 /// Periode (4W/12W/1J/Gesamt). Berechnungslogik in
 /// `DeltiqCore.MuscleGroupProgressCalculator`.
@@ -92,9 +90,6 @@ public struct MuscleVolumeProgressView: View {
 
     public var body: some View {
         let sets = cachedSets ?? []
-        // Audit-Fund (2026-12-02): overviewStats/weeklyPoints/muscleRanking all
-        // filtered `sets` by `period` independently (3 full passes per render).
-        // Filter once here, reuse via their `(inPeriod:)` overloads.
         let inPeriod = MuscleGroupProgressCalculator.filtered(sets: sets, period: period)
         let stats = MuscleGroupProgressCalculator.overviewStats(inPeriod: inPeriod)
         let hasStrengthLogs = stats.totalWorkingSets > 0

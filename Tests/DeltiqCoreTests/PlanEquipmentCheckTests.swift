@@ -19,7 +19,7 @@ final class PlanEquipmentCheckTests: XCTestCase {
     // MARK: - PlanEquipmentChecker: Grundregeln
 
     func testAllAnnotatedBodyweightExercisesAreAvailableRegardlessOfProfile() {
-        let status = PlanEquipmentChecker.check(days: day(["Plank", "Liegestütze", "Sit-ups"]), against: UserEquipmentProfile())
+        let status = PlanEquipmentChecker.check(days: day(["Plank", "Push-Up", "Sit-Up"]), against: UserEquipmentProfile())
         XCTAssertEqual(status, .available, "Reine Koerpergewichts-Uebungen sind .all([]) annotiert — bestaetigt keine Anforderung, unabhaengig vom Profil")
     }
 
@@ -42,15 +42,15 @@ final class PlanEquipmentCheckTests: XCTestCase {
     }
 
     func testOneDefinitelyMissingExerciseMakesWholeDayUnavailableEvenWithAnUnknownSibling() {
-        // "Kniebeuge" (Langhantel+Rack, bestaetigt fehlend) + "Box Jump"
+        // "Back Squat" (Langhantel+Rack, bestaetigt fehlend) + "Box Jump"
         // (nicht annotiert) im selben Tag -> definitiv unerfuellt gewinnt.
         var profile = UserEquipmentProfile()
         profile.confirmRemainingAsUnavailable()
-        let status = PlanEquipmentChecker.check(days: day(["Kniebeuge", "Box Jump"]), against: profile)
+        let status = PlanEquipmentChecker.check(days: day(["Back Squat", "Box Jump"]), against: profile)
         guard case let .unavailable(gaps) = status else {
             return XCTFail("Ein definitiv fehlendes Geraet muss gewinnen, ist: \(status)")
         }
-        XCTAssertEqual(gaps.map(\.exerciseName), ["Kniebeuge"], "Nur die definitiv unerfuellte Uebung erscheint als Grund fuer .unavailable")
+        XCTAssertEqual(gaps.map(\.exerciseName), ["Back Squat"], "Nur die definitiv unerfuellte Uebung erscheint als Grund fuer .unavailable")
     }
 
     // MARK: - Szenario 1: Nur Koerpergewicht
@@ -58,7 +58,7 @@ final class PlanEquipmentCheckTests: XCTestCase {
     func testBodyweightOnlyProfileRejectsBarbellExercise() {
         var profile = UserEquipmentProfile()
         profile.confirmRemainingAsUnavailable()
-        let status = PlanEquipmentChecker.check(days: day(["Kniebeuge"]), against: profile)
+        let status = PlanEquipmentChecker.check(days: day(["Back Squat"]), against: profile)
         guard case let .unavailable(gaps) = status else {
             return XCTFail("Bestaetigtes 'Nur Koerpergewicht' darf eine Langhantel-Uebung nie als verfuegbar/unbekannt zeigen, ist: \(status)")
         }
@@ -147,7 +147,7 @@ final class PlanEquipmentCheckTests: XCTestCase {
         profile.availability[.dumbbell] = .available
         profile.counts[.dumbbell] = 2
         profile.confirmRemainingAsUnavailable()
-        let status = PlanEquipmentChecker.check(days: day(["Bankdrücken (KH)"]), against: profile)
+        let status = PlanEquipmentChecker.check(days: day(["Dumbbell Bench Press"]), against: profile)
         guard case let .unavailable(gaps) = status else {
             return XCTFail("Kurzhantel-Bankdruecken ohne jede Bank darf nicht verfuegbar/unbekannt sein, ist: \(status)")
         }
@@ -159,7 +159,7 @@ final class PlanEquipmentCheckTests: XCTestCase {
         // Bank nie erfasst (nicht bestaetigt fehlend) -> unbekannt, nicht
         // automatisch "nicht verfuegbar".
         let profile = UserEquipmentProfile(availability: [.dumbbell: .available], counts: [.dumbbell: 2])
-        let status = PlanEquipmentChecker.check(days: day(["Bankdrücken (KH)"]), against: profile)
+        let status = PlanEquipmentChecker.check(days: day(["Dumbbell Bench Press"]), against: profile)
         guard case .unknown = status else {
             return XCTFail("Unbestaetigte Bank-Verfuegbarkeit ist unbekannt, nicht automatisch fehlend, ist: \(status)")
         }
@@ -191,9 +191,9 @@ final class PlanEquipmentCheckTests: XCTestCase {
         profile.availability[.flatBench] = .available
         profile.confirmRemainingAsUnavailable()
 
-        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Bankdrücken (KH)"]), against: profile), .available,
+        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Dumbbell Bench Press"]), against: profile), .available,
                        "Flachbank reicht fuer eine Flachbank-Uebung")
-        guard case .unavailable = PlanEquipmentChecker.check(days: day(["Schrägbankdrücken aufwärts (KH)"]), against: profile) else {
+        guard case .unavailable = PlanEquipmentChecker.check(days: day(["Dumbbell Incline Bench Press"]), against: profile) else {
             return XCTFail("Eine reine Flachbank kann nicht inclinen — Schraegbankdruecken muss fehlschlagen")
         }
     }
@@ -205,22 +205,22 @@ final class PlanEquipmentCheckTests: XCTestCase {
         profile.availability[.adjustableBench] = .available
         profile.confirmRemainingAsUnavailable()
 
-        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Bankdrücken (KH)"]), against: profile), .available,
+        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Dumbbell Bench Press"]), against: profile), .available,
                        "Eine verstellbare Bank deckt auch die Flachbank-Anforderung ab")
-        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Schrägbankdrücken aufwärts (KH)"]), against: profile), .available)
+        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Dumbbell Incline Bench Press"]), against: profile), .available)
     }
 
     // MARK: - Szenario 5: Klimmzugstange vorhanden/fehlend
 
     func testPullUpBarAvailableSatisfiesPullupExercise() {
         let profile = UserEquipmentProfile(availability: [.pullUpBar: .available])
-        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Klimmzüge"]), against: profile), .available)
+        XCTAssertEqual(PlanEquipmentChecker.check(days: day(["Pull-Up"]), against: profile), .available)
     }
 
     func testPullUpBarConfirmedMissingRejectsPullupExercise() {
         var profile = UserEquipmentProfile()
         profile.confirmRemainingAsUnavailable()
-        guard case let .unavailable(gaps) = PlanEquipmentChecker.check(days: day(["Klimmzüge"]), against: profile) else {
+        guard case let .unavailable(gaps) = PlanEquipmentChecker.check(days: day(["Pull-Up"]), against: profile) else {
             return XCTFail("Bestaetigt fehlende Klimmzugstange muss die Uebung ausschliessen")
         }
         guard case let .missing(reasons) = gaps.first?.reason else { return XCTFail("Erwartet 'missing'") }
@@ -228,7 +228,7 @@ final class PlanEquipmentCheckTests: XCTestCase {
     }
 
     func testPullUpBarUnknownIsUnknownNotAvailable() {
-        let status = PlanEquipmentChecker.check(days: day(["Klimmzüge"]), against: UserEquipmentProfile())
+        let status = PlanEquipmentChecker.check(days: day(["Pull-Up"]), against: UserEquipmentProfile())
         guard case .unknown = status else {
             return XCTFail("Unbestaetigte Klimmzugstange ist unbekannt, nie automatisch verfuegbar")
         }

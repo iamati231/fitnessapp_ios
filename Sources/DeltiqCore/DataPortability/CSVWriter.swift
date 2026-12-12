@@ -1,5 +1,3 @@
-// DEL-173: CSVWriter — RFC-4180-compliant CSV emitter for the data export.
-//
 // The export pipeline (DeltiqData/DataExportService) feeds raw rows from
 // SwiftData @Model fetches into this writer; the result is a single UTF-8
 // Data blob per file that gets bundled into a ZIP archive.
@@ -128,7 +126,7 @@ extension CSVWriter {
     /// pain). Trailing zeros after the requested fractions are kept for
     /// columnar alignment in spreadsheet preview.
     ///
-    /// Bugfix (Audit): truncates (via `Double.truncated(to:)`) before
+    /// Truncates (via `Double.truncated(to:)`) before
     /// formatting instead of letting `%f` round — matches the project-wide
     /// "never cosmetically round up a calculated metric" convention that
     /// every UI display site already follows for these same fields (bmi,

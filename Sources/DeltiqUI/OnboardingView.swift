@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 ///   1. **Apple Health verbinden** — optional Pre-Fill von Alter / Geschlecht /
 ///      Größe / Gewicht aus dem HK-Profil. User kann komplett überspringen.
 ///   2. **Persönliche Daten** — Sex / Geburtsdatum / Größe / aktuelles Gewicht
-///      (Pflicht) / Zielgewicht / Trainingsort. Werte sind vorbefüllt aus
+///      (Pflicht) / Zielgewicht. Werte sind vorbefüllt aus
 ///      Schritt 1, soweit HealthKit was lieferte.
 ///   3. **Präferenzen + Startplan** — Toggle für Wasser- und Mess-Reminder
 ///      (opt-in für Local Notifications) und Auswahl eines Trainingsplan-
@@ -42,36 +42,29 @@ public struct OnboardingView: View {
     enum Step: Int, CaseIterable {
         case healthConnect
         case personalInfo
-        case coachingStyle           // DEL-101: Goal + Tone in einem Schritt
+        case coachingStyle
         // P4.1 (Doc01 "gemeinsames Onboarding mit Hybrid-Ausdauerwahl und
         // optionalem Laufcoach"): NUR gezeigt wenn `trainingGoal` (direkt
         // oberhalb auf `.coachingStyle` gewaehlt) `.hybrid`/`.endurance`
         // ist - `goToNextStep`/`goToPreviousStep` ueberspringen ihn sonst.
-        // Vorher wurde diese Frage NUR gestellt, wenn der User zusaetzlich
-        // den eingebetteten Builder (`preferencesAndPlanStep`) nutzte - ein
-        // Template-waehlender Hybrid-/Ausdauer-User bekam sie nie gestellt.
         case enduranceModality
-        case trainingHistory         // Fix "doppeltes Onboarding": ExperienceTrack-Herleitung
-        case equipmentPreferences    // DEL-170b: Multi-Select Equipment
-        case baselineCheck           // Start-Check-Epic: optionaler "Wo stehst du heute?"-Check
+        case trainingHistory
+        case equipmentPreferences
+        case baselineCheck
         case preferencesAndPlan
     }
 
-    /// P4.1: ob der neue Ausdauerform-/Laufcoach-Schritt ueberhaupt
-    /// angezeigt werden muss - reiner Kraft-/Allgemeine-Fitness-Fall hat
-    /// nichts zu klaeren (Doc02 §2: nur Hybrid/Laufen brauchen die Frage).
     private var needsEnduranceModalityStep: Bool {
         trainingGoal == .hybrid || trainingGoal == .endurance
     }
 
     @State private var step: Step = .healthConnect
 
-    // Step 1 / 2 — Persönliche Daten
     @State private var profileSex: BodyFormulaProfile = .male
     @State private var birthDate: Date = Self.defaultBirthDate
     @State private var heightCm: Double?
 
-    /// DEL-141: Optionaler Vorname. Default leer; bleibt leer wenn der
+    /// Optionaler Vorname. Default leer; bleibt leer wenn der
     /// User das Feld skippt — `finishOnboarding` normalisiert dann auf nil
     /// damit das Modell keine empty-string-Sentinels mit sich rumschleppt.
     @State private var firstName: String = ""
@@ -79,7 +72,6 @@ public struct OnboardingView: View {
     @State private var goalWeightKg: Double?
     @State private var environment: EnvironmentType = .gym
 
-    // Step 1 — Tracking ob HealthKit-Snapshot schon angefordert wurde
     @State private var healthKitFetchInProgress: Bool = false
     @State private var healthKitDataLoaded: Bool = false
 
@@ -87,14 +79,15 @@ public struct OnboardingView: View {
     /// `birthDate == Self.defaultBirthDate` als Gate benutzt, das aber durch
     /// die Date()-Komponente in defaultBirthDate jedes Mal neue Millisekunden
     /// produziert und damit nie wahr ist. Deswegen wurde HK's DOB nie ueber-
-    /// nommen, obwohl die snapshot.dateOfBirth-Daten korrekt waren (DEL-024).
+    /// nommen, obwohl die snapshot.dateOfBirth-Daten korrekt waren.
     @State private var birthDateWasEdited: Bool = false
 
-    // DEL-101 — Coaching-Style Step
     @State private var trainingGoal: TrainingGoal = .hybrid
     @State private var coachingTone: CoachingTone = .analytical
+    @State private var trainingFocus: TrainingFocus = .upperBody
+    @State private var focusTouched = false
 
-    /// DEL-207: Wochenziel (DEL-203) jetzt schon im Onboarding wählbar —
+    /// Wochenziel jetzt schon im Onboarding wählbar —
     /// der Kalender-Streak zählt ab Tag 1 gegen dieses Ziel. Default 3 =
     /// realistischer Median; der ProfileEditor kann es später ändern.
     ///
@@ -170,7 +163,7 @@ public struct OnboardingView: View {
         environment == .gym && !equipmentProfileConfirmedComplete ? UserEquipmentProfile() : equipmentProfile
     }
 
-    // Step 4 — Präferenzen + Plan
+>>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
     @State private var enableWaterReminder: Bool = true
     @State private var enableMeasurementReminder: Bool = true
     @State private var selectedTemplate: ProgramTemplate?
@@ -181,12 +174,12 @@ public struct OnboardingView: View {
     /// das hier, nie eine neu abgeleitete Variante.
     @State private var resolvedPlanSelection: ResolvedPlanSelection?
 
-    /// DEL-056: Tap auf einen Template-Row oeffnet eine Detail-Vorschau in
+    /// Tap auf einen Template-Row oeffnet eine Detail-Vorschau in
     /// einem Sheet. Erst der "Diesen Plan waehlen"-Button im Detail finalisiert
     /// die Auswahl (`selectedTemplate = ...` + Onboarding-Finish).
     @State private var previewingTemplate: ProgramTemplate?
 
-    // DEL-243: dritte Alternative
+    // Dritte Alternative
     // neben Template-Liste und Quiz. `PlanBuilderView(onGenerated:)`
     // liefert Input + Ergebnis nur zurueck, statt selbst zu instanziieren
     // (siehe dortige Typ-Doku) - `finishOnboarding()` baut den Plan dann
@@ -202,6 +195,10 @@ public struct OnboardingView: View {
     /// P0 Onboarding-Planempfehlung: bewusstes "Ohne Plan starten". "Fertig" uebernimmt dann KEINE Empfehlung (weder
     /// Vorlage noch eigenen Plan); jede spaetere Auswahl (Vorlage, Builder) hebt es wieder auf.
     @State private var planSkipped: Bool = false
+<<<<<<< HEAD
+=======
+    /// Die uebrigen Vorlagen sind eingeklappt; zugeklappt nennt der Titel die gewaehlte Vorlage.
+    @State private var showingOtherPlans: Bool = false
     /// Der Builder startet direkt im Ergebnis (der empfohlene eigene Plan zum Ansehen/Anpassen) statt im Ziel-Schritt.
     @State private var builderStartsAtResult: Bool = false
     /// Evidenzbasierte Trainingsplanung (`WeeklyLoadPolicy`): freie Tage sind keine harten Einheiten. Hat der Nutzer mehr
@@ -210,18 +207,15 @@ public struct OnboardingView: View {
     @State private var frequencyChoice: FrequencyChoice?
     private enum FrequencyChoice { case recommended, maximum }
 
-    // DEL-088: Tag-Auswahl-Sheet, das nach Plan-Adopt erscheint. Sobald
-    // `dayPickerTemplate != nil`, oeffnet sich das DayPickerSheet mit dem
-    // dort hinterlegten Template. `onConfirm` setzt `selectedWeekdays` und
-    // ruft finishOnboarding() auf.
+>>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
     @State private var dayPickerTemplate: ProgramTemplate?
 
-    /// DEL-088: Vom User gewaehlte Wochentage (Apple-Calendar-Index, Mo-first).
+    /// Vom User gewaehlte Wochentage (Apple-Calendar-Index, Mo-first).
     /// Leeres Array = Caller hat noch keine Auswahl getroffen — Instantiator
     /// fallback'd auf seine Defaults (siehe `ProgramInstantiator.defaultWeekdays`).
     @State private var selectedWeekdays: [Int] = []
 
-    // DEL-194: Backup-Import direkt aus dem Onboarding. Bestehende Deltiq-
+    // Backup-Import direkt aus dem Onboarding. Bestehende Deltiq-
     // Nutzer (neues Gerät / Neuinstallation) sollen ihr ZIP einspielen
     // können, ohne das komplette Onboarding manuell durchzuklicken. Nach
     // erfolgreichem Import (mit Profil) wechselt RootView automatisch zur
@@ -291,12 +285,6 @@ public struct OnboardingView: View {
             // diese auch am neuen Ort gelten") — der jeweilige Equipment-
             // Schritt (Gym-Hinweis/Home-Gym-Editor/Kein-Equipment-Kurzfrage)
             // verlangt dadurch eine frische Bestaetigung fuer den neuen Ort.
-            // Unabhaengiges Review PR #309 Runde 5 (Issue #308): der Gym-Fall
-            // wich bisher vom eigenen Kommentar ab und stempelte `.gymFull`
-            // samt `confirmedComplete = true` direkt hier - die reine
-            // Planungsannahme kommt ausschliesslich ueber
-            // `equipmentPlanningContext` (`EquipmentPlanningResolver`), nie
-            // durch einen vom Ort hergeleiteten, stillen Bestaetigungs-Stempel.
             .onChange(of: environment) { _, _ in
                 equipmentProfileConfirmedComplete = false
             }
@@ -307,40 +295,33 @@ public struct OnboardingView: View {
             .onChange(of: resolvedExperienceTrack) { _, _ in
                 frequencyChoice = nil
             }
+<<<<<<< HEAD
             // DEL-056: Plan-Detail-Sheet. Wird auf Step 3 geoeffnet, wenn der
             // User einen Template-Row antippt. Adopt-Button finalisiert die
             // Auswahl und triggert direkt das Onboarding-Finish — sonst
             // muesste der User noch ein zweites Mal auf "Fertig" tippen.
+=======
             .sheet(item: $previewingTemplate) { template in
                 NavigationStack {
                     TemplatePreviewView(
                         template: template,
-                        // Audit-Fix (i18n): war ein hartkodierter deutscher
-                        // Literal, unlokalisiert.
                         adoptButtonTitle: String(localized: "onboarding.plan.adoptButton", bundle: .module),
                         userEquipmentProfile: equipmentPlanningContext.effectiveProfile,
                         goal: trainingGoal,
                         experienceTrack: resolvedExperienceTrack,
                         firstWeekIntensity: onboardingFirstWeekIntensity,
                         isEquipmentAssumption: equipmentPlanningContext.isAssumption,
-                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) }
+                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+                        trainingFocus: trainingFocus
                     ) { selection in
-                        // DEL-088: Adopt finalisiert die Plan-Wahl noch nicht
+                        // Adopt finalisiert die Plan-Wahl noch nicht
                         // direkt — stattdessen oeffnet sich der DayPicker,
                         // damit der User die Trainings-Wochentage festlegt.
-                        // Smart-Onboarding-Epic Phase 5.4: die exakte
-                        // Vorschau-Auswahl (ggf. substituiert) wird fuer
-                        // `finishOnboarding()` gemerkt statt dort erneut
-                        // hergeleitet (PLAN_SUBSTITUTION_ENGINE.md Abschnitt 4).
                         selectedTemplate = template
                         resolvedPlanSelection = selection
                         planSkipped = false
                         previewingTemplate = nil
                         dayPickerTemplate = template
-                        // DEL-243: ein
-                        // zuvor gebauter Custom-Plan wird verworfen, sobald
-                        // sich der User stattdessen fuer ein Template
-                        // entscheidet - beide Wege schliessen sich aus.
                         clearCustomPlan()
                     }
                     .toolbar {
@@ -354,7 +335,7 @@ public struct OnboardingView: View {
                     }
                 }
             }
-            // DEL-088: DayPickerSheet — nach Plan-Wahl muss der User exakt
+            // DayPickerSheet — nach Plan-Wahl muss der User exakt
             // `template.daysPerWeek` Wochentage ankreuzen. Submit ruft direkt
             // `finishOnboarding()` mit den gewaehlten Weekdays auf.
             .sheet(item: $dayPickerTemplate) { template in
@@ -372,37 +353,20 @@ public struct OnboardingView: View {
                     }
                 )
             }
-            // DEL-243: dritte
+            // Dritte
             // Alternative zu Template-Liste/Quiz. `onGenerated` liefert
             // Input+Result nur zurueck (siehe Typ-Doku in PlanBuilderView) —
             // finishOnboarding() instanziiert den Plan zusammen mit dem
             // UserBodyProfile, kein DayPicker noetig (Step 2 des Builders
             // deckt Wochentage/Equipment bereits ab).
-            //
-            // P0-Audit (neue Spezifikation): vorher musste der User nach dem
-            // Schliessen dieses Sheets zusaetzlich noch separat den Footer-
-            // Button "Fertig" treffen — ein zweiter, uneinheitlicher
-            // Finish-Trigger gegenueber `DayPickerSheet.onConfirm` (siehe
-            // unten), das `finishOnboarding()` direkt in seinem `onConfirm`
-            // aufruft. `finishOnboarding()` jetzt ebenso direkt HIER
-            // aufzurufen vereinheitlicht beide Pfade auf eine Hauptaktion;
             // `heightCm`/`currentWeightKg` sind an dieser Stelle immer
             // gesetzt, da der Builder nur vom letzten Schritt
             // (`.preferencesAndPlan`) aus erreichbar ist, dessen Vorschritt
             // (`.personalInfo`) `canAdvance` bereits erzwungen hat.
             .sheet(isPresented: $showingPlanBuilder) {
-                // Nachbesserung (dritte Korrekturrunde, Punkt 4): `onGenerated` liefert
+                // `onGenerated` liefert
                 // `PlanBuilderHandoffOutcome` zurueck (siehe PlanBuilderView-Typ-Doku). Reines
                 // `@State`-Zwischenspeichern kann strukturell nicht fehlschlagen - immer `.success`.
-                //
-                // Korrektur (vierte Korrekturrunde, Punkt 1): diese Aufrufstelle wurde beim
-                // Wechsel von `String?` auf `PlanBuilderHandoffOutcome` uebersehen - `return nil`
-                // kompiliert auf Linux trotzdem, weil die gesamte Datei hinter
-                // `#if canImport(SwiftUI)` liegt (auf Linux `false`) und ein inaktiver `#if`-Zweig
-                // dort nur noch syntaktisch, nie mehr semantisch/typgeprueft wird (empirisch
-                // verifiziert, siehe Typ-Doku-Praezisierung in docs/PLANUNG_BEGLEITUNG_AUDIT.md).
-                // Alle vier `PlanBuilderView(`-Aufrufstellen im Repo wurden daraufhin erneut
-                // per Grep geprueft - dies war die einzige verbleibende.
                 //
                 // P0-Audit (neue Spezifikation, Dok02 §1 "kein eigener
                 // Onboarding-Generator, keine doppelte Abfrage"): `selections`
@@ -418,7 +382,7 @@ public struct OnboardingView: View {
                 // (Coaching-Step) und `weeklyGoal` ("wie oft pro Woche") -
                 // der Builder fragte Ziel UND Tage nochmal komplett von Null
                 // ab, obwohl beide Antworten hier bereits vorliegen.
-                // Phase 4 (Issue #311): Vorbelegung aus dem EFFEKTIVEN Planungskontext
+                // Phase 4: Vorbelegung aus dem EFFEKTIVEN Planungskontext
                 // (`builderEquipmentPreferences`), nicht aus `derivedLegacyEquipment` -
                 // das ist bis zur Bestaetigung leer und machte aus dem Builder fuer
                 // einen unbestaetigten Gym-Nutzer einen Koerpergewichtsplan.
@@ -435,1078 +399,7 @@ public struct OnboardingView: View {
                 preseededExperienceTrack: resolvedExperienceTrack,
                 preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
                 preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
-                startAtResult: builderStartsAtResult,
-                onGenerated: { input, result in
-                    customPlanInput = input
-                    customPlanResult = result
-                    planSkipped = false
-                    clearSelectedTemplate()
-                    return .success
-                }, onEnduranceModalityChosen: { modality in
-                    customPlanEnduranceModality = modality
-                })
-            }
-            // Start-Check-Epic: Sheet fuer den optionalen "Wo stehst du
-            // heute?"-Check. `onFinish(nil)` (Abbruch/Sheet weggewischt)
-            // laesst ein vorhandenes `baselineAssessmentResult` bewusst
-            // unangetastet statt es zu loeschen.
-            .sheet(isPresented: $showingBaselineCheck) {
-                BaselineCheckFlowView(
-                    entryMode: baselineEntryMode,
-                    goal: trainingGoal,
-                    // Audit B6: effektiver Planungskontext statt der bis zur Bestaetigung leeren
-                    // Legacy-Projektion - sonst fragte der Pull-Pfad ein Gym nach der Klimmzugstange.
-                    equipmentPreferences: equipmentPlanningContext.builderEquipmentPreferences
-                ) { result in
-                    if let result {
-                        baselineAssessmentResult = result
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - Progress indicator
-
-    /// P4.1: `.enduranceModality` zaehlt nur mit, wenn er fuer das aktuelle
-    /// Ziel ueberhaupt erreichbar ist (siehe `goToNextStep`/`goToPreviousStep`)
-    /// - sonst zeigte der Balken ein Segment fuer einen Schritt, den der
-    /// User nie betreten wird.
-    private var visibleSteps: [Step] {
-        Step.allCases.filter { $0 != .enduranceModality || needsEnduranceModalityStep }
-    }
-
-    private var progressIndicator: some View {
-        HStack(spacing: 8) {
-            ForEach(visibleSteps, id: \.self) { s in
-                Capsule()
-                    .fill(s.rawValue <= step.rawValue ? Color.accentColor : Color.secondary.opacity(0.2))
-                    .frame(height: 4)
-            }
-        }
-    }
-
-    // MARK: - Step 1: HealthKit-Connect
-
-    @ViewBuilder
-    private var healthConnectStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Image(systemName: "heart.text.square.fill")
-                    .font(.system(size: 64))
-                    .foregroundStyle(.pink)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 24)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("onboarding.health.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text("onboarding.health.intro", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                if !healthKit.isAvailable {
-                    Label {
-                        Text("onboarding.health.unavailable", bundle: .module)
-                    } icon: {
-                        Image(systemName: "heart.slash")
-                    }
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .padding()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.secondary.opacity(0.10))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                } else {
-                    healthKitActionRow
-                }
-
-                Spacer(minLength: 24)
-
-                // DEL-194: Dezenter Backup-Import-Einstieg für bestehende
-                // Nutzer. Bewusst unaufdringlich am unteren Rand — Neu-User
-                // ignorieren es, Wiederkehrer finden ihren Shortcut.
-                backupImportEntry
-
-                Spacer(minLength: 16)
-            }
-            .padding(.horizontal)
-        }
-    }
-
-    /// DEL-194: Backup-Import-Einstieg. Trennlinie + Hinweistext + Button,
-    /// der den ZIP-Picker öffnet. Bei Erfolg wechselt RootView automatisch.
-    @ViewBuilder
-    private var backupImportEntry: some View {
-        VStack(spacing: 10) {
-            Divider()
-            Text("onboarding.import.prompt", bundle: .module)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-
-            if backupImportRunning {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("onboarding.import.running", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            } else {
-                Button {
-                    showingBackupImporter = true
-                } label: {
-                    Label {
-                        Text("onboarding.import.button", bundle: .module)
-                    } icon: {
-                        Image(systemName: "square.and.arrow.down")
-                    }
-                    .font(.callout.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .tint(Color.deltiqOrange)
-            }
-
-            if let backupImportError {
-                Text(backupImportError)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.top, 4)
-        #if os(iOS)
-        .fileImporter(
-            isPresented: $showingBackupImporter,
-            allowedContentTypes: [UTType.zip],
-            allowsMultipleSelection: false
-        ) { result in
-            handleBackupImport(result)
-        }
-        #endif
-    }
-
-    /// DEL-194: Liest das gewählte ZIP, kopiert es Security-Scope-sicher in
-    /// Caches und ruft den DataImportService im Append-Modus. Während des
-    /// Onboardings ist die DB leer → alle Datensätze kommen frisch rein,
-    /// kein Replace nötig. Nach erfolgreichem Profil-Import swappt RootView.
-    private func handleBackupImport(_ result: Result<[URL], Error>) {
-        switch result {
-        case .failure(let error):
-            backupImportError = error.localizedDescription
-        case .success(let urls):
-            guard let url = urls.first else { return }
-            let didStart = url.startAccessingSecurityScopedResource()
-            defer { if didStart { url.stopAccessingSecurityScopedResource() } }
-            do {
-                let zipData = try Data(contentsOf: url)
-                backupImportError = nil
-                backupImportRunning = true
-                let ctx = modelContext
-                Task {
-                    do {
-                        // Library muss vor dem Import geseedet sein, damit
-                        // FK-/Snapshot-Lookups greifen — RootView seedet beim
-                        // Launch, hier defensiv nochmal anstoßen.
-                        LibrarySeeder.seedIfNeeded(in: ctx)
-                        // Settings-Epic Phase 5 (Befund DI-03/DI-09): der
-                        // Service ist jetzt `async` — Entpacken/Parsen laeuft
-                        // off-Main, die SwiftData-Schreibphase bleibt
-                        // `@MainActor`.
-                        let importResult = try await DataImportService.performImport(
-                            zipData: zipData,
-                            context: ctx,
-                            strategy: .appendOnly
-                        )
-                        // Nachgetragene Laeufe aus einer Sicherung vor dem Dauer-Fix
-                        // (1-2 Min statt der eingetragenen Laufzeit) nachziehen.
-                        SessionDurationRepair.repairAfterImport(in: ctx)
-                        // Kein expliziter Navigations-Schritt nötig:
-                        // RootView.@Query<UserBodyProfile> ist nach dem
-                        // Profil-Insert nicht mehr leer → MainTabView.
-                        await MainActor.run { backupImportRunning = false }
-
-                        // Die importierten Erinnerungs-Schalter (settings.csv)
-                        // wirksam machen: wie am Ende des normalen Onboardings
-                        // erst die Berechtigung klaeren, dann planen. Auf einem
-                        // frisch installierten Geraet existieren die geplanten
-                        // Benachrichtigungen des alten nicht mehr. Nur wenn das
-                        // Backup ein Profil mitgebracht hat - sonst bleibt der
-                        // Nutzer im Onboarding, und `finishOnboarding` plant
-                        // nach seiner eigenen Auswahl (ein Berechtigungsdialog
-                        // mitten in Schritt 1 waere dort fehl am Platz).
-                        guard (importResult.imported["profile.csv"] ?? 0) > 0 else { return }
-                        let reminders = ReminderPreferences.load()
-                        if reminders.waterEnabled || reminders.measurementEnabled {
-                            await prNotifications.requestAuthorization()
-                        }
-                        await ReminderPreferencesApplier.applyStoredSchedules()
-                    } catch {
-                        await MainActor.run {
-                            backupImportRunning = false
-                            backupImportError = error.localizedImportMessage
-                        }
-                    }
-                }
-            } catch {
-                backupImportError = error.localizedDescription
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var healthKitActionRow: some View {
-        switch healthKit.authorizationStatus {
-        case .sharingAuthorized:
-            VStack(alignment: .leading, spacing: 12) {
-                Label {
-                    Text("onboarding.health.connected", bundle: .module)
-                } icon: {
-                    Image(systemName: "heart.fill")
-                }
-                    .font(.headline)
-                    .foregroundStyle(.pink)
-
-                if healthKitDataLoaded {
-                    Text("onboarding.health.pulled", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Button {
-                        Task { await pullHealthKitSnapshot() }
-                    } label: {
-                        if healthKitFetchInProgress {
-                            HStack { ProgressView(); Text("onboarding.health.loading", bundle: .module) }
-                        } else {
-                            Label {
-                                Text("onboarding.health.pull", bundle: .module)
-                            } icon: {
-                                Image(systemName: "arrow.down.circle")
-                            }
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(healthKitFetchInProgress)
-                }
-            }
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.pink.opacity(0.10))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-
-        case .notDetermined:
-            Button {
-                Task {
-                    await healthKit.requestAuthorization()
-                    // Direkt nach der Authorization den Snapshot ziehen.
-                    if healthKit.authorizationStatus == .sharingAuthorized {
-                        await pullHealthKitSnapshot()
-                    }
-                }
-            } label: {
-                Label {
-                    Text("onboarding.health.title", bundle: .module)
-                } icon: {
-                    Image(systemName: "heart.fill")
-                }
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-
-        case .sharingDenied:
-            Label {
-                Text("onboarding.health.denied", bundle: .module)
-            } icon: {
-                Image(systemName: "heart.slash")
-            }
-                .font(.callout)
-                .foregroundStyle(.orange)
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.orange.opacity(0.10))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-
-        case .unavailable:
-            EmptyView()
-        }
-    }
-
-    // MARK: - Step 2: Persönliche Daten
-
-    @ViewBuilder
-    private var personalInfoStep: some View {
-        Form {
-            // DEL-141: Vorname-Section ZUERST. Bewusst eigene Section + ganz
-            // oben — der Name macht das Onboarding persoenlicher, signal-
-            // isiert dem User "wir sehen dich als Person, nicht als Datenset".
-            // Optional: User kann das Feld leer lassen, Dashboard faellt
-            // dann auf generische Tageszeit-Begruessung zurueck.
-            Section {
-                TextField(
-                    text: $firstName,
-                    prompt: Text("onboarding.field.firstNamePlaceholder", bundle: .module)
-                ) {
-                    Text("onboarding.field.firstName", bundle: .module)
-                }
-                .textContentType(.givenName)
-                #if os(iOS)
-                .autocorrectionDisabled(true)
-                .textInputAutocapitalization(.words)
-                #endif
-            } header: {
-                Text("onboarding.section.name", bundle: .module)
-            } footer: {
-                Text("onboarding.field.firstNameFooter", bundle: .module)
-                    .font(.footnote)
-            }
-
-            Section {
-                Picker(selection: $profileSex) {
-                    ForEach([BodyFormulaProfile.male, .female], id: \.self) { sex in
-                        Text(sex.localizedName).tag(sex)
-                    }
-                } label: {
-                    Text("onboarding.field.sex", bundle: .module)
-                }
-                .pickerStyle(.segmented)
-
-                DatePicker(
-                    selection: $birthDate,
-                    in: Self.minBirthDate ... Date(),
-                    displayedComponents: .date
-                ) {
-                    Text("onboarding.field.birthdate", bundle: .module)
-                }
-                .onChange(of: birthDate) { _, _ in
-                    // Markiert das DOB als user-edited, damit ein spaeterer
-                    // HealthKit-Pull NICHT mehr ueberschreibt (DEL-024).
-                    birthDateWasEdited = true
-                }
-            } header: {
-                Text("onboarding.section.profile", bundle: .module)
-            }
-
-            Section {
-                decimalField(String(localized: "onboarding.field.heightCm", bundle: .module), value: $heightCm)
-                decimalField(String(localized: "onboarding.field.weightCurrentKg", bundle: .module), value: $currentWeightKg, roundsToWeightPrecision: true)
-            } header: {
-                Text("onboarding.section.body", bundle: .module)
-            } footer: {
-                if let weight = currentWeightKg, weight <= 0 {
-                    Text("onboarding.body.weightZero", bundle: .module)
-                        .foregroundStyle(.red)
-                } else if currentWeightKg == nil {
-                    Text("onboarding.body.weightRequired", bundle: .module)
-                        .font(.footnote)
-                } else {
-                    Text("onboarding.body.weightInitial", bundle: .module)
-                        .font(.footnote)
-                }
-            }
-
-            Section {
-                decimalField(String(localized: "onboarding.field.goalWeightKg", bundle: .module), value: $goalWeightKg, roundsToWeightPrecision: true)
-                Picker(selection: $environment) {
-                    ForEach(EnvironmentType.allCases, id: \.self) { env in
-                        Text(env.localizedName).tag(env)
-                    }
-                } label: {
-                    Text("onboarding.field.environment", bundle: .module)
-                }
-            } header: {
-                Text("onboarding.section.goals", bundle: .module)
-            } footer: {
-                // DEL-075: Hinweis fuer reine Cardio-/Hybrid-Athleten. Der
-                // Trainingsort ist NICHT bindend — Hybrid-Plaene laufen
-                // auf jedem Setting, und der User kann ihn in den
-                // Einstellungen jederzeit aendern.
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("onboarding.environment.footnote1", bundle: .module)
-                    Text("onboarding.environment.footnote2", bundle: .module)
-                        .foregroundStyle(.secondary)
-                }
-                .font(.footnote)
-            }
-        }
-    }
-
-    // MARK: - Step 3: Coaching-Stil (DEL-101)
-
-    /// Kombinierter Coaching-Style-Step: TrainingGoal oben, CoachingTone
-    /// unten. Beide nutzen die selbe SelectableCard-Komponente (siehe
-    /// `coachingCard(...)`). DeltiqOrange-Akzent + Checkmark-Icon auf der
-    /// selektierten Karte. Bottom-CTA "Weiter" wird via stepNavigationBar
-    /// (Universal-Footer) gerendert — wir schieben hier nichts extra ein.
-    @ViewBuilder
-    private var coachingStyleStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                // ──────────── Goal ────────────
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("onboarding.goal.title", bundle: .module)
-                            .font(.title2.weight(.bold))
-                        Text("onboarding.goal.subtitle", bundle: .module)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    VStack(spacing: 10) {
-                        // Review-Korrektur nach P2.2: `.endurance` ist noch
-                        // nicht ueber die UI waehlbar, siehe
-                        // `TrainingGoal.currentlySelectableInUI`.
-                        ForEach(TrainingGoal.currentlySelectableInUI, id: \.self) { goal in
-                            coachingCard(
-                                title: String(localized: goal.localizedName),
-                                description: String(localized: goal.localizedBlurb),
-                                iconName: goal.symbol,
-                                isSelected: trainingGoal == goal
-                            ) {
-                                trainingGoal = goal
-                            }
-                        }
-                    }
-                }
-
-                // ──────────── Tone ────────────
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("onboarding.tone.title", bundle: .module)
-                            .font(.title2.weight(.bold))
-                        Text("onboarding.tone.subtitle", bundle: .module)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    VStack(spacing: 10) {
-                        ForEach(CoachingTone.allCases, id: \.self) { tone in
-                            coachingCard(
-                                title: String(localized: tone.localizedName),
-                                description: String(localized: tone.localizedBlurb),
-                                iconName: tone.symbol,
-                                isSelected: coachingTone == tone
-                            ) {
-                                coachingTone = tone
-                            }
-                        }
-                    }
-                }
-
-                // ──────────── DEL-207: Wochenziel ────────────
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("onboarding.weeklyGoal.title", bundle: .module)
-                            .font(.title2.weight(.bold))
-                        Text("onboarding.weeklyGoal.subtitle", bundle: .module)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    Stepper(value: $weeklyGoal, in: 1...7) {
-                        HStack {
-                            Label {
-                                Text("profile.weeklyGoal.label", bundle: .module)
-                            } icon: {
-                                Image(systemName: "flame")
-                                    .foregroundStyle(Color.deltiqOrange)
-                            }
-                            Spacer()
-                            Text("\(weeklyGoal)×")
-                                .font(.body.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(12)
-                    .background(Color.secondary.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-        }
-    }
-
-    // MARK: - P4.1: Ausdauerform + Laufcoach (nur bei Hybrid/Ausdauer-Ziel)
-
-    /// P4.1 (Doc01 "gemeinsames Onboarding mit Hybrid-Ausdauerwahl und
-    /// optionalem Laufcoach"): fragt die Ausdauerform direkt nach der
-    /// Ziel-Auswahl (`coachingStyleStep`) ab - UNABHAENGIG davon, ob der
-    /// User anschliessend ein Template oder den Builder waehlt. Gleiche
-    /// Zeilen-Komponente (`coachingCard`) wie die Ziel-/Tone-Auswahl
-    /// oberhalb, fuer visuelle Konsistenz innerhalb des Onboardings - KEIN
-    /// Duplikat von `PlanBuilderView.enduranceModalitySubflow` (andere
-    /// Zeilen-Optik dort), aber dieselben xcstrings-Schluessel fuer die
-    /// Laufcoach-Unterfrage (eine Frage, ein Wortlaut, zwei Bildschirme).
-    @ViewBuilder
-    private var enduranceModalityStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("onboarding.enduranceModality.title", bundle: .module)
-                            .font(.title2.weight(.bold))
-                        Text("onboarding.enduranceModality.subtitle", bundle: .module)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    VStack(spacing: 10) {
-                        ForEach(EnduranceModality.allCases, id: \.self) { modality in
-                            coachingCard(
-                                title: String(localized: modality.localizedName),
-                                description: String(localized: modality.localizedBlurb),
-                                iconName: modality.symbol,
-                                isSelected: enduranceModality == modality
-                            ) {
-                                enduranceModality = modality
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-        }
-    }
-
-    // MARK: - Trainingshistorie (Fix "doppeltes Onboarding")
-
-    /// Ersetzt die fruehere separate ExperienceLevel-Selbsteinschaetzung im
-    /// entfernten Quiz: statt "wie erfahren bist du" (Technik-Selbstauskunft)
-    /// fragt dieser Schritt nach Verhalten/Pausenlaenge — genau die Achse,
-    /// die `ExperienceTrackResolver` in `ExperienceTrack` (starter/returner/
-    /// experienced) uebersetzt. Diese Antwort speist sowohl den Coaching-
-    /// Track (`UserBodyProfile.experienceTrack`) als auch, ueber
-    /// `asExperienceLevel`, den Plan-Matching-Score — keine zweite, separate
-    /// Erfahrungs-Frage mehr noetig.
-    @ViewBuilder
-    private var trainingHistoryStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("onboarding.history.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text("onboarding.history.subtitle", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                VStack(spacing: 10) {
-                    ForEach(TrainingHistoryAnswer.allCases, id: \.self) { answer in
-                        coachingCard(
-                            title: String(localized: answer.localizedName),
-                            description: String(localized: answer.localizedBlurb),
-                            iconName: answer.symbol,
-                            isSelected: trainingHistoryAnswer == answer
-                        ) {
-                            trainingHistoryAnswer = answer
-                        }
-                    }
-                }
-
-                // Folgefrage A: nur bei "lange Pause" — kalibriert spaeter
-                // die Wiedereinstiegs-Rampe (nicht Teil dieser Phase).
-                if trainingHistoryAnswer == .longBreakAfterTraining {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("onboarding.history.pauseLength.title", bundle: .module)
-                            .font(.headline)
-                        Picker(selection: $pauseLength) {
-                            ForEach(PauseLength.allCases, id: \.self) { length in
-                                Text(length.localizedName).tag(length)
-                            }
-                        } label: {
-                            EmptyView()
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                }
-
-                // Folgefrage B: nur bei "unregelmaessig" — unterscheidet
-                // "noch keine 3 Monate am Stueck geschafft" (eher Starter)
-                // von "jahrelange Erfahrung, nur gerade unregelmaessig".
-                if trainingHistoryAnswer == .trainingIrregularly {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("onboarding.history.priorExperience.title", bundle: .module)
-                            .font(.headline)
-                        Picker(selection: $priorExperienceDuration) {
-                            ForEach(PriorExperienceDuration.allCases, id: \.self) { duration in
-                                Text(duration.localizedName).tag(duration)
-                            }
-                        } label: {
-                            EmptyView()
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-        }
-    }
-
-    /// Hergeleiteter Coaching-Track aus der Trainingshistorie-Antwort. `nil`
-    /// nur, solange der User die Hauptfrage noch nicht beantwortet hat
-    /// (`canAdvance` blockt den Schritt dafuer) — ab dem Plan-Schritt also
-    /// praktisch immer gesetzt.
-    private var resolvedExperienceTrack: ExperienceTrack? {
-        guard let trainingHistoryAnswer else { return nil }
-        return ExperienceTrackResolver.track(for: trainingHistoryAnswer, priorExperience: priorExperienceDuration)
-    }
-
-    /// #318 Punkt 9: "Wie anstrengend darf die erste Woche sein?" aus dem Start-Check - `nil`, solange der Check nicht
-    /// gemacht wurde. `.veryEasy` dosiert den Plan, der aus diesem Onboarding entsteht, wie einen Wiedereinsteiger-Plan
-    /// (`ReturnerDosing.applies`); nur hier und nie aus dem Profil, weil der Wunsch zu GENAU diesem Plan gehoert.
-    private var onboardingFirstWeekIntensity: FirstWeekIntensity? {
-        baselineAssessmentResult?.desiredFirstWeekIntensity
-    }
-
-    // MARK: - Step 4: Equipment-Erfassung (Smart-Onboarding-Epic Phase 3/6)
-
-    /// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
-    /// §1): der Inhalt dieses Schritts haengt jetzt vom gewaehlten
-    /// Trainingsort ab — Gym bekommt KEINEN Pflichtschritt mehr (nur einen
-    /// Hinweis + optionales Sheet), Home-Gym den vollen Editor, Kein
-    /// Equipment eine kurze Frage. "Ort ist nicht Ausstattung" bleibt in
-    /// allen drei Faellen gueltig: kein Pfad leitet aus dem Ort allein eine
-    /// BESTAETIGTE Verfuegbarkeit her.
-    @ViewBuilder
-    private var equipmentPreferencesStep: some View {
-        switch environment {
-        case .gym:         gymEquipmentStep
-        case .homeGym:      homeGymEquipmentStep
-        case .noEquipment: noEquipmentQuickStep
-        }
-    }
-
-    /// Kein Pflichtschritt: Hinweis auf die Standard-Gym-Planungsannahme
-    /// (`EquipmentPlanningResolver`, PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
-    /// §2/§4) + optionales Sheet mit dem vollen Editor. NIE "Equipment
-    /// bestätigt" zeigen, solange `equipmentProfileConfirmedComplete ==
-    /// false` — das waere eine vom Ort hergeleitete, nicht vom User
-    /// bestaetigte Aussage.
-    @ViewBuilder
-    private var gymEquipmentStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("onboarding.equipment.gym.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text("onboarding.equipment.gym.subtitle", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                if equipmentProfileConfirmedComplete {
-                    gymEquipmentConfirmedCard
-                } else {
-                    Button {
-                        equipmentProfile = equipmentProfile.seededForGymEditor()
-                        showingGymEquipmentSheet = true
-                    } label: {
-                        Label {
-                            Text("onboarding.equipment.gym.adjustButton", bundle: .module)
-                        } icon: {
-                            Image(systemName: "slider.horizontal.3")
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                Text("onboarding.equipment.gym.footer", bundle: .module)
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding()
-        }
-        .sheet(isPresented: $showingGymEquipmentSheet) {
-            gymEquipmentSheet
-        }
-    }
-
-    /// Nach einer abgeschlossenen individuellen Erfassung (via Sheet) —
-    /// identischer Stil zur bestehenden `baselineCapturedSummary` (Start-
-    /// Check-Epic), damit "erfasst/bestaetigt"-Karten app-weit gleich aussehen.
-    private var gymEquipmentConfirmedCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label {
-                Text("onboarding.equipment.gym.confirmedTitle", bundle: .module)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-            }
-            .font(.headline)
-            .foregroundStyle(.green)
-
-            Button {
-                showingGymEquipmentSheet = true
-            } label: {
-                Text("onboarding.equipment.gym.editButton", bundle: .module)
-            }
-            .buttonStyle(.bordered)
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.green.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var gymEquipmentSheet: some View {
-        NavigationStack {
-            ScrollView {
-                EquipmentProfileEditor(equipmentProfile: $equipmentProfile)
-                    .padding()
-            }
-            .navigationTitle(String(localized: "onboarding.equipment.gym.sheetTitle", bundle: .module))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "common.close", bundle: .module)) {
-                        showingGymEquipmentSheet = false
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "common.done", bundle: .module)) {
-                        confirmEquipmentStepIfNeeded()
-                        showingGymEquipmentSheet = false
-                    }
-                }
-            }
-        }
-    }
-
-    /// Unveraendertes Phase-3-Verhalten: voller Editor, "Später
-    /// einrichten"-Link laesst alles `.unknown`. Die "vollstaendige
-    /// Bestaetigung" (nicht ausgewaehlte Items werden zu `.unavailable`)
-    /// passiert NICHT hier, sondern wenn der User unten auf "Weiter" tippt
-    /// (`handlePrimaryAction`).
-    @ViewBuilder
-    private var homeGymEquipmentStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("onboarding.equipment.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text("onboarding.equipment.subtitle", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                EquipmentProfileEditor(equipmentProfile: $equipmentProfile)
-
-                Text("onboarding.equipment.footer", bundle: .module)
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-
-                laterLinkButton
-            }
-            .padding()
-        }
-    }
-
-    /// Smart-Onboarding-Epic Phase 6 §1: kurze Frage statt des vollen
-    /// Editors — "Nein, nur Körpergewicht" bleibt Teil der Dateneingabe
-    /// (`NoEquipmentQuickEquipmentPicker`), "Später entscheiden" bleibt eine
-    /// Navigations-Entscheidung dieses Schritts (identisches Prinzip wie
-    /// beim Home-Gym-Editor).
-    @ViewBuilder
-    private var noEquipmentQuickStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("onboarding.equipment.noEquipment.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text("onboarding.equipment.noEquipment.subtitle", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                NoEquipmentQuickEquipmentPicker(equipmentProfile: $equipmentProfile)
-
-                Text("onboarding.equipment.footer", bundle: .module)
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-
-                laterLinkButton
-            }
-            .padding()
-        }
-    }
-
-    /// "Später einrichten"/"Später entscheiden" — identisch fuer Home-Gym
-    /// und Kein-Equipment, ruft `goToNextStep()` bewusst DIREKT auf (siehe
-    /// `confirmEquipmentStepIfNeeded` Dokumentation), damit die Erfassung
-    /// wirklich `.unknown` bleibt statt stillschweigend bestaetigt zu werden.
-    private var laterLinkButton: some View {
-        Button {
-            goToNextStep()
-        } label: {
-            Text("onboarding.equipment.laterLink", bundle: .module)
-                .font(.callout.weight(.medium))
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
-        .padding(.top, 4)
-    }
-
-    /// Smart-Onboarding-Epic Phase 3: die "vollstaendige Bestaetigung" fuer
-    /// den regulaeren "Weiter"-Pfad (siehe `handlePrimaryAction`) — alles,
-    /// was der Nutzer nicht aktiv ausgewaehlt hat, wird jetzt explizit
-    /// `.unavailable`. Der separate "Später einrichten"-Link im Step oben
-    /// ruft das bewusst NICHT auf (`goToNextStep()` direkt), damit dort
-    /// wirklich alles `.unknown` bleibt.
-    private func confirmEquipmentStepIfNeeded() {
-        equipmentProfile.confirmRemainingAsUnavailable()
-        equipmentProfileConfirmedComplete = true
-    }
-
-    // MARK: - Start-Check (Optionaler "Wo stehst du heute?"-Check)
-
-    /// Platzierung laut Epic: nach Trainingshistorie/Equipment, vor
-    /// Zeitbudget/Plan-Ergebnis. Starter/Wiedereinsteiger sehen den vollen,
-    /// gleichwertigen 3-Wege-Einstieg ("Kurz testen" / "Selbst einschaetzen" /
-    /// "Spaeter entscheiden" — UX-Fix "Einladung statt Pruefung", keiner der
-    /// drei Wege optisch hervorgehoben), Erfahrene nur einen kompakten
-    /// optionalen Link OHNE gefuehrten
-    /// Test-Track (Epic: Erfahrene bekommen keinen Test-Track vorgesetzt) —
-    /// der Link oeffnet `BaselineCheckFlowView` direkt mit
-    /// `entryMode: .selfAssessment`, derselben Weiche wie der "Selbst
-    /// einschaetzen"-Pfad der Starter/Wiedereinsteiger. Nie ein Gate:
-    /// `canAdvance` ist fuer diesen Schritt immer `true`.
-    @ViewBuilder
-    private var baselineCheckStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("baseline.step.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text(isFullBaselineTrack ? "baseline.step.subtitle" : "baseline.step.subtitle.compact", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                if let baselineAssessmentResult {
-                    baselineCapturedSummary(baselineAssessmentResult)
-                } else if isFullBaselineTrack {
-                    VStack(spacing: 10) {
-                        baselineChoiceRow(
-                            icon: "figure.strengthtraining.traditional",
-                            title: String(localized: "baseline.step.cta.test", bundle: .module),
-                            subtitle: String(localized: "baseline.step.cta.test.subtitle", bundle: .module)
-                        ) {
-                            baselineEntryMode = .guidedTest
-                            showingBaselineCheck = true
-                        }
-                        baselineChoiceRow(
-                            icon: "hand.point.up.left",
-                            title: String(localized: "baseline.step.cta.selfAssess", bundle: .module),
-                            subtitle: String(localized: "baseline.step.cta.selfAssess.subtitle", bundle: .module)
-                        ) {
-                            baselineEntryMode = .selfAssessment
-                            showingBaselineCheck = true
-                        }
-                        baselineChoiceRow(
-                            icon: "arrow.right.circle",
-                            title: String(localized: "baseline.step.cta.later", bundle: .module),
-                            subtitle: String(localized: "baseline.step.cta.later.subtitle", bundle: .module)
-                        ) {
-                            goToNextStep()
-                        }
-                    }
-                } else {
-                    Button {
-                        baselineEntryMode = .selfAssessment
-                        showingBaselineCheck = true
-                    } label: {
-                        Label {
-                            Text("baseline.step.cta.compactLink", bundle: .module)
-                        } icon: {
-                            Image(systemName: "slider.horizontal.3")
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                Text("baseline.step.disclaimer", bundle: .module)
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-        }
-    }
-
-    /// Starter/Wiedereinsteiger bekommen den vollen gefuehrten Test-Track
-    /// angeboten; Erfahrene nur den kompakten Link (Epic-Vorgabe). Ohne
-    /// Antwort auf dem Trainingshistorie-Schritt (sollte durch `canAdvance`
-    /// dort praktisch nie vorkommen) faellt dies konservativ auf den vollen
-    /// Track zurueck statt Erfahrenen-Verhalten zu unterstellen.
-    private var isFullBaselineTrack: Bool {
-        resolvedExperienceTrack != .experienced
-    }
-
-    @ViewBuilder
-    private func baselineCapturedSummary(_ result: BaselineAssessment) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label {
-                Text("baseline.step.done.title", bundle: .module)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-            }
-            .font(.headline)
-            .foregroundStyle(.green)
-
-            Button {
-                baselineEntryMode = isFullBaselineTrack ? .guidedTest : .selfAssessment
-                showingBaselineCheck = true
-            } label: {
-                Text("baseline.step.done.redo", bundle: .module)
-            }
-            .buttonStyle(.bordered)
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.green.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    /// Einmalige Action-Zeile im selben visuellen Stil wie `coachingCard`,
-    /// aber ohne persistente Selektion — jeder Tap oeffnet direkt das Sheet
-    /// bzw. springt weiter, es gibt keinen "ausgewaehlten" Zustand.
-    /// UX-Fix "Einladung statt Pruefung": alle drei Einstiegswege sind
-    /// gleichwertig (kein `prominent`-Flag mehr, das einen Weg optisch als
-    /// Pflicht ueber die Alternativen stellen wuerde) — siehe
-    /// `docs/BASELINE_CHECK_UX.md` §1.
-    private func baselineChoiceRow(
-        icon: String,
-        title: String,
-        subtitle: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(Color.secondary.opacity(0.06))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// DEL-101: Reusable SelectableCard im Deltiq-Stil — DeltiqOrange-
-    /// Stroke + Checkmark-Icon bei Selektion, sonst dezent gegraut.
-    @ViewBuilder
-    private func coachingCard(
-        title: String,
-        description: String? = nil,
-        iconName: String,
-        isSelected: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: iconName)
-                    .font(.title2)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
-                    .frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    // Code-Review-Fix (Task 5): `description` ist optional,
-                    // damit Karten ohne Beschreibungstext (z.B. die neuen
-                    // CardioGoal-Karten, die bewusst keine neuen per-Case-
-                    // Lokalisierungs-Keys bekommen) keine leere `Text("")`-
-                    // Zeile reservieren - sichtbar neben den uebrigen
-                    // `coachingCard`-Aufrufstellen auf denselben Screens, die
-                    // alle eine echte Beschreibung mitgeben.
-                    if let description {
-                        Text(description)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
-                    }
-                }
-                Spacer(minLength: 0)
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.deltiqOrange)
-                        .font(.title3)
-                }
-            }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(Color.secondary.opacity(isSelected ? 0.10 : 0.06))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(isSelected ? Color.deltiqOrange : Color.secondary.opacity(0.25),
-                            lineWidth: isSelected ? 1.5 : 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    }
-
-    // MARK: - Step 4: Präferenzen + Plan
-
-    @ViewBuilder
-    private var preferencesAndPlanStep: some View {
-        Form {
-            Section {
-                Toggle(isOn: $enableWaterReminder) {
-                    Label {
-                        Text("onboarding.notif.water", bundle: .module)
-                    } icon: {
-                        Image(systemName: "drop.fill")
-                    }
-                }
-                Toggle(isOn: $enableMeasurementReminder) {
-                    Label {
-                        Text("onboarding.notif.measurement", bundle: .module)
-                    } icon: {
-                        Image(systemName: "scalemass.fill")
-                    }
-                }
-            } header: {
-                Text("onboarding.notif.section", bundle: .module)
-            } footer: {
-                Text("onboarding.notif.footnote", bundle: .module)
-                    .font(.footnote)
-            }
-
-            // Fix "doppeltes Onboarding": EIN Flow. Die Onboarding-Antworten
-            // (Ziel, Track, Tage, Ort, Equipment) gehen direkt in
-            // PlanMatchmaker.rankPlans — kein zweites Quiz mehr. Top-Match
-            // zuerst als grosse Karte, dann 2-3 Alternativen, der Rest
-            // eingeklappt.
-            if let deviation = planRequest.frequencyDeviation, customPlanInput == nil, !planSkipped {
-                frequencySection(deviation)
-            }
-
+>>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
             if let top = rankedTemplates.first {
                 Section {
                     recommendedPlanCard(top)
@@ -1520,10 +413,12 @@ public struct OnboardingView: View {
                 }
             }
 
+<<<<<<< HEAD
             // P0 Onboarding-Planempfehlung: findet der Katalog KEINE passende Vorlage, entsteht der Plan hier aus den
             // Antworten (Core: `OnboardingPlanRecommender`) - frueher stand an dieser Stelle nur ein Builder-Knopf, und
             // 38 von 70 Kombinationen aus Ziel x Tage x Einsteiger/Wiedereinsteiger endeten ohne jeden Plan.
             // Nur wenn auch der Generator nichts liefern kann, bleibt ein sichtbarer Konflikt mit Loesungswegen.
+=======
             switch planRecommendation {
             case .template:
                 EmptyView()
@@ -1533,27 +428,11 @@ public struct OnboardingView: View {
                 planConflictSection(conflict)
             }
 
-            let alternatives = Array(rankedTemplates.dropFirst().prefix(3))
-            if !alternatives.isEmpty {
+            let otherTemplates = Array(rankedTemplates.dropFirst())
+            if !otherTemplates.isEmpty {
                 Section {
-                    ForEach(alternatives) { template in
-                        Button {
-                            previewingTemplate = template
-                        } label: {
-                            templateRow(template)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                } header: {
-                    Text("onboarding.plan.alternatives", bundle: .module)
-                }
-            }
-
-            let morePlans = Array(rankedTemplates.dropFirst(1 + alternatives.count))
-            if !morePlans.isEmpty {
-                Section {
-                    DisclosureGroup {
-                        ForEach(morePlans) { template in
+                    DisclosureGroup(isExpanded: $showingOtherPlans) {
+                        ForEach(otherTemplates) { template in
                             Button {
                                 previewingTemplate = template
                             } label: {
@@ -1562,12 +441,20 @@ public struct OnboardingView: View {
                             .buttonStyle(.plain)
                         }
                     } label: {
-                        Text("onboarding.plan.morePlans", bundle: .module)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("onboarding.plan.alternatives", bundle: .module)
+                            // Zugeklappt bleibt die Auswahl sichtbar, sonst verschwaende ihr Haken hinter dem Eintrag.
+                            if !showingOtherPlans, let chosen = otherTemplates.first(where: { $0.id == selectedTemplate?.id }) {
+                                Text(chosen.displayName)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
             }
 
-            // DEL-243: dritte
+            // Dritte
             // Alternative - oeffnet denselben 3-Schritte-Wizard wie der
             // Plus-Button in PlansListView (siehe PlanBuilderView.onGenerated-
             // Doku). Eigene Section statt Teil von "Empfohlen" oben, weil
@@ -1640,250 +527,17 @@ public struct OnboardingView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(planSkipped ? [.isSelected] : [])
             }
-        }
-    }
-
-    /// P0 Onboarding-Planempfehlung: Karte fuer den aus den Antworten erzeugten Plan (keine passende Vorlage). Die
-    /// Wochenstruktur, die Dosierung und die Hinweise stehen direkt auf der Karte (dieselbe Analyse und dieselben
-    /// Dosierungssaetze wie im Plan-Builder); "Ansehen & anpassen" oeffnet den Builder direkt im Ergebnis - derselbe
-    /// Plan, frei aenderbar -, "Fertig" uebernimmt ihn unveraendert.
-    @ViewBuilder
-    private func generatedPlanSection(_ generated: GeneratedPlanRecommendation) -> some View {
-        let days = generated.result.days.map(\.spec)
-        let isChosen = customPlanInput == nil && !planSkipped
-        let dosingKeys = DosingExplanation.keys(for: generated.input, days: days)
-        let notices = PlanCoverageNotice.notices(for: generated.result, input: generated.input)
-        Section {
-            Button {
-                builderStartsAtResult = true
-                showingPlanBuilder = true
-            } label: {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "wand.and.stars")
-                            .font(.title2)
-                            .foregroundStyle(.white)
-                            .frame(width: 48, height: 48)
-                            .background(Color.deltiqOrange.gradient)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("onboarding.plan.generated.title", bundle: .module)
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(.primary)
-                                .lineLimit(2)
-                            Text("onboarding.plan.generated.subtitle", bundle: .module)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                        }
-                        Spacer()
-                        if isChosen {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
-                                .font(.title3)
-                        }
-                    }
-                    reasonLine(String(
-                        format: String(localized: "onboarding.plan.reason.days", bundle: .module), generated.trainingDayCount
-                    ))
-                    if generated.recoveryDayCount > 0 {
-                        reasonLine(String(
-                            format: String(localized: "onboarding.plan.generated.recovery", bundle: .module),
-                            generated.recoveryDayCount
-                        ))
-                    }
-                    if !notices.isEmpty {
-                        PlanCoverageNoticeView(notices: notices)
-                    }
-                    firstWeekPreview(days: days)
-                    ForEach(dosingKeys, id: \.self) { key in
-                        Text(String(localized: String.LocalizationValue(key), bundle: .module))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Label {
-                        Text("onboarding.plan.generated.review", bundle: .module)
-                    } icon: {
-                        Image(systemName: "slider.horizontal.3")
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.deltiqOrange)
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.deltiqOrange.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.deltiqOrange.opacity(0.3), lineWidth: 1)
-                )
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        } header: {
-            Text("onboarding.plan.recommended", bundle: .module)
-        } footer: {
-            Text("onboarding.plan.generated.footnote", bundle: .module)
-                .font(.footnote)
-        }
-    }
-
-    /// P0 Onboarding-Planempfehlung: auch der Generator liefert keinen Plan - der Nutzer sieht den Grund und waehlt
-    /// den Weg (mehr Tage, anderes Ziel, eigener Plan im Builder oder bewusst ohne Plan). "Fertig" bleibt bis dahin
-    /// gesperrt (`hasUnresolvedPlanConflict`), statt still ohne Plan zu enden.
-    @ViewBuilder
-    private func planConflictSection(_ conflict: OnboardingPlanConflict) -> some View {
-        Section {
-            switch conflict {
-            case .tooFewDays(let tooFew):
-                Text(String(
-                    format: String(localized: "onboarding.plan.conflict.tooFewDays", bundle: .module),
-                    tooFew.requiredDays, tooFew.availableDays
-                ))
-                .font(.callout)
-                Button {
-                    weeklyGoal = tooFew.requiredDays
-                } label: {
-                    Text(String(
-                        format: String(localized: "onboarding.plan.conflict.raiseDays", bundle: .module), tooFew.requiredDays
-                    ))
-                }
-                Button {
-                    discardPlanSelection()
-                    step = .coachingStyle
-                } label: {
-                    Text("onboarding.plan.conflict.changeGoal", bundle: .module)
-                }
-            case .noExercises:
-                Text("onboarding.plan.conflict.noExercises", bundle: .module)
-                    .font(.callout)
-                Button {
-                    builderStartsAtResult = false
-                    showingPlanBuilder = true
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "wand.and.stars.inverse")
-                            .font(.title2)
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .background(Color.accentColor.gradient)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("onboarding.plan.noMatch.action", bundle: .module)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            Text("onboarding.plan.noMatch.actionSubtitle", bundle: .module)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        } header: {
-            Text("onboarding.plan.noMatch.header", bundle: .module)
-        } footer: {
-            if case .noExercises = conflict {
-                Text("onboarding.plan.noMatch.footer", bundle: .module)
-                    .font(.footnote)
-            }
-        }
-    }
-
-    /// P0 Onboarding-Planempfehlung: es gibt weder eine Vorlage noch einen erzeugbaren Plan (Konflikt), und der Nutzer
-    /// hat weder bewusst uebersprungen noch einen Plan gebaut - "Fertig" waere ein stilles Ende ohne Plan.
-    private var hasUnresolvedPlanConflict: Bool {
-        guard !planSkipped, customPlanInput == nil, selectedTemplate == nil else { return false }
-        if case .conflict = planRecommendation { return true }
-        return false
-    }
-
-    /// Weniger harte Tage als gewaehlte Tage, und der Nutzer hat das weder bestaetigt noch den Plan selbst gebaut bzw.
-    /// bewusst uebersprungen: "Fertig" waere eine stille Abweichung vom Wunsch (`frequencySection`).
-    private var hasUnconfirmedFrequency: Bool {
-        guard !planSkipped, customPlanInput == nil else { return false }
-        return planRequest.frequencyDeviation != nil && frequencyChoice == nil
-    }
-
-    /// Evidenzbasierte Trainingsplanung: die Abweichung von den gewaehlten Tagen wird erklaert (vorsichtige Produktregel,
-    /// keine wissenschaftliche Obergrenze) und bestaetigt - Empfehlung oder, falls erlaubt, die Hoechstzahl harter Tage.
-    @ViewBuilder
-    private func frequencySection(_ deviation: WeeklyLoadPolicy.Deviation) -> some View {
-        Section {
-            if deviation.canRaise {
-                Text(String(
-                    format: String(localized: "onboarding.plan.frequency.explain", bundle: .module),
-                    deviation.availableDays, deviation.recommendedTrainingDays
-                ))
-                .font(.callout)
-            } else {
-                Text(String(
-                    format: String(localized: "onboarding.plan.frequency.explainExperienced", bundle: .module),
-                    deviation.availableDays, deviation.recommendedTrainingDays
-                ))
-                .font(.callout)
-            }
-            frequencyOption(
-                title: String(
-                    format: String(localized: "onboarding.plan.frequency.option.recommended", bundle: .module),
-                    deviation.recommendedTrainingDays
-                ),
-                isSelected: frequencyChoice == .recommended
-            ) { frequencyChoice = .recommended }
-            if deviation.canRaise {
-                frequencyOption(
-                    title: String(
-                        format: String(localized: "onboarding.plan.frequency.option.maximum", bundle: .module),
-                        deviation.maximumChoice
-                    ),
-                    isSelected: frequencyChoice == .maximum
-                ) { frequencyChoice = .maximum }
-            }
-        } header: {
-            Text("onboarding.plan.frequency.header", bundle: .module)
-        } footer: {
-            if frequencyChoice == nil {
-                Text("onboarding.plan.frequency.confirm.hint", bundle: .module)
-                    .font(.footnote)
-            }
-        }
-    }
-
-    private func frequencyOption(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.green : Color.secondary)
-                    .font(.title3)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    }
-
-    /// Fix "doppeltes Onboarding": die Antworten, mit denen der
-    /// Plan-Schritt direkt `PlanMatchmaker.rankPlans` aufruft — `weeklyGoal`
-    /// dient zugleich als `preferredDays`, eine zweite "wie oft"-Frage nur
-    /// fuers Matching gaebe es sonst doppelt.
+>>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
     private var planMatchAnswers: QuizAnswers {
         planRequest.quizAnswers
     }
 
     /// P0 Onboarding-Planempfehlung: ALLE Antworten, die in die Planempfehlung eingehen - EINE Eingabe fuer das
     /// Vorlagen-Ranking, den aus den Antworten erzeugten Plan und die Testmatrix (`OnboardingPlanRequest`, Core).
+<<<<<<< HEAD
     /// Smart-Onboarding-Epic Phase 4 / Review PR #309 Runde 5 (Issue #308): der EFFEKTIVE Planungskontext geht mit
+=======
+    /// Smart-Onboarding-Epic Phase 4 / Review PR #309 Runde 5: der EFFEKTIVE Planungskontext geht mit
     /// (`equipmentPlanningContext`, inkl. der Gym-Annahme) - ein unvollstaendig erfasstes Profil liefert dadurch
     /// korrekt `.unknown` statt eines verfruehten Ausschlusses oder eines stillen "passt schon", und Matching, Vorschau
     /// und Uebernahme sehen dasselbe Profil.
@@ -1894,7 +548,8 @@ public struct OnboardingView: View {
             enduranceModality: enduranceModality,
             baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
             firstWeekIntensity: onboardingFirstWeekIntensity,
-            useMaximumTrainingDays: frequencyChoice == .maximum
+            useMaximumTrainingDays: frequencyChoice == .maximum,
+            trainingFocus: trainingFocus
         )
     }
 
@@ -1912,13 +567,11 @@ public struct OnboardingView: View {
         OnboardingPlanRecommender.rankedTemplates(for: planRequest)
     }
 
-    /// Nach Score sortierte Templates — reine Bequemlichkeits-Projektion auf
-    /// `rankedPlanResult.templates` fuer die bestehenden Aufrufstellen.
     private var rankedTemplates: [ProgramTemplate] {
         rankedPlanResult.templates
     }
 
-    /// Phase 4 (Issue #311): "Fertig" uebernimmt diese Top-Empfehlung auch OHNE Vorschau (siehe
+    /// Phase 4: "Fertig" uebernimmt diese Top-Empfehlung auch OHNE Vorschau (siehe
     /// `templateToAdopt`). Hat der Plan fuer dieses Equipment/diese Baseline Einschraenkungen (unbestaetigtes
     /// Equipment, durch die Baseline entfernte Uebungen, nicht trainierte Muskelgruppen/Grundmuster), sagt die
     /// Karte das selbst - die Details stehen in der Vorschau. Dieselbe Analyse wie die Testmatrix
@@ -1929,7 +582,8 @@ public struct OnboardingView: View {
         let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: profile,
-            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+            focus: trainingFocus
         ).withBaselineSubstitution(bands: bands)
             .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
         let report = PlanQualityAnalyzer.analyze(
@@ -2138,9 +792,6 @@ public struct OnboardingView: View {
             Text(templateMetadataLine(template))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
-            // UX-Fix "Umbrueche und Badge-Saettigung": hoechstens EIN
-            // Highlight-Badge statt vier gleichwertiger Chips — Prioritaet
-            // Ziel > Level > Equipment > Tage (Epic-Vorgabe).
             if let reason = highlightReason(for: reasons) {
                 matchBadge(highlightBadgeText(reason))
             }
@@ -2193,7 +844,7 @@ public struct OnboardingView: View {
             .clipShape(Capsule())
     }
 
-    // DEL-243: Template-Pfad und
+    // Template-Pfad und
     // Custom-Plan-Pfad schliessen sich gegenseitig aus - jede Bestaetigung
     // des einen Pfads verwirft den bereits begonnenen anderen Pfad.
     private func clearCustomPlan() {
@@ -2232,9 +883,6 @@ public struct OnboardingView: View {
         }
     }
 
-    /// DEL-207: vorher hartcodiert deutsch ("Weiter"/"Fertig") — die
-    /// einzige i18n-Lücke der App. EN/TR-User sahen im gesamten
-    /// Onboarding deutsche Buttons.
     private var primaryActionTitle: String {
         step == .preferencesAndPlan
             ? String(localized: "onboarding.nav.finish", bundle: .module)
@@ -2288,7 +936,7 @@ public struct OnboardingView: View {
     private func handlePrimaryAction() {
         switch step {
         case .equipmentPreferences:
-            // Smart-Onboarding-Epic Phase 6: im Gym-Pfad gibt es keinen
+            // Im Gym-Pfad gibt es keinen
             // Pflichtschritt — "Weiter" ohne das optionale Sheet darf NICHT
             // automatisch `equipmentProfileConfirmedComplete = true` setzen
             // (das waere eine vom Ort hergeleitete, nicht vom User
@@ -2305,7 +953,7 @@ public struct OnboardingView: View {
         }
     }
 
-    /// P4.1: `.enduranceModality` wird uebersprungen, wenn
+    /// `.enduranceModality` wird uebersprungen, wenn
     /// `needsEnduranceModalityStep` falsch ist (reiner Kraft-/Allgemeine-
     /// Fitness-Fall) - in BEIDE Richtungen, damit "Zurueck" von
     /// `.trainingHistory` aus nicht auf einem fuer das aktuelle Ziel
@@ -2361,12 +1009,6 @@ public struct OnboardingView: View {
         // We're still on step 1, fields haven't been visible yet, so they're
         // all empty defaults at this point. Defensive overwrite-only-if-empty
         // keeps the code safe if this is called multiple times.
-        //
-        // DEL-024: birthDate-Gate frueher per `== defaultBirthDate`-Equality
-        // gemacht. Das schlug fehl, weil defaultBirthDate jedes Mal mit
-        // frischem Date() berechnet wurde und um Millisekunden differiert.
-        // Stattdessen: explizites `birthDateWasEdited`-Flag, das nur per
-        // DatePicker-onChange auf true gesetzt wird.
         if let dob = snapshot.dateOfBirth, !birthDateWasEdited {
             birthDate = dob
         }
@@ -2383,8 +1025,6 @@ public struct OnboardingView: View {
 
     // MARK: - Finish + save
 
-    /// Nachbesserung (P2.3): Doppel-Tap-/Doppel-Ausloesung-Schutz fuer
-    /// `finishOnboarding()`, siehe dortige Doku.
     @State private var isFinishingOnboarding = false
 
     /// Welcher Plan bei „Fertig" übernommen wird. Eine explizite Auswahl
@@ -2415,10 +1055,7 @@ public struct OnboardingView: View {
         isFinishingOnboarding = true
         let age = Calendar.current.dateComponents([.year], from: birthDate, to: Date()).year ?? 0
 
-        // 1) UserBodyProfile. DEL-101: Coaching-Style + TrainingGoal werden
-        //    aus den Onboarding-State-Vars persistiert; sind in der
-        //    ProfileEditorView spaeter editierbar.
-        // DEL-141: Vorname trimmen + auf nil normalisieren wenn leer.
+        // Vorname trimmen + auf nil normalisieren wenn leer.
         // Verhindert dass " " oder "" als sentinel im Model landet —
         // Dashboard-Greeting unterscheidet sauber nil vs. non-nil.
         let trimmedName = firstName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2438,22 +1075,18 @@ public struct OnboardingView: View {
             // dem neuen, reicheren Modell projiziert.
             equipmentPreferences: derivedLegacyEquipment
         )
-        // Smart-Onboarding-Epic Phase 3: das reichere Modell wird UNABHAENGIG
+        // Das reichere Modell wird UNABHAENGIG
         // vom Bestaetigungsstatus gespeichert — auch eine unvollstaendige
         // Teil-Auswahl ("später einrichten" nach 2 von 10 Kategorien) geht
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
         profile.equipmentProfile = individualEquipmentProfile
+<<<<<<< HEAD
+=======
+        profile.trainingFocus = trainingFocus
+>>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
-        // DEL-207: Wochenziel aus dem Coaching-Step — der Kalender-Streak
-        // (DEL-203) zählt ab Tag 1 gegen dieses Ziel.
         profile.weeklyWorkoutGoal = weeklyGoal
-        // Fix "doppeltes Onboarding": aus der Trainingshistorie-Antwort
-        // hergeleiteter Coaching-Track. `canAdvance` erzwingt eine Antwort
-        // auf dem Schritt, resolvedExperienceTrack ist hier also so gut wie
-        // immer gesetzt — ein spaeterer echter Onboarding-Flow (dieser
-        // Schritt IST bereits der echte Flow) ueberschreibt nichts, das
-        // nicht aus genau dieser Antwort stammt.
         if let track = resolvedExperienceTrack {
             profile.experienceTrack = track
         }
@@ -2470,7 +1103,7 @@ public struct OnboardingView: View {
         }
         modelContext.insert(profile)
 
-        // P4.1: Ausdauerform-/Laufcoach-Antwort unabhaengig vom gewaehlten
+        // Ausdauerform-/Laufcoach-Antwort unabhaengig vom gewaehlten
         // Plan-Pfad (Template ODER Builder) anwenden - vorher geschah das
         // nur im Builder-Zweig (siehe Git-History), ein Template-waehlender
         // Hybrid-/Ausdauer-User bekam nie etwas gespeichert. `customPlanEnduranceModality`
@@ -2498,7 +1131,7 @@ public struct OnboardingView: View {
         )
         modelContext.insert(measurement)
 
-        // Audit-Fix (Save-Fehler): bisher wurde NUR innerhalb der beiden
+        // Bisher wurde NUR innerhalb der beiden
         // Plan-Zweige unten gespeichert - ohne explizite Auswahl, ohne
         // Custom-Plan UND einer (seltenen, aber moeglichen) leeren
         // Empfehlungsliste lief `finishOnboarding()` durch, ohne Profil +
@@ -2540,22 +1173,9 @@ public struct OnboardingView: View {
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
         //    automatisch andere Pläne — bei einem frischen Profil eh leer.
-        // DEL-088: `selectedWeekdays` kommt aus dem DayPickerSheet. Wenn der
+        // `selectedWeekdays` kommt aus dem DayPickerSheet. Wenn der
         //    User direkt "Fertig" ohne Plan drueckt, ist die Liste leer und
         //    der Instantiator nutzt seine Defaults (defaultWeekdays(for:)).
-        //
-        // TestingBot-Regressionscheck (Deltiq-Abnahme): zweimal unabhängig
-        // reproduziert — „Fertig" auf dem Plan-Vorschlag-Screen getippt,
-        // OHNE zuvor die Vorschau zu öffnen und „Diesen Plan wählen" zu
-        // bestätigen (die einzige bisherige Stelle, die `selectedTemplate`
-        // setzt, siehe deren Doku oben). Ergebnis: Profil wird angelegt,
-        // der sichtbar empfohlene Plan aber nie — Dashboard zeigt „No
-        // active plan" ohne jeden Hinweis. `templateToAdopt(...)` schließt
-        // die Lücke: eine explizite Auswahl (Vorschau-Adopt ODER Builder)
-        // gewinnt immer, nur wenn WEDER noch NICHT passiert ist, wird die
-        // ohnehin schon als große Karte gezeigte Top-Empfehlung
-        // (`rankedTemplates.first`) übernommen — kein neuer Empfehlungsweg,
-        // dieselbe Berechnung, die der Screen längst anzeigt.
         if profileDidSave, let template = Self.templateToAdopt(
             explicit: selectedTemplate, hasCustomPlan: customPlanInput != nil, recommended: recommendedTemplate
         ) {
@@ -2574,7 +1194,7 @@ public struct OnboardingView: View {
             // "veraltet" gelten (das rohe `equipmentProfile` enthaelt die
             // Annahme nicht, nur `equipmentPlanningContext.effectiveProfile`).
             let currentEffectiveProfile = equipmentPlanningContext.effectiveProfile
-            // Issue #51: baseline already applied to resolvedPlanSelection by
+            // Baseline already applied to resolvedPlanSelection by
             // TemplatePreviewView. For stale re-resolve, apply it here too.
             // Pass baselineBands: nil to ProgramInstantiator to avoid double-substitution.
             let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) }
@@ -2584,11 +1204,12 @@ public struct OnboardingView: View {
             } else {
                 freshSelection = PlanSelectionResolver.resolve(
                     template: template, profile: currentEffectiveProfile,
-                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+                    focus: trainingFocus
                 ).withBaselineSubstitution(bands: bands ?? .conservative)
                     .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
             }
-            // Audit-Fix (Save-Fehler): instantiate() hing bisher komplett am
+            // instantiate() hing bisher komplett am
             // impliziten Autosave - anders als der customPlanInput-Zweig
             // unten (der ueber `createPlan` schon explizit speichert und
             // wirft). Gleiche Fehlerbehandlung wie dort: kein Alert HIER
@@ -2618,18 +1239,11 @@ public struct OnboardingView: View {
                 }
             }
         } else if profileDidSave, let customPlanInput, let customPlanResult {
-            // DEL-243: der im Builder-
+            // Der im Builder-
             // Sheet vorberechnete Result wird 1:1 uebernommen (nicht neu
             // gerechnet) — sonst wiche der instanziierte Plan von der im
             // Wizard zuletzt gezeigten Vorschau ab (siehe PlanGeneratorInstantiatorTests).
-            // Nachbesserung (P2.3): `createPlan(for:)` statt der vorher hier
-            // separat stehenden Resolve+Build-Sequenz. `profile` ist exakt
-            // hier bereits mit `environment`/`equipmentProfile`/
-            // `equipmentProfileConfirmedComplete` befuellt (siehe oben,
-            // Schritt 1) — identische Werte wie das vorherige
-            // `equipmentPlanningContext.effectiveProfile`, nur einmalig statt
-            // separat aufgeloest.
-            // Nachbesserung (Task #197): `createPlan` wirft jetzt bei einem
+            // `createPlan` wirft jetzt bei einem
             // fehlgeschlagenen Speichervorgang. Profil + Messung (Schritt 1/2
             // oben) sind zu diesem Zeitpunkt bereits inserted und MUESSEN
             // den Onboarding-Abschluss unabhängig vom optionalen Plan
@@ -2643,7 +1257,7 @@ public struct OnboardingView: View {
             // ohne Plan"-Fall - und kann einen Plan jederzeit ueber
             // `PlansListView`s "+" nachholen.
             //
-            // Nachbesserung (Task #197, zweite Runde): "Onboarding nicht mit
+            // "Onboarding nicht mit
             // leerem catch abschliessen" - kein Alert HIER (siehe Begruendung
             // unten, unveraendert), aber auch kein stilles Verschwinden mehr.
             // `OnboardingPlanCreationNotice.markFailed()` ist reines
@@ -2668,8 +1282,6 @@ public struct OnboardingView: View {
             }
         }
 
-        // 4) Notification-Präferenzen persistieren. Permission wird angefordert,
-        //    wenn mindestens einer der Toggles aktiv ist.
         UserDefaults.standard.set(enableWaterReminder, forKey: ReminderPreferences.waterEnabledKey)
         UserDefaults.standard.set(enableMeasurementReminder, forKey: ReminderPreferences.measurementEnabledKey)
 
@@ -2679,7 +1291,7 @@ public struct OnboardingView: View {
             if asksForNotifications {
                 await prNotifications.requestAuthorization()
             }
-            // Bugfix: Die Schalter wurden nur gespeichert, geplant wurde
+            // Die Schalter wurden nur gespeichert, geplant wurde
             // nichts — Erinnerungen kamen erst, wenn der Nutzer in den
             // Einstellungen einen Schalter aus- und wieder anmachte. Erst
             // NACH der Berechtigungsabfrage planen (ohne Erlaubnis ist der
@@ -2722,7 +1334,6 @@ public struct OnboardingView: View {
         Calendar.current.date(byAdding: .year, value: -30, to: Date()) ?? Date()
     }
 
-    /// Plausibler Lower-Bound für den DatePicker (~125 Jahre).
     private static var minBirthDate: Date {
         Calendar.current.date(byAdding: .year, value: -125, to: Date()) ?? Date.distantPast
     }

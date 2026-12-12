@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-227: Dateinamens-Schema der Backup-Generationen.
+/// Dateinamens-Schema der Backup-Generationen.
 ///
 /// Zeitstempel und Ausloeser stecken im NAMEN, nicht in einer Manifest-Datei.
 /// Zwei Gruende: ein Manifest ist eine zusaetzliche Datei, die mit dem
@@ -16,16 +16,13 @@ import Foundation
 /// dem der User sie braucht.
 public enum BackupFilename {
 
-    /// Warum eine Generation entstanden ist.
     public enum Reason: String, Sendable, CaseIterable {
-        /// Regelmaessige automatische Sicherung.
         case automatic
-        /// Vom User ausgeloest.
         case manual
         /// Sicherung unmittelbar VOR einem Import — der Rueckweg, falls der
         /// Import nicht das gebracht hat, was der User erwartete.
         case preImport
-        /// Settings-Epic Phase 5 (Befund RS-02): Sicherung unmittelbar VOR
+        /// Sicherung unmittelbar VOR
         /// einem "App zuruecksetzen" — derselbe Rueckweg-Gedanke wie
         /// `preImport`, aber als eigener Grund sichtbar gemacht, statt den
         /// deutlich folgenreicheren Reset unter "vor einem Import" zu

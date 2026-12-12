@@ -26,8 +26,6 @@ public enum PlanningMode: Sendable, Equatable {
     case profileAdaptation
 }
 
-/// Ein Validierungsbefund zu einem `PlanningContext`. Jeder Fall entspricht
-/// genau einer der im Audit (P2.0-Abnahme) benannten Invarianten.
 public enum PlanningContextIssue: Sendable, Equatable {
     /// `daysPerWeek` zaehlt UNTERSCHIEDLICHE Kalendertage — eine Woche hat
     /// nur sieben, also ist 1...7 der einzige gueltige Bereich (siehe

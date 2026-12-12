@@ -27,7 +27,7 @@ final class ExerciseNameLookupReverseCollisionTests: XCTestCase {
     func testUnambiguousForeignLocaleNameStillResolvesCorrectly() {
         XCTAssertEqual(
             ExerciseNameLookup.canonicalBaseName(forStoredName: "Treadmill"),
-            "Laufband",
+            "Treadmill",
             "an unambiguous EN/TR translation must still resolve to its DE base name"
         )
     }

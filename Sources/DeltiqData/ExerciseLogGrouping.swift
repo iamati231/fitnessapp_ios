@@ -68,7 +68,7 @@ public enum ExerciseLogGrouping {
             if let idx = log.exerciseOrderIndexSnapshot { return "idx:\(idx)" }
             return "key:\(log.exerciseTemplateIDSnapshot?.uuidString ?? "-")|\(log.exerciseNameSnapshot ?? "-")"
         }
-        // Audit-Fix: mehrere Alt-Orphan-Gruppen (kein exerciseOrderIndexSnapshot)
+        // Mehrere Alt-Orphan-Gruppen (kein exerciseOrderIndexSnapshot)
         // landen beim finalen orderIndex-Sort alle gleichauf bei Int.max - ohne
         // diese Vorsortierung nach `key` würde ihre relative Reihenfolge von
         // Swifts Dictionary-Iteration geerbt, die pro Prozess zufällig geseedet

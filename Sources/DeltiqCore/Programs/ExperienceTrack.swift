@@ -51,17 +51,6 @@ public enum ExperienceTrack: String, Sendable, Codable, CaseIterable, Hashable {
     /// auf `PlanMatchmaker.rankPlans`' Basis-Score (Goal +3 / Level +2 /
     /// exakte Tage +1).
     ///
-    /// Die urspruengliche Fassung addierte zusaetzlich `max(0, daysPerWeek -
-    /// 3)` — ein PAUSCHALER Bonus fuer jeden zusaetzlichen Tag, unabhaengig
-    /// vom Trainingsinhalt. Der Audit hat das als unbegruendet verworfen
-    /// ("Tage/Erfahrung/Praeferenz begruendet priorisieren, nicht pauschal je
-    /// zusaetzlichem Tag belohnen"): ein inhaltlich passender 4-Tage-Split
-    /// bekam damit denselben Bonus wie jedes beliebige 6-Tage-Programm, auch
-    /// wenn dessen Inhalt gar nicht besser zum Nutzer passte. Der bestehende
-    /// Basis-Term "exakte Tage" (+1) deckt die Tages-Praeferenz bereits
-    /// inhaltlich korrekt ab — ein weiterer, undifferenzierter Tage-Bonus
-    /// war redundant und verzerrend zugleich.
-    ///
     /// Geblieben ist NUR die inhaltlich begruendete Komponente: ein
     /// explizites `.advanced`-Tag (+1), ABER NUR wenn das Template beim
     /// Basis-Score-Term "Level" (+2) sonst leer ausgehen wuerde. Ohne diese
@@ -161,8 +150,6 @@ public enum PriorExperienceDuration: String, Sendable, Codable, CaseIterable, Ha
 /// solche Antwort) aus der vorhandenen Trainingshistorie.
 public enum ExperienceTrackResolver {
 
-    /// Herleitung aus der Onboarding-Quiz-Antwort (Epic §4.3).
-    ///
     /// - Parameter priorExperience: nur bei `.trainingIrregularly` relevant;
     ///   wird sonst ignoriert.
     public static func track(

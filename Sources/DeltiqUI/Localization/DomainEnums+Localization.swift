@@ -44,8 +44,6 @@ public extension Equipment {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 3: lokalisierte Namen + SF-Symbole fuer die
-/// neue, feingranulare Nutzer-Inventar-Erfassung (`EquipmentProfileEditor`).
 /// Eigener Key-Namespace `equipmentItem.*`, getrennt von `equipment.*`
 /// (das bleibt die aeltere, grobe `Equipment`-Klassifikation oben).
 public extension EquipmentItem {
@@ -101,8 +99,6 @@ public extension EquipmentItem {
 }
 
 public extension CardioEquipment {
-    /// DEL-155: lokalisierter Anzeigename fuer den Cardio-Equipment-Picker
-    /// im Verlauf + ExerciseEditor.
     var localizedName: LocalizedStringResource {
         switch self {
         case .none:          LocalizedStringResource("cardioEquipment.none",          bundle: .fitnessAppUI)
@@ -113,7 +109,6 @@ public extension CardioEquipment {
         }
     }
 
-    /// DEL-155: SF-Symbol fuer die Picker-Zeile / das Verlaufs-Badge.
     var iconName: String {
         switch self {
         case .none:          return "figure.run"
@@ -157,7 +152,6 @@ public extension DayType {
         case .fullBody:  LocalizedStringResource("day_type.full_body", bundle: .fitnessAppUI)
         case .rest:      LocalizedStringResource("day_type.rest",      bundle: .fitnessAppUI)
         case .custom:    LocalizedStringResource("day_type.custom",    bundle: .fitnessAppUI)
-        // DEL-055: dedizierte Run-/Cardio-Tage fuer Hybrid-Plaene.
         case .cardio:    LocalizedStringResource("day_type.cardio",    bundle: .fitnessAppUI)
         }
     }
@@ -201,8 +195,6 @@ public extension PlanLoadLevel {
 }
 
 // ──────────────────────────────────────────────────────────────────────
-// DEL-120: Enum-Localization fuer alle UI-rendered Model-Daten-Enums.
-//
 // Pattern: das Core-Enum behaelt sein `var label: String { ... }` mit
 // deutschen Strings als Legacy + Default-Fallback. Die UI-Layer ruft
 // `.localizedName` (LocalizedStringResource) auf und resolved via
@@ -262,9 +254,6 @@ public extension EnduranceModality {
         }
     }
 
-    /// P4.1: fuer den neuen Onboarding-Ausdauerform-Schritt (`coachingCard`
-    /// braucht Titel+Beschreibung, gleiches Muster wie `TrainingGoal.
-    /// localizedBlurb`).
     var localizedBlurb: LocalizedStringResource {
         switch self {
         case .running: LocalizedStringResource("enduranceModality.running.blurb", bundle: .fitnessAppUI)
@@ -284,8 +273,6 @@ public extension ExperienceLevel {
     }
 }
 
-// Fix "doppeltes Onboarding": Trainingshistorie-Frage, ersetzt die
-// fruehere ExperienceLevel-Selbsteinschaetzung im entfernten Quiz.
 public extension TrainingHistoryAnswer {
     var localizedName: LocalizedStringResource {
         switch self {
@@ -339,7 +326,7 @@ public extension SessionFeeling {
 }
 
 public extension ExerciseRole {
-    /// P5.3: ersetzt die bisher hartkodierten, nicht lokalisierten
+    /// Ersetzt die bisher hartkodierten, nicht lokalisierten
     /// "WARM-UP"/"COOL-DOWN"-Strings (vormals privat in `ExerciseCard`) durch
     /// eine geteilte, lokalisierte Quelle — `nil` fuer `.workingSet`, da der
     /// Normalfall keine Pill zeigt.

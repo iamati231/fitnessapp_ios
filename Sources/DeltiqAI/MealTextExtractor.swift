@@ -101,8 +101,6 @@ public struct MealDraftCandidate: Sendable, Equatable {
     }
 
     public var needsQuantity: Bool { quantity == nil }
-    /// More than one match is always ambiguous; a single match is ambiguous
-    /// too unless it came from an exact name match (I1 fix).
     public var isAmbiguous: Bool { matches.count > 1 || (matches.count == 1 && !isExactMatch) }
     public var hasNoCatalogMatch: Bool { matches.isEmpty }
 }
@@ -284,7 +282,7 @@ public struct MealTextExtractor: Sendable {
         lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
-    // Modul-4-Audit: `localizedCaseInsensitiveContains` ist case- aber NICHT
+    // `localizedCaseInsensitiveContains` ist case- aber NICHT
     // diacritic-insensitive, anders als `isExactNameMatch` oben - ein Katalogname
     // mit Umlaut ("Hähnchenbrust") fand sonst keinen Substring-Treffer gegen
     // diakritikfreien Text ("Hahnchenbrust").

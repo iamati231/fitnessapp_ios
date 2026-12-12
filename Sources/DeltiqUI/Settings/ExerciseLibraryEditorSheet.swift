@@ -59,7 +59,6 @@ struct ExerciseLibraryEditorSheet: View {
         _isEditing = State(initialValue: template == nil)
     }
 
-    /// Read-Only: System-Templates immer; Custom-Templates bis `isEditing = true`.
     private var isReadOnly: Bool {
         guard let existing else { return false }
         if !existing.isCustom { return true }
@@ -140,14 +139,12 @@ struct ExerciseLibraryEditorSheet: View {
                 }
             }
             .interactiveDismissDisabled(isReadOnly ? false : isDirty)
-            // System-exercise GIF fullscreen
             .sheet(isPresented: $showGifSheet) {
                 ExerciseGifSheet(
                     exerciseName: existing?.name ?? trimmedName,
                     displayName: titleText
                 )
             }
-            // Custom media fullscreen
             .sheet(isPresented: $showMediaFullscreen) {
                 if let filename = mediaFilename {
                     CustomMediaFullscreenSheet(filename: filename, title: trimmedName.isEmpty ? titleText : trimmedName)
@@ -166,7 +163,6 @@ struct ExerciseLibraryEditorSheet: View {
             ) { result in
                 handleImport(result: result)
             }
-            // YouTube URL entry
             .alert(
                 String(localized: "customExercise.media.youTubePromptTitle", bundle: .module),
                 isPresented: $showYouTubeAlert
@@ -556,7 +552,7 @@ struct ExerciseLibraryEditorSheet: View {
         let originalAxialLoadFactor: Double?
         let originalTechnicalComplexityFactor: Double?
         let originalRecoveryClass: ExerciseRecoveryClass?
-        // Modul-7-Audit: Name der ALTEN Mediendatei, falls sie ersetzt/entfernt
+        // Name der ALTEN Mediendatei, falls sie ersetzt/entfernt
         // wird - die eigentliche Datei wird erst NACH bestaetigtem Save
         // geloescht (siehe unten), sonst waere sie bei einem fehlgeschlagenen
         // Save bereits weg, obwohl `existing.customMediaFilename` korrekt auf
@@ -585,8 +581,6 @@ struct ExerciseLibraryEditorSheet: View {
             existing.isSystemCompound = isCompound
             existing.customMediaFilename = mediaFilename
             existing.customYouTubeURL = youtubeURL
-            // Audit-Fix (Bug #5, Nebenfund zu PR #226): Edit-Pfad aktualisierte bisher
-            // nur isSystemCompound, nie die davon abgeleiteten Belastungsfaktoren.
             let editLoadFactors = ExerciseTemplate.customLoadFactors(isCompound: isCompound)
             existing.systemicFatigueFactor = editLoadFactors.systemicFatigueFactor
             existing.localMuscleDamageFactor = editLoadFactors.localMuscleDamageFactor
@@ -647,8 +641,6 @@ struct ExerciseLibraryEditorSheet: View {
             isSaving = false
             return
         }
-        // Modul-7-Audit: erst jetzt, nach bestaetigtem Save, die alte Datei
-        // wirklich von der Disk entfernen.
         if let mediaFilenameToDeleteAfterSave {
             CustomExerciseMediaStore.delete(filename: mediaFilenameToDeleteAfterSave)
         }

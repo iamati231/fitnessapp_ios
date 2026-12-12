@@ -1,5 +1,3 @@
-// DEL-197: Trainings-Kalender + Wochen-Streak.
-//
 // Pure-Aggregator für das Dashboard-Kalender-Widget: nimmt die Start-
 // Daten realer Workouts und liefert
 //   1. ein Set normalisierter Trainings-Tage (startOfDay) für die
@@ -35,7 +33,7 @@ public enum TrainingCalendarAggregator {
     /// bricht aber auch nicht (Grace) — erst eine VOLL verstrichene Woche
     /// unter dem Ziel endet den Streak.
     ///
-    /// DEL-203: `goalPerWeek` macht den Streak ehrlich — wer sich 3×/Woche
+    /// `goalPerWeek` macht den Streak ehrlich — wer sich 3×/Woche
     /// vorgenommen hat, hält den Streak nur mit 3 Workouts. Default 1 =
     /// das alte "mindestens ein Workout"-Verhalten.
     public static func weekStreak(
@@ -58,8 +56,6 @@ public enum TrainingCalendarAggregator {
 
         guard var cursor = weekStart(of: now, calendar: calendar) else { return 0 }
 
-        // Grace: aktuelle Woche noch unter dem Ziel → eine Woche zurück-
-        // springen und dort mit dem Zählen beginnen.
         if countsByWeek[cursor, default: 0] < goal {
             guard let previous = calendar.date(byAdding: .weekOfYear, value: -1, to: cursor) else { return 0 }
             cursor = previous

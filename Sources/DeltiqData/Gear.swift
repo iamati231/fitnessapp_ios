@@ -2,7 +2,7 @@
 import Foundation
 import SwiftData
 
-/// DEL-084: Equipment-Tracker, primaer fuer Laufschuhe. Laufschuhe
+/// Equipment-Tracker, primaer fuer Laufschuhe. Laufschuhe
 /// verlieren ihre Daempfung nach ~600–800 km — die App buckhted Cardio-
 /// Kilometer aus abgeschlossenen Sessions hier auf und warnt, wenn das
 /// Maximum erreicht ist.

@@ -43,6 +43,12 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
     /// Issue #51 P2: exercises that were removed during baseline substitution
     /// because no accessible alternative existed. Empty when no conflicts occurred.
     public let baselineConflicts: [BaselineConflict]
+    /// Schwerpunkt-Phase B: gespeichert, ohne Wirkung auf Auswahl/Tage (Phase C wertet ihn aus).
+    public let trainingFocus: TrainingFocus
+    /// Phase D: protokollierte Tausche nach Fokus-Variante.
+    public let focusSwaps: [FocusSwapUsage]
+    /// Phase D: Ergebnis des Fokus-Varianten-Schritts.
+    public let focusOutcome: FocusOutcome
 
     public init(
         templateID: String,
@@ -53,7 +59,10 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
         consideredButUnresolvedAdaptations: [PlanAdaptationDraft],
         ruleSetVersion: String,
         equipmentSnapshot: UserEquipmentProfile,
-        baselineConflicts: [BaselineConflict] = []
+        baselineConflicts: [BaselineConflict] = [],
+        trainingFocus: TrainingFocus = .balanced,
+        focusSwaps: [FocusSwapUsage] = [],
+        focusOutcome: FocusOutcome = .notRequested
     ) {
         self.templateID = templateID
         self.variantProfile = variantProfile
@@ -64,6 +73,9 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
         self.ruleSetVersion = ruleSetVersion
         self.equipmentSnapshot = equipmentSnapshot
         self.baselineConflicts = baselineConflicts
+        self.trainingFocus = trainingFocus
+        self.focusSwaps = focusSwaps
+        self.focusOutcome = focusOutcome
     }
 
     public var isAdapted: Bool { appliedAdaptation != nil }
@@ -73,8 +85,6 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
     /// direktem "Fertig" im Onboarding (Audit B3).
     public var hasCriticalConflict: Bool { baselineConflicts.contains(where: \.isCritical) }
 
-    /// Smart-Onboarding-Epic Phase 5.4: "Before saving, recheck against the
-    /// current equipment snapshot and reject stale/incompatible selection."
     /// Ein einfacher Wertevergleich reicht — `UserEquipmentProfile` ist
     /// `Equatable`, jede Aenderung (auch nur eine neu erfasste Stueckzahl)
     /// macht die Auswahl veraltet und verlangt eine frische Freigabe.
@@ -95,7 +105,7 @@ extension ResolvedPlanSelection {
         pool.insert(.bodyweight)
         var conflicts = baselineConflicts
         let adjustedDays = days.map { day in
-            // Issue #311: pro Tag mitfuehren, was schon vorkommt (Originale + bereits
+            // Pro Tag mitfuehren, was schon vorkommt (Originale + bereits
             // gewaehlte Ersatzuebungen) - sonst bekommen zwei gesperrte Uebungen
             // derselben Muskelgruppe dieselbe "erste passende" Ersatzuebung.
             // Ausgenommen: Zeitformat-Tage (EMOM, Zirkel) - dort sind gleichnamige Paare gewollt
@@ -113,7 +123,6 @@ extension ResolvedPlanSelection {
                 }
                 return result
             }
-            // Validate: a non-rest training day must not become empty.
             if day.type != .rest && !day.exercises.isEmpty && adjusted.isEmpty {
                 conflicts.append(BaselineConflict(
                     dayName: day.name,
@@ -128,7 +137,8 @@ extension ResolvedPlanSelection {
             appliedAdaptation: appliedAdaptation,
             consideredButUnresolvedAdaptations: consideredButUnresolvedAdaptations,
             ruleSetVersion: ruleSetVersion, equipmentSnapshot: equipmentSnapshot,
-            baselineConflicts: conflicts
+            baselineConflicts: conflicts, trainingFocus: trainingFocus,
+            focusSwaps: focusSwaps, focusOutcome: focusOutcome
         )
     }
 }
@@ -162,7 +172,32 @@ extension ResolvedPlanSelection {
             equipmentStatus: equipmentStatus, appliedAdaptation: appliedAdaptation,
             consideredButUnresolvedAdaptations: consideredButUnresolvedAdaptations,
             ruleSetVersion: ruleSetVersion, equipmentSnapshot: equipmentSnapshot,
-            baselineConflicts: baselineConflicts
+            baselineConflicts: baselineConflicts, trainingFocus: trainingFocus,
+            focusSwaps: focusSwaps, focusOutcome: focusOutcome
+        )
+    }
+}
+
+extension ResolvedPlanSelection {
+    func withFocusOutcome(_ outcome: FocusOutcome) -> ResolvedPlanSelection {
+        ResolvedPlanSelection(
+            templateID: templateID, variantProfile: variantProfile, days: days,
+            equipmentStatus: equipmentStatus, appliedAdaptation: appliedAdaptation,
+            consideredButUnresolvedAdaptations: consideredButUnresolvedAdaptations,
+            ruleSetVersion: ruleSetVersion, equipmentSnapshot: equipmentSnapshot,
+            baselineConflicts: baselineConflicts, trainingFocus: trainingFocus,
+            focusSwaps: focusSwaps, focusOutcome: outcome
+        )
+    }
+
+    func withFocusDays(_ newDays: [DaySpec], swaps: [FocusSwapUsage], outcome: FocusOutcome) -> ResolvedPlanSelection {
+        ResolvedPlanSelection(
+            templateID: templateID, variantProfile: variantProfile, days: newDays,
+            equipmentStatus: equipmentStatus, appliedAdaptation: appliedAdaptation,
+            consideredButUnresolvedAdaptations: consideredButUnresolvedAdaptations,
+            ruleSetVersion: ruleSetVersion, equipmentSnapshot: equipmentSnapshot,
+            baselineConflicts: baselineConflicts, trainingFocus: trainingFocus,
+            focusSwaps: swaps, focusOutcome: outcome
         )
     }
 }
@@ -178,8 +213,16 @@ public enum PlanSelectionResolver {
         template: ProgramTemplate,
         profile: UserEquipmentProfile,
         context: SubstitutionContext,
+        focus: TrainingFocus = .balanced,
         rules: [ReviewedSubstitutionRule] = ReviewedSubstitutionCatalog.all
     ) -> ResolvedPlanSelection {
+        let withFocus: (ResolvedPlanSelection) -> ResolvedPlanSelection = { sel in
+            FocusVariantApplier.apply(
+                to: sel, template: template, focus: focus,
+                goal: template.targetGoals.first ?? .hypertrophy
+            )
+        }
+
         // Equipment-Vielfalt Phase 1 Task 4: slot-bearing templates (Task 3's
         // `slots`/`resolvedSlots(against:)`) resolve HERE FIRST, before the
         // `equipmentVariants`/`ExerciseSubstitutionEngine` path below ever
@@ -229,7 +272,7 @@ public enum PlanSelectionResolver {
                 )
             }
 
-            return ResolvedPlanSelection(
+            return withFocus(ResolvedPlanSelection(
                 templateID: template.id,
                 // Slots resolution isn't tied to a single named `EquipmentProfile`.
                 variantProfile: nil, days: slotResult.days,
@@ -239,8 +282,8 @@ public enum PlanSelectionResolver {
                 // "considered".
                 consideredButUnresolvedAdaptations: [],
                 ruleSetVersion: ReviewedSubstitutionCatalog.version,
-                equipmentSnapshot: profile
-            )
+                equipmentSnapshot: profile, trainingFocus: focus
+            ))
         }
 
         // Punkt 2: eine bereits vollstaendig passende Variante gewinnt immer
@@ -248,12 +291,12 @@ public enum PlanSelectionResolver {
         // noetig oder zulaessig.
         let defaultBest = template.bestEquipmentCheckedVariant(against: profile)
         if defaultBest.equipmentStatus.isAvailable {
-            return ResolvedPlanSelection(
+            return withFocus(ResolvedPlanSelection(
                 templateID: template.id, variantProfile: defaultBest.profile, days: defaultBest.days,
                 equipmentStatus: defaultBest.equipmentStatus, appliedAdaptation: nil,
                 consideredButUnresolvedAdaptations: [], ruleSetVersion: ReviewedSubstitutionCatalog.version,
-                equipmentSnapshot: profile
-            )
+                equipmentSnapshot: profile, trainingFocus: focus
+            ))
         }
 
         // Punkt 3: JEDE konkrete Quell-Variante einzeln bewerten — nicht nur
@@ -282,23 +325,25 @@ public enum PlanSelectionResolver {
             if lhsCost != rhsCost { return lhsCost < rhsCost }
             return priority(lhs.variant.profile) > priority(rhs.variant.profile)
         }) {
-            return ResolvedPlanSelection(
+            return withFocus(ResolvedPlanSelection(
                 templateID: template.id, variantProfile: winner.variant.profile, days: winner.draft.adaptedDays,
                 equipmentStatus: winner.draft.finalEquipmentStatus, appliedAdaptation: winner.draft,
                 consideredButUnresolvedAdaptations: attempts.filter { !$0.draft.isFullyResolved }.map(\.draft),
-                ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile
-            )
+                ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile,
+                trainingFocus: focus
+            ))
         }
 
         // Punkt 6/7: nichts vollstaendig geloest -> transparente, UNVERAENDERTE
         // Basis-Variante (identisch zu Phase 4) — NIE eine unvollstaendig
         // adaptierte Variante als "die Auswahl" ausgeben. Versuchte Entwuerfe
         // bleiben als Information erhalten (fuer "das fehlt noch").
-        return ResolvedPlanSelection(
+        return withFocus(ResolvedPlanSelection(
             templateID: template.id, variantProfile: defaultBest.profile, days: defaultBest.days,
             equipmentStatus: defaultBest.equipmentStatus, appliedAdaptation: nil,
             consideredButUnresolvedAdaptations: attempts.map(\.draft),
-            ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile
-        )
+            ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile,
+            trainingFocus: focus
+        ))
     }
 }

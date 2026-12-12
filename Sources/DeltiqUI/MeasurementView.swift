@@ -7,7 +7,7 @@ import DeltiqHealth
 
 /// Entry form for a new (or existing) body measurement.
 ///
-/// **Sektion-Struktur (DEL-029)** — geschlechtsabhaengig:
+/// **Sektion-Struktur** — geschlechtsabhaengig:
 ///
 ///   1. **Pflichtwerte**: Gewicht + die zwingenden Umfaenge fuer die Navy-KFA-
 ///      Formel.
@@ -20,14 +20,14 @@ import DeltiqHealth
 ///      fliessen — fuer Progress-Tracking. Geschlechtsspezifische Reihen-
 ///      folge.
 ///
-/// **Two modes** (DEL-025):
+/// **Two modes**:
 ///   - `init()`            → New-Mode (Insert)
 ///   - `init(editing:)`    → Edit-Mode (Update existing record)
 ///
 /// **Apple Health integration**: in New-Mode auto-fill Gewicht aus dem
 /// neuesten HK-Sample. Beim Speichern werden Gewicht + KFA + FFM zurueck
 /// nach Apple Health geschrieben.
-/// DEL-106: Felder fuer den `@FocusState` in MeasurementView. Hashable
+/// Felder fuer den `@FocusState` in MeasurementView. Hashable
 /// damit `.focused($state, equals: .field)` und `.id(field)` zusammen
 /// fuer den ScrollViewReader funktionieren.
 @available(iOS 17.0, macOS 14.0, *)
@@ -36,7 +36,7 @@ public enum MeasurementField: Hashable {
     case chest, biceps, thigh, calf
 }
 
-/// DEL-107: Convenience-Wrapper auf `String(localized:bundle:)` mit
+/// Convenience-Wrapper auf `String(localized:bundle:)` mit
 /// hartem `Bundle.module`-Lookup. Spart Tipparbeit und macht Call-Sites
 /// gegen versehentliches `Bundle.main`-Drift robust.
 @available(iOS 17.0, macOS 14.0, *)
@@ -54,14 +54,6 @@ public struct MeasurementView: View {
     @Query private var profiles: [UserBodyProfile]
 
     private let editingMeasurement: BodyMeasurement?
-    /// UI-Ticket ("Tab-Leiste vereinfachen", 2026-11-06): war bisher immer
-    /// `true` im New-Mode (eigener Tab-Root, kein Push, nichts zum
-    /// Zurueckgehen — daher `onBack: nil` unten). Jetzt wird New-Mode
-    /// ausschliesslich gepusht (von `ProgressOverviewView`'s "Neue Messung
-    /// erfassen"), braucht also einen echten Zurueck-Weg. Default `false`
-    /// (gepusht) passt zu JEDEM Aufrufer ausser dem frueheren Tab-Root, der
-    /// komplett entfallen ist — kein Call-Site ausser dem ehemaligen
-    /// `MainTabView` haette je `true` gebraucht.
     private let isTabRoot: Bool
 
     @State private var weightKg: Double?
@@ -75,9 +67,6 @@ public struct MeasurementView: View {
     @State private var thighCm:     Double?
     @State private var calfCm:      Double?
 
-    /// DEL-106: Zentraler FocusState fuer alle Decimal-Felder. Treibt sowohl
-    /// die Keyboard-Toolbar (Previous/Next/Done) als auch das Auto-Scroll
-    /// im ScrollViewReader.
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     @FocusState private var focusedField: MeasurementField?
@@ -91,15 +80,13 @@ public struct MeasurementView: View {
     @State private var lastHealthFilledWeight: Double?
     @State private var didPrefillFromExisting = false
 
-    /// DEL-219: Snapshot der beim Edit-Prefill eingesetzten Arm-/Bein-Werte.
+    /// Snapshot der beim Edit-Prefill eingesetzten Arm-/Bein-Werte.
     /// Dieses Formular kennt nur EIN Feld pro Koerperteil, waehrend das Model
-    /// zusaetzlich Links/Rechts fuehren kann (DEL-016). Beim Prefill werden
+    /// zusaetzlich Links/Rechts fuehren kann. Beim Prefill werden
     /// L/R zu einem Mittelwert zusammengefasst; beim Speichern muss deshalb
     /// unterschieden werden, ob der User den Wert tatsaechlich angefasst hat:
     ///   * unveraendert → L/R bleiben erhalten (der Mittelwert war nur Anzeige)
     ///   * veraendert   → L/R sind ueberholt und werden verworfen
-    /// Vorher wurden L/R bei JEDEM Edit geloescht — wer nur sein Gewicht
-    /// korrigierte, verlor die Seiten-Messungen unwiederbringlich.
     @State private var prefilledBicepsCm: Double?
     @State private var prefilledThighCm: Double?
 
@@ -113,27 +100,16 @@ public struct MeasurementView: View {
     /// als vollen Eintrag (siehe dortige `hasFullCircumferences`-Pruefung).
     @State private var isEditingWeightOnlyEntry: Bool = false
 
-    /// UI-Refactor (Korrektur V4): zeigt den Verwerfen-Dialog, wenn der
-    /// Zurueck-Chevron im Edit-Mode bei vorhandenen Aenderungen (`isDirty`)
-    /// angetippt wird, statt sofort zu schliessen. Im New-Mode ungenutzt
-    /// (kein `onBack`, siehe `body` — Tab-Root).
     @State private var showingDiscardConfirm = false
 
-    /// UI-Refactor (Korrektur V4): Feldstand direkt nach dem Edit-Mode-
-    /// Prefill (`applyExistingMeasurement`, siehe `.task` in `body`) —
-    /// Vergleichsbasis fuer `isDirty`. Default (alle `nil`) ist im New-Mode
-    /// irrelevant, da dort kein Zurueck-Chevron existiert.
     @State private var fieldsAtOpen = MeasurementFieldSnapshot()
 
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
+    /// Doppeltap-
     /// Schutz — im New-Mode legt `save(profile:)` per `insert()` einen
     /// neuen `BodyMeasurement` an und bleibt danach (bewusst) offen fuer den
     /// naechsten Eintrag; ohne Guard koennte ein schneller Doppeltap zwei
     /// Messungen fuer denselben Moment anlegen.
     @State private var isSaving = false
-    /// Task 5: sichtbare Fehlermeldung statt des bisher verschluckten
-    /// `try? modelContext.save()`-Fehlers (Edit-Mode) bzw. des komplett
-    /// fehlenden Save-Aufrufs (New-Mode).
     @State private var saveErrorMessage: String?
     @State private var undoToast: String?
     @State private var undoAction: (() -> Void)?
@@ -153,22 +129,10 @@ public struct MeasurementView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: Eyebrow MESSUNG, Titel folgt dem
-            // bestehenden new/detail/edit-Mapping. Der Bearbeiten/Fertig-
-            // Text-Button wird zu einem Icon (Stift/Haken) - DeltiqHeader
-            // hat keinen Text-Aktions-Slot, nur 32x32-Icon-Quadrate.
             DeltiqHeader(
                 eyebrow: loc("measurement.header.eyebrow"),
                 title: navTitle,
-                // Simulator-Befund (Light Mode, 5. August): New-Mode war
-                // urspruenglich Tab-Root (kein Push, nichts zum
-                // Zurueckgehen) - der Chevron erschien trotzdem und tat
-                // nichts, daher `nil` fuer diesen Fall.
-                // UI-Ticket ("Tab-Leiste vereinfachen", 2026-11-06): New-Mode
-                // ist jetzt (ausser dem entfallenen Tab-Root) immer gepusht
-                // (von `ProgressOverviewView`) und braucht denselben
-                // Zurueck-Weg wie Edit-Mode.
-                // UI-Refactor (Korrektur V4): Verwerfen-Schutz im Edit-Mode —
+                // Verwerfen-Schutz im Edit-Mode —
                 // ohne Aenderungen sofort schliessen, sonst erst nach
                 // Bestaetigung. New-Mode hat keine eigene Dirty-Verfolgung
                 // (war nie noetig, solange es Tab-Root war) — schliesst
@@ -177,7 +141,7 @@ public struct MeasurementView: View {
                 actions: headerActions
             )
 
-            // DEL-106: ScrollViewReader hostet die Auto-Scroll-Choreografie,
+            // ScrollViewReader hostet die Auto-Scroll-Choreografie,
             // wenn der fokussierte Field-State wechselt. ScrollView ersetzt
             // das Apple-Form — Side-Effect: wir verlieren das auto-Scroll-
             // auf-Tastatur-Behavior, und holen es hier explizit zurueck.
@@ -185,19 +149,12 @@ public struct MeasurementView: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         if let profile = profiles.first {
-                            // Signature-Geruest 1.3: Kontextzeile mit letztem
-                            // Eintrag (neutral) + fehlenden Pflichtfeldern
-                            // (Marke, verschwindet bei 0).
                             measurementContextRow(profile: profile)
                             profileSection(profile)
-                            // ── Sektion 1: Pflichtwerte (geschlechtsspezifisch)
                             requiredFieldsSection(forProfile: profile)
-                            // ── Sektion 2: Auswertung (KFA/BMI/FFMI/Ratios)
                             derivedSection(forProfile: profile)
                             ratiosSection(forProfile: profile)
-                            // ── Sektion 3: Weitere Umfaenge (optional, geschlechtsspez.)
                             additionalMeasurementsSection(forProfile: profile)
-                            // HealthKit + Actions + History
                             if !isEditMode {
                                 healthKitSection
                             }
@@ -216,7 +173,7 @@ public struct MeasurementView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
-                    // DEL-106: Bottom-Padding fuer die Tastatur — verhindert,
+                    // Bottom-Padding fuer die Tastatur — verhindert,
                     // dass die letzten Felder unter der Tastatur "stecken" bleiben.
                     .padding(.bottom, focusedField == nil ? 100 : 140)
                 }
@@ -224,7 +181,7 @@ public struct MeasurementView: View {
                 #if os(iOS)
                 .scrollDismissesKeyboard(.interactively)
                 #endif
-                // DEL-106: Auto-Scroll auf das aktive Feld. .center sorgt fuer
+                // Auto-Scroll auf das aktive Feld. .center sorgt fuer
                 // sichtbaren Bereich oberhalb der Tastatur.
                 .onChange(of: focusedField) { _, newValue in
                     guard let field = newValue else { return }
@@ -257,12 +214,12 @@ public struct MeasurementView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift. Am
         // Tab-Root (New-Mode) ein No-Op, weil dort nichts zum Zurueck-
         // wischen existiert.
-        // UI-Refactor (Korrektur V4): im Edit-Mode bei Aenderungen bewusst
+        // Im Edit-Mode bei Aenderungen bewusst
         // AUS — sonst waere die Wisch-Geste ein ungesicherter Verlassen-Weg
         // am Discard-Dialog vorbei.
         .deltiqSwipeBackEnabled(isEditMode ? !isDirty : true)
@@ -270,7 +227,7 @@ public struct MeasurementView: View {
             dismiss()
         }
         .toolbar {
-            // DEL-106: Keyboard-Accessory mit Previous/Next/Done. Da der
+            // Keyboard-Accessory mit Previous/Next/Done. Da der
             // .decimalPad keinen Return-Key hat, brauchen wir das hier
             // zwingend — ohne kann der User die Tastatur nur per Swipe-
             // down zumachen, und das ist auf grossen iPhones umstaendlich.
@@ -306,7 +263,7 @@ public struct MeasurementView: View {
             if isEditMode, !didPrefillFromExisting, let m = editingMeasurement {
                 applyExistingMeasurement(m)
                 didPrefillFromExisting = true
-                // UI-Refactor (Korrektur V4): Baseline fuer `isDirty` ERST
+                // Baseline fuer `isDirty` ERST
                 // jetzt erfassen, nachdem der Prefill die Felder gefuellt
                 // hat — sonst waere jede bestehende Messung beim Oeffnen
                 // sofort faelschlich "dirty".
@@ -319,14 +276,9 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Handoff 2.5: "LETZTE: 29. JULI" (neutral) + Pflichtfeld-Marke,
+    /// "LETZTE: 29. JULI" (neutral) + Pflichtfeld-Marke,
     /// verschwindet wenn ausgefuellt. Nur im New-Mode sinnvoll - im
     /// Edit-Mode ist "letzte" der gerade angezeigte Eintrag selbst.
-    ///
-    /// Simulator-Befund (Light Mode, 5. August): die Marke zeigte nur eine
-    /// Zahl ("2 Pflichtfelder"), ohne dass die Zeilen darunter erkennen
-    /// liessen, WELCHE zwei gemeint waren. Sie nennt jetzt die Feldnamen
-    /// direkt (dieselben Namen wie `missingRequiredFieldNames` liefert).
     @ViewBuilder
     private func measurementContextRow(profile: UserBodyProfile) -> some View {
         if !isEditMode {
@@ -389,8 +341,6 @@ public struct MeasurementView: View {
     private func missingRequiredFieldNames(profile: UserBodyProfile) -> [String] {
         var missing: [String] = []
         if (weightKg ?? 0) <= 0 { missing.append(loc("measurement.validation.field.weight")) }
-        // Settings-Epic Phase 3: eine urspruenglich ohne Umfaenge angelegte
-        // Zeile verlangt beim Bearbeiten nur noch das Gewicht.
         guard !isEditingWeightOnlyEntry else { return missing }
         if (neckCm ?? 0)   <= 0 { missing.append(loc("measurement.validation.field.neck")) }
         if (waistCm ?? 0)  <= 0 { missing.append(loc("measurement.validation.field.waist")) }
@@ -400,22 +350,10 @@ public struct MeasurementView: View {
         return missing
     }
 
-    /// Titel-Mapping: New-Mode → "measurement.title.new", Edit-Mode →
-    /// "measurement.title.edit" (DEL-107). UI-Refactor (Korrektur V4): keine
-    /// separate reine Detail-Ansicht mehr — eine bestehende Messung ist beim
-    /// Oeffnen sofort editierbar, wie jeder andere Editor dieser Epic.
     private var navTitle: String {
         isEditMode ? loc("measurement.title.edit") : loc("measurement.title.new")
     }
 
-    /// UI-Refactor (Korrektur V4): der Haken oben rechts ist jetzt die
-    /// EINZIGE Speichern-Aktion (New- UND Edit-Mode) — ersetzt sowohl den
-    /// alten Stift/Haken-Umschalter (der selbst nie speicherte, nur
-    /// `isEditingEnabled` togglete — die eigentliche Ursache des gemeldeten
-    /// Bugs: wer ihn antippte in der Erwartung, damit zu speichern, verlor
-    /// seine Eingabe kommentarlos) als auch den separaten Speichern-Button
-    /// unten in `actionsSection`. Ohne Profil (Empty-State) gibt es nichts
-    /// zu speichern — dann zeigt der Header keine Aktion.
     private var headerActions: [DeltiqHeaderAction] {
         guard let profile = profiles.first else { return [] }
         return [
@@ -429,9 +367,6 @@ public struct MeasurementView: View {
         ]
     }
 
-    /// UI-Refactor (Korrektur V4): Vergleich gegen `fieldsAtOpen` — nur im
-    /// Edit-Mode relevant (New-Mode hat keinen Zurueck-Chevron, der danach
-    /// fragen koennte).
     private var isDirty: Bool {
         isEditMode && currentFieldSnapshot != fieldsAtOpen
     }
@@ -448,7 +383,7 @@ public struct MeasurementView: View {
 
     @ViewBuilder
     private func profileSection(_ profile: UserBodyProfile) -> some View {
-        // DEL-107: Einheiten "kg" / "cm" / "%" bleiben unlokalisiert —
+        // Einheiten "kg" / "cm" / "%" bleiben unlokalisiert —
         // identisch in DE/EN/TR. Nur "Jahre"/"Years"/"Yıl" wandert in den
         // Catalog. String-Interpolation klebt Wert + Unit zusammen.
         DeltiqSection(loc("measurement.section.profile").uppercased()) {
@@ -474,8 +409,6 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Signature-Geruest 1.6: "Wert rechts 15pt, Weiss 60%; Zahlen
-    /// zusaetzlich fitnessNumberStyle()".
     private func valueText(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 15))
@@ -497,7 +430,6 @@ public struct MeasurementView: View {
         // Signature-Geruest 1.4: die Pflichtwerte-Karte traegt die
         // Hauptaussage des Screens - die eine erlaubte Orange-Kante.
         DeltiqSection(loc("measurement.section.core.title").uppercased(), accentEdge: true) {
-            // Gewicht (immer Pflicht)
             measurementRow(label: loc(weightUnitRaw == "lbs" ? "measurement.field.weight.lbs" : "measurement.field.weight"), value: weightDisplayBinding, field: .weight, roundsToWeightPrecision: true)
                 .onChange(of: weightKg) { _, newValue in
                     if weightCameFromHealth, newValue != lastHealthFilledWeight {
@@ -514,7 +446,7 @@ public struct MeasurementView: View {
                         Image(systemName: "heart.fill")
                     }
                     .font(.system(size: 12))
-                    // Handoff 2.5: Apple-Health-Hinweis bleibt in Health-Rot -
+                    // Apple-Health-Hinweis bleibt in Health-Rot -
                     // Fremdmarke, keine Deltiq-Farbe, darf abweichen.
                     .foregroundStyle(Color.Deltiq.health)
                     Spacer()
@@ -546,10 +478,6 @@ public struct MeasurementView: View {
                 fieldHint(loc("measurement.hint.broadest"))
             } else {
                 // Männer: Schulter direkt in Pflicht-Section (optional fuer SWR-Ratio).
-                // Simulator-Befund (Light Mode, 5. August): stand optisch in
-                // der Pflicht-Section, zaehlte aber nie zu canSave/
-                // missingRequiredFieldNames - "optional" macht das jetzt
-                // direkt an der Zeile sichtbar statt es zu erraten.
                 measurementRow(label: circumferenceLabel("measurement.field.shoulder.full"), value: cmBinding($shoulderCm), field: .shoulder, showsDivider: false)
                 requirementHint(isRequired: false, isMissing: false)
                 fieldHint(loc("measurement.hint.broadest"))
@@ -560,15 +488,6 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Simulator-Befund (Light Mode, 5. August): "N Pflichtfelder" in der
-    /// Kontextzeile liess nicht erkennen, WELCHE Zeilen unten gemeint waren
-    /// - am staerksten sichtbar bei Maennern, wo "Schulter" optisch in der
-    /// Pflicht-Section sitzt, aber (nur SWR-Ratio) nie zu den Pflichtfeldern
-    /// zaehlt. Fehlende Pflichtfelder bekommen einen Akzent-Punkt +
-    /// "erforderlich"; die eine tatsaechlich optionale Zeile in dieser
-    /// Section (Schulter bei Maennern) bekommt "optional". Bereits
-    /// ausgefuellte Pflichtfelder zeigen nichts mehr — der Hinweis geht
-    /// ueber "was fehlt noch", nicht ueber Dauer-Etiketten.
     @ViewBuilder
     private func requirementHint(isRequired: Bool, isMissing: Bool) -> some View {
         if isRequired {
@@ -593,15 +512,12 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Abschnitt 1.6: Hinweistext (12pt, sekundaer) als letzte Zeile in der
-    /// Karte statt als Footer darunter.
     // MARK: - Sektion 3: Weitere Umfaenge (geschlechtsspezifische Reihenfolge)
 
     @ViewBuilder
     private func additionalMeasurementsSection(forProfile profile: UserBodyProfile) -> some View {
         DeltiqSection(loc("measurement.section.additional.title").uppercased()) {
             if profile.profile == .male {
-                // Maenner: Brust, Bizeps, Hüfte, Oberschenkel, Wade
                 // (Schulter ist schon oben als Pflicht-optional)
                 measurementRow(label: circumferenceLabel("measurement.field.chest"),  value: cmBinding($chestCm),  field: .chest)
                 measurementRow(label: circumferenceLabel("measurement.field.biceps"), value: cmBinding($bicepsCm), field: .biceps)
@@ -609,7 +525,6 @@ public struct MeasurementView: View {
                 measurementRow(label: circumferenceLabel("measurement.field.thigh"),  value: cmBinding($thighCm),  field: .thigh)
                 measurementRow(label: circumferenceLabel("measurement.field.calf"),   value: cmBinding($calfCm),   field: .calf, showsDivider: false)
             } else {
-                // Frauen: Schulter, Brust, Bizeps, Oberschenkel, Wade
                 // (Hüfte ist schon oben als Pflicht)
                 measurementRow(label: circumferenceLabel("measurement.field.shoulder.label"), value: cmBinding($shoulderCm), field: .shoulder)
                 if shoulderCm != nil {
@@ -646,8 +561,6 @@ public struct MeasurementView: View {
         }
     }
 
-    /// DEL-026: Geschlechtsspezifische Body-Ratio-Tile. Nur sichtbar wenn die
-    /// noetigen Werte ausgefuellt sind.
     @ViewBuilder
     private func ratiosSection(forProfile profile: UserBodyProfile) -> some View {
         switch profile.profile {
@@ -678,9 +591,6 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Handoff 1.7: beide Ratio-Kacheln (WHR fuer Frauen, SWR fuer Maenner)
-    /// waren bisher Lila bzw. Orange getont - Lila ist nach der neuen Regel
-    /// nicht mehr erlaubt, beide werden einheitlich Orange.
     private func ratioTile(title: String, value: Double, label: String, icon: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
@@ -763,19 +673,10 @@ public struct MeasurementView: View {
         }
     }
 
-    /// UI-Refactor (Korrektur V4): Speichern ist jetzt ausschliesslich der
-    /// Haken oben rechts (`headerActions`) — hier unten bleibt nur noch
-    /// Loeschen (Edit-Mode) + der "zuletzt gespeichert"-Hinweis, wie bei
-    /// allen anderen Editoren dieser Epic ("Unten auf der Seite gibt es
-    /// KEINEN zweiten Speichern-Button mehr"). Braucht kein Profil mehr
-    /// (das steckte nur im entfernten Save-Button).
     @ViewBuilder
     private var actionsSection: some View {
         VStack(spacing: 12) {
             if isEditMode {
-                // Signature-Geruest 1.9: Destruktiv = Text 15pt in
-                // #FF453A, kein Hintergrund - statt des bisherigen
-                // .bordered-System-Buttons.
                 Button(role: .destructive) {
                     scheduleMeasurementDelete()
                 } label: {
@@ -796,7 +697,6 @@ public struct MeasurementView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Color.Deltiq.error)
             } else if let lastSavedAt {
-                // DEL-107: %@-Placeholder fuer das formatierte Datum.
                 let stamp = lastSavedAt.formatted(date: .abbreviated, time: .shortened)
                 Text(isEditMode
                      ? String(localized: "measurement.lastSaved.edit", bundle: .module).replacingOccurrences(of: "%@", with: stamp)
@@ -818,7 +718,6 @@ public struct MeasurementView: View {
                     historyRow(m, showsDivider: idx < recent.count - 1)
                 }
                 if historicalMeasurements.count > 12 {
-                    // DEL-107: %lld-Placeholder fuer Integer-Count.
                     hintRow(
                         String(localized: "measurement.history.older", bundle: .module)
                             .replacingOccurrences(of: "%lld", with: "\(historicalMeasurements.count - 12)")
@@ -830,7 +729,7 @@ public struct MeasurementView: View {
         }
     }
 
-    /// Handoff 1.6: `HistoryRow`s zweispaltiger Inhalt (Datum+KFA links,
+    /// `HistoryRow`s zweispaltiger Inhalt (Datum+KFA links,
     /// Gewicht+Bizeps rechts) passt in keinen der festen `DeltiqRow`-Slots
     /// (nur ein `value`-Text) - deshalb hier von Hand die gleiche Zeilen-
     /// Chrome (Padding 14/12, Trennlinie, Chevron) nachgebaut statt
@@ -878,7 +777,7 @@ public struct MeasurementView: View {
                     .foregroundStyle(Color.primary)
                     .fitnessNumberStyle()
             } else {
-                // Handoff 2.5: leere Werte als "—" statt "0,00" - hier gibt
+                // Leere Werte als "—" statt "0,00" - hier gibt
                 // es zwar schon einen Fallback-Satz statt einer nackten
                 // Zahl, aber auch der wird auf den knappen Gedankenstrich
                 // reduziert, damit er sich optisch wie die anderen leeren
@@ -894,7 +793,7 @@ public struct MeasurementView: View {
         }
     }
 
-    /// DEL-106: TextField mit Decimal-Keyboard, an den FocusState gebunden
+    /// TextField mit Decimal-Keyboard, an den FocusState gebunden
     /// und mit einer `.id` versehen, damit der ScrollViewReader die Zeile
     /// beim Fokus-Wechsel zentrieren kann. UI-Refactor (Korrektur V4): immer
     /// editierbar — es gibt keine separate Nur-Lese-Ansicht mehr.
@@ -926,7 +825,7 @@ public struct MeasurementView: View {
             .frame(maxWidth: 140)
     }
 
-    /// DEL-106: Decimal-Eingabe-Row im Signature-Geruest. Wrapped die
+    /// Decimal-Eingabe-Row im Signature-Geruest. Wrapped die
     /// TextField in eine `DeltiqControlRow` mit Label links + Input rechts;
     /// die outer `.id(field)` ist der Anker fuer ScrollViewReader.scrollTo.
     @ViewBuilder
@@ -943,7 +842,7 @@ public struct MeasurementView: View {
         .id(field)
     }
 
-    /// DEL-106: Inline-Caption zwischen Form-Rows. Sitzt direkt im VStack
+    /// Inline-Caption zwischen Form-Rows. Sitzt direkt im VStack
     /// des DeltiqSection-Containers; kein Divider, weil das Visual als
     /// "Hint zur vorigen Zeile" gelesen werden soll.
     @ViewBuilder
@@ -962,8 +861,6 @@ public struct MeasurementView: View {
     /// Entspricht der visuellen Render-Reihenfolge im UI, damit der User
     /// den selben Pfad ueber die Toolbar laeuft wie mit dem Finger.
     private func fieldOrder(for profile: UserBodyProfile?) -> [MeasurementField] {
-        // Pflichtfelder zuerst (in geschlechtsspezifischer Reihenfolge),
-        // dann zusaetzliche Felder.
         if profile?.profile == .female {
             return [.weight, .neck, .waist, .hip, .shoulder, .chest, .biceps, .thigh, .calf]
         } else {
@@ -1008,8 +905,6 @@ public struct MeasurementView: View {
         calfCm     = m.calfCm
         bicepsCm   = m.upperArmCm ?? averageOrNil(m.upperArmLeftCm, m.upperArmRightCm)
         thighCm    = m.thighCm    ?? averageOrNil(m.thighLeftCm, m.thighRightCm)
-        // DEL-219: Prefill-Stand merken, um beim Speichern "unveraendert" von
-        // "vom User neu gesetzt" unterscheiden zu koennen.
         prefilledBicepsCm = bicepsCm
         prefilledThighCm  = thighCm
     }
@@ -1038,15 +933,12 @@ public struct MeasurementView: View {
         )
     }
 
-    /// DEL-029: Pflicht-Validation. Save-Button bleibt disabled bis alle
+    /// Pflicht-Validation. Save-Button bleibt disabled bis alle
     /// geschlechtsspezifischen Pflichtfelder gefuellt UND > 0 sind.
     ///   Maenner: Gewicht, Hals, Taille
     ///   Frauen:  Gewicht, Hals, Taille, Hüfte
     private func canSave(profile: UserBodyProfile) -> Bool {
         guard let w = weightKg, w > 0 else { return false }
-        // Settings-Epic Phase 3: eine urspruenglich ohne Umfaenge angelegte
-        // Zeile bleibt beim Bearbeiten ohne sie speicherbar — s.
-        // `isEditingWeightOnlyEntry`-Dokumentation.
         if isEditingWeightOnlyEntry { return true }
         guard let n = neckCm, n > 0,
               let waist = waistCm, waist > 0
@@ -1096,7 +988,7 @@ public struct MeasurementView: View {
             let originalNormalizedFfmi = existing.normalizedFfmi
             let originalBmr = existing.bmr
 
-            // Settings-Epic Phase 3: am tatsaechlichen Feldstand entscheiden,
+            // Am tatsaechlichen Feldstand entscheiden,
             // nicht am Ausgangszustand — eine urspruenglich umfangslose Zeile
             // darf beim Bearbeiten nachtraeglich zu einer vollen werden, wenn
             // der User jetzt alle Pflicht-Umfaenge eintraegt (siehe
@@ -1106,7 +998,6 @@ public struct MeasurementView: View {
             // mit leeren Pflichtfeldern erreicht.
             let hasFullCircumferences = (neckCm ?? 0) > 0 && (waistCm ?? 0) > 0
                 && (profile.profile == .male || (hipCm ?? 0) > 0)
-            // Edit-Mode: ueberschreibe existing Record.
             let recomputed = hasFullCircumferences
                 ? BodyMeasurement.makeDerived(
                     date: existing.date,
@@ -1137,7 +1028,7 @@ public struct MeasurementView: View {
             existing.shoulderCm = recomputed.shoulderCm
             existing.chestCm = recomputed.chestCm
             existing.calfCm = recomputed.calfCm
-            // DEL-219: Arm und Bein nur anfassen, wenn der User den
+            // Arm und Bein nur anfassen, wenn der User den
             // zusammengefassten Wert wirklich geaendert hat — dann sind die
             // Seiten-Werte ueberholt und werden verworfen. Bleibt das Feld
             // unangetastet (typischer Fall: es sollte nur das Gewicht
@@ -1147,7 +1038,7 @@ public struct MeasurementView: View {
             // persistiert und die Seiten-Werte in der Anzeige dauerhaft
             // maskieren (`bicepsDisplay` bevorzugt den Einzelwert).
             //
-            // Settings-Epic Phase 3: fehlen jetzt die Pflicht-Umfaenge
+            // Fehlen jetzt die Pflicht-Umfaenge
             // (`!hasFullCircumferences`), werden Arm/Bein IMMER genullt —
             // unabhaengig vom Prefill-Vergleich, sonst bliebe bei einer zur
             // Weight-only-Zeile zurueckgestuften Eingabe ein inkonsistenter
@@ -1189,9 +1080,6 @@ public struct MeasurementView: View {
             // Autosave, der einen App-Kaltstart kurz danach nicht
             // zuverlaessig schon durchlaufen haben muss — die Aenderung
             // waere dann nach Neustart wieder auf dem alten Stand.
-            // Task 5: `try?` verschluckte den Fehler bisher komplett —
-            // `dismiss()` lief unconditional, der Nutzer sah "gespeichert",
-            // obwohl die Aenderung evtl. nie persistiert wurde.
             do {
                 try modelContext.save()
             } catch {
@@ -1243,13 +1131,6 @@ public struct MeasurementView: View {
                 calfCm: calfCm
             )
             modelContext.insert(measurement)
-            // Task 5: vorher GAR kein `context.save()` im New-Mode-Zweig —
-            // verliess sich komplett auf SwiftDatas impliziten Autosave
-            // (derselbe Musterfehler wie der Edit-Zweig oben vor seinem
-            // eigenen, bereits vorhandenen — wenn auch `try?`-verschluckten —
-            // Save). Ein fehlgeschlagener Save rollt die Neuanlage zurueck
-            // und laesst die eingegebenen Felder fuer einen erneuten
-            // Versuch stehen (kein `resetFields()`).
             do {
                 try modelContext.save()
             } catch {
@@ -1291,9 +1172,6 @@ public struct MeasurementView: View {
     private func deleteCurrentMeasurement() {
         guard let existing = editingMeasurement else { return }
         modelContext.delete(existing)
-        // Task 5: `try?` verschluckte den Fehler bisher komplett — `dismiss()`
-        // lief unconditional, der Nutzer sah "geloescht", obwohl die
-        // Loeschung evtl. nie auf der Store-Datei ankam.
         do {
             try modelContext.save()
         } catch {
@@ -1421,7 +1299,7 @@ struct HistoryRow: View {
     }
 }
 
-/// UI-Refactor (Korrektur V4): Vergleichsbasis fuer `MeasurementView.isDirty`
+/// Vergleichsbasis fuer `MeasurementView.isDirty`
 /// — die neun Formularfelder, direkt nach dem Edit-Mode-Prefill erfasst
 /// (siehe `fieldsAtOpen`). Kein `apply(to:)`: anders als die autosave-
 /// Editoren dieser Epic schreibt `MeasurementView` Feldaenderungen NIE

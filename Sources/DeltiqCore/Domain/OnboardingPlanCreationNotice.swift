@@ -1,6 +1,6 @@
 import Foundation
 
-/// Nachbesserung (Task #197, zweite Runde): ersetzt einen leeren `catch {}`
+/// Ersetzt einen leeren `catch {}`
 /// in `OnboardingView.finishOnboarding()` - "Onboarding nicht mit leerem
 /// catch abschliessen". Das Profil wurde zu diesem Zeitpunkt bereits
 /// gespeichert (der Onboarding-Abschluss selbst haengt daran, nicht an der

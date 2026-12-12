@@ -322,7 +322,7 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         profile.availability[.kettlebell] = .available
         profile.confirmRemainingAsUnavailable()
 
-        let squat = ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2)
+        let squat = ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2)
         let day = DaySpec(name: "Legs", type: .legs, sequenceIndex: 1, exercises: [squat])
         let result = PlanGenerator.Result(days: [.init(spec: day, loadLevel: .medium)])
 
@@ -330,14 +330,14 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
             from: input([selection(.barbell, days: 1)]), equipmentProfile: profile, result: result
         ))
         let names = Set(plan.days.flatMap { $0.exercises.map(\.name) })
-        XCTAssertTrue(names.contains("Kniebeuge"), "Ohne generatorGoal darf sich am materialisierten Plan nichts aendern")
+        XCTAssertTrue(names.contains("Back Squat"), "Ohne generatorGoal darf sich am materialisierten Plan nichts aendern")
     }
 
     /// P5.2: MIT einem echten `generatorGoal` (P3.1s zielorientierter
     /// Builder-Einstieg, `PlanBuilderView.selectedTrainingGoal`) laeuft jetzt
     /// derselbe `PlanSelectionResolver.resolve`-Pfad wie `TemplatePreviewView`
     /// fuer Templates — eine Uebung mit einer reviewten Substitutionsregel
-    /// ("Kniebeuge" -> "Goblet Squat" bei Nicht-Kraft-Ziel + repsMax >= 10,
+    /// ("Back Squat" -> "Goblet Squat" bei Nicht-Kraft-Ziel + repsMax >= 10,
     /// siehe `ExerciseSubstitutionRules.swift`), die nicht zum Profil passt,
     /// wird jetzt TATSAECHLICH im instanziierten Plan ersetzt, nicht nur in
     /// einer separaten Vorschau (die Spezifikationsluecke, die P5.2 schliesst).
@@ -346,7 +346,7 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         profile.availability[.kettlebell] = .available
         profile.confirmRemainingAsUnavailable()
 
-        let squat = ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2)
+        let squat = ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2)
         let day = DaySpec(name: "Legs", type: .legs, sequenceIndex: 1, exercises: [squat])
         let result = PlanGenerator.Result(days: [.init(spec: day, loadLevel: .medium)])
 
@@ -355,7 +355,7 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
             generatorGoal: .hypertrophy
         ))
         let names = Set(plan.days.flatMap { $0.exercises.map(\.name) })
-        XCTAssertFalse(names.contains("Kniebeuge"), "Eine Langhantel-Uebung ohne Langhantel-Equipment darf nicht unveraendert bleiben")
+        XCTAssertFalse(names.contains("Back Squat"), "Eine Langhantel-Uebung ohne Langhantel-Equipment darf nicht unveraendert bleiben")
         XCTAssertTrue(names.contains("Goblet Squat"), "Die reviewte Ersatzuebung muss tatsaechlich im materialisierten Plan landen")
     }
 
@@ -931,8 +931,8 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: nil)
 
         let usedNames = Set(plan.days.flatMap { $0.activeExercises.map(\.name) })
-        XCTAssertFalse(usedNames.contains("T-Bar Rudern"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
-        XCTAssertFalse(usedNames.contains("Trap-Bar-Kreuzheben"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
+        XCTAssertFalse(usedNames.contains("T-Bar Row"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
+        XCTAssertFalse(usedNames.contains("Trap Bar Deadlift"), "ohne Override muss weiterhin das gespeicherte (restriktive) Profil gelten")
     }
 
     /// Review PR #309 ("Recalculate und Persistenz", Punkt 4): ein ERFOLGREICHER

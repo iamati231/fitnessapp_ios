@@ -46,7 +46,7 @@ final class ExternalWorkoutImportServiceSportKindTests: XCTestCase {
     func testBackfillSetsEnduranceSportKindWhenExerciseIsCardioAndUnclassified() {
         let day = TrainingDay(name: "Run", weekday: 1, type: .fullBody)
         context.insert(day)
-        let exercise = Exercise(name: "Freier Lauf", isCardio: true, day: day)
+        let exercise = Exercise(name: "Outdoor Run", isCardio: true, day: day)
         context.insert(exercise)
         let session = WorkoutSession(startTime: Date(timeIntervalSince1970: 1_700_000_000), isCompleted: true, isAdHoc: true, healthKitSampleUUID: "hk-1")
         context.insert(session)
@@ -65,7 +65,7 @@ final class ExternalWorkoutImportServiceSportKindTests: XCTestCase {
     func testBackfillNeverOverwritesAnAlreadyClassifiedExercise() {
         let day = TrainingDay(name: "Ride", weekday: 1, type: .fullBody)
         context.insert(day)
-        let exercise = Exercise(name: "Radfahren (outdoor)", isCardio: true, day: day)
+        let exercise = Exercise(name: "Outdoor Cycling", isCardio: true, day: day)
         exercise.enduranceSportKind = .cycling
         context.insert(exercise)
         let session = WorkoutSession(startTime: Date(timeIntervalSince1970: 1_700_000_000), isCompleted: true, isAdHoc: true, healthKitSampleUUID: "hk-1")
@@ -98,7 +98,7 @@ final class ExternalWorkoutImportServiceSportKindTests: XCTestCase {
     func testRepeatedBackfillCallForTheSameSampleIsIdempotent() {
         let day = TrainingDay(name: "Run", weekday: 1, type: .fullBody)
         context.insert(day)
-        let exercise = Exercise(name: "Freier Lauf", isCardio: true, day: day)
+        let exercise = Exercise(name: "Outdoor Run", isCardio: true, day: day)
         context.insert(exercise)
         let session = WorkoutSession(startTime: Date(timeIntervalSince1970: 1_700_000_000), isCompleted: true, isAdHoc: true, healthKitSampleUUID: "hk-1")
         context.insert(session)

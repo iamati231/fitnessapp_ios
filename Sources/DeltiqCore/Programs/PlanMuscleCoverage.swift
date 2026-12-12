@@ -1,6 +1,5 @@
 import Foundation
 
-/// Review PR #317 (P1 "Muskelabdeckung"): wie stark ein Plan einen Muskel belastet.
 public enum PlanMuscleLoad: String, Sendable, Hashable {
     /// Der Muskel ist Primaermuskel einer Kraftuebung des Plans.
     case direct

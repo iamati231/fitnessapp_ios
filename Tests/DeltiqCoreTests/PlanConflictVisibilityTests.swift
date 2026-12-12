@@ -156,7 +156,7 @@ final class PlanConflictVisibilityTests: XCTestCase {
     func testSessionEstimateFollowsTheBuilderFormulaForStrengthAndTheDurationForCardio() {
         let strength = DaySpec(name: "Kraft", type: .fullBody, sequenceIndex: 1, exercises: [
             ExerciseSpec(name: "Kniebeugen", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90),
-            ExerciseSpec(name: "Bankdrücken", sets: 4, repsMin: 5, repsMax: 8, restSeconds: 120),
+            ExerciseSpec(name: "Bench Press", sets: 4, repsMin: 5, repsMax: 8, restSeconds: 120),
             ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 1, repsMax: 1, restSeconds: 0, targetRir: 0, isCardio: true, targetDurationMinutes: 5, role: .warmup)
         ])
         // 3 * (90 + 30) + 20 = 380 s, 4 * (120 + 30) + 20 = 620 s, Cardio-Aufwaermen 5 min = 300 s.
@@ -195,7 +195,7 @@ final class PlanConflictVisibilityTests: XCTestCase {
     func testAnalyzerFlagsAnOfferedTemplateDayThatExceedsTheStatedDuration() {
         let days = [DaySpec(name: "Lang", type: .fullBody, sequenceIndex: 1, exercises: [
             ExerciseSpec(name: "Kniebeugen", sets: 5, repsMin: 5, repsMax: 5, restSeconds: 180),
-            ExerciseSpec(name: "Bankdrücken", sets: 5, repsMin: 5, repsMax: 5, restSeconds: 180)
+            ExerciseSpec(name: "Bench Press", sets: 5, repsMin: 5, repsMax: 5, restSeconds: 180)
         ])]
         let selection = ResolvedPlanSelection(
             templateID: "synthetic", variantProfile: nil, days: days, equipmentStatus: .available,

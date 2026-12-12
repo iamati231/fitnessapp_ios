@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-058: Pure-Logik fuer Cardio-Pace-Berechnung + Parsing der
+/// Pure-Logik fuer Cardio-Pace-Berechnung + Parsing der
 /// User-Eingaben. Lebt in Core, damit das CardioSetRow-View den Wert pro
 /// Tastenanschlag neu rechnen kann ohne SwiftData-Touch — und damit wir
 /// die Berechnung 1:1 auf Windows-CI testen koennen.
@@ -52,7 +52,6 @@ public enum PaceCalculator {
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
 
-        // Variante A: enthaelt ":" → MM:SS oder H:MM:SS
         if trimmed.contains(":") {
             let parts = trimmed.split(separator: ":").map(String.init)
             switch parts.count {
@@ -73,7 +72,6 @@ public enum PaceCalculator {
             }
         }
 
-        // Variante B: rein numerisch (mit Komma/Punkt) → Minuten als Dezimal
         let normalized = trimmed.replacingOccurrences(of: ",", with: ".")
         guard let minutes = Double(normalized), minutes > 0 else { return nil }
         return Int((minutes * 60.0).rounded())

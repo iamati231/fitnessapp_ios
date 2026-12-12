@@ -138,7 +138,6 @@ public final class FoodCatalogEntry {
         )
     }
 
-    /// Round-trips back to the plain Core value type.
     public var asCatalogItem: FoodCatalogItem {
         let nutrients = nutrientsPer100g
         return FoodCatalogItem(

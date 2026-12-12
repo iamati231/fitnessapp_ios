@@ -49,8 +49,6 @@ public struct FourWeekReviewEntryView: View {
                 if activePlans.count > 1 {
                     planListContent(activePlans)
                 } else {
-                    // Unveraendertes Verhalten fuer 0/1 aktive Plaene: direkt
-                    // der Review-Inhalt, keine zusaetzliche Zwischenseite.
                     FourWeekReviewView(plan: activePlans.first)
                 }
             } else {
@@ -84,8 +82,6 @@ public struct FourWeekReviewEntryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
-        // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
     }
 
@@ -128,8 +124,6 @@ public struct FourWeekReviewEntryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
-        // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
     }
 

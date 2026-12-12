@@ -47,7 +47,7 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
         /// Sprung noetig) — der Resolver faellt dann auf
         /// `exerciseTemplateID`+`orderIndex` zurueck.
         public let instanceID: UUID?
-        /// Settings-Epic Phase 6 (EXLIB-07/09) Stabil-Referenz-Muster,
+        /// Settings-Epic Phase 6 Stabil-Referenz-Muster,
         /// identisch zu `Exercise.exerciseTemplateID`/
         /// `ExerciseLog.exerciseTemplateIDSnapshot`. `nil` nur bei
         /// Alt-Einträgen ohne Vorlagen-Zuordnung.
@@ -78,6 +78,12 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
         public let targetRir: Float
         public let targetDistanceKm: Double?
         public let targetDurationMinutes: Int?
+        /// Austausch im laufenden Workout (Plan-Sessions): `instanceID` der Uebung, die dieser Eintrag
+        /// ersetzt hat. `nil` = nie ersetzt (jeder Altbestand: der Key fehlt im JSON und dekodiert dank
+        /// `Optional`-Synthese zu `nil`, kein Schemaversions-Sprung noetig - gleiches Muster wie
+        /// `instanceID`). Daran erkennt `SessionContentResolver.liveExercises(for:snapshot:)`, dass eine
+        /// ARCHIVIERTE Live-Zeile (Austausch "nur diese Session") trotzdem zu dieser Session gehoert.
+        public let replacesInstanceID: UUID?
 
         public init(
             orderIndex: Int,
@@ -96,7 +102,8 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
             restSeconds: Int,
             targetRir: Float,
             targetDistanceKm: Double?,
-            targetDurationMinutes: Int?
+            targetDurationMinutes: Int?,
+            replacesInstanceID: UUID? = nil
         ) {
             self.orderIndex = orderIndex
             self.instanceID = instanceID
@@ -115,6 +122,7 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
             self.targetRir = targetRir
             self.targetDistanceKm = targetDistanceKm
             self.targetDurationMinutes = targetDurationMinutes
+            self.replacesInstanceID = replacesInstanceID
         }
     }
 
@@ -142,8 +150,6 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
     public let enduranceWorkDurationSeconds: Int?
     public let enduranceWorkDistanceKm: Double?
     public let enduranceRestDurationSeconds: Int?
-    /// Paket 2 (Sportart-Unterscheidung): wie die anderen `endurance*`-Felder
-    /// oben additiv, gleiche Begruendung.
     public let enduranceSportKind: TrainingTypeKind?
     /// Geordnete, VOLLSTÄNDIGE Liste — eine leere Liste ist ein gültiger
     /// Zustand (z. B. ein Ad-hoc-Training im Moment der Erzeugung, bevor die

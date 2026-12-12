@@ -16,12 +16,12 @@ public struct ExerciseSpec: Sendable, Hashable {
     /// True for cardio finishers — UI shows duration/level fields instead of kg/reps.
     public let isCardio: Bool
 
-    /// DEL-058: Ziel-Distanz fuer Cardio-Lifts (z.B. 5.0 km Easy Run). Nil
+    /// Ziel-Distanz fuer Cardio-Lifts (z.B. 5.0 km Easy Run). Nil
     /// fuer Strength + Time-Based. UI nutzt das als Placeholder im
     /// CardioSetRow-Distanz-Feld.
     public let targetDistanceKm: Double?
 
-    /// DEL-058: Ziel-Dauer in Minuten. Bei Cardio-Lifts ohne fixe Distanz
+    /// Ziel-Dauer in Minuten. Bei Cardio-Lifts ohne fixe Distanz
     /// (z.B. "30 Min Easy Run") setzt der Plan diesen Wert; UI nutzt ihn
     /// als Placeholder im Dauer-Feld.
     public let targetDurationMinutes: Int?
@@ -35,7 +35,7 @@ public struct ExerciseSpec: Sendable, Hashable {
     /// neu her, wenn eine frischere Baseline existiert (siehe Task 9).
     public let targetPaceMinutesPerKm: Double?
 
-    /// DEL-087: Rolle des Lifts im Workout. Default `.workingSet`. Warmup
+    /// Rolle des Lifts im Workout. Default `.workingSet`. Warmup
     /// und Cooldown werden vom Progressions-Algorithmus geskippt.
     public let role: ExerciseRole
 

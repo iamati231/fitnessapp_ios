@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-222: Kilometer-Arithmetik fuer Equipment (Laufschuhe, Raeder) als reine
+/// Kilometer-Arithmetik fuer Equipment (Laufschuhe, Raeder) als reine
 /// Funktionen.
 ///
 /// **Warum das existiert.** `Gear.currentDistanceKm` wurde an fuenf Stellen

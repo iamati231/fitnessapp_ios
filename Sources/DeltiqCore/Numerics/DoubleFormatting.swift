@@ -10,14 +10,14 @@ extension Double {
     ///
     /// Mirrors `Double.truncateTo(decimals: Int)` in `BodyCalculations.kt` (uses `floor`).
     ///
-    /// Bugfix (Audit): rounds TOWARD zero, not always down. For every
+    /// Rounds TOWARD zero, not always down. For every
     /// non-negative input (every confirmed call site today) this is
     /// identical to the previous floor-based behavior. For a negative input,
     /// flooring would grow the MAGNITUDE (-2.34 -> -2.4), i.e. overstate
     /// rather than avoid overstating - the opposite of this function's
     /// documented purpose.
     ///
-    /// Bugfix (Zehntelwerte): Dezimalwerte wie 64.1 sind binaer nicht exakt
+    /// Dezimalwerte wie 64.1 sind binaer nicht exakt
     /// darstellbar - `64.1 * 100` ergibt 6409.999999999999 und wurde zu 64.09
     /// abgeschnitten, obwohl genau 64.1 gemeint ist (betraf rund 8 % aller
     /// Zehntel-kg-Werte zwischen 50 und 150 und rund 6 % aller Hundertstel).
@@ -56,11 +56,6 @@ extension Double {
     }
 
     /// Formats to a fixed number of decimals, locale-aware via `Locale.current`.
-    /// Signature-Geruest 2.16: der Nachkommastellen-Bedarf ist nicht mehr fuer
-    /// jeden Wert gleich (Gewicht/Koerperfett/Differenzen brauchen eine Stelle,
-    /// Volumen/Kalorien keine, nur echte Praezisions-Messungen wie Scheiben-
-    /// gewichte oder Distanzen zwei) - `formattedTwoDecimals` bleibt der
-    /// unveraenderte Default fuer alle bestehenden Aufrufstellen.
     ///
     /// CI-Fix: `String(format:locale:)` mit `%f` uebernimmt je nach OS-/ICU-
     /// Version auch die Tausender-GRUPPIERUNG der Locale, nicht nur das
@@ -131,13 +126,6 @@ extension Double {
     /// Precision measurement display (plate weight, distance): a whole number
     /// shown without decimals, anything else truncated to 2 decimals first
     /// (see `truncated(to:)` for why truncation, not rounding).
-    ///
-    /// Single source of truth for a pattern that was copy-pasted into 9+
-    /// private view-local formatters (`formatKm`/`formatWeight` across
-    /// GearListView, ActiveWorkoutView, WorkoutSummaryView, PRHistoryView,
-    /// SetRow) — one of those copies had regressed to `truncated(to: 0)`
-    /// (distances always showing "X,00") because the fix for the same bug in
-    /// a sibling copy never reached this one.
     public var formattedWholeOrTwoDecimals: String {
         self == rounded() ? "\(Int(self))" : truncated(to: 2).formattedTwoDecimals
     }
@@ -153,12 +141,10 @@ extension Double {
 extension Float {
     /// Signature-Geruest 2.18: RIR wie ein Trainingsgewicht formatieren -
     /// ganze Zahlen ohne Nachkommastelle, sonst lokalisiert (Komma in DE).
-    /// Ersetzt das bisherige `String(format: "%.1f", rir)` ohne Locale, das
-    /// im deutschen Satz einen Punkt erzwang ("47,5 kg" neben "RIR 0.5").
     /// Gemeinsamer Helfer fuer SetRow.swift und WorkoutSummaryView.swift.
     public var formattedRIR: String {
         let value = Double(self)
-        // Bugfix (Audit): `Int(value)` traps for non-finite or too-large
+        // `Int(value)` traps for non-finite or too-large
         // values. Not reachable today (RIR is Slider/Stepper-clamped to
         // 0...10 at every call site), but this is a shared, generically-
         // typed helper with no caller-side guarantee.

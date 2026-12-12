@@ -1,15 +1,13 @@
 import Foundation
 
-/// DEL-090: Antworten aus dem Onboarding-Quiz, die der `PlanMatchmaker`
+/// Antworten aus dem Onboarding-Quiz, die der `PlanMatchmaker`
 /// gegen die `ProgramTemplate`-Library scort.
 public struct QuizAnswers: Sendable, Equatable {
-    /// Smart-Onboarding-Epic: vormals `GoalType` — auf `TrainingGoal`
-    /// konsolidiert (siehe `ProgramTemplate.targetGoals`).
     public let goal: TrainingGoal
     public let experience: ExperienceLevel
     public let preferredDays: Int          // 2–6 typischerweise
     public let environment: EnvironmentType
-    /// DEL-170: Vom User gepflegte Equipment-Präferenzen. Leeres Set = nicht
+    /// Vom User gepflegte Equipment-Präferenzen. Leeres Set = nicht
     /// gepflegt → der Matcher wendet keinen zusätzlichen Equipment-Filter an
     /// (Backward-Compat-Pfad für pre-DEL-170-Profile).
     public let equipmentPreferences: Set<Equipment>
@@ -27,7 +25,7 @@ public struct QuizAnswers: Sendable, Equatable {
     /// Ausdauerziel oder noch nicht erfasst). Radfahrer bekommen keine
     /// reinen Lauftemplates; fuer sie greift der dynamische Builder-Fallback.
     public let enduranceModality: EnduranceModality?
-    /// Phase 4 (Issue #311): die vom Nutzer VORGEGEBENE Einheitsdauer in Minuten. `nil` = keine
+    /// Phase 4: die vom Nutzer VORGEGEBENE Einheitsdauer in Minuten. `nil` = keine
     /// Vorgabe (heute der Onboarding-Normalfall: dort wird keine Dauer abgefragt) - dann gibt es
     /// kein Budget, das eine Vorlage verletzen koennte. Mit Vorgabe fliegt jede Vorlage raus,
     /// deren laengster Tag laenger dauert oder nicht verlaesslich schaetzbar ist (`PlanTimeEstimate`); der
@@ -68,7 +66,7 @@ public struct PlanMatchReasons: Sendable, Equatable {
     /// (reiner Legacy-Pfad ohne `UserEquipmentProfile`), aus
     /// `equipmentStatus` gespiegelt, sonst die alte grobe Pruefung.
     public let equipmentMatch: Bool
-    /// Smart-Onboarding-Epic Phase 4: die volle, dreiwertige Equipment-
+    /// Die volle, dreiwertige Equipment-
     /// Pruefung der tatsaechlich fuer dieses Template gewaehlten Variante —
     /// `nil` nur im reinen Legacy-Pfad (kein `UserEquipmentProfile`
     /// uebergeben). Traegt die konkreten Luecken (fehlend/unbekannt/nicht
@@ -84,7 +82,7 @@ public struct PlanMatchReasons: Sendable, Equatable {
     }
 }
 
-/// DEL-090: Pure-Logik-Scorer. Filtert Templates ueber K.O.-Kriterien
+/// Pure-Logik-Scorer. Filtert Templates ueber K.O.-Kriterien
 /// (Environment + maxDays) und ranked den Rest ueber ein einfaches
 /// Punkte-System (Goal-Match = +3, Experience-Match = +2, exakte Day-Count =
 /// +1). Lebt in Core, damit der Algorithmus auf Windows-CI getestbar bleibt.
@@ -174,10 +172,6 @@ public enum PlanMatchmaker {
             // ortsfremden Template (z.B. .homeGym) stehen — nicht nur durch
             // zufaellige Katalog-Reihenfolge.
             if plan.targetEnvironment == answers.environment { score += 1 }
-            // UX-Fix "Empfehlung wirkt immer gleich": zusaetzliche, explizit
-            // dokumentierte Track-Praeferenz (siehe `ExperienceTrack.
-            // templateScoreBonus`) — ohne `experienceTrack` (bestehende
-            // Aufrufer, Default `nil`) bleibt das Scoring unveraendert.
             if let experienceTrack {
                 score += experienceTrack.templateScoreBonus(template: plan, answers: answers)
             }
@@ -193,7 +187,7 @@ public enum PlanMatchmaker {
         return RankedPlanResult(templates: ranked, isFallback: false)
     }
 
-    /// Phase 4 (Issue #311): ohne Vorgabe passt jede Vorlage; mit Vorgabe muss JEDER Tag der
+    /// Phase 4: ohne Vorgabe passt jede Vorlage; mit Vorgabe muss JEDER Tag der
     /// Basis-Variante hineinpassen (Substitutionen tauschen Uebungen, nie Saetze/Pausen).
     /// Review PR #317: ein Tag ohne verlaessliche Dauerschaetzung (`PlanTimeEstimate.seconds(of:)` ist
     /// `nil`, z.B. Zirkel "bis zum Versagen") passt NICHT automatisch.
@@ -227,9 +221,6 @@ public enum PlanMatchmaker {
         return template.targetGoals.contains(.hypertrophy) || template.targetGoals.contains(.strength)
     }
 
-    /// Bestehende, einfache Schnittstelle — bleibt fuer alle bisherigen
-    /// Aufrufer/Tests unveraendert, liefert nur noch `templates` aus
-    /// `rankPlansDetailed(...)` ohne die Fallback-Kennzeichnung.
     public static func rankPlans(
         for answers: QuizAnswers,
         templates: [ProgramTemplate],
@@ -238,12 +229,6 @@ public enum PlanMatchmaker {
         rankPlansDetailed(for: answers, templates: templates, experienceTrack: experienceTrack).templates
     }
 
-    /// Fix "Badge fast ueberall": liefert, WARUM ein Template fuer diese
-    /// Antworten infrage kommt, statt der bisherigen einzelnen
-    /// `targetGoals.contains(goal)`-Pruefung, die bei mehrfach-getaggten
-    /// Templates ("Passt zu deinem Ziel" auf fast jedem Plan) nichtssagend
-    /// wurde. Die UI zeigt ein Badge NUR, wenn das jeweilige Feld `true` ist
-    /// — nie pauschal.
     public static func matchReasons(for template: ProgramTemplate, answers: QuizAnswers) -> PlanMatchReasons {
         if let profile = answers.equipmentProfile {
             // Smart-Onboarding-Epic Phase 4, Punkt 5: "Equipment passend" nur
@@ -264,15 +249,6 @@ public enum PlanMatchmaker {
             goalMatch: template.targetGoals.contains(answers.goal),
             daysMatch: template.daysPerWeek == answers.preferredDays,
             levelMatch: template.targetExperience.contains(answers.experience),
-            // Plan-Katalog-Audit, Befund 2: Equipment ist ein harter K.O.-
-            // Filter in rankPlans, aber `equipmentMatches` war bis zum Audit
-            // fuer Templates ohne `equipmentVariants` ein Blindgaenger (immer
-            // `true`) — das Badge pruefte deshalb nur "hat der Nutzer
-            // UEBERHAUPT Praeferenzen gepflegt", nie ob DIESES Template
-            // tatsaechlich passt. Jetzt dieselbe echte Pruefung wie der
-            // Hard-Filter, nur zusaetzlich an "ueberhaupt gepflegt" geknuepft
-            // (leeres Set = "nicht gepflegt", kein Badge noetig). Reiner
-            // Legacy-Pfad (kein `UserEquipmentProfile` uebergeben).
             equipmentMatch: !answers.equipmentPreferences.isEmpty
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: nil)
         )
@@ -303,7 +279,7 @@ public enum PlanMatchmaker {
     /// tatsaechlich Geraete braucht. Siehe
     /// `PlanMatchmakerTests.testEmptyEquipmentIsNoFilterButConfirmedBodyweightOnlyActuallyFilters`.
     ///
-    /// Smart-Onboarding-Epic Phase 4: wenn `profile` gesetzt ist, entscheidet
+    /// Wenn `profile` gesetzt ist, entscheidet
     /// AUSSCHLIESSLICH die praezise Pro-Uebung-Pruefung
     /// (`bestEquipmentCheckedVariant`) — `user`/die grobe Set-Pruefung werden
     /// dann ignoriert, das ist die "legacy bleibt nur Kompatibilitaets-
@@ -384,7 +360,7 @@ public enum PlanMatchmaker {
     /// No-Equipment-Nutzer sind unveraendert nur ueber `envMatches` +
     /// `equipmentMatches` gegated.
     ///
-    /// Phase 2 (Issue #308): war bis hierher nur fuer `.gym` aktiv und
+    /// Phase 2: war bis hierher nur fuer `.gym` aktiv und
     /// pruefte ausschliesslich `legacyEquipmentPreferences` — die grobe,
     /// projizierte `Equipment`-Set-Sicht, die Zubehoer/Trainingshilfen ohne
     /// Entsprechung im alten Modell (Klimmzugstange, Bank, Rack, Landmine,
@@ -414,7 +390,7 @@ public enum PlanMatchmaker {
     /// ausschliessen — nur "echtes" Gewicht-/Stations-Equipment, das einen
     /// Home-Gym-/Gym-Plan eindeutig zur besseren Wahl macht, tut das.
     ///
-    /// Unabhaengiges Review PR #309 Runde 4 (Issue #308): ein aus dem GESAMTEN
+    /// Unabhaengiges Review PR #309 Runde 4: ein aus dem GESAMTEN
     /// Katalog hergeleitetes "kompatible Items"-Set (Runde 3) war selbst noch zu
     /// grob — es reichte, dass IRGENDEINE `.bodyweight`/`.band`-Uebung irgendwo im
     /// Katalog ein Item referenziert (z.B. eine Flachbank als Ablage fuer eine
@@ -487,16 +463,6 @@ public enum PlanMatchmaker {
     /// (Kraft/Hypertrophie/Abnehmen/Funktionell) ist die Disziplin-Frage
     /// irrelevant — ein gesetztes `enduranceModality` bleibt dort wirkungslos,
     /// reine Kraft-/Hypertrophie-Plaene passieren ungebremst.
-    ///
-    /// Review PR #307 Runde 6, Punkt 1: vorher liess `guard !kinds.isEmpty
-    /// else { return true }` ein Template OHNE jede annotierte
-    /// Ausdauerdisziplin auch bei `.endurance`/`.hybrid`-Zielen durch — "ein
-    /// Ausdauer-/Hybridplan ohne erforderliche Ausdauerdisziplin darf
-    /// ebenfalls nicht als kompatibel gelten" (Review-Vorgabe woertlich,
-    /// bereits in Runde 5 gefordert und dort nur fuer den `.both`-Fall
-    /// behoben). Jetzt zielabhaengig: nur fuer `.endurance`/`.hybrid` wird
-    /// die Disziplin tatsaechlich verlangt — leere `kinds` schlaegt dann
-    /// fehl statt durchzurutschen.
     /// shortcut: prueft nur template.days, nicht equipmentVariants.days;
     ///           Hybrid-Templates haben Cardio ausschliesslich in .days, kein Variant ueberschreibt das.
     private static func modalityMatches(template: ProgramTemplate, modality: EnduranceModality?, goal: TrainingGoal) -> Bool {
@@ -505,10 +471,6 @@ public enum PlanMatchmaker {
         switch modality {
         case .running: return kinds.contains(.running)
         case .cycling: return kinds.contains(.cycling)
-        // Review PR #307 Runde 5, Punkt 2: `.both` heisst "laeuft UND faehrt
-        // Rad" — `isDisjoint` liess vorher ein Template mit NUR einer der
-        // beiden Disziplinen durch (OR- statt AND-Semantik). Jetzt muessen
-        // beide Disziplinen vorhanden sein.
         case .both:    return Set<TrainingTypeKind>([.running, .cycling]).isSubset(of: kinds)
         }
     }

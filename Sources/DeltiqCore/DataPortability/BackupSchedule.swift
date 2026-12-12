@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-228: Entscheidet, ob eine automatische Backup-Generation faellig ist.
+/// Entscheidet, ob eine automatische Backup-Generation faellig ist.
 ///
 /// Reine Funktion in Core, damit die Kanten testbar sind — und die sind hier
 /// weniger harmlos, als die Frage "ist mehr als ein Tag vergangen" aussieht:
@@ -8,7 +8,6 @@ import Foundation
 /// zu haben, und keine hat.
 public enum BackupSchedule {
 
-    /// Standard-Abstand zwischen automatischen Generationen.
     public static let defaultInterval: TimeInterval = 24 * 60 * 60
 
     /// - Parameters:
@@ -27,7 +26,6 @@ public enum BackupSchedule {
     ) -> Bool {
         guard hasData else { return false }
         guard let lastBackupAt else {
-            // Noch nie gesichert und es gibt Daten → sofort.
             return true
         }
         let elapsed = now.timeIntervalSince(lastBackupAt)

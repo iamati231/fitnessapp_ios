@@ -20,8 +20,6 @@ public struct OneRepMaxView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: Eyebrow zeigt den Elternscreen (Rechner-Hub),
-            // nicht den Tab - selbes Muster wie WaterTrackerView.
             DeltiqHeader(
                 eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
                 title: String(localized: "calc.index.oneRm.title", bundle: .module),
@@ -40,9 +38,6 @@ public struct OneRepMaxView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
-        // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
-        // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
     }
@@ -80,8 +75,6 @@ public struct OneRepMaxView: View {
             {
                 VStack(spacing: 4) {
                     Text(String(localized: "calc.oneRm.row.average", bundle: .module).uppercased())
-                        // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
-                        // Apples iOS-Minimum von 11pt (typography.md).
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
@@ -129,9 +122,6 @@ public struct OneRepMaxView: View {
 
     // MARK: Row helpers
 
-    /// DEL-106-Muster (siehe MeasurementView.decimalField): TextField mit Decimal-Keyboard,
-    /// rechtsbuendig, `fitnessNumberStyle()`. Kein FocusState/Feld-Enum noetig — dieser
-    /// Screen hat keine Previous/Next-Tastatur-Navigation zwischen Feldern.
     @ViewBuilder
     private func decimalField(_ label: String, value: Binding<Double?>, placeholder: String) -> some View {
         TextField(label, value: value, format: .number, prompt: Text(placeholder))
@@ -179,7 +169,6 @@ public struct OneRepMaxView: View {
         }
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
     // MARK: %1RM table reference
 
     private struct PercentRow {

@@ -53,11 +53,11 @@ final class ExerciseLibraryDataTests: XCTestCase {
             ExerciseLibraryData.all.filter(\.isSystemCompound).map(\.name)
         )
         let bigFive = [
-            "Bankdrücken",
-            "Kniebeuge",
-            "Kreuzheben (konventionell)",
-            "Rudern vorgebeugt",
-            "Schulterdrücken (stehend)",
+            "Bench Press",
+            "Back Squat",
+            "Conventional Deadlift",
+            "Barbell Bent-Over Row",
+            "Standing Overhead Press",
         ]
         for lift in bigFive {
             XCTAssertTrue(
@@ -91,7 +91,7 @@ final class ExerciseLibraryDataTests: XCTestCase {
                 .map(\.name)
         )
 
-        for required in ["Plank", "Seitstütz", "Mountain Climbers", "Burpees"] {
+        for required in ["Plank", "Side Plank", "Mountain Climbers", "Burpees"] {
             XCTAssertTrue(timeBased.contains(required),
                           "Library spec '\(required)' should have isTimeBased = true")
         }
@@ -112,11 +112,11 @@ final class ExerciseLibraryDataTests: XCTestCase {
         // counts[.dumbbell] bewusst NICHT gesetzt → nil
 
         let names = [
-            "Schulterdrücken (KH)",
-            "Seitheben",
-            "Bulgarische Kniebeuge (KH)",
+            "Dumbbell Shoulder Press",
+            "Lateral Raise",
+            "Dumbbell Bulgarian Split Squat",
             "Hammer Curl",
-            "Schrägbank-Curl (KH)",
+            "Incline Dumbbell Curl",
         ]
         for name in names {
             guard let spec = ExerciseLibraryData.byName[name],
@@ -204,21 +204,21 @@ final class ExerciseLibraryDataTests: XCTestCase {
 
     // MARK: Category consistency (Modul Equipment-Substitution+Katalog)
 
-    /// "Beinstrecker liegend"/"Beinstrecker" sind dieselbe physische Maschine
+    /// "Lying Leg Extension"/"Leg Extension" sind dieselbe physische Maschine
     /// (identische GIF-ID 0585) — muessen dieselbe Geraete-/Muskel-Klasse tragen.
     func testLyingLegExtensionMatchesMachineLegExtensionCategory() throws {
-        let spec = try XCTUnwrap(ExerciseLibraryData.byName["Beinstrecker liegend"])
+        let spec = try XCTUnwrap(ExerciseLibraryData.byName["Lying Leg Extension"])
         XCTAssertEqual(spec.equipment, .machine)
         XCTAssertEqual(spec.primaryMuscle, .quads)
     }
 
     // MARK: Endurance sport kind
 
-    /// "Gehen am Laufband (Steigung)" ist ein Laufband (Treadmill), derselbe
-    /// Geraetetyp wie "Laufband"/"Gehen / Einlaufen" (beide .running) — fehlte
+    /// "Walking on Incline Treadmill" ist ein Laufband (Treadmill), derselbe
+    /// Geraetetyp wie "Treadmill"/"Warm-Up Walk" (beide .running) — fehlte
     /// bisher, obwohl kein mehrdeutiges Geraet wie Crosstrainer/Stepper.
     func testWalkingInclineTreadmillHasRunningSportKind() {
-        guard let spec = ExerciseLibraryData.byName["Gehen am Laufband (Steigung)"] else {
+        guard let spec = ExerciseLibraryData.byName["Walking on Incline Treadmill"] else {
             return XCTFail("'Gehen am Laufband (Steigung)' fehlt im Katalog")
         }
         XCTAssertEqual(spec.enduranceSportKind, .running)
@@ -233,10 +233,10 @@ final class ExerciseLibraryDataTests: XCTestCase {
     /// Item unerfuellt und mit bestaetigt vorhandenem Item erfuellt sein.
     func testPhase2EquipmentAnnotationsCoverPreviouslyUnannotatedExercises() {
         let expectations: [(name: String, item: EquipmentItem)] = [
-            ("T-Bar Rudern", .landmine),
-            ("Trap-Bar-Kreuzheben", .trapBar),
+            ("T-Bar Row", .landmine),
+            ("Trap Bar Deadlift", .trapBar),
             ("Battle Ropes", .battleRopes),
-            ("Medizinball-Slam", .medicineBall),
+            ("Medicine Ball Slam", .medicineBall),
         ]
         var profile = UserEquipmentProfile()
         profile.confirmRemainingAsUnavailable()
@@ -247,11 +247,11 @@ final class ExerciseLibraryDataTests: XCTestCase {
             XCTAssertFalse(requirement.evaluate(against: profile).isSatisfied,
                            "'\(name)' darf ohne bestaetigtes \(item) nicht erfuellt sein")
             profile.availability[item] = .available
-            if name == "T-Bar Rudern" { profile.availability[.barbell] = .available }
+            if name == "T-Bar Row" { profile.availability[.barbell] = .available }
             XCTAssertTrue(requirement.evaluate(against: profile).isSatisfied,
                           "'\(name)' muss mit bestaetigtem \(item) erfuellt sein")
             profile.availability[item] = .unavailable
-            if name == "T-Bar Rudern" { profile.availability[.barbell] = .unavailable }
+            if name == "T-Bar Row" { profile.availability[.barbell] = .unavailable }
         }
     }
 
@@ -261,7 +261,7 @@ final class ExerciseLibraryDataTests: XCTestCase {
     /// Uebung OHNE `equipmentRequirement` jetzt aus, sobald ein Profil bekannt
     /// ist (statt sie blind durchzulassen) - das ist nur sicher, solange JEDER
     /// Katalog-Eintrag ein explizites `equipmentRequirement` traegt (auch wenn
-    /// es nur `.all([])` ist, siehe z.B. "Rückenstrecken (Boden)"). Dieser Test
+    /// es nur `.all([])` ist, siehe z.B. "Floor Back Extension"). Dieser Test
     /// haelt genau diese Invariante fest, damit ein kuenftig unannotierter
     /// Eintrag sofort hier auffaellt statt erst durch den stillen Ausschluss
     /// in `PlanGenerator` bemerkt zu werden.
@@ -276,7 +276,7 @@ final class ExerciseLibraryDataTests: XCTestCase {
     /// Ein Handgelenk-Roller braucht Stange, Seil UND Gewicht - `.all([])` (immer erfuellt) liess ihn in "Ohne Equipment"-
     /// Plaenen als einzige Bizeps-Uebung auftauchen.
     func testWristRollerRequiresAWeight() {
-        guard let requirement = ExerciseLibraryData.byName["Handgelenk-Roller"]?.equipmentRequirement else {
+        guard let requirement = ExerciseLibraryData.byName["Wrist Roller"]?.equipmentRequirement else {
             return XCTFail("'Handgelenk-Roller' fehlt im Katalog oder hat keine Anforderung")
         }
         var profile = UserEquipmentProfile()
@@ -290,11 +290,11 @@ final class ExerciseLibraryDataTests: XCTestCase {
     /// Curls in jedem Ziel (871 von 2059 Generator-Plaenen enthielten ein "Handgelenk-*").
     func testForearmExercisesNeverOutrankTheMatchingRealCurl() {
         let pairs: [(forearm: String, curl: String)] = [
-            ("Handgelenk-Curl", "Bizeps-Curl (KH)"),
-            ("Handgelenk-Curl (umgekehrt)", "Hammer Curl"),
-            ("Handgelenk-Curl einarmig (KH)", "Bizeps-Curl (KH)"),
-            ("Handgelenk-Curl (LH)", "Bizeps-Curl (LH)"),
-            ("Handgelenk-Curl (Kabel)", "Kabel Curl"),
+            ("Wrist Curl", "Dumbbell Curl"),
+            ("Reverse Wrist Curl", "Hammer Curl"),
+            ("Dumbbell One-Arm Wrist Curl", "Dumbbell Curl"),
+            ("Barbell Wrist Curl", "Barbell Curl"),
+            ("Cable Wrist Curl", "Cable Curl"),
         ]
         for pair in pairs {
             guard let forearm = ExerciseLibraryData.byName[pair.forearm], let curl = ExerciseLibraryData.byName[pair.curl] else {
@@ -334,7 +334,7 @@ final class ExerciseLibraryDataTests: XCTestCase {
     func testKettlebellAlternatingExercisesRequireTwoKettlebells() {
         let names = [
             "Kettlebell Alternating Hang Clean", "Kettlebell Alternating Press",
-            "Kettlebell Alternating Press Liegend", "Kettlebell Alternating Row",
+            "Kettlebell Alternating Press (Lying)", "Kettlebell Alternating Row",
         ]
         var profile = UserEquipmentProfile()
         profile.confirmRemainingAsUnavailable()
@@ -359,7 +359,7 @@ final class ExerciseLibraryDataTests: XCTestCase {
     /// einen passenden Befestigungspunkt — beide muessen zusaetzlich zum
     /// Basis-Equipment bestaetigt sein.
     func testCableAndBandAccessoryRequirementsNeedBothBaseItemAndAccessory() {
-        let ankleStrapExercises = ["Kabel Beinbeuge stehend", "Kabel Reverse Crunch"]
+        let ankleStrapExercises = ["Standing Cable Leg Curl", "Cable Reverse Crunch"]
         var profile = UserEquipmentProfile()
         profile.confirmRemainingAsUnavailable()
         for name in ankleStrapExercises {
@@ -376,13 +376,13 @@ final class ExerciseLibraryDataTests: XCTestCase {
         }
 
         let anchorPointExercises = [
-            "Band Chest Press stehend", "Band Trizepsdrücken", "Band Kickback",
-            "Band Beinbeuge liegend", "Band Pull-Through",
-            // Issue #314 (PR-#316-Review): Nachfolger von "Band Chest Press stehend",
+            "Standing Band Chest Press", "Band Triceps Pushdown", "Band Triceps Kickback",
+            "Lying Band Leg Curl", "Band Pull-Through",
+            // Issue #314 (PR-#316-Review): Nachfolger von "Standing Band Chest Press",
             // identische Anchor-Point-Anforderung (explizite Anleitung "attach to anchor point").
-            // "Band Trizeps-Seitstreckung" (Nachfolger von "Band Trizepsdrücken") steht bewusst NICHT
+            // "Band Side Triceps Extension" (Nachfolger von "Band Triceps Pushdown") steht bewusst NICHT
             // hier -- laut Originalanleitung kein Befestigungspunkt noetig, siehe ExerciseLibraryData.
-            "Band Chest Press einarmig",
+            "Band One-Arm Chest Press",
         ]
         for name in anchorPointExercises {
             guard let requirement = ExerciseLibraryData.byName[name]?.equipmentRequirement else {

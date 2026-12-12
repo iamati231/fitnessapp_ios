@@ -1,6 +1,6 @@
 import Foundation
 
-/// P7.1: Dünne Bündelungs-Schicht für den Vier-Wochen-Rückblick. Reine
+/// Dünne Bündelungs-Schicht für den Vier-Wochen-Rückblick. Reine
 /// Funktion, kein SwiftData, kein `Date()`/`Calendar.current` im Code-Pfad
 /// selbst — alle Signale werden injiziert, wie bei `PlanParticipationEvaluator`
 /// und `DeloadAdvisor`.

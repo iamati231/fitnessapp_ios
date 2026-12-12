@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-109: Konfigurierbarer Dashboard-Widget-Typ. Persistiert in
+/// Konfigurierbarer Dashboard-Widget-Typ. Persistiert in
 /// `UserBodyProfile.activeDashboardWidgetsRaw` als String-Array — die
 /// Reihenfolge des Arrays bestimmt die Render-Reihenfolge auf dem
 /// Dashboard, und nicht-enthaltene Cases sind versteckt.
@@ -23,13 +23,13 @@ public enum DashboardWidgetType: String, Codable, Sendable, CaseIterable {
     case trophyRoom        // PR-Teaser-Card
     case workoutHistory    // Trainingsverlauf-Nav-Link
     case weeklyVolume      // "Diese Woche" — Volumen + Distanz
-    case muscleHeatmap     // Muskel-Heatmap-Grid
-    case weightTrend       // Gewichts-Trend-Chart
+    case muscleHeatmap
+    case weightTrend
     case compoundLifts     // Compound-Lift-1RM-Trend
-    case cardioPace        // Cardio-Pace-Trend
-    case volumeOverTime    // DEL-178: Wochen-Volume-Trend (BarMark)
-    case trainingCalendar  // DEL-197: Monats-Kalender + Wochen-Streak
-    case nutrition         // Task 9: Tagesuebersicht-Teaser + "Mahlzeit hinzufuegen"
+    case cardioPace
+    case volumeOverTime    // Wochen-Volume-Trend (BarMark)
+    case trainingCalendar  // Monats-Kalender + Wochen-Streak
+    case nutrition         // Tagesuebersicht-Teaser + "Mahlzeit hinzufuegen"
 
     /// xcstrings-Lookup-Key: `widget.{rawValue}.name`.
     public var localizationKey: String {

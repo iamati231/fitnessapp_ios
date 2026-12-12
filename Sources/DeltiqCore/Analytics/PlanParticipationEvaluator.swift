@@ -1,6 +1,6 @@
 import Foundation
 
-/// P6.2: Planbezogene Soll-Ist-Teilnahmeauswertung — reine, deterministische
+/// Planbezogene Soll-Ist-Teilnahmeauswertung — reine, deterministische
 /// Core-Logik (kein SwiftData, kein `Date()`/`Calendar.current` im Code-Pfad
 /// selbst — Auswertungsdatum und Calendar werden immer injiziert).
 ///
@@ -71,7 +71,6 @@ public enum PlanParticipationEvaluator {
         }
     }
 
-    /// Wie der Plan seine Trainingstage terminiert.
     public enum ScheduleKind: Sendable, Equatable {
         /// Jeder Trainingstag haengt an einem festen Kalender-Wochentag
         /// (Apple-Calendar-Konvention, 1=So...7=Sa). Leer ist unzulaessig —

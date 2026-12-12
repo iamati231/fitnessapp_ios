@@ -80,14 +80,12 @@ public enum WorkoutAchievementDetector {
 
         var results: [Achievement] = []
 
-        // ─── Weekly Milestone (≥3 in Woche) ─────────────────────────────
         if weekSessions.count >= 3 {
             results.append(.init(kind: .weeklyMilestone(count: weekSessions.count)))
         }
 
         guard !othersInWeek.isEmpty else { return results }
 
-        // ─── Heaviest of Week (Volumen) ─────────────────────────────────
         // Nur für Strength/Mixed-Sessions sinnvoll — reine Cardio-Sessions
         // tragen `totalVolumeKg == 0`, das gegen andere Cardio-Sessions zu
         // vergleichen produziert ein false-positive "0 ist mehr als 0".
@@ -98,7 +96,6 @@ public enum WorkoutAchievementDetector {
             }
         }
 
-        // ─── Longest of Week (Dauer) ────────────────────────────────────
         if session.durationMinutes > 0 {
             let maxOtherDuration = othersInWeek.map(\.durationMinutes).max() ?? 0
             if session.durationMinutes > maxOtherDuration {
@@ -106,7 +103,6 @@ public enum WorkoutAchievementDetector {
             }
         }
 
-        // ─── Distance Record (Cardio) ───────────────────────────────────
         let thisDistance = session.logs.compactMap(\.distanceKm).reduce(0.0, +)
         if thisDistance > 0 {
             let maxOtherDistance = othersInWeek.map { other in

@@ -77,7 +77,7 @@ final class EditorDiscardSnapshotTests: XCTestCase {
     func testExerciseSnapshotCaptureThenApplyIsNoOp() throws {
         let container = try makeContainer()
         let ctx = container.mainContext
-        let exercise = Exercise(name: "Bankdrücken", sets: 4, repsMin: 6, repsMax: 10, notes: "locker")
+        let exercise = Exercise(name: "Bench Press", sets: 4, repsMin: 6, repsMax: 10, notes: "locker")
         ctx.insert(exercise)
 
         let snapshot = ExerciseSnapshot.capture(from: exercise)
@@ -92,7 +92,7 @@ final class EditorDiscardSnapshotTests: XCTestCase {
     func testExerciseSnapshotDetectsFieldChange() throws {
         let container = try makeContainer()
         let ctx = container.mainContext
-        let exercise = Exercise(name: "Kniebeuge", sets: 3)
+        let exercise = Exercise(name: "Back Squat", sets: 3)
         ctx.insert(exercise)
 
         let snapshot = ExerciseSnapshot.capture(from: exercise)
@@ -398,8 +398,8 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         let ctx = container.mainContext
         let day = TrainingDay(name: "Tag", weekday: 2, type: .custom)
         ctx.insert(day)
-        let first = Exercise(name: "Bankdrücken", orderIndex: 0, day: day)
-        let second = Exercise(name: "Kniebeuge", orderIndex: 1, day: day)
+        let first = Exercise(name: "Bench Press", orderIndex: 0, day: day)
+        let second = Exercise(name: "Back Squat", orderIndex: 1, day: day)
         ctx.insert(first)
         ctx.insert(second)
 
@@ -429,13 +429,13 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         let ctx = container.mainContext
         let day = TrainingDay(name: "Tag", weekday: 2, type: .custom)
         ctx.insert(day)
-        let first = Exercise(name: "Bankdrücken", orderIndex: 0, day: day)
+        let first = Exercise(name: "Bench Press", orderIndex: 0, day: day)
         ctx.insert(first)
 
         let view = DayEditorView(day: day)
         let orderAtOpen: [PersistentIdentifier: Int] = [first.persistentModelID: first.orderIndex]
 
-        let added = Exercise(name: "Kniebeuge", orderIndex: 1, day: day)
+        let added = Exercise(name: "Back Squat", orderIndex: 1, day: day)
         ctx.insert(added)
         XCTAssertFalse(view.exerciseOrderIsDirty(comparedTo: orderAtOpen), "Eine neue Uebung allein ist kein Reorder")
 

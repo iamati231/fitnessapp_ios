@@ -1,16 +1,9 @@
 import Foundation
 
-/// DEL-090: Tag fuer den Onboarding-Quiz-Matchmaker. Plan-Templates tragen
+/// Tag fuer den Onboarding-Quiz-Matchmaker. Plan-Templates tragen
 /// `targetExperience: [ExperienceLevel]` + `targetGoals: [TrainingGoal]` —
 /// der `PlanMatchmaker` ranked die Plaene gegen die User-Antworten ueber ein
 /// einfaches Punkte-System (Match = +Punkte, Mismatch ignoriert).
-///
-/// Smart-Onboarding-Epic: das frühere zweite Tag-Enum `GoalType` (eigene,
-/// nie persistierte Quiz-Achse) wurde entfernt und in `TrainingGoal`
-/// (`DeltiqCore/Coaching/CoachingTypes.swift`, DEL-100, persistiert auf
-/// `UserBodyProfile.trainingGoalRaw`) konsolidiert — es gibt jetzt nur noch
-/// EIN Ziel-Enum für Quiz-Matching UND Coaching. Der ehemalige verlustbehaftete
-/// Brücken-Mapper `OnboardingView.mappedQuizGoal` entfällt dadurch.
 ///
 /// `ExperienceLevel` bleibt bewusst unverändert und getrennt vom neuen
 /// `ExperienceTrack` (siehe `ExperienceTrack.swift`): hier geht es um
@@ -42,7 +35,6 @@ public enum ExperienceLevel: String, Sendable, Codable, CaseIterable, Hashable {
         }
     }
 
-    /// Finding 3: Bruecke zu `DifficultyLevel` (gleiches rawValue-Set).
     public var asDifficultyLevel: DifficultyLevel {
         DifficultyLevel(rawValue: rawValue) ?? .intermediate
     }

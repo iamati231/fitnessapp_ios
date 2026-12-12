@@ -12,15 +12,13 @@ import DeltiqData
 /// `NavigationStack` — diese View haelt KEINEN eigenen `NavigationStack`
 /// (kein NavigationLink im Body noetig).
 ///
-/// UI-Refactor (DeltiqHeader-Muster): ersetzt das vormals native, Cancel-
+/// Ersetzt das vormals native, Cancel-
 /// lose "Fertig"-Toolbar durch DeltiqHeader (Checkmark oben rechts, Chevron
 /// oben links). Autosave-Screen ohne eigenen Save-Schritt — der Chevron
 /// braucht trotzdem Discard-Schutz: `ExerciseSnapshot` haelt den Zustand
 /// beim Oeffnen fest und schreibt ihn bei "Aenderungen verwerfen" zurueck
 /// (inkl. Custom-Template-Sync, siehe `syncCustomTemplate`) — sonst waere
 /// "Verwerfen" bei Live-Autosave nur eine leere UI-Behauptung ohne Wirkung.
-/// Der Loesch-Button/-Dialog (DEL-160) bleibt dabei komplett unveraendert
-/// ganz unten in roter Warnfarbe.
 @available(iOS 17.0, macOS 14.0, *)
 public struct ExerciseEditorView: View {
 
@@ -28,21 +26,12 @@ public struct ExerciseEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    /// DEL-160: Confirm-Gate fuer das Loeschen einer Custom-Uebung.
     @State private var showingDeleteConfirm = false
 
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): sichtbare
-    /// Fehlermeldung — `deleteCustomExercise()` verschluckte den Fehler
-    /// bisher per `try?` und rief `dismiss()` trotzdem unconditional auf.
     @State private var deleteErrorMessage: String?
 
-    /// UI-Refactor (DeltiqHeader-Muster): zeigt den Verwerfen-Dialog, wenn
-    /// der Zurueck-Chevron bei vorhandenen Aenderungen (`isDirty`) angetippt
-    /// wird, statt sofort zu schliessen.
     @State private var showingDiscardConfirm = false
 
-    /// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): Zustand beim
-    /// Oeffnen des Sheets — siehe `ExerciseSnapshot` weiter unten.
     @State private var snapshot: ExerciseSnapshot
 
     /// Audit-Fund Modul 22: der "Fertig"-Checkmark rief bisher nur `dismiss()`
@@ -72,9 +61,9 @@ public struct ExerciseEditorView: View {
         _snapshot = State(initialValue: ExerciseSnapshot.capture(from: exercise))
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56) - als Sheet aus ActiveWorkoutView UND DayEditorView
-    /// geoeffnet; DayEditorView selbst hat den Guard fuer den Day (PR #56),
+    /// Gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
+    /// - als Sheet aus ActiveWorkoutView UND DayEditorView
+    /// geoeffnet; DayEditorView selbst hat den Guard fuer den Day,
     /// aber die Exercise, die man aus genau diesem Day-Editor heraus
     /// bearbeitet, hatte bisher keinen aequivalenten Guard.
     internal var isExerciseStillValid: Bool { exercise.modelContext != nil }
@@ -88,7 +77,7 @@ public struct ExerciseEditorView: View {
         exercise.day?.plan?.isTemplate ?? false
     }
 
-    /// DEL-066: Single-Source-of-Truth Section-Sichtbarkeit. Identische
+    /// Single-Source-of-Truth Section-Sichtbarkeit. Identische
     /// Auswertung in den Tests (`ExerciseEditorSectionsTests`) — so kann
     /// die Conditional-Logik nicht zwischen View und Test auseinanderdriften.
     private var sectionVisibility: ExerciseEditorSections.Visibility {
@@ -98,8 +87,6 @@ public struct ExerciseEditorView: View {
         )
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): Vergleich gegen `ExerciseSnapshot`
-    /// vom Oeffnen des Sheets — `ExerciseSnapshot` ist `Equatable`.
     private var isDirty: Bool {
         snapshot != ExerciseSnapshot.capture(from: exercise)
     }
@@ -114,12 +101,6 @@ public struct ExerciseEditorView: View {
 
     private var validBody: some View {
         VStack(spacing: 0) {
-            // UI-Refactor (DeltiqHeader-Muster fuer Editoren): ersetzt das
-            // vormals native "Fertig"-Toolbar. Autosave-Screen ohne eigenen
-            // Speicher-Schritt — der Checkmark ist ein reines "Fertig",
-            // deshalb ohne `isDisabled` (kein Validitaets-Gate auf diesem
-            // Screen). Der Chevron fragt bei `isDirty` nach, statt sofort zu
-            // schliessen (siehe `ExerciseSnapshot` fuer den Rueckroll-Pfad).
             DeltiqHeader(
                 eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
                 title: exercise.name.isEmpty
@@ -142,12 +123,12 @@ public struct ExerciseEditorView: View {
                 isModal: true
             )
         Form {
-            // DEL-062: Cardio + Zeit-basiert sind mutually-exclusive — der
+            // Cardio + Zeit-basiert sind mutually-exclusive — der
             // onChange-Handler verhindert, dass beide gleichzeitig true
             // werden koennen (sonst wuesste die SetRow-View nicht, welchen
             // Branch sie nehmen soll).
             Section {
-                // DEL-125: TextField bindet auf customName (User-Override),
+                // TextField bindet auf customName (User-Override),
                 // Placeholder zeigt den lokalisierten System-Namen. Leeres
                 // Feld + Placeholder = "User hat nicht umbenannt".
                 TextField(
@@ -194,16 +175,14 @@ public struct ExerciseEditorView: View {
             }
             .listRowSeparatorTint(Color.Deltiq.divider)
 
-            // DEL-159: Metadaten-Section fuer Custom-Uebungen (Zielmuskel +
+            // Metadaten-Section fuer Custom-Uebungen (Zielmuskel +
             // Equipment + Compound). Nur fuer frei angelegte Uebungen (kein
             // Library-Match) und nicht-Cardio — Cardio nutzt cardioEquipment
-            // (DEL-155) und hat keinen klassischen Hypertrophie-Muskel.
+            // und hat keinen klassischen Hypertrophie-Muskel.
             if isCustomExercise, !exercise.isCardio {
                 customMetadataSection
             }
 
-            // DEL-062 + DEL-066: Section-Sichtbarkeit via zentraler Logik
-            // aus `ExerciseEditorSections.evaluate`.
             if sectionVisibility.setsAndReps {
                 Section {
                     Stepper(value: $exercise.sets, in: 1...20) {
@@ -311,7 +290,7 @@ public struct ExerciseEditorView: View {
                 instructionsSection(steps)
             }
 
-            // DEL-160: Loeschen nur fuer Custom-Uebungen. System-Library-
+            // Loeschen nur fuer Custom-Uebungen. System-Library-
             // Eintraege duerfen nicht entfernt werden.
             if isCustomExercise {
                 Section {
@@ -363,11 +342,10 @@ public struct ExerciseEditorView: View {
             revertToSnapshot()
             dismiss()
         }
-        // UI-Refactor (Korrektur, Punkt 4): interaktives Wegziehen des
+        // Interaktives Wegziehen des
         // Sheets ist sonst ein ungesicherter Verlassen-Weg am Discard-Dialog
         // vorbei. Ohne Aenderungen (`!isDirty`) bleibt es normal moeglich.
         .interactiveDismissDisabled(isDirty)
-        // DEL-160: Confirm-Dialog vor dem dauerhaften Loeschen.
         .confirmationDialog(
             Text("editor.exercise.deleteConfirmTitle", bundle: .module),
             isPresented: $showingDeleteConfirm,
@@ -396,16 +374,15 @@ public struct ExerciseEditorView: View {
         }
     }
 
-    /// DEL-160: Loescht die Custom-Uebung dauerhaft — die bearbeitete
+    /// Loescht die Custom-Uebung dauerhaft — die bearbeitete
     /// `Exercise`-Instanz UND alle passenden Custom-`ExerciseTemplate`s
     /// (Match ueber Name + isCustom). Historische `ExerciseLog`s ueberleben:
     /// `Exercise.logs` ist `.nullify`, die Logs behalten ihren Namens-Snapshot
-    /// (DEL-051) und bleiben fuer PR/History auswertbar. Danach dismiss.
+    /// und bleiben fuer PR/History auswertbar. Danach dismiss.
     private func deleteCustomExercise() {
         guard isCustomExercise else { return }
         let name = exercise.name
 
-        // 1) Passende Custom-Templates aus der Bibliothek entfernen.
         let descriptor = FetchDescriptor<ExerciseTemplate>(
             predicate: #Predicate { $0.isCustom == true && $0.name == name }
         )
@@ -419,11 +396,7 @@ public struct ExerciseEditorView: View {
             modelContext.delete(template)
         }
 
-        // 2) Die bearbeitete Exercise-Instanz loeschen (Logs nullify-ueberleben).
         modelContext.delete(exercise)
-        // Task 5: `try?` verschluckte den Fehler bisher komplett — `dismiss()`
-        // lief unconditional, der Nutzer sah "geloescht", obwohl die
-        // Loeschung evtl. nie auf der Store-Datei ankam.
         do {
             try modelContext.save()
         } catch {
@@ -447,7 +420,7 @@ public struct ExerciseEditorView: View {
         }
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): rollt alle Felder auf den Zustand
+    /// Rollt alle Felder auf den Zustand
     /// beim Oeffnen zurueck — noetig, weil `exercise` live autosaved und
     /// "Verwerfen" sonst nur eine leere UI-Behauptung waere. Spiegelt eine
     /// evtl. verworfene Muskel-/Equipment-/Compound-Aenderung zusaetzlich
@@ -468,14 +441,14 @@ public struct ExerciseEditorView: View {
         try? modelContext.save()
     }
 
-    /// DEL-159: True wenn die Uebung KEINEN Library-Eintrag matcht — also
+    /// True wenn die Uebung KEINEN Library-Eintrag matcht — also
     /// vom User frei angelegt wurde. Nur dann sind Muskel/Equipment/Compound
     /// sinnvoll editierbar (System-Uebungen beziehen diese aus der Library).
     private var isCustomExercise: Bool {
         !ExerciseLibraryData.all.contains { $0.name == exercise.name }
     }
 
-    /// DEL-159: Metadaten-Editor fuer Custom-Uebungen. Schreibt die Override-
+    /// Metadaten-Editor fuer Custom-Uebungen. Schreibt die Override-
     /// Felder `primaryMuscle` / `equipment` / `isCompound` auf die Exercise.
     private var customMetadataSection: some View {
         Section {
@@ -483,8 +456,6 @@ public struct ExerciseEditorView: View {
                 get: { exercise.primaryMuscle ?? .chest },
                 set: { newValue in
                     exercise.primaryMuscle = newValue
-                    // DEL-163: Aenderung auf das zugrundeliegende Custom-
-                    // Template zurueckspiegeln (AC2).
                     syncCustomTemplate { $0.primaryMuscle = newValue }
                 }
             )) {
@@ -540,7 +511,7 @@ public struct ExerciseEditorView: View {
         )
     }
 
-    /// DEL-163: schreibt eine Metadaten-Aenderung auf das/die passende(n)
+    /// Schreibt eine Metadaten-Aenderung auf das/die passende(n)
     /// Custom-`ExerciseTemplate`(s) zurueck (Match ueber Name + isCustom),
     /// damit Bibliothek + Picker mit der editierten Plan-Instanz konsistent
     /// bleiben (AC2). No-op fuer System-Uebungen.
@@ -569,7 +540,7 @@ public struct ExerciseEditorView: View {
         return String(format: template, goalName)
     }
 
-    /// DEL-062: dedizierte Section fuer Cardio-Ziele. Distanz + Dauer sind
+    /// Dedizierte Section fuer Cardio-Ziele. Distanz + Dauer sind
     /// optional — der User kann z.B. nur eine Ziel-Distanz setzen und die
     /// Dauer offen lassen ("how fast can I run 5k").
     private var cardioTargetSection: some View {
@@ -594,8 +565,6 @@ public struct ExerciseEditorView: View {
                 }
             }
             .listRowBackground(Color.Deltiq.surface)
-            // DEL-155: Cardio-Equipment-Picker. `@Bindable` exercise →
-            // direkter Binding auf die Computed-Property.
             CardioEquipmentPicker(selection: $exercise.cardioEquipment)
                 .disabled(isReadOnly)
                 .listRowBackground(Color.Deltiq.surface)
@@ -717,7 +686,6 @@ public struct ExerciseEditorView: View {
     /// Schwelle - dieselbe Aufloesung wie die Auswertung (`ProgressionEvaluator.requiredRIR`) - und sagt, ob
     /// sie aus dem Ziel-RIR der Uebung oder aus der Plan-Einstellung kommt.
     private var progressionFooterText: String {
-        // DEL-151: lokalisiert via String-Catalog.
         let planOverride = exercise.day?.plan?.progressionTargetRIROverride
         let threshold = ProgressionEvaluator.requiredRIR(
             planOverride: planOverride,
@@ -768,7 +736,7 @@ public struct ExerciseEditorView: View {
     }
 }
 
-/// UI-Refactor (DeltiqHeader-Muster fuer Autosave-Screens): `Exercise` ist
+/// `Exercise` ist
 /// `@Bindable` und autosaved direkt in SwiftData — es gibt keinen Draft wie
 /// bei den anderen Editoren. Dieser Snapshot haelt alle in diesem Sheet
 /// editierbaren Felder beim Oeffnen fest, damit `isDirty` (Chevron-Discard-

@@ -87,7 +87,6 @@ public enum SessionDurationEstimator {
         let wall = max(0, wallClockSeconds)
         let measured = SessionDurationEstimate(seconds: wall, basis: .measured)
 
-        // Ein einzelner Lauf: die eingetragene Zeit ist die Dauer.
         if let run = singleRunSeconds(in: logs) {
             return SessionDurationEstimate(seconds: min(run, maximumMinutes * 60), basis: .loggedCardioTime)
         }

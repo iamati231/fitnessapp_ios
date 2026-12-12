@@ -2,7 +2,7 @@
 import Foundation
 import SwiftData
 
-/// DEL-200: Ein-Tap-Deload-Woche.
+/// Ein-Tap-Deload-Woche.
 ///
 /// Macht aus der DEL-196-Empfehlung eine Handlung: `startDeload` halbiert
 /// die Arbeitsgewichte aller Strength-Übungen des aktiven Plans und sichert
@@ -27,10 +27,9 @@ public enum DeloadManager {
     /// Produktentscheidung; die Quellen in `docs/TRAININGSPLANUNG_EVIDENZ.md` belegen keinen bestimmten Deload-Faktor.
     public static let defaultFactor: Double = 0.5
 
-    /// Standard-Dauer einer Deload-Woche in Tagen.
     public static let defaultDurationDays: Int = 7
 
-    /// DEL-238: Laeuft gerade ein Deload — aus Sicht der DATEN, nicht des
+    /// Laeuft gerade ein Deload — aus Sicht der DATEN, nicht des
     /// Timers?
     ///
     /// Bisher war `@AppStorage("deload_until")` in der DashboardView die
@@ -96,7 +95,7 @@ public enum DeloadManager {
         do {
             try context.save()
         } catch {
-            // Modul-9-Audit: ohne Rollback blieben die obigen Mutationen live im
+            // Ohne Rollback blieben die obigen Mutationen live im
             // ModelContext und koennten spaeter durch einen unabhaengigen Autosave
             // trotzdem landen - ohne das zugehoerige Timer-Update beim Caller.
             for change in changed {
@@ -126,7 +125,7 @@ public enum DeloadManager {
         do {
             try context.save()
         } catch {
-            // Modul-9-Audit: wie in `startDeload` - sonst bleiben die
+            // Wie in `startDeload` - sonst bleiben die
             // zurueckgestellten Gewichte live im ModelContext, obwohl der Caller
             // nie von einem erfolgreichen `endDeload` erfahren hat.
             for original in originals {

@@ -1,5 +1,3 @@
-// Coaching-era SQLite fixture enricher for WP1 of DEL-migration-proof ticket.
-//
 // Prerequisite: CoachingEraFixtureGenerator must have already written the stub
 // SQLite (UserBodyProfile with coaching-era schema) at the given path.
 //
@@ -98,7 +96,7 @@ private final class UserBodyProfile {
     // Verified against git show a83c3b8:Sources/DeltiqData/UserBodyProfile.swift
     // All 16 properties present: 15 cardio/race + enduranceModalityRaw
 
-    var enduranceModalityRaw: String? = nil          // EnduranceModality.rawValue
+    var enduranceModalityRaw: String? = nil
     var cardioCoachingEnabled: Bool = false
     var cardioWidgetUserConfigured: Bool = false
     var cardioGoalRaw: String = "generalFitness"
@@ -139,7 +137,7 @@ do {
     // with all other entities from DeltiqData (current production schema).
     // SwiftData opens the existing stub and creates tables for missing entities.
     let schema = Schema([
-        UserBodyProfile.self,       // local class = historic schema
+        UserBodyProfile.self,
         BodyMeasurement.self,
         TrainingPlan.self,
         TrainingDay.self,
@@ -166,7 +164,6 @@ do {
 
     let now = formatter.date(from: "2024-06-15T10:00:00Z")!
 
-    // --- TrainingPlan + TrainingDay + Exercise + WorkoutSession + ExerciseLog ---
     let plan = TrainingPlan(
         name: "Hypertrophie 12 Wochen",
         programType: "strength",
@@ -180,7 +177,7 @@ do {
     ctx.insert(day)
 
     let exercise = Exercise(
-        name: "Bankdrücken",
+        name: "Bench Press",
         sets: 4,
         repsMin: 6,
         repsMax: 10,
@@ -206,15 +203,13 @@ do {
     )
     ctx.insert(log)
 
-    // --- ExerciseTemplate ---
     let template = ExerciseTemplate(
-        name: "Bankdrücken",
+        name: "Bench Press",
         equipment: .barbell,
         primaryMuscle: .chest
     )
     ctx.insert(template)
 
-    // --- BodyMeasurement ---
     let measurement = BodyMeasurement(
         ageYearsAtMeasurement: 34,
         weightKg: 80.0,
@@ -222,7 +217,6 @@ do {
     )
     ctx.insert(measurement)
 
-    // --- MealEntry + MealItem ---
     let meal = MealEntry(date: now, mealType: .lunch)
     ctx.insert(meal)
 
@@ -237,14 +231,12 @@ do {
     )
     ctx.insert(item)
 
-    // --- WaterEntry ---
     let water = WaterEntry(date: now, amountMl: 500)
     ctx.insert(water)
 
-    // --- PersonalRecordEntry ---
     let pr = PersonalRecordEntry(
         date: now,
-        exerciseName: "Bankdrücken",
+        exerciseName: "Bench Press",
         exerciseTemplateID: nil,
         kindRaw: "heaviestWeight",
         value: 100.0,
@@ -255,15 +247,12 @@ do {
     )
     ctx.insert(pr)
 
-    // --- Gear ---
     let gear = Gear(name: "Nike Metcon 9", type: .shoe)
     ctx.insert(gear)
 
-    // --- PeriodicCheckIn ---
     let checkIn = PeriodicCheckIn(date: now)
     ctx.insert(checkIn)
 
-    // --- FoodCatalogEntry ---
     // Uses the convenience init for user-created entries — available without
     // constructing a full FoodCatalogItem with KnownValue machinery.
     let foodEntry = FoodCatalogEntry(
@@ -277,7 +266,6 @@ do {
     )
     ctx.insert(foodEntry)
 
-    // --- DailyMealPlan + PlannedMealAssignment (linked via inverse) ---
     let mealPlan = DailyMealPlan(date: now, generatorWarning: nil)
     ctx.insert(mealPlan)
 

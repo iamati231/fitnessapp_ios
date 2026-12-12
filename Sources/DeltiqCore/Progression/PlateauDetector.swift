@@ -116,7 +116,7 @@ public enum PlateauDetector {
         guard earlyMedian > 0, earlyMedian.isFinite, lateMedian.isFinite else { return nil }
 
         let relChange = (lateMedian - earlyMedian) / earlyMedian
-        guard relChange < minImprovementFraction else { return nil }   // klarer Fortschritt → kein Befund
+        guard relChange < minImprovementFraction else { return nil }
 
         let status: DetectionStatus = relChange < -regressionThreshold ? .regression : .stagnation
 

@@ -39,7 +39,6 @@ public enum MuscleSetExtractor {
                         // Skip warmup/cooldown; snapshot-aware so a deleted
                         // warmup exercise doesn't silently become a "working set".
                         guard log.resolvedIsWorkingSet else { return nil }
-                        // Muscle lookup: custom-exercise override → template catalog → nil
                         let muscle: MuscleGroup? = log.exercise?.primaryMuscle
                             ?? log.resolvedExerciseTemplateID.flatMap { templateMap[$0] }
                         return .init(

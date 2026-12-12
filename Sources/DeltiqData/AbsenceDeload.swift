@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// DEL-239: Absenz-getriggerter Deload — die Rueckfrage beim Trainingsstart.
+/// Absenz-getriggerter Deload — die Rueckfrage beim Trainingsstart.
 ///
 /// **Warum das NICHT `DeloadManager.startDeload` benutzt.** Der Overreaching-
 /// Deload sichert Originale in `Exercise.deloadOriginalWeight` und stellt sie
@@ -121,7 +121,7 @@ public enum AbsenceDeload {
         // Persoenliche Norm: Median-Abstand der letzten Kraft-Sessions.
         let median = medianGapDays(of: strengthSessions, calendar: calendar)
 
-        // DEL-240: GESAMTE Historie, nicht ein Fenster vor der Pause. Die
+        // GESAMTE Historie, nicht ein Fenster vor der Pause. Die
         // erste Fassung zaehlte die 28 Tage vor der letzten Kraft-Session und
         // hat damit jeden ausgeschlossen, der vor der Pause einen ruhigen
         // Monat hatte — also gerade den Rueckkehrer. Aufgefallen an echten
@@ -189,7 +189,7 @@ public enum AbsenceDeload {
     ) -> Assessment? {
         let prescription = ComebackAdvisor.prescription(forGapDays: gapDays)
 
-        // DEL-240: Nicht fragen, wenn die Antwort nichts bewirken kann. Geprueft
+        // Nicht fragen, wenn die Antwort nichts bewirken kann. Geprueft
         // wird mit der GROESSTEN waehlbaren Stufe: bliebe selbst dort alles
         // beim Alten (keine Arbeitsgewichte im Plan, oder alles schon am
         // relativen Boden), waere die Rueckfrage eine leere Zeremonie.
@@ -227,7 +227,7 @@ public enum AbsenceDeload {
             guard let current = exercise.suggestedWeight, current > 0 else { return nil }
             let reduced = ComebackAdvisor.reducedWeight(
                 current: current,
-                // DEL-241: Isolations-Uebungen werden milder reduziert. Die
+                // Isolations-Uebungen werden milder reduziert. Die
                 // Vorschau zeigt das mit echten Zahlen, damit der Nutzer nicht
                 // raetselt, warum nicht ueberall dasselbe abgezogen wird.
                 factor: ComebackAdvisor.factor(
@@ -258,7 +258,7 @@ public enum AbsenceDeload {
             guard let current = exercise.suggestedWeight, current > 0 else { continue }
             let reduced = ComebackAdvisor.reducedWeight(
                 current: current,
-                // DEL-241: derselbe Faktor-Ableiter wie in `preview` — die
+                // Derselbe Faktor-Ableiter wie in `preview` — die
                 // Vorschau muss zeigen, was hier auch passiert.
                 factor: ComebackAdvisor.factor(
                     forCompoundFactor: factor,
@@ -274,7 +274,7 @@ public enum AbsenceDeload {
         do {
             try context.save()
         } catch {
-            // Modul-9-Audit: `resolveComeback` schluckt diesen throw bewusst
+            // `resolveComeback` schluckt diesen throw bewusst
             // (Trainingsstart darf nicht blockieren) - in der Annahme, der
             // User sehe dann "seine unveraenderten Gewichte". Ohne Rollback
             // stimmt das nicht: die obigen Mutationen blieben live im

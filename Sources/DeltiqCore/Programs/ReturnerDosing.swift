@@ -37,7 +37,7 @@ public enum ReturnerDosing {
         return spec.withSets(sets(spec.sets)).withTargetRir(reserve(spec.targetRir))
     }
 
-    // MARK: - Baseline-Dosierung (#318 Punkt 11)
+    // MARK: - Baseline-Dosierung
 
     /// #318 Punkt 11: dieselbe Regel, aber nur fuer EINZELNE Uebungen - die, deren Hauptmuskel zu einer Bewegungsfamilie
     /// gehoert, die der Start-Check mit "sehr niedrig" (`BaselineBand.veryLow`) bewertet hat. `low`, `moderate`, `high`,

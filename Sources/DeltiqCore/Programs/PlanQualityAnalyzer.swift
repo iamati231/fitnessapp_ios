@@ -1,6 +1,6 @@
 import Foundation
 
-/// Phase 3 (Issue #310) / Phase 4 (#311): bewertet, WIE GUT ein generierter Plan
+/// Phase 3 / Phase 4: bewertet, WIE GUT ein generierter Plan
 /// ist - nicht nur, ob die richtige Tagesanzahl herauskam. Reine Funktion ohne
 /// Zustand, bewertet gegen denselben Uebungspool, den `PlanGenerator` nutzt
 /// (`PlanGenerator.strengthPool`): Equipment, Baseline-Band, Deaktivierung,
@@ -325,7 +325,7 @@ public enum PlanQualityAnalyzer {
         )
     }
 
-    /// Phase 4 (Issue #311): Katalog-Pfad. Bewertet den aus einer `ProgramTemplate` aufgeloesten
+    /// Phase 4: Katalog-Pfad. Bewertet den aus einer `ProgramTemplate` aufgeloesten
     /// Plan (nach Equipment-Substitution UND Baseline-Substitution) gegen das Profil, das die
     /// Vorschau gesehen hat. Handgeschriebene Templates tragen weder Sessiondauer noch Pool:
     /// FAIL sind harte Defekte (Equipment verletzt, Baseline-Band verletzt, leerer/doppelter Tag,
@@ -378,7 +378,7 @@ public enum PlanQualityAnalyzer {
                 }
             }
             let hasOwnFormat = day.timeFormat != nil
-            // Aufwaerm-/Ausklang-Eintraege gleichen Namens ("Gehen / Einlaufen") und Zeitformate mit
+            // Aufwaerm-/Ausklang-Eintraege gleichen Namens ("Warm-Up Walk") und Zeitformate mit
             // Links-/Rechts-Paaren (Kettlebell Windmill) sind gewollt - nur Arbeitssaetze zaehlen.
             let workingNames = day.exercises.filter { $0.role == .workingSet }.map(\.name)
             if !hasOwnFormat, Set(workingNames).count != workingNames.count {

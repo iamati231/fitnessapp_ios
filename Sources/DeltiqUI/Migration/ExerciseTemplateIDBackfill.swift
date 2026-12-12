@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqData
 
-/// Settings-Epic Phase 6 (EXLIB-07/09): One-Shot-Migration, die Bestands-
+/// One-Shot-Migration, die Bestands-
 /// `Exercise`/`ExerciseLog`/`PersonalRecordEntry`-Zeilen rueckwirkend mit der
 /// stabilen `ExerciseTemplate.id` verknuepft, wo das eindeutig moeglich ist.
 ///
@@ -27,7 +27,7 @@ import DeltiqData
 /// Verhalten vor dieser Phase (siehe `resolvedExerciseTemplateID`-Aufrufer).
 ///
 /// **MUSS NACH `ExerciseNameBackfill.runIfNeeded` laufen** — sonst waeren
-/// Fremdsprach-Namens-Snapshots (z.B. "Treadmill" statt "Laufband") noch
+/// Fremdsprach-Namens-Snapshots (z.B. "Treadmill" statt "Treadmill") noch
 /// nicht auf den DE-Base umgeschrieben und fielen faelschlich als
 /// unaufloesbar durch.
 ///
@@ -38,12 +38,6 @@ import DeltiqData
 @MainActor
 public enum ExerciseTemplateIDBackfill {
 
-    /// Audit-Fund (Ponytail-Bericht 2026-12-01): ohne dieses Flag fetchte
-    /// `runIfNeeded` bei JEDEM Kaltstart erneut die komplette Exercise-/Log-/
-    /// PR-Historie, nur um pro Zeile sofort wieder zu ueberspringen — bei
-    /// mehrjaehriger Historie zehntausende Zeilen ohne jeden Nutzen nach dem
-    /// ersten erfolgreichen Lauf. Spiegelt `SessionDurationRepair.doneKey`.
-    ///
     /// shortcut: anders als `SessionDurationRepair` hat diese Migration
     /// keinen `repairAfterImport`-Zwilling — ein Restore/CSV-Import mit
     /// vorbestehenden nil-IDs (oder ein kuenftiger
@@ -60,7 +54,7 @@ public enum ExerciseTemplateIDBackfill {
     public static func runIfNeeded(in context: ModelContext, defaults: UserDefaults = .standard) -> Int {
         guard !defaults.bool(forKey: doneKey) else { return 0 }
 
-        // Bugfix (Geraetetest): erst Kollisionen auf den Vorlagen selbst
+        // Erst Kollisionen auf den Vorlagen selbst
         // reparieren (siehe Doc dort), bevor ueberhaupt irgendetwas anhand
         // der `id` verknuepft wird — sonst wuerde eine kollidierende ID in
         // genau diesem Lauf noch an eine falsche Uebung verknuepft.
@@ -74,13 +68,12 @@ public enum ExerciseTemplateIDBackfill {
             templatesByName[template.name, default: []].append(template)
         }
 
-        // Nur bei GENAU einem Treffer verknuepfen — siehe Typ-Doc.
         func uniqueMatch(forName name: String) -> UUID? {
             guard let matches = templatesByName[name], matches.count == 1 else { return nil }
             return matches[0].id
         }
 
-        // Bugfix (Geraetetest): Konsistenz-Check statt blindem "ueberspringen,
+        // Konsistenz-Check statt blindem "ueberspringen,
         // wenn schon gesetzt". Eine bereits gesetzte ID, die zu KEINER
         // (noch existierenden) Vorlage mehr gehoert (z.B. weil
         // `LibrarySeeder.deduplicateTemplatesIfNeeded` genau die Vorlage
@@ -88,7 +81,7 @@ public enum ExerciseTemplateIDBackfill {
         // ID-Kollision), wird zurueckgesetzt und unten neu aufgeloest statt
         // dauerhaft falsch (oder ins Leere) zu zeigen.
         //
-        // Modul-7-Audit: vorher koppelte dieser Check die ID zusaetzlich an
+        // Vorher koppelte dieser Check die ID zusaetzlich an
         // den AKTUELLEN Namen (`templatesByName[name]?.contains { $0.id ==
         // id }`) — das genaue Gegenteil dessen, wofuer `exerciseTemplateID`
         // laut eigener Typ-Doku gebaut wurde ("bleibt stabil, auch wenn der
@@ -107,7 +100,6 @@ public enum ExerciseTemplateIDBackfill {
 
         var fixed = 0
 
-        // ─── 1) Exercises ────────────────────────────────────────────
         let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
         for ex in exercises {
             if let current = ex.exerciseTemplateID, !isConsistent(id: current) {
@@ -120,7 +112,6 @@ public enum ExerciseTemplateIDBackfill {
             fixed += 1
         }
 
-        // ─── 2) ExerciseLog-Snapshots ────────────────────────────────
         // Logs ohne eigenen Namens-Snapshot (sehr alter, pre-DEL-051-Bestand)
         // bleiben hier unangetastet — `resolvedExerciseTemplateID` faellt in
         // dem Fall ohnehin auf die (jetzt ggf. oben frisch verknuepfte)
@@ -138,7 +129,6 @@ public enum ExerciseTemplateIDBackfill {
             fixed += 1
         }
 
-        // ─── 3) PersonalRecordEntry ──────────────────────────────────
         // WOD-Zeitformat-PRs tragen den WOD-Namen in `exerciseName`, der
         // nie eine `ExerciseTemplate` matcht — `uniqueMatch` liefert dort
         // automatisch `nil`, keine Sonderbehandlung noetig.
@@ -158,16 +148,13 @@ public enum ExerciseTemplateIDBackfill {
         return fixed
     }
 
-    /// Bugfix (Geraetetest): Absicherung gegen ein von SwiftData nicht
+    /// Absicherung gegen ein von SwiftData nicht
     /// offiziell dokumentiertes, aber von mehreren Entwicklern berichtetes
     /// Lightweight-Migrations-Risiko: ein neu hinzugefuegtes Property mit
     /// Experession-Default (wie `ExerciseTemplate.id: UUID = UUID()`) MUSS
     /// nicht zwingend pro Bestandszeile einen eigenen, frischen Wert
     /// bekommen — einige Berichte zufolge kann die Migration denselben
     /// einen Default-Wert auf mehrere/alle migrierten Zeilen anwenden.
-    /// Konnte aus dieser Session heraus nicht an echtem Apple-SwiftData
-    /// verifiziert werden (kein Xcode-/Geraete-Zugriff) — diese Funktion
-    /// behandelt es defensiv als moeglich, statt es zu unterstellen.
     ///
     /// Waere das tatsaechlich eingetreten, wuerden PR-/Verlaufs-Gruppierung
     /// (`PRDetector.GroupKey`, `PRHistoryView.TrophyGroupKey`), die rein

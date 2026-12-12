@@ -6,7 +6,7 @@ import XCTest
 ///
 /// Befunde, die diese Tests als Regressionsschutz festhalten (alle vor Phase 3
 /// Teil 2 reproduzierbar):
-/// - D1 Dehnungen ("Oberschenkel-Dehnung") waren als Arbeitssatz waehlbar und
+/// - D1 Dehnungen ("Hamstring Stretch") waren als Arbeitssatz waehlbar und
 ///   galten als "Beinbeuger-Abdeckung" fuer Koerpergewicht-Nutzer.
 /// - D2 Konditionierungsdrills (Burpees, Hampelmann ...) wurden als "Core" gewaehlt.
 /// - D3 zeitbasierte Uebungen (Plank ...) bekamen einen Wiederholungsbereich
@@ -50,13 +50,13 @@ final class PlanQualityTests: XCTestCase {
 
     func testClassifierMapsRepresentativeCatalogExercisesToTheirPattern() throws {
         let expected: [(String, PlanMovementPattern)] = [
-            ("Bankdrücken", .horizontalPush), ("Schulterdrücken (stehend)", .verticalPush),
-            ("Rudern vorgebeugt", .horizontalPull), ("Klimmzüge", .verticalPull),
-            ("Kniebeuge", .kneeDominant), ("Rumänisches Kreuzheben", .hipDominant),
-            ("Kreuzheben (KH)", .hipDominant), ("Kettlebell Swing", .hipDominant),
-            ("Plank", .core), ("Bizeps-Curl (KH)", .isolation), ("Beincurl sitzend", .isolation),
-            ("Pullover (KH)", .isolation), ("Power Clean", .power), ("Farmer's Walk", .carry),
-            ("Burpees", .conditioning), ("Oberschenkel-Dehnung", .stretch)
+            ("Bench Press", .horizontalPush), ("Standing Overhead Press", .verticalPush),
+            ("Barbell Bent-Over Row", .horizontalPull), ("Pull-Up", .verticalPull),
+            ("Back Squat", .kneeDominant), ("Romanian Deadlift", .hipDominant),
+            ("Dumbbell Deadlift", .hipDominant), ("Kettlebell Swing", .hipDominant),
+            ("Plank", .core), ("Dumbbell Curl", .isolation), ("Seated Leg Curl", .isolation),
+            ("Dumbbell Pullover", .isolation), ("Power Clean", .power), ("Farmer's Walk", .carry),
+            ("Burpees", .conditioning), ("Hamstring Stretch", .stretch)
         ]
         for (name, pattern) in expected {
             let spec = try XCTUnwrap(ExerciseLibraryData.byName[name], "\(name) fehlt im Katalog")
@@ -136,7 +136,7 @@ final class PlanQualityTests: XCTestCase {
             XCTAssertEqual(spec.repsMin, low, "\(experience)")
             XCTAssertEqual(spec.repsMax, high, "\(experience)")
         }
-        let squat = try XCTUnwrap(ExerciseLibraryData.byName["Kniebeuge (BW)"])
+        let squat = try XCTUnwrap(ExerciseLibraryData.byName["Bodyweight Squat"])
         XCTAssertFalse(squat.isTimeBased)
         let reps = PlanGenerator.prescription(
             squat, sets: 3, experience: .beginner, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2
@@ -269,13 +269,13 @@ final class PlanQualityTests: XCTestCase {
         let broken = DaySpec(
             name: "Kaputt", type: .fullBody, sequenceIndex: 1,
             exercises: [
-                ExerciseSpec(name: "Oberschenkel-Dehnung", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
+                ExerciseSpec(name: "Hamstring Stretch", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
                 ExerciseSpec(name: "Plank", sets: 3, repsMin: 5, repsMax: 8, restSeconds: 90, targetRir: 2),
                 ExerciseSpec(name: "Plank", sets: 3, repsMin: 20, repsMax: 30, restSeconds: 90, targetRir: 2),
-                ExerciseSpec(name: "Liegestütze", sets: 9, repsMin: 10, repsMax: 12, restSeconds: 400, targetRir: 6),
+                ExerciseSpec(name: "Push-Up", sets: 9, repsMin: 10, repsMax: 12, restSeconds: 400, targetRir: 6),
                 ExerciseSpec(name: "Inverted Row", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
-                ExerciseSpec(name: "Kniebeuge (BW)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
-                ExerciseSpec(name: "Crunches (BW)", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
+                ExerciseSpec(name: "Bodyweight Squat", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
+                ExerciseSpec(name: "Crunches", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
             ]
         )
         let result = PlanGenerator.Result(days: [.init(spec: broken, loadLevel: .medium)])
@@ -293,7 +293,7 @@ final class PlanQualityTests: XCTestCase {
     func testAnalyzerFlagsMissingMuscleCoverageWhenTheBudgetWouldHaveAllowedIt() {
         let day = DaySpec(
             name: "Zu wenig", type: .fullBody, sequenceIndex: 1,
-            exercises: [ExerciseSpec(name: "Liegestütze", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2)]
+            exercises: [ExerciseSpec(name: "Push-Up", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2)]
         )
         let result = PlanGenerator.Result(days: [.init(spec: day, loadLevel: .medium)])
         let report = PlanQualityAnalyzer.analyze(result, input: input([selection(.bodyweight, days: 1, minutes: 90)]))
@@ -305,7 +305,7 @@ final class PlanQualityTests: XCTestCase {
         let day = DaySpec(
             name: "Kurz", type: .fullBody, sequenceIndex: 1,
             exercises: [
-                ExerciseSpec(name: "Liegestütze", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
+                ExerciseSpec(name: "Push-Up", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
                 ExerciseSpec(name: "Inverted Row", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, targetRir: 2),
             ]
         )

@@ -32,9 +32,9 @@ final class ReturnerDosingInstantiationTests: XCTestCase {
             days: [
                 DaySpec(name: "Strength", type: .fullBody, sequenceIndex: 1, exercises: [
                     ExerciseSpec(name: "Reverse Cable Fly", sets: 2, repsMin: 12, repsMax: 15, restSeconds: 45, targetRir: 3, role: .warmup),
-                    ExerciseSpec(name: "Bankdrücken", sets: 4, repsMin: 6, repsMax: 8, restSeconds: 120, targetRir: 1),
-                    ExerciseSpec(name: "Bulgarische Kniebeuge (KH)", sets: 3, repsMin: 8, repsMax: 12),
-                    ExerciseSpec(name: "Rudern einarmig (KH)", sets: 1, repsMin: 10, repsMax: 12)
+                    ExerciseSpec(name: "Bench Press", sets: 4, repsMin: 6, repsMax: 8, restSeconds: 120, targetRir: 1),
+                    ExerciseSpec(name: "Dumbbell Bulgarian Split Squat", sets: 3, repsMin: 8, repsMax: 12),
+                    ExerciseSpec(name: "Dumbbell One-Arm Row", sets: 1, repsMin: 10, repsMax: 12)
                 ]),
                 DaySpec(
                     name: "Circuit", type: .fullBody, sequenceIndex: 2,
@@ -69,9 +69,9 @@ final class ReturnerDosingInstantiationTests: XCTestCase {
 
         XCTAssertEqual(try doses(of: plan, day: "Strength"), [
             "Reverse Cable Fly": "2x 12-15 RIR 3.0",
-            "Bankdrücken": "3x 6-8 RIR 2.0",
-            "Bulgarische Kniebeuge (KH)": "2x 8-12 RIR 3.0",
-            "Rudern einarmig (KH)": "1x 10-12 RIR 3.0"
+            "Bench Press": "3x 6-8 RIR 2.0",
+            "Dumbbell Bulgarian Split Squat": "2x 8-12 RIR 3.0",
+            "Dumbbell One-Arm Row": "1x 10-12 RIR 3.0"
         ])
         XCTAssertEqual(try doses(of: plan, day: "Circuit"), ["Plank": "3x 30-45 RIR 2.0"], "Zeitformat-Tage bleiben exakt")
         XCTAssertEqual(plan.days.first { $0.name == "Circuit" }?.circuitRounds, 4)
@@ -93,9 +93,9 @@ final class ReturnerDosingInstantiationTests: XCTestCase {
         )
         XCTAssertEqual(try doses(of: plan, day: "Strength"), [
             "Reverse Cable Fly": "2x 12-15 RIR 3.0",
-            "Bankdrücken": "4x 6-8 RIR 1.0",
-            "Bulgarische Kniebeuge (KH)": "3x 8-12 RIR 2.0",
-            "Rudern einarmig (KH)": "1x 10-12 RIR 2.0"
+            "Bench Press": "4x 6-8 RIR 1.0",
+            "Dumbbell Bulgarian Split Squat": "3x 8-12 RIR 2.0",
+            "Dumbbell One-Arm Row": "1x 10-12 RIR 2.0"
         ])
     }
 
@@ -134,9 +134,9 @@ final class ReturnerDosingInstantiationTests: XCTestCase {
 
         XCTAssertEqual(try doses(of: plan, day: "Strength"), [
             "Reverse Cable Fly": "2x 12-15 RIR 3.0",
-            "Bankdrücken": "3x 6-8 RIR 2.0",
-            "Bulgarische Kniebeuge (KH)": "3x 8-12 RIR 2.0",
-            "Rudern einarmig (KH)": "1x 10-12 RIR 2.0"
+            "Bench Press": "3x 6-8 RIR 2.0",
+            "Dumbbell Bulgarian Split Squat": "3x 8-12 RIR 2.0",
+            "Dumbbell One-Arm Row": "1x 10-12 RIR 2.0"
         ])
         XCTAssertEqual(try doses(of: plan, day: "Circuit"), ["Plank": "3x 30-45 RIR 2.0"], "Zeitformat-Tage bleiben exakt")
 
@@ -158,9 +158,9 @@ final class ReturnerDosingInstantiationTests: XCTestCase {
             )
             XCTAssertEqual(try doses(of: plan, day: "Strength"), [
                 "Reverse Cable Fly": "2x 12-15 RIR 3.0",
-                "Bankdrücken": "4x 6-8 RIR 1.0",
-                "Bulgarische Kniebeuge (KH)": "3x 8-12 RIR 2.0",
-                "Rudern einarmig (KH)": "1x 10-12 RIR 2.0"
+                "Bench Press": "4x 6-8 RIR 1.0",
+                "Dumbbell Bulgarian Split Squat": "3x 8-12 RIR 2.0",
+                "Dumbbell One-Arm Row": "1x 10-12 RIR 2.0"
             ], String(describing: bands))
         }
     }

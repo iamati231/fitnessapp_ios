@@ -3,15 +3,6 @@ import SwiftUI
 
 /// UX-201 — Re-usable premium-Empty-State for Dashboard widgets.
 ///
-/// Pre-UX-201 hatten die Dashboard-Karten heterogene Empty-States:
-///   * Trophy Room + History: 1-Zeilen-Text in `.secondary`-Farbe — visuell
-///     leer und ohne Handlungsanleitung.
-///   * Compound Lifts + Recent Workouts: 3-teilig (Icon + Title + Hint),
-///     aber ohne CTA — User wusste nicht, was er tun soll.
-///   * Weight Trend: 2-teiliger Label-Renderer (`EmptyTrendCard`) ohne
-///     getrennten Title-Body.
-///
-/// Diese Komponente vereinheitlicht das auf das Spec-Schema aus UX-201:
 ///   1. Icon (SF Symbol, hierarchical, brand-orange, reduzierte Opacity)
 ///   2. Headline (kurz, motivierend)
 ///   3. Erklärung (was als nächstes passiert)

@@ -18,17 +18,17 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// faengt dieser Test das.
     func testCanonicalLiftsCarryLocalizationKey() {
         let expectations: [(germanName: String, expectedKey: String)] = [
-            ("Kniebeuge",                  "exercise.name.squat"),
-            ("Bankdrücken",                "exercise.name.benchpress"),
-            ("Kreuzheben (konventionell)", "exercise.name.deadlift"),
-            ("Schulterdrücken (stehend)",  "exercise.name.overheadpress"),
-            ("Rudern vorgebeugt",          "exercise.name.barbellrow"),
-            ("Klimmzüge (eng/Chin-up)",    "exercise.name.pullup"),
-            ("Latzug (Kabel)",              "exercise.name.cablePulldown"),
-            ("Bizeps-Curl (KH)",           "exercise.name.bicepcurl"),
-            ("Beinpresse",                 "exercise.name.legpress"),
+            ("Back Squat",                 "exercise.name.squat"),
+            ("Bench Press",                "exercise.name.benchpress"),
+            ("Conventional Deadlift", "exercise.name.deadlift"),
+            ("Standing Overhead Press",    "exercise.name.overheadpress"),
+            ("Barbell Bent-Over Row",      "exercise.name.barbellrow"),
+            ("Chin-Up",                    "exercise.name.pullup"),
+            ("Cable Pulldown",              "exercise.name.cablePulldown"),
+            ("Dumbbell Curl",              "exercise.name.bicepcurl"),
+            ("Leg Press",                  "exercise.name.legpress"),
             ("Plank",                      "exercise.name.plank"),
-            ("Freier Lauf",                "exercise.name.run"),
+            ("Outdoor Run",                "exercise.name.run"),
         ]
 
         for (germanName, expectedKey) in expectations {
@@ -46,15 +46,15 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// Key umgeschmissen.
     func testDEL113NewlyAnnotatedLiftsCarryLocalizationKey() {
         let samples: [(germanName: String, expectedKey: String)] = [
-            ("Schrägbankdrücken (aufwärts)",        "exercise.name.inclineBenchPress"),
+            ("Incline Bench Press",                 "exercise.name.inclineBenchPress"),
             ("Hammer Curl",                         "exercise.name.hammerCurl"),
-            ("Bulgarische Kniebeuge (KH)",          "exercise.name.bulgarianSplitSquatDB"),
+            ("Dumbbell Bulgarian Split Squat",      "exercise.name.bulgarianSplitSquatDB"),
             ("Goblet Squat",                        "exercise.name.gobletSquat"),
-            ("Liegestütze",                         "exercise.name.pushup"),
+            ("Push-Up",                             "exercise.name.pushup"),
             ("Burpees",                             "exercise.name.burpee"),
             ("Reverse Cable Fly",                   "exercise.name.reverseCableFly"),
             ("Kettlebell Swing",                    "exercise.name.kettlebellSwing"),
-            ("Rumänisches Kreuzheben",              "exercise.name.romanianDeadlift"),
+            ("Romanian Deadlift",                   "exercise.name.romanianDeadlift"),
         ]
 
         for (germanName, expectedKey) in samples {
@@ -97,24 +97,24 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// geprueft; hier geht es um die Swift-Seite der Zuordnung.
     func testNewlyAddedExercisesCarryDistinctLocalizationKeys() {
         let expectations: [(germanName: String, expectedKey: String)] = [
-            ("Arnold Press (KH)", "exercise.name.dumbbellArnoldPress"),
-            ("Arnold Press (Kettlebell)", "exercise.name.kettlebellArnoldPress"),
-            ("Ausfallschritt rückwärts (KH)", "exercise.name.dumbbellReverseLunge"),
-            ("Ausfallschritt rückwärts (LH)", "exercise.name.barbellReverseLunge"),
-            ("Seitlicher Ausfallschritt (LH)", "exercise.name.barbellLateralLunge"),
+            ("Dumbbell Arnold Press", "exercise.name.dumbbellArnoldPress"),
+            ("Kettlebell Arnold Press", "exercise.name.kettlebellArnoldPress"),
+            ("Dumbbell Rear Lunge", "exercise.name.dumbbellReverseLunge"),
+            ("Barbell Rear Lunge", "exercise.name.barbellReverseLunge"),
+            ("Barbell Lateral Lunge", "exercise.name.barbellLateralLunge"),
             ("Kettlebell Windmill", "exercise.name.kettlebellWindmill"),
             ("Kettlebell Pistol Squat", "exercise.name.kettlebellPistolSquat"),
             ("Kettlebell Bent Press", "exercise.name.kettlebellBentPress"),
             ("Power Clean", "exercise.name.powerClean"),
-            ("Low-Bar-Kniebeuge (LH)", "exercise.name.lowBarBackSquat"),
-            ("Hack Squat (LH)", "exercise.name.barbellHackSquat"),
-            ("Hack Squat (Smith)", "exercise.name.smithHackSquat"),
+            ("Barbell Low Bar Squat", "exercise.name.lowBarBackSquat"),
+            ("Barbell Hack Squat", "exercise.name.barbellHackSquat"),
+            ("Smith Hack Squat", "exercise.name.smithHackSquat"),
             ("Reverse Crunch", "exercise.name.reverseCrunch"),
-            ("Kabel Reverse Crunch", "exercise.name.cableReverseCrunch"),
-            ("Handgelenk-Curl (LH)", "exercise.name.barbellWristCurl"),
-            ("Handgelenk-Curl (Kabel)", "exercise.name.cableWristCurl"),
+            ("Cable Reverse Crunch", "exercise.name.cableReverseCrunch"),
+            ("Barbell Wrist Curl", "exercise.name.barbellWristCurl"),
+            ("Cable Wrist Curl", "exercise.name.cableWristCurl"),
             ("Band Pull-Through", "exercise.name.bandPullThrough"),
-            ("Burpee mit Kurzhanteln", "exercise.name.dumbbellBurpee"),
+            ("Dumbbell Burpee", "exercise.name.dumbbellBurpee"),
         ]
 
         for (germanName, expectedKey) in expectations {
@@ -143,22 +143,22 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// alle 18 Keys, verifiziert); hier nur die Swift-seitige Verdrahtung.
     func testRound3ExercisesCarryDistinctLocalizationKeys() {
         let expectations: [(germanName: String, expectedKey: String)] = [
-            ("Liegendes Bein-Hüft-Heben", "exercise.name.lyingLegHipRaise"),
-            ("Innere Brustpresse (Maschine)", "exercise.name.machineInnerChestPress"),
-            ("Sitzender Kabel-Crunch", "exercise.name.cableSeatedCrunch"),
-            ("Kabel Cross-Over (Variation)", "exercise.name.cableCrossOverVariation"),
-            ("Kettlebell Schulterdrücken sitzend", "exercise.name.kettlebellSeatedPress"),
-            ("Kettlebell Doppel-Push-Press", "exercise.name.kettlebellDoublePushPress"),
+            ("Lying Leg-Hip Raise", "exercise.name.lyingLegHipRaise"),
+            ("Machine Inner Chest Press", "exercise.name.machineInnerChestPress"),
+            ("Cable Seated Crunch", "exercise.name.cableSeatedCrunch"),
+            ("Cable Cross-Over Variation", "exercise.name.cableCrossOverVariation"),
+            ("Kettlebell Seated Press", "exercise.name.kettlebellSeatedPress"),
+            ("Kettlebell Double Push Press", "exercise.name.kettlebellDoublePushPress"),
             ("Kettlebell Thruster", "exercise.name.kettlebellThruster"),
-            ("Latzug an der Kabelstange", "exercise.name.cableBarLateralPulldown"),
-            ("Kettlebell Plyo-Liegestütze", "exercise.name.kettlebellPlyoPushUp"),
-            ("Kabel Reverse Fly liegend", "exercise.name.cableSupineReverseFly"),
-            ("Schulterdrücken (Smith Machine)", "exercise.name.smithShoulderPress"),
-            ("Sitzendes Trizepsstrecken (KH)", "exercise.name.dumbbellSeatedTricepsExtension"),
-            ("Kettlebell Turkish Get-Up (Squat-Stil)", "exercise.name.kettlebellTurkishGetUpSquatStyle"),
-            ("Sitzendes Wadenheben (KH)", "exercise.name.dumbbellSeatedCalfRaise"),
-            ("Renegade Row (Kettlebell)", "exercise.name.kettlebellRenegadeRow"),
-            ("Latzug eng (Band)", "exercise.name.bandCloseGripPulldown"),
+            ("Cable Bar Lateral Pulldown", "exercise.name.cableBarLateralPulldown"),
+            ("Kettlebell Plyo Push-Up", "exercise.name.kettlebellPlyoPushUp"),
+            ("Cable Supine Reverse Fly", "exercise.name.cableSupineReverseFly"),
+            ("Smith Shoulder Press", "exercise.name.smithShoulderPress"),
+            ("Dumbbell Seated Triceps Extension", "exercise.name.dumbbellSeatedTricepsExtension"),
+            ("Kettlebell Turkish Get-Up (Squat Style)", "exercise.name.kettlebellTurkishGetUpSquatStyle"),
+            ("Dumbbell Seated Calf Raise", "exercise.name.dumbbellSeatedCalfRaise"),
+            ("Kettlebell Alternating Renegade Row", "exercise.name.kettlebellRenegadeRow"),
+            ("Band Close-Grip Pulldown", "exercise.name.bandCloseGripPulldown"),
         ]
 
         for (germanName, expectedKey) in expectations {
@@ -187,11 +187,11 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// wenn das Quell-JSON ein generisches "compound"-Flag mitliefert.
     func testRound3ExercisesDoNotClaimSystemCompoundFlag() {
         let names = [
-            "Innere Brustpresse (Maschine)",
-            "Kettlebell Schulterdrücken sitzend", "Kettlebell Doppel-Push-Press",
-            "Kettlebell Thruster", "Latzug an der Kabelstange",
-            "Kettlebell Plyo-Liegestütze", "Schulterdrücken (Smith Machine)",
-            "Kettlebell Turkish Get-Up (Squat-Stil)",
+            "Machine Inner Chest Press",
+            "Kettlebell Seated Press", "Kettlebell Double Push Press",
+            "Kettlebell Thruster", "Cable Bar Lateral Pulldown",
+            "Kettlebell Plyo Push-Up", "Smith Shoulder Press",
+            "Kettlebell Turkish Get-Up (Squat Style)",
         ]
         for name in names {
             guard let entry = ExerciseLibraryData.all.first(where: { $0.name == name }) else {
@@ -203,7 +203,7 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     }
 
     /// GIF_TIEFENSUCHE: "Einbeinige Split-Kniebeuge (KH)" (Runde 3) war ein
-    /// echtes Duplikat von "Bulgarische Kniebeuge (KH)" — dieselbe
+    /// echtes Duplikat von "Dumbbell Bulgarian Split Squat" — dieselbe
     /// Bewegung (hinterer Fuss auf Bank), per Bild-Sichtung bestaetigt.
     /// Die Neuanlage wurde geloescht, das Original bekommt den Override
     /// zurueck. Haerteste Garantie, dass die Dublette nicht wieder
@@ -214,7 +214,7 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
             "Dubletten-Uebung haette in Runde 4 entfernt werden muessen"
         )
         XCTAssertNotNil(
-            ExerciseLibraryData.all.first(where: { $0.name == "Bulgarische Kniebeuge (KH)" }),
+            ExerciseLibraryData.all.first(where: { $0.name == "Dumbbell Bulgarian Split Squat" }),
             "Original 'Bulgarische Kniebeuge (KH)' darf durch die Dubletten-Bereinigung nicht verschwinden"
         )
     }
@@ -225,14 +225,14 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// Localizable.xcstrings geprueft; hier nur die Swift-Verdrahtung.
     func testRound4ExercisesCarryDistinctLocalizationKeys() {
         let expectations: [(germanName: String, expectedKey: String)] = [
-            ("Beinheben auf Flachbank", "exercise.name.lyingLegRaiseFlatBench"),
-            ("Wand-Sitz mit Marschieren", "exercise.name.marchSitWall"),
-            ("Gehen am Laufband (Steigung)", "exercise.name.walkingInclineTreadmill"),
-            ("Schulterdrücken stehend (LH, enger Griff)", "exercise.name.barbellStandingCloseGripMilitaryPress"),
-            ("Kettlebell Push Press einarmig", "exercise.name.kettlebellOneArmPushPress"),
-            ("Kettlebell Schulterdrücken stehend (zwei Kettlebells)", "exercise.name.kettlebellTwoArmMilitaryPress"),
-            ("Floor Press einarmig (LH)", "exercise.name.barbellOneArmFloorPress"),
-            ("Kettlebell Clean & Jerk einarmig", "exercise.name.kettlebellOneArmCleanAndJerk"),
+            ("Lying Leg Raise Flat Bench", "exercise.name.lyingLegRaiseFlatBench"),
+            ("March Sit (Wall)", "exercise.name.marchSitWall"),
+            ("Walking on Incline Treadmill", "exercise.name.walkingInclineTreadmill"),
+            ("Barbell Standing Close Grip Military Press", "exercise.name.barbellStandingCloseGripMilitaryPress"),
+            ("Kettlebell One Arm Push Press", "exercise.name.kettlebellOneArmPushPress"),
+            ("Kettlebell Two Arm Military Press", "exercise.name.kettlebellTwoArmMilitaryPress"),
+            ("Barbell One Arm Floor Press", "exercise.name.barbellOneArmFloorPress"),
+            ("Kettlebell One Arm Clean and Jerk", "exercise.name.kettlebellOneArmCleanAndJerk"),
         ]
 
         for (germanName, expectedKey) in expectations {
@@ -259,8 +259,8 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// daher `isSystemCompound` nicht tragen.
     func testRound4BarbellExercisesDoNotClaimSystemCompoundFlag() {
         let names = [
-            "Schulterdrücken stehend (LH, enger Griff)",
-            "Floor Press einarmig (LH)",
+            "Barbell Standing Close Grip Military Press",
+            "Barbell One Arm Floor Press",
         ]
         for name in names {
             guard let entry = ExerciseLibraryData.all.first(where: { $0.name == name }) else {
@@ -275,7 +275,7 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// GIF_ROUND_5_TASK: "Assistierte Brust-Dips (kniend)" und
     /// "Schulterdrücken stehend (LH, breiter Griff)" (Runde 4) wurden
     /// entfernt, weil ihre GIFs jetzt direkt den Originalen "Dip
-    /// (assistiert)" bzw. "Schulterdrücken (stehend)" zugeordnet sind —
+    /// (assistiert)" bzw. "Standing Overhead Press" zugeordnet sind —
     /// echte Duplikate. Haerteste Garantie: die Namen duerfen in der
     /// Library nicht mehr existieren.
     func testRound5DuplicateExercisesWereRemoved() {
@@ -291,7 +291,7 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
     /// kanonischen Big-Five-Lifts nicht veraendern — nur die GIF-Zuordnung
     /// (in exercise_gif_overrides.json) kommt hinzu, die Spec bleibt gleich.
     func testSchulterdrueckenStehendStaysSystemCompoundAfterRound5Override() {
-        guard let entry = ExerciseLibraryData.all.first(where: { $0.name == "Schulterdrücken (stehend)" }) else {
+        guard let entry = ExerciseLibraryData.all.first(where: { $0.name == "Standing Overhead Press" }) else {
             XCTFail("'Schulterdrücken (stehend)' fehlt in ExerciseLibraryData")
             return
         }

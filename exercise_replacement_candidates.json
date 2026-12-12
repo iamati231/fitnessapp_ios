@@ -1,6 +1,6 @@
 [
   {
-    "name": "Kreuzheben (konventionell)",
+    "name": "Conventional Deadlift",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0032.gif",
     "currentLikelyOk": true,
@@ -52,7 +52,7 @@
     ]
   },
   {
-    "name": "Sumo-Kreuzheben",
+    "name": "Sumo Deadlift",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0117.gif",
     "currentLikelyOk": true,
@@ -104,7 +104,7 @@
     ]
   },
   {
-    "name": "T-Bar Rudern",
+    "name": "T-Bar Row",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0606.gif",
     "currentLikelyOk": false,
@@ -156,7 +156,7 @@
     ]
   },
   {
-    "name": "Shrug (LH)",
+    "name": "Barbell Shrug",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0095.gif",
     "currentLikelyOk": true,
@@ -210,7 +210,7 @@
     ]
   },
   {
-    "name": "Kniebeuge",
+    "name": "Back Squat",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "1436.gif",
     "currentLikelyOk": true,
@@ -362,7 +362,7 @@
     ]
   },
   {
-    "name": "Rumänisches Kreuzheben",
+    "name": "Romanian Deadlift",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0085.gif",
     "currentLikelyOk": true,
@@ -412,7 +412,7 @@
     ]
   },
   {
-    "name": "Ausfallschritte (LH)",
+    "name": "Barbell Lunges",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0054.gif",
     "currentLikelyOk": true,
@@ -462,7 +462,7 @@
     ]
   },
   {
-    "name": "Pullover (KH)",
+    "name": "Dumbbell Pullover",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0375.gif",
     "currentLikelyOk": true,
@@ -514,7 +514,7 @@
     ]
   },
   {
-    "name": "Shrug (KH)",
+    "name": "Dumbbell Shrug",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0406.gif",
     "currentLikelyOk": true,
@@ -566,7 +566,7 @@
     ]
   },
   {
-    "name": "Ausfallschritte (KH)",
+    "name": "Dumbbell Lunges",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0336.gif",
     "currentLikelyOk": true,
@@ -616,7 +616,7 @@
     ]
   },
   {
-    "name": "Rumänisches Kreuzheben (KH)",
+    "name": "Dumbbell Romanian Deadlift",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "1459.gif",
     "currentLikelyOk": true,
@@ -666,7 +666,7 @@
     ]
   },
   {
-    "name": "Kreuzheben (KH)",
+    "name": "Dumbbell Deadlift",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0300.gif",
     "currentLikelyOk": true,
@@ -718,7 +718,7 @@
     ]
   },
   {
-    "name": "Step-Up (KH)",
+    "name": "Dumbbell Step-Up",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0431.gif",
     "currentLikelyOk": true,
@@ -770,7 +770,7 @@
     ]
   },
   {
-    "name": "Thruster (KH)",
+    "name": "Dumbbell Thruster",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0550.gif",
     "currentLikelyOk": false,
@@ -820,7 +820,7 @@
     ]
   },
   {
-    "name": "Handstand-Liegestütze",
+    "name": "Handstand Push-Up",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0471.gif",
     "currentLikelyOk": true,
@@ -922,7 +922,7 @@
     ]
   },
   {
-    "name": "Ausfallschritte (BW)",
+    "name": "Bodyweight Lunges",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "3470.gif",
     "currentLikelyOk": true,
@@ -972,7 +972,7 @@
     ]
   },
   {
-    "name": "Gesprungene Ausfallschritte",
+    "name": "Jumping Lunges",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "3582.gif",
     "currentLikelyOk": true,
@@ -1022,7 +1022,7 @@
     ]
   },
   {
-    "name": "Kniebeuge (BW)",
+    "name": "Bodyweight Squat",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1076,7 +1076,7 @@
     ]
   },
   {
-    "name": "Pike Liegestütze",
+    "name": "Pike Push-up",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1126,7 +1126,7 @@
     ]
   },
   {
-    "name": "Hip Thrust (BW)",
+    "name": "Bodyweight Hip Thrust",
     "decision": "NO-MATCH",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1176,7 +1176,7 @@
     ]
   },
   {
-    "name": "Beinheben (liegend)",
+    "name": "Lying Leg Raise",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1279,7 +1279,7 @@
     ]
   },
   {
-    "name": "Beinpresse",
+    "name": "Leg Press",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0760.gif",
     "currentLikelyOk": false,
@@ -1441,7 +1441,7 @@
     ]
   },
   {
-    "name": "Kabel-Kniebeuge (Gegengewicht)",
+    "name": "Counterbalanced Cable Squat",
     "decision": "NO-MATCH",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1493,7 +1493,7 @@
     ]
   },
   {
-    "name": "Kabel Ausfallschritt rückwärts",
+    "name": "Cable Reverse Lunge",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1543,7 +1543,7 @@
     ]
   },
   {
-    "name": "Kabel Beinbeuge stehend",
+    "name": "Standing Cable Leg Curl",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1595,7 +1595,7 @@
     ]
   },
   {
-    "name": "Kabel Rumänisches Kreuzheben",
+    "name": "Cable Romanian Deadlift",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1645,7 +1645,7 @@
     ]
   },
   {
-    "name": "Kabel Wadenheben einbeinig",
+    "name": "Single-Leg Cable Calf Raise",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1753,7 +1753,7 @@
     ]
   },
   {
-    "name": "Band Liegestütz",
+    "name": "Banded Push-Up",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1808,7 +1808,7 @@
     ]
   },
   {
-    "name": "Band Chest Press stehend",
+    "name": "Standing Band Chest Press",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1863,7 +1863,7 @@
     ]
   },
   {
-    "name": "Band Seitheben",
+    "name": "Band Lateral Raise",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1915,7 +1915,7 @@
     ]
   },
   {
-    "name": "Band Schulterdrücken",
+    "name": "Band Overhead Press",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -1967,7 +1967,7 @@
     ]
   },
   {
-    "name": "Band Trizepsdrücken",
+    "name": "Band Triceps Pushdown",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -2021,7 +2021,7 @@
     ]
   },
   {
-    "name": "Band Kickback",
+    "name": "Band Triceps Kickback",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -2075,7 +2075,7 @@
     ]
   },
   {
-    "name": "Band Beinbeuge liegend",
+    "name": "Lying Band Leg Curl",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -2132,7 +2132,7 @@
     ]
   },
   {
-    "name": "Band Rumänisches Kreuzheben",
+    "name": "Band Romanian Deadlift",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -2182,7 +2182,7 @@
     ]
   },
   {
-    "name": "Band Wadenheben",
+    "name": "Band Calf Raise",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -2334,7 +2334,7 @@
     ]
   },
   {
-    "name": "Laufband",
+    "name": "Treadmill",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0684.gif",
     "currentLikelyOk": false,
@@ -2390,7 +2390,7 @@
     ]
   },
   {
-    "name": "Radfahren (outdoor)",
+    "name": "Outdoor Cycling",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "2138.gif",
     "currentLikelyOk": false,
@@ -2440,7 +2440,7 @@
     ]
   },
   {
-    "name": "Fahrradergometer",
+    "name": "Exercise Bike",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "2138.gif",
     "currentLikelyOk": false,
@@ -2497,7 +2497,7 @@
     ]
   },
   {
-    "name": "Crosstrainer",
+    "name": "Elliptical",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "2141.gif",
     "currentLikelyOk": false,
@@ -2552,7 +2552,7 @@
     ]
   },
   {
-    "name": "Stepper",
+    "name": "Stair Stepper",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "2311.gif",
     "currentLikelyOk": false,
@@ -2609,7 +2609,7 @@
     ]
   },
   {
-    "name": "Rad-Intervall",
+    "name": "Cycling Interval",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "2138.gif",
     "currentLikelyOk": false,
@@ -2663,7 +2663,7 @@
     ]
   },
   {
-    "name": "Trap-Bar-Kreuzheben",
+    "name": "Trap Bar Deadlift",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0811.gif",
     "currentLikelyOk": true,
@@ -2713,7 +2713,7 @@
     ]
   },
   {
-    "name": "Beincurl stehend",
+    "name": "Standing Leg Curl",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0795.gif",
     "currentLikelyOk": false,
@@ -2772,7 +2772,7 @@
     ]
   },
   {
-    "name": "Dip (assistiert)",
+    "name": "Assisted Dip",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0009.gif",
     "currentLikelyOk": false,
@@ -2879,7 +2879,7 @@
     ]
   },
   {
-    "name": "Medizinball-Slam",
+    "name": "Medicine Ball Slam",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "1354.gif",
     "currentLikelyOk": false,
@@ -3029,7 +3029,7 @@
     ]
   },
   {
-    "name": "Ausfallschritt rückwärts (KH)",
+    "name": "Dumbbell Rear Lunge",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0381.gif",
     "currentLikelyOk": true,
@@ -3079,7 +3079,7 @@
     ]
   },
   {
-    "name": "Ausfallschritt rückwärts (LH)",
+    "name": "Barbell Rear Lunge",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0078.gif",
     "currentLikelyOk": true,
@@ -3129,7 +3129,7 @@
     ]
   },
   {
-    "name": "Seitlicher Ausfallschritt (LH)",
+    "name": "Barbell Lateral Lunge",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "1410.gif",
     "currentLikelyOk": true,
@@ -3335,7 +3335,7 @@
     ]
   },
   {
-    "name": "Low-Bar-Kniebeuge (LH)",
+    "name": "Barbell Low Bar Squat",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "1435.gif",
     "currentLikelyOk": true,
@@ -3387,7 +3387,7 @@
     ]
   },
   {
-    "name": "Hack Squat (LH)",
+    "name": "Barbell Hack Squat",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0046.gif",
     "currentLikelyOk": true,
@@ -3441,7 +3441,7 @@
     ]
   },
   {
-    "name": "Hack Squat (Smith)",
+    "name": "Smith Hack Squat",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0755.gif",
     "currentLikelyOk": true,
@@ -3545,7 +3545,7 @@
     ]
   },
   {
-    "name": "Kettlebell Turkish Get-Up (Squat-Stil)",
+    "name": "Kettlebell Turkish Get-Up (Squat Style)",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0551.gif",
     "currentLikelyOk": true,
@@ -3595,7 +3595,7 @@
     ]
   },
   {
-    "name": "Wand-Sitz mit Marschieren",
+    "name": "March Sit (Wall)",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0624.gif",
     "currentLikelyOk": true,
@@ -3801,7 +3801,7 @@
     ]
   },
   {
-    "name": "Kettlebell Lunge mit Durchreichen",
+    "name": "Kettlebell Lunge with Pass-Through",
     "decision": "VALID-METADATA-MISMATCH",
     "currentGif": "0536.gif",
     "currentLikelyOk": true,
@@ -3853,7 +3853,7 @@
     ]
   },
   {
-    "name": "Dips Brust (Stange)",
+    "name": "Chest Dip (Bar)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -3905,7 +3905,7 @@
     ]
   },
   {
-    "name": "Dips weiter Griff (Brust)",
+    "name": "Wide-Grip Chest Dip",
     "decision": "NO-MATCH",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -3955,7 +3955,7 @@
     ]
   },
   {
-    "name": "Latzug voll (Kabel)",
+    "name": "Cable Lat Pulldown (Full ROM)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4005,7 +4005,7 @@
     ]
   },
   {
-    "name": "TRX Rudern",
+    "name": "Suspended Row (TRX)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4057,7 +4057,7 @@
     ]
   },
   {
-    "name": "Latzug vorn (Maschine)",
+    "name": "Machine Front Pulldown",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4113,7 +4113,7 @@
     ]
   },
   {
-    "name": "Rückenstrecken (Boden)",
+    "name": "Floor Back Extension",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4165,7 +4165,7 @@
     ]
   },
   {
-    "name": "Smith Press stehend",
+    "name": "Smith Machine Standing Press",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4219,7 +4219,7 @@
     ]
   },
   {
-    "name": "Hinteres Seitheben (KH)",
+    "name": "Dumbbell Rear Delt Fly",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4271,7 +4271,7 @@
     ]
   },
   {
-    "name": "Reverse Flyes Maschine",
+    "name": "Machine Reverse Fly",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4326,7 +4326,7 @@
     ]
   },
   {
-    "name": "Bizeps-Curl alternierend (LH)",
+    "name": "Barbell Alternating Curl",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4378,7 +4378,7 @@
     ]
   },
   {
-    "name": "Bizeps-Curl alternierend (KH)",
+    "name": "Dumbbell Alternating Curl",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4428,7 +4428,7 @@
     ]
   },
   {
-    "name": "Skull Crusher enger Griff (LH)",
+    "name": "Barbell Close-Grip Skull Crusher",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4484,7 +4484,7 @@
     ]
   },
   {
-    "name": "Trizepsdrücken Stange (Kabel)",
+    "name": "Cable Pushdown (Bar)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4534,7 +4534,7 @@
     ]
   },
   {
-    "name": "Trizepsdrücken Seil (Kabel)",
+    "name": "Cable Pushdown (Rope)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4586,7 +4586,7 @@
     ]
   },
   {
-    "name": "Trizeps Overhead Seil (Kabel)",
+    "name": "Cable Overhead Triceps Ext. (Rope)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4636,7 +4636,7 @@
     ]
   },
   {
-    "name": "Handgelenk-Roller",
+    "name": "Wrist Roller",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4740,7 +4740,7 @@
     ]
   },
   {
-    "name": "Beinpresse 45° weiter Stand",
+    "name": "45° Wide-Stance Leg Press",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4796,7 +4796,7 @@
     ]
   },
   {
-    "name": "Glute Bridge (auf Bank)",
+    "name": "Glute Bridge (on Bench)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4846,7 +4846,7 @@
     ]
   },
   {
-    "name": "Wadenheben (Stufe)",
+    "name": "Calf Raise (Staircase)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4902,7 +4902,7 @@
     ]
   },
   {
-    "name": "Wadenpresse Schrägpresse",
+    "name": "Sled Leg Press Calf Raise",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -4956,7 +4956,7 @@
     ]
   },
   {
-    "name": "Beinheben senkrecht (Dips-Stange)",
+    "name": "Vertical Leg Raise",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5008,7 +5008,7 @@
     ]
   },
   {
-    "name": "Beinheben gestreckt (Stütz)",
+    "name": "Captain's Chair Straight Leg Raise",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5058,7 +5058,7 @@
     ]
   },
   {
-    "name": "Plank mit Rotation",
+    "name": "Plank with Twist",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5108,7 +5108,7 @@
     ]
   },
   {
-    "name": "Schräger Seitstütz",
+    "name": "Incline Side Plank",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5160,7 +5160,7 @@
     ]
   },
   {
-    "name": "Plank (gewichtet)",
+    "name": "Weighted Plank",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5212,7 +5212,7 @@
     ]
   },
   {
-    "name": "Rollout stehend",
+    "name": "Standing Wheel Rollout",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5262,7 +5262,7 @@
     ]
   },
   {
-    "name": "Rollout (LH)",
+    "name": "Barbell Rollout",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5312,7 +5312,7 @@
     ]
   },
   {
-    "name": "Crosstrainer (Rad)",
+    "name": "Cross Trainer (Cycling)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5368,7 +5368,7 @@
     ]
   },
   {
-    "name": "Ergometer leicht",
+    "name": "Stationary Bike (Easy)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5423,7 +5423,7 @@
     ]
   },
   {
-    "name": "Hampelmann",
+    "name": "Star Jump",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5473,7 +5473,7 @@
     ]
   },
   {
-    "name": "Wadendehnung (an der Wand)",
+    "name": "Calf Stretch (Wall)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5525,7 +5525,7 @@
     ]
   },
   {
-    "name": "Wadendehnung Schritt (an der Wand)",
+    "name": "Calf Push Stretch (Wall)",
     "decision": "NO-MATCH",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5577,7 +5577,7 @@
     ]
   },
   {
-    "name": "Hüftbeuger-Dehnung (Ball)",
+    "name": "Hip Flexor Stretch (Ball)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5627,7 +5627,7 @@
     ]
   },
   {
-    "name": "Brust-Dehnung (Ball)",
+    "name": "Chest Stretch (Ball)",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,
@@ -5679,7 +5679,7 @@
     ]
   },
   {
-    "name": "Läufer-Dehnung",
+    "name": "Runner's Stretch",
     "decision": "UNSICHER",
     "currentGif": "",
     "currentLikelyOk": false,

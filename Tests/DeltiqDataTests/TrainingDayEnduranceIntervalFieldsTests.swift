@@ -30,7 +30,7 @@ final class TrainingDayEnduranceIntervalFieldsTests: XCTestCase {
 
     private func makeDay() -> TrainingDay {
         TrainingDay(
-            name: "Intervalle", weekday: 2, type: .cardio,
+            name: "Intervals", weekday: 2, type: .cardio,
             timeFormat: .enduranceIntervals,
             enduranceWarmupDurationSeconds: 600,
             enduranceCooldownDurationSeconds: 300,

@@ -125,15 +125,12 @@ public struct NutritionInsightGenerator: Sendable {
         guard Self.onlyContainsVerifiedNumbers(raw, input: input) else {
             throw NutritionAIError.generationFailed
         }
-        // Device-Bugreport ("KI-Analyse bleibt auf Englisch"): reject wrong-language output.
         guard Self.matchesRequestedLanguage(raw, locale: locale) else {
             throw NutritionAIError.generationFailed
         }
-        // Rejects "over goal" language when no goal was actually exceeded (Cases A/B).
         guard Self.matchesDirection(raw, input: input, locale: locale) else {
             throw NutritionAIError.generationFailed
         }
-        // Strip any residual markdown the model inserted despite instructions.
         return Self.stripMarkdown(raw)
     }
 
@@ -219,7 +216,7 @@ public struct NutritionInsightGenerator: Sendable {
     /// "über Ziel") but no goal was actually exceeded. This catches the P0 regression
     /// where the on-device model reversed the direction of an under-goal nutrient.
     ///
-    /// Audit-Fix: the old check only asked "is ANY goal exceeded?" and, if so,
+    /// The old check only asked "is ANY goal exceeded?" and, if so,
     /// waved the whole text through — on an ordinary mixed day (e.g. fat over
     /// goal, calories under goal) a fabricated "you went over your calorie
     /// goal" claim slipped past because some OTHER nutrient was legitimately
@@ -482,8 +479,6 @@ public struct NutritionInsightGenerator: Sendable {
         return Int(value)
     }
 
-    /// OFF-01: unbekannte Summe → `nil` (kein Zahlenwert im Prompt), sonst
-    /// unveraendert der bisherige, overflow-sichere Weg.
     private static func safeInt(_ value: Double?) -> Int? {
         guard let value else { return nil }
         return safeInt(value)

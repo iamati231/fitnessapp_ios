@@ -123,8 +123,6 @@ struct OnlineFoodCandidatePreviewSheet: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if pendingValues?.hasUnknownValues == true {
-                            // OFF-01: Genaud die Stelle, an der frueher ein
-                            // grauer „Hinzufuegen"-Button ohne Begruendung stand.
                             Text("nutrition.onlineImport.incomplete.hint", bundle: .module)
                         }
                         // Task: Barcode-Scan ergänzen — a barcode hit reaches

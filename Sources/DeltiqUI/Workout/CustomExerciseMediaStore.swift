@@ -14,7 +14,6 @@ enum CustomExerciseMediaStore {
     static let videoTypes: [UTType] = [.movie]
     static let gifTypes: [UTType] = [.gif]
 
-    /// Max allowed video duration in seconds.
     static let maxVideoSeconds: Double = 15
 
     // MARK: - File access
@@ -24,7 +23,6 @@ enum CustomExerciseMediaStore {
             .appendingPathComponent("custom_exercise_media", isDirectory: true)
     }
 
-    /// Returns the absolute URL for a stored filename.
     static func url(forFilename filename: String) -> URL {
         directory.appendingPathComponent(filename)
     }
@@ -56,7 +54,6 @@ enum CustomExerciseMediaStore {
 
     // MARK: - Import helper
 
-    /// Max allowed file size (100 MB).
     static let maxBytes = 100_000_000
 
     /// Opens security-scoped URL, copies file to storage, returns filename.
@@ -74,7 +71,6 @@ enum CustomExerciseMediaStore {
 
         let ext = url.pathExtension.lowercased().isEmpty ? "mp4" : url.pathExtension.lowercased()
 
-        // Duration check for video files (not GIFs).
         #if canImport(AVFoundation)
         if ext != "gif" {
             let asset = AVURLAsset(url: url)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-097: Pure-Logic-Helper fuer den Single-Active-Time-Based-Exercise-
+/// Pure-Logic-Helper fuer den Single-Active-Time-Based-Exercise-
 /// Guard. Lebt im Core, damit die Regel auf Windows-CI getestbar bleibt —
 /// die eigentliche UI-Verzweigung in `SetRow.swift` spiegelt dieselbe
 /// Semantik via Computed Properties.

@@ -8,7 +8,7 @@ import DeltiqCore
 ///
 /// Krafttrainings-Kennzahlen via `SessionAggregator.totals` nur auf den
 /// Kraft-Anteil (`loggedSets.filter { !$0.resolvedIsCardio }`) —
-/// `session.totalVolumeKg`/`totalSets` zaehlen Cardio-Saetze mit (DEL-223).
+/// `session.totalVolumeKg`/`totalSets` zaehlen Cardio-Saetze mit.
 public enum TrainingActivityExtractor {
 
     public static func extract(from sessions: [WorkoutSession]) -> [TrainingActivity] {

@@ -30,7 +30,7 @@ final class ExerciseLogGroupingTests: XCTestCase {
         context.insert(plan)
         let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
-        let bench = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
+        let bench = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
         let rows = Exercise(name: "Kurzhantel-Rudern", exerciseTemplateID: UUID(), orderIndex: 1, day: day)
         context.insert(bench)
         context.insert(rows)
@@ -64,8 +64,8 @@ final class ExerciseLogGroupingTests: XCTestCase {
         let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
         let templateID = UUID()
-        let main = Exercise(name: "Bankdrücken", exerciseTemplateID: templateID, orderIndex: 0, day: day)
-        let finisher = Exercise(name: "Bankdrücken", exerciseTemplateID: templateID, orderIndex: 1, day: day)
+        let main = Exercise(name: "Bench Press", exerciseTemplateID: templateID, orderIndex: 0, day: day)
+        let finisher = Exercise(name: "Bench Press", exerciseTemplateID: templateID, orderIndex: 1, day: day)
         context.insert(main)
         context.insert(finisher)
         let session = WorkoutSession(startTime: Date(), endTime: Date(), isCompleted: true, day: day)
@@ -110,7 +110,7 @@ final class ExerciseLogGroupingTests: XCTestCase {
         context.insert(plan)
         let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
-        let exercise = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
+        let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
         context.insert(exercise)
         let session = WorkoutSession(startTime: Date(), endTime: Date(), isCompleted: true, day: day)
         context.insert(session)
@@ -126,7 +126,7 @@ final class ExerciseLogGroupingTests: XCTestCase {
         XCTAssertEqual(groups.count, 1, "darf nicht stillschweigend verschwinden")
         guard case .orphaned(_, let logs) = groups[0] else { return XCTFail("muss als orphaned auftauchen") }
         XCTAssertEqual(logs.count, 1)
-        XCTAssertEqual(logs.first?.exerciseNameSnapshot, "Bankdrücken", "Name bleibt über den Snapshot lesbar")
+        XCTAssertEqual(logs.first?.exerciseNameSnapshot, "Bench Press", "Name bleibt über den Snapshot lesbar")
     }
 
     func testOrphanedLogsWithoutOrderIndexSnapshotFallBackToTemplateIDAndName() throws {
@@ -138,7 +138,7 @@ final class ExerciseLogGroupingTests: XCTestCase {
         // Alt-Log ohne exerciseOrderIndexSnapshot (vor diesem Feld), aber mit
         // DEL-051-Snapshot - exakt der Bestandsfall, den der Fallback deckt.
         let legacyOrphan = ExerciseLog(setIndex: 0, weight: 0, reps: 10, rir: 2, session: session)
-        legacyOrphan.exerciseNameSnapshot = "Klimmzüge"
+        legacyOrphan.exerciseNameSnapshot = "Pull-Up"
         legacyOrphan.exerciseTemplateIDSnapshot = UUID()
         context.insert(legacyOrphan)
         try context.save()

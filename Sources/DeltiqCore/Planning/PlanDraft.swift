@@ -52,11 +52,6 @@ public struct DraftDay: Sendable, Hashable, Identifiable {
     public var circuitRounds: Int?
     public var circuitRestSeconds: Int?
     public var circuitMode: CircuitRoundMode?
-    /// Phase 5 (Issue #312, Preview-/Save-Konsistenz): die sieben tagesweiten
-    /// Ausdauer-Felder von `DaySpec` wurden hier frueher NICHT gespiegelt - der
-    /// Weg Generator -> Entwurf -> `resolvedDaySpecs` -> Speichern verlor dadurch
-    /// u.a. `enduranceSportKind` jedes generierten Cardio-Tages (der Tag kennt
-    /// seine Sportart nie aus dem Namen, siehe `DaySpec.enduranceSportKind`).
     public var enduranceWarmupDurationSeconds: Int?
     public var enduranceCooldownDurationSeconds: Int?
     public var enduranceIntervalRounds: Int?
@@ -233,7 +228,7 @@ public struct PlanDraft: Sendable, Hashable {
         return reorder(to: proposedIDs)
     }
 
-    /// Phase 5 (Issue #312): Adapter fuer SwiftUIs `.onMove`/`Array.move(fromOffsets:
+    /// Phase 5: Adapter fuer SwiftUIs `.onMove`/`Array.move(fromOffsets:
     /// toOffset:)`. Dessen `toOffset` ist eine Einfuegestelle im Array VOR der
     /// Entnahme (ein Tag von Position 0 "nach Tag 2" ziehen liefert 2), waehrend
     /// `moveDay(_:toIndex:)` den ENDINDEX nach der Entnahme erwartet (1). Der
@@ -297,7 +292,7 @@ public struct PlanDraft: Sendable, Hashable {
         days.contains { $0.isContentFixed || $0.isPositionFixed }
     }
 
-    /// Phase 5 (Issue #312, Audit C8): WELCHE der frisch generierten Tage die freien
+    /// Phase 5: WELCHE der frisch generierten Tage die freien
     /// Plaetze bekommen - Indizes in `newDayTypes` (Generator-Reihenfolge), `nil` wenn nichts
     /// zu verteilen ist oder der Pool zu klein ist.
     ///

@@ -21,7 +21,7 @@ import DeltiqCore
 /// selbst in Core).
 ///
 /// **Archive statt Delete:** identisches Prinzip wie `PlanEnvironmentMigrator`
-/// (DEL-049) — die alte Uebung wird NICHT geloescht (das wuerde ihre
+/// — die alte Uebung wird NICHT geloescht (das wuerde ihre
 /// `ExerciseLog`-Historie per Cascade mitreissen), sondern `isArchived = true`
 /// gesetzt; die neue Ersatz-Uebung traegt `swappedFromOriginal` auf das
 /// archivierte Original. `TrainingDay.activeExercises` blendet archivierte

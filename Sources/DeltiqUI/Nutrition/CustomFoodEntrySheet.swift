@@ -4,7 +4,6 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// Fehler, die `CustomFoodDraft.save` zurueckgeben kann.
 public enum CustomFoodDraftError: Error, Equatable {
     /// `isValid` war `false` (Name leer oder ein Pflicht-Makro fehlt/negativ)
     /// — Save-Button-seitig durch `.disabled(!draft.isValid)` abgefangen,
@@ -12,7 +11,7 @@ public enum CustomFoodDraftError: Error, Equatable {
     case invalidInput
 }
 
-/// Task 6 (docs/superpowers/sdd/2026-10-22-online-food-lookup): manuelles
+/// Manuelles
 /// Anlegen eines eigenen Lebensmittels, UNABHAENGIG von Netz/KI (keine
 /// `OnlineFoodSearchController`-Abhaengigkeit). Gleiches Doppeltap-Schutz-
 /// und Rueckbau-Muster wie `MealDraft.save()`: `didSaveSuccessfully` macht

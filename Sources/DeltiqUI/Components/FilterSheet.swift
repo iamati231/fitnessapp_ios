@@ -2,12 +2,7 @@
 import SwiftUI
 import DeltiqCore
 
-// DEL-210: Aus dem gelöschten ExercisePickerView.swift extrahiert — die
-// FilterSheet wird jetzt ausschließlich von der vereinheitlichten
-// ExerciseLibraryView (Bibliothek + Picker-Modus) genutzt und lebt als
-// eigenständige Komponente.
-
-/// DEL-136 Part D: Multi-Select-Filter für Equipment + Muscle Group.
+/// Multi-Select-Filter für Equipment + Muscle Group.
 /// Zwei Sections, jeweils mit allen verfuegbaren Cases als Toggle-Rows.
 /// Per-row Tap macht das Toggle smooth + spring-animiert. Footer-Button
 /// raeumt alle Filter weg. Dismissal via Drag-down oder "Fertig".
@@ -59,7 +54,6 @@ struct FilterSheet: View {
                 }
                 .listRowSeparatorTint(Color.Deltiq.divider)
 
-                // Reset-Button am Ende. Disabled wenn schon nichts ausgewaehlt.
                 Section {
                     Button(role: .destructive) {
                         selectedEquipment.removeAll()

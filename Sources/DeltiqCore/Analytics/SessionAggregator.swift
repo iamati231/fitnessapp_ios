@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-221: Aggregat-Berechnung einer Trainings-Session als reine Funktion.
+/// Aggregat-Berechnung einer Trainings-Session als reine Funktion.
 ///
 /// **Warum das existiert.** `WorkoutSession.totalSets` und `.totalVolumeKg`
 /// wurden an fuenf Stellen von Hand gerechnet — beim Finish
@@ -32,9 +32,7 @@ public enum SessionAggregator {
         }
     }
 
-    /// Ergebnis der Aggregation.
     public struct Totals: Sendable, Equatable {
-        /// Anzahl geloggter Saetze.
         public let setCount: Int
         /// Summe aus `Gewicht × Wiederholungen` ueber alle Saetze (kg).
         public let volumeKg: Double
@@ -71,7 +69,7 @@ public enum SessionAggregator {
         return Totals(setCount: sets.count, volumeKg: volume)
     }
 
-    /// DEL-223: Ist dieser Satz ein reiner Platzhalter — also eine Zeile, in
+    /// Ist dieser Satz ein reiner Platzhalter — also eine Zeile, in
     /// die der User nie etwas eingetragen hat?
     ///
     /// Hintergrund: Wer im History-Edit eine Uebung nachtraegt, bekommt drei

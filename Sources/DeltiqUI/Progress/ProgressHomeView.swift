@@ -41,7 +41,7 @@ public struct ProgressHomeView: View {
             },
             hasBodyMeasurements: !measurementsInPeriod.isEmpty,
             hasPersonalRecords: sessionsInPeriod.contains { !$0.personalRecords.isEmpty },
-            hasNutritionLogs: false     // Phase 2
+            hasNutritionLogs: false
         )
     }
 
@@ -107,7 +107,7 @@ public struct ProgressHomeView: View {
             } else {
                 if !sessionsInPeriod.isEmpty {
                     HStack {
-                        // Bug-Fix: "figure.strengthtraining.traditional" und
+                        // "figure.strengthtraining.traditional" und
                         // "figure.stand" haben unterschiedliche native
                         // Seitenverhaeltnisse — beim bisherigen
                         // Label(_:systemImage:) rendern sie trotz gleicher
@@ -184,16 +184,16 @@ public struct ProgressHomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(value: ProgressRoute.cardioProgress) {
-                DeltiqRow(icon: "heart.fill",
-                          label: String(localized: "progress.section.cardio", bundle: .module),
+            NavigationLink(value: ProgressRoute.muscleVolumeProgress) {
+                DeltiqRow(icon: "figure.strengthtraining.traditional",
+                          label: String(localized: "progress.section.muscleVolume", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)
 
-            NavigationLink(value: ProgressRoute.muscleVolumeProgress) {
-                DeltiqRow(icon: "figure.strengthtraining.traditional",
-                          label: String(localized: "progress.section.muscleVolume", bundle: .module),
+            NavigationLink(value: ProgressRoute.cardioProgress) {
+                DeltiqRow(icon: "heart.fill",
+                          label: String(localized: "progress.section.cardio", bundle: .module),
                           showsChevron: true)
             }
             .buttonStyle(.plain)

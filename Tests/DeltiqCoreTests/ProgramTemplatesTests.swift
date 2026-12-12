@@ -340,7 +340,7 @@ final class ProgramTemplatesTests: XCTestCase {
     }
 
     /// Audit-Fund (Modul Equipment-Substitution+Katalog): `bodyweightMastery`s
-    /// Tag "Pull & Beine" listete "Ausfallschritte (BW)" zweimal mit
+    /// Tag "Pull & Beine" listete "Bodyweight Lunges" zweimal mit
     /// UNTERSCHIEDLICHEN Saetzen/Wdh. (Copy-Paste-Rest) — anders als die
     /// etablierten, bewussten Links/Rechts-Duplikate (z.B. "Kettlebell Snatch"
     /// bei kettlebellAdvanced), die immer identische Werte tragen. Ein

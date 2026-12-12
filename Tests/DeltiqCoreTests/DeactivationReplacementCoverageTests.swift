@@ -14,18 +14,18 @@ final class DeactivationReplacementCoverageTests: XCTestCase {
     /// synchron halten) -- jeweils nur die fachlich entschiedene(n) Ersatzuebung(en),
     /// nicht die volle (oft laengere) Alternativen-Liste der Matrix.
     ///
-    /// Review-Nachbesserung (Issue #314): "Nordic Curls", "Beinpresse", "Band
+    /// Review-Nachbesserung (Issue #314): "Nordic Curls", "Leg Press", "Band
     /// Chest Press stehend" und "Band Trizepsdruecken" waren verfrueht deaktiviert
     /// (ihre Ersatzuebungen sind equipment-inkompatibel und/oder pending_license)
     /// -- reaktiviert. Die 4 neu angelegten Ersatzuebungen stehen stattdessen hier
     /// als "vorbereitet" (isDeactivated), bis ihr GIF tatsaechlich lizenziert ist;
     /// die urspruengliche Uebung bleibt bis dahin die aktive, equipment-kompatible.
     private static let replacementsByDeactivatedName: [String: [String]] = [
-        "T-Bar Rudern": ["Rudern vorgebeugt"],
-        "Glute-Ham Raise (BW)": ["Nordic Curls"],
-        "Smith Machine Leg Press": ["Beinpresse"],
-        "Band Chest Press einarmig": ["Band Chest Press stehend"],
-        "Band Trizeps-Seitstreckung": ["Band Trizepsdrücken"]
+        "T-Bar Row": ["Barbell Bent-Over Row"],
+        "Glute-Ham Raise (Bodyweight)": ["Nordic Curls"],
+        "Smith Machine Leg Press": ["Leg Press"],
+        "Band One-Arm Chest Press": ["Standing Band Chest Press"],
+        "Band Side Triceps Extension": ["Band Triceps Pushdown"]
     ]
 
     /// Noch offene Faelle: die Ersatzuebung(en) sind fachlich entschieden,
@@ -34,7 +34,7 @@ final class DeactivationReplacementCoverageTests: XCTestCase {
     /// mindestens eine seiner Ersatzuebungen ein echtes GIF-Mapping hat --
     /// `testAllowlistedCasesAreStillActuallyPending` erzwingt das.
     ///
-    /// "T-Bar Rudern" steht NICHT hier: sein Ersatz "Rudern vorgebeugt" hat
+    /// "T-Bar Row" steht NICHT hier: sein Ersatz "Barbell Bent-Over Row" hat
     /// bereits ein echtes GIF-Mapping (Datensatz 0027.gif).
     private static let pendingLicenseAllowlist: Set<String> = [
         // Smith Machine Leg Press -> Beinpresse: Beinpresse hat (wie zuvor der
@@ -42,13 +42,13 @@ final class DeactivationReplacementCoverageTests: XCTestCase {
         "Smith Machine Leg Press",
         // Glute-Ham Raise (BW) -> Nordic Curls: Nordic Curls hat (wie zuvor der
         // Deaktivierung) noch kein eigenes GIF-Mapping.
-        "Glute-Ham Raise (BW)",
+        "Glute-Ham Raise (Bodyweight)",
         // Band Chest Press einarmig -> Band Chest Press stehend: noch kein
         // GIF-Mapping.
-        "Band Chest Press einarmig",
+        "Band One-Arm Chest Press",
         // Band Trizeps-Seitstreckung -> Band Trizepsdruecken: noch kein
         // GIF-Mapping.
-        "Band Trizeps-Seitstreckung"
+        "Band Side Triceps Extension"
     ]
 
     private func hasGifMapping(_ name: String) -> Bool {

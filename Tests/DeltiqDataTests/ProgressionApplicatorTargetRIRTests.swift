@@ -45,7 +45,7 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
     /// Eine Plan-Uebung (5-8 Wdh., so viele Saetze wie `logs`) mit den geloggten Saetzen der Session.
     @discardableResult
     private func addExercise(
-        _ scene: Scene, name: String = "Kniebeuge", suggestedWeight: Double?, targetRir: Float,
+        _ scene: Scene, name: String = "Back Squat", suggestedWeight: Double?, targetRir: Float,
         isCompound: Bool = true, role: ExerciseRole = .workingSet, orderIndex: Int = 0, logs: [LogSpec]
     ) throws -> Exercise {
         let exercise = Exercise(
@@ -149,7 +149,7 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
     /// Akzeptanzkriterium: eine Uebung mit allen Logs bei Gewicht 0 erzeugt nie `suggestedWeight > 0`.
     func testBodyweightExerciseNeverGetsASuggestedWeight() throws {
         let scene = try makeScene()
-        let pushUp = try addExercise(scene, name: "Liegestütze", suggestedWeight: nil, targetRir: 2,
+        let pushUp = try addExercise(scene, name: "Push-Up", suggestedWeight: nil, targetRir: 2,
                                      logs: sets(weight: 0, reps: 8, rir: 3))
         let defaults = makeDefaults()
 
@@ -162,7 +162,7 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
     func testBodyweightFailureDoesNotWriteAWeightEither() throws {
         let scene = try makeScene()
         // Untere Grenze verfehlt UND Versagen: bei Zusatzgewicht ein Abwaerts-Verdikt, hier gibt es nichts zu senken.
-        let pullUp = try addExercise(scene, name: "Klimmzüge", suggestedWeight: nil, targetRir: 2,
+        let pullUp = try addExercise(scene, name: "Pull-Up", suggestedWeight: nil, targetRir: 2,
                                      logs: sets(weight: 0, reps: 3, rir: 0))
         XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).isEmpty)
         XCTAssertNil(pullUp.suggestedWeight, "vorher: `max(2,5, 0 - 2,5)` schrieb 2,5 kg als Vorgabe")
@@ -229,9 +229,9 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
     func testTheGuardDecidesPerExerciseInTheSameSession() throws {
         let end = Date()
         let scene = try makeScene(sessionEnd: end)
-        let squat = try addExercise(scene, name: "Kniebeuge", suggestedWeight: 85, targetRir: 2,
+        let squat = try addExercise(scene, name: "Back Squat", suggestedWeight: 85, targetRir: 2,
                                     logs: sets(weight: 85, reps: 3, rir: 0))
-        let bench = try addExercise(scene, name: "Bankdrücken", suggestedWeight: 60, targetRir: 2,
+        let bench = try addExercise(scene, name: "Bench Press", suggestedWeight: 60, targetRir: 2,
                                     logs: sets(weight: 60, reps: 3, rir: 0))
         try addEarlierSession(scene, for: squat, endedAt: end.addingTimeInterval(-33 * 86_400),
                               logs: sets(weight: 100, reps: 6, rir: 2))
@@ -239,7 +239,7 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
 
         let outcomes = ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: defaults)
 
-        XCTAssertEqual(outcomes.map(\.exerciseName), ["Bankdrücken"])
+        XCTAssertEqual(outcomes.map(\.exerciseName), ["Bench Press"])
         XCTAssertEqual(outcomes.map(\.action), [.deload(by: 2.5)])
         XCTAssertEqual(squat.suggestedWeight, 85, "reduziert und knapp verfehlt: Rueckkehr-Schwaeche, gehalten")
         XCTAssertEqual(bench.suggestedWeight, 57.5, "nicht reduziert: das normale Abwaerts-Verdikt")
@@ -359,7 +359,7 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
 
     func testADeloadAtExactlyOneStepStaysPut() throws {
         let scene = try makeScene()
-        let raise = try addExercise(scene, name: "Seitheben", suggestedWeight: 2.5, targetRir: 2, isCompound: false,
+        let raise = try addExercise(scene, name: "Lateral Raise", suggestedWeight: 2.5, targetRir: 2, isCompound: false,
                                     logs: sets(weight: 2.5, reps: 3, rir: 0))
         XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).isEmpty)
         XCTAssertEqual(raise.suggestedWeight, 2.5)

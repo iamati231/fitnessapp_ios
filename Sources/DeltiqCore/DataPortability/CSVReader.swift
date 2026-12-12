@@ -1,5 +1,3 @@
-// DEL-174: CSVReader — RFC-4180 parser for the import pipeline.
-//
 // Counterpart to `CSVWriter`. Takes a UTF-8 string (already decoded from
 // the unpacked archive entry) and yields a header row plus typed rows.
 // Each row is a `[String: String]` keyed by the header — this way the
@@ -47,7 +45,7 @@ public struct CSVRow: Sendable {
 public struct CSVReader {
 
     public let headers: [String]
-    private let body: [(fields: [String], lineCount: Int)]   // raw rows after header
+    private let body: [(fields: [String], lineCount: Int)]
     private let firstDataLine: Int
 
     /// Throws `CSVReadError.empty` when the input has no data.
@@ -67,13 +65,6 @@ public struct CSVReader {
     /// header. Rows with fewer fields than the header get padded with
     /// empty strings; surplus fields are truncated (mirrors the exporter
     /// behaviour for symmetry).
-    ///
-    /// Bugfix (Audit): `lineNumber` used to be `idx + 2` — correct only
-    /// when every record occupies exactly one physical line. A quoted
-    /// field may legally contain an embedded newline (see `parse`'s
-    /// `lineCount` tracking), so every row AFTER such a record needs its
-    /// line number shifted by however many extra physical lines that
-    /// record consumed, not just its own position in `body`.
     public func rows() -> [CSVRow] {
         let count = headers.count
         var currentLine = firstDataLine
@@ -137,7 +128,6 @@ public struct CSVReader {
             let s = scalars[i]
             if inQuotes {
                 if s == quote {
-                    // Lookahead for escaped quote ("")
                     if i + 1 < scalars.count && scalars[i + 1] == quote {
                         currentField.unicodeScalars.append(quote)
                         i += 2

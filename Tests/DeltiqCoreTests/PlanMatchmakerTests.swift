@@ -77,14 +77,14 @@ final class PlanMatchmakerTests: XCTestCase {
     /// Ortsfilter ausgeschlossen" (Vorgabe woertlich). Synthetisches
     /// Template statt eines Katalog-Eintrags: `home_gym_hero` (einziges
     /// echtes Kurzhantel-Home-Gym-Template) braucht zusaetzlich eine Bank
-    /// ("Bankdrücken (KH)") und waere damit kein sauberer Beleg fuer GENAU
+    /// ("Dumbbell Bench Press") und waere damit kein sauberer Beleg fuer GENAU
     /// diese Kombination.
     func testNoEquipmentWithConfirmedDumbbellsDiscoversCompatibleHomeGymTemplate() {
         let dumbbellOnlyHomeGymDay = DaySpec(
             name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
             exercises: [
-                ExerciseSpec(name: "Schulterdrücken (KH)", sets: 3, repsMin: 8, repsMax: 12),
-                ExerciseSpec(name: "Rumänisches Kreuzheben (KH)", sets: 3, repsMin: 10, repsMax: 12)
+                ExerciseSpec(name: "Dumbbell Shoulder Press", sets: 3, repsMin: 8, repsMax: 12),
+                ExerciseSpec(name: "Dumbbell Romanian Deadlift", sets: 3, repsMin: 10, repsMax: 12)
             ]
         )
         let template = ProgramTemplate(
@@ -113,7 +113,7 @@ final class PlanMatchmakerTests: XCTestCase {
     func testNoEquipmentConfirmedBodyweightOnlyStillExcludesHomeGymTemplateNeedingDumbbells() {
         let dumbbellOnlyHomeGymDay = DaySpec(
             name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
-            exercises: [ExerciseSpec(name: "Schulterdrücken (KH)", sets: 3, repsMin: 8, repsMax: 12)]
+            exercises: [ExerciseSpec(name: "Dumbbell Shoulder Press", sets: 3, repsMin: 8, repsMax: 12)]
         )
         let template = ProgramTemplate(
             id: "test_dumbbell_only_homegym_2", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
@@ -339,7 +339,7 @@ final class PlanMatchmakerTests: XCTestCase {
     /// Smart-Onboarding-Epic Phase 4: "auch im Fallback bestaetigte
     /// Equipment-Grenzen respektieren". Beide CrossFit-Bodyweight-Templates
     /// benoetigen einen stabilen Fixpunkt: `crossfit_bodyweight_rx` braucht
-    /// eine Klimmzugstange ("Klimmzüge"), `crossfit_bodyweight_scaled`
+    /// eine Klimmzugstange ("Pull-Up"), `crossfit_bodyweight_scaled`
     /// ersetzt diese durch Handtuch-Rudern (Tuerrahmen) — das dieselbe
     /// `.item(.pullUpBar)`-Anforderung traegt. Ein Nutzer mit bestaetigt
     /// FEHLENDER Klimmzugstange darf keines der beiden Templates auch im
@@ -421,7 +421,7 @@ final class PlanMatchmakerTests: XCTestCase {
             daysPerWeek: 3,
             days: [
                 DaySpec(name: "Day 1", type: .fullBody, sequenceIndex: 1, exercises: [
-                    ExerciseSpec(name: "Klimmzüge", sets: 3, repsMin: 5, repsMax: 8)
+                    ExerciseSpec(name: "Pull-Up", sets: 3, repsMin: 5, repsMax: 8)
                 ])
             ],
             targetEnvironment: .noEquipment,
@@ -748,20 +748,20 @@ final class PlanMatchmakerTests: XCTestCase {
     func testResolvedDaysUsesBaseVariantWithoutEquipmentPreferences() {
         let template = allTemplates.first { $0.id == "hybrid_balanced" }!
         let days = template.resolvedDays(forUserEquipment: [])
-        XCTAssertEqual(days.first?.exercises.first?.name, "Bankdrücken",
+        XCTAssertEqual(days.first?.exercises.first?.name, "Bench Press",
                        "Leeres Equipment-Set -> Basis-/Barbell-Variante (bestehendes Verhalten)")
     }
 
     func testResolvedDaysUsesBaseVariantWhenBarbellGymSatisfied() {
         let template = allTemplates.first { $0.id == "hybrid_balanced" }!
         let days = template.resolvedDays(forUserEquipment: [.barbell, .dumbbell, .machine])
-        XCTAssertEqual(days.first?.exercises.first?.name, "Bankdrücken")
+        XCTAssertEqual(days.first?.exercises.first?.name, "Bench Press")
     }
 
     func testResolvedDaysSwitchesToDumbbellVariantWhenBarbellMissing() {
         let template = allTemplates.first { $0.id == "hybrid_balanced" }!
         let days = template.resolvedDays(forUserEquipment: [.dumbbell])
-        XCTAssertEqual(days.first?.exercises.first?.name, "Bankdrücken (KH)",
+        XCTAssertEqual(days.first?.exercises.first?.name, "Dumbbell Bench Press",
                        "Ohne Langhantel muss dieselbe Variante gewaehlt werden wie beim Instanziieren — das war der Vorschau/Instanziierung-Bug aus Abschnitt 5.4")
     }
 
@@ -947,7 +947,7 @@ final class PlanMatchmakerTests: XCTestCase {
             daysPerWeek: days,
             days: [DaySpec(name: "Day", type: .fullBody, sequenceIndex: 1, exercises: [
                 ExerciseSpec(
-                    name: requiresPullUpBar ? "Klimmzüge" : "Liegestütze",
+                    name: requiresPullUpBar ? "Pull-Up" : "Push-Up",
                     sets: 3, repsMin: 8, repsMax: 15
                 )
             ])],
@@ -1056,7 +1056,7 @@ final class PlanMatchmakerTests: XCTestCase {
         XCTAssertFalse(result.templates.contains { $0.targetEnvironment == .noEquipment },
                       "Bei vorhandener Kraftausstattung kein automatischer reiner Bodyweight-Plan")
         let exerciseNames = Set(result.templates.first?.days.flatMap { $0.exercises.map(\.name) } ?? [])
-        XCTAssertTrue(exerciseNames.contains("Bankdrücken"),
+        XCTAssertTrue(exerciseNames.contains("Bench Press"),
                       "Top-Empfehlung muss die erwarteten Gym-Uebungen enthalten")
     }
 
@@ -1232,7 +1232,7 @@ final class PlanMatchmakerTests: XCTestCase {
     func testGymUserWithOnlyConfirmedPullUpBarStillSeesBodyweightAndPullUpTemplates() {
         let pullUpDay = DaySpec(
             name: "Ganzkörper", type: .fullBody, sequenceIndex: 1,
-            exercises: [ExerciseSpec(name: "Klimmzüge", sets: 3, repsMin: 5, repsMax: 8)]
+            exercises: [ExerciseSpec(name: "Pull-Up", sets: 3, repsMin: 5, repsMax: 8)]
         )
         let template = ProgramTemplate(
             id: "test_pullupbar_only_noequipment", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
@@ -1523,7 +1523,7 @@ final class PlanMatchmakerTests: XCTestCase {
             tagline: "", descriptionText: "", focus: "",
             daysPerWeek: 1,
             days: [DaySpec(name: "Day", type: .fullBody, sequenceIndex: 1, exercises: [
-                ExerciseSpec(name: "Kniebeuge", sets: 3, repsMin: 5, repsMax: 8)
+                ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 5, repsMax: 8)
             ])],
             targetEnvironment: .gym,
             targetExperience: [.beginner, .intermediate, .advanced],

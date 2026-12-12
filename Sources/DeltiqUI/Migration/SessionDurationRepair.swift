@@ -79,7 +79,7 @@ public enum SessionDurationRepair {
                 repaired += 1
             }
         }
-        // Audit-Fix: `try?` schluckte einen fehlgeschlagenen Save bisher
+        // `try?` schluckte einen fehlgeschlagenen Save bisher
         // lautlos - `runIfNeeded` setzte `doneKey` trotzdem, weil `repaired`
         // weiterhin > 0 war. Anders als bei den anderen Migrationen in
         // diesem Ordner (idempotent ueber Neu-Erkennung) kann diese bei
@@ -89,7 +89,7 @@ public enum SessionDurationRepair {
             do {
                 try context.save()
             } catch {
-                // Audit-Fix: `repairDuration()` mutiert `durationMinutes`
+                // `repairDuration()` mutiert `durationMinutes`
                 // bereits VOR diesem Save-Versuch. `context.rollback()` ist
                 // projektweit verboten (reisst den gesamten geteilten
                 // ModelContext zurueck) - stattdessen nur die hier selbst

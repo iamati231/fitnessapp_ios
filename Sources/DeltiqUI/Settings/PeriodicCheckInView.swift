@@ -4,11 +4,11 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// P6.3: Kurzer, überspringbarer Alltags-Rückblick (Dok03 §4) — Häufigkeit/
+/// Kurzer, überspringbarer Alltags-Rückblick (Dok03 §4) — Häufigkeit/
 /// Dauer/Belastung/Beschwerden/Ziel-noch-aktuell, alle fünf unabhängig
 /// überspringbar.
 ///
-/// Nachbesserung: "Belastung" ist eine EIGENE, periodenbezogene Frage
+/// "Belastung" ist eine EIGENE, periodenbezogene Frage
 /// innerhalb dieses Rückblicks (`ExertionFeedback`), NICHT
 /// `WorkoutSession.sessionFeeling` — jenes bewertet eine einzelne absolvierte
 /// Einheit, ist nicht optional und hat einen vorbelegten Default (`.okay`),
@@ -27,7 +27,7 @@ import DeltiqData
 /// `BodyMeasurement` ist jeder Rückblick ein eigener Zeitpunkt-Snapshot,
 /// kein einzelner, fortlaufend überschriebener Datensatz.
 ///
-/// Nachbesserung (TestingBot-Diagnose): **bewusst KEIN `@Query`** mehr für
+/// **bewusst KEIN `@Query`** mehr für
 /// das letzte-Rückblick-Datum. Per TestingBot-Bisektion + gezielter
 /// `NSLog`-Instrumentierung nachgewiesen, dass das vorherige
 /// `@Query(sort:order:)` hier — als Destination-Closure eines
@@ -60,7 +60,7 @@ public struct PeriodicCheckInView: View {
 
     @State private var frequencyAnswer: FrequencyAnswer = .skip
     @State private var durationAnswer: DurationAnswer = .skip
-    /// Nachbesserung: periodenbezogene, echt überspringbare Belastungsfrage
+    /// Periodenbezogene, echt überspringbare Belastungsfrage
     /// (siehe `ExertionFeedback`-Dokumentation in `DeltiqCore`) —
     /// ausdrücklich NICHT `WorkoutSession.sessionFeeling` (das ist pro
     /// Session, nicht optional, und hat einen vorbelegten Default).
@@ -69,28 +69,11 @@ public struct PeriodicCheckInView: View {
     @State private var complaintsNote: String = ""
     @State private var goalAnswer: TriBool = .skip
 
-    /// Rein transiente Bestätigung ("Danke für dein Feedback!") — anders als
-    /// `history` (die live-Query, persistierte Wahrheit) kein Datenfeld,
-    /// nur ein UI-Signal fuer diesen einen Speichern-Tap.
     @State private var didJustSave = false
 
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
-    /// Schutz — `save()` legt per `insert()` einen neuen `PeriodicCheckIn`
-    /// an, ohne Guard koennten zwei schnell aufeinanderfolgende Taps zwei
-    /// Rueckblicke fuer denselben Moment anlegen.
     @State private var isSaving = false
-    /// Task 5: sichtbare Fehlermeldung — `save()` rief bisher GAR kein
-    /// `modelContext.save()` auf, ein fehlgeschlagener Schreibvorgang sah
-    /// fuer den Nutzer wie Erfolg aus (`didJustSave` wurde unconditional
-    /// direkt nach `insert()` gesetzt).
     @State private var saveErrorMessage: String?
 
-    /// Nachbesserung: dieser Screen hatte ursprünglich GAR keinen Verwerfen-
-    /// Schutz — anders als jeder andere Editor dieser Epic (`MeasurementView`,
-    /// `BodyDataEditorView`, ...) konnte eine bereits begonnene, aber noch
-    /// nicht gespeicherte Antwort durch einen Tap auf den Zurück-Chevron
-    /// kommentarlos verloren gehen. Jetzt dieselbe Konvention wie überall
-    /// sonst: `isDirty` + `discardChangesConfirmation`.
     @State private var showingDiscardConfirm = false
 
     public init() {}
@@ -264,7 +247,7 @@ public struct PeriodicCheckInView: View {
         )
     }
 
-    /// Nachbesserung: "Passend"/"Just right" ist DE/EN/TR identisch mit
+    /// "Passend"/"Just right" ist DE/EN/TR identisch mit
     /// `exertionPicker`s mittlerer Option — ohne eigenen Accessibility-Text
     /// wuerden beide Segmente fuer VoiceOver ununterscheidbar als "Passend,
     /// ausgewaehlt" angesagt. `accessibilityLabel` ergaenzt deshalb NUR hier
@@ -391,14 +374,6 @@ public struct PeriodicCheckInView: View {
         )
         modelContext.insert(checkIn)
 
-        // Task 5: vorher wurde `didJustSave = true` UNCONDITIONAL direkt
-        // nach `insert()` gesetzt, ohne je `modelContext.save()` aufzurufen
-        // — ein fehlgeschlagener (oder schlicht noch nicht persistierter)
-        // Schreibvorgang sah fuer den Nutzer exakt wie Erfolg aus. Jetzt
-        // zeigt die Bestaetigung erst NACH einem tatsaechlich erfolgreichen
-        // Save; bei einem Fehler wird der eingefuegte Eintrag zurueckgerollt
-        // und die bereits eingetragenen Antworten bleiben fuer einen
-        // erneuten Versuch erhalten (kein Reset auf `.skip`).
         do {
             try modelContext.save()
         } catch {
@@ -408,10 +383,6 @@ public struct PeriodicCheckInView: View {
             return
         }
 
-        // Ersetzt die fruehere `@Query`-Live-Aktualisierung (siehe Typ-
-        // Dokumentation): der "zuletzt gespeichert"-Hinweis zeigt den
-        // gerade gespeicherten Eintrag sofort, ohne dafuer eine neue
-        // Beobachtung aufzubauen.
         lastCheckInDate = checkIn.date
 
         // Kein dismiss(): anders als ein klassischer Editor bestaetigt dieser
@@ -426,9 +397,6 @@ public struct PeriodicCheckInView: View {
         complaintsNote = ""
         goalAnswer = .skip
         didJustSave = true
-        // Fix-Runde 1 (Befund 1): dieser Screen dismisst nicht -- die
-        // eigentliche Doppeltap-Sperre nach einem Erfolg ist jetzt
-        // `didJustSave && !isDirty` oben im Header-Button, nicht `isSaving`.
         isSaving = false
     }
 }

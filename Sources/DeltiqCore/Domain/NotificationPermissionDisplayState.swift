@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings-Epic Phase 4 (docs/SETTINGS_UX_AUDIT.md, Befund REM-01): die drei
+/// Die drei
 /// Zustaende, die Einstellungen aus dem rohen OS-Berechtigungsstatus
 /// (`PRNotificationCenter.isAuthorized: Bool?`) ableiten. Als eigener,
 /// plattformneutraler Typ in Core statt als Inline-`switch` direkt in

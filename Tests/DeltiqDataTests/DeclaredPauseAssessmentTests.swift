@@ -43,7 +43,7 @@ final class DeclaredPauseAssessmentTests: XCTestCase {
         let day = TrainingDay(name: "Ganzkörper", weekday: 2, type: .fullBody, plan: plan)
         context.insert(day)
         let squatExercise = Exercise(
-            name: "Kniebeuge", exerciseTemplateID: UUID(), suggestedWeight: squat, orderIndex: 0, isCompound: true, day: day
+            name: "Back Squat", exerciseTemplateID: UUID(), suggestedWeight: squat, orderIndex: 0, isCompound: true, day: day
         )
         let curlExercise = Exercise(
             name: "Curl", exerciseTemplateID: UUID(), suggestedWeight: curl, orderIndex: 1, isCompound: false, day: day
