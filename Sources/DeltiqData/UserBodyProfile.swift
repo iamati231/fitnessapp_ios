@@ -142,6 +142,9 @@ public final class UserBodyProfile {
     /// gebraucht, damit der Backfill genau einmal greift.
     public var experienceTrackRaw: String?
 
+    /// `nil` = Nutzer wurde noch nicht gefragt. Gleicher Speicher-Stil wie `experienceTrackRaw`.
+    public var trainingFocusRaw: String?
+
     // MARK: - Start-Check (optionaler Baseline-Check im Onboarding)
     //
     // Flaches Feld-pro-Wert-Muster (wie bei den Cardio-Feldern oben), nicht
@@ -223,6 +226,12 @@ public final class UserBodyProfile {
     public var experienceTrack: ExperienceTrack? {
         get { experienceTrackRaw.flatMap { ExperienceTrack(rawValue: $0) } }
         set { experienceTrackRaw = newValue?.rawValue }
+    }
+
+    /// `nil`/unbekannter Wert → `.balanced` (kein Fokus). `nil` heisst "nie gefragt".
+    public var trainingFocus: TrainingFocus {
+        get { trainingFocusRaw.flatMap { TrainingFocus(rawValue: $0) } ?? .balanced }
+        set { trainingFocusRaw = newValue.rawValue }
     }
 
     /// Setzt/liest den kompletten Start-Check in einem Schritt, auf Basis

@@ -149,6 +149,9 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// JSON-Key) behaelt das bisherige Verhalten exakt bei.
     public let experienceTrack: ExperienceTrack?
 
+    /// Schwerpunkt-Phase B: gespeichert, ohne Wirkung auf Auswahl (Phase C). `nil` = kein Fokus.
+    public let trainingFocus: TrainingFocus?
+
     /// #318 Punkt 9: "Wie anstrengend darf die erste Woche sein?" aus dem Start-Check. `.veryEasy` dosiert wie bei
     /// einem Wiedereinsteiger (`ReturnerDosing`: ein Satz weniger, ein RIR mehr) - einmal, nie zusaetzlich zum
     /// Wiedereinsteiger-Track. Wird nur vom Onboarding gesetzt (der Wunsch gehoert zu dem Plan, der dort entsteht);
@@ -171,7 +174,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         equipmentProfile: UserEquipmentProfile? = nil,
         experienceTrack: ExperienceTrack? = nil,
         firstWeekIntensity: FirstWeekIntensity? = nil,
-        activeRecoveryDays: Int? = nil
+        activeRecoveryDays: Int? = nil,
+        trainingFocus: TrainingFocus? = nil
     ) {
         self.selections = selections
         self.equipmentPreferences = equipmentPreferences
@@ -183,6 +187,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.experienceTrack = experienceTrack
         self.firstWeekIntensity = firstWeekIntensity
         self.activeRecoveryDays = activeRecoveryDays
+        self.trainingFocus = trainingFocus
     }
 
     public func withBaselineBands(_ bands: BaselineBands?) -> PlanGeneratorInput {
@@ -196,7 +201,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             equipmentProfile: equipmentProfile,
             experienceTrack: experienceTrack,
             firstWeekIntensity: firstWeekIntensity,
-            activeRecoveryDays: activeRecoveryDays
+            activeRecoveryDays: activeRecoveryDays,
+            trainingFocus: trainingFocus
         )
     }
 
@@ -257,7 +263,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             equipmentProfile: profile,
             experienceTrack: experienceTrack,
             firstWeekIntensity: firstWeekIntensity,
-            activeRecoveryDays: activeRecoveryDays
+            activeRecoveryDays: activeRecoveryDays,
+            trainingFocus: trainingFocus
         )
     }
 
@@ -276,7 +283,8 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             equipmentProfile: equipmentProfile,
             experienceTrack: newTrack ?? experienceTrack,
             firstWeekIntensity: firstWeekIntensity,
-            activeRecoveryDays: activeRecoveryDays
+            activeRecoveryDays: activeRecoveryDays,
+            trainingFocus: trainingFocus
         )
     }
 

@@ -319,7 +319,8 @@ public enum DataExportService {
             // Importer ignorieren sie, aeltere ZIPs liefern beim Import nil
             // (noch kein Ziel gesetzt).
             "daily_calorie_goal_kcal", "daily_protein_goal_g",
-            "daily_carb_goal_g", "daily_fat_goal_g"
+            "daily_carb_goal_g", "daily_fat_goal_g",
+            "training_focus"
         ])
         for p in profiles {
             var row: [String] = [
@@ -363,7 +364,8 @@ public enum DataExportService {
                 p.dailyCalorieGoalKcal.map(String.init) ?? "",
                 p.dailyProteinGoalG.map { CSVWriter.decimal($0) } ?? "",
                 p.dailyCarbGoalG.map { CSVWriter.decimal($0) } ?? "",
-                p.dailyFatGoalG.map { CSVWriter.decimal($0) } ?? ""
+                p.dailyFatGoalG.map { CSVWriter.decimal($0) } ?? "",
+                p.trainingFocusRaw ?? ""
             ]
             w.appendRow(row)
         }

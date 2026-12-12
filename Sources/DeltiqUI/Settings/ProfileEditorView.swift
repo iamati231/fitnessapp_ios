@@ -483,6 +483,20 @@ public struct ProfileEditorView: View {
                 }
                 .pickerStyle(.menu)
             }
+            DeltiqControlRow(label: String(localized: "training.focus.title", bundle: .module)) {
+                Picker(selection: Binding(
+                    get: { profile.trainingFocus },
+                    set: { profile.trainingFocus = $0 }
+                )) {
+                    ForEach(TrainingFocus.allCases, id: \.self) { focus in
+                        Text(String(localized: String.LocalizationValue(focus.localizedNameKey), bundle: .module))
+                            .tag(focus)
+                    }
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.menu)
+            }
             DeltiqControlRow(label: String(localized: "profile.coaching.tone", bundle: .module), showsDivider: false) {
                 Picker(selection: Binding(
                     get: { profile.coachingTone },
@@ -524,6 +538,7 @@ struct ProfileMetaSnapshot: Equatable {
     var birthDate: Date
     var weeklyWorkoutGoal: Int
     var trainingGoal: TrainingGoal
+    var trainingFocus: TrainingFocus
     var coachingTone: CoachingTone
 
     static func capture(from profile: UserBodyProfile) -> ProfileMetaSnapshot {
@@ -532,6 +547,7 @@ struct ProfileMetaSnapshot: Equatable {
             birthDate: profile.birthDate,
             weeklyWorkoutGoal: profile.weeklyWorkoutGoal,
             trainingGoal: profile.trainingGoal,
+            trainingFocus: profile.trainingFocus,
             coachingTone: profile.coachingTone
         )
     }
@@ -541,6 +557,7 @@ struct ProfileMetaSnapshot: Equatable {
         profile.birthDate = birthDate
         profile.weeklyWorkoutGoal = weeklyWorkoutGoal
         profile.trainingGoal = trainingGoal
+        profile.trainingFocus = trainingFocus
         profile.coachingTone = coachingTone
     }
 }

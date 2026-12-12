@@ -776,7 +776,7 @@ final class HealthWorkoutPlannerTests: XCTestCase {
         XCTAssertFalse(HealthWorkoutPlanner.hasExplicitModality(forExerciseName: "Back Squat"))
     }
 
-    /// Alle 15 Bibliotheks-Cardio-Eintraege mit ihrer erwarteten Art und
+    /// Alle 16 Bibliotheks-Cardio-Eintraege mit ihrer erwarteten Art und
     /// ihrem Ort (nur Dauer geloggt, kein Geraet) — pinnt die Zuordnung, nicht
     /// nur ihre Existenz.
     func testLibraryCardioExercisesMapToTheExpectedActivityAndLocation() {
@@ -795,6 +795,8 @@ final class HealthWorkoutPlannerTests: XCTestCase {
             "exercise.name.stationaryBike":  (.cycling, true),
             "exercise.name.elliptical":      (.mixedCardio, true),
             "exercise.name.stairStepper":    (.mixedCardio, true),
+            "exercise.name.skiErgometer":    (.mixedCardio, true),
+            "exercise.name.jumpingJack":     (.mixedCardio, nil),
         ]
         let cardioSpecs = ExerciseLibraryData.all.filter { $0.isCardio }
         XCTAssertEqual(

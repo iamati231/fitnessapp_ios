@@ -315,7 +315,8 @@ public enum PlanGeneratorInstantiator {
             let resolvedSelection = PlanSelectionResolver.resolve(
                 template: template,
                 profile: equipmentProfile,
-                context: SubstitutionContext(goal: generatorGoal, experienceTrack: experienceTrack)
+                context: SubstitutionContext(goal: generatorGoal, experienceTrack: experienceTrack),
+                focus: input.trainingFocus ?? .balanced
             )
             plan = ProgramInstantiator.instantiate(
                 template,
