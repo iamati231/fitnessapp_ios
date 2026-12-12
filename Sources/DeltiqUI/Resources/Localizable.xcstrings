@@ -79317,6 +79317,282 @@
           }
         }
       }
+    },
+    "training.focus.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerpunkt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak"
+          }
+        }
+      }
+    },
+    "onboarding.focus.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo soll dein Plan den Schwerpunkt setzen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where should your plan put its focus?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planın nereye ağırlık versin?"
+          }
+        }
+      }
+    },
+    "onboarding.focus.preselected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorauswahl nach deinen Angaben. Du kannst sie jederzeit ändern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preselected from your details. You can change it anytime."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilgilerine göre önceden seçildi. İstediğin zaman değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "training.focus.balanced.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewogen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dengeli"
+          }
+        }
+      }
+    },
+    "training.focus.lowerBody.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterkörper und Po"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower body and glutes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt vüut ve kalça"
+          }
+        }
+      }
+    },
+    "training.focus.upperBody.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberkörper"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper body"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst vüut"
+          }
+        }
+      }
+    },
+    "training.focus.balanced.blurb": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Muskelgruppen gleich gewichtet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All muscle groups weighted equally."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm kas grupları eşit ağırlıkta."
+          }
+        }
+      }
+    },
+    "training.focus.lowerBody.blurb": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Übungen für Beine und Gesäß. Der Oberkörper bleibt im Plan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More exercises for legs and glutes. Upper body stays in the plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bacak ve kalça için daha fazla egzersiz. Üst vüut planda kalır."
+          }
+        }
+      }
+    },
+    "training.focus.upperBody.blurb": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Übungen für Schultern, Rücken und Brust. Die Beine bleiben im Plan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More exercises for shoulders, back and chest. Legs stay in the plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omuz, sırt ve göğüs için daha fazla egzersiz. Bacaklar planda kalır."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.lowerBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerpunkt Unterkörper und Po: mehr Übungen für Beine und Gesäß. Alle anderen Muskelgruppen bleiben im Plan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus on lower body and glutes: more exercises for legs and glutes. All other muscle groups stay in the plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak alt vüut ve kalça: bacak ve kalça için daha fazla egzersiz. Diğer kas grupları planda kalır."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.upperBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerpunkt Oberkörper: mehr Übungen für Schultern, Rücken und Brust. Alle anderen Muskelgruppen bleiben im Plan."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus on upper body: more exercises for shoulders, back and chest. All other muscle groups stay in the plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak üst vüut: omuz, sırt ve göğüs için daha fazla egzersiz. Diğer kas grupları planda kalır."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Plan gibt es keinen Schwerpunkt-Zuschnitt. Er bleibt ausgewogen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This plan has no focus variant. It stays balanced."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu plan için odak seçeneği yok. Plan dengeli kalır."
+          }
+        }
+      }
     }
   }
 }
