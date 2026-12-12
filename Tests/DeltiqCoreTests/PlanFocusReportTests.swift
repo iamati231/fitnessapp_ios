@@ -180,6 +180,43 @@ final class PlanFocusReportTests: XCTestCase {
         }
     }
 
+    // MARK: - Phase D: Varianten-Effekt-Bericht (Tor S3: Owner bewertet Tauscheffekte)
+
+    func testReportFocusVariantEffect() {
+        let context = SubstitutionContext(goal: .hypertrophy, experienceTrack: nil)
+        let profile = UserEquipmentProfile()
+        let focuses: [TrainingFocus] = [.lowerBody, .upperBody]
+
+        log("VARIANTE id / fokus -> tausche outcome unten% oben% gesaessEffektiv")
+        for template in ProgramTemplates.all where !template.days.isEmpty {
+            let baseSel = PlanSelectionResolver.resolve(
+                template: template, profile: profile, context: context, focus: .balanced)
+            let baseShare = PlanRegionShare(days: baseSel.days)
+            guard baseShare.totalDirectSets > 0 else { continue }
+
+            for focus in focuses {
+                let sel = PlanSelectionResolver.resolve(
+                    template: template, profile: profile, context: context, focus: focus)
+                let share = PlanRegionShare(days: sel.days)
+                let vol = PlanMuscleVolume(days: sel.days)
+
+                let pUnten = Int((share.share(of: .lower) * 100).rounded())
+                let pOben  = Int((share.share(of: .upper) * 100).rounded())
+                let gesaessEff = vol.effectiveSets(of: .glutes)
+
+                let outcomeTag: String
+                switch sel.focusOutcome {
+                case .notRequested: outcomeTag = "notRequested"
+                case .applied(let n): outcomeTag = "applied(\(n))"
+                case .exempt(let key): outcomeTag = "exempt(\(key.split(separator: ".").last ?? "?"))"
+                case .nothingCompatible: outcomeTag = "nothingCompatible"
+                }
+
+                log("VARIANTE id=\(template.id) fokus=\(focus) tausche=\(sel.focusSwaps.count) outcome=\(outcomeTag) unten=\(pUnten)% oben=\(pOben)% gesaessEffektiv=\(String(format: "%.1f", gesaessEff))")
+            }
+        }
+    }
+
     // MARK: - Hilfsfunktion
 
     /// Berichtszeile sofort leeren: print puffert, XCTest schreibt ungepuffert.
