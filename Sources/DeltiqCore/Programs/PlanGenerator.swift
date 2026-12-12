@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 
 /// README 2.20 "Plan bauen": rechnet aus mehreren Trainingsarten eine
 /// Wochen-Struktur, statt sie aus einer festen `ProgramTemplate` zu
@@ -924,7 +924,11 @@ public enum PlanGenerator {
             days[position.day].hardness -= strengthHardness(oldTemplate, sets: old.sets, experience: experience)
         }
         days[position.day].hardness += strengthHardness(replacement, sets: old.sets, experience: experience)
-        usedNames.remove(old.name)
+        // Inter-Tag-Duplikat: weeklyNames ist nur Soft-Penalty, dieselbe Uebung kann in zwei Tagen
+        // vorkommen. usedNames.remove nur wenn old.name danach wirklich nirgends mehr im Plan steht.
+        if !days.contains(where: { $0.exercises.contains(where: { $0.name == old.name }) }) {
+            usedNames.remove(old.name)
+        }
         usedNames.insert(replacement.name)
     }
 
