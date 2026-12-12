@@ -31,7 +31,7 @@ final class DosingExplanationTests: XCTestCase {
         XCTAssertEqual(DosingExplanation.goalKey(for: .functional), DosingExplanation.goalKey(for: .hybrid),
                        "functional und hybrid teilen sich das Basis-Volumen des Generators")
         XCTAssertEqual(Set(TrainingGoal.allCases.map { DosingExplanation.goalKey(for: $0) }).count, 5)
-        XCTAssertEqual(DosingExplanation.allKeys.count, 9, "5 Ziel-Saetze + Reserve + Wiedereinstieg + sanfter Start + Baseline")
+        XCTAssertEqual(DosingExplanation.allKeys.count, 12, "5 Ziel-Saetze + Reserve + Wiedereinstieg + sanfter Start + Baseline + 3 Fokus-Schlussel")
     }
 
     func testOnlyReturnersGetTheComebackNote() {
