@@ -798,6 +798,7 @@ public enum DataImportService {
             // Smart-Onboarding-Epic: additive Spalte — fehlt sie (aelterer Export)
             // oder ist sie leer, liefert optionalString nil und ExperienceTrackBackfill greift erneut.
             p.experienceTrackRaw = row.optionalString("experience_track")
+            p.trainingFocusRaw = row.optionalString("training_focus")
 
             // Start-Check-Epic: 18 additive Spalten, gleiches Prinzip —
             // fehlt eine (aelterer Export) oder ist sie leer, liefert der
