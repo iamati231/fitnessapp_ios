@@ -12,9 +12,9 @@ enum FocusQuota {
         case .neutral:
             return 0
         case .fullBody:
-            raw = focus == .lowerBody ? iceil(0.5 * n) : iceil(0.6 * n)
+            raw = focus == .lowerBody ? iceil(0.5 * Double(n)) : iceil(0.6 * Double(n))
         case .focusDay:
-            raw = iceil(0.83 * n)
+            raw = iceil(0.83 * Double(n))
         case .counterDay:
             if focus == .lowerBody {
                 raw = n >= 5 ? 2 : 1
