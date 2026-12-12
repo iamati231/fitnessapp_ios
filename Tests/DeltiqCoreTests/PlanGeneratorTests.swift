@@ -734,8 +734,8 @@ final class PlanGeneratorTests: XCTestCase {
             let result = PlanGenerator.generate(from: input(
                 [selection(.barbell, days: 1, minutes: minutes, experience: .beginner)]
             ))
-            XCTAssertEqual(result.days.first?.spec.exercises.count, 2,
-                           "barbell/beginner has exactly 2 real exercises in the library — \(minutes) min")
+            XCTAssertEqual(result.days.first?.spec.exercises.count, 6,
+                           "barbell/beginner has exactly 6 real exercises in the library — \(minutes) min")
         }
     }
 
