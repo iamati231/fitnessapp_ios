@@ -489,6 +489,8 @@ public enum HealthWorkoutPlanner {
         "exercise.name.elliptical":      Modality(group: .mixed, indoor: true),
         "exercise.name.stairStepper":    Modality(group: .mixed, indoor: true),
         "exercise.name.swimming":        Modality(group: .mixed, indoor: nil),
+        "exercise.name.skiErgometer":    Modality(group: .mixed, indoor: true),
+        "exercise.name.jumpingJack":     Modality(group: .mixed, indoor: nil),
     ]
 
     private static let keyByName: [String: String] = {

@@ -526,7 +526,9 @@ public enum PlanGenerator {
                     // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
                     // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
                     pick(from: focusMuscleOrder, target: q)
-                    pick(from: fillerOrder, target: exerciseCount)
+                    // Bereits gewaehnte Muskeln ausschliessen (verhindert Doppelplanung z.B. Waeden)
+                    let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
+                    pick(from: fillerExcludingFocusPicked, target: exerciseCount)
                 }
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
