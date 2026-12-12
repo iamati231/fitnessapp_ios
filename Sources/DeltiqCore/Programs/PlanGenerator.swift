@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 
 /// README 2.20 "Plan bauen": rechnet aus mehreren Trainingsarten eine
 /// Wochen-Struktur, statt sie aus einer festen `ProgramTemplate` zu

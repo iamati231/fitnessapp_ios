@@ -187,20 +187,6 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.experienceTrack = experienceTrack
         self.firstWeekIntensity = firstWeekIntensity
         self.activeRecoveryDays = activeRecoveryDays
-        self.trainingFocus = trainingFocus
-    }
-
-    public func withBaselineBands(_ bands: BaselineBands?) -> PlanGeneratorInput {
-        PlanGeneratorInput(
-            selections: selections,
-            equipmentPreferences: equipmentPreferences,
-            usesFixedWeekdays: usesFixedWeekdays,
-            fixedWeekdays: fixedWeekdays,
-            trainingGoal: trainingGoal,
-            baselineBands: bands,
-            equipmentProfile: equipmentProfile,
-            experienceTrack: experienceTrack,
-            firstWeekIntensity: firstWeekIntensity,
             activeRecoveryDays: activeRecoveryDays,
             trainingFocus: trainingFocus
         )
