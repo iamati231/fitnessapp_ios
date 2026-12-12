@@ -116,7 +116,7 @@ jobs:
           # Review PR #317: unter `bash -e` bricht eine fehlschlagende Pipeline das Skript VOR der Zusammenfassung
           # ab - ausgerechnet bei einem FAIL fehlte sie. Exit-Code merken, Zusammenfassung schreiben, dann beenden.
           set +e
-          swift test --filter 'OnboardingPlanMatrixTests|OnboardingPlanRecommendationTests|PlanEvidenceReportTests|PlanQualityTests|PlanConflictVisibilityTests|PlanPreviewSaveConsistencyTests|FixedWeekdayCoverageTests|PrescriptionUnitConsistencyTests|PrescriptionUnitLifecycleTests|LocationSwitchAlternativesTests' 2>&1 | tee plan-quality-report.log
+          swift test --filter 'OnboardingPlanMatrixTests|OnboardingPlanRecommendationTests|PlanEvidenceReportTests|PlanQualityTests|PlanConflictVisibilityTests|PlanPreviewSaveConsistencyTests|FixedWeekdayCoverageTests|PrescriptionUnitConsistencyTests|PrescriptionUnitLifecycleTests|LocationSwitchAlternativesTests|PlanExperienceReportTests' 2>&1 | tee plan-quality-report.log
           rc=${PIPESTATUS[0]}
           set -e
           {
