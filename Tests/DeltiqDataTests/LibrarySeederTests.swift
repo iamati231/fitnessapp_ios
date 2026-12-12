@@ -7,7 +7,7 @@ import DeltiqCore
 /// README 2.35: `LibrarySeeder` selbst hatte bisher keine Tests - genau das
 /// liess den Bug durchrutschen, den der Review vor dem Commit gefunden hat
 /// (`seedIfNeeded` seedet nur ein komplett leeres Library-Set; neue
-/// `ExerciseLibraryData.all`-Eintraege wie "Lauf-Intervall"/"Rad-Intervall"
+/// `ExerciseLibraryData.all`-Eintraege wie "Run Interval"/"Cycling Interval"
 /// waren fuer jeden Bestandsnutzer dauerhaft unsichtbar im Bibliotheks-
 /// Picker, weil der ausschliesslich die persistierte `ExerciseTemplate`-
 /// Tabelle abfragt, nicht `ExerciseLibraryData.all` direkt).
@@ -50,7 +50,7 @@ final class LibrarySeederTests: XCTestCase {
     // MARK: - README 2.35: backfillNewLibraryEntriesIfNeeded
 
     /// Simuliert einen Bestandsnutzer: die persistierte Library wurde vor
-    /// "Lauf-Intervall"/"Rad-Intervall" geseedet (beide Namen fehlen), der
+    /// "Run Interval"/"Cycling Interval" geseedet (beide Namen fehlen), der
     /// Rest ist wie gewohnt vorhanden. `seedIfNeeded` wuerde hier nichts tun
     /// (`existing > 0`) - genau der Bug, den der Backfill beheben muss.
     private func seedLibraryMissing(_ missingNames: Set<String>) {
@@ -71,8 +71,8 @@ final class LibrarySeederTests: XCTestCase {
     }
 
     func testBackfillAddsExerciseMissingSinceLastSeed() {
-        seedLibraryMissing(["Lauf-Intervall", "Rad-Intervall"])
-        XCTAssertFalse(systemTemplateNames().contains("Lauf-Intervall"))
+        seedLibraryMissing(["Run Interval", "Cycling Interval"])
+        XCTAssertFalse(systemTemplateNames().contains("Run Interval"))
 
         let updated = LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: context)
 
@@ -85,17 +85,17 @@ final class LibrarySeederTests: XCTestCase {
     /// zeigt `TimedWorkoutPlayerView` "Wdh." statt "Sek." fuer die neue
     /// wiederholte Cardio-Runde.
     func testBackfilledEntryCarriesIsTimeBasedAndIsCardioFlags() {
-        seedLibraryMissing(["Lauf-Intervall"])
+        seedLibraryMissing(["Run Interval"])
         LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: context)
 
-        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Lauf-Intervall" })
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Run Interval" })
         let template = try? context.fetch(descriptor).first
         XCTAssertEqual(template?.isTimeBased, true)
         XCTAssertEqual(template?.isCardio, true)
     }
 
     func testBackfillIsIdempotent() {
-        seedLibraryMissing(["Lauf-Intervall", "Rad-Intervall"])
+        seedLibraryMissing(["Run Interval", "Cycling Interval"])
         LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: context)
         let secondPassUpdated = LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: context)
 
@@ -113,7 +113,7 @@ final class LibrarySeederTests: XCTestCase {
     /// beeinflussen - er filtert auf `isCustom == false` und arbeitet
     /// ausschliesslich gegen `ExerciseLibraryData.all`.
     func testBackfillDoesNotTouchCustomTemplates() {
-        seedLibraryMissing(["Lauf-Intervall", "Rad-Intervall"])
+        seedLibraryMissing(["Run Interval", "Cycling Interval"])
         context.insert(ExerciseTemplate(name: "Meine eigene Uebung", equipment: .bodyweight, primaryMuscle: .core, isCustom: true))
 
         _ = LibrarySeeder.backfillNewLibraryEntriesIfNeeded(in: context)
@@ -133,7 +133,7 @@ final class LibrarySeederTests: XCTestCase {
     func testDeduplicateRemovesExcessSystemTemplateCopies() {
         for _ in 0..<5 {
             context.insert(ExerciseTemplate(
-                name: "Bankdrücken", equipment: .barbell, primaryMuscle: .chest,
+                name: "Bench Press", equipment: .barbell, primaryMuscle: .chest,
                 isCustom: false, localizationKey: "exercise.name.benchpress"
             ))
         }
@@ -141,7 +141,7 @@ final class LibrarySeederTests: XCTestCase {
         let removed = LibrarySeeder.deduplicateTemplatesIfNeeded(in: context)
 
         XCTAssertEqual(removed, 4)
-        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Bankdrücken" })
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Bench Press" })
         XCTAssertEqual(try context.fetchCount(descriptor), 1)
     }
 
@@ -149,9 +149,9 @@ final class LibrarySeederTests: XCTestCase {
     /// Uebung darf niemals geloescht werden — Nutzer duerfen bewusst eigene
     /// Uebungen gleich benennen wie eine Library-Uebung.
     func testDeduplicateNeverTouchesCustomTemplateWithSameName() {
-        context.insert(ExerciseTemplate(name: "Bankdrücken", equipment: .barbell, primaryMuscle: .chest, isCustom: false))
-        context.insert(ExerciseTemplate(name: "Bankdrücken", equipment: .barbell, primaryMuscle: .chest, isCustom: false))
-        let custom = ExerciseTemplate(name: "Bankdrücken", equipment: .dumbbell, primaryMuscle: .chest, isCustom: true)
+        context.insert(ExerciseTemplate(name: "Bench Press", equipment: .barbell, primaryMuscle: .chest, isCustom: false))
+        context.insert(ExerciseTemplate(name: "Bench Press", equipment: .barbell, primaryMuscle: .chest, isCustom: false))
+        let custom = ExerciseTemplate(name: "Bench Press", equipment: .dumbbell, primaryMuscle: .chest, isCustom: true)
         context.insert(custom)
 
         let removed = LibrarySeeder.deduplicateTemplatesIfNeeded(in: context)
@@ -164,7 +164,7 @@ final class LibrarySeederTests: XCTestCase {
 
     func testDeduplicateIsIdempotent() {
         for _ in 0..<3 {
-            context.insert(ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads, isCustom: false))
+            context.insert(ExerciseTemplate(name: "Back Squat", equipment: .barbell, primaryMuscle: .quads, isCustom: false))
         }
         _ = LibrarySeeder.deduplicateTemplatesIfNeeded(in: context)
         let secondPass = LibrarySeeder.deduplicateTemplatesIfNeeded(in: context)
@@ -175,18 +175,18 @@ final class LibrarySeederTests: XCTestCase {
     /// stellt sicher, dass die Gruppierung nicht uebergreifend verwechselt.
     func testDeduplicateHandlesMultipleNameGroupsIndependently() {
         for _ in 0..<3 {
-            context.insert(ExerciseTemplate(name: "Bankdrücken", equipment: .barbell, primaryMuscle: .chest, isCustom: false))
+            context.insert(ExerciseTemplate(name: "Bench Press", equipment: .barbell, primaryMuscle: .chest, isCustom: false))
         }
         for _ in 0..<2 {
-            context.insert(ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads, isCustom: false))
+            context.insert(ExerciseTemplate(name: "Back Squat", equipment: .barbell, primaryMuscle: .quads, isCustom: false))
         }
         context.insert(ExerciseTemplate(name: "Klimmzug", equipment: .bodyweight, primaryMuscle: .back, isCustom: false))
 
         let removed = LibrarySeeder.deduplicateTemplatesIfNeeded(in: context)
 
         XCTAssertEqual(removed, 3, "2 ueberzaehlige Bankdruecken + 1 ueberzaehlige Kniebeuge")
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Bankdrücken" })), 1)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Kniebeuge" })), 1)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Bench Press" })), 1)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Back Squat" })), 1)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Klimmzug" })), 1)
     }
 
@@ -215,13 +215,13 @@ final class LibrarySeederTests: XCTestCase {
     /// Cycling-Template wird als .cycling klassifiziert, nicht als Running.
     func testBackfillExerciseSportKindUsesTemplateIDForCycling() throws {
         let template = ExerciseTemplate(
-            name: "Radfahren (outdoor)", equipment: .bodyweight, primaryMuscle: .quads,
+            name: "Outdoor Cycling", equipment: .bodyweight, primaryMuscle: .quads,
             isCardio: true, enduranceSportKind: .cycling, isSystemProvided: true
         )
         context.insert(template)
         let day = TrainingDay(name: "Bike", weekday: 2, type: .fullBody)
         context.insert(day)
-        let exercise = Exercise(name: "Radfahren (outdoor)", exerciseTemplateID: template.id, isCardio: true, day: day)
+        let exercise = Exercise(name: "Outdoor Cycling", exerciseTemplateID: template.id, isCardio: true, day: day)
         context.insert(exercise)
         try context.save()
 
@@ -249,7 +249,9 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertNil(exercise.enduranceSportKind)
     }
 
-    /// Exercise ohne exerciseTemplateID bleibt nil — kein Raten aus Namen.
+    /// Exercise ohne exerciseTemplateID und ohne passendes System-Template bleibt nil.
+    /// (Nach PR #303 greift der Name-Fallback, aber hier existiert kein System-Template,
+    /// das den Namen "Easy Run" trüge — daher kein Treffer.)
     func testBackfillExerciseSportKindIgnoresExerciseWithoutTemplateID() throws {
         let day = TrainingDay(name: "Run", weekday: 1, type: .fullBody)
         context.insert(day)
@@ -381,6 +383,36 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(secondPass, 0)
     }
 
+    /// PR #303 Kernszenario: Exercise hat exerciseTemplateID, die aber auf ein
+    /// nicht mehr existierendes Template zeigt (Dedup-Migration hat das Original
+    /// geloescht). Vor dem Fix griff der Name-Fallback nie, weil er hinter einem
+    /// `exerciseTemplateID == nil`-Guard versteckt war. Nach dem Fix liefert
+    /// `flatMap { sportKindByTemplateID[$0] }` nil fuer die verwaiste ID, und
+    /// der `??`-Operator faellt auf `sportKindByName` durch.
+    func testBackfillSportKindFallsBackToNameWhenTemplateIDIsStale() throws {
+        let template = ExerciseTemplate(
+            name: "Outdoor Run", equipment: .bodyweight, primaryMuscle: .quads,
+            isCardio: true, enduranceSportKind: .running, isSystemProvided: true
+        )
+        context.insert(template)
+        let day = TrainingDay(name: "Run", weekday: 1, type: .fullBody)
+        context.insert(day)
+        // exerciseTemplateID zeigt auf UUID ohne passendes Template (verwaist nach Dedup-Migration)
+        let staleID = UUID()
+        let exercise = Exercise(name: "Outdoor Run", exerciseTemplateID: staleID, isCardio: true, day: day)
+        context.insert(exercise)
+        try context.save()
+
+        let firstPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
+
+        XCTAssertEqual(firstPass, 1, "Name-Fallback soll greifen wenn exerciseTemplateID ins Leere zeigt")
+        XCTAssertEqual(exercise.enduranceSportKind, .running)
+
+        // Idempotenz
+        let secondPass = LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: context)
+        XCTAssertEqual(secondPass, 0)
+    }
+
     // MARK: - Modul-7-Audit: backfillCustomExerciseMetadataIfNeeded darf nie ueber den Namen matchen
 
     /// Eine pending SYSTEM-Exercise (`primaryMuscleRaw == nil`, ID-Backfill
@@ -474,6 +506,71 @@ final class LibrarySeederTests: XCTestCase {
 
         XCTAssertEqual(updated, 1)
         XCTAssertEqual(log.exerciseNameSnapshot, "Mein Bankdruecken-Variant")
+    }
+
+    // MARK: - Issue #314: syncDeactivationFlagsIfNeeded
+
+    /// Simuliert einen Bestandsnutzer, dessen Library VOR der T-Bar-Rudern-
+    /// Deaktivierung geseedet wurde - `seedLibraryMissing` setzt `isDeactivated`
+    /// nie (immer `false`), unabhaengig vom aktuellen Spec-Wert in
+    /// `ExerciseLibraryData.all`, genau wie eine echte Bestandszeile vor dem
+    /// ersten Sync.
+    func testSyncDeactivationFlagsDeactivatesExistingRowWhenSpecBecameDeactivated() {
+        seedLibraryMissing([])
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "T-Bar Row" })
+        XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, false, "Fixture-Annahme: Bestandszeile startet aktiv")
+
+        let updated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+
+        // Dynamisch statt hartkodiert (vgl. testSeedIfNeededIsNoOpWhenSystemTemplatesAlreadyExist):
+        // seedLibraryMissing seedet JEDE Zeile mit isDeactivated=false, der Sync muss also
+        // jede aktuell deaktivierte Spec im echten Katalog einmal umklappen, nicht nur "T-Bar Row".
+        XCTAssertEqual(updated, ExerciseLibraryData.all.filter(\.isDeactivated).count)
+        XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, true)
+    }
+
+    func testSyncDeactivationFlagsIsIdempotent() {
+        seedLibraryMissing([])
+        LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+        let secondPassUpdated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+        XCTAssertEqual(secondPassUpdated, 0, "zweiter Aufruf darf nichts mehr finden")
+    }
+
+    /// Bidirektional, kein Einmal-Backfill wie die uebrigen Funktionen in
+    /// dieser Datei: eine Zeile, die lokal als deaktiviert markiert ist,
+    /// obwohl die aktuelle Spec das nicht mehr vorsieht (z.B. eine fruehere
+    /// Deaktivierung wurde in einem spaeteren PR zurueckgenommen), muss
+    /// wieder re-aktiviert werden.
+    func testSyncDeactivationFlagsReactivatesRowNoLongerFlaggedInSpec() {
+        seedLibraryMissing([])
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.name == "Bench Press" })
+        guard let template = try? context.fetch(descriptor).first else {
+            return XCTFail("'Bankdrücken' fehlt im Katalog")
+        }
+        template.isDeactivated = true
+
+        let updated = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+
+        // Bidirektional (siehe Doc-Kommentar oben): neben der erzwungenen
+        // "Bench Press"-Reaktivierung klappt derselbe Sync-Lauf auch jede andere
+        // Zeile um, deren Spec aktuell isDeactivated=true ist (seedLibraryMissing
+        // seedet alle als false) - dynamisch statt hartkodiert, siehe Test oben.
+        XCTAssertEqual(updated, ExerciseLibraryData.all.filter(\.isDeactivated).count + 1)
+        XCTAssertEqual(try? context.fetch(descriptor).first?.isDeactivated, false)
+    }
+
+    /// Das Fetch-Predicate filtert auf `isCustom == false` - eine Custom-
+    /// Uebung mit zufaelligem Namensgleichstand darf der Sync nie anfassen.
+    func testSyncDeactivationFlagsNeverTouchesCustomTemplates() {
+        seedLibraryMissing([])
+        context.insert(ExerciseTemplate(name: "T-Bar Row", equipment: .barbell, primaryMuscle: .back, isCustom: true, isDeactivated: false))
+
+        _ = LibrarySeeder.syncDeactivationFlagsIfNeeded(in: context)
+
+        let customDescriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.isCustom == true })
+        let customTemplates = (try? context.fetch(customDescriptor)) ?? []
+        XCTAssertEqual(customTemplates.count, 1)
+        XCTAssertEqual(customTemplates.first?.isDeactivated, false, "Custom-Uebung mit gleichem Namen darf vom Sync nicht beeinflusst werden")
     }
 }
 #endif

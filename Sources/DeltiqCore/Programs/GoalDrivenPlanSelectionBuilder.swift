@@ -54,11 +54,9 @@ public enum GoalDrivenPlanSelectionBuilder {
         public enum Resolution: String, CaseIterable, Sendable {
             /// Tage anders verteilen (z. B. eine Disziplin seltener).
             case changeDistribution
-            /// Bewusst einen zusaetzlichen Tag/Woche erlauben.
             case allowExtraDay
             /// Laufziel/Sportartauswahl aendern.
             case changeGoal
-            /// Nichts aendern, aktuellen Zustand/Plan vorerst beibehalten.
             case keepExistingPlan
         }
         public let requiredDays: Int
@@ -95,16 +93,21 @@ public enum GoalDrivenPlanSelectionBuilder {
     /// und VOR Koerpergewicht ein - freie Gewichte bleiben die bevorzugte
     /// Wahl, wenn mehrere Optionen vorhanden sind, aber eine Maschine ist
     /// weiterhin "mehr Ausstattung" als der universelle Koerpergewicht-
-    /// Fallback.
+    /// Fallback. Unabhaengiges Review PR #309, Phase 2 Teil 2:
+    /// Kabel/Band reihen sich aus demselben Grund NACH Maschine ein - ohne
+    /// diesen Fix landete ein reiner Kabel-/Band-Nutzer hier (nicht nur in
+    /// `preferredStrengthKinds` unten) still bei `.bodyweight`.
     public static func preferredStrengthKind(from equipmentPreferences: Set<Equipment>) -> TrainingTypeKind {
         if equipmentPreferences.contains(.barbell) { return .barbell }
         if equipmentPreferences.contains(.dumbbell) { return .dumbbell }
         if equipmentPreferences.contains(.kettlebell) { return .kettlebell }
         if equipmentPreferences.contains(.machine) { return .machine }
+        if equipmentPreferences.contains(.cable) { return .cable }
+        if equipmentPreferences.contains(.band) { return .band }
         return .bodyweight
     }
 
-    /// Bugfix (Epic #3.1): `preferredStrengthKind` above picks exactly ONE
+    /// `preferredStrengthKind` above picks exactly ONE
     /// kind by priority and discards the rest — selecting "Kurzhantel +
     /// Kettlebell" silently produced a Kurzhantel-only plan, and the
     /// selection ORDER (which equipment the user happened to tap first) had
@@ -120,23 +123,10 @@ public enum GoalDrivenPlanSelectionBuilder {
     /// Falls back to `[.bodyweight]` under the same conditions
     /// `preferredStrengthKind` falls back to it (no matching equipment
     /// selected).
-    ///
-    /// writing-block.md Punkt 3.2: `.machine` is included as of this fix
-    /// (28 Katalog-Uebungen, 9 von 10 Muskelgruppen abgedeckt). `cable`/
-    /// `band` are deliberately still not: the Plan Generator's
-    /// `TrainingTypeKind` has no corresponding case for them (see its own
-    /// doc comment for the concrete catalog-coverage numbers — `cable` has
-    /// zero leg exercises, `band` covers only 4 of 10 muscle groups). Adding
-    /// a case for either without first expanding the exercise library would
-    /// just trade today's "silently falls back to bodyweight" problem for a
-    /// differently-silent "plan with no leg day"/"plan missing half the
-    /// body" problem — a separate, larger piece of work, not a regression
-    /// introduced here. Selecting only `cable`/`band` still falls through to
-    /// `[.bodyweight]`, unchanged.
     public static func preferredStrengthKinds(from equipmentPreferences: Set<Equipment>) -> [TrainingTypeKind] {
         let priorityOrder: [(Equipment, TrainingTypeKind)] = [
             (.barbell, .barbell), (.dumbbell, .dumbbell), (.kettlebell, .kettlebell),
-            (.machine, .machine), (.bodyweight, .bodyweight)
+            (.machine, .machine), (.cable, .cable), (.band, .band), (.bodyweight, .bodyweight)
         ]
         let matched = priorityOrder.filter { equipmentPreferences.contains($0.0) }.map(\.1)
         return matched.isEmpty ? [.bodyweight] : matched
@@ -172,12 +162,6 @@ public enum GoalDrivenPlanSelectionBuilder {
 
         switch goal {
         case .hypertrophy, .strength, .functional, .weightLoss:
-            // Device-Bugreport "Plan wird nach Geraeteart statt
-            // Trainingstagen aufgeteilt": ALLE gewaehlten Gerätearten bilden
-            // GEMEINSAM den Uebungspool einer einzigen Selection ueber die
-            // ganze Woche - sie sind kein Grund mehr, die Woche in separate,
-            // pro-Geraeteart exklusive Tage aufzuteilen (siehe
-            // `preferredStrengthKinds`-Doc oben).
             let kinds = preferredStrengthKinds(from: equipmentPreferences)
             let pool: Set<Equipment>? = kinds.count > 1 ? Set(kinds.compactMap(\.equipmentFilter)) : nil
             return [PlanGeneratorTypeSelection(
@@ -196,28 +180,11 @@ public enum GoalDrivenPlanSelectionBuilder {
         case .hybrid:
             let modality = enduranceModality ?? .running
             let enduranceKinds = modality.trainingTypeKinds
-            // Bugfix (Hybrid/Kraft+Ausdauer Equipment-Pool): dasselbe Muster
-            // wie beim reinen Kraft-Zweig oben — mehrere gewaehlte Geraetearten
-            // bilden EINEN gemeinsamen Pool, kein stilles "nur die erstbeste".
             let strengthKinds = preferredStrengthKinds(from: equipmentPreferences)
             let strengthPool: Set<Equipment>? = strengthKinds.count > 1
                 ? Set(strengthKinds.compactMap(\.equipmentFilter)) : nil
             var strengthDays = Int((Double(totalDaysPerWeek) / 2).rounded(.up))
             var enduranceDays = totalDaysPerWeek - strengthDays
-            // A12-Fix (docs/DELTIQ_DEVICE_ACCEPTANCE.md, Runde 11): die
-            // Ausdauer-Haelfte reichte bei "Beides" (2 Disziplinen) nicht
-            // immer fuer beide gewaehlten Sportarten - z. B. bei 3
-            // Default-Tagen bekam Kraft 2, Ausdauer nur 1, und
-            // `enduranceSelections` liess Radfahren dann MIT NULL Tagen
-            // komplett und ohne Meldung aus der Auswahl fallen. Fix: Kraft
-            // gibt genau so viele Tage ab, wie noetig, damit jede gewaehlte
-            // Ausdauer-Disziplin mindestens einen Tag bekommt - aber
-            // niemals auf 0 (siehe `requiredMinimumDays`-Guard unten, der
-            // diesen Fall als echten `distributionConflict` an den
-            // Aufrufer zurueckgibt statt hier stillschweigend auf 0 Kraft
-            // zu gehen). Bei genau EINER Ausdauer-Disziplin (Normalfall)
-            // greift diese Korrektur nie (enduranceDays reicht dafuer
-            // immer) - keine Verhaltensaenderung fuer A03/A06/A08.
             if enduranceDays < enduranceKinds.count {
                 let shortfall = enduranceKinds.count - enduranceDays
                 guard strengthDays - shortfall >= 1 else {

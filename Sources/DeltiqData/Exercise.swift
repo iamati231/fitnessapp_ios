@@ -6,7 +6,7 @@ import DeltiqCore
 @Model
 public final class Exercise {
     /// **System-Name** — der deutsche Library-Eintrag-Name beim Adopt
-    /// (z.B. "Bankdrücken"). Wird intern fuer Library-Lookups verwendet
+    /// (z.B. "Bench Press"). Wird intern fuer Library-Lookups verwendet
     /// (ExerciseLibraryData.first(where: $0.name == name) liefert die
     /// Belastungsfaktoren + localizationKey). Der User soll diesen Wert
     /// NIE direkt sehen — Display-Pfad geht ueber `displayName`-Extension,
@@ -14,7 +14,7 @@ public final class Exercise {
     /// Catalog-Eintrag faellt.
     public var name: String
 
-    /// Settings-Epic Phase 6 (EXLIB-07/09): stabile Rueckreferenz auf die
+    /// Stabile Rueckreferenz auf die
     /// `ExerciseTemplate`, von der diese Plan-Uebung adoptiert wurde. Wird
     /// beim Adoptieren gesetzt (`DayEditorView.addExercise(from:)`,
     /// `ActiveWorkoutView.addAdHocExercise(from:)`) und bleibt stabil, auch
@@ -27,7 +27,7 @@ public final class Exercise {
     /// (Loeschen einer Vorlage darf Logs/PRs strukturell nie mitloeschen).
     public var exerciseTemplateID: UUID?
 
-    /// DEL-125: User-Custom-Override des Anzeigenamens.
+    /// User-Custom-Override des Anzeigenamens.
     /// Nil = User hat den Namen NICHT geaendert, Display zeigt den lokalisierten
     /// System-Namen (via `name` -> Library-Lookup -> Catalog-Key).
     /// Non-nil = User hat im Editor einen eigenen Namen getippt (z.B. "Mein
@@ -49,7 +49,7 @@ public final class Exercise {
     /// True for isometric/time-based exercises (Plank, Wall Sit) — reps record seconds (F161).
     public var isTimeBased: Bool
 
-    /// DEL-049: Urlaubs-Modus / Equipment-Wechsel Snapshot.
+    /// Urlaubs-Modus / Equipment-Wechsel Snapshot.
     /// True wenn diese Uebung NICHT mehr im aktiven Plan-Slot steht, sondern
     /// als Fallback aufgehoben wird, weil sie durch eine Alternative ersetzt
     /// wurde (z.B. Bankdruecken im Gym-Plan → Liegestuetze im BW-Modus).
@@ -58,14 +58,14 @@ public final class Exercise {
     /// Relationship bleibt erhalten — wir verlieren also KEINE Historie.
     public var isArchived: Bool = false
 
-    /// DEL-049: Wenn diese Uebung als Ersatz fuer eine andere eingefuegt wurde
+    /// Wenn diese Uebung als Ersatz fuer eine andere eingefuegt wurde
     /// (Top-Down-Migration), zeigt das Property auf das Original. Beim
     /// Rueckweg ("Urlaub zu Ende") liest der Migrator dieses Feld, hebt das
     /// Original wieder aktiv und entsorgt die Ersatz-Uebung — inklusive
     /// Restore des letzten bekannten Arbeitsgewichts via Original-Logs.
     public var swappedFromOriginal: Exercise?
 
-    /// Issue #12: True wenn diese Uebung per `.keep`-Pfad (inkompatibel, keine
+    /// True wenn diese Uebung per `.keep`-Pfad (inkompatibel, keine
     /// Alternative) archiviert wurde — also kein `swappedFromOriginal`-Link
     /// existiert. Ermoeglicht Restore beim Rueckweg ohne dangling-Reference.
     /// Default `false` → Lightweight-Migration fuer Bestand konfliktfrei.
@@ -95,12 +95,12 @@ public final class Exercise {
 
     // MARK: - DEL-058 Cardio-Targets
 
-    /// DEL-058: Ziel-Distanz in km fuer Cardio-Uebungen (z.B. Easy Run 5 km).
+    /// Ziel-Distanz in km fuer Cardio-Uebungen (z.B. Easy Run 5 km).
     /// Nil bei Strength + Time-Based. Wird als Placeholder im CardioSetRow
     /// angezeigt; der User kann beliebig daneben loggen.
     public var targetDistanceKm: Double?
 
-    /// DEL-058: Ziel-Dauer in Minuten — vor allem fuer Easy/Long-Runs ohne
+    /// Ziel-Dauer in Minuten — vor allem fuer Easy/Long-Runs ohne
     /// fixe Distanz ("30 Min Easy"). Nil bei Strength.
     public var targetDurationMinutes: Int?
 
@@ -114,7 +114,7 @@ public final class Exercise {
     /// Einheiten. Lightweight-Migration: nil-Default.
     public var coachingRationale: String? = nil
 
-    /// DEL-155: Gewaehltes Cardio-Equipment (Laufband / Fahrrad / Ergometer /
+    /// Gewaehltes Cardio-Equipment (Laufband / Fahrrad / Ergometer /
     /// Rudergeraet / kein Geraet). Persistiert als String-RawValue fuer
     /// Lightweight-Migration; `nil` = noch nicht gesetzt (Bestandsdaten +
     /// frisch angelegte Uebungen) → Computed Property liefert `.none`.
@@ -144,7 +144,7 @@ public final class Exercise {
 
     // MARK: - DEL-159 Custom-Exercise-Metadaten
 
-    /// DEL-159: Primaer-Muskel-Override pro Uebung. Vorher lag der Muskel NUR
+    /// Primaer-Muskel-Override pro Uebung. Vorher lag der Muskel NUR
     /// auf `ExerciseTemplate` — Custom-Uebungen hatten keinen, sodass der
     /// DayAnalyzer (Muscle-Focus via Library-Namens-Lookup) sie nicht
     /// einordnen konnte. Wird beim Custom-Anlegen aus dem Erstell-Sheet
@@ -152,54 +152,47 @@ public final class Exercise {
     /// zurueck (System-Uebungen). Persistiert als String-RawValue.
     public var primaryMuscleRaw: String? = nil
 
-    /// Typisierter Accessor. `nil` wenn kein Override gesetzt ist.
     public var primaryMuscle: MuscleGroup? {
         get { primaryMuscleRaw.flatMap(MuscleGroup.init(rawValue:)) }
         set { primaryMuscleRaw = newValue?.rawValue }
     }
 
-    /// DEL-159: Equipment-Override pro Uebung (analog `primaryMuscle`). Vorher
+    /// Equipment-Override pro Uebung (analog `primaryMuscle`). Vorher
     /// nur auf dem Template. Treibt die Picker-Anzeige + spaetere Filter.
     /// `nil` = nicht gesetzt.
     public var equipmentRaw: String? = nil
 
-    /// Typisierter Accessor. `nil` wenn kein Override gesetzt ist.
     public var equipment: Equipment? {
         get { equipmentRaw.flatMap(Equipment.init(rawValue:)) }
         set { equipmentRaw = newValue?.rawValue }
     }
 
-    /// Audit-Fix (Lean): war identisch in `SetRow.swift` und
-    /// `ExerciseCard.swift` dupliziert. DEL-159-Override gewinnt, sonst
-    /// Library-Lookup ueber den System-Namen.
     public var isBarbellExercise: Bool {
         if let equipment {
             return equipment == .barbell
         }
-        return ExerciseLibraryData.all.first { $0.name == name }?.equipment == .barbell
+        return ExerciseLibraryData.byName[name]?.equipment == .barbell
     }
 
-    /// DEL-200: Snapshot des Arbeitsgewichts VOR einer Deload-Woche.
+    /// Snapshot des Arbeitsgewichts VOR einer Deload-Woche.
     /// Non-nil = Deload aktiv für diese Übung; `DeloadManager.endDeload`
     /// schreibt den Wert zurück nach `suggestedWeight` und nullt das Feld.
     /// Default nil → Lightweight-Migration für Bestand.
     public var deloadOriginalWeight: Double? = nil
 
-    /// DEL-083: Superset-Gruppe. Uebungen mit der gleichen UUID werden im
+    /// Superset-Gruppe. Uebungen mit der gleichen UUID werden im
     /// Workout abwechselnd ausgefuehrt (A1, B1, A2, B2 statt A1, A2, A3,
     /// B1, B2, B3). Plan-Editor setzt die UUID via Swipe-Action "Link"; nil
     /// = standalone-Uebung wie bisher.
     public var supersetId: UUID?
 
-    /// DEL-087: Welche Rolle hat dieser Lift im Workout-Flow? Default
+    /// Welche Rolle hat dieser Lift im Workout-Flow? Default
     /// `.workingSet` (Standard-Arbeitssatz). Warmup + Cooldown werden vom
     /// Progressions-Algorithmus (`ProgressionApplicator`) geskippt und im
     /// UI grau-abgeschwaecht gerendert. Persistiert als String (Codable
     /// rawValue), damit SwiftData-Lightweight-Migration funktioniert.
     public var roleRaw: String = ExerciseRole.workingSet.rawValue
 
-    /// Computed Convenience — UI nutzt das, statt mit rawValue zu hantieren.
-    /// Setter mapped via rawValue zurueck.
     public var role: ExerciseRole {
         get { ExerciseRole(rawValue: roleRaw) ?? .workingSet }
         set { roleRaw = newValue.rawValue }
@@ -244,7 +237,6 @@ public final class Exercise {
     /// Bestmoeglichkeit zurueck.
     public var instanceID: UUID?
 
-    /// swiftui-pro-Review (Deltiq-Abnahme): stabile `ForEach`/`List`-Identitaet.
     /// `persistentModelID` ist NICHT ueber eine Objekt-Lebenszeit hinweg
     /// `==`-stabil (ein frisch inserierter, noch nicht gespeicherter
     /// Datensatz hat eine temporaere ID, die sich beim naechsten Save gegen
@@ -257,7 +249,7 @@ public final class Exercise {
         instanceID.map(AnyHashable.init) ?? AnyHashable(persistentModelID)
     }
 
-    /// DEL-051: HEILIGE HISTORIE. Frueher `.cascade` — beim Loeschen einer
+    /// HEILIGE HISTORIE. Frueher `.cascade` — beim Loeschen einer
     /// Plan-Uebung (manuell oder via Day/Plan-Cascade) gingen die ExerciseLog-
     /// Eintraege gleich mit weg, was Bestleistungen vernichtet hat. Jetzt
     /// `.nullify`: die Logs verlieren nur ihren `exercise`-Backref-Pointer,
@@ -293,14 +285,12 @@ public final class Exercise {
         targetDurationMinutes: Int? = nil,
         supersetId: UUID? = nil,
         role: ExerciseRole = .workingSet,
-        // DEL-098: defensive Defaults — "moderate Isolation".
         systemicFatigueFactor: Double = 0.35,
         localMuscleDamageFactor: Double = 0.35,
         cnsDemandFactor: Double = 0.25,
         axialLoadFactor: Double = 0.20,
         technicalComplexityFactor: Double = 0.30,
         recoveryClass: ExerciseRecoveryClass = .medium,
-        // DEL-159: optionale Custom-Metadaten-Overrides.
         primaryMuscle: MuscleGroup? = nil,
         equipment: Equipment? = nil,
         day: TrainingDay? = nil

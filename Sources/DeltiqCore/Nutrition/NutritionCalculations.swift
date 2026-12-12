@@ -87,7 +87,6 @@ public struct GoalProgress: Sendable, Equatable {
     /// rounding convention elsewhere in the app.
     public var percent: Int { goal > 0 ? Int((current / goal * 100).rounded()) : 0 }
 
-    /// How much is left to reach the goal; floored at 0 once met or exceeded.
     public var remaining: Double { max(goal - current, 0) }
 }
 

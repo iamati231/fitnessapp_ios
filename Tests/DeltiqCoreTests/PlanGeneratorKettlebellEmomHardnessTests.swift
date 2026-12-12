@@ -52,7 +52,11 @@ final class PlanGeneratorKettlebellEmomHardnessTests: XCTestCase {
 
         XCTAssertFalse(body.contains("experience: .intermediate"),
                        "die Haerteberechnung darf die Experience-Stufe nicht mehr hartcodieren")
-        XCTAssertTrue(body.contains("strengthHardness(spec, sets: 3, experience: experience)"),
+        // Phase 3 (Issue #310, "Tatsaechliches Zeitbudget"): `sets` skaliert
+        // seither zusaetzlich mit der tatsaechlichen Rundenzahl (`rounds`)
+        // statt hartcodiert `3` zu sein - die `experience`-Variable bleibt
+        // unveraendert durchgereicht, was dieser Test weiterhin prueft.
+        XCTAssertTrue(body.contains("strengthHardness(spec, sets: rounds, experience: experience)"),
                       "die Haerteberechnung muss die uebergebene experience-Variable verwenden")
     }
 

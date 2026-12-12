@@ -4,7 +4,10 @@
     {
       "id": "chicken_rice_bowl",
       "nameKey": "recipe.chicken_rice_bowl.name",
-      "mealTypes": ["lunch", "dinner"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": true,
@@ -12,166 +15,350 @@
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "chicken_breast_cooked", "amountGrams": 150},
-        {"ingredientID": "rice_basmati_cooked",   "amountGrams": 180},
-        {"ingredientID": "broccoli_cooked",        "amountGrams": 100},
-        {"ingredientID": "olive_oil",              "amountGrams": 10}
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "rice_basmati_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "oatmeal_berry_skyr",
       "nameKey": "recipe.oatmeal_berry_skyr.name",
-      "mealTypes": ["breakfast"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["gluten", "lactose"],
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "oats",      "amountGrams": 80},
-        {"ingredientID": "skyr",      "amountGrams": 150},
-        {"ingredientID": "blueberry", "amountGrams": 80},
-        {"ingredientID": "banana",    "amountGrams": 50}
+        {
+          "ingredientID": "oats",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "skyr",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 50
+        }
       ]
     },
     {
       "id": "red_lentil_soup",
       "nameKey": "recipe.red_lentil_soup.name",
-      "mealTypes": ["lunch", "dinner"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 30,
       "ingredients": [
-        {"ingredientID": "lentils_cooked", "amountGrams": 400},
-        {"ingredientID": "tomato_raw",     "amountGrams": 200},
-        {"ingredientID": "onion_raw",      "amountGrams": 100},
-        {"ingredientID": "garlic_raw",     "amountGrams": 10},
-        {"ingredientID": "olive_oil",      "amountGrams": 15}
+        {
+          "ingredientID": "lentils_cooked",
+          "amountGrams": 400
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 10
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "greek_yogurt_bowl",
       "nameKey": "recipe.greek_yogurt_bowl.name",
-      "mealTypes": ["breakfast", "snack"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["lactose", "nuts"],
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "yogurt_greek", "amountGrams": 200},
-        {"ingredientID": "blueberry",    "amountGrams": 80},
-        {"ingredientID": "strawberry",   "amountGrams": 80},
-        {"ingredientID": "almonds",      "amountGrams": 20}
+        {
+          "ingredientID": "yogurt_greek",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "strawberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "almonds",
+          "amountGrams": 20
+        }
       ]
     },
     {
       "id": "tuna_salad",
       "nameKey": "recipe.tuna_salad.name",
-      "mealTypes": ["lunch"],
-      "dietaryTags": ["pescetarian"],
-      "allergens": ["fish"],
+      "mealTypes": [
+        "lunch"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish"
+      ],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
       "ingredients": [
-        {"ingredientID": "tuna_canned_water", "amountGrams": 150},
-        {"ingredientID": "tomato_raw",        "amountGrams": 100},
-        {"ingredientID": "cucumber_raw",      "amountGrams": 100},
-        {"ingredientID": "olive_oil",         "amountGrams": 15}
+        {
+          "ingredientID": "tuna_canned_water",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "cucumber_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "scrambled_eggs_toast",
       "nameKey": "recipe.scrambled_eggs_toast.name",
-      "mealTypes": ["breakfast"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["eggs", "gluten"],
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "eggs",
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
       "ingredients": [
-        {"ingredientID": "egg_scrambled",    "amountGrams": 150},
-        {"ingredientID": "bread_whole_grain","amountGrams": 70},
-        {"ingredientID": "olive_oil",        "amountGrams": 5}
+        {
+          "ingredientID": "egg_scrambled",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "bread_whole_grain",
+          "amountGrams": 70
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 5
+        }
       ]
     },
     {
       "id": "banana_oat_pancakes",
       "nameKey": "recipe.banana_oat_pancakes.name",
-      "mealTypes": ["breakfast"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["gluten", "eggs", "lactose"],
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "eggs",
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
       "ingredients": [
-        {"ingredientID": "oats",         "amountGrams": 80},
-        {"ingredientID": "banana",       "amountGrams": 100},
-        {"ingredientID": "egg_whole_raw","amountGrams": 116},
-        {"ingredientID": "milk_whole",   "amountGrams": 100}
+        {
+          "ingredientID": "oats",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "egg_whole_raw",
+          "amountGrams": 116
+        },
+        {
+          "ingredientID": "milk_whole",
+          "amountGrams": 100
+        }
       ]
     },
     {
       "id": "cottage_cheese_fruit_bowl",
       "nameKey": "recipe.cottage_cheese_fruit_bowl.name",
-      "mealTypes": ["breakfast", "snack"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["lactose"],
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "cottage_cheese","amountGrams": 200},
-        {"ingredientID": "strawberry",    "amountGrams": 100},
-        {"ingredientID": "banana",        "amountGrams": 80}
+        {
+          "ingredientID": "cottage_cheese",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "strawberry",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 80
+        }
       ]
     },
     {
       "id": "avocado_toast_egg",
       "nameKey": "recipe.avocado_toast_egg.name",
-      "mealTypes": ["breakfast"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["gluten", "eggs"],
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "eggs"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
       "ingredients": [
-        {"ingredientID": "bread_whole_grain", "amountGrams": 70},
-        {"ingredientID": "avocado",           "amountGrams": 100},
-        {"ingredientID": "egg_whole_cooked",  "amountGrams": 116}
+        {
+          "ingredientID": "bread_whole_grain",
+          "amountGrams": 70
+        },
+        {
+          "ingredientID": "avocado",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "egg_whole_cooked",
+          "amountGrams": 116
+        }
       ]
     },
     {
       "id": "quark_berry_bowl",
       "nameKey": "recipe.quark_berry_bowl.name",
-      "mealTypes": ["breakfast", "snack"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["lactose"],
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "quark_lowfat","amountGrams": 200},
-        {"ingredientID": "blueberry",   "amountGrams": 100},
-        {"ingredientID": "honey",       "amountGrams": 20}
+        {
+          "ingredientID": "quark_lowfat",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 20
+        }
       ]
     },
     {
       "id": "turkey_quinoa_bowl",
       "nameKey": "recipe.turkey_quinoa_bowl.name",
-      "mealTypes": ["lunch"],
+      "mealTypes": [
+        "lunch"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": false,
@@ -179,87 +366,187 @@
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "turkey_breast_cooked","amountGrams": 150},
-        {"ingredientID": "quinoa_cooked",        "amountGrams": 150},
-        {"ingredientID": "spinach_cooked",       "amountGrams": 100},
-        {"ingredientID": "tomato_raw",           "amountGrams": 100},
-        {"ingredientID": "olive_oil",            "amountGrams": 10}
+        {
+          "ingredientID": "turkey_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "quinoa_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "spinach_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "beef_rice_stir_fry",
       "nameKey": "recipe.beef_rice_stir_fry.name",
-      "mealTypes": ["lunch", "dinner"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
       "dietaryTags": [],
-      "allergens": ["soy", "gluten"],
+      "allergens": [
+        "soy",
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "beef_mince_cooked","amountGrams": 150},
-        {"ingredientID": "rice_white_cooked","amountGrams": 180},
-        {"ingredientID": "broccoli_cooked",  "amountGrams": 150},
-        {"ingredientID": "soy_sauce",        "amountGrams": 15}
+        {
+          "ingredientID": "beef_mince_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "rice_white_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "soy_sauce",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "salmon_sweet_potato_bowl",
       "nameKey": "recipe.salmon_sweet_potato_bowl.name",
-      "mealTypes": ["lunch", "dinner"],
-      "dietaryTags": ["pescetarian"],
-      "allergens": ["fish"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
       "ingredients": [
-        {"ingredientID": "salmon_cooked",      "amountGrams": 150},
-        {"ingredientID": "sweet_potato_cooked","amountGrams": 200},
-        {"ingredientID": "spinach_cooked",     "amountGrams": 100},
-        {"ingredientID": "olive_oil",          "amountGrams": 10}
+        {
+          "ingredientID": "salmon_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "sweet_potato_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "spinach_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "chickpea_quinoa_bowl",
       "nameKey": "recipe.chickpea_quinoa_bowl.name",
-      "mealTypes": ["lunch"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "lunch"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
       "ingredients": [
-        {"ingredientID": "chickpeas_cooked","amountGrams": 200},
-        {"ingredientID": "quinoa_cooked",   "amountGrams": 120},
-        {"ingredientID": "cucumber_raw",    "amountGrams": 100},
-        {"ingredientID": "tomato_raw",      "amountGrams": 100},
-        {"ingredientID": "olive_oil",       "amountGrams": 15}
+        {
+          "ingredientID": "chickpeas_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "quinoa_cooked",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "cucumber_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "tofu_brown_rice_bowl",
       "nameKey": "recipe.tofu_brown_rice_bowl.name",
-      "mealTypes": ["lunch", "dinner"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["soy", "gluten"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "soy",
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "tofu",            "amountGrams": 200},
-        {"ingredientID": "rice_brown_cooked","amountGrams": 150},
-        {"ingredientID": "broccoli_cooked", "amountGrams": 150},
-        {"ingredientID": "carrot_raw",      "amountGrams": 100},
-        {"ingredientID": "soy_sauce",       "amountGrams": 15}
+        {
+          "ingredientID": "tofu",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "rice_brown_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "soy_sauce",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "beef_steak_potato",
       "nameKey": "recipe.beef_steak_potato.name",
-      "mealTypes": ["dinner"],
+      "mealTypes": [
+        "dinner"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": false,
@@ -267,343 +554,729 @@
       "servings": 1,
       "prepMinutes": 30,
       "ingredients": [
-        {"ingredientID": "beef_steak_cooked","amountGrams": 180},
-        {"ingredientID": "potato_cooked",    "amountGrams": 200},
-        {"ingredientID": "broccoli_cooked",  "amountGrams": 150},
-        {"ingredientID": "olive_oil",        "amountGrams": 10}
+        {
+          "ingredientID": "beef_steak_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "potato_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "cod_couscous_vegetable",
       "nameKey": "recipe.cod_couscous_vegetable.name",
-      "mealTypes": ["lunch", "dinner"],
-      "dietaryTags": ["pescetarian"],
-      "allergens": ["fish", "gluten"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish",
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
       "ingredients": [
-        {"ingredientID": "cod_cooked",     "amountGrams": 150},
-        {"ingredientID": "couscous_cooked","amountGrams": 180},
-        {"ingredientID": "zucchini_raw",   "amountGrams": 150},
-        {"ingredientID": "tomato_raw",     "amountGrams": 100},
-        {"ingredientID": "olive_oil",      "amountGrams": 10}
+        {
+          "ingredientID": "cod_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "couscous_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "zucchini_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "lamb_bulgur_plate",
       "nameKey": "recipe.lamb_bulgur_plate.name",
-      "mealTypes": ["dinner"],
+      "mealTypes": [
+        "dinner"
+      ],
       "dietaryTags": [],
-      "allergens": ["gluten"],
+      "allergens": [
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 35,
       "ingredients": [
-        {"ingredientID": "lamb_mince_raw","amountGrams": 400},
-        {"ingredientID": "bulgur_cooked", "amountGrams": 300},
-        {"ingredientID": "tomato_raw",    "amountGrams": 200},
-        {"ingredientID": "onion_raw",     "amountGrams": 100},
-        {"ingredientID": "olive_oil",     "amountGrams": 20}
+        {
+          "ingredientID": "lamb_mince_raw",
+          "amountGrams": 400
+        },
+        {
+          "ingredientID": "bulgur_cooked",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 20
+        }
       ]
     },
     {
       "id": "chicken_thigh_tomato_pasta",
       "nameKey": "recipe.chicken_thigh_tomato_pasta.name",
-      "mealTypes": ["dinner"],
+      "mealTypes": [
+        "dinner"
+      ],
       "dietaryTags": [],
-      "allergens": ["gluten", "lactose"],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
       "ingredients": [
-        {"ingredientID": "chicken_thigh_cooked","amountGrams": 150},
-        {"ingredientID": "pasta_cooked",         "amountGrams": 200},
-        {"ingredientID": "tomato_sauce",         "amountGrams": 100},
-        {"ingredientID": "cheese_parmesan",      "amountGrams": 20}
+        {
+          "ingredientID": "chicken_thigh_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "pasta_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "tomato_sauce",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "cheese_parmesan",
+          "amountGrams": 20
+        }
       ]
     },
     {
       "id": "lentil_sweet_potato_curry",
       "nameKey": "recipe.lentil_sweet_potato_curry.name",
-      "mealTypes": ["lunch", "dinner"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 40,
       "ingredients": [
-        {"ingredientID": "lentils_cooked",     "amountGrams": 400},
-        {"ingredientID": "sweet_potato_cooked","amountGrams": 400},
-        {"ingredientID": "spinach_cooked",     "amountGrams": 200},
-        {"ingredientID": "coconut_oil",        "amountGrams": 20},
-        {"ingredientID": "onion_raw",          "amountGrams": 150},
-        {"ingredientID": "garlic_raw",         "amountGrams": 10}
+        {
+          "ingredientID": "lentils_cooked",
+          "amountGrams": 400
+        },
+        {
+          "ingredientID": "sweet_potato_cooked",
+          "amountGrams": 400
+        },
+        {
+          "ingredientID": "spinach_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "coconut_oil",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "peanut_butter_banana",
       "nameKey": "recipe.peanut_butter_banana.name",
-      "mealTypes": ["snack", "breakfast"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["peanuts"],
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "peanuts"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
       "ingredients": [
-        {"ingredientID": "peanut_butter","amountGrams": 30},
-        {"ingredientID": "banana",       "amountGrams": 120}
+        {
+          "ingredientID": "peanut_butter",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 120
+        }
       ]
     },
     {
       "id": "almond_apple_snack",
       "nameKey": "recipe.almond_apple_snack.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["nuts"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "nuts"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
       "ingredients": [
-        {"ingredientID": "almonds","amountGrams": 30},
-        {"ingredientID": "apple",  "amountGrams": 150}
+        {
+          "ingredientID": "almonds",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "apple",
+          "amountGrams": 150
+        }
       ]
     },
     {
       "id": "hummus_veggie_sticks",
       "nameKey": "recipe.hummus_veggie_sticks.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["sesame"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "sesame"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "hummus",       "amountGrams": 80},
-        {"ingredientID": "carrot_raw",   "amountGrams": 100},
-        {"ingredientID": "cucumber_raw", "amountGrams": 100},
-        {"ingredientID": "bell_pepper_raw","amountGrams": 100}
+        {
+          "ingredientID": "hummus",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "cucumber_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 100
+        }
       ]
     },
     {
       "id": "skyr_berry_snack",
       "nameKey": "recipe.skyr_berry_snack.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["lactose"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
       "ingredients": [
-        {"ingredientID": "skyr",      "amountGrams": 150},
-        {"ingredientID": "strawberry","amountGrams": 80},
-        {"ingredientID": "blueberry", "amountGrams": 60}
+        {
+          "ingredientID": "skyr",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "strawberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 60
+        }
       ]
     },
     {
       "id": "egg_avocado_snack",
       "nameKey": "recipe.egg_avocado_snack.name",
-      "mealTypes": ["snack", "breakfast"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["eggs"],
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "eggs"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "egg_whole_cooked","amountGrams": 116},
-        {"ingredientID": "avocado",         "amountGrams": 100}
+        {
+          "ingredientID": "egg_whole_cooked",
+          "amountGrams": 116
+        },
+        {
+          "ingredientID": "avocado",
+          "amountGrams": 100
+        }
       ]
     },
     {
       "id": "chia_oat_pudding",
       "nameKey": "recipe.chia_oat_pudding.name",
-      "mealTypes": ["breakfast", "snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["gluten"],
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "chia_seeds", "amountGrams": 30},
-        {"ingredientID": "oat_milk",   "amountGrams": 200},
-        {"ingredientID": "banana",     "amountGrams": 80},
-        {"ingredientID": "blueberry",  "amountGrams": 60}
+        {
+          "ingredientID": "chia_seeds",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "oat_milk",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 60
+        }
       ]
     },
     {
       "id": "mushroom_spinach_omelette",
       "nameKey": "recipe.mushroom_spinach_omelette.name",
-      "mealTypes": ["breakfast"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["eggs"],
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "eggs"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
       "ingredients": [
-        {"ingredientID": "egg_whole_raw", "amountGrams": 150},
-        {"ingredientID": "mushroom_raw",  "amountGrams": 150},
-        {"ingredientID": "spinach_raw",   "amountGrams": 80},
-        {"ingredientID": "olive_oil",     "amountGrams": 8}
+        {
+          "ingredientID": "egg_whole_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "mushroom_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "spinach_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 8
+        }
       ]
     },
     {
       "id": "protein_pancakes",
       "nameKey": "recipe.protein_pancakes.name",
-      "mealTypes": ["breakfast"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["eggs", "gluten", "lactose"],
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "eggs",
+        "gluten",
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
       "ingredients": [
-        {"ingredientID": "quark_lowfat",  "amountGrams": 150},
-        {"ingredientID": "oats",          "amountGrams": 60},
-        {"ingredientID": "egg_whole_raw", "amountGrams": 116},
-        {"ingredientID": "banana",        "amountGrams": 80}
+        {
+          "ingredientID": "quark_lowfat",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "oats",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "egg_whole_raw",
+          "amountGrams": 116
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 80
+        }
       ]
     },
     {
       "id": "shrimp_noodle_bowl",
       "nameKey": "recipe.shrimp_noodle_bowl.name",
-      "mealTypes": ["lunch", "dinner"],
-      "dietaryTags": ["pescetarian"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "shrimp_cooked",        "amountGrams": 150},
-        {"ingredientID": "rice_noodles_cooked",  "amountGrams": 180},
-        {"ingredientID": "bell_pepper_raw",       "amountGrams": 100},
-        {"ingredientID": "carrot_raw",            "amountGrams": 80},
-        {"ingredientID": "soy_sauce",             "amountGrams": 15}
+        {
+          "ingredientID": "shrimp_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "rice_noodles_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "soy_sauce",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "black_bean_rice_bowl",
       "nameKey": "recipe.black_bean_rice_bowl.name",
-      "mealTypes": ["lunch"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "lunch"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
       "ingredients": [
-        {"ingredientID": "black_beans_cooked",   "amountGrams": 200},
-        {"ingredientID": "rice_basmati_cooked",  "amountGrams": 150},
-        {"ingredientID": "corn_cooked",          "amountGrams": 80},
-        {"ingredientID": "bell_pepper_raw",      "amountGrams": 100},
-        {"ingredientID": "olive_oil",            "amountGrams": 10}
+        {
+          "ingredientID": "black_beans_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "rice_basmati_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "corn_cooked",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "greek_salad_chicken",
       "nameKey": "recipe.greek_salad_chicken.name",
-      "mealTypes": ["lunch"],
+      "mealTypes": [
+        "lunch"
+      ],
       "dietaryTags": [],
-      "allergens": ["lactose"],
+      "allergens": [
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
       "ingredients": [
-        {"ingredientID": "chicken_breast_cooked", "amountGrams": 150},
-        {"ingredientID": "cucumber_raw",          "amountGrams": 100},
-        {"ingredientID": "tomato_raw",            "amountGrams": 150},
-        {"ingredientID": "olives_green",          "amountGrams": 50},
-        {"ingredientID": "cheese_feta",           "amountGrams": 60},
-        {"ingredientID": "olive_oil",             "amountGrams": 15}
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "cucumber_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "olives_green",
+          "amountGrams": 50
+        },
+        {
+          "ingredientID": "cheese_feta",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "tempeh_quinoa_bowl",
       "nameKey": "recipe.tempeh_quinoa_bowl.name",
-      "mealTypes": ["lunch", "dinner"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["soy", "gluten"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "soy",
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "tempeh",        "amountGrams": 180},
-        {"ingredientID": "quinoa_cooked", "amountGrams": 150},
-        {"ingredientID": "kale_raw",      "amountGrams": 100},
-        {"ingredientID": "carrot_raw",    "amountGrams": 80},
-        {"ingredientID": "soy_sauce",     "amountGrams": 15}
+        {
+          "ingredientID": "tempeh",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "quinoa_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "kale_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "soy_sauce",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "salmon_pasta",
       "nameKey": "recipe.salmon_pasta.name",
-      "mealTypes": ["dinner"],
-      "dietaryTags": ["pescetarian"],
-      "allergens": ["fish", "gluten"],
+      "mealTypes": [
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish",
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "salmon_cooked",  "amountGrams": 150},
-        {"ingredientID": "pasta_cooked",   "amountGrams": 180},
-        {"ingredientID": "spinach_cooked", "amountGrams": 100},
-        {"ingredientID": "olive_oil",      "amountGrams": 15}
+        {
+          "ingredientID": "salmon_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "pasta_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "spinach_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "eggplant_mozzarella_bake",
       "nameKey": "recipe.eggplant_mozzarella_bake.name",
-      "mealTypes": ["dinner"],
-      "dietaryTags": ["vegetarian", "pescetarian"],
-      "allergens": ["lactose"],
+      "mealTypes": [
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 40,
       "ingredients": [
-        {"ingredientID": "eggplant_raw",       "amountGrams": 300},
-        {"ingredientID": "tomato_raw",         "amountGrams": 200},
-        {"ingredientID": "cheese_mozzarella",  "amountGrams": 100},
-        {"ingredientID": "olive_oil",          "amountGrams": 20},
-        {"ingredientID": "garlic_raw",         "amountGrams": 10}
+        {
+          "ingredientID": "eggplant_raw",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "cheese_mozzarella",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "beef_mushroom_bolognese",
       "nameKey": "recipe.beef_mushroom_bolognese.name",
-      "mealTypes": ["dinner"],
+      "mealTypes": [
+        "dinner"
+      ],
       "dietaryTags": [],
-      "allergens": ["gluten"],
+      "allergens": [
+        "gluten"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 30,
       "ingredients": [
-        {"ingredientID": "beef_mince_cooked", "amountGrams": 150},
-        {"ingredientID": "pasta_cooked",      "amountGrams": 200},
-        {"ingredientID": "mushroom_raw",      "amountGrams": 150},
-        {"ingredientID": "tomato_sauce",      "amountGrams": 100},
-        {"ingredientID": "onion_raw",         "amountGrams": 80}
+        {
+          "ingredientID": "beef_mince_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "pasta_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "mushroom_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "tomato_sauce",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        }
       ]
     },
     {
       "id": "chicken_sweet_potato_curry",
       "nameKey": "recipe.chicken_sweet_potato_curry.name",
-      "mealTypes": ["dinner"],
+      "mealTypes": [
+        "dinner"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": false,
@@ -611,110 +1284,217 @@
       "servings": 1,
       "prepMinutes": 30,
       "ingredients": [
-        {"ingredientID": "chicken_breast_cooked", "amountGrams": 180},
-        {"ingredientID": "sweet_potato_cooked",   "amountGrams": 200},
-        {"ingredientID": "spinach_cooked",        "amountGrams": 100},
-        {"ingredientID": "onion_raw",             "amountGrams": 100},
-        {"ingredientID": "coconut_oil",           "amountGrams": 15}
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "sweet_potato_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "spinach_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "coconut_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "edamame_snack",
       "nameKey": "recipe.edamame_snack.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["soy"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "soy"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "edamame_cooked", "amountGrams": 150}
+        {
+          "ingredientID": "edamame_cooked",
+          "amountGrams": 150
+        }
       ]
     },
     {
       "id": "dark_chocolate_almond",
       "nameKey": "recipe.dark_chocolate_almond.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["nuts"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "nuts"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
       "ingredients": [
-        {"ingredientID": "dark_chocolate", "amountGrams": 30},
-        {"ingredientID": "almonds",        "amountGrams": 25}
+        {
+          "ingredientID": "dark_chocolate",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "almonds",
+          "amountGrams": 25
+        }
       ]
     },
     {
       "id": "rice_cakes_peanut_butter",
       "nameKey": "recipe.rice_cakes_peanut_butter.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
-      "allergens": ["peanuts"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "peanuts"
+      ],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
       "ingredients": [
-        {"ingredientID": "rice_cakes",   "amountGrams": 27},
-        {"ingredientID": "peanut_butter","amountGrams": 30}
+        {
+          "ingredientID": "rice_cakes",
+          "amountGrams": 27
+        },
+        {
+          "ingredientID": "peanut_butter",
+          "amountGrams": 30
+        }
       ]
     },
     {
       "id": "mango_chia_bowl",
       "nameKey": "recipe.mango_chia_bowl.name",
-      "mealTypes": ["snack", "breakfast"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "mango",         "amountGrams": 150},
-        {"ingredientID": "chia_seeds",    "amountGrams": 25},
-        {"ingredientID": "coconut_water", "amountGrams": 150}
+        {
+          "ingredientID": "mango",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "chia_seeds",
+          "amountGrams": 25
+        },
+        {
+          "ingredientID": "coconut_water",
+          "amountGrams": 150
+        }
       ]
     },
     {
       "id": "banana_rice_porridge",
       "nameKey": "recipe.banana_rice_porridge.name",
-      "mealTypes": ["breakfast"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "rice_white_cooked", "amountGrams": 200},
-        {"ingredientID": "banana",            "amountGrams": 100},
-        {"ingredientID": "honey",             "amountGrams": 20}
+        {
+          "ingredientID": "rice_white_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 20
+        }
       ]
     },
     {
       "id": "mixed_fruit_bowl",
       "nameKey": "recipe.mixed_fruit_bowl.name",
-      "mealTypes": ["breakfast", "snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
       "ingredients": [
-        {"ingredientID": "strawberry", "amountGrams": 100},
-        {"ingredientID": "blueberry",  "amountGrams": 80},
-        {"ingredientID": "mango",      "amountGrams": 100},
-        {"ingredientID": "kiwi",       "amountGrams": 75}
+        {
+          "ingredientID": "strawberry",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "mango",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "kiwi",
+          "amountGrams": 75
+        }
       ]
     },
     {
       "id": "chicken_potato_hash",
       "nameKey": "recipe.chicken_potato_hash.name",
-      "mealTypes": ["breakfast", "lunch"],
+      "mealTypes": [
+        "breakfast",
+        "lunch"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": true,
@@ -722,16 +1502,30 @@
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "chicken_breast_cooked", "amountGrams": 120},
-        {"ingredientID": "potato_cooked",         "amountGrams": 150},
-        {"ingredientID": "bell_pepper_raw",       "amountGrams": 80},
-        {"ingredientID": "olive_oil",             "amountGrams": 10}
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "potato_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "turkey_sweet_potato_bowl",
       "nameKey": "recipe.turkey_sweet_potato_bowl.name",
-      "mealTypes": ["lunch"],
+      "mealTypes": [
+        "lunch"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": true,
@@ -739,16 +1533,31 @@
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "turkey_breast_cooked",  "amountGrams": 150},
-        {"ingredientID": "sweet_potato_cooked",   "amountGrams": 200},
-        {"ingredientID": "broccoli_cooked",       "amountGrams": 100},
-        {"ingredientID": "olive_oil",             "amountGrams": 10}
+        {
+          "ingredientID": "turkey_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "sweet_potato_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "beef_pepper_rice",
       "nameKey": "recipe.beef_pepper_rice.name",
-      "mealTypes": ["lunch", "dinner"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": true,
@@ -756,35 +1565,74 @@
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "beef_mince_cooked",  "amountGrams": 150},
-        {"ingredientID": "rice_white_cooked",  "amountGrams": 180},
-        {"ingredientID": "bell_pepper_raw",    "amountGrams": 100},
-        {"ingredientID": "onion_raw",          "amountGrams": 80},
-        {"ingredientID": "olive_oil",          "amountGrams": 10}
+        {
+          "ingredientID": "beef_mince_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "rice_white_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "tuna_vegetable_salad",
       "nameKey": "recipe.tuna_vegetable_salad.name",
-      "mealTypes": ["lunch"],
-      "dietaryTags": ["pescetarian"],
-      "allergens": ["fish"],
+      "mealTypes": [
+        "lunch"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish"
+      ],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
       "ingredients": [
-        {"ingredientID": "tuna_canned_water", "amountGrams": 150},
-        {"ingredientID": "cucumber_raw",      "amountGrams": 100},
-        {"ingredientID": "carrot_raw",        "amountGrams": 80},
-        {"ingredientID": "tomato_raw",        "amountGrams": 100},
-        {"ingredientID": "olive_oil",         "amountGrams": 15}
+        {
+          "ingredientID": "tuna_canned_water",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "cucumber_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "lamb_rice_bowl",
       "nameKey": "recipe.lamb_rice_bowl.name",
-      "mealTypes": ["lunch", "dinner"],
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": true,
@@ -792,17 +1640,34 @@
       "servings": 1,
       "prepMinutes": 25,
       "ingredients": [
-        {"ingredientID": "lamb_mince_raw",       "amountGrams": 200},
-        {"ingredientID": "rice_basmati_cooked",  "amountGrams": 180},
-        {"ingredientID": "tomato_raw",           "amountGrams": 100},
-        {"ingredientID": "onion_raw",            "amountGrams": 80},
-        {"ingredientID": "olive_oil",            "amountGrams": 15}
+        {
+          "ingredientID": "lamb_mince_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "rice_basmati_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "chicken_broccoli_potato",
       "nameKey": "recipe.chicken_broccoli_potato.name",
-      "mealTypes": ["dinner"],
+      "mealTypes": [
+        "dinner"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": true,
@@ -810,16 +1675,30 @@
       "servings": 1,
       "prepMinutes": 25,
       "ingredients": [
-        {"ingredientID": "chicken_breast_cooked", "amountGrams": 180},
-        {"ingredientID": "broccoli_cooked",       "amountGrams": 150},
-        {"ingredientID": "potato_cooked",         "amountGrams": 200},
-        {"ingredientID": "olive_oil",             "amountGrams": 10}
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "potato_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "turkey_zucchini_tomato",
       "nameKey": "recipe.turkey_zucchini_tomato.name",
-      "mealTypes": ["dinner"],
+      "mealTypes": [
+        "dinner"
+      ],
       "dietaryTags": [],
       "allergens": [],
       "allergenVerified": true,
@@ -827,60 +1706,1617 @@
       "servings": 1,
       "prepMinutes": 20,
       "ingredients": [
-        {"ingredientID": "turkey_breast_cooked", "amountGrams": 150},
-        {"ingredientID": "zucchini_raw",         "amountGrams": 200},
-        {"ingredientID": "tomato_raw",           "amountGrams": 150},
-        {"ingredientID": "onion_raw",            "amountGrams": 80},
-        {"ingredientID": "olive_oil",            "amountGrams": 15}
+        {
+          "ingredientID": "turkey_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "zucchini_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
       ]
     },
     {
       "id": "cod_vegetable_plate",
       "nameKey": "recipe.cod_vegetable_plate.name",
-      "mealTypes": ["dinner"],
-      "dietaryTags": ["pescetarian"],
-      "allergens": ["fish"],
+      "mealTypes": [
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish"
+      ],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
       "ingredients": [
-        {"ingredientID": "cod_cooked",     "amountGrams": 150},
-        {"ingredientID": "potato_cooked",  "amountGrams": 200},
-        {"ingredientID": "carrot_raw",     "amountGrams": 100},
-        {"ingredientID": "broccoli_cooked","amountGrams": 150},
-        {"ingredientID": "olive_oil",      "amountGrams": 10}
+        {
+          "ingredientID": "cod_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "potato_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
       ]
     },
     {
       "id": "apple_carrot_snack",
       "nameKey": "recipe.apple_carrot_snack.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
       "ingredients": [
-        {"ingredientID": "apple",     "amountGrams": 150},
-        {"ingredientID": "carrot_raw","amountGrams": 100}
+        {
+          "ingredientID": "apple",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        }
       ]
     },
     {
       "id": "mixed_berry_bowl",
       "nameKey": "recipe.mixed_berry_bowl.name",
-      "mealTypes": ["snack"],
-      "dietaryTags": ["vegan", "vegetarian", "pescetarian"],
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
       "allergens": [],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
       "ingredients": [
-        {"ingredientID": "strawberry", "amountGrams": 100},
-        {"ingredientID": "blueberry",  "amountGrams": 80},
-        {"ingredientID": "raspberry",  "amountGrams": 80}
+        {
+          "ingredientID": "strawberry",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "raspberry",
+          "amountGrams": 80
+        }
+      ]
+    },
+    {
+      "id": "granola_yogurt_parfait",
+      "nameKey": "recipe.granola_yogurt_parfait.name",
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "granola",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "yogurt_natural",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "muesli_milk_bowl",
+      "nameKey": "recipe.muesli_milk_bowl.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "muesli",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "milk_lowfat",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "raisins",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "smoked_salmon_toast",
+      "nameKey": "recipe.smoked_salmon_toast.name",
+      "mealTypes": [
+        "breakfast",
+        "lunch"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "fish",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "salmon_smoked",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "bread_whole_grain",
+          "amountGrams": 70
+        },
+        {
+          "ingredientID": "cheese_cream",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "cucumber_raw",
+          "amountGrams": 60
+        }
+      ]
+    },
+    {
+      "id": "quark_peach_bowl",
+      "nameKey": "recipe.quark_peach_bowl.name",
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "quark_fullfat",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "peach",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "walnuts",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "cornflakes_milk_bowl",
+      "nameKey": "recipe.cornflakes_milk_bowl.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "cornflakes",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "milk_lowfat",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "strawberry",
+          "amountGrams": 100
+        }
+      ]
+    },
+    {
+      "id": "nuts_dates_mix",
+      "nameKey": "recipe.nuts_dates_mix.name",
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 2,
+      "ingredients": [
+        {
+          "ingredientID": "walnuts",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "cashews",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "dates_dried",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "raisins",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "cheese_apple_walnuts",
+      "nameKey": "recipe.cheese_apple_walnuts.name",
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "cheese_gouda",
+          "amountGrams": 40
+        },
+        {
+          "ingredientID": "apple",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "walnuts",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "almond_butter_banana",
+      "nameKey": "recipe.almond_butter_banana.name",
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 2,
+      "ingredients": [
+        {
+          "ingredientID": "almond_butter",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "oats",
+          "amountGrams": 30
+        }
+      ]
+    },
+    {
+      "id": "ricotta_honey_pistachios",
+      "nameKey": "recipe.ricotta_honey_pistachios.name",
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "cheese_ricotta",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "pistachios",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "kefir_berry_bowl",
+      "nameKey": "recipe.kefir_berry_bowl.name",
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "kefir",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "blueberry",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "strawberry",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "salmon_asparagus_quinoa",
+      "nameKey": "recipe.salmon_asparagus_quinoa.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "salmon_raw",
+          "amountGrams": 160
+        },
+        {
+          "ingredientID": "asparagus_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "quinoa_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "shrimp_sweet_potato_bowl",
+      "nameKey": "recipe.shrimp_sweet_potato_bowl.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "shellfish"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "shrimp_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "sweet_potato_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "broccoli_raw",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "halloumi_vegetable_plate",
+      "nameKey": "recipe.halloumi_vegetable_plate.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "cheese_halloumi",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "sweet_potato_raw",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "cauliflower_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "tahini",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "white_bean_vegetable_soup",
+      "nameKey": "recipe.white_bean_vegetable_soup.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 35,
+      "ingredients": [
+        {
+          "ingredientID": "white_beans_cooked",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "potato_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 10
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "pork_tenderloin_potato",
+      "nameKey": "recipe.pork_tenderloin_potato.name",
+      "mealTypes": [
+        "dinner"
+      ],
+      "dietaryTags": [
+        "containsPork"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "pork_tenderloin_cooked",
+          "amountGrams": 160
+        },
+        {
+          "ingredientID": "potato_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "cauliflower_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "schwarzbrot_quark",
+      "nameKey": "recipe.schwarzbrot_quark.name",
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "rye_bread",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "quark_fullfat",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "flaxseed",
+          "amountGrams": 10
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "buttermilch_shake",
+      "nameKey": "recipe.buttermilch_shake.name",
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "gluten"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "buttermilk",
+          "amountGrams": 250
+        },
+        {
+          "ingredientID": "banana",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "oats",
+          "amountGrams": 30
+        }
+      ]
+    },
+    {
+      "id": "erbsensuppe",
+      "nameKey": "recipe.erbsensuppe.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "peas_cooked",
+          "amountGrams": 350
+        },
+        {
+          "ingredientID": "potato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "milchreis",
+      "nameKey": "recipe.milchreis.name",
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "rice_white_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "milk_lowfat",
+          "amountGrams": 500
+        },
+        {
+          "ingredientID": "raisins",
+          "amountGrams": 30
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "sauerkraut_schweinefilet",
+      "nameKey": "recipe.sauerkraut_schweinefilet.name",
+      "mealTypes": [
+        "dinner"
+      ],
+      "dietaryTags": [
+        "containsPork"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "pork_tenderloin_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "sauerkraut",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "potato_raw",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 8
+        }
+      ]
+    },
+    {
+      "id": "menemen",
+      "nameKey": "recipe.menemen.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "eggs"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 15,
+      "ingredients": [
+        {
+          "ingredientID": "egg_whole_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "coban_salatasi",
+      "nameKey": "recipe.coban_salatasi.name",
+      "mealTypes": [
+        "lunch",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 10,
+      "ingredients": [
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "cucumber_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 50
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 15
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "yogurt_nar_pistachio",
+      "nameKey": "recipe.yogurt_nar_pistachio.name",
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "yogurt_natural",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "pomegranate",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "pistachios",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "zeytinyagli_barbunya",
+      "nameKey": "recipe.zeytinyagli_barbunya.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "kidney_beans_cooked",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 15
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "mercimek_koftesi",
+      "nameKey": "recipe.mercimek_koftesi.name",
+      "mealTypes": [
+        "snack",
+        "lunch"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "lentils_cooked",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "bulgur_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "izgara_kofte",
+      "nameKey": "recipe.izgara_kofte.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "beef_mince_raw",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 80
+        }
+      ]
+    },
+    {
+      "id": "zeytinyagli_taze_fasulye",
+      "nameKey": "recipe.zeytinyagli_taze_fasulye.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "green_beans_raw",
+          "amountGrams": 350
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "pirasa_yemegi",
+      "nameKey": "recipe.pirasa_yemegi.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "leek_raw",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "balkabagi_corbasi",
+      "nameKey": "recipe.balkabagi_corbasi.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 30,
+      "ingredients": [
+        {
+          "ingredientID": "pumpkin_raw",
+          "amountGrams": 400
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "garlic_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "incir_yogurt",
+      "nameKey": "recipe.incir_yogurt.name",
+      "mealTypes": [
+        "breakfast",
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "yogurt_natural",
+          "amountGrams": 180
+        },
+        {
+          "ingredientID": "fig_fresh",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "hazelnuts",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "kayisili_yulaf",
+      "nameKey": "recipe.kayisili_yulaf.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 10,
+      "ingredients": [
+        {
+          "ingredientID": "oats",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "milk_lowfat",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "apricot",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "tavuk_durum",
+      "nameKey": "recipe.tavuk_durum.name",
+      "mealTypes": [
+        "lunch"
+      ],
+      "dietaryTags": [],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 10,
+      "ingredients": [
+        {
+          "ingredientID": "tortilla_wheat",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 130
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "lettuce",
+          "amountGrams": 40
+        },
+        {
+          "ingredientID": "yogurt_greek",
+          "amountGrams": 50
+        }
+      ]
+    },
+    {
+      "id": "findikli_yogurt",
+      "nameKey": "recipe.findikli_yogurt.name",
+      "mealTypes": [
+        "snack",
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose",
+        "nuts"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "yogurt_natural",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "hazelnuts",
+          "amountGrams": 25
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 20
+        }
+      ]
+    },
+    {
+      "id": "alabalik_izgara",
+      "nameKey": "recipe.alabalik_izgara.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "fish"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "trout_raw",
+          "amountGrams": 250
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 100
+        }
+      ]
+    },
+    {
+      "id": "kisir",
+      "nameKey": "recipe.kisir.name",
+      "mealTypes": [
+        "snack",
+        "lunch"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 15,
+      "ingredients": [
+        {
+          "ingredientID": "bulgur_cooked",
+          "amountGrams": 200
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "chili_pepper_raw",
+          "amountGrams": 10
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 20
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "karpuz_beyaz_peynir",
+      "nameKey": "recipe.karpuz_beyaz_peynir.name",
+      "mealTypes": [
+        "snack"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "watermelon",
+          "amountGrams": 300
+        },
+        {
+          "ingredientID": "cheese_halloumi",
+          "amountGrams": 60
+        }
+      ]
+    },
+    {
+      "id": "sardalye_ekmek",
+      "nameKey": "recipe.sardalye_ekmek.name",
+      "mealTypes": [
+        "lunch",
+        "snack"
+      ],
+      "dietaryTags": [
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "fish"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "sardines_canned_oil",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "bread_wheat",
+          "amountGrams": 70
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 40
+        },
+        {
+          "ingredientID": "chili_pepper_raw",
+          "amountGrams": 8
+        },
+        {
+          "ingredientID": "lemon",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "bal_kaymak",
+      "nameKey": "recipe.bal_kaymak.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "lactose"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 3,
+      "ingredients": [
+        {
+          "ingredientID": "bread_wheat",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "cream_heavy",
+          "amountGrams": 40
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 25
+        }
+      ]
+    },
+    {
+      "id": "sebzeli_pilav",
+      "nameKey": "recipe.sebzeli_pilav.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegan",
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 2,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "rice_white_raw",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "green_beans_raw",
+          "amountGrams": 120
+        },
+        {
+          "ingredientID": "carrot_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 60
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 15
+        }
+      ]
+    },
+    {
+      "id": "tavuk_sis_pide",
+      "nameKey": "recipe.tavuk_sis_pide.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [],
+      "allergens": [
+        "gluten"
+      ],
+      "allergenVerified": false,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 25,
+      "ingredients": [
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "pita_bread",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "tomato_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "onion_raw",
+          "amountGrams": 50
+        },
+        {
+          "ingredientID": "yogurt_greek",
+          "amountGrams": 60
+        }
       ]
     }
   ]

@@ -62,7 +62,6 @@ public enum CardioProgressCalculator {
         now: Date = .init()
     ) -> OverviewStats {
         let cutoff = period.cutoff(now: now)
-        // Both ends consistent: include [cutoff, now], exclude future-dated sessions.
         let inPeriod = activities.filter {
             if let c = cutoff, $0.date < c { return false }
             return $0.date <= now
@@ -73,7 +72,6 @@ public enum CardioProgressCalculator {
         let totalDist = running.compactMap(\.runningDistanceKm).reduce(0, +)
         let longest   = running.compactMap(\.runningDistanceKm).filter { $0 > 0 }.max()
 
-        // Best pace: lowest min/km from sessions that have both distance and duration.
         let bestPace: Double? = running
             .compactMap { a -> Double? in
                 guard let dist = a.runningDistanceKm, let dur = a.runningDurationSeconds,
@@ -103,7 +101,6 @@ public enum CardioProgressCalculator {
         if let cutoff = period.cutoff(now: now) {
             windowStart = cutoff
         } else {
-            // allTime: anchor to earliest running activity so no data is silently dropped.
             windowStart = activities
                 .filter { $0.isRunning }
                 .map(\.date)

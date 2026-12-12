@@ -68,6 +68,53 @@ final class PlanDraftTests: XCTestCase {
         XCTAssertEqual(resolved.circuitMode, .toFailure)
     }
 
+    /// Phase 5 (Issue #312): A (Position 0) zwischen B und C fallen lassen. SwiftUIs
+    /// `.onMove` liefert dafuer `toOffset: 2` (Einfuegestelle VOR der Entnahme) -
+    /// der Builder reichte das frueher als Endindex durch und setzte A ans Ende.
+    func testMoveDayFromOffsetsUsesSwiftUIInsertionPointSemantics() {
+        var draft = PlanDraft(generated: [day("A", sequenceIndex: 1), day("B", sequenceIndex: 2), day("C", sequenceIndex: 3)])
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 0), toOffset: 2))
+        XCTAssertEqual(draft.days.map(\.name), ["B", "A", "C"])
+
+        // Ganz ans Ende (Einfuegestelle = count) und wieder nach oben.
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 0), toOffset: 3))
+        XCTAssertEqual(draft.days.map(\.name), ["A", "C", "B"])
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 2), toOffset: 0))
+        XCTAssertEqual(draft.days.map(\.name), ["B", "A", "C"])
+
+        // Auf dieselbe Stelle fallen lassen ist ein No-op (Einfuegestelle direkt vor/hinter sich selbst).
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 1), toOffset: 1))
+        XCTAssertTrue(draft.moveDay(fromOffsets: IndexSet(integer: 1), toOffset: 2))
+        XCTAssertEqual(draft.days.map(\.name), ["B", "A", "C"])
+
+        XCTAssertFalse(draft.moveDay(fromOffsets: IndexSet(integer: 9), toOffset: 0), "ungueltiger Quellindex")
+        XCTAssertFalse(draft.moveDay(fromOffsets: IndexSet(), toOffset: 0))
+    }
+
+    /// Phase 5 (Issue #312): `DraftDay` spiegelt jedes `DaySpec`-Feld - auch die
+    /// tagesweiten Ausdauer-Felder, die frueher beim Weg ueber den Entwurf
+    /// verloren gingen (u.a. die Sportart jedes generierten Cardio-Tages).
+    func testDraftRoundTripPreservesEveryDaySpecField() {
+        let spec = DaySpec(
+            name: "Intervals", localizationKey: "plan.day.intervals", type: .cardio, sequenceIndex: 1,
+            exercises: [exercise("Intervals")], timeFormat: .enduranceIntervals, timeCapMinutes: 40,
+            circuitRounds: 3, circuitRestSeconds: 60, circuitMode: .toFailure,
+            enduranceWarmupDurationSeconds: 600, enduranceCooldownDurationSeconds: 300,
+            enduranceIntervalRounds: 6, enduranceWorkDurationSeconds: 180,
+            enduranceWorkDistanceKm: nil, enduranceRestDurationSeconds: 90, enduranceSportKind: .running
+        )
+        var draft = PlanDraft(generated: [spec])
+        XCTAssertEqual(draft.resolvedDaySpecs, [spec])
+
+        // Auch nach Inhaltsersatz/Umverteilung bleiben die Felder des NEUEN Inhalts erhalten.
+        let replacement = DaySpec(
+            name: "Lange Fahrt", type: .cardio, sequenceIndex: 1, exercises: [exercise("Lange Fahrt")],
+            enduranceWorkDistanceKm: 40, enduranceSportKind: .cycling
+        )
+        XCTAssertTrue(draft.replaceContent(of: draft.days[0].id, with: replacement))
+        XCTAssertEqual(draft.resolvedDaySpecs, [replacement])
+    }
+
     // MARK: - moveDay (Reorder)
 
     func testMoveDayReordersAndPreservesStableID() {
@@ -221,10 +268,10 @@ final class PlanDraftTests: XCTestCase {
         let idOfA = draft.days[0].id
         let idOfKniebeugen = draft.days[0].exercises[1].id
 
-        let replaced = draft.replaceExercise(dayID: idOfA, exerciseID: idOfKniebeugen, with: exercise("Beinpresse"))
+        let replaced = draft.replaceExercise(dayID: idOfA, exerciseID: idOfKniebeugen, with: exercise("Leg Press"))
 
         XCTAssertTrue(replaced)
-        XCTAssertEqual(draft.days[0].exercises.map(\.spec.name), ["Bankdruecken", "Beinpresse", "Klimmzuege"], "nur die anvisierte Uebung darf sich aendern, Reihenfolge und uebrige Uebungen bleiben unveraendert")
+        XCTAssertEqual(draft.days[0].exercises.map(\.spec.name), ["Bankdruecken", "Leg Press", "Klimmzuege"], "nur die anvisierte Uebung darf sich aendern, Reihenfolge und uebrige Uebungen bleiben unveraendert")
     }
 
     func testReplaceExercisePreservesTheExercisesStableID() {
@@ -266,7 +313,7 @@ final class PlanDraftTests: XCTestCase {
         let idOfA = draft.days[0].id
         let idOfExercise = draft.days[0].exercises[0].id
 
-        XCTAssertTrue(draft.replaceExercise(dayID: idOfA, exerciseID: idOfExercise, with: exercise("Beinpresse")))
+        XCTAssertTrue(draft.replaceExercise(dayID: idOfA, exerciseID: idOfExercise, with: exercise("Leg Press")))
 
         XCTAssertEqual(draft.days[1].exercises.map(\.spec.name), ["Kreuzheben"])
     }
@@ -382,5 +429,62 @@ final class PlanDraftTests: XCTestCase {
 
         XCTAssertFalse(result)
         XCTAssertEqual(draft, before)
+    }
+
+    // MARK: - redistributeUnfixedDays mit fixierten Tagen (Phase 5, Audit C8)
+
+    func testRedistributeDropsTheGeneratedDayOfTheLockedTypeInsteadOfTheLastOne() {
+        var draft = PlanDraft(generated: [
+            day("Push", sequenceIndex: 1, type: .push), day("Pull", sequenceIndex: 2, type: .pull), day("Beine", sequenceIndex: 3, type: .legs)
+        ])
+        let legsID = draft.days[2].id
+        draft.setContentFixed(true, for: legsID)
+        // Generator-Reihenfolge: der neue Beintag steht VORNE - frueher belegte er (als einer der
+        // ersten zwei) einen freien Platz, der Plan trug zwei Beintage und "Pull" fehlte.
+        let fresh = [
+            day("Beine neu", sequenceIndex: 1, type: .legs), day("Push neu", sequenceIndex: 2, type: .push), day("Pull neu", sequenceIndex: 3, type: .pull)
+        ]
+
+        XCTAssertTrue(draft.redistributeUnfixedDays(using: fresh))
+
+        XCTAssertEqual(draft.days.map(\.name), ["Push neu", "Pull neu", "Beine"])
+        XCTAssertEqual(draft.days.map(\.type), [.push, .pull, .legs], "jeder Split-Typ kommt genau einmal vor")
+        XCTAssertEqual(draft.days[2].id, legsID)
+    }
+
+    func testRedistributionPoolIndicesPairLoadLevelsWithTheDaysThatWereActuallyUsed() {
+        var draft = PlanDraft(generated: [
+            day("Push", sequenceIndex: 1, type: .push), day("Pull", sequenceIndex: 2, type: .pull), day("Beine", sequenceIndex: 3, type: .legs)
+        ])
+        draft.setContentFixed(true, for: draft.days[2].id)
+
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.legs, .push, .pull]), [1, 2])
+    }
+
+    func testRedistributionKeepsAnExactlySizedPoolUnchangedEvenWhenItContainsTheLockedType() {
+        var draft = PlanDraft(generated: [day("A", sequenceIndex: 1), day("B", sequenceIndex: 2), day("C", sequenceIndex: 3)])
+        draft.setContentFixed(true, for: draft.days[1].id)
+
+        // Genau so viele frische Tage wie freie Plaetze: nichts darf gestrichen werden.
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.push, .push]), [0, 1])
+    }
+
+    func testRedistributionFallsBackToTheFirstDaysWhenNoGeneratedDayHasTheLockedType() {
+        var draft = PlanDraft(generated: [
+            day("Push", sequenceIndex: 1, type: .push), day("Pull", sequenceIndex: 2, type: .pull), day("Beine", sequenceIndex: 3, type: .legs)
+        ])
+        draft.setContentFixed(true, for: draft.days[2].id)
+
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.push, .pull, .fullBody]), [0, 1])
+    }
+
+    func testRedistributionPrefersTheGeneratedDayOnTheLockedWeekPositionForSameTypeWeeks() {
+        var draft = PlanDraft(generated: [
+            day("A", sequenceIndex: 1, type: .fullBody), day("B", sequenceIndex: 2, type: .fullBody), day("C", sequenceIndex: 3, type: .fullBody)
+        ])
+        draft.setContentFixed(true, for: draft.days[1].id)
+
+        XCTAssertEqual(draft.redistributionPoolIndices(forNewDayTypes: [.fullBody, .fullBody, .fullBody]), [0, 2],
+                       "der gesperrte Tag behaelt seinen Platz - gestrichen wird der generierte Tag derselben Position")
     }
 }

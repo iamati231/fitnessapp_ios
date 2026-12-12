@@ -1,24 +1,24 @@
 import Foundation
 
-/// DEL-082: Vier-Stufen-Klassifizierung des Wochen-Volumens pro Muskel-
+/// Vier-Stufen-Klassifizierung des Wochen-Volumens pro Muskel-
 /// gruppe. UI-Layer rendert die Heatmap-Tiles je nach Bucket in
 /// unterschiedlichen Farben.
 ///
-/// Quellen:
+/// Orientierungswerte (PRODUKTREGEL, keine gemessene Schwelle - Begruendung und Grenzen der Quellen:
+/// `docs/TRAININGSPLANUNG_EVIDENZ.md`):
 ///   * 0 Saetze         → `.untrained` (System-Gray)
-///   * 1–8 Saetze       → `.maintenance` (Light-Orange) — reicht zum
-///     Halten, nicht zum Wachsen
-///   * 9–18 Saetze      → `.optimal` (DeltiqOrange) — Hypertrophie-Sweet-Spot
-///     laut Schoenfeld-Reviews
-///   * >18 Saetze       → `.overreaching` (Red) — Recovery-Risiko, evtl.
-///     zu viel Junk-Volume
+///   * 1–8 Saetze       → `.maintenance` (Light-Orange) — unter dem Bereich, den
+///     der ACSM-Positionsstand 2026 fuer Muskelaufbau als foerderlich nennt (ab etwa 10 Saetzen je Woche)
+///   * 9–18 Saetze      → `.optimal` (DeltiqOrange) — der Bereich, in dem die Quellen
+///     Zuwachs bei abnehmendem Zusatznutzen beschreiben; "optimal" ist hier ein Anzeigename, keine Messgroesse
+///   * >18 Saetze       → `.overreaching` (Red) — ab hier waechst der Zusatznutzen laut
+///     Dosis-Wirkungs-Literatur kaum noch; "Uebervolumen" ist KEINE belegte Schwelle (Anzeigetext: Produktentscheidung)
 public enum MuscleVolumeBucket: Equatable, Sendable, CaseIterable {
-    case untrained       // 0
-    case maintenance     // 1...8
-    case optimal         // 9...18
-    case overreaching    // 19+
+    case untrained
+    case maintenance
+    case optimal
+    case overreaching
 
-    /// Klassifiziert eine Set-Anzahl in den passenden Bucket.
     public init(setsThisWeek count: Int) {
         switch count {
         case ...0:     self = .untrained
@@ -40,7 +40,7 @@ public enum MuscleVolumeBucket: Equatable, Sendable, CaseIterable {
     }
 }
 
-/// DEL-082: Aggregat einer Muskelgruppe in der aktuellen Kalenderwoche.
+/// Aggregat einer Muskelgruppe in der aktuellen Kalenderwoche.
 /// View-Layer rendert ein Tile pro Group.
 public struct MuscleWeeklyVolume: Equatable, Sendable, Identifiable {
     public let group: MuscleGroup

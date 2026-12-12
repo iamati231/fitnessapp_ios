@@ -11,11 +11,12 @@ public enum Equipment: String, Codable, Sendable, CaseIterable {
     /// Resistance bands — typical for home/bodyweight training (F154).
     case band
 
-    /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `PlanBuilderView`s Equipment-Wizard startet sonst mit einer leeren
     /// Auswahl (siehe dortige `equipmentPreferences`-Doku), egal welchen
     /// Trainingsort das Profil fuehrt. Ein gewaehlter Gym-Trainingsort soll
-    /// standardmaessig ALLE Items vorauswaehlen, der Nutzer kann danach frei
+    /// standardmaessig die Items eines ueblichen Studios vorauswaehlen - P1 Planwahl: ohne Kettlebell und
+    /// Widerstandsband (`UserEquipmentProfile.gymAssumptionExcludedAccessories`, dieselbe Policy wie die Gym-Annahme);
+    /// der Nutzer kann sie ausdruecklich dazuwaehlen und danach frei
     /// einzelne abwaehlen. `hasExplicitInput`: true, wenn der Aufrufer die
     /// Auswahl bereits ausdruecklich vorgibt (Cardio-Handoff/"Plan anpassen"/
     /// Onboarding) - dort darf dieser Default niemals eingreifen. `nil`
@@ -26,11 +27,11 @@ public enum Equipment: String, Codable, Sendable, CaseIterable {
         hasExplicitInput: Bool
     ) -> Set<Equipment>? {
         guard !hasExplicitInput, environment == .gym else { return nil }
-        return Set(Equipment.allCases)
+        return Set(Equipment.allCases).subtracting(UserEquipmentProfile.gymAssumptionExcludedAccessories.map(\.category))
     }
 }
 
-/// DEL-155: Equipment-Auswahl speziell fuer Cardio-Uebungen. Beschreibt das
+/// Equipment-Auswahl speziell fuer Cardio-Uebungen. Beschreibt das
 /// GERAET, mit dem eine Cardio-Einheit ausgefuehrt wurde — orthogonal zum
 /// Strength-`Equipment`. Relevant fuer die PR-/Trend-Trennung (ein
 /// Laufband-Lauf ist eine andere Modalitaet als eine Fahrradfahrt) und im
@@ -54,14 +55,6 @@ public enum EnvironmentType: String, Codable, Sendable, CaseIterable {
     case homeGym
     case noEquipment
 
-    // DEL-242: `allowedEquipment` entfernt. Es hatte repo-weit genau eine
-    // Referenz — die eigene Deklaration — UND war inhaltlich die abweichende
-    // von drei Fassungen derselben Regel: nur hier war `.barbell` im Home-Gym
-    // erlaubt. Die beiden LEBENDEN Fassungen (`ExerciseLibraryData.isEquipment`
-    // und `OnboardingView.defaultEquipment(for:)`) fuehren die Langhantel dort
-    // nicht. Bewusst nicht "wieder verdrahtet", sondern gestrichen: die
-    // Wahrheit steht schon zweimal woanders.
-    //
     // Enum und Cases bleiben unangetastet — die RawValues sind persistiert
     // (UserBodyProfile.environment, TrainingPlan.targetEnvironment) und
     // CSV-Spalten.
@@ -103,7 +96,7 @@ public enum DayType: String, Codable, Sendable, CaseIterable {
     case fullBody
     case rest
     case custom
-    /// DEL-055: Dedizierte Run-/Cardio-Tage fuer Hybrid-Plaene. Trainingstag
+    /// Dedizierte Run-/Cardio-Tage fuer Hybrid-Plaene. Trainingstag
     /// (nicht rest), aber Inhalt ist eine zeitbasierte Cardio-Einheit —
     /// kein Strength-Logging, vom Progressions-Algorithmus uebersprungen.
     case cardio
@@ -142,7 +135,6 @@ public enum WorkoutTimeFormat: String, Codable, Sendable, CaseIterable {
     /// Runde abgehakt) oder manuell ("Runde beenden"-Knopf bei einer
     /// Ausbelastungs-Runde ohne festes Wiederholungsziel).
     case circuit
-    /// Paket 2 (Laufcoach-Konzept, docs/DELTIQ_DEVICE_ACCEPTANCE.md):
     /// Einlaufen (`enduranceWarmupDurationSeconds`) -> N Runden
     /// Belastung/Erholung (`enduranceIntervalRounds`,
     /// `enduranceWorkDurationSeconds`/`enduranceWorkDistanceKm` fuer die
@@ -209,7 +201,7 @@ public enum DifficultyLevel: String, Codable, Sendable, CaseIterable {
     case advanced
 }
 
-/// DEL-087: Welche Rolle hat dieser Satz im Workout-Flow?
+/// Welche Rolle hat dieser Satz im Workout-Flow?
 ///   * `.warmup` — Aufwaerm-Satz vor den Working-Sets. UI rendert in grau,
 ///     keine Progression, kein RIR, kein Volumen-Eintrag.
 ///   * `.workingSet` — Standard-Arbeitssatz. Default-Wert.

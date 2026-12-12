@@ -1,15 +1,13 @@
 import Foundation
 
-/// DEL-090: Antworten aus dem Onboarding-Quiz, die der `PlanMatchmaker`
+/// Antworten aus dem Onboarding-Quiz, die der `PlanMatchmaker`
 /// gegen die `ProgramTemplate`-Library scort.
 public struct QuizAnswers: Sendable, Equatable {
-    /// Smart-Onboarding-Epic: vormals `GoalType` — auf `TrainingGoal`
-    /// konsolidiert (siehe `ProgramTemplate.targetGoals`).
     public let goal: TrainingGoal
     public let experience: ExperienceLevel
     public let preferredDays: Int          // 2–6 typischerweise
     public let environment: EnvironmentType
-    /// DEL-170: Vom User gepflegte Equipment-Präferenzen. Leeres Set = nicht
+    /// Vom User gepflegte Equipment-Präferenzen. Leeres Set = nicht
     /// gepflegt → der Matcher wendet keinen zusätzlichen Equipment-Filter an
     /// (Backward-Compat-Pfad für pre-DEL-170-Profile).
     public let equipmentPreferences: Set<Equipment>
@@ -23,6 +21,16 @@ public struct QuizAnswers: Sendable, Equatable {
     /// noch nicht umgestellt sind) und darf eine ueber dieses Profil
     /// bestaetigte Unvereinbarkeit nicht uebersteuern.
     public let equipmentProfile: UserEquipmentProfile?
+    /// Finding 2: Ausdauerdisziplin des Users. `nil` = kein Filter (kein
+    /// Ausdauerziel oder noch nicht erfasst). Radfahrer bekommen keine
+    /// reinen Lauftemplates; fuer sie greift der dynamische Builder-Fallback.
+    public let enduranceModality: EnduranceModality?
+    /// Phase 4: die vom Nutzer VORGEGEBENE Einheitsdauer in Minuten. `nil` = keine
+    /// Vorgabe (heute der Onboarding-Normalfall: dort wird keine Dauer abgefragt) - dann gibt es
+    /// kein Budget, das eine Vorlage verletzen koennte. Mit Vorgabe fliegt jede Vorlage raus,
+    /// deren laengster Tag laenger dauert oder nicht verlaesslich schaetzbar ist (`PlanTimeEstimate`); der
+    /// Builder-CTA bleibt dann der Weg zu einem Plan im Zeitbudget.
+    public let sessionMinutes: Int?
 
     public init(
         goal: TrainingGoal,
@@ -30,7 +38,9 @@ public struct QuizAnswers: Sendable, Equatable {
         preferredDays: Int,
         environment: EnvironmentType,
         equipmentPreferences: Set<Equipment> = [],
-        equipmentProfile: UserEquipmentProfile? = nil
+        equipmentProfile: UserEquipmentProfile? = nil,
+        enduranceModality: EnduranceModality? = nil,
+        sessionMinutes: Int? = nil
     ) {
         self.goal = goal
         self.experience = experience
@@ -38,6 +48,8 @@ public struct QuizAnswers: Sendable, Equatable {
         self.environment = environment
         self.equipmentPreferences = equipmentPreferences
         self.equipmentProfile = equipmentProfile
+        self.enduranceModality = enduranceModality
+        self.sessionMinutes = sessionMinutes
     }
 }
 
@@ -54,7 +66,7 @@ public struct PlanMatchReasons: Sendable, Equatable {
     /// (reiner Legacy-Pfad ohne `UserEquipmentProfile`), aus
     /// `equipmentStatus` gespiegelt, sonst die alte grobe Pruefung.
     public let equipmentMatch: Bool
-    /// Smart-Onboarding-Epic Phase 4: die volle, dreiwertige Equipment-
+    /// Die volle, dreiwertige Equipment-
     /// Pruefung der tatsaechlich fuer dieses Template gewaehlten Variante —
     /// `nil` nur im reinen Legacy-Pfad (kein `UserEquipmentProfile`
     /// uebergeben). Traegt die konkreten Luecken (fehlend/unbekannt/nicht
@@ -70,7 +82,7 @@ public struct PlanMatchReasons: Sendable, Equatable {
     }
 }
 
-/// DEL-090: Pure-Logik-Scorer. Filtert Templates ueber K.O.-Kriterien
+/// Pure-Logik-Scorer. Filtert Templates ueber K.O.-Kriterien
 /// (Environment + maxDays) und ranked den Rest ueber ein einfaches
 /// Punkte-System (Goal-Match = +3, Experience-Match = +2, exakte Day-Count =
 /// +1). Lebt in Core, damit der Algorithmus auf Windows-CI getestbar bleibt.
@@ -112,15 +124,19 @@ public enum PlanMatchmaker {
         // 1) K.O.-Kriterien (Hard Filters).
         let eligible = templates.filter { template in
             envMatches(plan: template.targetEnvironment, user: answers.environment)
-                && template.daysPerWeek <= answers.preferredDays
+                && bodyweightRecommendationAllowed(template: template, answers: answers)
+                && template.daysPerWeek == answers.preferredDays
+                && !template.isSportSpecific
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
                 && experienceTrackMatches(template: template, track: experienceTrack)
+                && goalCompatible(answers.goal, with: template)
+                && modalityMatches(template: template, modality: answers.enduranceModality, goal: answers.goal)
+                && fitsSessionBudget(template: template, minutes: answers.sessionMinutes)
         }
 
-        // Wenn alles raus-gefiltert wurde, fallback auf BW-/Anfaenger-Pfad.
+        // Kein passender Plan → UI zeigt dynamischen Plan-Builder-CTA.
         if eligible.isEmpty {
-            let fallbackPlans = fallback(for: answers, allTemplates: templates, experienceTrack: experienceTrack)
-            return RankedPlanResult(templates: fallbackPlans, isFallback: true)
+            return RankedPlanResult(templates: [], isFallback: true)
         }
 
         // 2) Scoring (Soft Filters). Stable-Sort: gleiche Scores behalten
@@ -149,10 +165,13 @@ public enum PlanMatchmaker {
             }
             if plan.targetExperience.contains(answers.experience) { score += 2 }
             if plan.daysPerWeek == answers.preferredDays          { score += 1 }
-            // UX-Fix "Empfehlung wirkt immer gleich": zusaetzliche, explizit
-            // dokumentierte Track-Praeferenz (siehe `ExperienceTrack.
-            // templateScoreBonus`) — ohne `experienceTrack` (bestehende
-            // Aufrufer, Default `nil`) bleibt das Scoring unveraendert.
+            // Review PR #307 Runde 5, Punkt 1: "Passende Gym-Vorlagen
+            // bevorzugen" — bei sonst gleichem Score soll ein Template, dessen
+            // Ort zum gewaehlten Trainingsort passt (z.B. .gym-Template fuer
+            // einen Gym-Nutzer), vor einem zwar equipment-kompatiblen, aber
+            // ortsfremden Template (z.B. .homeGym) stehen — nicht nur durch
+            // zufaellige Katalog-Reihenfolge.
+            if plan.targetEnvironment == answers.environment { score += 1 }
             if let experienceTrack {
                 score += experienceTrack.templateScoreBonus(template: plan, answers: answers)
             }
@@ -166,6 +185,18 @@ public enum PlanMatchmaker {
             }
             .map { $0.plan }
         return RankedPlanResult(templates: ranked, isFallback: false)
+    }
+
+    /// Phase 4: ohne Vorgabe passt jede Vorlage; mit Vorgabe muss JEDER Tag der
+    /// Basis-Variante hineinpassen (Substitutionen tauschen Uebungen, nie Saetze/Pausen).
+    /// Review PR #317: ein Tag ohne verlaessliche Dauerschaetzung (`PlanTimeEstimate.seconds(of:)` ist
+    /// `nil`, z.B. Zirkel "bis zum Versagen") passt NICHT automatisch.
+    static func fitsSessionBudget(template: ProgramTemplate, minutes: Int?) -> Bool {
+        guard let minutes else { return true }
+        return template.days.allSatisfy { day in
+            guard let seconds = PlanTimeEstimate.seconds(of: day) else { return false }
+            return seconds <= minutes * 60
+        }
     }
 
     /// Szenario 8 (PLAN_MATCHING_AND_EQUIPMENT_COMBINED.md): trennt
@@ -190,9 +221,6 @@ public enum PlanMatchmaker {
         return template.targetGoals.contains(.hypertrophy) || template.targetGoals.contains(.strength)
     }
 
-    /// Bestehende, einfache Schnittstelle — bleibt fuer alle bisherigen
-    /// Aufrufer/Tests unveraendert, liefert nur noch `templates` aus
-    /// `rankPlansDetailed(...)` ohne die Fallback-Kennzeichnung.
     public static func rankPlans(
         for answers: QuizAnswers,
         templates: [ProgramTemplate],
@@ -201,12 +229,6 @@ public enum PlanMatchmaker {
         rankPlansDetailed(for: answers, templates: templates, experienceTrack: experienceTrack).templates
     }
 
-    /// Fix "Badge fast ueberall": liefert, WARUM ein Template fuer diese
-    /// Antworten infrage kommt, statt der bisherigen einzelnen
-    /// `targetGoals.contains(goal)`-Pruefung, die bei mehrfach-getaggten
-    /// Templates ("Passt zu deinem Ziel" auf fast jedem Plan) nichtssagend
-    /// wurde. Die UI zeigt ein Badge NUR, wenn das jeweilige Feld `true` ist
-    /// — nie pauschal.
     public static func matchReasons(for template: ProgramTemplate, answers: QuizAnswers) -> PlanMatchReasons {
         if let profile = answers.equipmentProfile {
             // Smart-Onboarding-Epic Phase 4, Punkt 5: "Equipment passend" nur
@@ -227,15 +249,6 @@ public enum PlanMatchmaker {
             goalMatch: template.targetGoals.contains(answers.goal),
             daysMatch: template.daysPerWeek == answers.preferredDays,
             levelMatch: template.targetExperience.contains(answers.experience),
-            // Plan-Katalog-Audit, Befund 2: Equipment ist ein harter K.O.-
-            // Filter in rankPlans, aber `equipmentMatches` war bis zum Audit
-            // fuer Templates ohne `equipmentVariants` ein Blindgaenger (immer
-            // `true`) — das Badge pruefte deshalb nur "hat der Nutzer
-            // UEBERHAUPT Praeferenzen gepflegt", nie ob DIESES Template
-            // tatsaechlich passt. Jetzt dieselbe echte Pruefung wie der
-            // Hard-Filter, nur zusaetzlich an "ueberhaupt gepflegt" geknuepft
-            // (leeres Set = "nicht gepflegt", kein Badge noetig). Reiner
-            // Legacy-Pfad (kein `UserEquipmentProfile` uebergeben).
             equipmentMatch: !answers.equipmentPreferences.isEmpty
                 && equipmentMatches(template: template, user: answers.equipmentPreferences, profile: nil)
         )
@@ -266,7 +279,7 @@ public enum PlanMatchmaker {
     /// tatsaechlich Geraete braucht. Siehe
     /// `PlanMatchmakerTests.testEmptyEquipmentIsNoFilterButConfirmedBodyweightOnlyActuallyFilters`.
     ///
-    /// Smart-Onboarding-Epic Phase 4: wenn `profile` gesetzt ist, entscheidet
+    /// Wenn `profile` gesetzt ist, entscheidet
     /// AUSSCHLIESSLICH die praezise Pro-Uebung-Pruefung
     /// (`bestEquipmentCheckedVariant`) — `user`/die grobe Set-Pruefung werden
     /// dann ignoriert, das ist die "legacy bleibt nur Kompatibilitaets-
@@ -332,6 +345,98 @@ public enum PlanMatchmaker {
         }
     }
 
+    /// Review PR #307 Runde 5, Punkt 1: ein Gym-Nutzer MIT bestaetigter echter
+    /// Krafttrainingsausstattung (mind. ein Nicht-Koerpergewicht-Item) bekommt
+    /// keinen reinen Bodyweight-Plan (`.noEquipment`) mehr automatisch
+    /// empfohlen — "Ort UND Equipment zusammen entscheiden". `envMatches`
+    /// behandelt Gym bewusst weiterhin als "hat alles" (ein Home-Gym-Plan mit
+    /// kompatiblem Equipment bleibt fuer Gym-Nutzer erreichbar, siehe
+    /// `testWeightLossTwoDayGymLimitedEquipmentNoBodyweightOnly`) — dieser
+    /// Filter schliesst gezielt NUR `.noEquipment`-Templates aus, und auch
+    /// das nur fuer `.gym`-Nutzer. Ohne bestaetigte echte Ausstattung (leer/
+    /// nicht gepflegt) oder bei explizit bestaetigtem Nur-Koerpergewicht
+    /// bleibt Bodyweight erreichbar — "explizit gewuenschtes Bodyweight-
+    /// Training unterstuetzen" (Review-Vorgabe woertlich). Home-Gym-/
+    /// No-Equipment-Nutzer sind unveraendert nur ueber `envMatches` +
+    /// `equipmentMatches` gegated.
+    ///
+    /// Phase 2: war bis hierher nur fuer `.gym` aktiv und
+    /// pruefte ausschliesslich `legacyEquipmentPreferences` — die grobe,
+    /// projizierte `Equipment`-Set-Sicht, die Zubehoer/Trainingshilfen ohne
+    /// Entsprechung im alten Modell (Klimmzugstange, Bank, Rack, Landmine,
+    /// Trap-Bar, ...) GAR NICHT abbildet (siehe `UserEquipmentProfile.
+    /// legacyEquipmentPreferences`-Doku). Ein Nutzer mit bestaetigt
+    /// VORHANDENER Klimmzugstange, aber ohne jedes Gewicht-Equipment, bestand
+    /// die alte Pruefung faelschlich als "nur Koerpergewicht" und bekam
+    /// weiterhin automatisch reine Bodyweight-Plaene empfohlen.
+    ///
+    /// Jetzt: die volle, aufgeloeste `EquipmentItem`-Sicht (dasselbe Prinzip
+    /// wie `equipmentMatches`/`bestEquipmentCheckedVariant` fuer den harten
+    /// Equipment-Filter) — IRGENDEIN bestaetigt vorhandenes Item (Gewicht
+    /// ODER Trainingshilfe) schliesst die automatische Bodyweight-Empfehlung
+    /// aus. Symmetrisch fuer `.gym` UND `.homeGym` ("Ort UND Equipment
+    /// entscheiden gemeinsam", Review-Vorgabe) — nur `.noEquipment`-Nutzer
+    /// selbst sehen ohnehin ausschliesslich `.noEquipment`-Templates
+    /// (`envMatches`), fuer sie ist diese Funktion nie relevant.
+    ///
+    /// Unabhaengiges Review PR #309 Runde 2: "jedes beliebige verfuegbare
+    /// Item" war zu grob — eine bestaetigt VORHANDENE Klimmzugstange/
+    /// Widerstandsband schloss bislang auch Klimmzug-/Calisthenics-
+    /// `.noEquipment`-Templates aus, die genau dieses Trainingsmittel selbst
+    /// nutzen. "Calisthenics und Uebungen mit Trainingshilfen nicht mit
+    /// komplett geraetefreien Plaenen gleichsetzen" (Review-Vorgabe woertlich):
+    /// Items, die zur Bodyweight-/Calisthenics-Trainingsphilosophie selbst
+    /// gehoeren, duerfen die automatische Bodyweight-Empfehlung nicht
+    /// ausschliessen — nur "echtes" Gewicht-/Stations-Equipment, das einen
+    /// Home-Gym-/Gym-Plan eindeutig zur besseren Wahl macht, tut das.
+    ///
+    /// Unabhaengiges Review PR #309 Runde 4: ein aus dem GESAMTEN
+    /// Katalog hergeleitetes "kompatible Items"-Set (Runde 3) war selbst noch zu
+    /// grob — es reichte, dass IRGENDEINE `.bodyweight`/`.band`-Uebung irgendwo im
+    /// Katalog ein Item referenziert (z.B. eine Flachbank als Ablage fuer eine
+    /// Koerpergewicht-Variante), damit dieses Item global als "bodyweight-
+    /// vertraeglich" durchging — Rack, Medizinball, Battle Ropes, Flachbank,
+    /// Verstellbank, Widerstandsband landeten so faelschlich alle im selben Topf
+    /// wie Klimmzugstange, obwohl ein bestaetigtes Rack sehr wohl fuer einen
+    /// Gewicht-Plan statt eines geraetefreien Plans spricht. "Die Bewertung muss
+    /// sich auf das konkrete Template und seine tatsaechlich aufgeloesten
+    /// Uebungen beziehen" (Review-Vorgabe woertlich) — keine globale Herleitung
+    /// mehr, sondern direkt die Items DIESES Templates.
+    private static func referencedItems(in template: ProgramTemplate) -> Set<EquipmentItem> {
+        template.days.flatMap(\.exercises).reduce(into: Set<EquipmentItem>()) { result, exercise in
+            guard let requirement = ExerciseLibraryData.byName[exercise.name]?.equipmentRequirement else { return }
+            result.formUnion(requirement.referencedItems)
+        }
+    }
+
+    /// `true` genau dann, wenn der Nutzer kein bestaetigtes Equipment besitzt,
+    /// das eine ECHTE, mit seinem Profil tatsaechlich ausfuehrbare Uebung
+    /// ausserhalb dieses Templates freischaltet. Pruefung ueber die volle
+    /// `ExerciseRequirement.evaluate`-Baumlogik (nicht einzelne Items isoliert)
+    /// — das ist der Grund, warum ein einzelnes, fuer sich funktionsloses
+    /// Zubehoerteil (z.B. eine Fussschlaufe ohne Kabelstation) HIER korrekt
+    /// unschaedlich bleibt: keine Uebung, die eine Fussschlaufe braucht,
+    /// erfuellt `.isSatisfied`, solange die zugehoerige Kabelstation selbst
+    /// `.unavailable` ist (`.all([...])`-UND-Semantik) — ganz ohne eigene
+    /// Sonderbehandlung fuer Zubehoer und ohne neue globale Ausnahmeliste.
+    private static func hasRealEquipmentBeyond(_ template: ProgramTemplate, profile: UserEquipmentProfile) -> Bool {
+        let templateItems = referencedItems(in: template)
+        return ExerciseLibraryData.all.contains { spec in
+            guard let requirement = spec.equipmentRequirement,
+                  requirement.evaluate(against: profile).isSatisfied else { return false }
+            return !requirement.referencedItems.isSubset(of: templateItems)
+        }
+    }
+
+    private static func bodyweightRecommendationAllowed(template: ProgramTemplate, answers: QuizAnswers) -> Bool {
+        guard template.targetEnvironment == .noEquipment,
+              answers.environment == .gym || answers.environment == .homeGym else { return true }
+        if let profile = answers.equipmentProfile {
+            return !hasRealEquipmentBeyond(template, profile: profile)
+        }
+        return !answers.equipmentPreferences.contains { $0 != .bodyweight }
+    }
+
     /// Fix "doppeltes Onboarding", verschaerft durch Plan-Katalog-Audit
     /// Befund 3: Starter/Wiedereinsteiger duerfen keine Plaene vorgeschlagen
     /// bekommen, die nicht nachgewiesen einsteigertauglich sind. Die fruehere
@@ -353,53 +458,48 @@ public enum PlanMatchmaker {
         }
     }
 
-    /// Wenn die K.O.-Kriterien ALLES rausfiltern (extrem strenge Auswahl
-    /// wie "Powerlifting + No-Equipment + 2 Tage"), liefern wir wenigstens
-    /// die "harmlosen" Bodyweight-Plaene zurueck statt einer leeren Liste —
-    /// aber NUR, solange sie tatsaechlich bestaetigt Track- und Equipment-
-    /// vertraeglich sind. Zwei Stufen, strikt in dieser Prioritaet:
-    ///   1. Tage-Obergrenze UND Track UND Equipment respektiert.
-    ///   2. Nur Track UND Equipment respektiert (Tage-Obergrenze faellt als
-    ///      einzige Praeferenz zuerst — ein laengerer, aber sicherer Plan
-    ///      schlaegt einen kurzen ungeeigneten).
+    /// Finding 2: Template nur anzeigen, wenn es Ausdauereinheiten der
+    /// gewuenschten Disziplin enthaelt. Fuer Ziele ohne jeden Ausdauerbezug
+    /// (Kraft/Hypertrophie/Abnehmen/Funktionell) ist die Disziplin-Frage
+    /// irrelevant — ein gesetztes `enduranceModality` bleibt dort wirkungslos,
+    /// reine Kraft-/Hypertrophie-Plaene passieren ungebremst.
+    /// shortcut: prueft nur template.days, nicht equipmentVariants.days;
+    ///           Hybrid-Templates haben Cardio ausschliesslich in .days, kein Variant ueberschreibt das.
+    private static func modalityMatches(template: ProgramTemplate, modality: EnduranceModality?, goal: TrainingGoal) -> Bool {
+        guard let modality, goal == .endurance || goal == .hybrid else { return true }
+        let kinds = Set(template.days.flatMap { $0.exercises }.compactMap(\.enduranceSportKind))
+        switch modality {
+        case .running: return kinds.contains(.running)
+        case .cycling: return kinds.contains(.cycling)
+        case .both:    return Set<TrainingTypeKind>([.running, .cycling]).isSubset(of: kinds)
+        }
+    }
+
+    /// Ziel-Kompatibilitaets-Hard-Filter: verhindert, dass ein Ausdauer-Nutzer
+    /// einen reinen Kraft-Plan bekommt oder ein Kraft-Nutzer einen Ausdauer-Plan.
+    /// `.weightLoss` schliesst Kraft-/Hypertrophie-Templates ausdruecklich ein —
+    /// Muskeln schuetzen im Kaloriendefizit, kein CrossFit-Automatismus.
     ///
-    /// Plan-Katalog-Audit Befund 4, verschaerft: eine fruehere Fassung hatte
-    /// zwei weitere, noch laxere Notfall-Stufen ("nur Equipment, Track faellt"
-    /// / "weder Track noch Equipment") — mit dem heutigen Katalog unerreichbar
-    /// (siehe `testFallbackNeverDropsConfirmedTrackOrEquipmentEvenAsLastResort`:
-    /// `bodyweight_mastery` ist komplett unannotiert und damit IMMER
-    /// equipment-ok, egal was der Nutzer bestaetigt hat), aber als Garantie
-    /// der Funktion selbst falsch: eine kuenftige Katalog-Aenderung (z.B. die
-    /// in PLAN_CATALOG_AUDIT.md dokumentierte Luecke "Tuerrahmen/Dip-Barren
-    /// nicht modelliert" wird irgendwann geschlossen) haette diese Stufen
-    /// scharf geschaltet und dann STILLSCHWEIGEND einen bestaetigt
-    /// ungeeigneten Plan geliefert. Gibt es also auch mit respektiertem
-    /// Track+Equipment keinen Kandidaten, liefern wir ehrlich eine leere
-    /// Liste — die UI (`OnboardingView.rankedTemplates.first`) zeigt dann
-    /// einfach keine Empfehlungs-Sektion, der "Baue deinen eigenen Plan"-
-    /// Einstieg bleibt trotzdem sichtbar. Eine stillschweigend unpassende
-    /// Empfehlung ist niemals besser als ein ehrlicher Leer-Treffer.
-    private static func fallback(
-        for answers: QuizAnswers,
-        allTemplates: [ProgramTemplate],
-        experienceTrack: ExperienceTrack?
-    ) -> [ProgramTemplate] {
-        // Bodyweight-Plaene laufen ueberall, daher sicherer Fallback.
-        let bodyweight = allTemplates.filter { $0.targetEnvironment == .noEquipment }
-
-        func equipmentOK(_ template: ProgramTemplate) -> Bool {
-            equipmentMatches(template: template, user: answers.equipmentPreferences, profile: answers.equipmentProfile)
-        }
-
-        let daysTrackEquipment = bodyweight.filter {
-            $0.daysPerWeek <= answers.preferredDays
-                && experienceTrackMatches(template: $0, track: experienceTrack)
-                && equipmentOK($0)
-        }
-        if !daysTrackEquipment.isEmpty { return daysTrackEquipment }
-
-        return bodyweight.filter {
-            experienceTrackMatches(template: $0, track: experienceTrack) && equipmentOK($0)
+    /// P0 Onboarding-Planempfehlung: ein Hybrid-Template (Kraft + Lauftage, z.B. `hybrid_beginner` mit zwei Lauftagen)
+    /// ist KEIN Muskelaufbau-, Maximalkraft- oder Funktionell-Plan - es wurde diesen Zielen bisher nur wegen seines
+    /// `.hybrid`-Tags zugelassen und war so fuer Starter/Wiedereinsteiger mit 4 Tagen die EINZIGE Empfehlung: ein
+    /// Muskelaufbau-Nutzer bekam zwei Lauftage statt Krafttraining. Hybrid-Plaene gehoeren nur zu `.hybrid` und
+    /// `.endurance`; fehlt fuer ein anderes Ziel eine Vorlage, erzeugt `OnboardingPlanRecommender` einen eigenen Plan.
+    static func goalCompatible(_ userGoal: TrainingGoal, with template: ProgramTemplate) -> Bool {
+        let goals = template.targetGoals
+        switch userGoal {
+        case .strength:
+            return goals.contains(.strength)
+        case .hypertrophy:
+            return goals.contains(.hypertrophy)
+        case .weightLoss:
+            return goals.contains(.weightLoss) || goals.contains(.hypertrophy) || goals.contains(.strength)
+        case .endurance:
+            return goals.contains(.endurance) || goals.contains(.hybrid)
+        case .hybrid:
+            return goals.contains(.hybrid) || (goals.contains(.strength) && goals.contains(.endurance))
+        case .functional:
+            return goals.contains(.functional) || goals.contains(.weightLoss)
         }
     }
 }

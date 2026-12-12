@@ -31,13 +31,15 @@ final class FourWeekReviewOrchestratorTests: XCTestCase {
 
     private func fullCheckIn(
         hadComplaints: Bool? = nil,
-        goalStillCurrent: Bool? = nil
+        goalStillCurrent: Bool? = nil,
+        exertionFeedback: ExertionFeedback? = nil
     ) -> FourWeekReviewOrchestrator.CheckInFeedback {
         .init(
             frequencyFeedback: .asPlanned,
             durationFeedback: .justRight,
             hadComplaints: hadComplaints,
-            goalStillCurrent: goalStillCurrent
+            goalStillCurrent: goalStillCurrent,
+            exertionFeedback: exertionFeedback
         )
     }
 
@@ -229,6 +231,144 @@ final class FourWeekReviewOrchestratorTests: XCTestCase {
             return XCTFail("expected concernsFound, got \(review.outcome)")
         }
         XCTAssertEqual(concerns, [.comebackSuggested(prescription)])
+    }
+
+    // MARK: - Belastungs-Feedback (#318 Punkt 8)
+
+    private func source(_ relativePath: String) throws -> String {
+        try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent(relativePath),
+            encoding: .utf8
+        )
+    }
+
+    /// Alles in Ordnung ausser der Belastungs-Antwort (Teilnahme 12/12, keine Beschwerden, Ziel aktuell).
+    private func reviewWith(
+        exertion: ExertionFeedback?,
+        deloadRecommended: Bool = false,
+        comebackSignal: FourWeekReviewOrchestrator.ComebackSignal? = nil,
+        deloadAlreadyActive: Bool = false,
+        hadComplaints: Bool = false,
+        deloadSuggestionsEnabled: Bool = true
+    ) -> FourWeekReviewOrchestrator.Review {
+        FourWeekReviewOrchestrator.review(.init(
+            participation: evaluatedSummary(plannedCount: 12, completedCount: 12, missedCount: 0),
+            latestCheckIn: fullCheckIn(hadComplaints: hadComplaints, goalStillCurrent: true, exertionFeedback: exertion),
+            deloadRecommended: deloadRecommended,
+            comebackSignal: comebackSignal,
+            deloadAlreadyActive: deloadAlreadyActive,
+            deloadSuggestionsEnabled: deloadSuggestionsEnabled
+        ))
+    }
+
+    /// Akzeptanzkriterium: "Belastung zu hoch" erzeugt einen Hinweis (die UI haengt die Deload-Aktion daran).
+    func testExertionTooHardRaisesAConcern() {
+        XCTAssertEqual(reviewWith(exertion: .tooHard).outcome, .concernsFound([.exertionTooHigh]))
+    }
+
+    /// Akzeptanzkriterium: "Plan passt" aendert nichts - ebenso "zu leicht" und eine uebersprungene Frage.
+    func testAppropriateTooEasyAndSkippedExertionChangeNothing() {
+        let answers: [ExertionFeedback?] = [.appropriate, .tooEasy, nil]
+        for answer in answers {
+            XCTAssertEqual(reviewWith(exertion: answer).outcome, .keepAsIs, "Antwort: \(String(describing: answer))")
+        }
+    }
+
+    /// Dieselbe Aussage aus zwei Quellen ergibt EINE Karte: ist ein Deload ohnehin empfohlen, kommt keine zweite dazu.
+    func testExertionTooHardAddsNoSecondCardWhenADeloadIsAlreadyRecommended() {
+        XCTAssertEqual(reviewWith(exertion: .tooHard, deloadRecommended: true).outcome, .concernsFound([.deloadRecommended]))
+    }
+
+    /// F08: nach einer Pause hat das Comeback-Signal Vorrang - "zu hoch" widerspricht ihm nicht, sondern ist darin enthalten.
+    func testExertionTooHardYieldsToTheComebackSuggestion() {
+        let prescription = ComebackAdvisor.prescription(forGapDays: 30)
+        let review = reviewWith(exertion: .tooHard, comebackSignal: .init(gapDays: 30, prescription: prescription))
+        XCTAssertEqual(review.outcome, .concernsFound([.comebackSuggested(prescription)]))
+    }
+
+    /// Laeuft schon eine Deload-Woche, bietet der Rueckblick keine zweite an.
+    func testExertionTooHardOffersNoSecondDeloadWhileOneIsRunning() {
+        XCTAssertEqual(reviewWith(exertion: .tooHard, deloadAlreadyActive: true).outcome, .keepAsIs)
+    }
+
+    func testExertionTooHardStandsNextToOtherConcerns() {
+        XCTAssertEqual(
+            reviewWith(exertion: .tooHard, hadComplaints: true).outcome,
+            .concernsFound([.complaintsReported, .exertionTooHigh])
+        )
+    }
+
+    // MARK: - "Deload-Vorschlaege" aus
+
+    /// Die Einstellung heisst "Aus: keine Vorschlaege mehr" - Dashboard und Trainingsstart halten sich daran, der
+    /// Rueckblick bot Deload, Comeback und "Belastung zu hoch" (jeweils mit Reduktions-Knopf) trotzdem an.
+    func testTurningDeloadSuggestionsOffSuppressesAllThreeWeightReductionCards() {
+        let prescription = ComebackAdvisor.prescription(forGapDays: 30)
+        let reviews = [
+            reviewWith(exertion: nil, deloadRecommended: true, deloadSuggestionsEnabled: false),
+            reviewWith(exertion: nil, comebackSignal: .init(gapDays: 30, prescription: prescription), deloadSuggestionsEnabled: false),
+            reviewWith(exertion: .tooHard, deloadSuggestionsEnabled: false),
+        ]
+        for review in reviews {
+            XCTAssertEqual(review.outcome, .keepAsIs)
+        }
+    }
+
+    /// Nur die Reduktions-Vorschlaege fallen weg - andere Befunde bleiben.
+    func testTurningDeloadSuggestionsOffKeepsTheOtherConcerns() {
+        XCTAssertEqual(
+            reviewWith(exertion: .tooHard, deloadRecommended: true, hadComplaints: true, deloadSuggestionsEnabled: false).outcome,
+            .concernsFound([.complaintsReported])
+        )
+    }
+
+    /// Der Standard ist "an": wer die Einstellung nie angefasst hat, sieht die Vorschlaege wie bisher.
+    func testDeloadSuggestionsAreOnByDefault() {
+        let input = FourWeekReviewOrchestrator.Input(
+            participation: evaluatedSummary(plannedCount: 12, completedCount: 12, missedCount: 0),
+            latestCheckIn: nil, deloadRecommended: true, comebackSignal: nil
+        )
+        XCTAssertTrue(input.deloadSuggestionsEnabled)
+        XCTAssertEqual(FourWeekReviewOrchestrator.review(input).outcome, .concernsFound([.deloadRecommended]))
+    }
+
+    /// Der Befund wird mit dem Rueckblick gespeichert (`Outcome` ist `Codable`) - er muss die Runde ueberstehen.
+    func testExertionTooHighSurvivesACodableRoundTrip() throws {
+        let outcome = FourWeekReviewOrchestrator.Outcome.concernsFound([.exertionTooHigh, .complaintsReported])
+        let decoded = try JSONDecoder().decode(FourWeekReviewOrchestrator.Outcome.self, from: JSONEncoder().encode(outcome))
+        XCTAssertEqual(decoded, outcome)
+    }
+
+    /// Quelltext-Scan (laeuft auf jeder Plattform, die UI-Tests nicht): die Karte bietet dieselbe Deload-Aktion mit
+    /// demselben Bestaetigungsdialog an, und ihre beiden Texte existieren in DE/EN/TR.
+    func testTheReviewViewOffersTheDeloadActionForExertionTooHighInAllLanguages() throws {
+        let view = try source("Sources/DeltiqUI/FourWeekReviewView.swift")
+        let start = try XCTUnwrap(view.range(of: "case .exertionTooHigh:"), "die UI behandelt den neuen Befund")
+        let rest = view[start.upperBound...]
+        let card = rest[..<(rest.range(of: "case .comebackSuggested")?.lowerBound ?? rest.endIndex)]
+        XCTAssertTrue(card.contains("showingDeloadConfirm = true"), "dieselbe Aktion und derselbe Dialog wie beim Lastanstieg")
+        XCTAssertTrue(card.contains("fourWeekReview.concern.deload.action"))
+
+        let catalog = try source("Sources/DeltiqUI/Resources/Localizable.xcstrings")
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(catalog.utf8)) as? [String: Any])
+        let strings = try XCTUnwrap(json["strings"] as? [String: Any])
+        for key in ["fourWeekReview.concern.exertion.title", "fourWeekReview.concern.exertion.subtitle"] {
+            XCTAssertTrue(card.contains("\"\(key)\""), "\(key) wird in der Karte benutzt")
+            let localizations = try XCTUnwrap((strings[key] as? [String: Any])?["localizations"] as? [String: Any], "\(key) fehlt im Katalog")
+            for language in ["de", "en", "tr"] {
+                let unit = (localizations[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+                let value = try XCTUnwrap(unit?["value"] as? String, "\(key)/\(language) fehlt")
+                XCTAssertFalse(value.isEmpty, "\(key)/\(language) ist leer")
+            }
+        }
+    }
+
+    /// Der Assembler meldet eine laufende Deload-Woche an den Orchestrator (dieselbe Pruefung wie sein Deload-Signal).
+    func testTheAssemblerReportsARunningDeloadToTheOrchestrator() throws {
+        let assembler = try source("Sources/DeltiqData/FourWeekReviewAssembler.swift")
+        XCTAssertTrue(assembler.contains("deloadAlreadyActive: DeloadManager.isActive(in: context)"))
     }
 
     // MARK: - participation wird unveraendert durchgereicht

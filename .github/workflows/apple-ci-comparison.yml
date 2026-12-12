@@ -1,24 +1,18 @@
-name: Apple CI Vergleichslauf (manuell)
+name: Apple CI
 
-# Erster gleichwertiger Prüflauf auf GitHub Actions als Ersatznachweis für
-# Codemagic (dessen Auto-Trigger laut docs/P8_STUFE2_VERSIONIERUNG_PLAN.md
-# ausgefallen ist). Bewusst NUR workflow_dispatch — kein push/pull_request
-# -Trigger, also keine automatische Build-Serie bei jedem Commit. Codemagic
-# bleibt bis zu einem erfolgreichen Ersatznachweis die primäre CI.
+# Automatischer CI-Lauf für Pull Requests auf main/dev sowie manueller Trigger.
+# Mirrort die bestehenden Codemagic-Workflows (codemagic.yaml: "swift-package"
+# + "ios-app") in EINEM Job auf einem Standard-GitHub-gehosteten macOS-Runner —
+# dieselben Befehle, dieselbe Reihenfolge.
 #
-# Mirrort die bestehenden, bereits bewährten Codemagic-Workflows
-# (codemagic.yaml: "swift-package" + "ios-app") in EINEM Job auf einem
-# Standard-GitHub-gehosteten macOS-Runner, statt einer eigenständigen
-# Neuentwicklung — dieselben Befehle, dieselbe Reihenfolge.
-#
-# "macos-latest" statt einer festen Versionsnummer: GitHub löst das stets
-# auf einen aktuell gültigen Standard-Runner auf (keine feste Zahl, die
-# irgendwann von GitHub zurückgezogen wird); welche Xcode-/macOS-Version das
-# im jeweiligen Lauf konkret war, wird im ersten Schritt protokolliert statt
-# hier geraten — das macht die Auswahl nachvollziehbar, ohne eine
-# möglicherweise veraltete Versionsnummer festzuschreiben.
+# "macos-latest": GitHub löst das stets auf einen aktuell gültigen Standard-Runner
+# auf; die konkrete Xcode-/macOS-Version wird im ersten Schritt protokolliert.
 
 on:
+  pull_request:
+    branches:
+      - main
+      - dev
   workflow_dispatch:
     inputs:
       upload_to_testflight:
@@ -106,6 +100,32 @@ jobs:
         run: |
           set -o pipefail
           swift test --parallel 2>&1 | tee swift-test-output.log
+
+      # Issue #311 (Phase 4): `swift test --parallel` zeigt die Konsolenausgabe BESTANDENER Tests nicht -
+      # die Onboarding-Matrix und die Plan-Qualitaetstests drucken aber ihren Bericht (PASS/CONFLICT/FAIL
+      # je Kombination, die 15 Personas mit den tatsaechlich erzeugten Tagen, Beispielplaene). Dieser Schritt
+      # fuehrt genau diese Klassen noch einmal OHNE --parallel aus (Ausgabe live, wenige Sekunden) und legt
+      # den Bericht in die Job-Zusammenfassung. Phase 5 (#312): auch die Preview-/Save-Konsistenz (je
+      # Auswahlform: Anzahl geprueft, Abweichungen), die festen Wochentage (alle 127 Mengen) und die
+      # Einheit je Vorgabe. Nicht blockierend: das Gate bleibt der Schritt oben.
+      - name: Plan-Qualitaetsbericht (Onboarding-Matrix, Beispielplaene)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          # Review PR #317: unter `bash -e` bricht eine fehlschlagende Pipeline das Skript VOR der Zusammenfassung
+          # ab - ausgerechnet bei einem FAIL fehlte sie. Exit-Code merken, Zusammenfassung schreiben, dann beenden.
+          set +e
+          swift test --filter 'OnboardingPlanMatrixTests|OnboardingPlanRecommendationTests|PlanEvidenceReportTests|PlanQualityTests|PlanConflictVisibilityTests|PlanPreviewSaveConsistencyTests|FixedWeekdayCoverageTests|PrescriptionUnitConsistencyTests|PrescriptionUnitLifecycleTests|LocationSwitchAlternativesTests|PlanFocusReportTests' 2>&1 | tee plan-quality-report.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          {
+            echo '## Plan-Qualitaetsbericht'
+            echo '```'
+            head -c 900000 plan-quality-report.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
 
       - name: XcodeGen installieren (falls nicht vorhanden)
         run: |
@@ -225,6 +245,7 @@ jobs:
           path: |
             RUN_INFO.txt
             swift-test-output.log
+            plan-quality-report.log
             xcodebuild-build.log
             Deltiq-simulator.zip
             xcodebuild-release-build.log

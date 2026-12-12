@@ -1,4 +1,5 @@
 ﻿import XCTest
+import DeltiqCore
 
 /// Regression guard: jede Eintraege in ExerciseLibraryData.alternatives muss
 /// ein Ziel-Exercise haben, dessen equipmentRequirement mit der Ziel-Umgebung
@@ -23,7 +24,7 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
         let source = try readSource()
 
         // Extrahiere alle homeGym-Werte aus der alternatives-Tabelle.
-        // Pattern: .homeGym: "Name" in der Tabelle.
+        // Pattern: .homeGym: "slug" in der Tabelle.
         let pattern = #"\.homeGym:\s+"([^"]+)""#
         let regex = try NSRegularExpression(pattern: pattern)
         let ns = source as NSString
@@ -36,18 +37,21 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
 
         // Exercises mit pullUpBar-Requirement (inkl. Türrahmen/Fußfixierung-Proxies)
         let pullUpBarExercises: Set<String> = [
-            "Klimmzüge (weit)",
-            "Klimmzüge (eng/Chin-up)",
-            "Klimmzüge",
-            "Australian Pull-ups",
-            "Handtuch-Rudern (Türrahmen)",
-            "Dips (Brust)",
-            "Dips (Trizeps)",
+            "Wide-Grip Pull-Up",
+            "Chin-Up",
+            "Pull-Up",
+            "Australian Pull-Up",
+            "Towel Row (Doorframe)",
+            "Chest Dips",
+            "Triceps Dips",
             "Nordic Curls",
+            // "Glute-Ham Raise (Bodyweight)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
+            // nicht .pullUpBar (Issue #314, unabhaengiges Review).
         ]
 
         var failures: [String] = []
-        for name in homeGymAlternatives {
+        for slug in homeGymAlternatives {
+            let name = ExerciseLibraryData.bySlug[slug]?.name ?? slug
             if pullUpBarExercises.contains(name) {
                 failures.append("'\(name)' als homeGym-Alternative benoetigt pullUpBar — kein Standard-homeGym-Item")
             }
@@ -71,18 +75,21 @@ final class ExerciseAlternativeEquipmentTests: XCTestCase {
         }
 
         let pullUpBarExercises: Set<String> = [
-            "Klimmzüge (weit)",
-            "Klimmzüge (eng/Chin-up)",
-            "Klimmzüge",
-            "Australian Pull-ups",
-            "Handtuch-Rudern (Türrahmen)",
-            "Dips (Brust)",
-            "Dips (Trizeps)",
+            "Wide-Grip Pull-Up",
+            "Chin-Up",
+            "Pull-Up",
+            "Australian Pull-Up",
+            "Towel Row (Doorframe)",
+            "Chest Dips",
+            "Triceps Dips",
             "Nordic Curls",
+            // "Glute-Ham Raise (Bodyweight)" (Nachfolger) bewusst nicht hier: braucht .machineStation,
+            // nicht .pullUpBar (Issue #314, unabhaengiges Review).
         ]
 
         var failures: [String] = []
-        for name in alternatives {
+        for slug in alternatives {
+            let name = ExerciseLibraryData.bySlug[slug]?.name ?? slug
             if pullUpBarExercises.contains(name) {
                 failures.append("'\(name)' als noEquipment-Alternative benoetigt pullUpBar")
             }

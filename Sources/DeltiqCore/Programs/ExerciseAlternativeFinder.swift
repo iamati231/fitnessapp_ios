@@ -23,26 +23,101 @@ public enum ExerciseAlternativeFinder {
     /// Liefert IMMER `[]` fuer eine Cardio-Uebung oder eine unbekannte
     /// Uebung (kein Katalog-Eintrag) - "Trainingsart" bleibt damit gewahrt
     /// (nie eine Kraft- gegen eine Cardio-Uebung tauschen, oder umgekehrt).
+    ///
+    /// Phase-2-Spezifikation, "Übungsalternativen ... vollständig
+    /// auf das Equipment-Profil umstellen": vorher filterte diese Funktion
+    /// (der manuelle "Übung ersetzen"-Dialog in `PlanBuilderView`)
+    /// ausschliesslich nach der groben `Equipment`-Kategorie - ein Nutzer ohne
+    /// bestaetigte Landmine/Trap-Bar/etc. konnte eine solche Uebung trotzdem
+    /// manuell auswaehlen, obwohl der automatische Generator sie bereits
+    /// korrekt ausschliesst (`PlanGenerator.strengthCandidates`). `profile:
+    /// nil` (kein Profil bekannt, z.B. Bestandsplaene) behaelt das bisherige,
+    /// rein kategoriebasierte Verhalten bei - dieselbe Konvention wie
+    /// `findAccessibleAlternative` weiter unten.
+    ///
+    /// Phase 5 (Issue #312, "Übungsalternativen"): dieselben Pool-Regeln wie der
+    /// automatische Generator (`PlanGenerator.strengthPool`) - vorher bot der
+    /// manuelle Dialog fuer eine Kniebeuge u.a. eine "Quadrizeps-Dehnung" oder
+    /// einen Konditionierungsdrill an, obwohl Phase 3 genau diese aus Kraftplaenen
+    /// entfernt hat, und ignorierte die Baseline-Einstufung des Nutzers. Ist die
+    /// ORIGINAL-Uebung selbst Konditionierung (Notnagel-Pool ohne echte
+    /// Krafttraining-Uebung), bleiben ihre Konditionierungs-Geschwister erlaubt.
+    /// `baselineBands: nil` (kein Baseline-Test gemacht) = keine Einschraenkung.
+    ///
+    /// Phase 5 (Audit C6): `siblings` = die Uebungen, die der Tag bereits traegt. Ein Kandidat,
+    /// der schon im Tag steht, wird nie angeboten - vorher bot der Dialog fuer die zweite
+    /// Brust-Uebung "Bankdruecken (KH)" an, obwohl der Tag es schon enthielt (der Generator
+    /// verbietet Dubletten im Tag ebenfalls). `[]` = bisheriges Verhalten.
     public static func alternatives(
         for exerciseName: String,
         equipmentPool: Set<Equipment>,
         maxExperience: DifficultyLevel,
+        profile: UserEquipmentProfile? = nil,
+        baselineBands: BaselineBands? = nil,
+        alongside siblings: [ExerciseSpec] = [],
         limit: Int = 8
     ) -> [ExerciseTemplateSpec] {
         guard let original = ExerciseLibraryData.byName[exerciseName], !original.isCardio else { return [] }
         let allowedDifficulties = difficultiesAtOrBelow(maxExperience)
-        return Array(
-            ExerciseLibraryData.all
-                .filter {
-                    $0.name != exerciseName
-                        && $0.primaryMuscle == original.primaryMuscle
-                        && equipmentPool.contains($0.equipment)
-                        && !$0.isCardio
-                        && allowedDifficulties.contains($0.difficultyLevel)
-                }
-                .sorted { $0.name < $1.name }
-                .prefix(limit)
-        )
+        let originalIsConditioning = original.planPattern == .conditioning
+        let namesInDay = Set(siblings.map(\.name))
+        let eligible = ExerciseLibraryData.all.filter {
+            $0.name != exerciseName
+                && !namesInDay.contains($0.name)
+                && $0.primaryMuscle == original.primaryMuscle
+                && equipmentPool.contains($0.equipment)
+                && !$0.isCardio
+                && $0.planPattern != .stretch
+                && ($0.planPattern != .conditioning || originalIsConditioning)
+                && meetsBaseline($0, bands: baselineBands)
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
+        }
+        let scored: [(candidate: ExerciseTemplateSpec, score: Int)] = eligible.map { ($0, rankScore($0, replacing: original)) }
+        let ranked = scored.sorted { lhs, rhs in
+            lhs.score != rhs.score ? lhs.score > rhs.score : lhs.candidate.name < rhs.candidate.name
+        }
+        return ranked.prefix(limit).map { $0.candidate }
+    }
+
+    /// Wie gut ersetzt `candidate` die Uebung `original`? Hoeher = naeher am Original. Reihenfolge der Kriterien (Gewicht
+    /// absteigend): gleiches Bewegungsmuster, gleiche Muster-Unterart (z.B. horizontales vs. vertikales Druecken), gleiche
+    /// Gelenkigkeit (Grund- vs. Isolationsuebung = vergleichbare Wirkung), geteilte Sekundaermuskeln, gewoehnliches statt
+    /// seltenem Geraet (Spezialgeraete wie Landmine/Smith/GHD werden nie VOR gleichwertigen gewoehnlichen angeboten),
+    /// gleiche oder leichtere Schwierigkeit, vorhandenes GIF (der Generator wertet fehlende GIFs mit `mediaPenalty` ab).
+    /// Die Gewichte sind absichtlich lexikografisch (jede Stufe groesser als die Summe aller darunter): ein hoeheres
+    /// Kriterium wird nie von mehreren niedrigeren ueberstimmt.
+    /// Die harten Filter (Muskel, Equipment-Profil, Erfahrung, Baseline, Deaktivierung) bleiben in `alternatives` -
+    /// dieses Ranking ordnet nur, was schon zulaessig ist; Saetze und RIR uebernimmt `adjustedSpec` vom (ggf. schon
+    /// wiedereinstiegs-dosierten) Original, ein Ersatz desselben Muskels ist also nie haerter dosiert als die Vorlage.
+    static func rankScore(_ candidate: ExerciseTemplateSpec, replacing original: ExerciseTemplateSpec) -> Int {
+        var score = 0
+        if candidate.movementPattern == original.movementPattern { score += 1000 }
+        if candidate.planPattern == original.planPattern { score += 500 }
+        if candidate.planPattern.isMultiJoint == original.planPattern.isMultiJoint { score += 250 }
+        func secondary(_ spec: ExerciseTemplateSpec) -> Set<MuscleGroup> {
+            Set(ExerciseSecondaryMuscles.filtered(for: ExerciseMediaProvider.normalizedKey(for: spec.name), excluding: spec.primaryMuscle))
+        }
+        score += 5 * min(secondary(candidate).intersection(secondary(original)).count, 3)
+        let isSpecialty = candidate.equipmentRequirement?.referencedItems
+            .contains(where: UserEquipmentProfile.gymFullExcludedSpecialtyItems.contains) ?? false
+        if !isSpecialty { score += 100 }
+        func level(_ difficulty: DifficultyLevel) -> Int {
+            switch difficulty {
+            case .beginner: return 0
+            case .intermediate: return 1
+            case .advanced: return 2
+            }
+        }
+        if level(candidate.difficultyLevel) == level(original.difficultyLevel) { score += 6 }
+        else if level(candidate.difficultyLevel) < level(original.difficultyLevel) { score += 3 }
+        if ExerciseMediaProvider.gifFileName(forExerciseName: candidate.name) != nil { score += 2 }
+        return score
+    }
+
+    /// Dieselbe Pruefung wie `PlanGenerator.strengthPool` (Baseline-Filter).
+    private static func meetsBaseline(_ spec: ExerciseTemplateSpec, bands: BaselineBands?) -> Bool {
+        guard let bands, let minBand = spec.effectiveBaselineMinBand else { return true }
+        return bands.band(for: spec.primaryMuscle).meetsMinimum(minBand)
     }
 
     /// Dasselbe Prinzip wie `PlanGenerator.difficultiesAtOrBelow` - bewusst
@@ -66,11 +141,21 @@ public enum ExerciseAlternativeFinder {
     /// Ersatz gefunden werden konnte — kontrollierter Konflikt, die Uebung
     /// wird vom Aufrufer uebersprungen (kein stilles Zurueckgeben einer
     /// nachweislich ungeeigneten Uebung).
+    ///
+    /// `taken`: Namen, die der Tag bereits traegt (Originale UND schon gewaehlte
+    /// Ersatzuebungen) - ein Ersatz darf nie eine Dublette im selben Tag erzeugen.
+    /// Ohne diesen Parameter lieferte `findAccessibleAlternative` ("erste passende
+    /// Katalog-Uebung") fuer zwei gesperrte Uebungen derselben Muskelgruppe
+    /// dieselbe Ersatzuebung (Issue #311, Onboarding-Matrix: upper_lower/veryLow,
+    /// "Unterkoerper A (Kraft): Uebung doppelt"). Der Aufrufer reicht den Stand
+    /// pro Tag weiter (`ResolvedPlanSelection.withBaselineSubstitution`,
+    /// `ProgramInstantiator.instantiate`); `[]` = bisheriges Verhalten.
     public static func baselineSubstitute(
         _ spec: ExerciseSpec,
         bands: BaselineBands,
         equipmentPool: Set<Equipment>,
-        profile: UserEquipmentProfile? = nil
+        profile: UserEquipmentProfile? = nil,
+        avoiding taken: Set<String> = []
     ) -> ExerciseSpec? {
         guard let libSpec = ExerciseLibraryData.byName[spec.name],
               !libSpec.isCardio,
@@ -95,7 +180,8 @@ public enum ExerciseAlternativeFinder {
                                                equipment: equipmentPool,
                                                allowedDifficulties: allowedDifficulties,
                                                movementPattern: libSpec.movementPattern,
-                                               profile: profile) {
+                                               profile: profile,
+                                               taken: taken) {
             return adjustedSpec(replacing: spec, with: alt)
         }
         // Pass 2: strict bodyweight fallback — only exercises needing NO physical item
@@ -106,7 +192,8 @@ public enum ExerciseAlternativeFinder {
                                                strictBodyweight: true,
                                                allowedDifficulties: allowedDifficulties,
                                                movementPattern: libSpec.movementPattern,
-                                               profile: profile) {
+                                               profile: profile,
+                                               taken: taken) {
             return adjustedSpec(replacing: spec, with: alt)
         }
         return nil
@@ -132,10 +219,12 @@ public enum ExerciseAlternativeFinder {
         strictBodyweight: Bool = false,
         allowedDifficulties: Set<DifficultyLevel>? = nil,
         movementPattern: MovementPattern? = nil,
-        profile: UserEquipmentProfile? = nil
+        profile: UserEquipmentProfile? = nil,
+        taken: Set<String> = []
     ) -> ExerciseTemplateSpec? {
         return ExerciseLibraryData.all.first {
             $0.name != name
+                && !taken.contains($0.name)
                 && $0.primaryMuscle == muscle
                 && equipment.contains($0.equipment)
                 && !$0.isCardio
@@ -145,10 +234,8 @@ public enum ExerciseAlternativeFinder {
                     // nil = noch nicht annotiert, NIE "keine Anforderung"
                     // (ExerciseTemplateSpec.swift equipmentRequirement-Doku)
                     || ($0.equipmentRequirement.map(\.requiresNoPhysicalItem) ?? false))
-                && (allowedDifficulties == nil || allowedDifficulties!.contains($0.difficultyLevel))
                 && (movementPattern == nil || $0.movementPattern == movementPattern)
-                && (profile == nil
-                    || ($0.equipmentRequirement != nil && $0.equipmentRequirement!.evaluate(against: profile!).isSatisfied))
+                && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
         }
     }
 
@@ -162,16 +249,31 @@ public enum ExerciseAlternativeFinder {
     /// `ExerciseSpec+DisplayName.swift`s `detailLine`-Kommentar), wird der
     /// Wiederholungs-/Sekunden-Bereich auf einen sinnvollen Default der
     /// Ziel-Uebung zurueckgesetzt statt die alte Zahl falsch umzudeuten.
-    public static func adjustedSpec(replacing original: ExerciseSpec, with target: ExerciseTemplateSpec) -> ExerciseSpec {
-        let originalIsTimeBased = ExerciseLibraryData.byName[original.name]?.isTimeBased ?? false
+    ///
+    /// Phase 5 (Audit C7): der Default hing frueher an festen Zahlen (30 s bzw. 8-12 Wdh.) und
+    /// ignorierte Ziel und Erfahrung - in einem Ausdauer-Plan (12-18 Wdh.) bekam ein getauschtes
+    /// Crunches 8-12 Wdh., und eine Haltezeit lag unter der generierten (Plank 40-60 s). Jetzt:
+    /// Haltezeit = die erfahrungsabhaengige Vorgabe des Generators (`experience`), Wiederholungen
+    /// = der Bereich der uebrigen Kraft-Uebungen des Tages (`siblings`); ohne Hinweis die alten
+    /// neutralen Defaults.
+    public static func adjustedSpec(
+        replacing original: ExerciseSpec,
+        with target: ExerciseTemplateSpec,
+        alongside siblings: [ExerciseSpec] = [],
+        experience: DifficultyLevel? = nil
+    ) -> ExerciseSpec {
+        let originalIsTimeBased = original.isTimeBased
         let (repsMin, repsMax): (Int, Int)
         if target.isTimeBased == originalIsTimeBased {
             (repsMin, repsMax) = (original.repsMin, original.repsMax)
+        } else if target.isTimeBased {
+            let hold = experience.map { PlanGenerator.holdSeconds(for: $0) }
+            (repsMin, repsMax) = hold.map { ($0.min, $0.max) } ?? (30, 30)
         } else {
-            // Kein Datenpunkt aus der Original-Uebung passt hier sinnvoll -
-            // ein neutraler, oft genutzter Default fuer den jeweiligen Typ
-            // (30s Halte-Zeit bzw. 8-12 Wiederholungen).
-            (repsMin, repsMax) = target.isTimeBased ? (30, 30) : (8, 12)
+            let sibling = siblings.first {
+                $0.name != original.name && !$0.isTimeBased && !$0.isCardio && $0.role == .workingSet
+            }
+            (repsMin, repsMax) = sibling.map { ($0.repsMin, $0.repsMax) } ?? (8, 12)
         }
         return ExerciseSpec(
             name: target.name,

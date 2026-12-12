@@ -60,12 +60,12 @@ final class PlanSelectionResolverTests: XCTestCase {
             return XCTFail("hybrid_balanced + KB-only muss .unavailable sein, ist: \(selection.equipmentStatus)")
         }
         let gapNames = gaps.map(\.exerciseName).sorted()
-        XCTAssertEqual(gapNames, ["Bizeps-Curl (KH)", "Kreuzheben (konventionell)", "Rudern vorgebeugt", "Rumänisches Kreuzheben", "Trizepsdrücken (Kabel)", "Wadenheben (stehend, LH)"])
+        XCTAssertEqual(gapNames, ["Dumbbell Curl", "Conventional Deadlift", "Barbell Bent-Over Row", "Romanian Deadlift", "Cable Triceps Pushdown", "Barbell Standing Calf Raise"].sorted())
         XCTAssertNil(selection.variantProfile, "Slot-Resolution ist an kein einzelnes benanntes EquipmentProfile gebunden")
         XCTAssertFalse(selection.isAdapted, "Gaps verhindern reines Adapted-Ergebnis")
         XCTAssertNil(selection.appliedAdaptation, "appliedAdaptation bleibt nil solange gaps vorhanden sind")
         // KB-Alternativen werden dennoch fuer aufgeloeste Slots gesetzt (z.B. Push-Tag erster Slot)
-        XCTAssertEqual(selection.days.first?.exercises.first?.name, "Kettlebell Floor Press")
+        XCTAssertEqual(selection.days.first?.exercises.first?.name, "Kettlebell One Arm Floor Press")
     }
 
     // MARK: - 16. Mehrere Quell-Varianten -> deterministisch die mit minimaler Aenderung
@@ -75,13 +75,13 @@ final class PlanSelectionResolverTests: XCTestCase {
         // die explizite Variante nur EINE — obwohl die Basis die hoehere
         // Prioritaet haette (barbellGym-aequivalent schlaegt dumbbellOnly),
         // muss die Variante mit WENIGER Substitutionen gewinnen.
-        let base = [day([spec("Kniebeuge"), spec("Rudern vorgebeugt")])]
-        // "Schulterdrücken (KH)" statt z.B. "Goblet Squat" als zweite
-        // Uebung, damit die Substitution von "Kniebeuge" -> "Goblet Squat"
+        let base = [day([spec("Back Squat"), spec("Barbell Bent-Over Row")])]
+        // "Dumbbell Shoulder Press" statt z.B. "Goblet Squat" als zweite
+        // Uebung, damit die Substitution von "Back Squat" -> "Goblet Squat"
         // keine neue Namens-Dopplung erzeugt (haette sonst den
         // Validator-Kollisions-Check ausgeloest, siehe ExerciseSubstitution-
         // EngineTests.testTwoSubstitutionsCollidingOnTheSameTargetWithin...).
-        let dumbbellVariant = [day([spec("Kniebeuge"), spec("Schulterdrücken (KH)")])]
+        let dumbbellVariant = [day([spec("Back Squat"), spec("Dumbbell Shoulder Press")])]
         let template = ProgramTemplate(
             id: "test_multi_variant", name: "Test", tagline: "Test", descriptionText: "Test", focus: "Test",
             daysPerWeek: 1, days: base,

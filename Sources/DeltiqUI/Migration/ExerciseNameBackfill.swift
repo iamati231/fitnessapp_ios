@@ -4,14 +4,14 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// DEL-149: One-Shot-Migration die persistierte Uebungs-Namen auf den
+/// One-Shot-Migration die persistierte Uebungs-Namen auf den
 /// deutschen Library-Base umschreibt.
 ///
 /// **Problem-Geschichte:** Vor DEL-149 schrieb der Picker-Adopt-Pfad in
 /// `DayEditorView.addExercise` und `ActiveWorkoutView.addAdHocExercise`
 /// `template.displayName` (locale-resolved) in `Exercise.name`. Damit
 /// landeten z.B. "Koşu Bandı" (TR), "Treadmill" (EN) statt des stabilen
-/// DE-Base "Laufband" in der DB. Folgeeffekt: nach Sprachwechsel rendert
+/// DE-Base "Treadmill" in der DB. Folgeeffekt: nach Sprachwechsel rendert
 /// die UI weiterhin den eingefrorenen Fremdsprach-String, weil der
 /// Library-Lookup ueber `name == entry.name` nichts findet.
 ///
@@ -20,7 +20,7 @@ import DeltiqData
 /// unterstuetzten Locale einer Library-Uebung entspricht, auf den DE-Base
 /// um:
 ///   1. `Exercise.name` (Plan/Workout-Day-Side)
-///   2. `ExerciseLog.exerciseNameSnapshot` (DEL-051 Orphan-Resilience-Field)
+///   2. `ExerciseLog.exerciseNameSnapshot`
 ///   3. `PersonalRecordEntry.exerciseName` (Trophy-Room)
 ///
 /// **DEL-125-customName-Cleanup:** Wenn ein vorheriger Backfill-Run
@@ -42,11 +42,9 @@ public enum ExerciseNameBackfill {
         let libraryNames = Set(ExerciseLibraryData.all.map(\.name))
         var fixed = 0
 
-        // ─── 1) Exercises ────────────────────────────────────────────
         let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
         for ex in exercises {
             let original = ex.name
-            // Fast-Path: Name ist bereits der DE-Base → nichts zu tun.
             guard !libraryNames.contains(original),
                   let baseName = ExerciseNameLookup.canonicalBaseName(forStoredName: original)
             else { continue }
@@ -65,7 +63,6 @@ public enum ExerciseNameBackfill {
             fixed += 1
         }
 
-        // ─── 2) ExerciseLog-Snapshots ────────────────────────────────
         let logs = (try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []
         for log in logs {
             guard let snap = log.exerciseNameSnapshot,
@@ -76,7 +73,6 @@ public enum ExerciseNameBackfill {
             fixed += 1
         }
 
-        // ─── 3) PersonalRecordEntry ──────────────────────────────────
         let prEntries = (try? context.fetch(FetchDescriptor<PersonalRecordEntry>())) ?? []
         for entry in prEntries {
             let original = entry.exerciseName

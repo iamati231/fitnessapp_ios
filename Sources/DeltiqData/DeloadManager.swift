@@ -2,7 +2,7 @@
 import Foundation
 import SwiftData
 
-/// DEL-200: Ein-Tap-Deload-Woche.
+/// Ein-Tap-Deload-Woche.
 ///
 /// Macht aus der DEL-196-Empfehlung eine Handlung: `startDeload` halbiert
 /// die Arbeitsgewichte aller Strength-Übungen des aktiven Plans und sichert
@@ -23,14 +23,13 @@ import SwiftData
 @MainActor
 public enum DeloadManager {
 
-    /// Standard-Reduktion: 50% — mittig im evidenzbasierten Deload-Band
-    /// (40-60% Last bei gleichbleibender Bewegung).
+    /// Standard-Reduktion: 50% — gaengige Praxis-Faustregel (40-60% Last bei gleichbleibender Bewegung), eine
+    /// Produktentscheidung; die Quellen in `docs/TRAININGSPLANUNG_EVIDENZ.md` belegen keinen bestimmten Deload-Faktor.
     public static let defaultFactor: Double = 0.5
 
-    /// Standard-Dauer einer Deload-Woche in Tagen.
     public static let defaultDurationDays: Int = 7
 
-    /// DEL-238: Laeuft gerade ein Deload — aus Sicht der DATEN, nicht des
+    /// Laeuft gerade ein Deload — aus Sicht der DATEN, nicht des
     /// Timers?
     ///
     /// Bisher war `@AppStorage("deload_until")` in der DashboardView die
@@ -81,9 +80,13 @@ public enum DeloadManager {
                           exercise.deloadOriginalWeight == nil,
                           let original = exercise.suggestedWeight,
                           original > 0 else { continue }
+                    let reduced = max((original * factor / 2.5).rounded() * 2.5, 2.5)
+                    // Eine Reduktion erhoeht nie: bei Gewichten bis 2,5 kg (kleinster Plattensprung) gibt es nichts
+                    // Niedrigeres - die Uebung bleibt unberuehrt und bekommt keinen Snapshot. Vorher machte das
+                    // Minimum 2,5 aus 2,0 kg ein "reduziertes" Gewicht von 2,5 kg.
+                    guard reduced < original else { continue }
                     exercise.deloadOriginalWeight = original
-                    let reduced = (original * factor / 2.5).rounded() * 2.5
-                    exercise.suggestedWeight = max(reduced, 2.5)
+                    exercise.suggestedWeight = reduced
                     changed.append((exercise, original))
                 }
             }
@@ -92,7 +95,7 @@ public enum DeloadManager {
         do {
             try context.save()
         } catch {
-            // Modul-9-Audit: ohne Rollback blieben die obigen Mutationen live im
+            // Ohne Rollback blieben die obigen Mutationen live im
             // ModelContext und koennten spaeter durch einen unabhaengigen Autosave
             // trotzdem landen - ohne das zugehoerige Timer-Update beim Caller.
             for change in changed {
@@ -122,7 +125,7 @@ public enum DeloadManager {
         do {
             try context.save()
         } catch {
-            // Modul-9-Audit: wie in `startDeload` - sonst bleiben die
+            // Wie in `startDeload` - sonst bleiben die
             // zurueckgestellten Gewichte live im ModelContext, obwohl der Caller
             // nie von einem erfolgreichen `endDeload` erfahren hat.
             for original in originals {

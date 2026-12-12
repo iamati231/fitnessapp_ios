@@ -3,21 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// DEL-227: Automatische Backup-Generationen.
-///
-/// **Warum das existiert.** Bis hierher gab es faktisch kein Backup. Der
-/// manuelle CSV-Export landete im **Caches**-Verzeichnis und war nur so lange
-/// real, wie der User ihn aus dem Share-Sheet heraus irgendwohin geschoben hat
-/// — iOS darf Caches jederzeit leeren. Kein iCloud, keine Generationen, kein
-/// Rückweg. Genau dieser fehlende Rückweg hat den Datenverlust im Mai 2026 so
-/// teuer gemacht: der Import loeschte den Bestand und es gab keinen Stand von
-/// gestern.
-///
-/// **Ablageort.** `Application Support/Backups`. Bewusst NICHT der
-/// App-Group-Container: der ueberlebt weder eine Deinstallation noch einen
-/// Geraeteverlust, also genau die Faelle, gegen die ein Backup schuetzen soll.
-/// Der naechste Schritt ist der iCloud-Drive-Container — der braucht ein
-/// Entitlement und einen Portal-Schritt und kommt deshalb separat.
+/// Automatische Backup-Generationen.
 ///
 /// **Rotation.** Es werden die `maxGenerations` jüngsten Generationen
 /// behalten, aeltere fallen raus. Grund fuer mehrere Generationen statt einer:
@@ -25,7 +11,7 @@ import DeltiqCore
 /// einzelnes Backup waere dann schon mit dem kaputten Stand ueberschrieben.
 public enum BackupService {
 
-    /// DEL-234: Gruende, aus denen der Service bewusst NICHT sichert.
+    /// Gruende, aus denen der Service bewusst NICHT sichert.
     public enum BackupError: Error, LocalizedError {
         /// Die App laeuft auf dem eingefrorenen Alt-Store (siehe
         /// `SharedStore.Health`). Ein Backup waere eine Momentaufnahme
@@ -41,7 +27,6 @@ public enum BackupService {
         }
     }
 
-    /// Wie viele Generationen aufbewahrt werden.
     public static let maxGenerations = 5
 
     /// Beschreibt eine Generation, wie sie die Restore-UI anzeigt.
@@ -75,7 +60,7 @@ public enum BackupService {
 
     /// `Documents/Backups`. Wird bei Bedarf angelegt.
     ///
-    /// DEL-237: lag vorher in `Application Support`. Das ist der technisch
+    /// Lag vorher in `Application Support`. Das ist der technisch
     /// korrekte Ort fuer App-verwaltete Daten — aber fuer den Nutzer
     /// unsichtbar und unerreichbar. Genau das war die Beschwerde: die
     /// automatischen Backups existierten, man kam nur nicht an sie heran, und
@@ -93,11 +78,7 @@ public enum BackupService {
     /// `Application Support` zwar half (Deinstallation ausgenommen), aber der
     /// App-Group-Container ausdruecklich nicht.
     ///
-    /// Migration ist nicht noetig: der BackupService ist nie ausgeliefert
-    /// worden (letzter Tag v0.1.73 = DEL-216, BackupService kam mit DEL-227).
-    /// Auf Entwickler-Geraeten liegengebliebene Generationen am alten Pfad
-    /// werden einmalig mitgenommen, damit dort nichts verwaist.
-    /// Settings-Epic Phase 6 (DI-Seam fuer BL-03/BL-05-Fehlerpfade): `nil`
+    /// `nil`
     /// (Default) aendert nichts — `backupsDirectory()` nutzt weiterhin den
     /// echten `Documents/Backups`-Pfad. `@testable import DeltiqData`
     /// kann hier ein temporaeres Test-Verzeichnis setzen (z.B. eines, dessen
@@ -116,7 +97,7 @@ public enum BackupService {
         return base
     }
 
-    /// DEL-237: Holt Generationen vom alten `Application Support`-Pfad ab.
+    /// Holt Generationen vom alten `Application Support`-Pfad ab.
     ///
     /// Nur fuer Entwickler- und TestFlight-Zwischenstaende relevant; in der
     /// Breite hat nie jemand Backups am alten Ort gehabt. Bewusst `move` und
@@ -141,8 +122,6 @@ public enum BackupService {
     // MARK: - Erzeugen
 
     /// Erzeugt eine neue Generation und raeumt anschliessend auf.
-    ///
-    /// - Returns: die erzeugte Generation.
     @discardableResult
     public static func createBackup(
         context: ModelContext,
@@ -154,7 +133,7 @@ public enum BackupService {
         return try store(bundle: bundle, reason: reason, now: now)
     }
 
-    /// Settings-Epic Phase 5 (Befunde DX-02c/BL-07): fuer User-initiierte
+    /// Fuer User-initiierte
     /// Aufrufe (manueller Export, "Jetzt sichern", Vorab-Sicherung vor
     /// Import/Reset) — haelt den Main-Thread waehrend ZIP-Kompression +
     /// Schreiben/Rotieren der Generation responsiv. `createBackup` (oben)
@@ -190,7 +169,7 @@ public enum BackupService {
         reason: Reason,
         now: Date = Date()
     ) throws -> Generation {
-        // DEL-234: Nichts schreiben, wenn die App auf dem eingefrorenen
+        // Nichts schreiben, wenn die App auf dem eingefrorenen
         // Alt-Store laeuft. Sonst wandert ein Wochen alter Stand als neue
         // Generation in die Rotation und verdraengt die guten — aus einem
         // behebbaren Oeffnen-Fehler wuerde endgueltiger Datenverlust.
@@ -213,11 +192,6 @@ public enum BackupService {
             try FileManager.default.removeItem(at: url)
         }
         try FileManager.default.moveItem(at: tmp, to: url)
-
-        // Backups gehoeren nicht in ein iCloud-Dokument-Backup des
-        // Caches-Typs, aber sie sollen auch nicht vom System weggeraeumt
-        // werden. Application Support ist persistent; das Ausschliessen vom
-        // Geraete-Backup waere kontraproduktiv, deshalb bewusst NICHT gesetzt.
 
         // Die neue Generation liegt ab hier bereits sicher auf der Platte.
         // Aufraeumen ist best-effort (siehe pruneOldGenerations) — ein
@@ -244,7 +218,7 @@ public enum BackupService {
     /// veraendert `creationDate`, den Namen aber nicht.
     public static func listGenerations() throws -> [Generation] {
         let dir = try backupsDirectory()
-        // Settings-Epic Phase 5 (Befund BL-03): `try`, nicht `try?` — ein
+        // `try`, nicht `try?` — ein
         // echter Lesefehler (Berechtigung entzogen, Datentraeger-Problem) muss
         // bis zur UI durchgereicht werden. `backupsDirectory()` legt das
         // Verzeichnis bereits an, falls es fehlt; eine "leere Liste, weil
@@ -292,7 +266,7 @@ public enum BackupService {
         try FileManager.default.removeItem(at: generation.url)
     }
 
-    // MARK: - Automatischer Lauf (DEL-228)
+    // MARK: - Automatischer Lauf
 
     /// UserDefaults-Key des letzten automatischen Backups.
     ///
@@ -319,7 +293,7 @@ public enum BackupService {
         defaults: UserDefaults = .standard,
         appVersion: String = "—"
     ) -> Generation? {
-        // DEL-234: Frueh raus, wenn die App auf dem Ersatz-Store laeuft. `store`
+        // Frueh raus, wenn die App auf dem Ersatz-Store laeuft. `store`
         // wuerde ohnehin werfen, aber dann waeren Fetch, CSV-Bau und ZIP schon
         // umsonst gelaufen. Der Zeitstempel bleibt absichtlich ungesetzt, damit
         // der naechste Hintergrund-Wechsel es erneut versucht, sobald der

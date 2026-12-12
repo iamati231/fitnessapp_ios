@@ -1,0 +1,387 @@
+[
+  {
+    "appName": "Single-Leg Band Calf Raise",
+    "datasetId": "0999",
+    "gifUrl": "videos/0999-9JprnPh.gif",
+    "equipment": "band",
+    "targetMuscle": "calves"
+  },
+  {
+    "appName": "Hanging Straight Leg Raise",
+    "datasetId": "0475",
+    "gifUrl": "videos/0475-4Ml7QFO.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Seated Leg Raise",
+    "datasetId": "0689",
+    "gifUrl": "videos/0689-Hgs6Nl1.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "45° Leg Press",
+    "datasetId": "0739",
+    "gifUrl": "videos/0739-10Z2DXU.gif",
+    "equipment": "machine",
+    "targetMuscle": "quads"
+  },
+  {
+    "appName": "Barbell Prone Incline Curl",
+    "datasetId": "0072",
+    "gifUrl": "videos/0072-WLvTAv5.gif",
+    "equipment": "barbell",
+    "targetMuscle": "biceps"
+  },
+  {
+    "appName": "Dumbbell Seated Curl",
+    "datasetId": "0391",
+    "gifUrl": "videos/0391-TiaZTxx.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "biceps"
+  },
+  {
+    "appName": "Roller Body Saw",
+    "datasetId": "2204",
+    "gifUrl": "videos/2204-XeMvLgE.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Behind-Head Chest Stretch",
+    "datasetId": "1259",
+    "gifUrl": "videos/1259-QoHIhPl.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "chest"
+  },
+  {
+    "appName": "Back & Pec Stretch",
+    "datasetId": "1405",
+    "gifUrl": "videos/1405-chfnQnM.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "chest"
+  },
+  {
+    "appName": "Butt-Ups",
+    "datasetId": "0870",
+    "gifUrl": "videos/0870-qcNN2FN.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Bear Crawl",
+    "datasetId": "3360",
+    "gifUrl": "videos/3360-0Yz8WdV.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Dumbbell Cross-Body Hammer Curl",
+    "datasetId": "0298",
+    "gifUrl": "videos/0298-Qyk5J3p.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "biceps"
+  },
+  {
+    "appName": "Cross-Body Crunch",
+    "datasetId": "0262",
+    "gifUrl": "videos/0262-rbu5UUb.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Dead Bug",
+    "datasetId": "0276",
+    "gifUrl": "videos/0276-iny3m5y.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Dumbbell Single-Arm Overhead Carry",
+    "datasetId": "3548",
+    "gifUrl": "videos/3548-mWBtgmb.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "shoulders"
+  },
+  {
+    "appName": "Dumbbell Single-Leg Deadlift",
+    "datasetId": "1757",
+    "gifUrl": "videos/1757-gKozT8X.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "hamstrings"
+  },
+  {
+    "appName": "Band Bicycle Crunch",
+    "datasetId": "0972",
+    "gifUrl": "videos/0972-tZkGYZ9.gif",
+    "equipment": "band",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Barbell Clean-Grip Front Squat",
+    "datasetId": "0029",
+    "gifUrl": "videos/0029-qi996YS.gif",
+    "equipment": "barbell",
+    "targetMuscle": "quads"
+  },
+  {
+    "appName": "Dumbbell One-Arm Wrist Curl",
+    "datasetId": "0364",
+    "gifUrl": "videos/0364-q8aHNoF.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "biceps"
+  },
+  {
+    "appName": "Hyperextension",
+    "datasetId": "0489",
+    "gifUrl": "videos/0489-zhMwOwE.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "back"
+  },
+  {
+    "appName": "Hanging Pike",
+    "datasetId": "0473",
+    "gifUrl": "videos/0473-nuBF9MO.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Jackknife Sit-Up",
+    "datasetId": "0507",
+    "gifUrl": "videos/0507-mbkgB44.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Standing Cable Calf Raise",
+    "datasetId": "1375",
+    "gifUrl": "videos/1375-yl2IYyy.gif",
+    "equipment": "cable",
+    "targetMuscle": "calves"
+  },
+  {
+    "appName": "Cable Standing Fly",
+    "datasetId": "0227",
+    "gifUrl": "videos/0227-Pr9Rhf4.gif",
+    "equipment": "cable",
+    "targetMuscle": "chest"
+  },
+  {
+    "appName": "Reverse-Grip Pull-Up",
+    "datasetId": "0674",
+    "gifUrl": "videos/0674-YAk5dIw.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "back"
+  },
+  {
+    "appName": "Barbell Full Squat",
+    "datasetId": "0043",
+    "gifUrl": "videos/0043-qXTaZnJ.gif",
+    "equipment": "barbell",
+    "targetMuscle": "quads"
+  },
+  {
+    "appName": "High Knee Against Wall",
+    "datasetId": "3636",
+    "gifUrl": "videos/3636-ealLwvX.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Kneeling Lat Stretch",
+    "datasetId": "1346",
+    "gifUrl": "videos/1346-f38OEuO.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "back"
+  },
+  {
+    "appName": "Decline Push-Up",
+    "datasetId": "0279",
+    "gifUrl": "videos/0279-i5cEhka.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "chest"
+  },
+  {
+    "appName": "Incline Push-Up",
+    "datasetId": "0493",
+    "gifUrl": "videos/0493-B1EVP9F.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "chest"
+  },
+  {
+    "appName": "Neck Side Stretch",
+    "datasetId": "1403",
+    "gifUrl": "videos/1403-x2chWLO.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "back"
+  },
+  {
+    "appName": "Hamstring Stretch",
+    "datasetId": "1511",
+    "gifUrl": "videos/1511-99rWm7w.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "hamstrings"
+  },
+  {
+    "appName": "Barbell Overhead Squat",
+    "datasetId": "0069",
+    "gifUrl": "videos/0069-gfk9kD4.gif",
+    "equipment": "barbell",
+    "targetMuscle": "quads"
+  },
+  {
+    "appName": "Peroneals Stretch",
+    "datasetId": "1388",
+    "gifUrl": "videos/1388-XhfS1DZ.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "calves"
+  },
+  {
+    "appName": "Seated Piriformis Stretch",
+    "datasetId": "2567",
+    "gifUrl": "videos/2567-QY39eBr.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "glutes"
+  },
+  {
+    "appName": "Dumbbell Incline Rear Lateral Raise",
+    "datasetId": "0326",
+    "gifUrl": "videos/0326-vYk8lqw.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "shoulders"
+  },
+  {
+    "appName": "Barbell One-Arm Bent-Over Row",
+    "datasetId": "0064",
+    "gifUrl": "videos/0064-Jsgsc27.gif",
+    "equipment": "barbell",
+    "targetMuscle": "back"
+  },
+  {
+    "appName": "Weighted Russian Twist",
+    "datasetId": "0846",
+    "gifUrl": "videos/0846-fZFZ704.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Seated Lower Back Stretch",
+    "datasetId": "0690",
+    "gifUrl": "videos/0690-QFmz6ch.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "back"
+  },
+  {
+    "appName": "Jump Rope",
+    "datasetId": "2612",
+    "gifUrl": "videos/2612-e1e76I2.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Dumbbell One-Arm Lateral Raise",
+    "datasetId": "0355",
+    "gifUrl": "videos/0355-n5cWCsI.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "shoulders"
+  },
+  {
+    "appName": "Skater Hops",
+    "datasetId": "3361",
+    "gifUrl": "videos/3361-zfNHMN9.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Dumbbell Lying Triceps Extension",
+    "datasetId": "0351",
+    "gifUrl": "videos/0351-mpKZGWz.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "triceps"
+  },
+  {
+    "appName": "Dumbbell Stiff-Leg Deadlift",
+    "datasetId": "0432",
+    "gifUrl": "videos/0432-5eLRITT.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "hamstrings"
+  },
+  {
+    "appName": "Barbell Straight-Leg Deadlift",
+    "datasetId": "0116",
+    "gifUrl": "videos/0116-hrVQWvE.gif",
+    "equipment": "barbell",
+    "targetMuscle": "hamstrings"
+  },
+  {
+    "appName": "Suspended Abdominal Fallout",
+    "datasetId": "0805",
+    "gifUrl": "videos/0805-X3TCNEU.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  },
+  {
+    "appName": "Suspended Split Squat",
+    "datasetId": "0809",
+    "gifUrl": "videos/0809-QpXqiq8.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "quads"
+  },
+  {
+    "appName": "Dumbbell Standing Triceps Extension",
+    "datasetId": "0430",
+    "gifUrl": "videos/0430-PdmaD0N.gif",
+    "equipment": "dumbbell",
+    "targetMuscle": "triceps"
+  },
+  {
+    "appName": "Barbell Seated Overhead Triceps Extension",
+    "datasetId": "0092",
+    "gifUrl": "videos/0092-5uFK1xr.gif",
+    "equipment": "barbell",
+    "targetMuscle": "triceps"
+  },
+  {
+    "appName": "Barbell Standing Overhead Triceps Extension",
+    "datasetId": "0109",
+    "gifUrl": "videos/0109-dZl9Q27.gif",
+    "equipment": "barbell",
+    "targetMuscle": "triceps"
+  },
+  {
+    "appName": "Overhead Triceps Stretch",
+    "datasetId": "0643",
+    "gifUrl": "videos/0643-Z5YStHW.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "triceps"
+  },
+  {
+    "appName": "Donkey Calf Raise",
+    "datasetId": "0284",
+    "gifUrl": "videos/0284-u5ESqzH.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "calves"
+  },
+  {
+    "appName": "45° Calf Press",
+    "datasetId": "0738",
+    "gifUrl": "videos/0738-qCNVnaU.gif",
+    "equipment": "machine",
+    "targetMuscle": "calves"
+  },
+  {
+    "appName": "Walking Lunge",
+    "datasetId": "1460",
+    "gifUrl": "videos/1460-IZVHb27.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "quads"
+  },
+  {
+    "appName": "Spine Stretch",
+    "datasetId": "1363",
+    "gifUrl": "videos/1363-JbC2iaV.gif",
+    "equipment": "bodyweight",
+    "targetMuscle": "core"
+  }
+]

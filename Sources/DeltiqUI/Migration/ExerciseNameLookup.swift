@@ -2,7 +2,7 @@
 import Foundation
 import DeltiqCore
 
-/// DEL-149: Sprachsichere Aufloesung eines persistierten Uebungs-Namens
+/// Sprachsichere Aufloesung eines persistierten Uebungs-Namens
 /// (egal ob Snapshot oder Live-Referenz). Dient zwei Zwecken:
 ///
 ///   1. **Runtime-Render-Helper** — `Exercise.resolvedDisplayName(forStoredName:)`
@@ -21,7 +21,7 @@ import DeltiqCore
 /// jeden Library-Eintrag mit `localizationKey` die DE/EN/TR-Translation
 /// abgefragt wird. Damit erkennen wir z.B. dass "Koşu Bandı" (TR von
 /// "exercise.name.treadmill") in Wirklichkeit dem Eintrag mit DE-Base
-/// "Laufband" entspricht.
+/// "Treadmill" entspricht.
 ///
 /// Locales sind hartcoded auf `["de", "en", "tr"]` — das matched die
 /// `Localizable.xcstrings`-Sprachen. Wenn spaeter eine 4. Sprache dazu kommt,
@@ -35,8 +35,7 @@ enum ExerciseNameLookup {
     /// `nil` zurueck wenn der Name ein freier User-Custom-Wert ist (keine
     /// Library-Entsprechung).
     static func localizationKey(forStoredName name: String) -> String? {
-        if let entry = ExerciseLibraryData.all.first(where: { $0.name == name }),
-           let key = entry.localizationKey {
+        if let key = ExerciseLibraryData.byName[name]?.localizationKey {
             return key
         }
         return reverseLookupCache[name]
@@ -47,6 +46,7 @@ enum ExerciseNameLookup {
     /// `nil` fuer Custom-Uebungen (kein Library-Hit).
     static func canonicalBaseName(forStoredName name: String) -> String? {
         if libraryNamesSet.contains(name) { return name }
+        if let canonical = ExerciseLegacyNames.canonicalByLegacyName[name] { return canonical }
         guard let key = reverseLookupCache[name] else { return nil }
         return ExerciseLibraryData.all.first { $0.localizationKey == key }?.name
     }
@@ -67,7 +67,7 @@ enum ExerciseNameLookup {
     /// unterstuetzten Locale-Bundles. Skipped die DE-Base-Translation (die
     /// ist ohnehin der Fast-Path-Match).
     ///
-    /// Audit-Fix: zwei verschiedene Library-Eintraege koennen in EN/TR
+    /// Zwei verschiedene Library-Eintraege koennen in EN/TR
     /// dieselbe Translation tragen (z.B. "exercise.name.calfPressLegPress"
     /// und "exercise.name.sledCalfPressLegPress" - beide EN/TR "Leg Press
     /// Calf Raise"). Ein plattes `map[translation] = key` liess den zuletzt

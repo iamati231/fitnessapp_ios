@@ -16,12 +16,8 @@ public struct ProgramTemplatePickerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppNavigation.self) private var navigation
 
-    /// Lesen das User-Profil, um die Templates nach passendem
-    /// Trainingsort vorzufiltern (DEL-012).
     @Query private var profiles: [UserBodyProfile]
 
-    /// Audit-Fix (Save-Fehler): siehe `showTimedWorkoutSaveErrorToast`
-    /// (TimedWorkoutPlayerView.swift) - geteilter Helper, gleiches Toast-Muster.
     @State private var saveErrorMessage: String?
 
     public init() {}
@@ -40,15 +36,9 @@ public struct ProgramTemplatePickerView: View {
                     onBack: { dismiss() }
                 )
                 List {
-                    // DEL-055: gruppiert per `focus` — z.B. "Hybrid & Athletik"
-                    // landet als eigene Section. Ordnung ueber die in
-                    // `ProgramTemplates.all` etablierte Display-Reihenfolge.
                     ForEach(groupedTemplates, id: \.focus) { group in
                         Section {
                             ForEach(group.templates) { template in
-                                // DEL-037: Tap oeffnet die Preview, kein direktes
-                                // instantiate mehr. Erst nach "Plan uebernehmen"
-                                // in der Preview wird die Tiefkopie erstellt.
                                 NavigationLink {
                                     TemplatePreviewView(
                                         template: template,
@@ -77,11 +67,6 @@ public struct ProgramTemplatePickerView: View {
                             .font(.footnote)
                     }
                 }
-                // Fix-Runde 1 (Befund 4): ohne das hier schimmerte der
-                // native gruppierte List-Hintergrund unter dem neuen
-                // DeltiqHeader durch -- sichtbare Nahtstelle. Gleiches Muster
-                // wie die anderen auf DeltiqHeader umgestellten Sheets dieser
-                // Epic (siehe z.B. `ExerciseLibraryEditorSheet`s `Form`).
                 .scrollContentBackground(.hidden)
             }
             .background(Color.Deltiq.background.ignoresSafeArea())
@@ -154,7 +139,6 @@ public struct ProgramTemplatePickerView: View {
     }
 
     private var userEnvironmentLabel: String {
-        // Audit-Fund Modul 22: war hartcodiertes Deutsch "alle" statt lokalisiert.
         guard let env = profiles.first?.environment else {
             return String(localized: "environment.allFallback", bundle: .module)
         }
@@ -180,7 +164,7 @@ public struct ProgramTemplatePickerView: View {
         // nicht gegen das rohe, individuelle Profil — sonst wuerde eine reine
         // Gym-Annahme bei jedem Adopt faelschlich als "veraltet" gelten.
         let currentEffectiveProfile = equipmentPlanningContext.effectiveProfile
-        // Issue #51: baseline already applied to `selection` by TemplatePreviewView.
+        // Baseline already applied to `selection` by TemplatePreviewView.
         // If stale, re-resolve AND re-apply baseline; pass baselineBands: nil to
         // ProgramInstantiator to avoid double-substitution in both cases.
         let bands = profiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) }
@@ -191,6 +175,7 @@ public struct ProgramTemplatePickerView: View {
                 context: SubstitutionContext(goal: profiles.first?.trainingGoal ?? .hybrid, experienceTrack: profiles.first?.experienceTrack)
             )
             freshSelection = reresolved.withBaselineSubstitution(bands: bands ?? .conservative)
+                .withReturnerDosing(for: profiles.first?.experienceTrack, bands: bands)
         } else {
             freshSelection = selection
         }
@@ -201,7 +186,7 @@ public struct ProgramTemplatePickerView: View {
             resolvedSelection: freshSelection,
             baselineBands: nil  // baseline already applied to freshSelection
         )
-        // Audit-Fix (Save-Fehler): instantiate() inserted Plan+Tage+Uebungen,
+        // instantiate() inserted Plan+Tage+Uebungen,
         // hing bisher aber komplett am impliziten SwiftData-Autosave - ein
         // Kaltstart direkt nach der Auswahl konnte den ganzen Plan verlieren.
         do {
@@ -230,7 +215,6 @@ private struct ProgramRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // DEL-105: Brand-Akzent statt iOS-Standard-Blau.
             Image(systemName: template.iconSystemName)
                 .font(.title2)
                 .foregroundStyle(.white)
@@ -257,10 +241,6 @@ private struct ProgramRow: View {
                     .lineLimit(2)
             }
             Spacer(minLength: 0)
-            // Nachtrag 6. August, abends (README 2.10/19b): dieser Screen
-            // ist bewusst eine native Sheet-Liste (siehe Aufruf-Stelle oben)
-            // - der `NavigationLink` dort bringt schon einen Chevron mit.
-            // Dieser handgezeichnete duplizierte ihn.
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -272,10 +252,6 @@ private struct ProgramRow: View {
 /// Read-Only-Vorschau eines `ProgramTemplate` vor dem Uebernehmen in den
 /// User-Bestand. Zeigt Tage + Uebungen, damit der User die Struktur
 /// inspizieren kann; erst der "Plan uebernehmen"-Button startet die Tiefkopie.
-///
-/// DEL-056: jetzt `public`, damit `OnboardingView` die Preview wiederverwenden
-/// kann. Button-Titel ist parametrisiert (`adoptButtonTitle`) — Onboarding
-/// sagt "Diesen Plan waehlen", Picker sagt "Diesen Plan uebernehmen".
 @available(iOS 17.0, macOS 14.0, *)
 public struct TemplatePreviewView: View {
     public let template: ProgramTemplate
@@ -286,7 +262,6 @@ public struct TemplatePreviewView: View {
     /// Vorschau (inkl. ggf. angewandter Substitutionen) und Instanziierung
     /// nie auseinanderlaufen koennen (PLAN_SUBSTITUTION_ENGINE.md Abschnitt 4).
     public let onAdopt: (ResolvedPlanSelection) -> Void
-    /// Anpassbarer Button-Titel.
     public let adoptButtonTitle: String
     /// Smart-Onboarding-Epic Phase 4 (PLAN_EQUIPMENT_MATCHING_AUDIT.md
     /// Abschnitt 13): dasselbe `UserEquipmentProfile`, das der jeweilige
@@ -303,6 +278,9 @@ public struct TemplatePreviewView: View {
     /// nie faelschlich aktiv.
     public let goal: TrainingGoal
     public let experienceTrack: ExperienceTrack?
+    /// #318 Punkt 9: der Wunsch "sanfte erste Woche" aus dem Start-Check - nur das Onboarding uebergibt ihn (er gehoert
+    /// zu dem Plan, der dort entsteht), alle anderen Aufrufer lassen `nil`.
+    public let firstWeekIntensity: FirstWeekIntensity?
     /// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
     /// §1/§5): `true` ausschließlich, wenn `userEquipmentProfile` die reine
     /// Gym-Planungsannahme ist (`EquipmentPlanningContext.isAssumption`),
@@ -312,7 +290,7 @@ public struct TemplatePreviewView: View {
     /// nicht belegte Aussage (Vorgabe: nie "Equipment bestätigt" für eine
     /// Annahme zeigen).
     public let isEquipmentAssumption: Bool
-    /// Issue #51: baseline bands for pre-filtering inaccessible exercises.
+    /// Baseline bands for pre-filtering inaccessible exercises.
     /// When non-nil, `resolvedSelection` applies baseline substitution so
     /// preview and saved plan show identical exercises.
     /// `nil` means no baseline test was done; conservative defaults apply.
@@ -322,7 +300,7 @@ public struct TemplatePreviewView: View {
 
     public init(
         template: ProgramTemplate,
-        // Audit-Fix (i18n): war ein hartkodierter deutscher Literal,
+        // War ein hartkodierter deutscher Literal,
         // unlokalisiert. Kein Default mehr (CI-Fix): ein `public init`s
         // Default-Argument-Ausdruck wird am Call-Site neu ausgewertet und
         // darf daher keine `internal`-Symbole referenzieren - `Bundle.module`
@@ -333,6 +311,7 @@ public struct TemplatePreviewView: View {
         userEquipmentProfile: UserEquipmentProfile = UserEquipmentProfile(),
         goal: TrainingGoal = .hybrid,
         experienceTrack: ExperienceTrack? = nil,
+        firstWeekIntensity: FirstWeekIntensity? = nil,
         isEquipmentAssumption: Bool = false,
         baselineBands: BaselineBands? = nil,
         onAdopt: @escaping (ResolvedPlanSelection) -> Void
@@ -342,6 +321,7 @@ public struct TemplatePreviewView: View {
         self.userEquipmentProfile = userEquipmentProfile
         self.goal = goal
         self.experienceTrack = experienceTrack
+        self.firstWeekIntensity = firstWeekIntensity
         self.isEquipmentAssumption = isEquipmentAssumption
         self.baselineBands = baselineBands
         self.onAdopt = onAdopt
@@ -364,6 +344,7 @@ public struct TemplatePreviewView: View {
                 heroCard
                 equipmentStatusBanner
                 baselineConflictBanner
+                coverageNoticeBanner
                 ForEach(orderedDays, id: \.sequenceIndex) { day in
                     dayCard(day)
                 }
@@ -376,7 +357,7 @@ public struct TemplatePreviewView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -396,7 +377,11 @@ public struct TemplatePreviewView: View {
         )
         // Issue #51 P0: baseline substitution applied HERE so preview and
         // saved plan are always identical (conservative bands when no test).
+        // #318 Punkt 4: Wiedereinsteiger bekommen dieselbe Dosierung wie bei Generator-Plaenen - hier, damit
+        // Vorschau und gespeicherter Plan dieselben Saetze/RIR zeigen. Punkt 11: ebenso Uebungen, deren Muskelgruppe
+        // der Start-Check mit "sehr niedrig" bewertet hat (`bands`).
         return raw.withBaselineSubstitution(bands: baselineBands ?? .conservative)
+            .withReturnerDosing(for: experienceTrack, firstWeekIntensity: firstWeekIntensity, bands: baselineBands)
     }
 
     /// Punkt 5/7/8: zeigt den tatsaechlichen Pruefstatus der oben gewaehlten
@@ -453,11 +438,25 @@ public struct TemplatePreviewView: View {
         )
     }
 
+    /// Phase 4: was dieser Plan fuer dieses Equipment/diese Baseline NICHT abdeckt
+    /// (`PlanConflictSurface.coverageNotice`) - dieselbe Analyse wie die Testmatrix, auf derselben
+    /// Auswahl, die Vorschau und Speichern teilen.
+    @ViewBuilder
+    private var coverageNoticeBanner: some View {
+        let notices = PlanCoverageNotice.notices(
+            forResolved: resolvedSelection, requestedDays: template.daysPerWeek,
+            profile: userEquipmentProfile, bands: baselineBands, goal: goal
+        )
+        if !notices.isEmpty {
+            PlanCoverageNoticeView(notices: notices)
+        }
+    }
+
     /// Issue #51 P2: shown when baseline substitution removed exercises because
     /// no accessible alternative was found. Adoption is still allowed — the user
     /// sees exactly what plan they will get (preview = save contract).
     private var isCriticallyBlocked: Bool {
-        resolvedSelection.baselineConflicts.contains(where: \.isCritical)
+        resolvedSelection.hasCriticalConflict
     }
 
     @ViewBuilder
@@ -634,12 +633,23 @@ public struct TemplatePreviewView: View {
                 Text(template.displayDescription)
                     .font(.callout)
                     .foregroundStyle(Color.Deltiq.textSecondary)
+                ForEach(
+                    DosingExplanation.keys(
+                        for: template, experienceTrack: experienceTrack, firstWeekIntensity: firstWeekIntensity,
+                        selection: resolvedSelection, bands: baselineBands
+                    ),
+                    id: \.self
+                ) { key in
+                    Text(String(localized: String.LocalizationValue(key), bundle: .module))
+                        .font(.caption)
+                        .foregroundStyle(Color.Deltiq.textSecondary)
+                }
             }
         }
     }
 
     private func dayCard(_ day: DaySpec) -> some View {
-        // DEL-088: Titel zeigt "Tag N · <Name>" (sequenceIndex statt
+        // Titel zeigt "Tag N · <Name>" (sequenceIndex statt
         // Wochentag — Tag wird erst beim Instantiieren auf einen Weekday
         // gemappt, siehe DayPickerSheet).
         //
@@ -656,7 +666,7 @@ public struct TemplatePreviewView: View {
             }
         }
         return DeltiqSection(titleParts.joined(separator: " · ").uppercased()) {
-            // DEL-088: Templates enthalten nur noch Trainings-Tage — der
+            // Templates enthalten nur noch Trainings-Tage — der
             // Rest-Day-Branch ist obsolet, bleibt aber defensiv drin fuer
             // den hypothetischen Fall einer Migration-Luecke.
             if day.exercises.isEmpty {
@@ -672,17 +682,13 @@ public struct TemplatePreviewView: View {
                 ForEach(Array(day.exercises.enumerated()), id: \.offset) { index, exercise in
                     VStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: 2) {
-                            // DEL-118: lokalisierter Name via Library-Lookup
+                            // Lokalisierter Name via Library-Lookup
                             // (ExerciseSpec.name ist der deutsche Raw-String aus
                             // dem Template — wir resolven ihn ueber den Catalog-
                             // Key des Library-Eintrags).
                             Text(localizedExerciseName(exercise.name))
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(Color.primary)
-                            // DEL-118: format-string via xcstrings statt
-                            // hardcoded DE-Interpolation. README 2.10/19c-19d:
-                            // Zeitformat-Tage zeigen nur noch das Ziel pro
-                            // Runde statt Saetze × Wdh × Pause.
                             Text(detailLine(for: exercise, dayFormat: day.timeFormat))
                                 .font(.caption)
                                 .foregroundStyle(Color.Deltiq.textSecondary)
@@ -696,8 +702,6 @@ public struct TemplatePreviewView: View {
                         }
                     }
                 }
-                // README 2.10/19c-19d: ersetzt die (bei Zeitformaten
-                // erfundene) Pausen-Angabe durch einen ehrlichen Fusshinweis.
                 if let format = day.timeFormat {
                     timedWorkoutHintRow(String(localized: String.LocalizationValue(timedFormatHintKey(for: format)), bundle: .module))
                 }
@@ -724,9 +728,7 @@ public struct TemplatePreviewView: View {
 
     // MARK: Helpers
 
-    /// DEL-088: Template-Tage sind ueber `sequenceIndex` 1...N geordnet.
-    /// Vorher haben wir hier Mo-first nach Apple-Weekday sortiert — das ist
-    /// jetzt obsolet, weil Templates keinen Wochentag mehr enthalten.
+    /// Template-Tage sind ueber `sequenceIndex` 1...N geordnet.
     ///
     /// PLAN_EQUIPMENT_MATCHING_AUDIT.md 5.4/13 + PLAN_SUBSTITUTION_ENGINE.md
     /// Abschnitt 7: loest ueber `resolvedSelection` dieselbe (ggf.
@@ -737,11 +739,6 @@ public struct TemplatePreviewView: View {
     private var orderedDays: [DaySpec] {
         resolvedSelection.days.sorted { $0.sequenceIndex < $1.sequenceIndex }
     }
-
-    // `localizedExerciseName(_:)`/`detailLine(for:dayFormat:)` moved to
-    // `Extensions/ExerciseSpec+DisplayName.swift` — `PlanBuilderView`'s
-    // Schritt-3-Vorschau needs the identical logic, so it's a shared
-    // top-level function now instead of a second, private copy here.
 }
 
 #if DEBUG

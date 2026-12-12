@@ -81,15 +81,13 @@ public struct WeekPlannerView: View {
                 onBack: { dismiss() }
             )
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    weekNavCard
-                    ForEach(weekDays, id: \.self) { day in
-                        dayCard(for: day)
-                    }
+            VStack(alignment: .leading, spacing: 18) {
+                weekNavCard
+                ForEach(weekDays, id: \.self) { day in
+                    dayCard(for: day)
                 }
-                .deltiqScreen()
             }
+            .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
@@ -173,7 +171,6 @@ public struct WeekPlannerView: View {
         } label: {
             DeltiqCard {
                 HStack(alignment: .top, spacing: 12) {
-                    // Left: weekday + date badge
                     VStack(spacing: 2) {
                         Text(day.formatted(.dateTime.weekday(.abbreviated)))
                             .font(.system(size: 11, weight: .semibold))
@@ -185,13 +182,11 @@ public struct WeekPlannerView: View {
                     }
                     .frame(width: 40)
 
-                    // Divider
                     Rectangle()
                         .fill(isToday ? Color.deltiqOrange.opacity(0.5) : Color.Deltiq.divider)
                         .frame(width: 1)
                         .padding(.vertical, 2)
 
-                    // Right: nutrients or no-plan label
                     if let (nutrients, hasUnknown) = totals {
                         VStack(alignment: .leading, spacing: 4) {
                             nutrientRow(

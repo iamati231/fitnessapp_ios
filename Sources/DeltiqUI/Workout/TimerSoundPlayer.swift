@@ -25,7 +25,6 @@ import Foundation
 @MainActor
 final class TimerSoundPlayer {
 
-    /// Singleton — beim allerersten Zugriff lazily instantiated.
     static let shared = TimerSoundPlayer()
 
     #if canImport(AVFoundation)

@@ -2,7 +2,7 @@
 import SwiftUI
 import Charts
 
-/// DEL-152: Zeitbereichs-Filter fuer die Dashboard-Trend-Charts
+/// Zeitbereichs-Filter fuer die Dashboard-Trend-Charts
 /// (Compound-Lift-Trend + Cardio-Pace-Trend).
 ///
 /// Bei langfristiger Nutzung wird die X-Achse mit allen historischen Punkten
@@ -44,7 +44,7 @@ enum ChartTimeRange: String, CaseIterable, Identifiable, Sendable {
         return calendar.date(byAdding: .month, value: -monthsBack, to: now)
     }
 
-    /// DEL-165: Harte X-Achsen-Domain — IMMER gesetzt (auch fuer `.max`),
+    /// Harte X-Achsen-Domain — IMMER gesetzt (auch fuer `.max`),
     /// rechtes Ende IMMER `now` (heute), damit das Fortschritts-Chart nicht
     /// am letzten Datenpunkt endet, sondern am aktuellen Datum. Kein Padding
     /// mehr — die linke Kante ist exakt:
@@ -81,17 +81,26 @@ enum ChartTimeRange: String, CaseIterable, Identifiable, Sendable {
     ///   * `.threeMonths`→ 1. jedes Monats (3-4 Labels).
     ///   * `.max`        → `nil` → `.automatic(desiredCount:)` (Spannweite
     ///     variabel, fixe Kalender-Anker waeren ggf. zu dicht/zu spaerlich).
-    func axisDates(now: Date = Date(), calendar: Calendar = .current) -> [Date]? {
-        guard let cutoff = cutoff(now: now, calendar: calendar) else { return nil }
+    func axisDates(now: Date = Date(), calendar: Calendar = .current, oldestDataDate: Date? = nil) -> [Date]? {
         let daysOfMonth: [Int]
+        let rangeStart: Date
         switch self {
-        case .oneMonth:    daysOfMonth = [1, 15]
-        case .threeMonths: daysOfMonth = [1]
-        case .max:         return nil
+        case .oneMonth:
+            guard let c = cutoff(now: now, calendar: calendar) else { return nil }
+            daysOfMonth = [1, 15]
+            rangeStart = c
+        case .threeMonths:
+            guard let c = cutoff(now: now, calendar: calendar) else { return nil }
+            daysOfMonth = [1]
+            rangeStart = c
+        case .max:
+            let fallback = calendar.date(byAdding: .weekOfYear, value: -26, to: now) ?? now
+            daysOfMonth = [1]
+            rangeStart = oldestDataDate ?? fallback
         }
         return Self.calendarTicks(
             daysOfMonth: daysOfMonth,
-            within: cutoff...now,
+            within: rangeStart...now,
             calendar: calendar
         )
     }
@@ -131,8 +140,6 @@ enum ChartTimeRange: String, CaseIterable, Identifiable, Sendable {
 
 // MARK: - Picker-Component
 
-/// DEL-152: Kompakter Segmented-Picker fuer `ChartTimeRange`. Wird im
-/// Chart-Header platziert. Bindet typischerweise an ein `@AppStorage`-Binding.
 @available(iOS 17.0, macOS 14.0, *)
 struct ChartTimeRangePicker: View {
     @Binding var selection: ChartTimeRange

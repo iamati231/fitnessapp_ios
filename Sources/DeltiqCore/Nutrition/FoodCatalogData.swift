@@ -32,8 +32,6 @@ public enum FoodCatalogData {
         FoodCatalogItem(id: "salami", nameKey: "nutrition.food.salami.name", category: .meat, kcalPer100g: 378, proteinPer100g: 21.0, carbsPer100g: 1.0, fatPer100g: 32.0),
         FoodCatalogItem(id: "bacon_raw", nameKey: "nutrition.food.bacon_raw.name", category: .meat, kcalPer100g: 417, proteinPer100g: 13.0, carbsPer100g: 0, fatPer100g: 40.0),
         FoodCatalogItem(id: "lamb_leg_raw", nameKey: "nutrition.food.lamb_leg_raw.name", category: .meat, kcalPer100g: 158, proteinPer100g: 20.0, carbsPer100g: 0, fatPer100g: 8.5),
-        // UX-Katalog-Erweiterung (Ernaehrungssuche + lokaler Katalog): weitere
-        // gaengige Fleisch/Gefluegel-Varianten und -Teile.
         FoodCatalogItem(id: "chicken_wing_raw", nameKey: "nutrition.food.chicken_wing_raw.name", category: .meat, kcalPer100g: 203, proteinPer100g: 18.3, carbsPer100g: 0, fatPer100g: 14.0),
         FoodCatalogItem(id: "chicken_drumstick_raw", nameKey: "nutrition.food.chicken_drumstick_raw.name", category: .meat, kcalPer100g: 172, proteinPer100g: 18.1, carbsPer100g: 0, fatPer100g: 10.6),
         FoodCatalogItem(id: "turkey_mince_raw", nameKey: "nutrition.food.turkey_mince_raw.name", category: .meat, kcalPer100g: 150, proteinPer100g: 19.6, carbsPer100g: 0, fatPer100g: 7.8),

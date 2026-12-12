@@ -59,11 +59,11 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     // MARK: - 2. Unbekannte Original-Anforderung -> kein spekulativer Tausch
 
     func testUnknownOriginalRequirementNeverTriggersSpeculativeSubstitution() {
-        // "Kniebeuge" hat eine freigegebene Regel (R2) - aber mit komplett
+        // "Back Squat" hat eine freigegebene Regel (R2) - aber mit komplett
         // unbestaetigtem Profil (alles .unknown) ist die Anforderung
         // UNBEKANNT, nicht definitiv fehlend. Der Engine darf trotz
         // vorhandener Regel NICHT raten.
-        let original = day([spec("Kniebeuge", repsMax: 12)])
+        let original = day([spec("Back Squat", repsMax: 12)])
         let profile = UserEquipmentProfile() // alles .unknown
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: hypertrophyContext, profile: profile)
 
@@ -94,7 +94,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
         // Synthetische Test-Regel (NICHT Teil des Produktiv-Katalogs):
         // mapped auf ein Ziel ohne equipmentRequirement ("Box Jump").
         let fakeRule = ReviewedSubstitutionRule(
-            id: "test_unannotated_target", sourceExerciseName: "Front Squat", targetExerciseName: "Box Jump",
+            id: "test_unannotated_target", sourceSlug: "frontSquat", targetSlug: "boxJump",
             reasonKey: "test.reason"
         ) { original, _ in
             ExerciseSpec(name: "Box Jump", sets: original.sets, repsMin: original.repsMin, repsMax: original.repsMax, restSeconds: original.restSeconds, targetRir: original.targetRir, role: original.role)
@@ -107,23 +107,48 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
         XCTAssertEqual(draft.unresolved.first?.reason, .noApprovedSubstitute)
     }
 
+    // MARK: - Issue #314: deaktiviertes Regel-Ziel wird nie akzeptiert
+
+    func testDeactivatedTargetIsNeverAcceptedEvenIfFullyEquippedAndARuleProposesIt() {
+        // "T-Bar Row" ist im echten Katalog deaktiviert (Issue #314: kein
+        // Datensatz-GIF zeigt eine echte Landmine-T-Bar-Row), hat aber
+        // weiterhin ein gueltiges equipmentRequirement. Ohne die
+        // isDeactivated-Pruefung wuerde diese synthetische Regel akzeptiert,
+        // weil Equipment + Profil beide passen.
+        let fakeRule = ReviewedSubstitutionRule(
+            id: "test_deactivated_target", sourceSlug: "kettlebellSwing", targetSlug: "tBarRow",
+            reasonKey: "test.reason"
+        ) { original, _ in
+            ExerciseSpec(name: "T-Bar Row", sets: original.sets, repsMin: original.repsMin, repsMax: original.repsMax, restSeconds: original.restSeconds, targetRir: original.targetRir, role: original.role)
+        }
+        let original = day([spec("Kettlebell Swing")])
+        // Barbell + Landmine bestaetigt (T-Bar Ruderns eigene Anforderung
+        // waere erfuellt) — Kettlebell bleibt unbestaetigt, damit die Quelle
+        // selbst "missing" ist und die Substitution ueberhaupt versucht wird.
+        let profile = fullyConfirmedProfile(available: [.barbell: nil, .landmine: nil])
+        let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), rules: [fakeRule], context: hypertrophyContext, profile: profile)
+
+        XCTAssertTrue(draft.replacements.isEmpty, "Eine deaktivierte Uebung darf nie als Ersatz akzeptiert werden, auch wenn Equipment+Profil passen")
+        XCTAssertEqual(draft.unresolved.first?.reason, .noApprovedSubstitute)
+    }
+
     // MARK: - 4. Fehlende Bank + geprüftes Ziel -> nur Kandidat, wenn restliches Equipment passt
 
     func testMissingBenchSubstitutesToNonBenchTargetWhenRemainingEquipmentMatches() {
-        let original = day([spec("Bulgarische Kniebeuge (KH)")])
+        let original = day([spec("Dumbbell Bulgarian Split Squat")])
         // 2 Kurzhanteln bestaetigt, JEDE Bank bestaetigt NICHT vorhanden.
         let profile = fullyConfirmedProfile(available: [.dumbbell: 2])
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: hypertrophyContext, profile: profile)
 
         XCTAssertEqual(draft.replacements.count, 1)
-        XCTAssertEqual(draft.replacements.first?.replacementName, "Ausfallschritte (KH)")
+        XCTAssertEqual(draft.replacements.first?.replacementName, "Dumbbell Lunges")
         XCTAssertEqual(draft.finalEquipmentStatus, .available)
         XCTAssertTrue(draft.isFullyResolved)
     }
 
     func testMissingBenchDoesNotSubstituteWhenTargetAlsoFailsOnRemainingEquipment() {
-        let original = day([spec("Bulgarische Kniebeuge (KH)")])
-        // Nur 1 Kurzhantel bestaetigt — "Ausfallschritte (KH)" braucht
+        let original = day([spec("Dumbbell Bulgarian Split Squat")])
+        // Nur 1 Kurzhantel bestaetigt — "Dumbbell Lunges" braucht
         // ebenfalls 2, also faellt auch das Ziel durch.
         let profile = fullyConfirmedProfile(available: [.dumbbell: 1])
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: hypertrophyContext, profile: profile)
@@ -136,7 +161,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
 
     func testSingleKettlebellNeverSatisfiesADoubleKettlebellRuleTarget() {
         let fakeRule = ReviewedSubstitutionRule(
-            id: "test_one_to_two_kb", sourceExerciseName: "Kettlebell Swing", targetExerciseName: "Kettlebell Front Squat",
+            id: "test_one_to_two_kb", sourceSlug: "kettlebellSwing", targetSlug: "kettlebellFrontSquat",
             reasonKey: "test.reason"
         ) { original, _ in
             ExerciseSpec(name: "Kettlebell Front Squat", sets: original.sets, repsMin: original.repsMin, repsMax: original.repsMax, restSeconds: original.restSeconds, targetRir: original.targetRir, role: original.role)
@@ -153,7 +178,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     // MARK: - 6. Ziel-spezifischer Kraft-Anker -> irrefuehrender Ersatz wird abgelehnt
 
     func testStrengthGoalRejectsSquatToGobletSquatSubstitution() {
-        let original = day([spec("Kniebeuge", repsMin: 5, repsMax: 5)])
+        let original = day([spec("Back Squat", repsMin: 5, repsMax: 5)])
         let profile = fullyConfirmedProfile() // Langhantel+Rack fehlen
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: strengthContext, profile: profile)
 
@@ -162,7 +187,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     }
 
     func testHypertrophyGoalWithHighRepsAllowsSquatToGobletSquatSubstitution() {
-        let original = day([spec("Kniebeuge", repsMin: 10, repsMax: 12)])
+        let original = day([spec("Back Squat", repsMin: 10, repsMax: 12)])
         let profile = fullyConfirmedProfile(available: [.dumbbell: nil])
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: hypertrophyContext, profile: profile)
 
@@ -172,7 +197,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     // MARK: - 7. Starter -> kein schwererer Ersatz nur um Equipment zu erfuellen
 
     func testStarterTrackRejectsChestSupportedRowToSeatedCableRowSubstitution() {
-        let original = day([spec("Chest Supported Row (KH)")])
+        let original = day([spec("Chest-Supported Dumbbell Row")])
         let profile = fullyConfirmedProfile(available: [.cableStation: nil]) // Bank fehlt, Kabelstation da
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: starterHypertrophyContext, profile: profile)
 
@@ -180,11 +205,11 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     }
 
     func testExperiencedTrackAllowsChestSupportedRowToSeatedCableRowSubstitution() {
-        let original = day([spec("Chest Supported Row (KH)")])
+        let original = day([spec("Chest-Supported Dumbbell Row")])
         let profile = fullyConfirmedProfile(available: [.cableStation: nil])
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: hypertrophyContext, profile: profile)
 
-        XCTAssertEqual(draft.replacements.first?.replacementName, "Kabelrudern sitzend")
+        XCTAssertEqual(draft.replacements.first?.replacementName, "Cable Seated Row")
     }
 
     // MARK: - 8. Kein freigegebener Kandidat -> Luecke bleibt, keine Loeschung
@@ -202,8 +227,8 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     // MARK: - 9. Doppelte Namen ueber Tage/innerhalb eines Tages -> nach Vorkommen verfolgt
 
     func testDuplicateExerciseNameAcrossDifferentDaysAreReplacedIndependentlyWithDistinctSlots() {
-        let day1 = day([spec("Kniebeuge", repsMax: 12)], sequenceIndex: 1)
-        let day2 = day([spec("Kniebeuge", repsMax: 15)], sequenceIndex: 2)
+        let day1 = day([spec("Back Squat", repsMax: 12)], sequenceIndex: 1)
+        let day2 = day([spec("Back Squat", repsMax: 15)], sequenceIndex: 2)
         let profile = fullyConfirmedProfile(available: [.dumbbell: nil])
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([day1, day2], against: profile), context: hypertrophyContext, profile: profile)
 
@@ -214,7 +239,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     }
 
     func testDuplicateExerciseNameWithinTheSameDayAreReplacedIndependentlyByOccurrenceIndex() {
-        let sameDay = day([spec("Kniebeuge", repsMax: 12), spec("Plank"), spec("Kniebeuge", repsMax: 15)])
+        let sameDay = day([spec("Back Squat", repsMax: 12), spec("Plank"), spec("Back Squat", repsMax: 15)])
         let profile = fullyConfirmedProfile(available: [.dumbbell: nil])
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([sameDay], against: profile), context: hypertrophyContext, profile: profile)
 
@@ -228,7 +253,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
         // Beide Klimmzug-Varianten mappen auf dasselbe Ziel "Latzug
         // (neutraler Griff)" — im selben Tag erzeugt das einen NEUEN
         // Duplikat-Fall, der vorher nicht bestand.
-        let collidingDay = day([spec("Klimmzüge"), spec("Klimmzüge (weit)")])
+        let collidingDay = day([spec("Pull-Up"), spec("Wide-Grip Pull-Up")])
         let profile = fullyConfirmedProfile(available: [.cableStation: nil])
         let draft = ExerciseSubstitutionEngine.adapt(variant: variant([collidingDay], against: profile), context: hypertrophyContext, profile: profile)
 
@@ -240,7 +265,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     // MARK: - 11. Wiederholte Auswertung -> gleiches Ergebnis, keine Regelketten
 
     func testRepeatedEvaluationProducesIdenticalDraftsAndNeverChainsReplacements() {
-        let original = day([spec("Bulgarische Kniebeuge (KH)")])
+        let original = day([spec("Dumbbell Bulgarian Split Squat")])
         let profile = fullyConfirmedProfile(available: [.dumbbell: 2])
         let v = variant([original], against: profile)
 
@@ -261,7 +286,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
 
     func testWarmupRoleExerciseIsNeverSubstitutedEvenWithAMatchingRule() {
         let mixedDay = day([
-            spec("Kniebeuge", repsMax: 12, role: .warmup),
+            spec("Back Squat", repsMax: 12, role: .warmup),
             spec("Plank", role: .workingSet)
         ])
         let profile = fullyConfirmedProfile(available: [.dumbbell: nil])
@@ -269,12 +294,12 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
 
         XCTAssertTrue(draft.replacements.isEmpty)
         XCTAssertEqual(draft.unresolved.first?.reason, .globallyExcluded)
-        XCTAssertEqual(draft.adaptedDays.first?.exercises.first, spec("Kniebeuge", repsMax: 12, role: .warmup), "Unberuehrte Vorschrift bleibt exakt gleich")
+        XCTAssertEqual(draft.adaptedDays.first?.exercises.first, spec("Back Squat", repsMax: 12, role: .warmup), "Unberuehrte Vorschrift bleibt exakt gleich")
     }
 
     func testUntouchedExercisesKeepTheirExactPrescriptionInAdaptedDays() {
         let mixedDay = day([
-            spec("Kniebeuge", repsMax: 12),
+            spec("Back Squat", repsMax: 12),
             spec("Plank", sets: 4, repsMin: 45, repsMax: 60, rest: 45, rir: 1.0)
         ])
         let profile = fullyConfirmedProfile(available: [.dumbbell: nil])
@@ -287,7 +312,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
 
     func testTimedCircuitDayIsNeverAdaptedAndKeepsAllCircuitMetadata() {
         let circuitDay = day(
-            [spec("Kniebeuge", repsMax: 12)],
+            [spec("Back Squat", repsMax: 12)],
             timeFormat: .circuit, timeCapMinutes: 20, circuitRounds: 5, circuitRestSeconds: 30, circuitMode: .fixedReps
         )
         let profile = fullyConfirmedProfile(available: [.dumbbell: nil])
@@ -306,7 +331,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     // MARK: - Ersetzung in einem Tag darf Endurance-Metadaten eines anderen, unveraenderten Tages nicht loeschen
 
     func testSubstitutionInOneDayPreservesEnduranceMetadataOfUntouchedDay() {
-        let strengthDay = day([spec("Bulgarische Kniebeuge (KH)")], sequenceIndex: 1)
+        let strengthDay = day([spec("Dumbbell Bulgarian Split Squat")], sequenceIndex: 1)
         let enduranceDay = DaySpec(
             name: "Lauf-Intervalle", type: .cardio, sequenceIndex: 2,
             exercises: [spec("Easy Run", isCardio: true)],
@@ -336,7 +361,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
     // MARK: - 14. Quell-Equipment-Profil bleibt durch die Anpassung unveraendert
 
     func testSourceEquipmentProfileIsNeverMutatedByAdaptation() {
-        let original = day([spec("Bulgarische Kniebeuge (KH)")])
+        let original = day([spec("Dumbbell Bulgarian Split Squat")])
         let profile = fullyConfirmedProfile(available: [.dumbbell: 2])
         let profileBefore = profile
         _ = ExerciseSubstitutionEngine.adapt(variant: variant([original], against: profile), context: hypertrophyContext, profile: profile)
@@ -347,7 +372,7 @@ final class ExerciseSubstitutionEngineTests: XCTestCase {
 
     func testPartialDraftWithOneResolvedAndOneUnresolvedExerciseIsNeverFullyResolved() {
         let mixedDay = day([
-            spec("Bulgarische Kniebeuge (KH)"), // wird ersetzt
+            spec("Dumbbell Bulgarian Split Squat"), // wird ersetzt
             spec("Front Squat")                  // keine Regel -> bleibt offen
         ])
         let profile = fullyConfirmedProfile(available: [.dumbbell: 2])

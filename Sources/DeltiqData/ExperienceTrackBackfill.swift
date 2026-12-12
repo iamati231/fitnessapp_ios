@@ -22,7 +22,10 @@ public enum ExperienceTrackBackfill {
         guard let profiles = try? context.fetch(FetchDescriptor(predicate: predicate)),
               !profiles.isEmpty else { return }
 
-        let sessions = allRealSessions(in: context)
+        // Audit A8: ein gescheiterter Fetch ist "unbekannt", nicht "keine Historie" - sonst bekaeme ein
+        // Wiedereinsteiger dauerhaft `.experienced` (der Backfill ueberschreibt nie). Ohne Ergebnis bleibt
+        // `experienceTrackRaw == nil`, der naechste Start versucht es erneut.
+        guard let sessions = allRealSessions(in: context) else { return }
         let strengthSessions = sessions
             .filter(\.containsStrengthWork)
             .sorted { $0.endTime < $1.endTime }
@@ -46,9 +49,12 @@ public enum ExperienceTrackBackfill {
     }
 
     /// Gleiche Definition von "echte Session" wie `AbsenceDeload`.
-    private static func allRealSessions(in context: ModelContext) -> [WorkoutSession] {
-        let all = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
+    private static func allRealSessions(in context: ModelContext) -> [WorkoutSession]? {
+        guard let all = try? (fetchSessionsOverrideForTesting?() ?? context.fetch(FetchDescriptor<WorkoutSession>())) else { return nil }
         return all.filter { $0.isCompleted && !$0.isRestDay }
     }
+
+    /// DI-Seam fuer den Fetch-Fehlerfall (gleiches Muster wie `PlanGeneratorInstantiator.fetchAllSessionsOverrideForTesting`).
+    static var fetchSessionsOverrideForTesting: (() throws -> [WorkoutSession])?
 }
 #endif

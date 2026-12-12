@@ -7,12 +7,6 @@ import DeltiqCore
 /// oder als statisches erstes Frame (Auswahl-Listen, kein Ruckeln beim
 /// Scrollen). Zeigt einen Platzhalter, wenn `ExerciseMediaProvider` kein
 /// GIF kennt — nie ein falsches GIF, nie ein Crash.
-///
-/// Erstes `UIViewRepresentable` in diesem Repo (siehe `SwipeBackEnabler`
-/// in `Theme.swift` fuer das einzige bisherige UIKit-Interop-Beispiel,
-/// dort allerdings `UIViewControllerRepresentable`) — entsprechend
-/// ausfuehrlich kommentiert, weil es hier keine etablierte Konvention
-/// gibt, an der sich spaetere Aenderungen orientieren koennten.
 public struct ExerciseGifView: View {
     private let exerciseName: String
     private let displayName: String
@@ -169,7 +163,7 @@ struct GifImageView: UIViewRepresentable {
         }
     }
 
-    /// Bugfix (Workout-GIF-Overlay): ohne diesen Override zieht SwiftUI bei
+    /// Ohne diesen Override zieht SwiftUI bei
     /// der Groessenverhandlung teils `UIImageView.intrinsicContentSize`
     /// heran — die springt, sobald `image`/`animationImages` gesetzt sind,
     /// auf die echten Pixelmasse des dekodierten GIFs (oft deutlich groesser
@@ -208,27 +202,31 @@ struct CustomMediaThumbnailView: View {
     let url: URL
     let isGif: Bool
     var cornerRadius: CGFloat = Deltiq.Radius.input
+    /// Obergrenze (px) des Video-Frames; nil = Originalaufloesung. Bibliothek: 360 wie die gebuendelten GIFs.
+    var maxVideoPixels: CGFloat?
 
     @State private var frame: CGImage?
 
     var body: some View {
-        Group {
-            if let frame {
-                Image(decorative: frame, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                placeholder
+        // Quadrat zuerst, Bild nur als Overlay: Hoch-/Querformat-Frames (.fill) ragen sonst ueber 40x40 hinaus.
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let frame {
+                    Image(decorative: frame, scale: 1)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    placeholder
+                }
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .task(id: url) {
-            let decoded = await Task.detached(priority: .userInitiated) {
-                isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url)
-            }.value
-            if !Task.isCancelled { frame = decoded }
-        }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .task(id: url) {
+                let decoded = await Task.detached(priority: .userInitiated) {
+                    isGif ? GifDecoder.loadFirstFrame(from: url) : videoFirstFrame(from: url, maxPixels: maxVideoPixels)
+                }.value
+                if !Task.isCancelled { frame = decoded }
+            }
     }
 
     private var placeholder: some View {
@@ -241,10 +239,11 @@ struct CustomMediaThumbnailView: View {
     }
 }
 
-private func videoFirstFrame(from url: URL) -> CGImage? {
+private func videoFirstFrame(from url: URL, maxPixels: CGFloat?) -> CGImage? {
     #if canImport(AVFoundation)
     let gen = AVAssetImageGenerator(asset: AVURLAsset(url: url))
     gen.appliesPreferredTrackTransform = true
+    if let maxPixels { gen.maximumSize = CGSize(width: maxPixels, height: maxPixels) }
     return try? gen.copyCGImage(at: .zero, actualTime: nil)
     #else
     return nil

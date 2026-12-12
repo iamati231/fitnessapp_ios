@@ -1,7 +1,5 @@
 import Foundation
 
-/// DEL-052 + DEL-053: Smart Auto-Progression.
-///
 /// Pure value-type-Algorithmus, der nach Abschluss einer Workout-Session
 /// auswertet, ob das Gewicht fuer DIESE Uebung im naechsten Workout steigen,
 /// gleich bleiben oder sinken soll. "Double Progression" mit dynamischer
@@ -13,7 +11,7 @@ import Foundation
 /// SwiftData-Calls und ist daher 1:1 auf Windows-CI testbar.
 public enum ProgressionEvaluator {
 
-    /// Default-RIR-Schwellen pro Uebungs-Typ (DEL-053 + DEL-057).
+    /// Default-RIR-Schwellen pro Uebungs-Typ.
     ///
     /// **Semantik nach DEL-057-Fix:** `lastSet.rir >= safeRIRThreshold` =
     /// User hatte mindestens N Reps in Reserve, Set war also nicht am
@@ -32,6 +30,35 @@ public enum ProgressionEvaluator {
     public static let defaultRIRForCompound: Float = 2
     public static let defaultRIRForIsolation: Float = 1
 
+    /// Die EINE Stelle, die die Progressionsschwelle bestimmt (Auswertung UND Footer-Text).
+    /// Prioritaet: 1. ausdruecklicher Plan-Override, 2. Ziel-RIR der Uebung, 3. Compound-/Isolation-Standard.
+    /// Ein Kraftplan (Ziel-RIR 1) steigert so bei RIR >= 1, ein Abnehmen-Plan (Ziel-RIR 3) erst bei RIR >= 3 -
+    /// vorher nahm die Schwelle das Ziel-RIR gar nicht zur Kenntnis (nur 2 bzw. 1).
+    public static func requiredRIR(
+        planOverride: Float?,
+        exerciseTargetRIR: Float?,
+        isCompound: Bool
+    ) -> Float {
+        planOverride ?? exerciseTargetRIR ?? (isCompound ? defaultRIRForCompound : defaultRIRForIsolation)
+    }
+
+    /// Ein Satz, der die untere Wiederholungsgrenze bis zum Versagen verfehlt hat (`rir <= 0`). Die EINE
+    /// Definition hinter dem Abwaerts-Verdikt und hinter der Rueckkehr-Regel (`ComebackAdvisor`) - wer
+    /// freiwillig abbricht (`rir > 0`), hat nichts "verfehlt".
+    public static func missedMinimumAtFailure(_ set: ProgressionInputSet, lowerReps: Int) -> Bool {
+        set.reps < lowerReps && set.rir <= 0
+    }
+
+    /// Das Gewicht NACH einem Abwaerts-Verdikt: eine Schrittweite weniger, nie unter eine Schrittweite.
+    /// `nil` = es gibt nichts Niedrigeres (Gewicht <= Schrittweite, oder keine gueltige Schrittweite).
+    /// Das Ergebnis liegt immer UNTER `base` - eine Reduktion darf nie erhoehen. Vorher rechnete der
+    /// Applicator `max(Schritt, base - Schritt)` und machte so aus 2,0 kg bei Schrittweite 2,5 ein
+    /// "Deload" auf 2,5 kg.
+    public static func weightAfterDeload(from base: Double, step: Double) -> Double? {
+        guard step > 0, base > step else { return nil }
+        return max(base - step, step)
+    }
+
     /// Auswertung pro Uebung.
     ///
     /// - Parameter loggedSets: Tatsaechlich geloggte Saetze dieser Uebung in
@@ -48,20 +75,21 @@ public enum ProgressionEvaluator {
     ///   Reserve verlangt.
     /// - Parameter incrementStep: `progressionStep` der Plan-Uebung (kg).
     /// - Parameter targetRIROverride: Wenn vom User in den Plan-Settings
-    ///   gesetzt, ueberschreibt sie den compound/isolation-Default. Nil =
-    ///   Auto je nach `isCompound`.
+    ///   gesetzt, schlaegt sie jede andere Schwelle. Nil = Auto.
+    /// - Parameter exerciseTargetRIR: Ziel-RIR der Plan-Uebung. Ohne Override ist
+    ///   sie die Schwelle; nil = Compound-/Isolation-Standard (`requiredRIR`).
     public static func evaluate(
         loggedSets: [ProgressionInputSet],
         targetRepsRange: ClosedRange<Int>,
         targetSetCount: Int,
         isCompound: Bool,
         incrementStep: Double,
-        targetRIROverride: Float? = nil
+        targetRIROverride: Float? = nil,
+        exerciseTargetRIR: Float? = nil
     ) -> ProgressionAction {
         // Ohne Daten kein Update — defensive Default, der User merkt's nicht.
         guard !loggedSets.isEmpty else { return .hold }
 
-        // Sortier-stabile "letzter Satz"-Auswahl: per orderIndex aufsteigend.
         let ordered = loggedSets.sorted { $0.setIndex < $1.setIndex }
         guard let lastSet = ordered.last else { return .hold }
 
@@ -84,16 +112,19 @@ public enum ProgressionEvaluator {
         //    freiwillig abbricht (rir > 0), bekommt nur `.hold` — wir
         //    nehmen ihm nicht das Gewicht weg, nur weil er heute keinen
         //    Bock hatte.
-        let catastrophicFail = ordered.contains { $0.reps < lower && $0.rir <= 0 }
+        let catastrophicFail = ordered.contains { missedMinimumAtFailure($0, lowerReps: lower) }
 
         // 3) DEL-057 Bug-Fix #3 (Flipped Operator): Form-war-sicher-Check
         //    ist jetzt `lastSet.rir >= requiredRIR`. Hohe Reserve =
         //    sicher zu erhoehen. Niedriges RIR (User ging zum Versagen)
         //    = naechstes Mal erstmal sauber durchziehen, BEVOR mehr drauf
         //    kommt.
-        let requiredRIR = targetRIROverride
-            ?? (isCompound ? defaultRIRForCompound : defaultRIRForIsolation)
-        let formWasSafe = lastSet.rir >= requiredRIR
+        let threshold = requiredRIR(
+            planOverride: targetRIROverride,
+            exerciseTargetRIR: exerciseTargetRIR,
+            isCompound: isCompound
+        )
+        let formWasSafe = lastSet.rir >= threshold
 
         if hasEnoughSets && allHitUpper && formWasSafe {
             return .increaseWeight(by: incrementStep)
@@ -143,7 +174,7 @@ public enum ProgressionAction: Equatable, Sendable {
     }
 }
 
-/// DEL-052: erlaubte Inkrement-Stufen pro Uebung. UI-Picker mappt diese
+/// Erlaubte Inkrement-Stufen pro Uebung. UI-Picker mappt diese
 /// auf das `progressionStep`-Double-Feld der Plan-Uebung.
 public enum ProgressionStep: Double, CaseIterable, Sendable, Hashable {
     case quarter = 1.25   // Iso-Lifts mit Fractional-Plates

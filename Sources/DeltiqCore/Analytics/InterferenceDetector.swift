@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-086: Hybrid-Interference-Detection. Wenn der User in den letzten
+/// Hybrid-Interference-Detection. Wenn der User in den letzten
 /// 24 Stunden eine sehr harte Cardio-Einheit absolviert hat, ist sein
 /// zentrales Nervensystem vorermuedet — schwere Lower-Body-Compounds am
 /// nachsten Tag erhoehen das Verletzungsrisiko. Die App warnt dann.
@@ -18,18 +18,13 @@ public enum InterferenceDetector {
     /// Lower-Body-Compound-Lifts, die der App in der heutigen Session ein
     /// Verletzungs-Risiko-Signal triggern. Match per `localizedCaseInsensitive
     /// Contains` auf den Uebungs-Namen — auch Varianten ("Front Squat",
-    /// "Sumo-Kreuzheben", "Rumänisches Kreuzheben") schlagen so an.
+    /// "Sumo Deadlift", "Romanian Deadlift") schlagen so an.
     public static let heavyLowerBodyKeywords: [String] = [
-        "Kniebeuge",
         "Squat",
-        "Kreuzheben",
         "Deadlift",
         "Hip Thrust",
-        "Ausfallschritte",
         "Lunge",
-        "Beinpresse",
-        "Leg Press",
-        "Bulgar"     // Bulgarische Kniebeuge
+        "Leg Press"
     ]
 
     /// Pure-Funktion: Decide-or-not. Input-Tuples werden vom View-Layer aus
@@ -46,7 +41,6 @@ public enum InterferenceDetector {
         recentCardioSessions: [(feeling: Int?, durationMin: Int, distanceKm: Double)],
         plannedExerciseNames: [String]
     ) -> Bool {
-        // 1) Gab es eine harte Cardio-Einheit in den letzten 24h?
         let hadHardCardio = recentCardioSessions.contains { session in
             let isHardByFeeling = (session.feeling ?? 0) >= 4
             let isHardByDuration = session.durationMin >= veryLongDurationMinutes
@@ -55,9 +49,9 @@ public enum InterferenceDetector {
         }
         guard hadHardCardio else { return false }
 
-        // 2) Enthaelt die heutige Session schwere Lower-Body-Compounds?
         let hasHeavyLower = plannedExerciseNames.contains { name in
-            heavyLowerBodyKeywords.contains { keyword in
+            // Wadenheben an der Beinpresse ("Leg Press Calf Raise") ist kein schwerer Compound-Lift.
+            !name.localizedCaseInsensitiveContains("Calf") && heavyLowerBodyKeywords.contains { keyword in
                 name.localizedCaseInsensitiveContains(keyword)
             }
         }

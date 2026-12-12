@@ -22,7 +22,7 @@ public actor HealthKitService {
     private static let dobType      = HKCharacteristicType(.dateOfBirth)
     private static let sexType      = HKCharacteristicType(.biologicalSex)
 
-    /// DEL-132 (Phase 3): Hero-Metric-Sources fuer das Dashboard.
+    /// Hero-Metric-Sources fuer das Dashboard.
     /// Read-only — wir schreiben weder Ruhepuls noch Schritte zurueck
     /// (Apple Watch / iPhone Sensors generieren die ohnehin).
     private static let restingHRType  = HKQuantityType(.restingHeartRate)
@@ -81,7 +81,6 @@ public actor HealthKitService {
             Self.weightType, Self.bodyFatType, Self.leanMassType,
             HKObjectType.workoutType(),
             Self.heightType, Self.dobType, Self.sexType,
-            // DEL-132 (Phase 3): Hero-Metric Read-Permissions.
             // restingHR + steps werden nicht zurueckgeschrieben, daher
             // nur in `toRead`.
             Self.restingHRType, Self.stepCountType,
@@ -217,7 +216,7 @@ public actor HealthKitService {
         )
     }
 
-    /// DEL-132 (Phase 3): Letzter Ruhepuls in BPM. Apple Watch schreibt
+    /// Letzter Ruhepuls in BPM. Apple Watch schreibt
     /// einen neuen Wert ca. einmal pro Tag (errechnet aus den niedrigsten
     /// Stunden-Mittelwerten der vergangenen Tage). Wir nehmen einfach den
     /// neuesten Sample — kein Aggregation noetig, der Wert IST schon der
@@ -227,7 +226,7 @@ public actor HealthKitService {
         return sample.quantity.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
     }
 
-    /// DEL-132 (Phase 3): Heutige Schritte. Anders als Ruhepuls (point
+    /// Heutige Schritte. Anders als Ruhepuls (point
     /// sample) sind Schritte cumulativ — jedes iPhone/Watch-Update
     /// schreibt einen kleinen Delta-Sample. Wir aggregieren via
     /// `HKStatisticsQuery` mit `.cumulativeSum` ueber das Date-Interval

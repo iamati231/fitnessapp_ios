@@ -7,7 +7,7 @@ import DeltiqCore
 /// Backs the Exercise Library and the "swap exercise" flow.
 @Model
 public final class ExerciseTemplate {
-    /// Settings-Epic Phase 6 (EXLIB-07/09): stabile Identitaet, unabhaengig
+    /// Stabile Identitaet, unabhaengig
     /// vom (beim Custom-Template umbenennbaren) `name`. `Exercise`,
     /// `ExerciseLog` und `PersonalRecordEntry` referenzieren diese ID statt
     /// (nur) den Namen zu kopieren, damit ein Umbenennen Verlauf/PRs nicht
@@ -31,14 +31,14 @@ public final class ExerciseTemplate {
     /// True for isometric/time-based exercises — reps records seconds held (F161).
     public var isTimeBased: Bool
 
-    /// DEL-080: True fuer Cardio-Lifts. Wird vom DayEditor beim Picker-Pick
+    /// True fuer Cardio-Lifts. Wird vom DayEditor beim Picker-Pick
     /// auf `Exercise.isCardio` propagiert — sodass Ad-Hoc-Cardio-Einheiten
-    /// (z.B. "Freier Lauf" am Ende eines Strength-Tags) automatisch korrekt
+    /// (z.B. "Outdoor Run" am Ende eines Strength-Tags) automatisch korrekt
     /// klassifiziert sind. Default false → bestehende Library-Eintraege
     /// (Strength) bleiben unangetastet.
     public var isCardio: Bool = false
 
-    /// Issue #29: Sportart fuer Cardio-Uebungen. Nil fuer mehrdeutige
+    /// Sportart fuer Cardio-Uebungen. Nil fuer mehrdeutige
     /// Geraete (Crosstrainer, Stepper). Lightweight-Migration: nil default.
     public var enduranceSportKindRaw: String? = nil
     public var enduranceSportKind: TrainingTypeKind? {
@@ -46,14 +46,14 @@ public final class ExerciseTemplate {
         set { enduranceSportKindRaw = newValue?.rawValue }
     }
 
-    /// DEL-111: i18n-Lookup-Key fuer den Anzeige-Namen. Optional. Wenn
+    /// i18n-Lookup-Key fuer den Anzeige-Namen. Optional. Wenn
     /// non-nil, soll `displayName` den Catalog-Eintrag dieses Keys
     /// rendern; sonst faellt es auf das rohe `name`-Feld zurueck. Custom-
     /// User-Uebungen tragen nil — wir lokalisieren keine Eigennamen.
     /// Format-Konvention: `exercise.name.{canonical}` (siehe xcstrings).
     public var localizationKey: String?
 
-    /// DEL-111: True fuer Library-Seed-Eintraege; false fuer alle
+    /// True fuer Library-Seed-Eintraege; false fuer alle
     /// vom User selbst erstellten Custom-Uebungen. Erlaubt eine spaetere
     /// Locale-Switch-Migration, die nur die Library-Eintraege nachzieht.
     /// Default true ist defensiv: pre-DEL-111-Bestand vom LibrarySeeder
@@ -61,6 +61,17 @@ public final class ExerciseTemplate {
     /// User-Eintraege werden bei der LibrarySeeder-Erweiterung explizit
     /// mit `isSystemProvided: false` erzeugt).
     public var isSystemProvided: Bool = true
+
+    /// True, sobald eine fachliche Pruefung ergeben hat, dass
+    /// diese Uebung (fehlende oder fachlich falsch zugeordnete GIF-
+    /// Animation) nicht mehr fuer NEUE Plan-/Picker-Auswahl angeboten
+    /// werden soll. Gated nur die Kandidaten-Pools fuer neue Auswahl
+    /// (`ExerciseLibraryView`) — `Exercise`/`ExerciseLog`/
+    /// `PersonalRecordEntry` referenzieren weiterhin die stabile `id` und
+    /// sind davon unberuehrt. Default false → Lightweight-Migration laesst
+    /// bestehende Zeilen aktiv, bis `LibrarySeeder.syncDeactivationFlagsIfNeeded`
+    /// sie anhand von `ExerciseLibraryData` synchronisiert.
+    public var isDeactivated: Bool = false
 
     // MARK: - Issue #9 Custom exercise media
 
@@ -94,7 +105,7 @@ public final class ExerciseTemplate {
         set { recoveryClassRaw = newValue.rawValue }
     }
 
-    /// Audit-Fix: Custom-Uebungen (alle 3 Erstellungsstellen) riefen bisher
+    /// Custom-Uebungen (alle 3 Erstellungsstellen) riefen bisher
     /// nur `ExerciseTemplate(name:equipment:primaryMuscle:isCustom:isSystemCompound:)`
     /// auf und bekamen dadurch immer die Isolations-Init-Defaults unten,
     /// unabhaengig vom gewaehlten isCompound-Flag. Compound-Satz orientiert
@@ -133,7 +144,8 @@ public final class ExerciseTemplate {
         technicalComplexityFactor: Double = 0.30,
         recoveryClass: ExerciseRecoveryClass = .medium,
         localizationKey: String? = nil,
-        isSystemProvided: Bool = true
+        isSystemProvided: Bool = true,
+        isDeactivated: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -153,6 +165,22 @@ public final class ExerciseTemplate {
         self.recoveryClassRaw = recoveryClass.rawValue
         self.localizationKey = localizationKey
         self.isSystemProvided = isSystemProvided
+        self.isDeactivated = isDeactivated
+    }
+}
+
+public extension ExerciseTemplate {
+    /// Stabile `id` der EINDEUTIGEN Katalog-Vorlage (`isCustom == false`) mit genau diesem Namen, sonst `nil`.
+    /// Dieselbe konservative Regel wie `ExerciseTemplateIDBackfill` (exakter Name, genau ein Treffer, nie raten), nur auf den
+    /// Katalog begrenzt: wer eine Katalog-Uebung anlegt (Ersatz im laufenden Workout), meint die Katalog-Vorlage - eine
+    /// gleichnamige eigene Uebung zaehlt nicht mit und wird nie verwechselt. Vergibt nie eine ID; ohne eindeutigen Treffer
+    /// bleibt die Zeile namensbasiert (wie vor der ID-Einfuehrung).
+    static func uniqueCatalogTemplateID(named name: String, in context: ModelContext) -> UUID? {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false && $0.name == name }
+        )
+        guard let matches = try? context.fetch(descriptor), matches.count == 1 else { return nil }
+        return matches[0].id
     }
 }
 #endif

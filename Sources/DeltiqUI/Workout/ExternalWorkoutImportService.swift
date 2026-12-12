@@ -123,8 +123,8 @@ public enum ExternalWorkoutImportService {
     /// Cardio-Eintraege aus `ExerciseLibraryData`, keine neuen Namen.
     private static func templateName(for activity: ExternalWorkoutActivityType) -> String {
         switch activity {
-        case .running: return "Freier Lauf"
-        case .cycling: return "Radfahren (outdoor)"
+        case .running: return "Outdoor Run"
+        case .cycling: return "Outdoor Cycling"
         }
     }
 

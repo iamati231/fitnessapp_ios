@@ -35,6 +35,39 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     case rack
     case cableStation
     case machineStation
+    /// Eine Smith Machine ist eine spezifische,
+    /// gefuehrte Langhantel-Station — nicht durch eine beliebige
+    /// `.machineStation` abgedeckt (ein Gym mit Beinpresse/Kabelzug/Rudermaschine
+    /// hat deswegen noch lange keine Smith Machine). Betrifft alle Uebungen,
+    /// die im Namen explizit "Smith Machine"/"(Smith)" tragen.
+    case smithMachine
+    /// Eine Glute-Ham-Raise-Bank/-Maschine (GHD) fixiert
+    /// die Fuesse fuer eine kontrollierte Kniebeuge-/Huefstreckung — ebenfalls
+    /// nicht durch eine beliebige `.machineStation` abgedeckt (vorher als
+    /// Proxy genutzt, siehe `ExerciseLibraryData`s "Glute-Ham Raise (Bodyweight)").
+    case gluteHamRaiseMachine
+    /// Phase 2 (PR #307-Nachfolge, Issue #308): schliesst 4 der 17 in
+    /// PLAN_EQUIPMENT_MATCHING_AUDIT.md Abschnitt 13.1 dokumentierten
+    /// Annotations-Luecken — ausschliesslich fuer Uebungen, die bereits
+    /// heute im Katalog existieren (`ExerciseLibraryData`), nicht fuer dort
+    /// ebenfalls genannte, aber noch gar nicht angelegte Uebungen (Box
+    /// Jump/Squat, Sandbag Carry, Sled Push/Pull, Meadows Row) — fuer die
+    /// bruechte es erfundene DEL-098-Faktoren ohne reale Kalibrierung.
+    case landmine
+    case trapBar
+    case battleRopes
+    case medicineBall
+    /// Unabhaengiges Review PR #309: Kabelzug-Uebungen wie
+    /// "Standing Cable Leg Curl" brauchen diese Fussschlaufe zusaetzlich
+    /// zur `.cableStation` — eine Kabelstation hat nicht automatisch jedes
+    /// Zubehoer (Review woertlich: "keine implizite Annahme, dass jeder
+    /// Kabelzug saemtliches Zubehoer besitzt").
+    case ankleStrap
+    /// Unabhaengiges Review PR #309: manche Band-Uebungen im
+    /// Stehen ("Standing Band Chest Press") brauchen einen festen
+    /// Befestigungspunkt (Tuerhalter o.ae.) — ein Band allein reicht nicht,
+    /// genau wie nicht jedes Band automatisch einen Ankerpunkt mitbringt.
+    case anchorPoint
 
     /// Items, bei denen die Stueckzahl matching-relevant ist (Audit
     /// Beispiel: "eine gegenueber zwei Kettlebells"). Zubehoer/Stationen
@@ -43,7 +76,8 @@ public enum EquipmentItem: String, Codable, Sendable, CaseIterable, Hashable {
     public var supportsCount: Bool {
         switch self {
         case .dumbbell, .kettlebell: return true
-        case .barbell, .resistanceBand, .pullUpBar, .flatBench, .adjustableBench, .rack, .cableStation, .machineStation:
+        case .barbell, .resistanceBand, .pullUpBar, .flatBench, .adjustableBench, .rack, .cableStation, .machineStation,
+             .smithMachine, .gluteHamRaiseMachine, .landmine, .trapBar, .battleRopes, .medicineBall, .ankleStrap, .anchorPoint:
             return false
         }
     }
@@ -74,7 +108,16 @@ public enum EquipmentAvailability: String, Codable, Sendable, Hashable {
 /// in einer kuenftigen Phase (Audit Abschnitt 5.1: "Ort ist nicht
 /// Ausstattung" — "Gym"/"Home-Gym" duerfen niemals automatisch Zubehoer
 /// als sicher vorhanden markieren).
-public struct UserEquipmentProfile: Sendable, Equatable {
+/// `Codable`/`Hashable` seit Unabhaengiges Review PR #309 ("Generator
+/// ignoriert EquipmentRequirements", Issue #308) — `PlanGeneratorInput.
+/// equipmentProfile` persistiert dieses Profil als Teil von
+/// `TrainingPlan.generatorInputRaw` (JSON-Snapshot fuer "neu rechnen") UND
+/// `PlanGeneratorInput` selbst ist `Hashable`, analog zu `BaselineBands` im
+/// selben Typ. `UserBodyProfile.equipmentProfile` (DeltiqData) bleibt
+/// unveraendert eine COMPUTED property ueber eigene SwiftData-Felder — diese
+/// Konformitaet betrifft nur den reinen Core-Wert-Typ hier, keine neue
+/// SwiftData-Spalte.
+public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
     public var availability: [EquipmentItem: EquipmentAvailability]
     /// Nur fuer Items mit `supportsCount == true` befuellt. Ein fehlender
     /// Eintrag bedeutet "Anzahl nicht erfasst", NICHT "0" — ein Item kann
@@ -97,7 +140,25 @@ public struct UserEquipmentProfile: Sendable, Equatable {
         counts[item]
     }
 
-    /// Smart-Onboarding-Epic Phase 3: die "vollstaendige Bestaetigung".
+    /// Unabhaengiges Review PR #309 Runde 3: Annaeherung an
+    /// `EquipmentPlanningSource.confirmed` (siehe dort), aber rein aus den
+    /// Werten selbst abgeleitet — dieser Werttyp traegt keinen eigenen
+    /// "wurde bestaetigt"-Prozess-Marker (den haelt bewusst separat
+    /// `UserBodyProfile.equipmentProfileConfirmedComplete`). `true` nach
+    /// jedem `confirmRemainingAsUnavailable()`-Aufruf ohne anschliessende
+    /// manuelle "weiss ich nicht"-Angabe.
+    /// shortcut: ein Profil mit mindestens einer bewussten "weiss ich
+    /// nicht"-Angabe (siehe `confirmRemainingAsUnavailable`-Doku) zaehlt
+    /// hier als nicht-vollstaendig-entschieden, obwohl es Phase-6-seitig
+    /// trotzdem `confirmed` sein kann — betrifft keinen der aktuell
+    /// vorgeschriebenen Testfaelle; falls das kuenftig relevant wird, den
+    /// echten `confirmedComplete`-Status statt dieser Annaeherung bis zu
+    /// `PlanGeneratorInstantiator.build` durchreichen.
+    public var isFullyDecided: Bool {
+        EquipmentItem.allCases.allSatisfy { availability(for: $0) != .unknown }
+    }
+
+    /// Die "vollstaendige Bestaetigung".
     /// Vor diesem Aufruf bleibt ein nicht ausgewaehltes Item `.unknown`
     /// (siehe Typ-Dokumentation oben) — genau das verlangt die Vorgabe
     /// ("ungewaehlte Geraete vor der vollstaendigen Bestaetigung nicht als
@@ -122,7 +183,7 @@ public struct UserEquipmentProfile: Sendable, Equatable {
     }
 
     /// Projiziert diese reichhaltigeren Phase-2/3-Daten auf das aeltere,
-    /// grobe `Equipment`-Set (DEL-170) — ausschliesslich fuer Rueckwaerts-
+    /// grobe `Equipment`-Set — ausschliesslich fuer Rueckwaerts-
     /// Kompatibilitaet mit Call-Sites, die noch nicht auf
     /// `UserEquipmentProfile` umgestellt sind (`PlanMatchmaker`,
     /// `ProgramInstantiator`, `EquipmentVariant`). Zaehlt NUR echte
@@ -169,6 +230,20 @@ extension ExerciseRequirement {
         case .item: return false
         case .all(let reqs): return reqs.allSatisfy(\.requiresNoPhysicalItem)
         case .any(let reqs): return reqs.isEmpty || reqs.contains(where: \.requiresNoPhysicalItem)
+        }
+    }
+
+    /// Alle `EquipmentItem`s, die irgendwo in diesem Anforderungsbaum
+    /// vorkommen (UND wie ODER) — unabhaengig von einem konkreten Profil.
+    /// Review PR #309: Grundlage fuer `PlanMatchmaker.
+    /// referencedItems(in:)`/`hasRealEquipmentBeyond`, die ein Template auf die
+    /// Items seiner eigenen Uebungen projizieren, statt eine globale,
+    /// katalogweite Liste herzuleiten.
+    public var referencedItems: Set<EquipmentItem> {
+        switch self {
+        case let .item(item, _): return [item]
+        case .all(let reqs), .any(let reqs):
+            return reqs.reduce(into: Set<EquipmentItem>()) { $0.formUnion($1.referencedItems) }
         }
     }
 }

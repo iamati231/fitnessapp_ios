@@ -9,7 +9,7 @@ public final class TrainingDay {
     /// Template-Identifikation verwendet. Display geht ueber `displayName`.
     public var name: String
 
-    /// DEL-125: User-Custom-Override. Nil = Display nutzt lokalisierten
+    /// User-Custom-Override. Nil = Display nutzt lokalisierten
     /// Template-Namen. Non-nil = User-getippter Name gewinnt.
     public var customName: String?
 
@@ -19,7 +19,7 @@ public final class TrainingDay {
 
     public var plan: TrainingPlan?
 
-    /// DEL-123: i18n-Lookup-Key fuer den Tag-Namen.
+    /// i18n-Lookup-Key fuer den Tag-Namen.
     /// Wird beim Plan-Adopt aus `DaySpec.localizationKey` propagiert.
     /// Optional — User-renamen-Tage + Legacy-Daten haben nil und fallen
     /// via `TrainingDay.displayName`-Extension auf rohes `name`-Feld
@@ -154,20 +154,42 @@ public final class TrainingDay {
     /// `ExerciseEditorView` editierbar und wuerden sonst von "neu rechnen"
     /// kommentarlos verworfen.
     public var currentContentFingerprint: String {
+        contentFingerprint(includingExerciseEditorFields: true)
+    }
+
+    /// Formel VOR #227 (16fd3188, 2026-11-29): ohne die vier Editor-Felder pro
+    /// Uebung (`isCompound`, `smartProgressionEnabled`, `progressionStep`,
+    /// `cardioEquipment`). Jeder davor gestempelte `generationFingerprint`
+    /// stammt aus dieser Formel; ohne Umstempeln
+    /// (`LibrarySeeder.restampLegacyGenerationFingerprintsIfNeeded`) saehe
+    /// "Neu rechnen" jeden solchen Tag als editiert und uebersprang ihn
+    /// stillschweigend. shortcut: nur die letzte Formel-Generation — aeltere
+    /// Stempel bleiben "editiert" (konservativ, kein Datenverlust); jede
+    /// kuenftige Formel-Aenderung braucht hier eine weitere Legacy-Variante.
+    var legacyContentFingerprintBeforeExerciseEditorFields: String {
+        contentFingerprint(includingExerciseEditorFields: false)
+    }
+
+    private func contentFingerprint(includingExerciseEditorFields: Bool) -> String {
         let exercisePart = activeExercises
             .sorted { $0.orderIndex < $1.orderIndex }
-            .map {
-                [
-                    $0.name, $0.customName ?? "-", "\($0.orderIndex)",
-                    "\($0.sets)", "\($0.repsMin)", "\($0.repsMax)", "\($0.restSeconds)",
-                    "\($0.targetRir)",
-                    $0.targetDistanceKm.map { "\($0)" } ?? "-",
-                    $0.targetDurationMinutes.map { "\($0)" } ?? "-",
-                    $0.targetPaceMinutesPerKm.map { "\($0)" } ?? "-",
-                    $0.enduranceSportKindRaw ?? "-",
-                    "\($0.isCompound)", "\($0.smartProgressionEnabled)", "\($0.progressionStep)",
-                    $0.cardioEquipmentRaw ?? "-"
-                ].joined(separator: "|")
+            .map { ex -> String in
+                var parts: [String] = [
+                    ex.name, ex.customName ?? "-", "\(ex.orderIndex)",
+                    "\(ex.sets)", "\(ex.repsMin)", "\(ex.repsMax)", "\(ex.restSeconds)",
+                    "\(ex.targetRir)",
+                    ex.targetDistanceKm.map { "\($0)" } ?? "-",
+                    ex.targetDurationMinutes.map { "\($0)" } ?? "-",
+                    ex.targetPaceMinutesPerKm.map { "\($0)" } ?? "-",
+                    ex.enduranceSportKindRaw ?? "-"
+                ]
+                if includingExerciseEditorFields {
+                    parts.append(contentsOf: [
+                        "\(ex.isCompound)", "\(ex.smartProgressionEnabled)", "\(ex.progressionStep)",
+                        ex.cardioEquipmentRaw ?? "-"
+                    ])
+                }
+                return parts.joined(separator: "|")
             }
             .joined(separator: ";")
         let timeFormatPart = timeFormat?.rawValue ?? "-"

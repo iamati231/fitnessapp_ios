@@ -12,7 +12,7 @@ public final class TrainingPlan {
     /// `localizationKey` faellt.
     public var name: String
 
-    /// DEL-125: User-Custom-Override des Anzeigenamens. Nil = User hat nicht
+    /// User-Custom-Override des Anzeigenamens. Nil = User hat nicht
     /// umbenannt → Display zeigt den lokalisierten Template-Namen.
     /// Non-nil = User-Override gewinnt vor System+Locale.
     public var customName: String?
@@ -49,7 +49,7 @@ public final class TrainingPlan {
     /// NIE auf "jetzt", das waere ebenfalls ein erfundenes Datum.
     public var activatedAt: Date?
 
-    /// P7.3: Zeitpunkt, zu dem der Vier-Wochen-Rückblick für DIESEN Plan
+    /// Zeitpunkt, zu dem der Vier-Wochen-Rückblick für DIESEN Plan
     /// zuletzt ausdrücklich ABGESCHLOSSEN wurde (Nutzeraktion im
     /// Review-Screen, siehe `FourWeekReviewDueStatus.completeCurrentBlock`). `nil` =
     /// noch nie abgeschlossen. Bewusst PRO PLAN wie `activatedAt` — mehrere
@@ -72,7 +72,6 @@ public final class TrainingPlan {
     /// `FourWeekReviewDueStatus.establishObservationAnchorsIfNeeded`.
     public var reviewObservationStartedAt: Date?
 
-    /// Typisierter Zugriff auf `reviewDecisionRaw`.
     public var reviewDecision: FourWeekReviewDueCalculator.Decision? {
         get { reviewDecisionRaw.flatMap(FourWeekReviewDueCalculator.Decision.init(rawValue:)) }
         set { reviewDecisionRaw = newValue?.rawValue }
@@ -101,7 +100,7 @@ public final class TrainingPlan {
     /// Programm-Typ eintippt (DEL-013-Bug).
     public var isTemplate: Bool = false
 
-    /// DEL-053: Globaler User-Override der RIR-Schwelle fuer
+    /// Globaler User-Override der RIR-Schwelle fuer
     /// Smart-Progression in DIESEM Plan. Nil = Default-Logik
     /// (`ProgressionEvaluator.defaultRIRForCompound/Isolation`). Non-nil =
     /// alle Uebungen progressen erst, wenn der letzte Satz mindestens
@@ -110,7 +109,7 @@ public final class TrainingPlan {
     /// Isolation RIR>=3 — strenger Modus.
     public var progressionTargetRIROverride: Float?
 
-    /// DEL-123: i18n-Lookup-Key fuer den Plan-Namen.
+    /// i18n-Lookup-Key fuer den Plan-Namen.
     /// Wird beim Plan-Adopt aus `ProgramTemplate.localizationKey` propagiert.
     /// Optional — Custom-Plaene und Legacy-Daten (vor DEL-123) tragen nil
     /// und fallen via `TrainingPlan.displayName`-Extension auf das rohe
@@ -149,6 +148,12 @@ public final class TrainingPlan {
         }
     }
 
+    /// Audit A8: der Plan stammt aus dem Assistenten, seine gespeicherte Vorgabe ist aber nicht mehr
+    /// lesbar (z.B. Backup einer neueren App-Version). Ohne dieses Flag verschwand "Neu rechnen" spurlos.
+    public var hasUnreadableGeneratorInput: Bool {
+        generatorInputRaw != nil && generatorInput == nil
+    }
+
     public var generationSource: GenerationSource {
         get { GenerationSource(rawValue: generationSourceRaw) ?? .manual }
         set { generationSourceRaw = newValue.rawValue }
@@ -166,7 +171,7 @@ public final class TrainingPlan {
         localizationKey: String? = nil,
         generatorInputRaw: String? = nil,
         generationSource: GenerationSource = .manual,
-        // P6.1: explizit statt nur abgeleitet, damit ein Backup-Import den
+        // Explizit statt nur abgeleitet, damit ein Backup-Import den
         // tatsaechlich gespeicherten Zeitpunkt (oder `nil` bei einem
         // Backup von vor P6.1) durchreichen kann, ohne vom
         // Auto-"jetzt"-Default ueberschrieben zu werden.
@@ -183,7 +188,7 @@ public final class TrainingPlan {
         self.localizationKey = localizationKey
         self.generatorInputRaw = generatorInputRaw
         self.generationSourceRaw = generationSource.rawValue
-        // P6.1: ein neu erzeugter, bereits aktiver Plan wird JETZT aktiviert
+        // Ein neu erzeugter, bereits aktiver Plan wird JETZT aktiviert
         // — kein erfundenes Datum, sondern der tatsaechliche Erzeugungs-
         // zeitpunkt. Ein expliziter `activatedAt`-Wert (Backup-Import) gewinnt
         // immer, auch wenn er `nil` ist (deshalb `??`, nicht ein zweiter
@@ -201,5 +206,17 @@ extension TrainingPlan {
     /// beim naechsten App-Start als `customName` fest).
     public static let blankPlanName = "Neuer Plan"
     public static let blankPlanLocalizationKey = "plans.new"
+
+    /// `programType`, System-Name und Katalog-Schluessel der synthetischen
+    /// "Plan bauen"-Huelle (`PlanGeneratorInstantiator.makeTemplate`). Beide
+    /// Seiten muessen dasselbe Tripel kennen: die Namens-Backfills in
+    /// `LibrarySeeder` duerfen einen Wizard-Plan (und seine Tage) nicht als
+    /// Nutzer-Umbenennung werten — sonst friert der deutsche Name beim
+    /// naechsten App-Start als `customName` fest (EN/TR sehen dauerhaft
+    /// Deutsch) und `recalculate` ueberspringt jeden Tag, weil `customName`
+    /// im Fingerprint steckt.
+    public static let generatedProgramType = "planBuilder.generated"
+    public static let generatedPlanName = "Individueller Plan"
+    public static let generatedPlanLocalizationKey = "plan.generated.name"
 }
 #endif

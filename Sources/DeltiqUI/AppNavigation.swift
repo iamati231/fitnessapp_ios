@@ -46,12 +46,6 @@ public final class AppNavigation {
     }
 }
 
-/// Nav-Unification (2026-10-31): Push-Navigation fuer alle Nutrition-Screens.
-/// `.planner` — MealPlannerView; `.goals` — NutritionGoalsView.
-/// Phase 4.3 (2026-10-31): `.recipeDetail` — RecipeDetailView mit Portionsanpassung.
-/// Phase 4.4 (2026-10-31): `date` mitgefuehrt fuer den Tagebucheintrag.
-/// Phase 5.0 (2026-11-01): `.nutritionPreferences` — NutritionPreferencesView.
-/// Phase 5.1 (2026-11-01): `.weekOverview` — WeekPlannerView; `.plannerDay` — MealPlannerView mit initialem Datum.
 @available(iOS 17.0, macOS 14.0, *)
 public enum MealPlannerRoute: Hashable, Sendable {
     case planner
@@ -62,7 +56,6 @@ public enum MealPlannerRoute: Hashable, Sendable {
     case recipeDetail(recipeID: String, mealType: MealType, portionMultiplier: Double, date: Date)
 }
 
-/// Issue #5 (2026-10-31): Push-Navigation fuer AddMealView aus NutritionDayView.
 /// Folgt dem ActiveSessionRoute-Muster — kein Sendable, MealEntry direkt gespeichert.
 @available(iOS 17.0, macOS 14.0, *)
 public enum AddMealRoute: Hashable {
@@ -90,14 +83,6 @@ public enum CalculatorsRoute: Hashable, Sendable {
     case waterTracker
 }
 
-/// UI-Ticket ("Tab-Leiste vereinfachen", 2026-11-06): Fortschritt &
-/// Messungen zieht vom entfallenen `AppTab.measurement`-Tab eine Ebene tief
-/// unter "Mehr" (Settings) — analog zu `CalculatorsRoute`, dieselbe
-/// Route-Maschinerie fuer Deep-Links (Erinnerungs-Notification UND
-/// Dashboard-Trend-Empty-State landen jetzt hier statt auf einem eigenen
-/// Tab). Eigener Enum statt eines dritten `CalculatorsRoute`-Falls — klarere
-/// Trennung, "Calculators" passt semantisch nicht zu einer Fortschritts-
-/// uebersicht, obwohl beide auf demselben `toolsPath` haengen.
 @available(iOS 17.0, macOS 14.0, *)
 public enum ProgressRoute: Hashable, Sendable {
     case overview
@@ -105,14 +90,19 @@ public enum ProgressRoute: Hashable, Sendable {
     case prHistory
     case workoutHistory
     case strengthProgress
+    case cardioProgress
+    case muscleVolumeProgress
 }
 
-/// Vier Tabs (UI-Ticket "Tab-Leiste vereinfachen", 2026-11-06, loest den
-/// Fuenf-Tab-Stand vom main-navigation Plan 2026-10-22 ab): Heute/Training/
-/// Ernaehrung/Mehr. `measurement` ist entfallen — Koerpermessungen werden
-/// seltener erfasst als die anderen Hauptbereiche und brauchen deshalb
-/// keinen dauerhaft sichtbaren eigenen Tab mehr; `ProgressOverviewView`
-/// haengt stattdessen eine Ebene tief unter "Mehr" (siehe `ProgressRoute`).
+@available(iOS 17.0, macOS 14.0, *)
+public enum SettingsRoute: Hashable, Sendable {
+    case libraryEquipment
+    case nutritionPreferences
+    case appExperience
+    case dataConnections
+    case helpInfo
+}
+
 @available(iOS 17.0, macOS 14.0, *)
 public enum AppTab: Hashable, Sendable {
     case dashboard
@@ -124,7 +114,7 @@ public enum AppTab: Hashable, Sendable {
 
 // MARK: - DEL-076 Deep-Link Notifications
 
-/// DEL-076: Notification-Bridge zwischen App-Layer-DeepLink-Handler und
+/// Notification-Bridge zwischen App-Layer-DeepLink-Handler und
 /// dem RootView, das die `AppNavigation` haelt. Statt AppNavigation in
 /// den App-Layer hochzuziehen, posten wir bei einem Live-Activity-Tap ein
 /// NotificationCenter-Event und reagieren in RootView darauf.

@@ -10,7 +10,6 @@ import DeltiqData
 @MainActor
 public enum PreviewSeed {
 
-    /// Container with a single male UserBodyProfile (32 yrs, 180 cm).
     public static let maleProfileContainer: ModelContainer = makeContainer { ctx in
         ctx.insert(UserBodyProfile(
             birthDate: Self.birthDate(yearsAgo: 32),
@@ -21,7 +20,6 @@ public enum PreviewSeed {
         ))
     }
 
-    /// Container with a single female UserBodyProfile (28 yrs, 168 cm).
     public static let femaleProfileContainer: ModelContainer = makeContainer { ctx in
         ctx.insert(UserBodyProfile(
             birthDate: Self.birthDate(yearsAgo: 28),
@@ -49,7 +47,6 @@ public enum PreviewSeed {
         )
         ctx.insert(profile)
 
-        // Weeks-ago, weight, neck, waist — slight cut, neck stays, waist trims down.
         let series: [(weeksAgo: Int, weightKg: Double, neckCm: Double, waistCm: Double)] = [
             (6, 80.5, 38.0, 89.0),
             (5, 80.0, 38.0, 88.5),
@@ -73,7 +70,6 @@ public enum PreviewSeed {
             ctx.insert(measurement)
         }
 
-        // PPL plan + a chain of recent completed sessions to populate Recent-Workouts.
         let plan = seedSamplePlan(in: ctx)
         seedSampleTemplates(in: ctx)
         // Sequence: 12 days ago Push, 10 ago Pull, 7 ago Legs, 5 ago Push, 3 ago Pull.
@@ -127,10 +123,8 @@ public enum PreviewSeed {
 
         guard let pushDay = plan.days.first(where: { $0.name == "Push" }) else { return }
 
-        // 1) Prior completed session — gives the SetRow Previous-Hints data.
         seedCompletedSession(for: pushDay, daysAgo: 7, in: ctx)
 
-        // 2) Live in-progress session that the preview lands on.
         let active = WorkoutSession(
             startTime: Date().addingTimeInterval(-22 * 60),
             endTime: Date(),
@@ -203,10 +197,10 @@ public enum PreviewSeed {
         ctx.insert(push); ctx.insert(pull); ctx.insert(legs)
 
         let pushExercises: [(String, Int, Int, Int, Int)] = [
-            ("Bankdrücken",      4, 6, 10, 120),
-            ("Schrägbankdrücken (KH)", 3, 8, 12, 90),
-            ("Schulterdrücken",  3, 8, 12, 90),
-            ("Trizeps-Pushdown",  3, 10, 15, 60)
+            ("Bench Press",      4, 6, 10, 120),
+            ("Dumbbell Incline Bench Press", 3, 8, 12, 90),
+            ("Dumbbell Shoulder Press", 3, 8, 12, 90),
+            ("Cable Triceps Pushdown", 3, 10, 15, 60)
         ]
         for (i, e) in pushExercises.enumerated() {
             ctx.insert(Exercise(name: e.0, sets: e.1, repsMin: e.2, repsMax: e.3,
@@ -214,10 +208,10 @@ public enum PreviewSeed {
         }
 
         let pullExercises: [(String, Int, Int, Int, Int)] = [
-            ("Kreuzheben",        3, 4, 6, 180),
-            ("Klimmzüge",        4, 6, 10, 120),
-            ("Langhantel-Rudern", 3, 8, 12, 90),
-            ("Bizeps-Curls",      3, 10, 15, 60)
+            ("Conventional Deadlift", 3, 4, 6, 180),
+            ("Pull-Up",          4, 6, 10, 120),
+            ("Barbell Bent-Over Row", 3, 8, 12, 90),
+            ("Dumbbell Curl", 3, 10, 15, 60)
         ]
         for (i, e) in pullExercises.enumerated() {
             ctx.insert(Exercise(name: e.0, sets: e.1, repsMin: e.2, repsMax: e.3,
@@ -225,10 +219,10 @@ public enum PreviewSeed {
         }
 
         let legsExercises: [(String, Int, Int, Int, Int)] = [
-            ("Kniebeuge",         4, 5, 8, 180),
-            ("Rumänisches KH",   3, 8, 10, 120),
-            ("Beinpresse",        3, 10, 15, 90),
-            ("Wadenheben",        4, 12, 20, 60)
+            ("Back Squat",        4, 5, 8, 180),
+            ("Romanian Deadlift", 3, 8, 10, 120),
+            ("Leg Press",         3, 10, 15, 90),
+            ("Bodyweight Calf Raise", 4, 12, 20, 60)
         ]
         for (i, e) in legsExercises.enumerated() {
             ctx.insert(Exercise(name: e.0, sets: e.1, repsMin: e.2, repsMax: e.3,
@@ -272,10 +266,6 @@ public enum PreviewSeed {
                 setOffset += 1
             }
         }
-        // DEL-221: Aggregate ueber den einen Schreiber statt mitzuzaehlen.
-        // Der Preview-Seed rechnete die Summen frueher parallel zum Insert-
-        // Loop mit — eine sechste Kopie der Formel, die stillschweigend
-        // haette abweichen koennen.
         session.recomputeTotals()
     }
 
@@ -283,18 +273,18 @@ public enum PreviewSeed {
     /// preview; the live app reads `Exercise.suggestedWeight` and historical logs.
     private static func mockWeight(for exerciseName: String) -> Double {
         let lower = exerciseName.lowercased()
-        if lower.contains("kreuzheben")   { return 120 }
-        if lower.contains("kniebeuge")    { return 100 }
-        if lower.contains("rumän")       { return 80  }
-        if lower.contains("bank")         { return 80  }
-        if lower.contains("rudern")       { return 70  }
-        if lower.contains("schulter") || lower.contains("drücken") { return 50 }
-        if lower.contains("klimmzug")     { return 0   }   // bodyweight
+        if lower.contains("romanian")     { return 80  }
+        if lower.contains("deadlift")     { return 120 }
+        if lower.contains("squat")        { return 100 }
+        if lower.contains("bench")        { return 80  }
+        if lower.contains("row")          { return 70  }
+        if lower.contains("leg press")    { return 140 }
+        if lower.contains("shoulder") || lower.contains("press") { return 50 }
+        if lower.contains("pull-up")      { return 0   }
         if lower.contains("dip")          { return 0   }
         if lower.contains("pushdown")     { return 25  }
         if lower.contains("curl")         { return 14  }
-        if lower.contains("beinpresse")   { return 140 }
-        if lower.contains("waden")        { return 60  }
+        if lower.contains("calf")         { return 60  }
         return 40
     }
 
@@ -303,16 +293,16 @@ public enum PreviewSeed {
     /// accessories — covers all major muscle groups.
     private static func seedSampleTemplates(in ctx: ModelContext) {
         let templates: [(String, Equipment, MuscleGroup, Bool)] = [
-            ("Bankdrücken",      .barbell,    .chest,      true),
-            ("Kniebeuge",         .barbell,    .quads,      true),
-            ("Kreuzheben",        .barbell,    .back,       true),
-            ("Schulterdrücken",  .barbell,    .shoulders,  true),
-            ("Langhantel-Rudern", .barbell,    .back,       true),
-            ("Klimmzüge",        .bodyweight, .back,       false),
-            ("Dips",              .bodyweight, .triceps,    false),
-            ("Bizeps-Curls",      .dumbbell,   .biceps,     false),
-            ("Trizeps-Pushdown",  .cable,      .triceps,    false),
-            ("Beinpresse",        .machine,    .quads,      false),
+            ("Bench Press",      .barbell,    .chest,      true),
+            ("Back Squat",        .barbell,    .quads,      true),
+            ("Conventional Deadlift", .barbell,    .back,       true),
+            ("Standing Overhead Press", .barbell,    .shoulders,  true),
+            ("Barbell Bent-Over Row", .barbell,    .back,       true),
+            ("Pull-Up",          .bodyweight, .back,       false),
+            ("Triceps Dips", .bodyweight, .triceps,    false),
+            ("Dumbbell Curl", .dumbbell,   .biceps,     false),
+            ("Cable Triceps Pushdown", .cable,      .triceps,    false),
+            ("Leg Press",         .machine,    .quads,      false),
             ("Plank",             .bodyweight, .core,       false)
         ]
         for (name, equipment, muscle, isCompound) in templates {

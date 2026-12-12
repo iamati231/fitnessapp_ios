@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import DeltiqCore
 import DeltiqUI
 import DeltiqData
 import DeltiqActivities
@@ -29,6 +30,16 @@ struct DeltiqApp: App {
     /// DEL-228: Treiber fuer das automatische Backup beim Wechsel in den
     /// Hintergrund.
     @Environment(\.scenePhase) private var scenePhase
+
+    /// P1-Review (Issue #314): echte Bundle-Verfuegbarkeitspruefung fuer
+    /// `ExerciseEligibilityGate` verdrahten -- DeltiqCore kann
+    /// `ExerciseGifBundleResource` (DeltiqUI) nicht importieren, daher setzt
+    /// die App diesen Hook einmal beim Start (siehe Gate-Doku). Ohne diese
+    /// Verdrahtung bliebe Bedingung 3 strukturell wirkungslos, auch wenn
+    /// `isStrictGateActive` irgendwann aktiviert wird.
+    init() {
+        ExerciseEligibilityGate.gifFileIsBundledProvider = { ExerciseGifBundleResource.url(forGifFileName: $0) != nil }
+    }
 
     var body: some Scene {
         WindowGroup {

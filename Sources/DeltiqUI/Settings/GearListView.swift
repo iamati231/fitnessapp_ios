@@ -4,7 +4,7 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// DEL-084: Verwaltung der Equipment-Liste (primaer Laufschuhe). Listet alle
+/// Verwaltung der Equipment-Liste (primaer Laufschuhe). Listet alle
 /// `Gear`-Eintraege mit Progress-Bar (gelaufene / max km) und Markierung
 /// rot, wenn ueber Maximum. Add via Header-Action, Edit via Row-Tap,
 /// Delete via explizitem Knopf (kein List mehr, also keine Swipe-Geste).
@@ -16,18 +16,17 @@ public struct GearListView: View {
 
     @State private var editingGear: Gear?
     @State private var showingNewGearSheet = false
-    /// GEAR-05: Bestätigung vor dem (irreversiblen) Löschen — analog zum
-    /// Custom-Exercise-Löschen in `ExerciseLibraryView`.
     @State private var pendingDelete: Gear?
     @State private var deleteErrorMessage: String?
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
+    @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
 
     public init() {}
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt von SettingsView gepusht (kein
-            // eigener Zwischen-Hub) - Eyebrow zeigt den Tab, selbes Muster wie
-            // BackupListView/DataExportView.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "gear.list.title", bundle: .module),
@@ -43,7 +42,7 @@ public struct GearListView: View {
             )
 
             VStack(alignment: .leading, spacing: 18) {
-                if allGears.isEmpty {
+                if visibleGears.isEmpty {
                     emptyState
                 } else {
                     gearCard
@@ -56,7 +55,7 @@ public struct GearListView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
@@ -82,7 +81,7 @@ public struct GearListView: View {
             presenting: pendingDelete
         ) { gear in
             Button(role: .destructive) {
-                confirmDelete(gear)
+                scheduleGearDelete(gear)
             } label: {
                 Text("gear.delete.confirm.action", bundle: .module)
             }
@@ -94,6 +93,24 @@ public struct GearListView: View {
         } message: { gear in
             Text(String(format: String(localized: "gear.delete.confirm.message", bundle: .module), gear.name))
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
     // MARK: - Empty State
@@ -111,10 +128,14 @@ public struct GearListView: View {
 
     // MARK: - Gear list
 
+    private var visibleGears: [Gear] {
+        allGears.filter { !pendingDeleteIDs.contains($0.persistentModelID) }
+    }
+
     private var gearCard: some View {
         DeltiqSection {
-            ForEach(allGears) { gear in
-                gearRow(gear, showsDivider: gear.id != allGears.last?.id)
+            ForEach(visibleGears) { gear in
+                gearRow(gear, showsDivider: gear.id != visibleGears.last?.id)
             }
             hintRow(String(localized: "gear.list.footer", bundle: .module))
             if let deleteErrorMessage {
@@ -176,10 +197,6 @@ public struct GearListView: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
 
-                // Ersetzt das bisherige .onDelete-Swipe (List-exklusiv,
-                // funktioniert nicht mehr ausserhalb einer List) durch einen
-                // expliziten Loesch-Knopf pro Zeile. BL-05-Lehre (Phase 5):
-                // Tap-Ziel mind. 44x44pt, eigenes Accessibility-Label.
                 Button {
                     pendingDelete = gear
                 } label: {
@@ -202,15 +219,33 @@ public struct GearListView: View {
         }
     }
 
-    /// DEL-106-Muster (siehe SettingsView.hintRow): Inline-Caption am Fuss einer Section.
-    private func confirmDelete(_ gear: Gear) {
+    private func scheduleGearDelete(_ gear: Gear) {
         pendingDelete = nil
-        deleteErrorMessage = nil
-        modelContext.delete(gear)
-        do {
-            try modelContext.save()
-        } catch {
-            deleteErrorMessage = error.localizedDescription
+        let id = gear.persistentModelID
+        deleteTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs.insert(id) }
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "gear.deleted.toast", bundle: .module)
+        }
+        deleteTask = Task { @MainActor [gear] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            deleteErrorMessage = nil
+            modelContext.delete(gear)
+            do { try modelContext.save() } catch { deleteErrorMessage = error.localizedDescription }
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
         }
     }
 }
@@ -240,7 +275,7 @@ private struct GearEditorView: View {
     @State private var type: GearType = .shoe
     @State private var maxDistance: Double = 800
     @State private var currentDistance: Double = 0
-    /// Modul-6-Audit: Schnappschuss von `currentDistanceKm` beim Oeffnen.
+    /// Schnappschuss von `currentDistanceKm` beim Oeffnen.
     /// Anders als die uebrigen vier Felder hat dieses einen zweiten,
     /// nebenlaeufigen Schreiber (`GearOdometer`, z.B. Workout-Abschluss mit
     /// diesem Gear waehrend das Sheet offen bleibt) — `isDirty`/`save()`
@@ -250,24 +285,16 @@ private struct GearEditorView: View {
     @State private var loadedCurrentDistance: Double = 0
     @State private var isActive: Bool = true
     @State private var didInit: Bool = false
-    /// UI-Refactor (DeltiqHeader-Muster): siehe `BodyDataEditorView`.
     @State private var showingDiscardConfirm = false
-    /// Task 5 (docs/superpowers/sdd/2026-10-22-ui-consistency): Doppeltap-
+    /// Doppeltap-
     /// Schutz — `save()` legt im `.new`-Modus per `insert()` ein neues
     /// `Gear` an; ohne Guard koennten zwei schnell aufeinanderfolgende Taps
     /// zwei Eintraege anlegen.
     @State private var isSaving = false
-    /// Task 5: sichtbare Fehlermeldung — `save()` rief bisher GAR kein
-    /// `modelContext.save()` auf (verliess sich komplett auf SwiftDatas
-    /// impliziten Autosave), ein fehlgeschlagener Schreibvorgang sah fuer
-    /// den Nutzer wie Erfolg aus. Gleiches Inline-Muster wie
-    /// `GearListView.deleteErrorMessage` oben im selben File.
     @State private var saveErrorMessage: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            // UI-Refactor (DeltiqHeader-Muster fuer Editoren): ersetzt
-            // natives Cancel/Save-Toolbar, siehe `BodyDataEditorView`.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: navigationTitle,
@@ -292,7 +319,7 @@ private struct GearEditorView: View {
         .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
             dismiss()
         }
-        // UI-Refactor (Korrektur, Punkt 4): interaktives Wegziehen des
+        // Interaktives Wegziehen des
         // Sheets ist sonst ein ungesicherter Verlassen-Weg am Discard-Dialog
         // vorbei. Ohne Aenderungen (`!isDirty`) bleibt es normal moeglich.
         .interactiveDismissDisabled(isDirty)
@@ -376,7 +403,7 @@ private struct GearEditorView: View {
         return String(localized: "gear.editor.title.edit", bundle: .module)
     }
 
-    /// UI-Refactor (DeltiqHeader-Muster): `.new` vergleicht gegen die
+    /// `.new` vergleicht gegen die
     /// Init-Defaults, `.edit` gegen das geladene `Gear`.
     private var isDirty: Bool {
         switch mode {
@@ -420,7 +447,7 @@ private struct GearEditorView: View {
             gear.name = trimmed
             gear.type = type
             gear.maxDistanceKm = maxDistance
-            // Modul-6-Audit: nur zurueckschreiben, wenn der User das Feld
+            // Nur zurueckschreiben, wenn der User das Feld
             // selbst angefasst hat - sonst wuerde eine zwischenzeitliche
             // GearOdometer-Buchung hier stillschweigend wieder verworfen.
             if currentDistance != loadedCurrentDistance {
@@ -428,10 +455,6 @@ private struct GearEditorView: View {
             }
             gear.isActive = isActive
         }
-        // Task 5: vorher GAR kein `context.save()` hier — verliess sich
-        // komplett auf SwiftDatas impliziten Autosave (derselbe Musterfehler
-        // wie `DayEditorView.saveAndDismiss()`/`GearListView.confirmDelete`
-        // oben im selben File, das den Save bereits korrekt macht).
         do {
             try modelContext.save()
         } catch {

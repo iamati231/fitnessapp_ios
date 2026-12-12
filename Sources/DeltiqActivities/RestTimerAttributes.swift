@@ -4,12 +4,6 @@ import ActivityKit
 
 /// Live Activity attributes for the rest timer.
 ///
-/// **DEL-112 Schema-Migration:** Frueher waren `setNumber` + `totalSets` in
-/// den (statischen) `Attributes`. Folge: jedes Set einer Uebung brauchte
-/// eine neue Activity — End-mit-Linger der alten + Request der neuen
-/// loeste den Endless-Spinner-Bug aus, weil iOS in der Uebergangs-Phase
-/// die Activity-Identitaet verliert.
-///
 /// Jetzt: nur `exerciseName` bleibt statisch (selten geaendert mid-Activity).
 /// `setNumber` + `totalSets` wandern in `ContentState` → koennen via
 /// `activity.update(content:)` ohne Activity-Wechsel aktualisiert werden,
@@ -33,13 +27,11 @@ public struct RestTimerAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         public let endDate: Date
         public let originalSeconds: Int
-        /// DEL-112: Set-Counter wandert von Attributes hierher — erlaubt
-        /// `.update()` statt End+Request beim Wechsel auf den naechsten Satz.
         public let setNumber: Int
         public let totalSets: Int
         public let isFinished: Bool
         public let prMessage: String?
-        /// Bugfix (Audit): fertig uebersetzte Anzeige-Texte — das Widget-
+        /// Fertig uebersetzte Anzeige-Texte — das Widget-
         /// Target hat keinen String-Katalog (siehe `RestTimerLiveTexts`).
         public let texts: RestTimerLiveTexts
 

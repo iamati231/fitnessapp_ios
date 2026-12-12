@@ -21,13 +21,15 @@ final class PlanGeneratorTests: XCTestCase {
         _ selections: [PlanGeneratorTypeSelection],
         equipment: Set<Equipment> = [],
         usesFixedWeekdays: Bool = false,
-        fixedWeekdays: [Int] = []
+        fixedWeekdays: [Int] = [],
+        equipmentProfile: UserEquipmentProfile? = nil
     ) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: selections,
             equipmentPreferences: equipment,
             usesFixedWeekdays: usesFixedWeekdays,
-            fixedWeekdays: fixedWeekdays
+            fixedWeekdays: fixedWeekdays,
+            equipmentProfile: equipmentProfile
         )
     }
 
@@ -235,7 +237,7 @@ final class PlanGeneratorTests: XCTestCase {
     func testRunningThreeDaysCoversAllThreeZones() {
         let result = PlanGenerator.generate(from: input([selection(.running, days: 3)]))
         let exerciseNames = Set(result.days.flatMap { $0.spec.exercises.map(\.name) })
-        XCTAssertEqual(exerciseNames, ["Easy Run", "Tempo Run", "Intervalle"])
+        XCTAssertEqual(exerciseNames, ["Easy Run", "Tempo Run", "Intervals"])
         // Paket 2 (Sportart-Unterscheidung): muss am Entstehungsort gesetzt
         // werden, nicht erst spaeter aus dem Namen zurueckgeraten.
         XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.allSatisfy { $0.enduranceSportKind == .running } })
@@ -251,7 +253,7 @@ final class PlanGeneratorTests: XCTestCase {
     func testCyclingProducesUniformCandidatesWithoutZones() {
         let result = PlanGenerator.generate(from: input([selection(.cycling, days: 2)]))
         XCTAssertEqual(result.days.count, 2)
-        XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.map(\.name) == ["Radfahren (outdoor)"] })
+        XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.map(\.name) == ["Outdoor Cycling"] })
         XCTAssertTrue(result.days.allSatisfy { $0.spec.exercises.allSatisfy { $0.enduranceSportKind == .cycling } })
     }
 
@@ -301,6 +303,44 @@ final class PlanGeneratorTests: XCTestCase {
                     "\"\(exercise.name)\" (Tag \"\(day.spec.name)\") ist kein exakter Library-Treffer"
                 )
             }
+        }
+    }
+
+    // MARK: - P1-Review (Issue #314): hardcodierte Cardio-Kandidaten vs. Gate
+
+    /// `cardioCandidates`/`timedCardioCandidates` waehlen IMMER genau eine feste
+    /// Library-Uebung pro Zone/Format -- keinen Pool, den ein Gate-Aufruf zur
+    /// Laufzeit filtern koennte (es gaebe keine Alternative, auf die ausgewichen
+    /// werden kann). Dieser Coverage-Test schliesst die Luecke stattdessen ueber
+    /// CI: jede Uebung, die dieser hardcodierte Pfad heute erzeugen kann, muss im
+    /// Katalog eligible sein. Wird eine dieser Cardio-Uebungen spaeter deaktiviert,
+    /// faellt dieser Test auf -- nicht erst der Nutzer in Produktion.
+    func testAllHardcodedCardioCandidatesAreEligibleInTheLibrary() {
+        let specByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })
+
+        var selections: [PlanGeneratorTypeSelection] = [
+            // 3 Tage, um alle 3 RunZones (easy/interval/tempo) im Zyklus abzudecken.
+            selection(.running, days: 3),
+            selection(.cycling, days: 3),
+        ]
+        for format: WorkoutTimeFormat in [.amrap, .emom, .forTime] {
+            selections.append(selection(.running, days: 1, timeFormat: format))
+            selections.append(selection(.cycling, days: 1, timeFormat: format))
+        }
+
+        let result = PlanGenerator.generate(from: input(selections))
+        let cardioExerciseNames = Set(result.days.flatMap { $0.spec.exercises }.filter(\.isCardio).map(\.name))
+        XCTAssertFalse(cardioExerciseNames.isEmpty, "Testaufbau fehlerhaft -- keine Cardio-Uebungen erzeugt")
+
+        for name in cardioExerciseNames {
+            guard let spec = specByName[name] else {
+                XCTFail("\"\(name)\" (hardcodierter Cardio-Kandidat) ist kein exakter Library-Treffer")
+                continue
+            }
+            XCTAssertTrue(
+                ExerciseEligibilityGate.isEligible(spec, equipmentProfile: nil, allowedDifficulties: nil),
+                "\"\(name)\" wird von PlanGenerator hardcodiert erzeugt, ist aber im Gate nicht eligible"
+            )
         }
     }
 
@@ -510,7 +550,7 @@ final class PlanGeneratorTests: XCTestCase {
         XCTAssertEqual(result.days.count, 2)
         for day in result.days {
             XCTAssertEqual(day.spec.timeFormat, .amrap)
-            XCTAssertEqual(day.spec.exercises.map(\.name), ["Lauf-Intervall"])
+            XCTAssertEqual(day.spec.exercises.map(\.name), ["Run Interval"])
             XCTAssertEqual(day.spec.exercises.first?.sets, 1, "AMRAP zaehlt Runden live, nicht ueber `sets`")
             XCTAssertEqual(day.spec.exercises.first?.enduranceSportKind, .running)
         }
@@ -521,7 +561,7 @@ final class PlanGeneratorTests: XCTestCase {
         XCTAssertEqual(result.days.count, 2)
         for day in result.days {
             XCTAssertEqual(day.spec.timeFormat, .emom)
-            XCTAssertEqual(day.spec.exercises.map(\.name), ["Rad-Intervall"])
+            XCTAssertEqual(day.spec.exercises.map(\.name), ["Cycling Interval"])
             XCTAssertEqual(day.spec.exercises.first?.sets, 1, "EMOM zaehlt Minuten live, nicht ueber `sets`")
         }
     }
@@ -562,8 +602,8 @@ final class PlanGeneratorTests: XCTestCase {
     func testTimedCardioExerciseNamesExistInLibraryAndAreTimeBased() {
         let libraryByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })
         for (kind, format, expectedName) in [
-            (TrainingTypeKind.running, WorkoutTimeFormat.amrap, "Lauf-Intervall"),
-            (TrainingTypeKind.cycling, WorkoutTimeFormat.emom, "Rad-Intervall")
+            (TrainingTypeKind.running, WorkoutTimeFormat.amrap, "Run Interval"),
+            (TrainingTypeKind.cycling, WorkoutTimeFormat.emom, "Cycling Interval")
         ] {
             let result = PlanGenerator.generate(from: input([selection(kind, days: 1, timeFormat: format)]))
             let exerciseName = result.days.first?.spec.exercises.first?.name
@@ -663,12 +703,14 @@ final class PlanGeneratorTests: XCTestCase {
         let longCount = longResult.days.first?.spec.exercises.count ?? 0
         XCTAssertGreaterThan(longCount, shortCount,
                               "a 100-minute intermediate session must get more exercises than a 15-minute one")
-        // Issue #51 / Zeitbudget-Review: 15 Minuten (Budget 900s) werden von
-        // den 3 Basis-Exercises (3*380s=1140s) bereits erschöpft — kein Platz
-        // für top-ups (min 260s). Ergebnis: 3 Exercises, keine Gruppe ergänzt.
-        // Der 100-Minuten-Tag (exerciseCount=7, Puffer 3340s) trifft bereits
-        // alle erreichbaren Kettlebell-Gruppen und bleibt bei 7.
-        XCTAssertEqual(shortCount, 3)
+        // Befund 8 (Issue #310): die Basisauswahl respektiert das Zeitbudget
+        // jetzt VOR der Auswahl (statt es erst danach zu ueberschreiten) — 15
+        // Minuten (Budget 900s, 380s/Uebung) erlauben nur 2 statt der alten,
+        // dauer-unabhaengigen Mindestzahl 3 (3*380s=1140s haette das Budget
+        // bereits ueberschritten). Der 100-Minuten-Tag (exerciseCount=7,
+        // Puffer 3340s) trifft weiterhin alle erreichbaren Kettlebell-Gruppen
+        // und bleibt bei 7.
+        XCTAssertEqual(shortCount, 2)
         XCTAssertEqual(longCount, 7)
     }
 
@@ -700,11 +742,13 @@ final class PlanGeneratorTests: XCTestCase {
     /// Existing intermediate/advanced duration-scaling behavior (already
     /// working per the bug report) must be unaffected by this fix.
     ///
-    /// Issue #51 / Zeitbudget-Review: 15 Minuten (Budget 900s, Basis 1140s)
-    /// sind erschöpft — 0 top-ups, 3 Exercises. Der 100-Minuten-Tag
-    /// (exerciseCount=7, Puffer 3340s) trifft bereits chest/back/shoulders/
-    /// biceps/triceps/quads/hamstrings und ergänzt Core (7 → 8).
-    /// Grund-Garantie "länger = mehr Exercises" bleibt erhalten (3 < 8).
+    /// Befund 8 (Issue #310): 15 Minuten (Budget 900s, 380s/Uebung) erlauben
+    /// jetzt nur 2 statt der alten, dauer-unabhaengigen Mindestzahl 3 (siehe
+    /// `testIntermediateKettlebellLongSessionGetsMoreExercisesThanShortOne`
+    /// fuer dieselbe Rechnung). Der 100-Minuten-Tag (exerciseCount=7, Puffer
+    /// 3340s) trifft bereits chest/back/shoulders/biceps/triceps/quads/
+    /// hamstrings und ergänzt Core (7 → 8). Grund-Garantie "länger = mehr
+    /// Exercises" bleibt erhalten (2 < 8).
     func testIntermediateDumbbellDurationScalingIsUnaffected() {
         let shortResult = PlanGenerator.generate(from: input(
             [selection(.dumbbell, days: 1, minutes: 15, experience: .intermediate)]
@@ -712,7 +756,7 @@ final class PlanGeneratorTests: XCTestCase {
         let longResult = PlanGenerator.generate(from: input(
             [selection(.dumbbell, days: 1, minutes: 100, experience: .intermediate)]
         ))
-        XCTAssertEqual(shortResult.days.first?.spec.exercises.count, 3)
+        XCTAssertEqual(shortResult.days.first?.spec.exercises.count, 2)
         XCTAssertEqual(longResult.days.first?.spec.exercises.count, 8)
     }
 
@@ -1169,8 +1213,18 @@ final class PlanGeneratorTests: XCTestCase {
         case .intermediate: allowed = [.beginner, .intermediate]
         case .advanced:     allowed = [.beginner, .intermediate, .advanced]
         }
+        // Phase 3 Teil 2 (Issue #310, Befund D1): Dehnungen ("Hamstring Stretch",
+        // "Laeufer-Dehnung") zaehlen NICHT als erreichbare Muskelgruppe - der
+        // Generator darf sie nicht mehr als Arbeitssatz waehlen, weil eine statische
+        // Dehnung mit "3x10-12" keine Beinbeuger-Kraftabdeckung ist. Vorher galt
+        // fuer Koerpergewicht Beinbeuger faelschlich als "abgedeckt". Echte
+        // Katalog-Luecken (Koerpergewicht-Beinbeuger bis Mittelstufe) meldet
+        // `PlanQualityTests.testAnalyzerReportsTheBodyweightHamstringGapAsACatalogLimitationNotAStretch`.
         let reachable = Set(ExerciseLibraryData.all
-            .filter { equipment.contains($0.equipment) && !$0.isCardio && allowed.contains($0.difficultyLevel) }
+            .filter {
+                equipment.contains($0.equipment) && !$0.isCardio && allowed.contains($0.difficultyLevel)
+                    && $0.planPattern != .stretch
+            }
             .map(\.primaryMuscle))
         return reachable.intersection(Self.testMajorMuscleGroups)
     }
@@ -1246,16 +1300,20 @@ final class PlanGeneratorTests: XCTestCase {
 
     /// TB-1: 15 und 20 Minuten — Zeitbudget ist durch die Basis-Exercises
     /// erschöpft, keine top-ups.
-    /// 15 min: Budget 900s, 3 Basis-Exercises 3*380s=1140s (bereits darüber) → 0 top-ups.
-    /// 20 min: Budget 1200s, Puffer 60s — min top-up 2*120+20=260s > 60s → 0 top-ups.
+    /// 15 min: Budget 900s — Befund 8 (Issue #310) begrenzt die Basisauswahl
+    /// jetzt VORAB auf 2 Exercises (900/380s), statt sie wie zuvor auf 3 zu
+    /// setzen und danach das Budget bereits zu überschreiten (3*380s=1140s).
+    /// 20 min: Budget 1200s, Basis bleibt bei 3 (3*380s=1140s passt knapp),
+    /// Puffer 60s — min top-up 2*120+20=260s > 60s → 0 top-ups.
     func testTimeBudgetExhaustedAtFifteenAndTwentyMinutes() {
         for minutes in [15, 20] {
+            let expectedCount = minutes == 15 ? 2 : 3
             for days in [1, 2] {
                 let result = PlanGenerator.generate(from: input(
                     [selection(.dumbbell, days: days, minutes: minutes)]
                 ))
                 for day in result.days where day.spec.timeFormat == nil {
-                    XCTAssertEqual(day.spec.exercises.count, 3,
+                    XCTAssertEqual(day.spec.exercises.count, expectedCount,
                         "\(days)d/\(minutes)min: Zeitbudget erschöpft, kein top-up erwartet, erhalten \(day.spec.exercises.count)")
                 }
             }
@@ -1314,5 +1372,136 @@ final class PlanGeneratorTests: XCTestCase {
             XCTAssertGreaterThan(count60, count15,
                 "\(days)d: 60-min-Einheit muss mehr Exercises haben als 15-min (\(count15) → \(count60))")
         }
+    }
+
+    // MARK: - Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements"):
+    // `strengthCandidates` muss `equipmentProfile` tatsaechlich auswerten, nicht nur
+    // die grobe `Equipment`-Kategorie.
+
+    /// Kern des P1-Bugs: "T-Bar Row" (Landmine) und "Trap Bar Deadlift" (Trap-Bar)
+    /// sind beide `.barbell`-kategorisiert und wuerden die grobe Kategorie-Pruefung
+    /// bestehen - vor dem Fix haette der Generator sie trotz fehlender Landmine/Trap-Bar
+    /// ausgewaehlt.
+    func testEquipmentProfileExcludesExercisesRequiringConfirmedUnavailableSpecialtyItems() {
+        var profile = UserEquipmentProfile()
+        profile.availability[.barbell] = .available
+        profile.confirmRemainingAsUnavailable()
+        let result = PlanGenerator.generate(from: input(
+            [selection(.barbell, days: 4, experience: .advanced)],
+            equipmentProfile: profile
+        ))
+        let usedNames = Set(result.days.flatMap { $0.spec.exercises.map(\.name) })
+        XCTAssertFalse(usedNames.isEmpty)
+        XCTAssertFalse(usedNames.contains("T-Bar Row"), "erfordert Landmine, die hier bestaetigt nicht verfuegbar ist")
+        XCTAssertFalse(usedNames.contains("Trap Bar Deadlift"), "erfordert Trap-Bar, die hier bestaetigt nicht verfuegbar ist")
+    }
+
+    /// Rueckwaerts-Kompatibilitaet: `equipmentProfile: nil` (Bestandsplaene vor diesem
+    /// Feld, fehlender JSON-Key in altem `generatorInputRaw`) darf keine zusaetzliche
+    /// Pruefung ausloesen - identisch zu einem Profil, das jedes Item verfuegbar hat.
+    func testNilEquipmentProfileMatchesFullyAvailableProfile() {
+        var fullProfile = UserEquipmentProfile()
+        for item in EquipmentItem.allCases {
+            fullProfile.availability[item] = .available
+            if item.supportsCount { fullProfile.counts[item] = 2 }
+        }
+        let withNilProfile = PlanGenerator.generate(from: input([selection(.barbell, days: 4, experience: .advanced)]))
+        let withFullProfile = PlanGenerator.generate(from: input(
+            [selection(.barbell, days: 4, experience: .advanced)],
+            equipmentProfile: fullProfile
+        ))
+        let namesNil = withNilProfile.days.flatMap { $0.spec.exercises.map(\.name) }
+        let namesFull = withFullProfile.days.flatMap { $0.spec.exercises.map(\.name) }
+        XCTAssertEqual(namesNil, namesFull, "nil equipmentProfile (Bestandsplaene) muss identisches Ergebnis liefern wie ein Profil, das alles verfuegbar hat")
+    }
+
+    /// Phase-2-Spezifikation (Issue #308), "Rueckwaertskompatibilitaet bestehender
+    /// generatorInputRaw-Snapshots testen": ein VOR `equipmentProfile` gespeicherter
+    /// Snapshot hat gar keinen Schluessel im JSON - muss trotzdem ohne Fehler zu `nil`
+    /// decodieren, sonst wuerde "neu rechnen" fuer jeden bereits bestehenden Plan mit
+    /// einem Decode-Fehler abbrechen (gleiches Muster wie
+    /// `testMissingTimeFormatKeyDecodesToNilForBackwardCompatibility`).
+    func testMissingEquipmentProfileKeyDecodesToNilForBackwardCompatibility() {
+        let legacyJSON = """
+        {"selections":[{"kind":"running","daysPerWeek":2,"sessionDurationMinutes":45,"experience":"intermediate"}],"equipmentPreferences":[],"usesFixedWeekdays":false,"fixedWeekdays":[]}
+        """
+        let decoded = try! JSONDecoder().decode(PlanGeneratorInput.self, from: Data(legacyJSON.utf8))
+        XCTAssertNil(decoded.equipmentProfile)
+    }
+
+    // MARK: - Phase 3 (Issue #310): Fachliche Trainingsqualitaet
+
+    /// "Zielabhaengige Trainingsgestaltung" / "Trainingsvolumen, Intensitaet
+    /// und Regeneration": unterschiedliche Trainingsziele muessen nicht nur
+    /// die Uebungsauswahl, sondern auch Wiederholungsbereich und Ziel-RIR
+    /// unterscheidbar beeinflussen - Kraft naeher am Muskelversagen mit
+    /// niedrigeren Wiederholungen, Fettabbau mit mehr Puffer und mehr
+    /// Wiederholungen.
+    func testTrainingGoalProducesDistinctRepRangesAndRir() {
+        let strengthResult = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [selection(.barbell, days: 1, experience: .intermediate)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength
+        ))
+        let weightLossResult = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [selection(.barbell, days: 1, experience: .intermediate)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .weightLoss
+        ))
+        guard let strengthExercise = strengthResult.days.first?.spec.exercises.first,
+              let weightLossExercise = weightLossResult.days.first?.spec.exercises.first else {
+            return XCTFail("beide Ziele sollten mindestens eine Uebung erzeugen")
+        }
+        XCTAssertLessThan(strengthExercise.repsMax, weightLossExercise.repsMin,
+            "Kraft-Ziel sollte durchgaengig niedrigere Wiederholungen als Fettabbau-Ziel haben")
+        XCTAssertLessThan(strengthExercise.targetRir, weightLossExercise.targetRir,
+            "Kraft-Ziel sollte naeher am Muskelversagen (niedrigerer RIR) liegen als Fettabbau-Ziel")
+    }
+
+    /// "Sinnvolle Wochenstruktur fuer 1-7 Trainingstage": ab 4 Tagen muss der
+    /// generierte Split mehrere unterschiedliche `DaySpec.type`-Werte zeigen
+    /// (Push/Pull/Legs) statt der zuvor immer gleichen `.fullBody`-Einordnung.
+    /// 1-3 Tage bleiben bewusst unveraendert beim Ganzkoerper-Typ (siehe
+    /// `splitDayType` in `PlanGenerator.swift`).
+    func testFourOrMoreDaysProduceARecognizableSplitStructure() {
+        let sixDayResult = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [selection(.barbell, days: 6, experience: .advanced)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength
+        ))
+        let dayTypes = Set(sixDayResult.days.map(\.spec.type))
+        XCTAssertTrue(dayTypes.isSuperset(of: [.push, .pull, .legs]),
+            "6-Tage-Plan sollte Push/Pull/Legs-Typen zeigen, erhalten: \(dayTypes)")
+
+        let twoDayResult = PlanGenerator.generate(from: input([selection(.barbell, days: 2)]))
+        XCTAssertTrue(twoDayResult.days.allSatisfy { $0.spec.type == .fullBody },
+            "1-3 Tage bleiben unveraendert beim Ganzkoerper-Typ")
+    }
+
+    // MARK: - Titel-Suffixe in Wochenreihenfolge
+
+    /// Die Suffixe ("Ganzkoerper 2", "Push & Pull B") entstehen je Auswahl VOR `spreadByHardness`; ohne Nachzaehlen
+    /// stand z.B. "Ganzkoerper 1, 3, 2" oder "Push & Pull B" vor "A" in der Woche.
+    func testRepeatedDayTitlesCountUpInWeekOrder() {
+        var checkedGroups = 0
+        for kind in TrainingTypeKind.allCases {
+            for days in 2...7 {
+                for experience in DifficultyLevel.allCases {
+                    let result = PlanGenerator.generate(from: input([selection(kind, days: days, experience: experience)]))
+                    var tokensByStem: [String: [String]] = [:]
+                    for day in result.days {
+                        guard let key = day.spec.localizationKey, let hash = key.lastIndex(of: "#") else { continue }
+                        tokensByStem[String(key[..<hash]), default: []].append(String(key[key.index(after: hash)...]))
+                        XCTAssertTrue(day.spec.name.hasSuffix(" " + key[key.index(after: hash)...]),
+                                      "Name und Key tragen denselben Suffix: \(day.spec.name) / \(key)")
+                    }
+                    for (stem, tokens) in tokensByStem where tokens.count > 1 {
+                        let expected = tokens.indices.map {
+                            tokens[0].allSatisfy(\.isNumber) ? String($0 + 1) : String(UnicodeScalar(UInt8(65 + $0)))
+                        }
+                        XCTAssertEqual(tokens, expected, "\(kind)/\(days)d/\(experience)/\(stem)")
+                        checkedGroups += 1
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(checkedGroups, 50, "Test waere vakuos - kaum wiederholte Titel erzeugt")
     }
 }

@@ -5,7 +5,7 @@ import UserNotifications
 #endif
 
 /// Schedules + cancels recurring local notifications fuer Wasser- und Mess-
-/// Reminder (DEL-028). Cross-platform-safe: auf Plattformen ohne
+/// Reminder. Cross-platform-safe: auf Plattformen ohne
 /// `UserNotifications` (Linux/Windows-Tests) sind alle Methoden no-ops.
 ///
 /// **Spam-Schutz**: Vor jedem `schedule…` wird `removePending…` fuer die
@@ -74,7 +74,6 @@ public enum ReminderScheduler {
         #if canImport(UserNotifications)
         guard await isAuthorized() else { return }
 
-        // Spam-Schutz: alle existing Wasser-Trigger erst loeschen.
         await cancelWaterRemindersBody()
 
         guard intervalHours > 0 else { return }

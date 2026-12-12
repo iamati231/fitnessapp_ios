@@ -87,6 +87,9 @@ public enum PlateCalculator {
         public var maxBar: Double {
             self == .kg ? PlateCalculator.maxBarKg : PlateCalculator.maxBarLbs
         }
+        /// Standard-Olympiastange dieser Einheit: 20 kg bzw. 45 lbs - NICHT 20 kg umgerechnet (44,09 lbs): damit
+        /// waere jedes uebliche lbs-Ziel (135, 185, 225 ...) "nicht exakt erreichbar".
+        public var defaultBar: Double { self == .kg ? 20 : 45 }
     }
 
     /// Convenience overload using a unit (auto-picks plate set + default inventory).

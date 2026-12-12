@@ -16,7 +16,7 @@ public struct EnvSwapPlanPreview: Identifiable, Sendable {
     public let swaps: [Swap]
     /// Übungen ohne kompatible Alternative — werden archiviert.
     public let archived: [String]
-    /// Issue #12: Übungen, die beim Restore reaktiviert werden (archivedByEnvironmentChange).
+    /// Übungen, die beim Restore reaktiviert werden (archivedByEnvironmentChange).
     public let restored: [String]
     public var hasChanges: Bool { !swaps.isEmpty || !archived.isEmpty || !restored.isEmpty }
 
@@ -35,7 +35,7 @@ public struct PlanEnvironmentSwapResult: Equatable, Sendable {
     public let swapped: Int
     public let kept: Int
     public let compatible: Int
-    public let restored: Int   // DEL-049: re-aktivierte Originale aus Urlaubs-Modus
+    public let restored: Int   // Re-aktivierte Originale aus Urlaubs-Modus
 
     public init(
         swapped: Int = 0,
@@ -49,7 +49,6 @@ public struct PlanEnvironmentSwapResult: Equatable, Sendable {
         self.restored = restored
     }
 
-    /// Summe ueber alle Plaene — handy fuers Multi-Plan-Aggregat in DEL-047/049.
     public static func + (lhs: Self, rhs: Self) -> Self {
         .init(
             swapped:    lhs.swapped + rhs.swapped,
@@ -65,15 +64,9 @@ public struct PlanEnvironmentSwapResult: Equatable, Sendable {
 }
 
 /// Zentrale Logik, um die Uebungen eines `TrainingPlan` auf ein neues
-/// `EnvironmentType` umzuschreiben — mit Archive-statt-Delete-Semantik (DEL-049).
+/// `EnvironmentType` umzuschreiben — mit Archive-statt-Delete-Semantik.
 ///
-/// **Warum eigener Service?** Vorher lebte die Swap-Logik inline in
-/// `PlanEditorView` (DEL-022). Mit DEL-047 (Profile-Sync → alle Plaene),
-/// DEL-048 (Bottom-Up Konflikt) und DEL-049 (Urlaubs-Modus mit Restore)
-/// brauchen wir den exakt gleichen Algorithmus von mehreren Stellen aus →
-/// Refactor zur freistehenden Funktion.
-///
-/// **Archive statt Delete (DEL-049):**
+/// **Archive statt Delete:**
 /// Vor DEL-049 wurde die alte Uebung beim Swap via `modelContext.delete()`
 /// hart entfernt — und cascade-loeschte ihre `ExerciseLog`-Historie gleich
 /// mit. Das war fuer den "Urlaubs-Modus"-Workflow inakzeptabel: User wechselt
@@ -97,7 +90,7 @@ public enum PlanEnvironmentMigrator {
     /// `plan.targetEnvironment` wird NICHT modifiziert — der Caller (UI)
     /// hat das in der Regel bereits gesetzt, bevor er hier landet.
     ///
-    /// DEL-049: Wenn fuer eine Original-Uebung bereits eine *aktive*
+    /// Wenn fuer eine Original-Uebung bereits eine *aktive*
     /// Ersatz-Variante existiert (z.B. Doppel-Swap Gym→Home→Gym ist
     /// inzwischen wieder Gym), wird das im Algorithmus toleriert — wir
     /// archivieren nur Uebungen, die im neuen Env NICHT kompatibel sind.
@@ -115,12 +108,16 @@ public enum PlanEnvironmentMigrator {
             // beruehren waere boese — die sind absichtlich aus dem aktiven
             // Slot raus).
             let snapshot = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
-            for exercise in snapshot {
-                let isInCatalog = isSystemExercise(exercise, in: modelContext)
-                if isInCatalog {
+            let identities = snapshot.map { $0.catalogIdentity(in: modelContext) }
+            // Namen im Tag (Originale und schon gewaehlte Ersatzuebungen): kein Ersatz darf eine Dublette erzeugen.
+            // Katalog-Zeilen zaehlen mit ihrem kanonischen Namen, sonst blockiert eine Zeile mit altem Namen ihren Ersatz nicht.
+            var taken = Set(zip(snapshot, identities).map { $1.catalogName ?? $0.name })
+            for (exercise, identity) in zip(snapshot, identities) {
+                if case .catalog(let slug) = identity {
                     switch ExerciseLibraryData.resolveAlternative(
-                        forExerciseName: exercise.name,
-                        targetEnvironment: newEnv
+                        forSlug: slug,
+                        targetEnvironment: newEnv,
+                        excluding: taken
                     ) {
                     case .swap(let altSpec):
                         // DEL-049 ARCHIVE: alte Uebung NICHT loeschen, sondern
@@ -141,18 +138,17 @@ public enum PlanEnvironmentMigrator {
                             orderIndex: originalOrderIndex,
                             targetRir: exercise.targetRir,
                             weightReducedNote: exercise.weightReducedNote,
-                            // ExerciseTemplateSpec hat (noch) kein isCardio-Flag —
-                            // unsere Alternative-Mappings sind alle Strength-Lifts,
-                            // also hardcode false. Wenn das Mapping spaeter Cardio-
-                            // Substitutes bekommt, hier Detection via Name oder
-                            // dedicated Spec-Feld nachruesten.
-                            isCardio: false,
+                            isCardio: altSpec.isCardio,
                             isTimeBased: altSpec.isTimeBased,
                             isArchived: false,
                             swappedFromOriginal: exercise,
+                            targetDistanceKm: altSpec.isCardio ? exercise.targetDistanceKm : nil,
+                            targetDurationMinutes: altSpec.isCardio ? exercise.targetDurationMinutes : nil,
                             day: day
                         )
+                        newExercise.enduranceSportKind = altSpec.enduranceSportKind
                         modelContext.insert(newExercise)
+                        taken.insert(altSpec.name)
                         swapped += 1
                     case .keep:
                         // Inkompatibel + keine Alternative → archivieren.
@@ -185,7 +181,6 @@ public enum PlanEnvironmentMigrator {
         )
     }
 
-    /// Bulk-Variante fuer DEL-047 (Profil-Change → alle Plaene anpassen).
     /// Setzt `plan.targetEnvironment` auf den neuen Wert UND fuehrt die
     /// Migration durch. Aggregiert die Counts ueber alle Plaene und meldet,
     /// wie viele Plaene tatsaechlich beruehrt wurden.
@@ -198,7 +193,6 @@ public enum PlanEnvironmentMigrator {
         var aggregate = PlanEnvironmentSwapResult()
         var touched = 0
         for plan in plans {
-            // Nicht-leere Plaene zaehlen — leere haben nichts zu migrieren.
             guard plan.days.contains(where: { !$0.activeExercises.isEmpty }) else {
                 plan.targetEnvironment = newEnv
                 continue
@@ -213,7 +207,7 @@ public enum PlanEnvironmentMigrator {
 
     // MARK: - DEL-049 Restore
 
-    /// DEL-049: Iteriert ueber alle aktiven Uebungen in `plan.days` und
+    /// Iteriert ueber alle aktiven Uebungen in `plan.days` und
     /// reaktiviert jene Originale (`swappedFromOriginal`), deren Equipment
     /// im neuen Env wieder kompatibel ist. Die Ersatz-Uebung wird hart
     /// geloescht (sie war ein Urlaubs-Modus-Provisorium; ihre Logs gehen
@@ -243,8 +237,6 @@ public enum PlanEnvironmentMigrator {
                 guard let original = current.swappedFromOriginal,
                       isOriginalCompatible(original, with: newEnv)
                 else { continue }
-                // Original wieder aktiv + an die Position der Ersatz-Uebung
-                // ruecken (User-Reihenfolge bleibt stabil).
                 original.isArchived = false
                 original.orderIndex = current.orderIndex
                 modelContext.delete(current)
@@ -289,7 +281,6 @@ public enum PlanEnvironmentMigrator {
 
     // MARK: - Dry-Run Previews (keine Mutation)
 
-    /// Berechnet was `migrateAll` täte, ohne etwas zu mutieren.
     public static func previewMigrateAll(
         plans: [TrainingPlan],
         toEnvironment newEnv: EnvironmentType
@@ -299,19 +290,22 @@ public enum PlanEnvironmentMigrator {
             var swaps: [EnvSwapPlanPreview.Swap] = []
             var archived: [String] = []
             for day in plan.days {
-                for exercise in day.activeExercises.sorted(by: { $0.orderIndex < $1.orderIndex }) {
-                    let isInCatalog = isSystemExercise(exercise)
-                    if isInCatalog {
-                        switch ExerciseLibraryData.resolveAlternative(forExerciseName: exercise.name, targetEnvironment: newEnv) {
+                let active = day.activeExercises.sorted(by: { $0.orderIndex < $1.orderIndex })
+                let identities = active.map { $0.catalogIdentity() }
+                var taken = Set(zip(active, identities).map { $1.catalogName ?? $0.name })
+                for (exercise, identity) in zip(active, identities) {
+                    if case .catalog(let slug) = identity {
+                        switch ExerciseLibraryData.resolveAlternative(forSlug: slug, targetEnvironment: newEnv, excluding: taken) {
                         case .swap(let spec):
                             swaps.append(.init(original: exercise.name, replacement: spec.name))
+                            taken.insert(spec.name)
                         case .keep:
                             archived.append(exercise.name)
                         case .stayCompatible:
                             break
                         }
                     } else {
-                        // Issue #12: Custom-Exercise. nil equipment → konservativ inkompatibel (konsistent mit migrate()).
+                        // Custom-Exercise. nil equipment → konservativ inkompatibel (konsistent mit migrate()).
                         let compatible = exercise.equipment.map {
                             ExerciseLibraryData.isEquipment($0, compatibleWith: newEnv)
                         } ?? false
@@ -324,7 +318,6 @@ public enum PlanEnvironmentMigrator {
         }
     }
 
-    /// Berechnet was `restoreAll` täte, ohne etwas zu mutieren.
     /// "swaps" = temporärer-Name → Original-Name; "restored" = reaktivierte .keep-Exercises.
     public static func previewRestoreAll(
         plans: [TrainingPlan],
@@ -334,13 +327,11 @@ public enum PlanEnvironmentMigrator {
             var swaps: [EnvSwapPlanPreview.Swap] = []
             var restored: [String] = []
             for day in plan.days {
-                // Pfad A: Swap-Restore
                 for current in day.activeExercises {
                     guard let original = current.swappedFromOriginal,
                           isOriginalCompatible(original, with: newEnv) else { continue }
                     swaps.append(.init(original: current.name, replacement: original.name))
                 }
-                // Pfad B: Issue #12 — .keep-archivierte reaktivierbar?
                 for exercise in day.archivedExercises where exercise.archivedByEnvironmentChange && exercise.swappedFromOriginal == nil {
                     if isArchivedExerciseCompatible(exercise, with: newEnv) {
                         restored.append(exercise.customName ?? exercise.name)
@@ -360,12 +351,10 @@ public enum PlanEnvironmentMigrator {
         forEnvironment env: EnvironmentType
     ) -> Bool {
         for day in plan.days {
-            // Pfad A: Swap-Restore
             for current in day.activeExercises {
                 guard let original = current.swappedFromOriginal else { continue }
                 if isOriginalCompatible(original, with: env) { return true }
             }
-            // Pfad B: Issue #12 — .keep-archivierte reaktivierbar?
             for exercise in day.archivedExercises where exercise.archivedByEnvironmentChange && exercise.swappedFromOriginal == nil {
                 if isArchivedExerciseCompatible(exercise, with: env) { return true }
             }
@@ -373,8 +362,6 @@ public enum PlanEnvironmentMigrator {
         return false
     }
 
-    /// Aggregat-Check ueber alle Plaene — fuer den Profil-Sync-Prompt
-    /// (DEL-047+049).
     public static func hasAnyRestorableOriginals(
         plans: [TrainingPlan],
         forEnvironment env: EnvironmentType
@@ -385,48 +372,28 @@ public enum PlanEnvironmentMigrator {
     // MARK: - Helpers
 
     /// Prüft ob eine Swap-Original-Exercise im Ziel-Env kompatibel ist.
-    /// System-Exercises: ExerciseLibraryData (inkl. equipmentRequirement).
-    /// Custom-Exercises (Issue #12): eigenes equipment-Feld, konservativ nil→false.
+    /// Katalog-Exercises: ExerciseLibraryData über den Slug (inkl. equipmentRequirement); Zuordnung siehe
+    /// `Exercise.catalogIdentity` (Vorlagen-ID vor Name, korrekt auch bei Namenskollisionen).
     private static func isOriginalCompatible(
         _ exercise: Exercise,
         with env: EnvironmentType
     ) -> Bool {
-        if isSystemExercise(exercise) {
-            return ExerciseLibraryData.isCompatibleWith(exerciseName: exercise.name, environment: env)
+        switch exercise.catalogIdentity() {
+        case .catalog(let slug):
+            return ExerciseLibraryData.isCompatibleWith(slug: slug, environment: env)
+        case .custom:
+            // Nil equipment = unbekannt → als kompatibel werten (kein stiller Datenverlust).
+            return exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? true
         }
-        // Issue #12: nil equipment = unbekannt → als kompatibel werten (kein stiller Datenverlust).
-        return exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? true
     }
 
-    /// Issue #12: Prüft ob eine via .keep archivierte Custom-/System-Exercise
-    /// im neuen Env reaktivierbar ist.
+    /// Prüft ob eine via .keep archivierte Custom-/System-Exercise im neuen Env reaktivierbar ist
+    /// (gleiche Regel wie beim Swap-Original; nil equipment = Legacy-Archiv wiederherstellen).
     private static func isArchivedExerciseCompatible(
         _ exercise: Exercise,
         with env: EnvironmentType
     ) -> Bool {
-        if isSystemExercise(exercise) {
-            return ExerciseLibraryData.isCompatibleWith(exerciseName: exercise.name, environment: env)
-        }
-        // Issue #12: nil equipment = unbekannt → als kompatibel werten (Legacy-Archiv wiederherstellen).
-        return exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? true
-    }
-
-    /// Bestimmt ob eine Exercise eine System-Exercise (im Katalog) oder eine Custom-Exercise ist.
-    /// Primär: exerciseTemplateID → ExerciseTemplate.isCustom (korrekt auch bei Namenskollisionen).
-    /// Fallback: ExerciseLibraryData.byName (Legacy, wenn kein templateID vorhanden).
-    private static func isSystemExercise(_ exercise: Exercise, in context: ModelContext? = nil) -> Bool {
-        if let templateID = exercise.exerciseTemplateID {
-            let ctx = context ?? exercise.modelContext
-            if let ctx {
-                let desc = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { t in t.id == templateID })
-                if let tmpl = try? ctx.fetch(desc).first {
-                    return !tmpl.isCustom
-                }
-            }
-            // Template-ID vorhanden, Template gelöscht → defensiv als Custom
-            return false
-        }
-        return ExerciseLibraryData.byName[exercise.name] != nil
+        isOriginalCompatible(exercise, with: env)
     }
 }
 #endif

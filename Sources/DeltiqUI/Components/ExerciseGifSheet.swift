@@ -68,7 +68,7 @@ struct ExerciseGifSheet: View {
 #if DEBUG
 @available(iOS 17.0, macOS 14.0, *)
 #Preview("Exercise GIF Sheet") {
-    ExerciseGifSheet(exerciseName: "Bankdrücken", displayName: "Bankdrücken")
+    ExerciseGifSheet(exerciseName: "Bench Press", displayName: "Bench Press")
 }
 #endif
 #endif

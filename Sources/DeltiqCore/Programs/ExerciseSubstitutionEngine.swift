@@ -1,6 +1,6 @@
 import Foundation
 
-/// Smart-Onboarding-Epic Phase 5: eine einzelne vorgenommene Ersetzung,
+/// Eine einzelne vorgenommene Ersetzung,
 /// samt Position, damit die UI "Vorher -> Nachher" an der richtigen Stelle
 /// zeigen kann.
 public struct ExerciseReplacement: Sendable, Equatable {
@@ -19,7 +19,7 @@ public struct ExerciseReplacement: Sendable, Equatable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: Grund, warum eine einzelne Luecke NICHT
+/// Grund, warum eine einzelne Luecke NICHT
 /// automatisch geschlossen wurde — fuer die transparente "ungeklaert"-Liste.
 public enum UnresolvedExerciseReason: Sendable, Equatable {
     /// `.uncertain`-Funde (unbekanntes Item, unbekannte Stueckzahl, nicht
@@ -47,7 +47,7 @@ public struct UnresolvedExercise: Sendable, Equatable {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: Ergebnis eines Anpassungsversuchs fuer EINE
+/// Ergebnis eines Anpassungsversuchs fuer EINE
 /// konkrete Quell-Variante. Ein Entwurf, keine Mutation — nichts hieraus wird
 /// gespeichert, bevor der Nutzer explizit zustimmt (Audit-Vorgabe Abschnitt 1,
 /// Punkt 20).
@@ -98,7 +98,7 @@ public enum ExerciseSubstitutionEngine {
         context: SubstitutionContext,
         profile: UserEquipmentProfile
     ) -> PlanAdaptationDraft {
-        let rulesBySource = Dictionary(grouping: rules, by: \.sourceExerciseName)
+        let rulesBySource = Dictionary(grouping: rules, by: \.sourceSlug)
             .mapValues { $0.sorted { $0.priority < $1.priority } }
 
         let report = PlanEquipmentChecker.fullReport(days: variant.days, against: profile)
@@ -115,7 +115,8 @@ public enum ExerciseSubstitutionEngine {
                 continue
             }
 
-            guard let candidates = rulesBySource[finding.exerciseName], !candidates.isEmpty else {
+            guard let sourceSlug = ExerciseLibraryData.byName[finding.exerciseName]?.slug,
+                  let candidates = rulesBySource[sourceSlug], !candidates.isEmpty else {
                 unresolved.append(UnresolvedExercise(slot: finding.slot, exerciseName: finding.exerciseName, reason: .noApprovedSubstitute))
                 continue
             }
@@ -126,15 +127,14 @@ public enum ExerciseSubstitutionEngine {
                 // Die Regel allein reicht nicht — das vorgeschlagene Ziel
                 // muss selbst annotiert UND gegen das Profil bestaetigt
                 // erfuellt sein, nie nur "existiert im Katalog".
-                guard let targetSpec = ExerciseLibraryData.byName[rule.targetExerciseName],
-                      let targetRequirement = targetSpec.equipmentRequirement,
-                      targetRequirement.evaluate(against: profile).isSatisfied
+                guard let targetSpec = ExerciseLibraryData.bySlug[rule.targetSlug],
+                      ExerciseEligibilityGate.isEligible(targetSpec, equipmentProfile: profile, allowedDifficulties: nil)
                 else { continue }
 
                 applied = (prescribed, ExerciseReplacement(
                     slot: finding.slot,
                     originalName: original.name,
-                    replacementName: rule.targetExerciseName,
+                    replacementName: targetSpec.name,
                     ruleID: rule.id,
                     reasonKey: rule.reasonKey
                 ))
@@ -198,7 +198,7 @@ public enum ExerciseSubstitutionEngine {
     }
 }
 
-/// Smart-Onboarding-Epic Phase 5: Programm-Ebene-Pruefungen, UNABHAENGIG von
+/// Programm-Ebene-Pruefungen, UNABHAENGIG von
 /// der reinen Equipment-Pruefung. Ein nicht-leeres Ergebnis bedeutet immer
 /// "nicht freigebbar" (siehe `PlanAdaptationDraft.isFullyResolved`).
 public enum PlanAdaptationValidator {

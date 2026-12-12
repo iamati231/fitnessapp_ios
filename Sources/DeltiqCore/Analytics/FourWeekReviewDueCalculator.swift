@@ -31,7 +31,6 @@ import Foundation
 public enum FourWeekReviewDueCalculator {
 
     public static let dueIntervalDays = 28
-    /// P8 Stufe 3, ausdrückliche Produktregel (Auftrag vom 2026-10-19):
     /// "Für nachfolgende Blöcke gelten 42 Tage bis zur Fälligkeit." Keine
     /// wissenschaftliche Trainings- oder Plateau-Schwelle.
     public static let subsequentBlockIntervalDays = 42

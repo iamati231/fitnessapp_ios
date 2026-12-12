@@ -1,5 +1,3 @@
-// AI-Running-Coach Phase 1 (docs/superpowers/plans/
-// 2026-11-06-ai-running-coach-phase1-implementation.md, Abschnitt 3): ein
 // Wochen-Datenpunkt der Lauf-Historie - Vorbild `VolumeWeekPoint`
 // (VolumeOverTimeAggregator.swift), um dieselbe lueckenlose, wochenweise
 // Darstellung fuer Cardio zu ermoeglichen.

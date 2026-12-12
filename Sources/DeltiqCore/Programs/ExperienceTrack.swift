@@ -51,17 +51,6 @@ public enum ExperienceTrack: String, Sendable, Codable, CaseIterable, Hashable {
     /// auf `PlanMatchmaker.rankPlans`' Basis-Score (Goal +3 / Level +2 /
     /// exakte Tage +1).
     ///
-    /// Die urspruengliche Fassung addierte zusaetzlich `max(0, daysPerWeek -
-    /// 3)` — ein PAUSCHALER Bonus fuer jeden zusaetzlichen Tag, unabhaengig
-    /// vom Trainingsinhalt. Der Audit hat das als unbegruendet verworfen
-    /// ("Tage/Erfahrung/Praeferenz begruendet priorisieren, nicht pauschal je
-    /// zusaetzlichem Tag belohnen"): ein inhaltlich passender 4-Tage-Split
-    /// bekam damit denselben Bonus wie jedes beliebige 6-Tage-Programm, auch
-    /// wenn dessen Inhalt gar nicht besser zum Nutzer passte. Der bestehende
-    /// Basis-Term "exakte Tage" (+1) deckt die Tages-Praeferenz bereits
-    /// inhaltlich korrekt ab — ein weiterer, undifferenzierter Tage-Bonus
-    /// war redundant und verzerrend zugleich.
-    ///
     /// Geblieben ist NUR die inhaltlich begruendete Komponente: ein
     /// explizites `.advanced`-Tag (+1), ABER NUR wenn das Template beim
     /// Basis-Score-Term "Level" (+2) sonst leer ausgehen wuerde. Ohne diese
@@ -122,14 +111,28 @@ public enum TrainingHistoryAnswer: String, Sendable, Codable, CaseIterable, Hash
 }
 
 /// Epic §4.3, Folgefrage A — nur bei `.longBreakAfterTraining`: wie lang die
-/// aktuelle Pause ist. Kalibriert spaeter die Laenge der Wiedereinstiegs-
-/// Rampe (Epic §5.3, `RampPlanner` — nicht Teil dieser Phase); NICHT zu
-/// verwechseln mit der Lastreduktion, die `ComebackAdvisor.prescription(
-/// forGapDays:)` anhand der tatsaechlichen Tageszahl berechnet.
+/// aktuelle Pause ist. Der `RampPlanner` des Epics existiert nicht; die Antwort
+/// wirkt ueber `lowerBoundGapDays` auf die Lastreduktion der ERSTEN Rueckfrage
+/// am Trainingsstart (#318 Punkt 5, `AbsenceDeload.assessDeclaredPause`) - und
+/// nur dort, solange es keine Historie gibt, aus der sich die Luecke messen
+/// liesse. Danach rechnet `ComebackAdvisor.prescription(forGapDays:)` mit der
+/// tatsaechlichen Tageszahl.
 public enum PauseLength: String, Sendable, Codable, CaseIterable, Hashable {
     case sixToTwelveWeeks
     case threeToTwelveMonths
     case overOneYear
+
+    /// Mindestens so viele Tage liegt das letzte Krafttraining zurueck: die UNTERGRENZE der Antwort (6 Wochen,
+    /// 3 Monate, 1 Jahr). Durch die Stufentabelle des `ComebackAdvisor` ergibt das nie mehr Reduktion, als die Antwort
+    /// belegt - "3-12 Monate" ist die Stufe ab 90 Tagen, nicht die ab 180, und "ueber 1 Jahr" der Wiedertest-Hinweis.
+    /// Die Grenzen sind die Stufengrenzen der Tabelle (42 liegt in 30...59, 90 beginnt 90...179).
+    public var lowerBoundGapDays: Int {
+        switch self {
+        case .sixToTwelveWeeks:    return 6 * 7
+        case .threeToTwelveMonths: return 90
+        case .overOneYear:         return 365
+        }
+    }
 }
 
 /// Epic §4.3, Folgefrage B — nur bei `.trainingIrregularly`: seit wann
@@ -147,8 +150,6 @@ public enum PriorExperienceDuration: String, Sendable, Codable, CaseIterable, Ha
 /// solche Antwort) aus der vorhandenen Trainingshistorie.
 public enum ExperienceTrackResolver {
 
-    /// Herleitung aus der Onboarding-Quiz-Antwort (Epic §4.3).
-    ///
     /// - Parameter priorExperience: nur bei `.trainingIrregularly` relevant;
     ///   wird sonst ignoriert.
     public static func track(

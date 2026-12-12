@@ -65,7 +65,11 @@ public enum PlateauDetector {
     /// Gibt den deterministischen Top-Befund zurück, oder nil wenn nichts stagniert
     /// oder zurückgegangen ist.
     /// Sortierung: längste Beobachtungsperiode zuerst, Übungsname als stabiler Tiebreaker.
-    public static func detect(expositions: [Exposition]) -> Finding? {
+    ///
+    /// `stagnationOnly`: Rückgänge (> 10 %) werden VOR der Auswahl verworfen. Sonst verdrängt ein Rückgang mit
+    /// längerer Periode die Stagnation einer anderen Übung - wer sie nur als Stagnation zeigen will (Dashboard),
+    /// bekäme dann gar keinen Befund.
+    public static func detect(expositions: [Exposition], stagnationOnly: Bool = false) -> Finding? {
         var groups: [GroupKey: [Exposition]] = [:]
         for exp in expositions {
             let k = GroupKey(templateID: exp.exerciseTemplateID, name: exp.exerciseName)
@@ -73,6 +77,7 @@ public enum PlateauDetector {
         }
         return groups.values
             .compactMap { evaluate($0) }
+            .filter { !stagnationOnly || $0.status == .stagnation }
             .sorted { lhs, rhs in
                 lhs.periodDays != rhs.periodDays
                     ? lhs.periodDays > rhs.periodDays
@@ -111,7 +116,7 @@ public enum PlateauDetector {
         guard earlyMedian > 0, earlyMedian.isFinite, lateMedian.isFinite else { return nil }
 
         let relChange = (lateMedian - earlyMedian) / earlyMedian
-        guard relChange < minImprovementFraction else { return nil }   // klarer Fortschritt → kein Befund
+        guard relChange < minImprovementFraction else { return nil }
 
         let status: DetectionStatus = relChange < -regressionThreshold ? .regression : .stagnation
 

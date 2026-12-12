@@ -1,6 +1,6 @@
 import Foundation
 
-/// P7.1: Dünne Bündelungs-Schicht für den Vier-Wochen-Rückblick. Reine
+/// Dünne Bündelungs-Schicht für den Vier-Wochen-Rückblick. Reine
 /// Funktion, kein SwiftData, kein `Date()`/`Calendar.current` im Code-Pfad
 /// selbst — alle Signale werden injiziert, wie bei `PlanParticipationEvaluator`
 /// und `DeloadAdvisor`.
@@ -39,11 +39,10 @@ public enum FourWeekReviewOrchestrator {
         /// Periodenbezogene, echt überspringbare Belastungsfrage aus
         /// `PeriodicCheckIn` (Nachbesserung) — ausdrücklich NICHT
         /// `WorkoutSession.sessionFeeling` (pro Session, nicht optional).
-        /// Wird hier nur durchgereicht; es gibt (noch) KEINE eigene
-        /// `Concern`-Logik dafür — ob "zu hart"/"zu leicht" selbst ein
-        /// eigenständiger Befund werden soll (und wie er sich zu
-        /// `DeloadAdvisor` abgrenzt), ist eine offene, bewusst noch nicht
-        /// getroffene Entscheidung, keine impliziet mitgebaute.
+        /// Issue #318 (Punkt 8): `.tooHard` ist ein eigener Befund (`Concern.exertionTooHigh`, mit
+        /// Deload-Aktion) — aber nur, wenn nicht ohnehin schon ein Comeback- oder Deload-Befund
+        /// dieselbe Aussage trägt (siehe `review`). `.appropriate` ("Plan passt") und `.tooEasy`
+        /// ändern nichts: Letzteres hat keine Aktion, die der Rückblick anbieten dürfte.
         public let exertionFeedback: ExertionFeedback?
 
         public init(
@@ -91,17 +90,28 @@ public enum FourWeekReviewOrchestrator {
         /// Entscheidung samt Verordnung, oder `nil` wenn keine Pause erkannt
         /// wurde.
         public let comebackSignal: ComebackSignal?
+        /// Issue #318 (Punkt 8): läuft gerade schon eine Deload-Woche? Dann bietet der Rückblick wegen
+        /// "Belastung zu hoch" keine zweite an (`deloadRecommended` ist in diesem Fall ohnehin `false`).
+        public let deloadAlreadyActive: Bool
+        /// Die Einstellung "Deload-Vorschlaege" (`pref_deload_enabled`, Standard: an). Aus heisst "keine Vorschlaege
+        /// mehr" - auch im Rueckblick: weder Deload noch Comeback noch "Belastung zu hoch" (alle drei bieten die
+        /// Gewichtsreduktion an). Ein schon laufender Deload bleibt davon unberuehrt.
+        public let deloadSuggestionsEnabled: Bool
 
         public init(
             participation: PlanParticipationEvaluator.Result,
             latestCheckIn: CheckInFeedback?,
             deloadRecommended: Bool,
-            comebackSignal: ComebackSignal?
+            comebackSignal: ComebackSignal?,
+            deloadAlreadyActive: Bool = false,
+            deloadSuggestionsEnabled: Bool = true
         ) {
             self.participation = participation
             self.latestCheckIn = latestCheckIn
             self.deloadRecommended = deloadRecommended
             self.comebackSignal = comebackSignal
+            self.deloadAlreadyActive = deloadAlreadyActive
+            self.deloadSuggestionsEnabled = deloadSuggestionsEnabled
         }
     }
 
@@ -119,6 +129,11 @@ public enum FourWeekReviewOrchestrator {
         case participationBelowPlan(missedCount: Int, plannedCount: Int)
         case complaintsReported
         case goalNoLongerCurrent
+        /// Issue #318 (Punkt 8): der Nutzer empfindet die Belastung der letzten vier Wochen als "zu hoch"
+        /// (`ExertionFeedback.tooHard`), ohne dass `DeloadAdvisor` eine steigende Last gemessen hat oder
+        /// eine Trainingspause erkannt wurde. Die UI bietet dieselbe Deload-Aktion an wie bei
+        /// `.deloadRecommended` — eine Empfehlung, kein automatischer Eingriff.
+        case exertionTooHigh
     }
 
     /// Warum (Teile der) Datengrundlage fehlen — wird IMMER mitgeliefert,
@@ -227,10 +242,18 @@ public enum FourWeekReviewOrchestrator {
         // aktuellere, konkretere Tatsache, waehrend ein Lastanstieg ueber drei
         // Wochen zwingend bedeutet, dass in dieser Zeit durchgehend trainiert
         // wurde — also nicht zur selben Pause passen kann.
-        if let comeback = input.comebackSignal {
-            concerns.append(.comebackSuggested(comeback.prescription))
-        } else if input.deloadRecommended {
-            concerns.append(.deloadRecommended)
+        // Issue #318 (Punkt 8): das subjektive "Belastung zu hoch" ist DIESELBE Aussage wie ein Deload- oder
+        // Comeback-Befund, nur aus anderer Quelle — es kommt deshalb nur dazu, wenn keiner von beiden schon
+        // vorliegt (keine zwei Karten mit derselben Aktion, kein Widerspruch zum Comeback).
+        // Alle drei bieten die Gewichtsreduktion an - mit ausgeschalteten "Deload-Vorschlaegen" kommt keine davon.
+        if input.deloadSuggestionsEnabled {
+            if let comeback = input.comebackSignal {
+                concerns.append(.comebackSuggested(comeback.prescription))
+            } else if input.deloadRecommended {
+                concerns.append(.deloadRecommended)
+            } else if !input.deloadAlreadyActive, input.latestCheckIn?.exertionFeedback == .tooHard {
+                concerns.append(.exertionTooHigh)
+            }
         }
 
         let outcome: Outcome = concerns.isEmpty ? .keepAsIs : .concernsFound(concerns)

@@ -2,7 +2,7 @@
 import Foundation
 import DeltiqCore
 
-// DEL-221: Der EINZIGE Schreiber der Session-Aggregate.
+// Der EINZIGE Schreiber der Session-Aggregate.
 //
 // Regel ab hier: `session.totalSets` und `session.totalVolumeKg` werden
 // ausserhalb dieser Datei NICHT mehr direkt zugewiesen. Wer Logs einer Session
@@ -12,7 +12,7 @@ import DeltiqCore
 
 public extension ExerciseLog {
 
-    /// DEL-223: Zeile, in die nie etwas eingetragen wurde. Entsteht beim
+    /// Zeile, in die nie etwas eingetragen wurde. Entsteht beim
     /// Nachtragen einer Uebung im History-Edit (drei vorbereitete 0/0-Zeilen).
     /// Die Unterscheidungsregel liegt in `SessionAggregator.isPlaceholder` —
     /// sie muss Bodyweight, Cardio und Haltezeiten korrekt als echte Saetze
@@ -29,7 +29,7 @@ public extension ExerciseLog {
 
 public extension WorkoutSession {
 
-    /// DEL-223: Die Logs, die als geloggter Satz zaehlen — ohne nie
+    /// Die Logs, die als geloggter Satz zaehlen — ohne nie
     /// ausgefuellte Platzhalter-Zeilen.
     var loggedSets: [ExerciseLog] {
         logs.filter { !$0.isEmptyPlaceholder }
@@ -44,7 +44,7 @@ public extension WorkoutSession {
         loggedSets.filter(\.resolvedIsWorkingSet)
     }
 
-    /// DEL-236: Enthielt diese Session ueberhaupt Kraftarbeit?
+    /// Enthielt diese Session ueberhaupt Kraftarbeit?
     ///
     /// `isCardio` ist das einzige Ausschlusskriterium — TimeBased-Uebungen
     /// (Plank, Wall Sit) sind Widerstandsarbeit und zaehlen mit.
@@ -52,7 +52,7 @@ public extension WorkoutSession {
         loggedSets.contains { !$0.resolvedIsCardio }
     }
 
-    /// DEL-236: CNS-Last nur aus dem Kraft-Anteil.
+    /// CNS-Last nur aus dem Kraft-Anteil.
     ///
     /// `totalCNSLoad` enthaelt auch Cardio (ein langer Lauf landet im
     /// hoechsten Belastungs-Bucket). Fuer die Deload-Entscheidung ist das die
@@ -79,10 +79,10 @@ public extension WorkoutSession {
     ///   weiterverwenden will (z.B. fuer eine Live-Activity-Update).
     @discardableResult
     func recomputeTotals(exerciseCount newExerciseCount: Int? = nil) -> SessionAggregator.Totals {
-        // DEL-223: `loggedSets` statt `logs` — nie ausgefuellte Platzhalter-
+        // `loggedSets` statt `logs` — nie ausgefuellte Platzhalter-
         // Zeilen zaehlen nicht als Satz. Vorher blaehte jede nachgetragene,
         // aber leer gelassene Zeile `totalSets` dauerhaft auf.
-        // Audit-Fix: `workingSetLogs` statt `loggedSets` - sonst blaehen
+        // `workingSetLogs` statt `loggedSets` - sonst blaehen
         // Warmup-/Cooldown-Saetze genau die Aggregate auf, die Dashboard-
         // Wochenvolumen, Coach-Schwelle (5000 kg), DeloadAdvisor und
         // Muskel-Heatmap lesen (siehe `SessionAggregator`-Header).

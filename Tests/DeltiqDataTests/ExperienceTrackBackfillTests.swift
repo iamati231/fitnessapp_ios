@@ -23,6 +23,7 @@ final class ExperienceTrackBackfillTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        ExperienceTrackBackfill.fetchSessionsOverrideForTesting = nil
         container = nil
     }
 
@@ -192,6 +193,25 @@ final class ExperienceTrackBackfillTests: XCTestCase {
         ExperienceTrackBackfill.runIfNeeded(in: context)
 
         XCTAssertEqual(profile.experienceTrack, .starter)
+    }
+
+    /// Audit A8: ein gescheiterter Session-Fetch ist "unbekannt", nicht "keine Historie". Vorher bekam
+    /// ein Wiedereinsteiger dann dauerhaft `.experienced` (der Backfill ueberschreibt nie).
+    func testBackfillLeavesTheTrackUnsetWhenTheSessionFetchFailsAndRetriesNextLaunch() throws {
+        struct FetchFailure: Error {}
+        let profile = makeProfile()
+        makeSession(date: daysAgo(120))
+        makeSession(date: daysAgo(90))
+        makeSession(date: daysAgo(ComebackAdvisor.minimumGapDays))
+        try context.save()
+
+        ExperienceTrackBackfill.fetchSessionsOverrideForTesting = { throw FetchFailure() }
+        ExperienceTrackBackfill.runIfNeeded(in: context)
+        XCTAssertNil(profile.experienceTrackRaw, "kein Track aus einer leeren Fehl-Historie")
+
+        ExperienceTrackBackfill.fetchSessionsOverrideForTesting = nil
+        ExperienceTrackBackfill.runIfNeeded(in: context)
+        XCTAssertEqual(profile.experienceTrack, .returner, "der naechste Start leitet den Track aus der echten Historie her")
     }
 
     /// Keine Profile in der Datenbank -> darf nicht crashen.

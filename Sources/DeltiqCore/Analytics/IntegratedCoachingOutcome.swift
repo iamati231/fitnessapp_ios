@@ -34,7 +34,6 @@ public enum DataQualityIssue: Sendable, Equatable {
     /// Befindlichkeitsdaten, unzureichende Historie oder ausschliesslich
     /// moderate Belastung). Kein Nachweis schlechter Regeneration.
     case recoveryEvidenceUnavailable
-    /// Dichte-Analyse hat zu wenig Verlauf fuer ein Urteil.
     case densityHistoryInsufficient(daysAvailable: Int)
 }
 

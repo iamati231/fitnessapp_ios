@@ -20,10 +20,12 @@ public struct PlansListView: View {
     private var plansByName: [TrainingPlan]
 
     private var plans: [TrainingPlan] {
-        plansByName.sorted { lhs, rhs in
-            if lhs.isActive != rhs.isActive { return lhs.isActive }
-            return lhs.name < rhs.name
-        }
+        plansByName
+            .filter { !pendingDeleteIDs.contains($0.persistentModelID) }
+            .sorted { lhs, rhs in
+                if lhs.isActive != rhs.isActive { return lhs.isActive }
+                return lhs.name < rhs.name
+            }
     }
 
     @Query(filter: #Predicate<WorkoutSession> { !$0.isCompleted },
@@ -31,6 +33,19 @@ public struct PlansListView: View {
     private var activeSessions: [WorkoutSession]
 
     @Query private var profiles: [UserBodyProfile]
+
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): gleiches Muster wie `ProgramTemplatePickerView`s
+    /// `equipmentPlanningContext` — threaded in `PlanBuilderView`s
+    /// `preseededEquipmentProfile`, damit der "+"-Einstieg denselben
+    /// aufgeloesten Equipment-Kontext nutzt wie der Katalog-Pfad.
+    private var equipmentPlanningContext: EquipmentPlanningContext {
+        EquipmentPlanningResolver.resolve(
+            environment: profiles.first?.environment ?? .gym,
+            individualProfile: profiles.first?.equipmentProfile ?? UserEquipmentProfile(),
+            confirmedComplete: profiles.first?.equipmentProfileConfirmedComplete ?? false
+        )
+    }
 
     @State private var showingTemplatePicker = false
     @State private var showingPlanBuilder = false
@@ -46,6 +61,10 @@ public struct PlansListView: View {
     /// Save direkt nach dem Delete; non-nil zeigt den Alert unten.
     @State private var deletePlanErrorMessage: String?
     @State private var pendingDeletePlanOffsets: IndexSet?
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
+    @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
 
     public init() {}
 
@@ -105,9 +124,6 @@ public struct PlansListView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
-                // plansContextRow lebt jetzt als erste scrollbare List-Row (wie im
-                // Dashboard) statt ausserhalb — der ehemals 95pt fixe Block
-                // (Header 52pt + Kontextzeile 43pt) schrumpft auf 52pt.
                 .contentMargins(.top, 0, for: .scrollContent)
                 // Unterer Einzug entspricht dem Dashboard-Standard (100pt), damit
                 // der scrollbare Inhalt nicht bündig an der Tab-Bar endet.
@@ -133,7 +149,7 @@ public struct PlansListView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix (schwarzes Bild beim Edge-Swipe auf Tab-Root): PlansListView
+        // PlansListView
         // ist Stack-Root des Training-Tabs — interactivePopGestureRecognizer
         // muss hier auf false stehen, sonst schwarzes Bild nach Rueckkehr von
         // einer Sub-View. Analoges Fix wie SettingsView.
@@ -142,7 +158,7 @@ public struct PlansListView: View {
             ProgramTemplatePickerView()
         }
         .sheet(isPresented: $showingPlanBuilder) {
-            PlanBuilderView()
+            PlanBuilderView(preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile)
         }
         .alert(
             Text("plans.delete.error.title", bundle: .module),
@@ -168,7 +184,7 @@ public struct PlansListView: View {
             titleVisibility: .visible
         ) {
             Button(role: .destructive) {
-                if let offsets = pendingDeletePlanOffsets { deletePlans(at: offsets) }
+                if let offsets = pendingDeletePlanOffsets { schedulePlanDelete(at: offsets) }
                 pendingDeletePlanOffsets = nil
             } label: {
                 Text("common.delete", bundle: .module)
@@ -179,6 +195,24 @@ public struct PlansListView: View {
         } message: {
             Text("plans.delete.confirm.message", bundle: .module)
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
     // MARK: - Kontextzeile
@@ -254,7 +288,7 @@ public struct PlansListView: View {
 
     // MARK: - Plaene
 
-    /// Bugfix (Crash, TestFlight 0.1.0/175): extracted so `PlanRow` never
+    /// Extracted so `PlanRow` never
     /// holds a live `TrainingPlan` reference of its own (see
     /// `PlanRowItem`/`PlanRowContent` doc below). Only re-evaluates in
     /// reaction to `plansByName`'s own `@Query` refiring, so a plan is only
@@ -301,7 +335,7 @@ public struct PlansListView: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                // DEL-070: Swipe-Action "Duplizieren" — User kann eine
+                // Swipe-Action "Duplizieren" — User kann eine
                 // Variation seines aktiven Plans bauen, ohne das Original
                 // zu zerschiessen. Loescht keine Daten, daher Orange statt
                 // einer destruktiven Farbe.
@@ -345,7 +379,7 @@ public struct PlansListView: View {
             }
 
             VStack(spacing: 8) {
-                // DEL-046: vorher `rectangle.stack.fill.badge.plus` — das
+                // Vorher `rectangle.stack.fill.badge.plus` — das
                 // gerenderte SF-Symbol war auf `.borderedProminent` un-
                 // sichtbar (vermutlich wegen `.badge.plus`-Komposition
                 // + Tint-Override). `list.bullet.clipboard` rendert sauber
@@ -383,7 +417,7 @@ public struct PlansListView: View {
 
     // MARK: Actions
 
-    /// P2.3: einer der vier sanktionierten Pfade, mit denen ein Plan die
+    /// Einer der vier sanktionierten Pfade, mit denen ein Plan die
     /// Datenbank beruehrt (siehe `PlanGeneratorInstantiator`-Typ-Doku) — hier
     /// "Neuen (leeren) Plan erstellen", ohne Generator/Template. Nutzt
     /// bewusst KEINE eigene Aktivierungs-Logik aus `ProgramInstantiator`
@@ -401,8 +435,6 @@ public struct PlansListView: View {
             localizationKey: TrainingPlan.blankPlanLocalizationKey
         )
         modelContext.insert(plan)
-        // Audit-Fix (Save-Fehler): fehlender context.save() nach dem Insert -
-        // derselbe Musterfehler wie `ProgramTemplatePickerView.instantiate`.
         do {
             try modelContext.save()
         } catch {
@@ -433,7 +465,7 @@ public struct PlansListView: View {
             deletePlanErrorMessage = String(localized: "plans.delete.blockedActiveSession", bundle: .module)
             return
         }
-        // Bugfix (Geräte-Nachweis, TestingBot): Löschen des AKTIVEN Plans
+        // Löschen des AKTIVEN Plans
         // crashte reproduzierbar (App faellt auf den Home-Screen zurueck) —
         // ein zweiter, von der PlanRow-Loesung oben nicht abgedeckter Crash-
         // Pfad. `DashboardView` (als Tab-Geschwister staendig im Speicher,
@@ -499,24 +531,76 @@ public struct PlansListView: View {
         }
     }
 
-    /// P2.3: einer der vier sanktionierten Pfade (siehe
+    private func schedulePlanDelete(at offsets: IndexSet) {
+        let plansToDelete = offsets.map { plans[$0] }
+        let ids = Set(plansToDelete.map(\.persistentModelID))
+        deleteTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs = ids }
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs = []
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "plans.deleted.toast", bundle: .module)
+        }
+        deleteTask = Task { @MainActor [plansToDelete] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            commitDeletePlans(plansToDelete)
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs = []
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+    }
+
+    private func commitDeletePlans(_ plansToDelete: [TrainingPlan]) {
+        guard Self.plansBlockedByActiveSession(plansToDelete).isEmpty else {
+            pendingDeleteIDs = []
+            deletePlanErrorMessage = String(localized: "plans.delete.blockedActiveSession", bundle: .module)
+            return
+        }
+        for plan in plansToDelete where plan.isActive { plan.isActive = false }
+        for plan in plansToDelete {
+            for day in plan.days { modelContext.delete(day) }
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            deletePlanErrorMessage = error.localizedDescription
+            return
+        }
+        for plan in plansToDelete { modelContext.delete(plan) }
+        do {
+            try modelContext.save()
+        } catch {
+            deletePlanErrorMessage = error.localizedDescription
+        }
+    }
+
+    /// Einer der vier sanktionierten Pfade (siehe
     /// `PlanGeneratorInstantiator`-Typ-Doku) — "Bewusst eine neue Kopie
     /// erstellen". Bewusst NICHT in den dortigen Service verschoben: es gibt
     /// hier nur EINE Implementierung (nichts zu konsolidieren), ein Umzug
     /// waere Umbau ohne behobene Duplikation.
     ///
-    /// DEL-070: Tiefkopie des Plans inkl. Tagen, Uebungen und allen
+    /// Tiefkopie des Plans inkl. Tagen, Uebungen und allen
     /// Trainings-Parametern. Die Kopie startet als `isActive = false`
     /// (User soll bewusst entscheiden, ob er auf die Variante umschaltet)
     /// und bekommt einen "(Kopie)"-Suffix im Namen.
     ///
     /// `isTemplate` bleibt `false` — Templates sind Read-Only-Library-
     /// Seeds, eine User-Duplikat wandert in den editierbaren Plan-Bestand.
-    /// Archivierte Snapshot-Uebungen (DEL-049 swappedFromOriginal) werden
+    /// Archivierte Snapshot-Uebungen werden
     /// NICHT mit-kopiert — die Kopie startet "frisch", ohne Urlaubs-Modus-
     /// Geister.
     private func duplicatePlan(_ source: TrainingPlan) {
-        // DEL-123: localizationKey wird beim Kopier-Vorgang nicht uebernommen,
+        // localizationKey wird beim Kopier-Vorgang nicht uebernommen,
         // damit der "(Kopie)"-Suffix sichtbar bleibt — sonst wuerde der
         // duplizierte Plan den lokalisierten Original-Namen rendern und der
         // User koennte beide Kopien nicht unterscheiden. Custom-Name "X (Kopie)"
@@ -534,22 +618,8 @@ public struct PlansListView: View {
         modelContext.insert(copy)
 
         for day in source.days {
-            // DEL-123: Tag-localizationKey schon — die Kopie ist strukturell
+            // Tag-localizationKey schon — die Kopie ist strukturell
             // identisch und behaelt das Template-Origin.
-            // Bugfix (Audit): customName/timeFormat/timeCapMinutes fehlten -
-            // ein User-umbenannter Tag verlor seinen Namen, ein Zeitformat-Tag
-            // (AMRAP/EMOM/Auf Zeit) sein Format komplett (Routing landete nach
-            // dem Duplizieren faelschlich in ActiveWorkoutView statt
-            // TimedWorkoutPlayerView).
-            // Bugfix (Review-Fund, Zirkel-Feature): dieselbe Luecke fuer die
-            // drei neuen Zirkel-Felder - ohne sie verlor ein dupliziertes
-            // .circuit-Tag Rundenzahl/Pause/Modus und fiel stillschweigend
-            // auf die generischen Defaults zurueck.
-            // Audit-Fund: dieselbe Luecke traf auch die sieben endurance*-
-            // Felder - ein dupliziertes .enduranceIntervals-Tag behielt das
-            // Zeitformat, verlor aber Runden/Warmup/Cooldown/Pause/Distanz/
-            // Sportart und fiel stillschweigend auf die generischen Defaults
-            // in EnduranceIntervalPlayerView zurueck.
             let dayCopy = TrainingDay(
                 name: day.name,
                 customName: day.customName,
@@ -583,12 +653,6 @@ public struct PlansListView: View {
             // nicht in der Kopie geistern. `swappedFromOriginal`/`isArchived`
             // bleiben bewusst aussen vor (siehe Funktions-Kommentar oben) -
             // die Kopie startet ohne Urlaubs-Modus-Historie.
-            //
-            // Bugfix (Audit): customName, supersetId, role und die DEL-098-
-            // Fatigue-Faktoren + primaryMuscle/equipment-Overrides fehlten -
-            // Warmups wurden zu normalen Arbeitssaetzen, Supersets trennten
-            // sich, Recovery-Scoring + eigene Uebungsklassifikation gingen
-            // auf Default-Werte zurueck.
             for ex in day.activeExercises.sorted(by: { $0.orderIndex < $1.orderIndex }) {
                 let exCopy = Exercise(
                     name: ex.name,
@@ -627,7 +691,7 @@ public struct PlansListView: View {
                 modelContext.insert(exCopy)
             }
         }
-        // Audit-Fix (Save-Fehler): derselbe Musterfehler wie
+        // Derselbe Musterfehler wie
         // `ProgramTemplatePickerView.instantiate` - ohne expliziten Save
         // haengt die ganze Tiefkopie (Plan + Tage + Uebungen) am impliziten
         // Autosave. `modelContext.delete(copy)` cascaded auf Tage + Uebungen
@@ -731,7 +795,7 @@ private struct PlanRow: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    // DEL-128: Plurals via .one/.other-Namespace + manuelle
+                    // Plurals via .one/.other-Namespace + manuelle
                     // %lld-Substitution (Apple-Plural-Pattern verschluckt sich
                     // an GenerateStringSymbols seit Xcode 26.4.1 — DEL-121).
                     Text(pluralized("plan.metadata.days", count: content.daysCount))
@@ -758,12 +822,11 @@ private struct PlanRow: View {
         .padding(.vertical, 4)
     }
 
-    // DEL-118: route durch die zentrale .localizedName-Extension.
     private func environmentLabel(_ env: EnvironmentType) -> String {
         String(localized: env.localizedName)
     }
 
-    /// DEL-128: Plural-Resolver fuer "plan.metadata.days" und ".weeks".
+    /// Plural-Resolver fuer "plan.metadata.days" und ".weeks".
     /// Switcht auf `.one`/`.other`-Sub-Keys und macht die `%lld`-
     /// Substitution manuell (siehe DEL-121-Saga zu Apple-Plural-Patterns
     /// + Xcode-26.4.1-`GenerateStringSymbols`-Konflikten).
@@ -792,8 +855,6 @@ struct ActiveSessionBannerContent: Equatable {
     let startTime: Date
 
     init(_ session: WorkoutSession) {
-        // DEL-128/129, siehe vorherige body-Fassung: Fallback-Logik bleibt
-        // identisch, nur jetzt einmalig hier statt bei jedem body-Aufruf.
         displayName = session.day != nil || session.dayName != nil
             ? session.displayDayName
             : String(localized: "plans.active.fallbackName", bundle: .module)

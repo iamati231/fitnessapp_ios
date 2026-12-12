@@ -59,14 +59,14 @@ final class PlanSelectionResolverSlotWiringTests: XCTestCase {
         XCTAssertEqual(selection.equipmentStatus, .available)
         XCTAssertNil(selection.appliedAdaptation, "Kein Slot musste auf eine Alternative ausweichen")
         XCTAssertFalse(selection.isAdapted)
-        XCTAssertEqual(selection.days.first?.exercises.first?.name, "Kniebeuge")
+        XCTAssertEqual(selection.days.first?.exercises.first?.name, "Back Squat")
     }
 
     // MARK: - Outcome 2: .unavailable(gaps:) mit partiell angewandten Alternativen
 
     // hybrid_beginner kettlebellOnly hat seit der KB-Alternativ-Bereinigung zwei Gaps:
     // Bizeps-Curl (KH) und Rumänisches Kreuzheben haben keine KB-Alternative ->
-    // .unavailable(gaps: ["Bizeps-Curl (KH)", "Rumänisches Kreuzheben"]).
+    // .unavailable(gaps: ["Dumbbell Curl", "Romanian Deadlift"]).
     // KB-Alternativen werden dennoch fuer alle anderen Slots angewandt (z.B. Kniebeuge ->
     // Kettlebell Goblet Squat), aber appliedAdaptation ist nil solange gaps vorhanden sind.
     func testKettlebellOnlyProfileResolvesAvailableViaAppliedAdaptation() {
@@ -74,7 +74,7 @@ final class PlanSelectionResolverSlotWiringTests: XCTestCase {
         guard case let .unavailable(gaps) = selection.equipmentStatus else {
             return XCTFail("KB-only auf hybrid_beginner: muss .unavailable sein (Gaps: Bizeps-Curl (KH), Rumänisches Kreuzheben), ist: \(selection.equipmentStatus)")
         }
-        XCTAssertEqual(gaps.map(\.exerciseName).sorted(), ["Bizeps-Curl (KH)", "Rumänisches Kreuzheben"])
+        XCTAssertEqual(gaps.map(\.exerciseName).sorted(), ["Dumbbell Curl", "Romanian Deadlift"])
         XCTAssertFalse(selection.isAdapted, "Ein gemischtes Ergebnis (teils adaptiert, teils echter Gap) darf NIE als reines Adapted erscheinen")
         XCTAssertNil(selection.appliedAdaptation, "appliedAdaptation bleibt nil solange gaps vorhanden sind")
         // KB-Alternativen werden dennoch fuer aufgeloeste Slots gesetzt
@@ -108,10 +108,10 @@ final class PlanSelectionResolverSlotWiringTests: XCTestCase {
             return XCTFail("Weder Default noch irgendeine Alternative kann hier aufloesen, muss .unavailable sein, ist: \(selection.equipmentStatus)")
         }
         XCTAssertFalse(gaps.isEmpty)
-        XCTAssertTrue(gaps.contains { $0.exerciseName == "Kniebeuge" })
+        XCTAssertTrue(gaps.contains { $0.exerciseName == "Back Squat" })
         // Transparenz-Vorgabe (Task 3): ein `.unresolved`-Slot behaelt seine
         // unveraenderte `defaultExerciseName`, wird nie stillschweigend ersetzt.
-        XCTAssertEqual(selection.days.first?.exercises.first?.name, "Kniebeuge")
+        XCTAssertEqual(selection.days.first?.exercises.first?.name, "Back Squat")
     }
 
     // MARK: - Final-review Fix 1: a MIXED resolution (some slots adapted,
@@ -120,11 +120,11 @@ final class PlanSelectionResolverSlotWiringTests: XCTestCase {
     // non-empty, regardless of `usedAlternatives`.
 
     /// 2 dumbbells, no bench, on `hybrid_balanced`'s "Strength Push" day:
-    /// "Schulterdrücken (stehend)"/"Trizepsdrücken (Kabel)" resolve via a
+    /// "Standing Overhead Press"/"Cable Triceps Pushdown" resolve via a
     /// dumbbell alternative that needs no bench (`usedAlternatives`
-    /// non-empty) — but "Bankdrücken"/"Schrägbankdrücken (aufwärts)" stay
-    /// `.unresolved`: their dumbbell alternatives ("Bankdrücken (KH)",
-    /// "Schrägbankdrücken aufwärts (KH)", `ExerciseLibraryData.swift` lines
+    /// non-empty) — but "Bench Press"/"Incline Bench Press" stay
+    /// `.unresolved`: their dumbbell alternatives ("Dumbbell Bench Press",
+    /// "Dumbbell Incline Bench Press", `ExerciseLibraryData.swift` lines
     /// ~111/116) both additionally require a bench, which this profile does
     /// not have (confirmed `.unavailable`, not merely unconfigured).
     func testMixedHybridBalancedResolutionNeverHidesRealGapBehindAdaptedBanner() {

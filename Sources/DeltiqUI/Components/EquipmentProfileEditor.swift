@@ -3,13 +3,6 @@ import SwiftUI
 import DeltiqCore
 
 // MARK: - Geteilte Zeilen-Primitiven (file-private)
-//
-// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
-// §5): als freie Funktionen/Typen statt Methoden auf `EquipmentProfileEditor`,
-// damit `NoEquipmentQuickEquipmentPicker` (Kein-Equipment-Kurzfrage, weiter
-// unten in dieser Datei) denselben visuellen Stil ohne Duplikation
-// wiederverwendet — EINE Datei bleibt die einzige UI-Implementierung fuer
-// Equipment-Zeilen, auch wenn es jetzt zwei Views sind.
 
 private protocol ChoiceOption {
     var titleKey: String { get }
@@ -241,9 +234,6 @@ private func isBodyweightOnly(_ profile: UserEquipmentProfile) -> Bool {
     EquipmentItem.allCases.allSatisfy { profile.availability(for: $0) == .unavailable }
 }
 
-/// Bugfix (Audit): vorher die direkte Mutation in `bodyweightOnlyButton`s
-/// Button-Action — jetzt hinter einem `confirmationDialog` (siehe beide
-/// Call-Sites unten), ausgelagert, damit beide denselben Wipe nutzen.
 private func applyBodyweightOnly(to profile: Binding<UserEquipmentProfile>) {
     var fresh = UserEquipmentProfile()
     fresh.confirmRemainingAsUnavailable()
@@ -259,13 +249,6 @@ private func bodyweightOnlyButton(
 ) -> some View {
     let isSelected = isBodyweightOnly(profile.wrappedValue)
     return Button {
-        // Bugfix (Audit): dieser Button sass bisher als ganz normale Zeile
-        // ganz oben in einer scrollbaren Liste optisch identischer Zeilen und
-        // loeschte bei einem einzigen Tap SOFORT das komplette
-        // Equipment-Profil (Gewichte, Bank, Klimmzugstange, weitere
-        // Ausstattung) — ohne Rueckfrage, ohne Undo. Analog zum bestehenden
-        // `settings.confirm.reset`-Dialog (SettingsView, "App zuruecksetzen")
-        // jetzt erst eine Bestaetigung zeigen, bevor tatsaechlich gewischt wird.
         showingConfirm.wrappedValue = true
     } label: {
         HStack(alignment: .center, spacing: 14) {
@@ -315,15 +298,6 @@ private func bodyweightOnlyButton(
 /// `UserEquipmentProfile.confirmRemainingAsUnavailable`) ist bewusst NICHT
 /// Teil dieser View — das ist eine Navigations-Entscheidung des jeweiligen
 /// Einbettungs-Kontexts, nicht der Dateneingabe selbst.
-///
-/// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
-/// §5): restrukturiert in vier Abschnitte (Gewichte / Bank / Klimmzugstange /
-/// Weitere Ausstattung). Bank und Klimmzugstange sind jetzt EINZELAUSWAHL
-/// statt unabhaengiger Toggles — ein User hat typischerweise genau eine Bank
-/// oder gar keine, nie "Flachbank UND verstellbare Bank" als unabhaengige,
-/// gleichwertige Aussagen. Das Datenmodell (`UserEquipmentProfile`/
-/// `EquipmentItem`) bleibt dabei vollstaendig unveraendert — reine
-/// View-Restrukturierung.
 @available(iOS 17.0, macOS 14.0, *)
 struct EquipmentProfileEditor: View {
     @Binding var equipmentProfile: UserEquipmentProfile
@@ -335,7 +309,17 @@ struct EquipmentProfileEditor: View {
     /// Core-Faehigkeit (PLAN_LOCATION_EQUIPMENT_ONBOARDING.md §6) — Dip-
     /// Barren/Ringe-Schlingentrainer existieren nicht als `EquipmentItem` und
     /// werden deshalb NICHT angeboten (kein Toggle ohne Matching-Wirkung).
-    private static let furtherItems: [EquipmentItem] = [.rack, .cableStation, .machineStation]
+    /// Landmine/Trap-Bar/Battle Ropes/Medizinball (Phase 2, Issue #308):
+    /// ohne eine Zeile hier waere fuer KEINEN Nutzer (ausser der nicht mehr
+    /// automatisch bestaetigenden Gym-Annahme, siehe `gymAssumption`) je ein Weg
+    /// vorhanden gewesen, diese vier neu annotierten Items ueberhaupt auf
+    /// `.available` zu setzen — die zugehoerigen Uebungen waeren sonst fuer
+    /// jeden echten Nutzer dauerhaft unerreichbar geblieben.
+    private static let furtherItems: [EquipmentItem] = [
+        .rack, .cableStation, .machineStation, .smithMachine, .gluteHamRaiseMachine,
+        .landmine, .trapBar, .battleRopes, .medicineBall,
+        .ankleStrap, .anchorPoint
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -427,7 +411,11 @@ struct NoEquipmentQuickEquipmentPicker: View {
     @State private var showingBodyweightOnlyConfirm = false
 
     private static let helperItems: [EquipmentItem] = [.dumbbell, .kettlebell, .resistanceBand]
-    private static let furtherItems: [EquipmentItem] = [.rack, .cableStation, .machineStation]
+    private static let furtherItems: [EquipmentItem] = [
+        .rack, .cableStation, .machineStation, .smithMachine, .gluteHamRaiseMachine,
+        .landmine, .trapBar, .battleRopes, .medicineBall,
+        .ankleStrap, .anchorPoint
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

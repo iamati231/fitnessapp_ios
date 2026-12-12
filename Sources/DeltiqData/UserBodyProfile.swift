@@ -30,22 +30,22 @@ public final class UserBodyProfile {
     /// Training location chosen in onboarding — drives plan recommendations (F154).
     public var environment: EnvironmentType
 
-    /// DEL-141: Optionaler Vorname für Personalisierung. Wird im Onboarding
+    /// Optionaler Vorname für Personalisierung. Wird im Onboarding
     /// als "Wie dürfen wir dich nennen?"-Feld erfasst (User kann skippen).
     /// Dashboard-Greeting nutzt ihn falls vorhanden ("Guten Morgen, Atakan"),
     /// sonst Fallback auf generische Tageszeit-Begrüßung. Nie required —
     /// nil-Lightweight-Migration für pre-DEL-141-Profile.
     public var firstName: String?
 
-    /// DEL-100: Persoenlicher Coaching-Stil. Persistiert als String, sodass
+    /// Persoenlicher Coaching-Stil. Persistiert als String, sodass
     /// pre-DEL-100-Bestand via Default-Wert lightweight migriert wird.
     public var coachingToneRaw: String = CoachingTone.analytical.rawValue
 
-    /// DEL-100: Langfristiges Trainings-Hauptziel. Steuert zusammen mit
+    /// Langfristiges Trainings-Hauptziel. Steuert zusammen mit
     /// `coachingTone` die Matrix-Lookup-Keys der Coaching-Engine.
     public var trainingGoalRaw: String = TrainingGoal.hybrid.rawValue
 
-    /// DEL-109: Dashboard-Widget-Konfiguration. Speichert die rawValues
+    /// Dashboard-Widget-Konfiguration. Speichert die rawValues
     /// aller AKTIVEN Widgets in der gewuenschten Render-Reihenfolge.
     /// Nicht enthaltene `DashboardWidgetType`-Cases sind versteckt.
     /// Default = `DashboardWidgetType.defaultOrder` (historische Layout-
@@ -54,7 +54,7 @@ public final class UserBodyProfile {
     /// "wo sind meine Cards"-Panik.
     public var activeDashboardWidgetsRaw: [String] = DashboardWidgetType.defaultOrder.map { $0.rawValue }
 
-    /// DEL-132 (Phase 1): Hero-Metric-Slots fuer die Top-Reihe des
+    /// Hero-Metric-Slots fuer die Top-Reihe des
     /// Dashboards. Length 0-3. Identisches Pattern wie
     /// `activeDashboardWidgetsRaw`: rawValues in Render-Reihenfolge,
     /// nicht-enthaltene Cases sind versteckt, Length-0 versteckt die
@@ -64,7 +64,7 @@ public final class UserBodyProfile {
     /// Bruch fuer Bestand.
     public var heroMetricSlotsRaw: [String] = HeroMetricType.defaultOrder.map { $0.rawValue }
 
-    /// DEL-170: Equipment-Präferenzen des Users (Multi-Select). Steuert die
+    /// Equipment-Präferenzen des Users (Multi-Select). Steuert die
     /// Variant-Auswahl bei Templates mit `equipmentVariants` (z.B. Hybrid-
     /// Pläne in Barbell-/Dumbbell-Version). RawValues von `Equipment`.
     /// Default leer — Lightweight-Migration: pre-DEL-170-Profile kommen mit
@@ -112,21 +112,21 @@ public final class UserBodyProfile {
     /// fehlender Eintrag bedeutet "nicht erfasst", nicht "0".
     public var equipmentItemCountsRaw: [String] = []
 
-    /// Smart-Onboarding-Epic Phase 3: ob die Equipment-Erfassung oben
+    /// Ob die Equipment-Erfassung oben
     /// EXPLIZIT als vollstaendig bestaetigt wurde (ueber
     /// `confirmEquipmentProfileComplete()` oder "Nur Koerpergewicht").
     /// Default `false` — sowohl fuer ein brandneues Profil als auch fuer
     /// jedes Bestandsprofil vor dieser Phase (Lightweight-Migration).
     /// Steuert NICHT die Tri-State-Semantik selbst (die lebt rein in den
     /// drei Feldern oben, siehe `equipmentProfile`), sondern ob die aeltere
-    /// `equipmentPreferences` (DEL-170) bereits aus dem neuen Modell
+    /// `equipmentPreferences` bereits aus dem neuen Modell
     /// synchronisiert werden darf — vor der ersten Bestaetigung bliebe eine
     /// Synchronisierung sonst eine verfruehte, moeglicherweise unvollstaendige
     /// Equipment-Aussage (siehe `confirmEquipmentProfileComplete`).
     public var equipmentProfileConfirmedComplete: Bool = false
 
-    /// DEL-203: Wochenziel für den Trainings-Streak (1-7 Workouts/Woche).
-    /// Der Kalender-Streak (DEL-197) zählt nur Wochen, die dieses Ziel
+    /// Wochenziel für den Trainings-Streak (1-7 Workouts/Woche).
+    /// Der Kalender-Streak zählt nur Wochen, die dieses Ziel
     /// erfüllen. Default 1 = altes "mindestens ein Workout"-Verhalten —
     /// Lightweight-Migration für Bestand.
     public var weeklyWorkoutGoal: Int = 1
@@ -141,6 +141,9 @@ public final class UserBodyProfile {
     /// `coachingToneRaw`: ein drittes, neutrales "nicht gesetzt"-Signal wird
     /// gebraucht, damit der Backfill genau einmal greift.
     public var experienceTrackRaw: String?
+
+    /// `nil` = Nutzer wurde noch nicht gefragt. Gleicher Speicher-Stil wie `experienceTrackRaw`.
+    public var trainingFocusRaw: String?
 
     // MARK: - Start-Check (optionaler Baseline-Check im Onboarding)
     //
@@ -180,13 +183,11 @@ public final class UserBodyProfile {
 
     public var baselineDesiredFirstWeekIntensityRaw: String?
 
-    /// Audit-Fix (Lean): war identisch 4x in DeltiqUI dupliziert
-    /// (TDEEView, MeasurementView, NutritionGoalsView, SettingsView).
     public var ageYears: Int {
         Calendar.current.dateComponents([.year], from: birthDate, to: Date()).year ?? 0
     }
 
-    /// Bugfix (Audit): plausibler Bereich fuer `birthDate` — niemand ist
+    /// Plausibler Bereich fuer `birthDate` — niemand ist
     /// aelter als ~125 Jahre oder in der Zukunft geboren. `OnboardingView`
     /// erzwingt das schon ueber den DatePicker-Bound (`minBirthDate`), aber
     /// `DataImportService.importProfile` konnte diese Grenze bisher umgehen
@@ -225,6 +226,12 @@ public final class UserBodyProfile {
     public var experienceTrack: ExperienceTrack? {
         get { experienceTrackRaw.flatMap { ExperienceTrack(rawValue: $0) } }
         set { experienceTrackRaw = newValue?.rawValue }
+    }
+
+    /// `nil`/unbekannter Wert → `.balanced` (kein Fokus). `nil` heisst "nie gefragt".
+    public var trainingFocus: TrainingFocus {
+        get { trainingFocusRaw.flatMap { TrainingFocus(rawValue: $0) } ?? .balanced }
+        set { trainingFocusRaw = newValue.rawValue }
     }
 
     /// Setzt/liest den kompletten Start-Check in einem Schritt, auf Basis
@@ -309,7 +316,7 @@ public final class UserBodyProfile {
         }
     }
 
-    /// DEL-109: Typed Convenience-Accessor auf die Widget-Liste. Filtered
+    /// Typed Convenience-Accessor auf die Widget-Liste. Filtered
     /// stille raw-Strings raus, die keinem aktuellen Enum-Case mehr
     /// entsprechen (z.B. nach einem Rename / Delete eines Widgets in einer
     /// Zukunfts-Welle) — verhindert dass die UI auf einem "Ghost"-Widget
@@ -319,7 +326,7 @@ public final class UserBodyProfile {
         set { activeDashboardWidgetsRaw = newValue.map { $0.rawValue } }
     }
 
-    /// DEL-132 (Phase 1): Typed Accessor fuer Hero-Slots. Setter clampt
+    /// Typed Accessor fuer Hero-Slots. Setter clampt
     /// auf `HeroMetricType.maxSlots` (3) — wenn die UI versehentlich mehr
     /// Slots schreiben wollte, ueberlebt das Layout. Stale rawStrings
     /// werden beim Lesen rausgefiltert (gleicher Robustness-Pattern wie
@@ -332,7 +339,7 @@ public final class UserBodyProfile {
         }
     }
 
-    /// DEL-170: Typed Accessor für Equipment-Präferenzen. Set-basiert
+    /// Typed Accessor für Equipment-Präferenzen. Set-basiert
     /// (Reihenfolge irrelevant). Stale rawStrings (Enum-Cases existieren
     /// nicht mehr) werden beim Lesen rausgefiltert.
     public var equipmentPreferences: Set<Equipment> {
@@ -340,7 +347,7 @@ public final class UserBodyProfile {
         set { equipmentPreferencesRaw = newValue.map(\.rawValue).sorted() }
     }
 
-    /// Smart-Onboarding-Epic Phase 2: Typed Accessor fuer die neue,
+    /// Typed Accessor fuer die neue,
     /// dreiwertige Equipment-Erfassung. Stale rawStrings (Enum-Cases
     /// existieren nicht mehr) werden beim Lesen rausgefiltert — gleicher
     /// Robustness-Pattern wie `equipmentPreferences`/`activeDashboardWidgets`.
@@ -397,13 +404,13 @@ public final class UserBodyProfile {
         }
     }
 
-    /// Smart-Onboarding-Epic Phase 3: die "vollstaendige Bestaetigung" fuer
+    /// Die "vollstaendige Bestaetigung" fuer
     /// ein lebendes, bereits inserted `UserBodyProfile` (Profil-Editor —
     /// Onboarding hat noch kein Profil und ruft stattdessen direkt
     /// `UserEquipmentProfile.confirmRemainingAsUnavailable()` auf einem
     /// lokalen `@State`-Wert auf). Alles bisher nicht ausgewaehlte Item wird
     /// jetzt explizit `.unavailable`; danach ist die Erfassung abgeschlossen
-    /// und die aeltere `equipmentPreferences` (DEL-170) wird EINMALIG aus
+    /// und die aeltere `equipmentPreferences` wird EINMALIG aus
     /// dem neuen, reicheren Modell synchronisiert — die einzige Schreibstelle
     /// dafuer seit Phase 3 die alte Checkbox-UI ersetzt hat (keine zweite,
     /// unabhaengig editierbare Equipment-Quelle mehr).
@@ -425,7 +432,7 @@ public final class UserBodyProfile {
         confirmEquipmentProfileComplete()
     }
 
-    /// Smart-Onboarding-Epic Phase 3: setzt Verfuegbarkeit (und optional
+    /// Setzt Verfuegbarkeit (und optional
     /// Stueckzahl) GENAU EINES Items und haelt `equipmentPreferences`
     /// automatisch im Sync — aber NUR wenn die Erfassung bereits bestaetigt
     /// wurde (siehe `confirmEquipmentProfileComplete`). Vor der ersten
@@ -460,8 +467,7 @@ public final class UserBodyProfile {
     /// Ernährungsstil für den MealPlanGenerator. Default .omnivor (keine Einschränkung).
     public var mealPlanDietaryStyleRaw: String = DietaryStyle.omnivor.rawValue
 
-    /// Halal-Anforderung: nur Rezepte mit verifizierter Halal-Kennzeichnung. Default false.
-    /// Lightweight-Migration: Bool-Feld, Default-Literal reicht.
+    /// Halal-Anforderung: keine Rezepte mit Schweinefleisch oder Alkohol. Default false.
     public var mealPlanRequiresHalal: Bool = false
 
     /// Ausgeschlossene Allergene (RecipeAllergen.rawValue). Default leer.
@@ -470,7 +476,6 @@ public final class UserBodyProfile {
     /// Vom Nutzer manuell ausgeschlossene Rezept-IDs. Default leer.
     public var mealPlanExcludedRecipeIDsRaw: [String] = []
 
-    /// Typisierter Accessor — liest/schreibt alle vier Felder oben als einen Value.
     public var nutritionPreferences: UserNutritionPreferences {
         get {
             UserNutritionPreferences(
@@ -497,7 +502,7 @@ public final class UserBodyProfile {
         environment: EnvironmentType = .gym,
         coachingTone: CoachingTone = .analytical,
         trainingGoal: TrainingGoal = .hybrid,
-        // DEL-170: optionale Equipment-Präferenzen. Default leer — der Matcher
+        // Optionale Equipment-Präferenzen. Default leer — der Matcher
         // behandelt das wie "nicht gepflegt" und nimmt die Standard-Variante.
         equipmentPreferences: Set<Equipment> = [],
     ) {

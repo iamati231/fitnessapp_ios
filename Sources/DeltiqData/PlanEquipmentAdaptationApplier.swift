@@ -21,7 +21,7 @@ import DeltiqCore
 /// selbst in Core).
 ///
 /// **Archive statt Delete:** identisches Prinzip wie `PlanEnvironmentMigrator`
-/// (DEL-049) — die alte Uebung wird NICHT geloescht (das wuerde ihre
+/// — die alte Uebung wird NICHT geloescht (das wuerde ihre
 /// `ExerciseLog`-Historie per Cascade mitreissen), sondern `isArchived = true`
 /// gesetzt; die neue Ersatz-Uebung traegt `swappedFromOriginal` auf das
 /// archivierte Original. `TrainingDay.activeExercises` blendet archivierte
@@ -59,7 +59,10 @@ public enum PlanEquipmentAdaptationApplier {
                     isCardio: exercise.isCardio,
                     targetDistanceKm: exercise.targetDistanceKm,
                     targetDurationMinutes: exercise.targetDurationMinutes,
-                    role: exercise.role
+                    role: exercise.role,
+                    // Phase 5: die gespeicherte Einheit der Vorgabe (Burpees als Wdh. in einem Auf-Zeit-Tag),
+                    // nicht der Katalog-Standard - sonst zeigt der Anpassungs-Entwurf "10-12 Sek.".
+                    isTimeBased: exercise.isTimeBased
                 )
             }
         return DaySpec(

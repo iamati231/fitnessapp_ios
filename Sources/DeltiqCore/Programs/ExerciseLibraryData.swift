@@ -8,69 +8,85 @@ import Foundation
 /// modified or removed entries require a manual user library reset.
 public enum ExerciseLibraryData {
 
-    /// Plan-Katalog-Audit: Name-Lookup fuer `PlanMatchmaker.requiredEquipment`
-    /// (leitet das tatsaechlich benoetigte Equipment eines Templates aus
-    /// seinen Uebungen her, statt Templates ohne `equipmentVariants` blind
-    /// durchzulassen). `uniquingKeysWith` statt `uniqueKeysWithValues`
-    /// bewusst defensiv: ein zukuenftiger Namenskonflikt soll den Matcher nie
-    /// zum Absturz bringen (aktuell 229 von 229 Namen eindeutig, siehe
-    /// docs/PLAN_CATALOG_AUDIT.md).
-    public static let byName: [String: ExerciseTemplateSpec] = Dictionary(
-        all.map { ($0.name, $0) },
-        uniquingKeysWith: { first, _ in first }
-    )
+    /// Primaerer Lookup: Slug -> Spec. Tabellen, die Uebungen aufeinander abbilden (`alternatives`,
+    /// `ReviewedSubstitutionCatalog`), sind nach Slug geschluesselt und ueberleben so jede Umbenennung.
+    /// `uniquingKeysWith` bewusst defensiv: ein Konflikt soll nie abstuerzen (`ExerciseSlugTests` prueft Eindeutigkeit).
+    public static let bySlug: [ExerciseSlug: ExerciseTemplateSpec] = Dictionary(
+        all.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
+
+    /// Lookup fuer Aufrufer, die nur einen Namen halten (gespeicherte Plan-/Log-Zeilen, UI, Suche), inkl. der alten
+    /// deutschen Namen aus `ExerciseLegacyNames`. Defensiv wie `bySlug`.
+    public static let byName: [String: ExerciseTemplateSpec] = {
+        var map = Dictionary(all.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        for (legacy, canonical) in ExerciseLegacyNames.canonicalByLegacyName {
+            if let spec = map[canonical] { map[legacy] = spec }
+        }
+        return map
+    }()
 
     public static let all: [ExerciseTemplateSpec] = [
         // ── BARBELL · CHEST ────────────────────────────────────────────────
-        // DEL-098: Bench Press = klassischer Compound, hoher Brust-Schaden +
+        // Bench Press = klassischer Compound, hoher Brust-Schaden +
         // moderater systemic Hit (kein axialer Loading-Stress wie Squat).
-        ExerciseTemplateSpec(name: "Bankdrücken",                     equipment: .barbell, primaryMuscle: .chest,      isSystemCompound: true,
+        ExerciseTemplateSpec(name: "Bench Press",                     equipment: .barbell, primaryMuscle: .chest,      isSystemCompound: true,
                              systemicFatigueFactor: 0.55, localMuscleDamageFactor: 0.60, cnsDemandFactor: 0.55, axialLoadFactor: 0.20, technicalComplexityFactor: 0.50, recoveryClass: .high,
                              localizationKey: "exercise.name.benchpress",
                              equipmentRequirement: .all([.item(.barbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
-        ExerciseTemplateSpec(name: "Schrägbankdrücken (aufwärts)",  equipment: .barbell, primaryMuscle: .chest, localizationKey: "exercise.name.inclineBenchPress",
+        ExerciseTemplateSpec(name: "Incline Bench Press",           equipment: .barbell, primaryMuscle: .chest, localizationKey: "exercise.name.inclineBenchPress",
                              equipmentRequirement: .all([.item(.barbell), .item(.adjustableBench)])),
-        ExerciseTemplateSpec(name: "Schrägbankdrücken (abwärts)",   equipment: .barbell, primaryMuscle: .chest, localizationKey: "exercise.name.declineBenchPress",
+        ExerciseTemplateSpec(name: "Decline Bench Press",           equipment: .barbell, primaryMuscle: .chest, localizationKey: "exercise.name.declineBenchPress",
                              equipmentRequirement: .all([.item(.barbell), .item(.adjustableBench)])),
-        ExerciseTemplateSpec(name: "Enges Bankdrücken",               equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.closeGripBenchPress",
+        ExerciseTemplateSpec(name: "Close-Grip Bench Press",          equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.closeGripBenchPress",
                              equipmentRequirement: .all([.item(.barbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
 
         // ── BARBELL · BACK ─────────────────────────────────────────────────
-        // DEL-098: Deadlift = systemic-king. Hoechste Axial-Load aller Lifts.
-        ExerciseTemplateSpec(name: "Kreuzheben (konventionell)",       equipment: .barbell, primaryMuscle: .back,       difficultyLevel: .advanced, isSystemCompound: true,
+        // Deadlift = systemic-king. Hoechste Axial-Load aller Lifts.
+        ExerciseTemplateSpec(name: "Conventional Deadlift",            equipment: .barbell, primaryMuscle: .back,       difficultyLevel: .advanced, isSystemCompound: true,
                              systemicFatigueFactor: 0.95, localMuscleDamageFactor: 0.75, cnsDemandFactor: 0.95, axialLoadFactor: 1.00, technicalComplexityFactor: 0.80, recoveryClass: .extreme,
                              localizationKey: "exercise.name.deadlift",
                              equipmentRequirement: .item(.barbell),
                              movementPattern: .hipHinge),
-        ExerciseTemplateSpec(name: "Sumo-Kreuzheben",                  equipment: .barbell, primaryMuscle: .hamstrings, difficultyLevel: .advanced,
+        ExerciseTemplateSpec(name: "Sumo Deadlift",                    equipment: .barbell, primaryMuscle: .hamstrings, difficultyLevel: .advanced,
                              systemicFatigueFactor: 0.90, localMuscleDamageFactor: 0.75, cnsDemandFactor: 0.90, axialLoadFactor: 0.95, technicalComplexityFactor: 0.75, recoveryClass: .extreme,
                              localizationKey: "exercise.name.sumoDeadlift",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Rudern vorgebeugt",                equipment: .barbell, primaryMuscle: .back,       isSystemCompound: true,
+        ExerciseTemplateSpec(name: "Barbell Bent-Over Row",            equipment: .barbell, primaryMuscle: .back,       isSystemCompound: true,
                              localizationKey: "exercise.name.barbellrow",
                              equipmentRequirement: .item(.barbell),
                              movementPattern: .horizontalPull),
         ExerciseTemplateSpec(name: "Pendlay Row",                      equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.pendlayRow",
                              equipmentRequirement: .item(.barbell),
                              movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "T-Bar Rudern",                     equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.tBarRow",
-                             movementPattern: .horizontalPull),
+        // Kein Datensatz-GIF zeigt tatsaechlich einen T-Bar-Row
+        // mit Landmine (bisheriger Override 0606.gif war eine Hebelmaschine,
+        // vom User per Gegenbeispiel bestaetigt falsch). "Barbell Bent-Over Row"
+        // (Zeile 49, equipmentRequirement .item(.barbell), kein Landmine-
+        // Zusatz) deckt dieselbe Bewegung+Equipment-Klasse fuer JEDEN Nutzer
+        // ab, der T-Bar Rudern bisher erfuellen konnte (dessen Anforderung
+        // ist eine echte Obermenge: Barbell UND Landmine) — keine Luecke in
+        // der Plan-Abdeckung. Nicht als Alternative-Map-Ziel referenziert
+        // (einzige Fundstelle ausserhalb dieser Spec-Zeile: der Kommentar in
+        // PlanGenerator.swift).
+        ExerciseTemplateSpec(name: "T-Bar Row",                        equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.tBarRow",
+                             equipmentRequirement: .all([.item(.barbell), .item(.landmine)]),
+                             movementPattern: .horizontalPull,
+                             isDeactivated: true),
 
         // ── BARBELL · SHOULDERS ────────────────────────────────────────────
-        // DEL-098: Overhead Press = moderater Compound mit axialer Komponente
+        // Overhead Press = moderater Compound mit axialer Komponente
         // (vertikale Kette), aber leichter als Squat/DL.
-        ExerciseTemplateSpec(name: "Schulterdrücken (stehend)",       equipment: .barbell, primaryMuscle: .shoulders,  isSystemCompound: true,
+        ExerciseTemplateSpec(name: "Standing Overhead Press",         equipment: .barbell, primaryMuscle: .shoulders,  isSystemCompound: true,
                              systemicFatigueFactor: 0.60, localMuscleDamageFactor: 0.55, cnsDemandFactor: 0.55, axialLoadFactor: 0.55, technicalComplexityFactor: 0.55, recoveryClass: .high,
                              localizationKey: "exercise.name.overheadpress",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Nackendrücken",                   equipment: .barbell, primaryMuscle: .shoulders,  difficultyLevel: .advanced, localizationKey: "exercise.name.behindNeckPress",
+        ExerciseTemplateSpec(name: "Behind-the-Neck Press",           equipment: .barbell, primaryMuscle: .shoulders,  difficultyLevel: .advanced, localizationKey: "exercise.name.behindNeckPress",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Shrug (LH)",                 equipment: .barbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.barbellShrug",
+        ExerciseTemplateSpec(name: "Barbell Shrug",              equipment: .barbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.barbellShrug",
                              equipmentRequirement: .item(.barbell)),
 
         // ── BARBELL · LEGS ─────────────────────────────────────────────────
-        // DEL-098: Back Squat = grosser Compound, fast so systemic wie Deadlift.
-        ExerciseTemplateSpec(name: "Kniebeuge",                        equipment: .barbell, primaryMuscle: .quads,      isSystemCompound: true,
+        // Back Squat = grosser Compound, fast so systemic wie Deadlift.
+        ExerciseTemplateSpec(name: "Back Squat",                       equipment: .barbell, primaryMuscle: .quads,      isSystemCompound: true,
                              systemicFatigueFactor: 0.90, localMuscleDamageFactor: 0.80, cnsDemandFactor: 0.85, axialLoadFactor: 0.95, technicalComplexityFactor: 0.75, recoveryClass: .extreme,
                              localizationKey: "exercise.name.squat",
                              // Audit Worked Example "Barbell Squat": Langhantel
@@ -83,22 +99,22 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
         ExerciseTemplateSpec(name: "Zercher Squat",                    equipment: .barbell, primaryMuscle: .quads,      difficultyLevel: .advanced, localizationKey: "exercise.name.zercherSquat",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Rumänisches Kreuzheben",          equipment: .barbell, primaryMuscle: .hamstrings,
+        ExerciseTemplateSpec(name: "Romanian Deadlift",               equipment: .barbell, primaryMuscle: .hamstrings,
                              systemicFatigueFactor: 0.75, localMuscleDamageFactor: 0.80, cnsDemandFactor: 0.65, axialLoadFactor: 0.80, technicalComplexityFactor: 0.65, recoveryClass: .high,
                              localizationKey: "exercise.name.romanianDeadlift",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Ausfallschritte (LH)",             equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellLunge",
+        ExerciseTemplateSpec(name: "Barbell Lunges",                   equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellLunge",
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
         ExerciseTemplateSpec(name: "Good Morning",                     equipment: .barbell, primaryMuscle: .hamstrings, difficultyLevel: .advanced, localizationKey: "exercise.name.goodMorning",
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
-        ExerciseTemplateSpec(name: "Wadenheben (stehend, LH)",         equipment: .barbell, primaryMuscle: .calves, localizationKey: "exercise.name.barbellStandingCalfRaise",
+        ExerciseTemplateSpec(name: "Barbell Standing Calf Raise",      equipment: .barbell, primaryMuscle: .calves, localizationKey: "exercise.name.barbellStandingCalfRaise",
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
 
         // ── BARBELL · ARMS ─────────────────────────────────────────────────
-        // DEL-098: Curls = klassische Isolation. Sehr niedrige systemic-/CNS-
+        // Curls = klassische Isolation. Sehr niedrige systemic-/CNS-
         // Last, kein axialer Belastung. Lokale Belastung etwas hoeher (Bizeps-
         // DOMS), aber im Vergleich zu Compounds ist alles trivial.
-        ExerciseTemplateSpec(name: "Bizeps-Curl (LH)",                  equipment: .barbell, primaryMuscle: .biceps,
+        ExerciseTemplateSpec(name: "Barbell Curl",                      equipment: .barbell, primaryMuscle: .biceps,
                              systemicFatigueFactor: 0.15, localMuscleDamageFactor: 0.35, cnsDemandFactor: 0.10, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
                              localizationKey: "exercise.name.barbellCurl",
                              equipmentRequirement: .item(.barbell)),
@@ -108,45 +124,46 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([.item(.barbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
 
         // ── DUMBBELL · CHEST ───────────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Bankdrücken (KH)",                  equipment: .dumbbell, primaryMuscle: .chest, localizationKey: "exercise.name.dumbbellBenchPress",
+        ExerciseTemplateSpec(name: "Dumbbell Bench Press",              equipment: .dumbbell, primaryMuscle: .chest, localizationKey: "exercise.name.dumbbellBenchPress",
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .any([.item(.flatBench), .item(.adjustableBench)])])),
         // Audit Worked Example "Incline DB Press": zwei passende Kurzhanteln
         // UND eine verstellbare Bank — eine Flachbank reicht fuer "aufwaerts"
         // nicht aus.
-        ExerciseTemplateSpec(name: "Schrägbankdrücken aufwärts (KH)", equipment: .dumbbell, primaryMuscle: .chest, localizationKey: "exercise.name.dumbbellInclineBenchPress",
+        ExerciseTemplateSpec(name: "Dumbbell Incline Bench Press", equipment: .dumbbell, primaryMuscle: .chest, localizationKey: "exercise.name.dumbbellInclineBenchPress",
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .item(.adjustableBench)])),
-        ExerciseTemplateSpec(name: "Flyes flach (KH)",                 equipment: .dumbbell, primaryMuscle: .chest,      difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellFlyFlat",
+        ExerciseTemplateSpec(name: "Dumbbell Flat Fly",                equipment: .dumbbell, primaryMuscle: .chest,      difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellFlyFlat",
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .any([.item(.flatBench), .item(.adjustableBench)])])),
-        ExerciseTemplateSpec(name: "Flyes Schrägbank (KH)",           equipment: .dumbbell, primaryMuscle: .chest,      difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellFlyIncline",
+        ExerciseTemplateSpec(name: "Dumbbell Incline Fly",            equipment: .dumbbell, primaryMuscle: .chest,      difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellFlyIncline",
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .item(.adjustableBench)])),
 
         // ── DUMBBELL · BACK ────────────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Rudern einarmig (KH)",               equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.dumbbellRowOneArm",
+        ExerciseTemplateSpec(name: "Dumbbell One-Arm Row",               equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.dumbbellRowOneArm",
                              equipmentRequirement: .all([.item(.dumbbell), .any([.item(.flatBench), .item(.adjustableBench)])]),
                              movementPattern: .horizontalPull),
-        // Audit Worked Example "Chest-supported DB Row": passende Kurzhanteln
-        // UND eine fuer diese Variante passende Schraegbank.
-        ExerciseTemplateSpec(name: "Chest Supported Row (KH)",         equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.chestSupportedRowDB",
+        ExerciseTemplateSpec(name: "Chest-Supported Dumbbell Row",     equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.chestSupportedRowDB",
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .item(.adjustableBench)]),
                              movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Pullover (KH)",                      equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.dumbbellPullover",
+        ExerciseTemplateSpec(name: "Dumbbell Bent-Over Row",             equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.dumbbellBentOverRow",
+                             equipmentRequirement: .item(.dumbbell, minimumCount: 2),
+                             movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Dumbbell Pullover",                  equipment: .dumbbell, primaryMuscle: .back, localizationKey: "exercise.name.dumbbellPullover",
                              equipmentRequirement: .all([.item(.dumbbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
 
         // ── DUMBBELL · SHOULDERS ───────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Schulterdrücken (KH)",              equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellShoulderPress",
+        ExerciseTemplateSpec(name: "Dumbbell Shoulder Press",           equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellShoulderPress",
                              equipmentRequirement: .item(.dumbbell)),
         // README 2.9 Phase 6: gedaempfte KH-Variante des barbell "Push Press"
         // fuer crossfitWeighted "EMOM Ganzkörper" - dieselbe Explosiv-aus-den-
         // Beinen-Mechanik, nur mit Kurzhanteln statt Langhantel.
-        ExerciseTemplateSpec(name: "Push Press (KH)",                  equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .advanced, localizationKey: "exercise.name.dumbbellPushPress",
+        ExerciseTemplateSpec(name: "Dumbbell Push Press",              equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .advanced, localizationKey: "exercise.name.dumbbellPushPress",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Seitheben",                        equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.lateralRaise",
+        ExerciseTemplateSpec(name: "Lateral Raise",                    equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.lateralRaise",
                              equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Frontheben",                       equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.frontRaise",
+        ExerciseTemplateSpec(name: "Front Raise",                      equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.frontRaise",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Reverse Flyes (KH)",               equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.reverseFlyDB",
+        ExerciseTemplateSpec(name: "Dumbbell Reverse Fly",             equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.reverseFlyDB",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Shrug (KH)",                         equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellShrug",
+        ExerciseTemplateSpec(name: "Dumbbell Shrug",                     equipment: .dumbbell, primaryMuscle: .shoulders,  difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellShrug",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
 
         // ── DUMBBELL · LEGS ────────────────────────────────────────────────
@@ -154,20 +171,20 @@ public enum ExerciseLibraryData {
         // reicht jeweils allein — keine zusaetzliche Bank/Rack-Anforderung.
         ExerciseTemplateSpec(name: "Goblet Squat",                     equipment: .dumbbell, primaryMuscle: .quads,      difficultyLevel: .beginner, localizationKey: "exercise.name.gobletSquat",
                              equipmentRequirement: .any([.item(.kettlebell), .item(.dumbbell)])),
-        ExerciseTemplateSpec(name: "Ausfallschritte (KH)",               equipment: .dumbbell, primaryMuscle: .quads, localizationKey: "exercise.name.dumbbellLunge",
+        ExerciseTemplateSpec(name: "Dumbbell Lunges",                    equipment: .dumbbell, primaryMuscle: .quads, localizationKey: "exercise.name.dumbbellLunge",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Bulgarische Kniebeuge (KH)",       equipment: .dumbbell, primaryMuscle: .quads, localizationKey: "exercise.name.bulgarianSplitSquatDB",
+        ExerciseTemplateSpec(name: "Dumbbell Bulgarian Split Squat",   equipment: .dumbbell, primaryMuscle: .quads, localizationKey: "exercise.name.bulgarianSplitSquatDB",
                              equipmentRequirement: .all([.item(.dumbbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
-        ExerciseTemplateSpec(name: "Rumänisches Kreuzheben (KH)",             equipment: .dumbbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.dumbbellRDL",
+        ExerciseTemplateSpec(name: "Dumbbell Romanian Deadlift",              equipment: .dumbbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.dumbbellRDL",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
         // README 2.9 Phase 6: KH-Pendant zum barbell "Kreuzheben (konven-
         // tionell)" (primaryMuscle .back, gleiche Konvention) - fuer
         // crossfitWeighted "Grundlagen-AMRAP", zugaenglicher als die
         // Langhantel-Variante.
-        ExerciseTemplateSpec(name: "Kreuzheben (KH)",                  equipment: .dumbbell, primaryMuscle: .back,       difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellDeadlift",
+        ExerciseTemplateSpec(name: "Dumbbell Deadlift",                equipment: .dumbbell, primaryMuscle: .back,       difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellDeadlift",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2),
                              movementPattern: .hipHinge),
-        ExerciseTemplateSpec(name: "Step-Up (KH)",                     equipment: .dumbbell, primaryMuscle: .quads,      difficultyLevel: .beginner, localizationKey: "exercise.name.stepUpDB",
+        ExerciseTemplateSpec(name: "Dumbbell Step-Up",                 equipment: .dumbbell, primaryMuscle: .quads,      difficultyLevel: .beginner, localizationKey: "exercise.name.stepUpDB",
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .any([.item(.flatBench), .item(.adjustableBench)])])),
         // README 2.9 Phase 6: Kniebeuge-in-Drueck-Kombolift (crossfitWeighted
         // "Auf Zeit: Thruster & Burpees") - genug systemic/CNS-Last fuer
@@ -176,14 +193,14 @@ public enum ExerciseLibraryData {
         // testSystemCompoundsAreBarbellLiftsOnly ausschliesslich fuer
         // Langhantel-Lifts reserviert (aendert die Progressions-
         // Schrittweite), ein Dumbbell-Thruster faellt nicht darunter.
-        ExerciseTemplateSpec(name: "Thruster (KH)",                    equipment: .dumbbell, primaryMuscle: .quads,      difficultyLevel: .intermediate,
+        ExerciseTemplateSpec(name: "Dumbbell Thruster",                equipment: .dumbbell, primaryMuscle: .quads,      difficultyLevel: .intermediate,
                              systemicFatigueFactor: 0.70, localMuscleDamageFactor: 0.60, cnsDemandFactor: 0.65, axialLoadFactor: 0.45, technicalComplexityFactor: 0.55, recoveryClass: .high,
                              localizationKey: "exercise.name.dumbbellThruster",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
 
         // ── DUMBBELL · ARMS ────────────────────────────────────────────────
-        // DEL-098: Isolations-Curls = niedrige Recovery-Klasse.
-        ExerciseTemplateSpec(name: "Bizeps-Curl (KH)",                          equipment: .dumbbell, primaryMuscle: .biceps,     difficultyLevel: .beginner,
+        // Isolations-Curls = niedrige Recovery-Klasse.
+        ExerciseTemplateSpec(name: "Dumbbell Curl",                             equipment: .dumbbell, primaryMuscle: .biceps,     difficultyLevel: .beginner,
                              systemicFatigueFactor: 0.15, localMuscleDamageFactor: 0.35, cnsDemandFactor: 0.10, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
                              localizationKey: "exercise.name.bicepcurl",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
@@ -191,15 +208,15 @@ public enum ExerciseLibraryData {
                              systemicFatigueFactor: 0.15, localMuscleDamageFactor: 0.35, cnsDemandFactor: 0.10, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
                              localizationKey: "exercise.name.hammerCurl",
                              equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Schrägbank-Curl (KH)",                 equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.inclineDumbbellCurl",
+        ExerciseTemplateSpec(name: "Incline Dumbbell Curl",                equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.inclineDumbbellCurl",
                              equipmentRequirement: .all([.item(.dumbbell), .item(.adjustableBench)])),
-        ExerciseTemplateSpec(name: "Konzentrations-Curl (KH)",              equipment: .dumbbell, primaryMuscle: .biceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.concentrationCurl",
+        ExerciseTemplateSpec(name: "Concentration Curl",                    equipment: .dumbbell, primaryMuscle: .biceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.concentrationCurl",
                              equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Trizepskickback (KH)",             equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellTricepKickback",
+        ExerciseTemplateSpec(name: "Dumbbell Triceps Kickback",        equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellTricepKickback",
                              equipmentRequirement: .item(.dumbbell)),
 
         // ── BODYWEIGHT · UPPER ─────────────────────────────────────────────
-        // DEL-098: Pull-Ups = mittlerer Compound, kein axialer Loading-Stress
+        // Pull-Ups = mittlerer Compound, kein axialer Loading-Stress
         // (Last haengt am Griff statt auf der Wirbelsaeule).
         // Audit Worked Example "Pull-ups": `equipment: .bodyweight` klassifiziert
         // die Uebung (keine Zusatzlast), sagt aber nichts ueber die benoetigte
@@ -207,98 +224,112 @@ public enum ExerciseLibraryData {
         // zusaetzlich zum groben `equipment`-Feld schliesst. Bewusst NUR die
         // Stange — keine erfundene "sichere Aufhaengung/Ringe"-Alternative
         // (Audit-Vorgabe).
-        ExerciseTemplateSpec(name: "Klimmzüge (weit)",                equipment: .bodyweight, primaryMuscle: .back,
+        ExerciseTemplateSpec(name: "Wide-Grip Pull-Up",               equipment: .bodyweight, primaryMuscle: .back,
                              systemicFatigueFactor: 0.50, localMuscleDamageFactor: 0.65, cnsDemandFactor: 0.45, axialLoadFactor: 0.10, technicalComplexityFactor: 0.45, recoveryClass: .medium,
                              localizationKey: "exercise.name.widePullup",
                              equipmentRequirement: .item(.pullUpBar),
                              baselineMinBand: .low,
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Klimmzüge (eng/Chin-up)",         equipment: .bodyweight, primaryMuscle: .back,
+        ExerciseTemplateSpec(name: "Chin-Up",                         equipment: .bodyweight, primaryMuscle: .back,
                              systemicFatigueFactor: 0.50, localMuscleDamageFactor: 0.65, cnsDemandFactor: 0.45, axialLoadFactor: 0.10, technicalComplexityFactor: 0.45, recoveryClass: .medium,
                              localizationKey: "exercise.name.pullup",
                              equipmentRequirement: .item(.pullUpBar),
                              baselineMinBand: .low,
                              movementPattern: .verticalPull),
-        // README 2.9 Phase 6: neutraler/ueberhandgriff Standard-Klimmzug ohne
-        // Griff-Qualifier - genutzt in den CrossFit-Bodyweight-Templates
-        // (Cindy Rx). Gleiche DEL-098-Faktoren wie die beiden Griff-Varianten
-        // oben, da dieselbe Bewegung.
-        ExerciseTemplateSpec(name: "Klimmzüge",                        equipment: .bodyweight, primaryMuscle: .back,
+        ExerciseTemplateSpec(name: "Pull-Up",                          equipment: .bodyweight, primaryMuscle: .back,
                              systemicFatigueFactor: 0.50, localMuscleDamageFactor: 0.65, cnsDemandFactor: 0.45, axialLoadFactor: 0.10, technicalComplexityFactor: 0.45, recoveryClass: .medium,
                              localizationKey: "exercise.name.pullupStandard",
                              equipmentRequirement: .item(.pullUpBar),
                              baselineMinBand: .low,
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Australian Pull-ups",              equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.australianPullup",
+        ExerciseTemplateSpec(name: "Australian Pull-Up",               equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.australianPullup",
                              equipmentRequirement: .item(.pullUpBar),
                              movementPattern: .horizontalPull),
         // shortcut: Türrahmen fehlt als EquipmentItem; .pullUpBar signalisiert "braucht Fixpunkt"
-        ExerciseTemplateSpec(name: "Handtuch-Rudern (Türrahmen)",     equipment: .bodyweight, primaryMuscle: .back,      difficultyLevel: .beginner, localizationKey: "exercise.name.towelRowDoorframe",
+        ExerciseTemplateSpec(name: "Towel Row (Doorframe)",           equipment: .bodyweight, primaryMuscle: .back,      difficultyLevel: .beginner, localizationKey: "exercise.name.towelRowDoorframe",
                              equipmentRequirement: .item(.pullUpBar),
-                             movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Liegestütze",                     equipment: .bodyweight, primaryMuscle: .chest,     difficultyLevel: .beginner, localizationKey: "exercise.name.pushup",
+                             movementPattern: .horizontalPull,
+                             isImprovised: true),
+        ExerciseTemplateSpec(name: "Push-Up",                         equipment: .bodyweight, primaryMuscle: .chest,     difficultyLevel: .beginner, localizationKey: "exercise.name.pushup",
                              equipmentRequirement: .all([]),
                              baselineMinBand: .low),
-        // README 2.9 Phase 6: Knie-Regression fuer Cindy (Scaled) - genutzt
-        // statt der vollen Liegestuetz-Variante fuer Einsteiger.
-        ExerciseTemplateSpec(name: "Liegestütze (Knie)",              equipment: .bodyweight, primaryMuscle: .chest,     difficultyLevel: .beginner, localizationKey: "exercise.name.kneePushup",
+        ExerciseTemplateSpec(name: "Knee Push-Up",                    equipment: .bodyweight, primaryMuscle: .chest,     difficultyLevel: .beginner, localizationKey: "exercise.name.kneePushup",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Diamant-Liegestütze",             equipment: .bodyweight, primaryMuscle: .triceps, localizationKey: "exercise.name.diamondPushup",
+        ExerciseTemplateSpec(name: "Diamond Push-Up",                 equipment: .bodyweight, primaryMuscle: .triceps, localizationKey: "exercise.name.diamondPushup",
                              equipmentRequirement: .all([]),
                              baselineMinBand: .moderate),
-        ExerciseTemplateSpec(name: "Breite Liegestütze",              equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.widePushup",
+        ExerciseTemplateSpec(name: "Wide Push-Up",                    equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.widePushup",
                              equipmentRequirement: .all([]),
                              baselineMinBand: .low),
         // shortcut: Dip-Stangen fehlen als EquipmentItem; .pullUpBar signalisiert "braucht Haltevorrichtung"
-        ExerciseTemplateSpec(name: "Dips (Brust)",                     equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.chestDip",
+        ExerciseTemplateSpec(name: "Chest Dips",                       equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.chestDip",
                              equipmentRequirement: .item(.pullUpBar)),
-        ExerciseTemplateSpec(name: "Dips (Trizeps)",                   equipment: .bodyweight, primaryMuscle: .triceps, localizationKey: "exercise.name.tricepDip",
+        ExerciseTemplateSpec(name: "Triceps Dips",                     equipment: .bodyweight, primaryMuscle: .triceps, localizationKey: "exercise.name.tricepDip",
                              equipmentRequirement: .item(.pullUpBar)),
-        ExerciseTemplateSpec(name: "Handstand-Liegestütze",           equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.handstandPushup",
+        ExerciseTemplateSpec(name: "Handstand Push-Up",               equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.handstandPushup",
                              equipmentRequirement: .all([])),
 
 
         // ── BODYWEIGHT · LOWER ─────────────────────────────────────────────
         ExerciseTemplateSpec(name: "Jump Squat",                       equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.jumpSquat",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Ausfallschritte (BW)",             equipment: .bodyweight, primaryMuscle: .quads,     difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightLunge",
+        ExerciseTemplateSpec(name: "Bodyweight Lunges",                equipment: .bodyweight, primaryMuscle: .quads,     difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightLunge",
                              equipmentRequirement: .all([])),
-        // README 2.9 Phase 6: plyometrische Variante fuer den EMOM-Intensitaets-
-        // Tag (crossfitBodyweightRx) - gleiches Muster wie "Jump Squat" direkt
-        // darunter (keine explizite Difficulty/Faktoren-Ueberschreibung).
-        ExerciseTemplateSpec(name: "Gesprungene Ausfallschritte",      equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.jumpingLunges",
+        ExerciseTemplateSpec(name: "Jumping Lunges",                   equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.jumpingLunges",
                              equipmentRequirement: .all([])),
 
-        // DEL-098: Wall Sit = isometrische Quad-Belastung. Lokales DOMS hoch,
+        // Wall Sit = isometrische Quad-Belastung. Lokales DOMS hoch,
         // CNS / systemic eher niedrig (kein Bewegungsablauf, keine schweren
         // Lasten).
         // Beste BW-Quad-Isolation — als Substitute fuer Beinstrecker (Maschine).
-        ExerciseTemplateSpec(name: "Sissy Squats (BW)",                equipment: .bodyweight, primaryMuscle: .quads,     difficultyLevel: .advanced, localizationKey: "exercise.name.sissySquat",
+        ExerciseTemplateSpec(name: "Sissy Squat",                      equipment: .bodyweight, primaryMuscle: .quads,     difficultyLevel: .advanced, localizationKey: "exercise.name.sissySquat",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Glute Bridge (BW)",                equipment: .bodyweight, primaryMuscle: .glutes,    difficultyLevel: .beginner, localizationKey: "exercise.name.gluteBridge",
+        ExerciseTemplateSpec(name: "Glute Bridge",                     equipment: .bodyweight, primaryMuscle: .glutes,    difficultyLevel: .beginner, localizationKey: "exercise.name.gluteBridge",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Wadenheben (BW)",                  equipment: .bodyweight, primaryMuscle: .calves,    difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightCalfRaise",
+        ExerciseTemplateSpec(name: "Bodyweight Calf Raise",            equipment: .bodyweight, primaryMuscle: .calves,    difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightCalfRaise",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Kniebeuge (BW)",                   equipment: .bodyweight, primaryMuscle: .quads,     difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightSquat",
+        ExerciseTemplateSpec(name: "Bodyweight Squat",                 equipment: .bodyweight, primaryMuscle: .quads,     difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightSquat",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Pike Liegestütze",                 equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.pikePushup",
+        ExerciseTemplateSpec(name: "Pike Push-up",                     equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.pikePushup",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Hip Thrust (BW)",                  equipment: .bodyweight, primaryMuscle: .glutes,    difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightHipThrust",
+        ExerciseTemplateSpec(name: "Bodyweight Hip Thrust",            equipment: .bodyweight, primaryMuscle: .glutes,    difficultyLevel: .beginner, localizationKey: "exercise.name.bodyweightHipThrust",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Beinheben (liegend)",              equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegRaise",
+        ExerciseTemplateSpec(name: "Lying Leg Raise",                  equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegRaise",
                              equipmentRequirement: .all([])),
+        // Issue #314 (PR-#316-Review, Nachbesserung): Reaktiviert -- "Glute-Ham Raise (Bodyweight)"
+        // verlangt die Spezialitaet `.gluteHamRaiseMachine` (nicht equipment-kompatibel zur
+        // Originaluebung) UND hat noch kein GIF (pending_license). Beide Bedingungen fuer eine
+        // Deaktivierung (vollstaendig verfuegbarer UND equipment-kompatibler Ersatz) sind nicht
+        // erfuellt -- Nutzer behalten "Nordic Curls" bis der Ersatz tatsaechlich bereitsteht.
         ExerciseTemplateSpec(name: "Nordic Curls",                     equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced, localizationKey: "exercise.name.nordicCurls",
                              // shortcut: .pullUpBar als Proxy für "Fußfixierung" — kein passenderes EquipmentItem vorhanden
                              equipmentRequirement: .item(.pullUpBar)),
+        // Ersatz fuer Nordic Curls -- Datensatz-ID 3193 "glute-ham raise" (Bodyweight,
+        // Hamstrings), in Kraft-/Reha-Literatur die anerkannte Alternative ohne Nordic-Curl-
+        // spezifisches Geraet. Eigene Identitaet (keine GIF-Zuordnung der alten Uebung).
+        // Eigenes `.gluteHamRaiseMachine` statt des vorherigen
+        // `.machineStation`-Proxys -- eine beliebige Maschine (Beinpresse/Kabelzug) deckt
+        // die noetige Fussfixierung einer echten GHD-Bank nicht ab.
+        // Bodyweight (kein axialer/systemic Load wie ein Hip-Hinge-Lift), aber
+        // berüchtigt fuer extreme exzentrische Hamstring-Belastung (hoher localMuscleDamage,
+        // .advanced wegen Technik/Balance ueber die volle exzentrische Phase) -- kalibriert
+        // zwischen Klimmzuege (0.65 local/.medium) und Front Squat (0.80 local/.high).
+        // Als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Nordic Curls" bleibt bis dahin die aktive Uebung.
+        ExerciseTemplateSpec(name: "Glute-Ham Raise (Bodyweight)",     equipment: .bodyweight, primaryMuscle: .hamstrings, difficultyLevel: .advanced,
+                             systemicFatigueFactor: 0.30, localMuscleDamageFactor: 0.70, cnsDemandFactor: 0.40, axialLoadFactor: 0.10, technicalComplexityFactor: 0.55, recoveryClass: .high,
+                             localizationKey: "exercise.name.gluteHamRaiseBodyweight",
+                             equipmentRequirement: .item(.gluteHamRaiseMachine),
+                             isDeactivated: true),
 
         // ── BODYWEIGHT · CORE ──────────────────────────────────────────────
-        // DEL-098: Iso-Core wie Plank / Seitstuetz = analog zu Wall Sit. Burpees
+        // Iso-Core wie Plank / Seitstuetz = analog zu Wall Sit. Burpees
         // sind eine Outlier — hohe systemic Cost wegen voller Bewegungskette.
         ExerciseTemplateSpec(name: "Plank",                            equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isTimeBased: true,
                              systemicFatigueFactor: 0.25, localMuscleDamageFactor: 0.55, cnsDemandFactor: 0.15, axialLoadFactor: 0.10, technicalComplexityFactor: 0.10, recoveryClass: .low,
                              localizationKey: "exercise.name.plank",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Seitstütz",                       equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isTimeBased: true,
+        ExerciseTemplateSpec(name: "Side Plank",                      equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isTimeBased: true,
                              systemicFatigueFactor: 0.25, localMuscleDamageFactor: 0.55, cnsDemandFactor: 0.15, axialLoadFactor: 0.10, technicalComplexityFactor: 0.15, recoveryClass: .low,
                              localizationKey: "exercise.name.sidePlank",
                              equipmentRequirement: .all([])),
@@ -311,72 +342,166 @@ public enum ExerciseLibraryData {
                              localizationKey: "exercise.name.burpee",
                              equipmentRequirement: .all([])),
         // Standard-Substitutes fuer Kabel-Crunches und haengendes Beinheben.
-        ExerciseTemplateSpec(name: "Crunches (BW)",                    equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.crunch",
+        ExerciseTemplateSpec(name: "Crunches",                         equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.crunch",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Sit-ups",                          equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.situp",
+        ExerciseTemplateSpec(name: "Sit-Up",                           equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.situp",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Beinstrecker liegend",             equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.lyingLegExtension",
+        ExerciseTemplateSpec(name: "Lying Leg Extension",              equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.lyingLegExtension",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Russian Twists",                   equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.russianTwist",
+        ExerciseTemplateSpec(name: "Russian Twist",                    equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, localizationKey: "exercise.name.russianTwist",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Hanging Leg Raises",               equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.hangingLegRaise",
+        ExerciseTemplateSpec(name: "Hanging Leg Raise",                equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.hangingLegRaise",
                              equipmentRequirement: .item(.pullUpBar)),
 
         // ── MACHINE / CABLE · CHEST ────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Kabel Crossover",                  equipment: .cable,    primaryMuscle: .chest, localizationKey: "exercise.name.cableCrossover",
+        ExerciseTemplateSpec(name: "Cable Crossover",                  equipment: .cable,    primaryMuscle: .chest, localizationKey: "exercise.name.cableCrossover",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Pec Deck (Butterfly)",             equipment: .machine,  primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.pecDeck",
+        ExerciseTemplateSpec(name: "Pec Deck",                         equipment: .machine,  primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.pecDeck",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Brustdrücken (Maschine)",             equipment: .machine,  primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.chestPressMachine",
+        ExerciseTemplateSpec(name: "Machine Chest Press",                 equipment: .machine,  primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.chestPressMachine",
                              equipmentRequirement: .item(.machineStation)),
 
         // ── MACHINE / CABLE · BACK ─────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Latzug (eng)",                     equipment: .machine,  primaryMuscle: .back,        difficultyLevel: .beginner, localizationKey: "exercise.name.latPulldownClose",
+        ExerciseTemplateSpec(name: "Reverse Grip Machine Lat Pulldown", equipment: .machine,  primaryMuscle: .back,        difficultyLevel: .beginner, localizationKey: "exercise.name.latPulldownClose",
                              equipmentRequirement: .item(.machineStation),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Kabelrudern sitzend",              equipment: .cable,    primaryMuscle: .back,        difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCableRow",
+        ExerciseTemplateSpec(name: "Cable Seated Row",                 equipment: .cable,    primaryMuscle: .back,        difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCableRow",
                              equipmentRequirement: .item(.cableStation),
+                             movementPattern: .horizontalPull),
+        // Plattenbeladener Hebel mit vorgebeugter Haltung: wie Hack Squat/Latzug-Hebel .intermediate.
+        ExerciseTemplateSpec(name: "Lever T-Bar Row",                  equipment: .machine,  primaryMuscle: .back, localizationKey: "exercise.name.tBarRowMachine",
+                             equipmentRequirement: .item(.machineStation),
                              movementPattern: .horizontalPull),
 
         // ── MACHINE / CABLE · SHOULDERS ────────────────────────────────────
-        ExerciseTemplateSpec(name: "Kabel Seitheben",                  equipment: .cable,    primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.cableLateralRaise",
+        ExerciseTemplateSpec(name: "Cable Lateral Raise",              equipment: .cable,    primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.cableLateralRaise",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Schulterdrücken (Maschine)",          equipment: .machine,  primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.shoulderPressMachine",
+        ExerciseTemplateSpec(name: "Machine Shoulder Press",              equipment: .machine,  primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.shoulderPressMachine",
                              equipmentRequirement: .item(.machineStation)),
 
         // ── MACHINE / CABLE · ARMS ─────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Trizepsdrücken (Kabel)",          equipment: .cable,    primaryMuscle: .triceps, localizationKey: "exercise.name.tricepPushdown",
+        ExerciseTemplateSpec(name: "Cable Triceps Pushdown",          equipment: .cable,    primaryMuscle: .triceps, localizationKey: "exercise.name.tricepPushdown",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Trizepsstrecker über Kopf (Kabel)", equipment: .cable,   primaryMuscle: .triceps, localizationKey: "exercise.name.cableOverheadTricepExtension",
+        ExerciseTemplateSpec(name: "Cable Overhead Triceps Extension", equipment: .cable,   primaryMuscle: .triceps, localizationKey: "exercise.name.cableOverheadTricepExtension",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Preacher Curl (Maschine)",         equipment: .machine,  primaryMuscle: .biceps,      difficultyLevel: .beginner, localizationKey: "exercise.name.preacherCurl",
+        ExerciseTemplateSpec(name: "Machine Preacher Curl",            equipment: .machine,  primaryMuscle: .biceps,      difficultyLevel: .beginner, localizationKey: "exercise.name.preacherCurl",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Kabel Curl",                       equipment: .cable,    primaryMuscle: .biceps,      difficultyLevel: .beginner, localizationKey: "exercise.name.cableCurl",
+        ExerciseTemplateSpec(name: "Cable Curl",                       equipment: .cable,    primaryMuscle: .biceps,      difficultyLevel: .beginner, localizationKey: "exercise.name.cableCurl",
                              equipmentRequirement: .item(.cableStation)),
 
         // ── MACHINE / CABLE · LEGS ─────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Beinpresse",                       equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
+        // Issue #314 (PR-#316-Review): kein generischer beidbeiniger Leg-Press-GIF im Rohdatensatz
+        // (alle Eintraege Smith/Sled/Hack/alternierend/einbeinig).
+        // Reaktiviert -- "Smith Machine Leg Press" verlangt
+        // `.smithMachine` (Spezialitaet, seit diesem Review aus gymFull ausgeschlossen) statt des
+        // hier genuegenden `.machineStation` (Standard) UND hat noch kein GIF (pending_license).
+        // Eine normale Beinpresse darf nicht zwingend eine Smith Machine voraussetzen -- "Leg Press"
+        // bleibt die aktive, equipment-kompatible Uebung.
+        ExerciseTemplateSpec(name: "Leg Press",                        equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
                              localizationKey: "exercise.name.legpress",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Beinstrecker",                     equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.legExtension",
+        // Ersatz fuer Beinpresse -- Datensatz-ID 0760 "smith leg press", echte
+        // beidbeinige Beinpresse-Bewegung, nur anderes Geraet (bewusst NICHT 2287 "lever alternate
+        // leg press", das wegen Einbeinigkeit/Alternierung fachlich eine andere Uebung ist).
+        // Eigenes `.smithMachine` statt des vorherigen `.machineStation`
+        // -- braucht namensgemaess eine echte Smith Machine, keine beliebige Maschine.
+        // Als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Leg Press" bleibt bis dahin die aktive Uebung.
+        ExerciseTemplateSpec(name: "Smith Machine Leg Press",          equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner,
+                             localizationKey: "exercise.name.smithMachineLegPress",
+                             equipmentRequirement: .item(.smithMachine),
+                             isDeactivated: true),
+        ExerciseTemplateSpec(name: "Leg Extension",                    equipment: .machine,  primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.legExtension",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Beinbeuger liegend",               equipment: .machine,  primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegCurl",
+        ExerciseTemplateSpec(name: "Lying Leg Curl",                   equipment: .machine,  primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegCurl",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Hack Squat",                       equipment: .machine,  primaryMuscle: .quads, localizationKey: "exercise.name.hackSquat",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Smith Machine Squat",              equipment: .machine,  primaryMuscle: .quads, localizationKey: "exercise.name.smithMachineSquat",
-                             equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Wadenpresse (sitzend)",            equipment: .machine,  primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCalfRaise",
+                             equipmentRequirement: .item(.smithMachine)),
+        ExerciseTemplateSpec(name: "Seated Calf Press",                equipment: .machine,  primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.seatedCalfRaise",
                              equipmentRequirement: .item(.machineStation)),
 
+        ExerciseTemplateSpec(name: "Counterbalanced Cable Squat",      equipment: .cable,    primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.cableCounterbalancedSquat",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Reverse Lunge",              equipment: .cable,    primaryMuscle: .quads,       localizationKey: "exercise.name.cableReverseLunge",
+                             equipmentRequirement: .item(.cableStation)),
+        // Unabhaengiges Review PR #309: Anleitung verlangt
+        // ausdruecklich eine Fussschlaufe am unteren Kabelzug — eine
+        // Kabelstation bringt dieses Zubehoer nicht automatisch mit.
+        ExerciseTemplateSpec(name: "Standing Cable Leg Curl",          equipment: .cable,    primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingLegCurl",
+                             equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
+        ExerciseTemplateSpec(name: "Cable Romanian Deadlift",          equipment: .cable,    primaryMuscle: .hamstrings,  localizationKey: "exercise.name.cableRomanianDeadlift",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Standing Cable Calf Raise",        equipment: .cable,    primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingCalfRaise",
+                             equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Single-Leg Cable Calf Raise",      equipment: .cable,    primaryMuscle: .calves,      localizationKey: "exercise.name.cableSingleLegCalfRaise",
+                             equipmentRequirement: .item(.cableStation)),
+
         // ── MACHINE / CABLE · CORE ─────────────────────────────────────────
-        ExerciseTemplateSpec(name: "Kabel Crunch",                     equipment: .cable,    primaryMuscle: .core,        difficultyLevel: .beginner, localizationKey: "exercise.name.cableCrunch",
+        ExerciseTemplateSpec(name: "Cable Crunch",                     equipment: .cable,    primaryMuscle: .core,        difficultyLevel: .beginner, localizationKey: "exercise.name.cableCrunch",
                              equipmentRequirement: .item(.cableStation)),
 
         // ── RESISTANCE BAND ────────────────────────────────────────────────
         ExerciseTemplateSpec(name: "Banded Squats",                    equipment: .band,     primaryMuscle: .quads,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandedSquat",
                              equipmentRequirement: .item(.resistanceBand)),
         ExerciseTemplateSpec(name: "Band Curls",                       equipment: .band,     primaryMuscle: .biceps,      difficultyLevel: .beginner, localizationKey: "exercise.name.bandCurl",
+                             equipmentRequirement: .item(.resistanceBand)),
+
+        ExerciseTemplateSpec(name: "Banded Push-Up",                   equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandPushUp",
+                             equipmentRequirement: .item(.resistanceBand)),
+        // Unabhaengiges Review PR #309: "Anchor the band behind
+        // you at chest height" — braucht einen festen Befestigungspunkt,
+        // nicht jedes Band hat einen passenden in Reichweite.
+        // Reaktiviert -- "Band One-Arm Chest Press" hat noch
+        // kein GIF (pending_license), bleibt also kein vollstaendig verfuegbarer Ersatz. "Band
+        // Chest Press stehend" bleibt die aktive Uebung, bis das GIF tatsaechlich bereitsteht.
+        ExerciseTemplateSpec(name: "Standing Band Chest Press",        equipment: .band,     primaryMuscle: .chest,       difficultyLevel: .beginner, localizationKey: "exercise.name.bandStandingChestPress",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        // Ersatz fuer Band Chest Press stehend -- Datensatz-ID 0989 "band one arm
+        // twisting chest press", echte stehende Band-Druckbewegung fuer die Brust, einarmig mit
+        // Rotationskomponente (daher .intermediate statt .beginner -- zusaetzliche Anti-Rotations-
+        // Stabilitaetsanforderung).
+        // Als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Standing Band Chest Press" bleibt bis dahin aktiv.
+        ExerciseTemplateSpec(name: "Band One-Arm Chest Press",         equipment: .band,     primaryMuscle: .chest,       localizationKey: "exercise.name.bandOneArmChestPress",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)]),
+                             isDeactivated: true),
+        ExerciseTemplateSpec(name: "Band Lateral Raise",               equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandLateralRaise",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Overhead Press",              equipment: .band,     primaryMuscle: .shoulders,   difficultyLevel: .beginner, localizationKey: "exercise.name.bandOverheadPress",
+                             equipmentRequirement: .item(.resistanceBand)),
+        // Unabhaengiges Review PR #309: "Anchor the band above
+        // head height" — Befestigungspunkt noetig, siehe Band Chest Press.
+        // Reaktiviert -- "Band Side Triceps Extension" hat noch
+        // kein GIF (pending_license), bleibt also kein vollstaendig verfuegbarer Ersatz. "Band
+        // Trizepsdruecken" bleibt die aktive Uebung, bis das GIF tatsaechlich bereitsteht.
+        ExerciseTemplateSpec(name: "Band Triceps Pushdown",            equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsPushdown",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        // Ersatz fuer Band Trizepsdrücken -- Datensatz-ID 0998 "band side triceps
+        // extension", reine Band-Trizeps-Isolation ohne Brust-Beteiligung (secondary_muscles nur
+        // shoulders). Kein Befestigungspunkt noetig: laut Originalanleitung haelt die Person das Band
+        // mit beiden Haenden und erzeugt die Spannung selbst (anders als z.B. "Band Chest Press
+        // einarmig", das explizit "attach the band to a sturdy anchor point" verlangt).
+        // Als vorbereitet markiert (isDeactivated), bis das
+        // GIF tatsaechlich lizenziert ist -- "Band Trizepsdruecken" bleibt bis dahin aktiv.
+        ExerciseTemplateSpec(name: "Band Side Triceps Extension",      equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandSideTricepsExtension",
+                             equipmentRequirement: .item(.resistanceBand),
+                             isDeactivated: true),
+        // "Anchor the band low in front of you" — ebenfalls Befestigungspunkt.
+        ExerciseTemplateSpec(name: "Band Triceps Kickback",            equipment: .band,     primaryMuscle: .triceps,     difficultyLevel: .beginner, localizationKey: "exercise.name.bandTricepsKickback",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        // "Anchor the band low... loop the other end around one ankle" — nur
+        // der Befestigungspunkt ist zusaetzliches Equipment; das Band selbst
+        // wird direkt um den Knoechel geschlungen (keine separate Schlaufe
+        // noetig, anders als beim Kabelzug oben).
+        ExerciseTemplateSpec(name: "Lying Band Leg Curl",              equipment: .band,     primaryMuscle: .hamstrings,  difficultyLevel: .beginner, localizationKey: "exercise.name.bandLyingLegCurl",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        ExerciseTemplateSpec(name: "Band Romanian Deadlift",           equipment: .band,     primaryMuscle: .hamstrings,  localizationKey: "exercise.name.bandRomanianDeadlift",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Band Calf Raise",                  equipment: .band,     primaryMuscle: .calves,      difficultyLevel: .beginner, localizationKey: "exercise.name.bandCalfRaise",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Single-Leg Band Calf Raise",       equipment: .band,     primaryMuscle: .calves,      localizationKey: "exercise.name.bandSingleLegCalfRaise",
                              equipmentRequirement: .item(.resistanceBand)),
 
         // ── KETTLEBELL ─────────────────────────────────────────────────────
@@ -389,39 +514,29 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Kettlebell Clean & Press",         equipment: .kettlebell, primaryMuscle: .shoulders, localizationKey: "exercise.name.kettlebellCleanAndPress",
                              equipmentRequirement: .item(.kettlebell)),
 
-        // DEL-171: KB-Ergänzungen, damit die hybridBalanced/Beginner/Performance-
-        // Templates eine vollwertige kettlebellOnly-Variante bekommen.
         // Audit Worked Example "Floor Press": nur die Kettlebell -- bewusst
         // KEINE Bank-Anforderung (das ist der ganze Punkt der Uebung).
-        ExerciseTemplateSpec(name: "Kettlebell Floor Press",           equipment: .kettlebell, primaryMuscle: .chest,     difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellFloorPress",
+        ExerciseTemplateSpec(name: "Kettlebell One Arm Floor Press",   equipment: .kettlebell, primaryMuscle: .chest,     difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellFloorPress",
                              equipmentRequirement: .item(.kettlebell)),
-        ExerciseTemplateSpec(name: "Kettlebell Row einarmig",          equipment: .kettlebell, primaryMuscle: .back,      difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellRowSingleArm",
+        ExerciseTemplateSpec(name: "Kettlebell Single-Arm Row",        equipment: .kettlebell, primaryMuscle: .back,      difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellRowSingleArm",
                              equipmentRequirement: .item(.kettlebell),
                              movementPattern: .horizontalPull),
-        // Übungen der CrossFit-/Kettlebell-Trainingspläne (README 2.9 Phase 6),
-        // die bisher nur in `ProgramTemplates` als roher Name standen, ohne
-        // Library-Match — jetzt offiziell im Catalog, gleiches Muster wie
-        // die "Cardio · Hybrid-Plan-Lifts"-Promotion oben (DEL-116).
         ExerciseTemplateSpec(name: "Kettlebell Front Squat",           equipment: .kettlebell, primaryMuscle: .quads,     difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellFrontSquat",
                              equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         // Unilaterale Snatch-Variante fuer EMOM-Wechsel Links/Rechts pro
         // Minute (kettlebellAdvanced Tag 1) — dieselbe Bewegung wie das
         // bestehende "Kettlebell Snatch", nur seitengetrennt als eigene
         // Uebung, weil ein Tag im Datenmodell keine Seiten-Alternation kennt.
-        // Nutzer-Upload (13. August, zweite Runde): 5 Kettlebell-Komplexe
-        // ("Athletik beginnt hier") - sechs neue Bewegungen, die noch keine
-        // Library-Entsprechung hatten (siehe Kommentare je Zeile fuer die
-        // Abgrenzung zu bereits vorhandenen, aehnlichen Eintraegen).
 
-        // Anders als "Pullover (KH)" oben (Kurzhantel, beidhaendig): mit
+        // Anders als "Dumbbell Pullover" oben (Kurzhantel, beidhaendig): mit
         // EINER Kettlebell, ansonsten dieselbe Bewegung.
-        // Einarmige KB-Variante von "Thruster (KH)" oben (Zweihand-Kurzhantel)
+        // Einarmige KB-Variante von "Dumbbell Thruster" oben (Zweihand-Kurzhantel)
         // - gleiche Faktoren wie dort, ein Komplex mit Kniebeuge+Drueck ist
         // aehnlich fordernd, unabhaengig vom Geraet.
-        // Anders als "Sit-ups" oben (Bodyweight): der Overhead-Hold macht es
+        // Anders als "Sit-Up" oben (Bodyweight): der Overhead-Hold macht es
         // zu einer eigenstaendigen Core-Stabilitaets-Uebung, kein reiner
         // Bodyweight-Bauchmuskel-Move mehr.
-        // Anders als "Diamant-Liegestütze" oben (Boden): Haende auf dem
+        // Anders als "Diamond Push-Up" oben (Boden): Haende auf dem
         // Kettlebell-Griff, instabiler als eine feste Bodenflaeche.
 
         // ── CARDIO (DEL-080 — Ad-Hoc-Optionen fuer Hybrid-/freie Trainings) ─
@@ -429,39 +544,34 @@ public enum ExerciseLibraryData {
         // Uebung automatisch korrekt klassifiziert. `primaryMuscle: .core`
         // ist ein Notbehelf — Cardio bedient den gesamten Koerper, aber
         // das MuscleGroup-Enum hat keinen "Ganzkoerper"-Eintrag.
-        // DEL-098: Cardio = moderater systemic Cost (Kreislauf-Belastung),
+        // Cardio = moderater systemic Cost (Kreislauf-Belastung),
         // niedriger CNS-Hit (kein neuronaler Stress wie schwere Compounds).
         // Rudermaschine bekommt etwas hoeheren local-Damage (Lat-/Beine-Mix).
-        ExerciseTemplateSpec(name: "Freier Lauf",                      equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running,
+        ExerciseTemplateSpec(name: "Outdoor Run",                      equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running,
                              systemicFatigueFactor: 0.55, localMuscleDamageFactor: 0.45, cnsDemandFactor: 0.30, axialLoadFactor: 0.20, technicalComplexityFactor: 0.10, recoveryClass: .medium,
                              localizationKey: "exercise.name.run",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Laufband",                         equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running,
+        ExerciseTemplateSpec(name: "Treadmill",                        equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running,
                              systemicFatigueFactor: 0.55, localMuscleDamageFactor: 0.45, cnsDemandFactor: 0.30, axialLoadFactor: 0.20, technicalComplexityFactor: 0.10, recoveryClass: .medium,
                              localizationKey: "exercise.name.treadmill",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Radfahren (outdoor)",              equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .cycling,
+        ExerciseTemplateSpec(name: "Outdoor Cycling",                  equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .cycling,
                              systemicFatigueFactor: 0.55, localMuscleDamageFactor: 0.35, cnsDemandFactor: 0.25, axialLoadFactor: 0.10, technicalComplexityFactor: 0.10, recoveryClass: .medium,
                              localizationKey: "exercise.name.cycling",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Fahrradergometer",                 equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .cycling,
+        ExerciseTemplateSpec(name: "Exercise Bike",                    equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .cycling,
                              systemicFatigueFactor: 0.50, localMuscleDamageFactor: 0.30, cnsDemandFactor: 0.20, axialLoadFactor: 0.05, technicalComplexityFactor: 0.05, recoveryClass: .medium,
                              localizationKey: "exercise.name.stationaryBike",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Crosstrainer",                     equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true,
+        ExerciseTemplateSpec(name: "Elliptical",                       equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true,
                              systemicFatigueFactor: 0.45, localMuscleDamageFactor: 0.30, cnsDemandFactor: 0.20, axialLoadFactor: 0.05, technicalComplexityFactor: 0.05, recoveryClass: .medium,
                              localizationKey: "exercise.name.elliptical",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Stepper",                          equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true,
+        ExerciseTemplateSpec(name: "Stair Stepper",                    equipment: .machine,    primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true,
                              systemicFatigueFactor: 0.50, localMuscleDamageFactor: 0.40, cnsDemandFactor: 0.20, axialLoadFactor: 0.10, technicalComplexityFactor: 0.05, recoveryClass: .medium,
                              localizationKey: "exercise.name.stairStepper",
                              equipmentRequirement: .item(.machineStation)),
-        // ── CARDIO · HYBRID-PLAN-LIFTS (DEL-116) ───────────────────────────
-        // DEL-116: Promoted aus den ProgramTemplates-Orphans. Vorher waren
-        // "Easy Run", "Long Run", "Intervalle", "Gehen / Einlaufen" inline
-        // ExerciseSpec(name:) Strings in Hybrid-Plan-Templates ohne Library-
-        // Match — landeten als rohes DE in Exercise.name. Jetzt offiziell
-        // im Catalog mit Multi-Locale-Display.
+        // ── CARDIO · HYBRID-PLAN-LIFTS ───────────────────────────
         ExerciseTemplateSpec(name: "Easy Run",                         equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running,
                              systemicFatigueFactor: 0.50, localMuscleDamageFactor: 0.40, cnsDemandFactor: 0.25, axialLoadFactor: 0.20, technicalComplexityFactor: 0.10, recoveryClass: .medium,
                              localizationKey: "exercise.name.easyRun",
@@ -477,11 +587,11 @@ public enum ExerciseLibraryData {
                              systemicFatigueFactor: 0.70, localMuscleDamageFactor: 0.55, cnsDemandFactor: 0.40, axialLoadFactor: 0.25, technicalComplexityFactor: 0.15, recoveryClass: .high,
                              localizationKey: "exercise.name.tempoRun",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Intervalle",                       equipment: .bodyweight, primaryMuscle: .core,      isCardio: true, enduranceSportKind: .running,
+        ExerciseTemplateSpec(name: "Intervals",                        equipment: .bodyweight, primaryMuscle: .core,      isCardio: true, enduranceSportKind: .running,
                              systemicFatigueFactor: 0.75, localMuscleDamageFactor: 0.50, cnsDemandFactor: 0.55, axialLoadFactor: 0.20, technicalComplexityFactor: 0.20, recoveryClass: .high,
                              localizationKey: "exercise.name.intervals",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Gehen / Einlaufen",                equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running,
+        ExerciseTemplateSpec(name: "Warm-Up Walk",                     equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running,
                              systemicFatigueFactor: 0.15, localMuscleDamageFactor: 0.10, cnsDemandFactor: 0.05, axialLoadFactor: 0.05, technicalComplexityFactor: 0.05, recoveryClass: .low,
                              localizationKey: "exercise.name.warmupWalk",
                              equipmentRequirement: .all([])),
@@ -492,13 +602,13 @@ public enum ExerciseLibraryData {
         // `isTimeBased` oben), genau der Mechanismus, den `TimedWorkoutPlayerView`
         // schon fuer Bodyweight-Holds (z.B. Plank im EMOM) benutzt - hier nur
         // mit einer Lauf-/Rad-Bewegung statt einer Kraft-Uebung. Faktoren an
-        // "Intervalle"/"Radfahren (outdoor)" angelehnt, leicht haerter (Intervall-
+        // "Intervals"/"Outdoor Cycling" angelehnt, leicht haerter (Intervall-
         // Charakter).
-        ExerciseTemplateSpec(name: "Lauf-Intervall",                   equipment: .bodyweight, primaryMuscle: .core,      isTimeBased: true, isCardio: true, enduranceSportKind: .running,
+        ExerciseTemplateSpec(name: "Run Interval",                     equipment: .bodyweight, primaryMuscle: .core,      isTimeBased: true, isCardio: true, enduranceSportKind: .running,
                              systemicFatigueFactor: 0.75, localMuscleDamageFactor: 0.50, cnsDemandFactor: 0.55, axialLoadFactor: 0.20, technicalComplexityFactor: 0.20, recoveryClass: .high,
                              localizationKey: "exercise.name.runInterval",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Rad-Intervall",                    equipment: .bodyweight, primaryMuscle: .core,      isTimeBased: true, isCardio: true, enduranceSportKind: .cycling,
+        ExerciseTemplateSpec(name: "Cycling Interval",                 equipment: .bodyweight, primaryMuscle: .core,      isTimeBased: true, isCardio: true, enduranceSportKind: .cycling,
                              systemicFatigueFactor: 0.65, localMuscleDamageFactor: 0.40, cnsDemandFactor: 0.35, axialLoadFactor: 0.10, technicalComplexityFactor: 0.15, recoveryClass: .high,
                              localizationKey: "exercise.name.cyclingInterval",
                              equipmentRequirement: .all([])),
@@ -510,9 +620,10 @@ public enum ExerciseLibraryData {
         // moderaten Defaults (kein nil → keine PR-/Day-Analysis-Regression).
 
         // Barbell Compounds
-        ExerciseTemplateSpec(name: "Trap-Bar-Kreuzheben", equipment: .barbell, primaryMuscle: .back, difficultyLevel: .intermediate, isSystemCompound: true,
+        ExerciseTemplateSpec(name: "Trap Bar Deadlift", equipment: .barbell, primaryMuscle: .back, difficultyLevel: .intermediate, isSystemCompound: true,
                              systemicFatigueFactor: 0.88, localMuscleDamageFactor: 0.72, cnsDemandFactor: 0.85, axialLoadFactor: 0.90, technicalComplexityFactor: 0.55, recoveryClass: .extreme,
                              localizationKey: "exercise.name.trapBarDeadlift",
+                             equipmentRequirement: .item(.trapBar),
                              movementPattern: .hipHinge),
 
         // Barbell / Dumbbell Press-Varianten
@@ -520,8 +631,12 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .all([.item(.dumbbell, minimumCount: 2), .any([.item(.flatBench), .item(.adjustableBench)])])),
 
         // Rows
+        // Unabhaengiges Review PR #309: braucht eine NIEDRIGE,
+        // verstellbare Stange (z.B. Rack-Saeule tief eingehaengt) — eine
+        // gewoehnliche, hoch montierte Klimmzugstange ist dafuer KEIN
+        // geeigneter Ersatz, deshalb `.rack` statt `.pullUpBar`.
         ExerciseTemplateSpec(name: "Inverted Row", equipment: .bodyweight, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.invertedRow",
-                             movementPattern: .horizontalPull),
+                             equipmentRequirement: .item(.rack), movementPattern: .horizontalPull),
 
         // Cable
         ExerciseTemplateSpec(name: "Cable Pull-Through", equipment: .cable, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.cablePullThrough",
@@ -530,21 +645,21 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.cableStation)),
         ExerciseTemplateSpec(name: "Reverse Cable Fly", equipment: .cable, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseCableFly",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Latzug (neutraler Griff)", equipment: .cable, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.neutralGripLatPulldown",
+        ExerciseTemplateSpec(name: "Cable Lat Pulldown Neutral Grip", equipment: .cable, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.neutralGripLatPulldown",
                              equipmentRequirement: .item(.cableStation),
                              movementPattern: .verticalPull),
 
         // Machine
-        ExerciseTemplateSpec(name: "Beincurl sitzend", equipment: .machine, primaryMuscle: .hamstrings, difficultyLevel: .beginner, localizationKey: "exercise.name.seatedLegCurl",
+        ExerciseTemplateSpec(name: "Seated Leg Curl", equipment: .machine, primaryMuscle: .hamstrings, difficultyLevel: .beginner, localizationKey: "exercise.name.seatedLegCurl",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Beincurl stehend", equipment: .machine, primaryMuscle: .hamstrings, difficultyLevel: .beginner, localizationKey: "exercise.name.standingLegCurl",
+        ExerciseTemplateSpec(name: "Standing Leg Curl", equipment: .machine, primaryMuscle: .hamstrings, difficultyLevel: .beginner, localizationKey: "exercise.name.standingLegCurl",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Wadenpresse (Beinpresse)", equipment: .machine, primaryMuscle: .calves, difficultyLevel: .beginner, localizationKey: "exercise.name.calfPressLegPress",
+        ExerciseTemplateSpec(name: "Leg Press Calf Raise", equipment: .machine, primaryMuscle: .calves, difficultyLevel: .beginner, localizationKey: "exercise.name.calfPressLegPress",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Klimmzug (assistiert)", equipment: .machine, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.assistedPullUp",
+        ExerciseTemplateSpec(name: "Assisted Pull-Up", equipment: .machine, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.assistedPullUp",
                              equipmentRequirement: .item(.machineStation),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Dip (assistiert)", equipment: .machine, primaryMuscle: .triceps, difficultyLevel: .beginner, localizationKey: "exercise.name.assistedDip",
+        ExerciseTemplateSpec(name: "Assisted Dip", equipment: .machine, primaryMuscle: .triceps, difficultyLevel: .beginner, localizationKey: "exercise.name.assistedDip",
                              equipmentRequirement: .item(.machineStation)),
 
         // Bodyweight / Calisthenics
@@ -553,12 +668,19 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Muscle-Up", equipment: .bodyweight, primaryMuscle: .back, difficultyLevel: .advanced, localizationKey: "exercise.name.muscleUp",
                              equipmentRequirement: .item(.pullUpBar),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Medizinball-Slam", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .intermediate, localizationKey: "exercise.name.medicineBallSlam"),
+        ExerciseTemplateSpec(name: "Medicine Ball Slam", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .intermediate, localizationKey: "exercise.name.medicineBallSlam",
+                             equipmentRequirement: .item(.medicineBall)),
 
         // Forearm / Neck Isolation
-        ExerciseTemplateSpec(name: "Handgelenk-Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.wristCurl",
+        // Unterarm-Uebungen (alle "Handgelenk-*") sind mangels `.forearms` als Bizeps katalogisiert: niedrige Faktoren,
+        // damit der Generator echte Bizeps-Uebungen vorzieht; der Roller braucht ein Gewicht.
+        ExerciseTemplateSpec(name: "Wrist Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.wristCurl",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (umgekehrt)", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseWristCurl",
+        ExerciseTemplateSpec(name: "Reverse Wrist Curl", equipment: .dumbbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.reverseWristCurl",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
 
         // Time-Based Holds
@@ -569,20 +691,18 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Farmer's Walk", equipment: .dumbbell, primaryMuscle: .back, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.farmersWalk",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2),
                              movementPattern: .carry),
-        ExerciseTemplateSpec(name: "Battle Ropes", equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.battleRopes"),
+        ExerciseTemplateSpec(name: "Battle Ropes", equipment: .bodyweight, primaryMuscle: .shoulders, difficultyLevel: .intermediate, isTimeBased: true, localizationKey: "exercise.name.battleRopes",
+                             equipmentRequirement: .item(.battleRopes)),
 
-        // ── NEU (GIF-Abgleich): Equipment-Varianten + Olympic-Lift-Ergaenzung ──
-        // Aus dem Uebungs-GIF-Datensatz identifizierte Luecken, deren GIF
-        // eindeutig zuordenbar ist (siehe exercise_gif_overrides.json).
-        ExerciseTemplateSpec(name: "Arnold Press (KH)", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellArnoldPress",
+        ExerciseTemplateSpec(name: "Dumbbell Arnold Press", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellArnoldPress",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Arnold Press (Kettlebell)", equipment: .kettlebell, primaryMuscle: .shoulders, localizationKey: "exercise.name.kettlebellArnoldPress",
+        ExerciseTemplateSpec(name: "Kettlebell Arnold Press", equipment: .kettlebell, primaryMuscle: .shoulders, localizationKey: "exercise.name.kettlebellArnoldPress",
                              equipmentRequirement: .item(.kettlebell)),
-        ExerciseTemplateSpec(name: "Ausfallschritt rückwärts (KH)", equipment: .dumbbell, primaryMuscle: .quads, localizationKey: "exercise.name.dumbbellReverseLunge",
+        ExerciseTemplateSpec(name: "Dumbbell Rear Lunge", equipment: .dumbbell, primaryMuscle: .quads, localizationKey: "exercise.name.dumbbellReverseLunge",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Ausfallschritt rückwärts (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellReverseLunge",
+        ExerciseTemplateSpec(name: "Barbell Rear Lunge", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellReverseLunge",
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
-        ExerciseTemplateSpec(name: "Seitlicher Ausfallschritt (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellLateralLunge",
+        ExerciseTemplateSpec(name: "Barbell Lateral Lunge", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellLateralLunge",
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
         ExerciseTemplateSpec(name: "Kettlebell Windmill", equipment: .kettlebell, primaryMuscle: .core, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellWindmill",
                              equipmentRequirement: .item(.kettlebell)),
@@ -590,553 +710,605 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.kettlebell)),
         ExerciseTemplateSpec(name: "Kettlebell Bent Press", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellBentPress",
                              equipmentRequirement: .item(.kettlebell)),
-        // DEL-098: Power Clean = Zug-Teil des Clean & Jerk ohne Stoßen —
+        // Power Clean = Zug-Teil des Clean & Jerk ohne Stoßen —
         // Faktoren analog "Umsetzen & Stoßen", leicht reduziert (kein Jerk).
         ExerciseTemplateSpec(name: "Power Clean", equipment: .barbell, primaryMuscle: .shoulders, difficultyLevel: .advanced, isSystemCompound: true,
                              systemicFatigueFactor: 0.85, localMuscleDamageFactor: 0.65, cnsDemandFactor: 0.92, axialLoadFactor: 0.85, technicalComplexityFactor: 0.90, recoveryClass: .extreme,
                              localizationKey: "exercise.name.powerClean",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Low-Bar-Kniebeuge (LH)", equipment: .barbell, primaryMuscle: .quads, difficultyLevel: .advanced,
+        ExerciseTemplateSpec(name: "Barbell Low Bar Squat", equipment: .barbell, primaryMuscle: .quads, difficultyLevel: .advanced,
                              systemicFatigueFactor: 0.88, localMuscleDamageFactor: 0.78, cnsDemandFactor: 0.80, axialLoadFactor: 0.95, technicalComplexityFactor: 0.75, recoveryClass: .high,
                              localizationKey: "exercise.name.lowBarBackSquat",
                              equipmentRequirement: .all([.item(.barbell), .item(.rack)])),
-        ExerciseTemplateSpec(name: "Hack Squat (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellHackSquat",
+        ExerciseTemplateSpec(name: "Barbell Hack Squat", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellHackSquat",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Hack Squat (Smith)", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.smithHackSquat",
-                             equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Smith Hack Squat", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.smithHackSquat",
+                             equipmentRequirement: .item(.smithMachine)),
         ExerciseTemplateSpec(name: "Reverse Crunch", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.reverseCrunch",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Kabel Reverse Crunch", equipment: .cable, primaryMuscle: .core, localizationKey: "exercise.name.cableReverseCrunch",
-                             equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (LH)", equipment: .barbell, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.barbellWristCurl",
+        // Unabhaengiges Review PR #309: DE-Anleitung verlangt
+        // "Befestige die Kabelmanschette an den Fussknoecheln" — Fussschlaufe
+        // noetig, analog zu Kabel Beinbeuge stehend.
+        ExerciseTemplateSpec(name: "Cable Reverse Crunch", equipment: .cable, primaryMuscle: .core, localizationKey: "exercise.name.cableReverseCrunch",
+                             equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
+        ExerciseTemplateSpec(name: "Barbell Wrist Curl", equipment: .barbell, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.barbellWristCurl",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl (Kabel)", equipment: .cable, primaryMuscle: .biceps, difficultyLevel: .beginner, localizationKey: "exercise.name.cableWristCurl",
+        ExerciseTemplateSpec(name: "Cable Wrist Curl", equipment: .cable, primaryMuscle: .biceps, difficultyLevel: .beginner,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.cableWristCurl",
                              equipmentRequirement: .item(.cableStation)),
+        // Unabhaengiges Review PR #309: "Attach a resistance
+        // band to a sturdy anchor point at ground level" — Befestigungspunkt
+        // noetig, analog zu Band Chest Press stehend.
         ExerciseTemplateSpec(name: "Band Pull-Through", equipment: .band, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.bandPullThrough",
-                             equipmentRequirement: .item(.resistanceBand)),
-        ExerciseTemplateSpec(name: "Burpee mit Kurzhanteln", equipment: .dumbbell, primaryMuscle: .core, isTimeBased: true, localizationKey: "exercise.name.dumbbellBurpee",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        ExerciseTemplateSpec(name: "Dumbbell Burpee", equipment: .dumbbell, primaryMuscle: .core, isTimeBased: true, localizationKey: "exercise.name.dumbbellBurpee",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
 
-        // ── NEU (GIF-Overrides Runde 3): Praezisions-Varianten fuer per
-        // FORCE_NO_GIF ausgeschlossene Eintraege + eigene Tiefensuche-Treffer.
-        // Die jeweils abgeloeste Uebung bleibt unveraendert und ohne GIF.
-        // DEL-098: `isSystemCompound` ist exklusiv fuer die kanonischen 5
+        // `isSystemCompound` ist exklusiv fuer die kanonischen 5
         // Langhantel-Lifts reserviert (steuert die Compound-Progressions-
         // Schrittweite) — das JSON-Feld "compound" (jede Mehrgelenk-
         // Uebung) ist ein anderes Konzept und wird hier bewusst NICHT
         // auf dieses Flag uebertragen, siehe testSystemCompoundsAreBarbellLiftsOnly.
-        ExerciseTemplateSpec(name: "Liegendes Bein-Hüft-Heben", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegHipRaise",
+        ExerciseTemplateSpec(name: "Lying Leg-Hip Raise", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegHipRaise",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Innere Brustpresse (Maschine)", equipment: .machine, primaryMuscle: .chest, difficultyLevel: .beginner, localizationKey: "exercise.name.machineInnerChestPress",
+        ExerciseTemplateSpec(name: "Machine Inner Chest Press", equipment: .machine, primaryMuscle: .chest, difficultyLevel: .beginner, localizationKey: "exercise.name.machineInnerChestPress",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Sitzender Kabel-Crunch", equipment: .cable, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.cableSeatedCrunch",
+        ExerciseTemplateSpec(name: "Cable Seated Crunch", equipment: .cable, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.cableSeatedCrunch",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Kabel Cross-Over (Variation)", equipment: .cable, primaryMuscle: .chest, localizationKey: "exercise.name.cableCrossOverVariation",
+        ExerciseTemplateSpec(name: "Cable Cross-Over Variation", equipment: .cable, primaryMuscle: .chest, localizationKey: "exercise.name.cableCrossOverVariation",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Kettlebell Schulterdrücken sitzend", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.kettlebellSeatedPress",
+        ExerciseTemplateSpec(name: "Kettlebell Seated Press", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.kettlebellSeatedPress",
                              equipmentRequirement: .item(.kettlebell)),
-        // Audit Worked Example "Double Kettlebell Push Press": zwei Kettlebells
-        // noetig, eine reicht nicht fuer die beidarmige Variante.
-        ExerciseTemplateSpec(name: "Kettlebell Doppel-Push-Press", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellDoublePushPress",
+        ExerciseTemplateSpec(name: "Kettlebell Double Push Press", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellDoublePushPress",
                              equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Thruster", equipment: .kettlebell, primaryMuscle: .quads, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellThruster",
                              equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Latzug an der Kabelstange", equipment: .cable, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.cableBarLateralPulldown",
+        ExerciseTemplateSpec(name: "Cable Bar Lateral Pulldown", equipment: .cable, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.cableBarLateralPulldown",
                              equipmentRequirement: .item(.cableStation),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Kettlebell Plyo-Liegestütze", equipment: .kettlebell, primaryMuscle: .chest, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellPlyoPushUp",
+        ExerciseTemplateSpec(name: "Kettlebell Plyo Push-Up", equipment: .kettlebell, primaryMuscle: .chest, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellPlyoPushUp",
                              equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Kabel Reverse Fly liegend", equipment: .cable, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.cableSupineReverseFly",
+        ExerciseTemplateSpec(name: "Cable Supine Reverse Fly", equipment: .cable, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.cableSupineReverseFly",
                              equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Schulterdrücken (Smith Machine)", equipment: .machine, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.smithShoulderPress",
+        ExerciseTemplateSpec(name: "Smith Shoulder Press", equipment: .machine, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.smithShoulderPress",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Sitzendes Trizepsstrecken (KH)", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellSeatedTricepsExtension",
+        ExerciseTemplateSpec(name: "Dumbbell Seated Triceps Extension", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellSeatedTricepsExtension",
                              equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Kettlebell Turkish Get-Up (Squat-Stil)", equipment: .kettlebell, primaryMuscle: .core, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellTurkishGetUpSquatStyle",
+        ExerciseTemplateSpec(name: "Kettlebell Turkish Get-Up (Squat Style)", equipment: .kettlebell, primaryMuscle: .core, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellTurkishGetUpSquatStyle",
                              equipmentRequirement: .item(.kettlebell)),
-        ExerciseTemplateSpec(name: "Sitzendes Wadenheben (KH)", equipment: .dumbbell, primaryMuscle: .calves, difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellSeatedCalfRaise",
+        ExerciseTemplateSpec(name: "Dumbbell Seated Calf Raise", equipment: .dumbbell, primaryMuscle: .calves, difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellSeatedCalfRaise",
                              equipmentRequirement: .item(.dumbbell)),
-        // Abschnitt 3: eigene Volltext-Tiefensuche, je ein eindeutiger
-        // Einzel-Kandidat mit abweichendem Equipment.
-        ExerciseTemplateSpec(name: "Renegade Row (Kettlebell)", equipment: .kettlebell, primaryMuscle: .back, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellRenegadeRow",
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Renegade Row", equipment: .kettlebell, primaryMuscle: .back, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellRenegadeRow",
                              equipmentRequirement: .item(.kettlebell, minimumCount: 2),
                              movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Latzug eng (Band)", equipment: .band, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.bandCloseGripPulldown",
+        ExerciseTemplateSpec(name: "Band Close-Grip Pulldown", equipment: .band, primaryMuscle: .back, difficultyLevel: .beginner, localizationKey: "exercise.name.bandCloseGripPulldown",
                              equipmentRequirement: .item(.resistanceBand),
                              movementPattern: .verticalPull),
 
-        // ── NEU (GIF-Overrides Runde 4, GIF_TIEFENSUCHE): weitere
-        // Equipment-/Griff-/Haltungs-Varianten aus der Volltext-Tiefensuche,
-        // alle per Standbild gesichtet. Originale bleiben unveraendert.
-        ExerciseTemplateSpec(name: "Beinheben auf Flachbank", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegRaiseFlatBench",
+        ExerciseTemplateSpec(name: "Lying Leg Raise Flat Bench", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, localizationKey: "exercise.name.lyingLegRaiseFlatBench",
                              equipmentRequirement: .any([.item(.flatBench), .item(.adjustableBench)])),
-        ExerciseTemplateSpec(name: "Wand-Sitz mit Marschieren", equipment: .bodyweight, primaryMuscle: .quads, difficultyLevel: .beginner, isTimeBased: true, localizationKey: "exercise.name.marchSitWall",
+        ExerciseTemplateSpec(name: "March Sit (Wall)", equipment: .bodyweight, primaryMuscle: .quads, difficultyLevel: .beginner, isTimeBased: true, localizationKey: "exercise.name.marchSitWall",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Gehen am Laufband (Steigung)", equipment: .machine, primaryMuscle: .core, difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running, localizationKey: "exercise.name.walkingInclineTreadmill",
+        ExerciseTemplateSpec(name: "Walking on Incline Treadmill", equipment: .machine, primaryMuscle: .core, difficultyLevel: .beginner, isCardio: true, enduranceSportKind: .running, localizationKey: "exercise.name.walkingInclineTreadmill",
                              equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Schulterdrücken stehend (LH, enger Griff)", equipment: .barbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.barbellStandingCloseGripMilitaryPress",
+        ExerciseTemplateSpec(name: "Barbell Standing Close Grip Military Press", equipment: .barbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.barbellStandingCloseGripMilitaryPress",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Kettlebell Push Press einarmig", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellOneArmPushPress",
+        ExerciseTemplateSpec(name: "Kettlebell One Arm Push Press", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellOneArmPushPress",
                              equipmentRequirement: .item(.kettlebell)),
-        ExerciseTemplateSpec(name: "Kettlebell Schulterdrücken stehend (zwei Kettlebells)", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.kettlebellTwoArmMilitaryPress",
+        ExerciseTemplateSpec(name: "Kettlebell Two Arm Military Press", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .beginner, localizationKey: "exercise.name.kettlebellTwoArmMilitaryPress",
                              equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Floor Press einarmig (LH)", equipment: .barbell, primaryMuscle: .triceps, difficultyLevel: .advanced, localizationKey: "exercise.name.barbellOneArmFloorPress",
+        ExerciseTemplateSpec(name: "Barbell One Arm Floor Press", equipment: .barbell, primaryMuscle: .triceps, difficultyLevel: .advanced, localizationKey: "exercise.name.barbellOneArmFloorPress",
                              equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Kettlebell Clean & Jerk einarmig", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellOneArmCleanAndJerk",
+        ExerciseTemplateSpec(name: "Kettlebell One Arm Clean and Jerk", equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced, localizationKey: "exercise.name.kettlebellOneArmCleanAndJerk",
                              equipmentRequirement: .item(.kettlebell)),
 
-        // ── DEL-NEW: Kettlebell-Erweiterung + Standard-Übungen ──────────────
         // Kettlebell
-        ExerciseTemplateSpec(name: "Kettlebell Advanced Windmill",              equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAdvancedWindmill"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Hang Clean",         equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAlternatingHangClean"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Press",              equipment: .kettlebell, primaryMuscle: .shoulders,                                  localizationKey: "exercise.name.kettlebellAlternatingPress"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Press Liegend",      equipment: .kettlebell, primaryMuscle: .chest,                                     localizationKey: "exercise.name.kettlebellAlternatingPressLying"),
-        ExerciseTemplateSpec(name: "Kettlebell Alternating Row",                equipment: .kettlebell, primaryMuscle: .back,                                      localizationKey: "exercise.name.kettlebellAlternatingRow",           movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Kettlebell Bottoms-Up Clean",               equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellBottomsUpClean"),
+        ExerciseTemplateSpec(name: "Kettlebell Advanced Windmill",              equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAdvancedWindmill",         equipmentRequirement: .item(.kettlebell)),
+        // Unabhaengiges Review PR #309: Anleitung verlangt
+        // ausdruecklich "a kettlebell in each hand" / "zwei Kettlebells" —
+        // beide Haende sind durchgehend belegt, auch wenn je Wiederholung
+        // nur eine Seite bewegt wird. `minimumCount: 2` statt 1.
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Hang Clean",         equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellAlternatingHangClean",     equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Press",              equipment: .kettlebell, primaryMuscle: .shoulders,                                  localizationKey: "exercise.name.kettlebellAlternatingPress",         equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Press (Lying)",      equipment: .kettlebell, primaryMuscle: .chest,                                     localizationKey: "exercise.name.kettlebellAlternatingPressLying",    equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
+        ExerciseTemplateSpec(name: "Kettlebell Alternating Row",                equipment: .kettlebell, primaryMuscle: .back,                                      localizationKey: "exercise.name.kettlebellAlternatingRow",           equipmentRequirement: .item(.kettlebell, minimumCount: 2), movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Kettlebell Bottoms-Up Clean",               equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellBottomsUpClean",           equipmentRequirement: .item(.kettlebell)),
         ExerciseTemplateSpec(name: "Kettlebell Double Hang Clean",              equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleHangClean",   equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Double Jerk",                    equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleJerk",        equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Double Snatch",                  equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleSnatch",      equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Double Windmill",                equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .advanced,     localizationKey: "exercise.name.kettlebellDoubleWindmill",    equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Kettlebell Figure 8",                       equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellFigure8"),
-        ExerciseTemplateSpec(name: "Kettlebell Hang Clean",                     equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellHangClean"),
-        ExerciseTemplateSpec(name: "Kettlebell Lunge mit Durchreichen",         equipment: .kettlebell, primaryMuscle: .quads,     difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellLungePassing"),
+        ExerciseTemplateSpec(name: "Kettlebell Figure 8",                       equipment: .kettlebell, primaryMuscle: .core,      difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellFigure8",                   equipmentRequirement: .item(.kettlebell)),
+        ExerciseTemplateSpec(name: "Kettlebell Hang Clean",                     equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellHangClean",                 equipmentRequirement: .item(.kettlebell)),
+        ExerciseTemplateSpec(name: "Kettlebell Lunge with Pass-Through",        equipment: .kettlebell, primaryMuscle: .quads,     difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellLungePassing",              equipmentRequirement: .item(.kettlebell)),
         ExerciseTemplateSpec(name: "Kettlebell Seesaw Press",                   equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellSeesawPress",       equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Kettlebell Two Arm Clean",                  equipment: .kettlebell, primaryMuscle: .shoulders, difficultyLevel: .intermediate, localizationKey: "exercise.name.kettlebellTwoArmClean",       equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
-        ExerciseTemplateSpec(name: "Kettlebell Rudern (beide Arme)",            equipment: .kettlebell, primaryMuscle: .back,                                      localizationKey: "exercise.name.kettlebellRowBothArms",       equipmentRequirement: .item(.kettlebell, minimumCount: 2),
+        ExerciseTemplateSpec(name: "Kettlebell Row (Both Arms)",                equipment: .kettlebell, primaryMuscle: .back,                                      localizationKey: "exercise.name.kettlebellRowBothArms",       equipmentRequirement: .item(.kettlebell, minimumCount: 2),
                              movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Kettlebell Schulterdrücken Sitzend (beide Arme)", equipment: .kettlebell, primaryMuscle: .shoulders,                           localizationKey: "exercise.name.kettlebellSeatedPressDoubleArm", equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
+        ExerciseTemplateSpec(name: "Kettlebell Seated Press (Double Arm)", equipment: .kettlebell, primaryMuscle: .shoulders,                           localizationKey: "exercise.name.kettlebellSeatedPressDoubleArm", equipmentRequirement: .item(.kettlebell, minimumCount: 2)),
 
         // Barbell
-        ExerciseTemplateSpec(name: "Schulterdrücken (LH, sitzend)",            equipment: .barbell,    primaryMuscle: .shoulders, localizationKey: "exercise.name.barbellSeatedShoulderPress",  equipmentRequirement: .all([.item(.barbell), .item(.adjustableBench)])),
-        ExerciseTemplateSpec(name: "Upright Row (LH)",                          equipment: .barbell,    primaryMuscle: .shoulders, localizationKey: "exercise.name.barbellUprightRow",            equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Pullover (LH)",                             equipment: .barbell,    primaryMuscle: .back,      localizationKey: "exercise.name.barbellPullover",              equipmentRequirement: .all([.item(.barbell), .item(.flatBench)])),
+        ExerciseTemplateSpec(name: "Barbell Seated Shoulder Press",            equipment: .barbell,    primaryMuscle: .shoulders, localizationKey: "exercise.name.barbellSeatedShoulderPress",  equipmentRequirement: .all([.item(.barbell), .item(.adjustableBench)])),
+        ExerciseTemplateSpec(name: "Barbell Upright Row",                       equipment: .barbell,    primaryMuscle: .shoulders, localizationKey: "exercise.name.barbellUprightRow",            equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Barbell Pullover",                          equipment: .barbell,    primaryMuscle: .back,      localizationKey: "exercise.name.barbellPullover",              equipmentRequirement: .all([.item(.barbell), .item(.flatBench)])),
 
         // Dumbbell
 
         // Cable
-        ExerciseTemplateSpec(name: "Hammer Curl Kabel (Seil)",                  equipment: .cable,      primaryMuscle: .biceps,    localizationKey: "exercise.name.cableRopeHammerCurl"),
-        ExerciseTemplateSpec(name: "Kabelzug Tiefrudern",                       equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLowRow",
-                             movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Kabelzug Schulterdrücken",                  equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableShoulderPress"),
-        ExerciseTemplateSpec(name: "Kabelzug Rudern (stehend)",                 equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableStandingRow",
-                             movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Kabelzug Frontheben",                       equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableFrontRaise"),
-        ExerciseTemplateSpec(name: "Kabelzug Latissimus Strecken",              equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLatStretch"),
-        ExerciseTemplateSpec(name: "Kabelzug Rudern EZ",                        equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableEZRow",
-                             movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Cable Rope Hammer Curl",                    equipment: .cable,      primaryMuscle: .biceps,    localizationKey: "exercise.name.cableRopeHammerCurl",                equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Low Seated Row",                      equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLowRow",
+                             equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Cable Shoulder Press",                      equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableShoulderPress",                 equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Standing Row",                        equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableStandingRow",
+                             equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
+        ExerciseTemplateSpec(name: "Cable Front Raise",                         equipment: .cable,      primaryMuscle: .shoulders, localizationKey: "exercise.name.cableFrontRaise",                    equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Straight-Arm Pulldown",                         equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableLatStretch",                    equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Seated Wide-Grip Row",                equipment: .cable,      primaryMuscle: .back,      localizationKey: "exercise.name.cableEZRow",
+                             equipmentRequirement: .item(.cableStation), movementPattern: .horizontalPull),
 
         // Bodyweight / Plyometrics
-        ExerciseTemplateSpec(name: "3/4 Sit-Up",                                 equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner,    localizationKey: "exercise.name.threeQuarterSitUp"),
+        ExerciseTemplateSpec(name: "3/4 Sit-Up",                                 equipment: .bodyweight, primaryMuscle: .core,      difficultyLevel: .beginner,    localizationKey: "exercise.name.threeQuarterSitUp",                  equipmentRequirement: .all([])),
 
-        // Kettlebell (Programm-Template-Referenzen)
-    // ── NEU: 90 Übungen aus uebungen.txt + exercises-gifs ──────────────
-        ExerciseTemplateSpec(name: "Kabelzug Flyes unten", equipment: .cable, primaryMuscle: .chest, localizationKey: "exercise.name.cableLowFly", equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Kabelzug Flyes stehend", equipment: .cable, primaryMuscle: .chest, localizationKey: "exercise.name.cableStandingFly", equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Liegestütz abwärts", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.declinePushUp", equipmentRequirement: .all([]),
+        ExerciseTemplateSpec(name: "Cable Low Fly", equipment: .cable, primaryMuscle: .chest, localizationKey: "exercise.name.cableLowFly", equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Standing Fly", equipment: .cable, primaryMuscle: .chest, localizationKey: "exercise.name.cableStandingFly", equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Decline Push-Up", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.declinePushUp", equipmentRequirement: .all([]),
                              baselineMinBand: .low),
-        ExerciseTemplateSpec(name: "Liegestütz aufwärts", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.inclinePushUp", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Dips Brust (Stange)", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.chestDipBar", equipmentRequirement: .item(.pullUpBar)),
-        ExerciseTemplateSpec(name: "Dips weiter Griff (Brust)", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.wideGripChestDip", equipmentRequirement: .item(.pullUpBar)),
-        ExerciseTemplateSpec(name: "Rudern einarmig vorgebeugt (LH)", equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.barbellOneArmBentOverRow", equipmentRequirement: .item(.barbell),
+        ExerciseTemplateSpec(name: "Incline Push-Up", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.inclinePushUp", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Chest Dip (Bar)", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.chestDipBar", equipmentRequirement: .item(.pullUpBar)),
+        ExerciseTemplateSpec(name: "Wide-Grip Chest Dip", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.wideGripChestDip", equipmentRequirement: .item(.pullUpBar)),
+        ExerciseTemplateSpec(name: "Barbell One-Arm Bent-Over Row", equipment: .barbell, primaryMuscle: .back, localizationKey: "exercise.name.barbellOneArmBentOverRow", equipmentRequirement: .item(.barbell),
                              movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Latzug voll (Kabel)", equipment: .cable, primaryMuscle: .back, localizationKey: "exercise.name.cableLatPulldownFull", equipmentRequirement: .item(.cableStation),
+        ExerciseTemplateSpec(name: "Cable Lat Pulldown (Full ROM)", equipment: .cable, primaryMuscle: .back, localizationKey: "exercise.name.cableLatPulldownFull", equipmentRequirement: .item(.cableStation),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Latzug (Kabel)", equipment: .cable, primaryMuscle: .back, localizationKey: "exercise.name.cablePulldown", equipmentRequirement: .item(.cableStation),
+        ExerciseTemplateSpec(name: "Cable Pulldown", equipment: .cable, primaryMuscle: .back, localizationKey: "exercise.name.cablePulldown", equipmentRequirement: .item(.cableStation),
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "Klimmzug Supinationsgriff", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.reverseGripPullUp", equipmentRequirement: .item(.pullUpBar),
+        ExerciseTemplateSpec(name: "Reverse-Grip Pull-Up", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.reverseGripPullUp", equipmentRequirement: .item(.pullUpBar),
                              baselineMinBand: .low,
                              movementPattern: .verticalPull),
-        ExerciseTemplateSpec(name: "TRX Rudern", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.suspendedRow", equipmentRequirement: .item(.pullUpBar),
+        ExerciseTemplateSpec(name: "Suspended Row (TRX)", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.suspendedRow", equipmentRequirement: .item(.pullUpBar),
                              movementPattern: .horizontalPull),
-        ExerciseTemplateSpec(name: "Latzug vorn (Maschine)", equipment: .machine, primaryMuscle: .back, localizationKey: "exercise.name.leverFrontPulldown", equipmentRequirement: .item(.machineStation),
+        ExerciseTemplateSpec(name: "Machine Front Pulldown", equipment: .machine, primaryMuscle: .back, localizationKey: "exercise.name.leverFrontPulldown", equipmentRequirement: .item(.machineStation),
                              movementPattern: .verticalPull),
         ExerciseTemplateSpec(name: "Hyperextension", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.hyperextension", equipmentRequirement: .all([]),
                              movementPattern: .spinalExtension),
-        ExerciseTemplateSpec(name: "Smith Press stehend", equipment: .machine, primaryMuscle: .shoulders, localizationKey: "exercise.name.smithStandingMilitaryPress", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Seitheben einarmig (KH)", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellOneArmLateralRaise", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Hinteres Seitheben (KH)", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellRearFly", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Reverse Flyes Schräg (KH)", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellInclineRearLateralRaise", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Einarmiges Overhead Carry (KH)", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellSingleArmOverheadCarry", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Reverse Flyes Maschine", equipment: .machine, primaryMuscle: .shoulders, localizationKey: "exercise.name.leverSeatedReverseFly", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Bizeps-Curl alternierend (LH)", equipment: .barbell, primaryMuscle: .biceps, localizationKey: "exercise.name.barbellAlternateBicepsCurl", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Bizeps-Curl Schräg vorgebeugt (LH)", equipment: .barbell, primaryMuscle: .biceps, localizationKey: "exercise.name.barbellProneInclineCurl", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Bizeps-Curl alternierend (KH)", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellAlternateBicepsCurl", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Bizeps-Curl sitzend (KH)", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellSeatedBicepCurl", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Cross-Body Hammer Curl (KH)", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellCrossBodyHammerCurl", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Skull Crusher enger Griff (LH)", equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.barbellSkullCrusherCloseGrip", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Trizeps Overhead Extension sitzend (LH)", equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.barbellSeatedTricepsExtension", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Trizeps Overhead Extension stehend (LH)", equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.barbellStandingTricepsExtension", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Trizepsdrücken Stange (Kabel)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cablePushdownBar", equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Trizepsdrücken Seil (Kabel)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cablePushdownRope", equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Trizeps Overhead Seil (Kabel)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cableOverheadTricepsExtRope", equipmentRequirement: .item(.cableStation)),
-        ExerciseTemplateSpec(name: "Trizeps Extension stehend (KH)", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellStandingTricepsExt", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Skull Crusher (KH)", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellLyingTricepsExt", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Curl einarmig (KH)", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellOneArmWristCurl", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Handgelenk-Roller", equipment: .bodyweight, primaryMuscle: .biceps, localizationKey: "exercise.name.wristRoller", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Kniebeuge tief (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellFullSquat", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Front-Kniebeuge Clean-Griff (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellCleanGripFrontSquat", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Walking Ausfallschritt", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.walkingLunge", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Floor Back Extension", equipment: .bodyweight, primaryMuscle: .back,
+                             difficultyLevel: .beginner,
+                             localizationKey: "exercise.name.floorBackExtension",
+                             equipmentRequirement: .all([]),
+                             movementPattern: .spinalExtension),
+        ExerciseTemplateSpec(name: "Smith Machine Standing Press", equipment: .machine, primaryMuscle: .shoulders, localizationKey: "exercise.name.smithStandingMilitaryPress", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Dumbbell One-Arm Lateral Raise", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellOneArmLateralRaise", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Rear Delt Fly", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellRearFly", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Incline Rear Lateral Raise", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellInclineRearLateralRaise", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Single-Arm Overhead Carry", equipment: .dumbbell, primaryMuscle: .shoulders, localizationKey: "exercise.name.dumbbellSingleArmOverheadCarry", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Machine Reverse Fly", equipment: .machine, primaryMuscle: .shoulders, localizationKey: "exercise.name.leverSeatedReverseFly", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Barbell Alternating Curl", equipment: .barbell, primaryMuscle: .biceps, localizationKey: "exercise.name.barbellAlternateBicepsCurl", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Barbell Prone Incline Curl", equipment: .barbell, primaryMuscle: .biceps, localizationKey: "exercise.name.barbellProneInclineCurl", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Alternating Curl", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellAlternateBicepsCurl", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Seated Curl", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellSeatedBicepCurl", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Cross-Body Hammer Curl", equipment: .dumbbell, primaryMuscle: .biceps, localizationKey: "exercise.name.dumbbellCrossBodyHammerCurl", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Barbell Close-Grip Skull Crusher", equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.barbellSkullCrusherCloseGrip", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Barbell Seated Overhead Triceps Extension", equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.barbellSeatedTricepsExtension", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Barbell Standing Overhead Triceps Extension", equipment: .barbell, primaryMuscle: .triceps, localizationKey: "exercise.name.barbellStandingTricepsExtension", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Cable Pushdown (Bar)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cablePushdownBar", equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Pushdown (Rope)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cablePushdownRope", equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Cable Overhead Triceps Ext. (Rope)", equipment: .cable, primaryMuscle: .triceps, localizationKey: "exercise.name.cableOverheadTricepsExtRope", equipmentRequirement: .item(.cableStation)),
+        ExerciseTemplateSpec(name: "Dumbbell Standing Triceps Extension", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellStandingTricepsExt", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Lying Triceps Extension", equipment: .dumbbell, primaryMuscle: .triceps, localizationKey: "exercise.name.dumbbellLyingTricepsExt", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Dumbbell One-Arm Wrist Curl", equipment: .dumbbell, primaryMuscle: .biceps,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.dumbbellOneArmWristCurl", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Wrist Roller", equipment: .bodyweight, primaryMuscle: .biceps,
+                             systemicFatigueFactor: 0.05, localMuscleDamageFactor: 0.15, cnsDemandFactor: 0.05, axialLoadFactor: 0.00, technicalComplexityFactor: 0.15, recoveryClass: .low,
+                             localizationKey: "exercise.name.wristRoller", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Barbell Full Squat", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellFullSquat", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Barbell Clean-Grip Front Squat", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellCleanGripFrontSquat", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Walking Lunge", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.walkingLunge", equipmentRequirement: .all([])),
         ExerciseTemplateSpec(name: "Split Squat", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.splitSquat", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Beinpresse 45°", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.sled45LegPress", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Beinpresse 45° weiter Stand", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.sled45LegWidePress", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Glute Bridge (auf Bank)", equipment: .bodyweight, primaryMuscle: .glutes, localizationKey: "exercise.name.gluteBridgeBench", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Einbeiniges Kreuzheben (KH)", equipment: .dumbbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.dumbbellSingleLegDeadlift", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "Steifbeiniges Kreuzheben (LH)", equipment: .barbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.barbellStraightLegDeadlift", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Overhead Kniebeuge (LH)", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellOverheadSquat", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Steifbeiniges Kreuzheben (KH)", equipment: .dumbbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.dumbbellStiffLegDeadlift", equipmentRequirement: .item(.dumbbell)),
-        ExerciseTemplateSpec(name: "TRX Split Squat", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.suspendedSplitSquat", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Wadenheben (Stufe)", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.stairCaseCalfRaise", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Wadenpresse 45°", equipment: .machine, primaryMuscle: .calves, localizationKey: "exercise.name.sled45CalfPress", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Wadenpresse Schrägpresse", equipment: .machine, primaryMuscle: .calves, localizationKey: "exercise.name.sledCalfPressLegPress", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Wadenheben Esel", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.donkeyCalfRaise", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "45° Leg Press", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.sled45LegPress", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "45° Wide-Stance Leg Press", equipment: .machine, primaryMuscle: .quads, localizationKey: "exercise.name.sled45LegWidePress", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Glute Bridge (on Bench)", equipment: .bodyweight, primaryMuscle: .glutes, localizationKey: "exercise.name.gluteBridgeBench", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Dumbbell Single-Leg Deadlift", equipment: .dumbbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.dumbbellSingleLegDeadlift", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Barbell Straight-Leg Deadlift", equipment: .barbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.barbellStraightLegDeadlift", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Barbell Overhead Squat", equipment: .barbell, primaryMuscle: .quads, localizationKey: "exercise.name.barbellOverheadSquat", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Dumbbell Stiff-Leg Deadlift", equipment: .dumbbell, primaryMuscle: .hamstrings, localizationKey: "exercise.name.dumbbellStiffLegDeadlift", equipmentRequirement: .item(.dumbbell)),
+        ExerciseTemplateSpec(name: "Suspended Split Squat", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.suspendedSplitSquat", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Calf Raise (Staircase)", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.stairCaseCalfRaise", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "45° Calf Press", equipment: .machine, primaryMuscle: .calves, localizationKey: "exercise.name.sled45CalfPress", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Sled Leg Press Calf Raise", equipment: .machine, primaryMuscle: .calves, localizationKey: "exercise.name.sledCalfPressLegPress", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Donkey Calf Raise", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.donkeyCalfRaise", equipmentRequirement: .all([])),
         ExerciseTemplateSpec(name: "Dead Bug", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.deadBug", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Russian Twist (gewichtet)", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.weightedRussianTwist", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Beinheben gestreckt (hängend)", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.hangingStraightLegRaise", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Beinheben senkrecht (Dips-Stange)", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.verticalLegRaise", equipmentRequirement: .item(.pullUpBar)),
-        ExerciseTemplateSpec(name: "Beinheben gestreckt (Stütz)", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.captainsChairStraightLegRaise", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Plank mit Rotation", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.frontPlankWithTwist", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Schräger Seitstütz", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.inclineSidePlank", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Plank (gewichtet)", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.weightedFrontPlank", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Crunch schräg", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.crossBodyCrunch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Fahrradcrunch (Band)", equipment: .band, primaryMuscle: .core, localizationKey: "exercise.name.bandBicycleCrunch", equipmentRequirement: .item(.resistanceBand)),
-        ExerciseTemplateSpec(name: "Jackknife Sit-up", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.jackknifeSitUp", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Rollout stehend", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.standingWheelRollout", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Rollout (LH)", equipment: .barbell, primaryMuscle: .core, localizationKey: "exercise.name.barbellRollout", equipmentRequirement: .item(.barbell)),
-        ExerciseTemplateSpec(name: "Body Saw (Rolle)", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.rollerBodySaw", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Weighted Russian Twist", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.weightedRussianTwist", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Hanging Straight Leg Raise", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.hangingStraightLegRaise", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Vertical Leg Raise", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.verticalLegRaise", equipmentRequirement: .item(.pullUpBar)),
+        ExerciseTemplateSpec(name: "Captain's Chair Straight Leg Raise", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.captainsChairStraightLegRaise", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Plank with Twist", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.frontPlankWithTwist", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Incline Side Plank", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.inclineSidePlank", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Weighted Plank", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.weightedFrontPlank", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Cross-Body Crunch", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.crossBodyCrunch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Band Bicycle Crunch", equipment: .band, primaryMuscle: .core, localizationKey: "exercise.name.bandBicycleCrunch", equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Jackknife Sit-Up", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.jackknifeSitUp", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Standing Wheel Rollout", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.standingWheelRollout", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Barbell Rollout", equipment: .barbell, primaryMuscle: .core, localizationKey: "exercise.name.barbellRollout", equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Roller Body Saw", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.rollerBodySaw", equipmentRequirement: .all([])),
         ExerciseTemplateSpec(name: "Butt-Ups", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.buttUps", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Beinheben sitzend", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.seatedLegRaise", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Hängender Pike", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.hangingPike", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "TRX Fallout", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.suspendedAbdominalFallout", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Seilspringen", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.jumpRope", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Crosstrainer (Rad)", equipment: .machine, primaryMuscle: .core, localizationKey: "exercise.name.cycleCrossTrainer", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Ergometer leicht", equipment: .machine, primaryMuscle: .core, localizationKey: "exercise.name.stationaryBikeWalk", equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Bärenkrabbeln", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.bearCrawl", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Skater-Sprünge", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.skaterHops", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Hampelmann", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.starJump", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Knieheben an der Wand", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.highKneeAgainstWall", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Oberschenkel-Dehnung", equipment: .bodyweight, primaryMuscle: .hamstrings, localizationKey: "exercise.name.hamstringStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Wadendehnung (an der Wand)", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.calfStretchWall", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Wadendehnung Schritt (an der Wand)", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.calfPushStretchWall", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Hüftbeuger-Dehnung (Ball)", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.hipFlexorStretchBall", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Lat-Dehnung (kniend)", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.kneelingLatStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Brust-Dehnung (Ball)", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.chestStretchBall", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Trizeps-Dehnung", equipment: .bodyweight, primaryMuscle: .triceps, localizationKey: "exercise.name.overheadTricepsStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Nacken-Dehnung seitlich", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.neckSideStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Piriformis-Dehnung sitzend", equipment: .bodyweight, primaryMuscle: .glutes, localizationKey: "exercise.name.seatedPiriformisStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Läufer-Dehnung", equipment: .bodyweight, primaryMuscle: .hamstrings, localizationKey: "exercise.name.runnersStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Wirbelsäulen-Dehnung", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.spineStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Brust-Rücken-Dehnung", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.backPecStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Brust-Dehnung hinter Kopf", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.behindHeadChestStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Rücken-Dehnung sitzend", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.seatedLowerBackStretch", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Peroneus-Dehnung", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.peronealsStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Seated Leg Raise", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.seatedLegRaise", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Hanging Pike", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.hangingPike", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Suspended Abdominal Fallout", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.suspendedAbdominalFallout", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Jump Rope", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.jumpRope", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Cross Trainer (Cycling)", equipment: .machine, primaryMuscle: .core, localizationKey: "exercise.name.cycleCrossTrainer", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Stationary Bike (Easy)", equipment: .machine, primaryMuscle: .core, localizationKey: "exercise.name.stationaryBikeWalk", equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Bear Crawl", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.bearCrawl", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Skater Hops", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.skaterHops", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Star Jump", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.starJump", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "High Knee Against Wall", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.highKneeAgainstWall", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Hamstring Stretch", equipment: .bodyweight, primaryMuscle: .hamstrings, localizationKey: "exercise.name.hamstringStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Calf Stretch (Wall)", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.calfStretchWall", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Calf Push Stretch (Wall)", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.calfPushStretchWall", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Hip Flexor Stretch (Ball)", equipment: .bodyweight, primaryMuscle: .quads, localizationKey: "exercise.name.hipFlexorStretchBall", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Kneeling Lat Stretch", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.kneelingLatStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Chest Stretch (Ball)", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.chestStretchBall", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Overhead Triceps Stretch", equipment: .bodyweight, primaryMuscle: .triceps, localizationKey: "exercise.name.overheadTricepsStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Neck Side Stretch", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.neckSideStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Seated Piriformis Stretch", equipment: .bodyweight, primaryMuscle: .glutes, localizationKey: "exercise.name.seatedPiriformisStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Runner's Stretch", equipment: .bodyweight, primaryMuscle: .hamstrings, localizationKey: "exercise.name.runnersStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Spine Stretch", equipment: .bodyweight, primaryMuscle: .core, localizationKey: "exercise.name.spineStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Back & Pec Stretch", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.backPecStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Behind-Head Chest Stretch", equipment: .bodyweight, primaryMuscle: .chest, localizationKey: "exercise.name.behindHeadChestStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Seated Lower Back Stretch", equipment: .bodyweight, primaryMuscle: .back, localizationKey: "exercise.name.seatedLowerBackStretch", equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Peroneals Stretch", equipment: .bodyweight, primaryMuscle: .calves, localizationKey: "exercise.name.peronealsStretch", equipmentRequirement: .all([])),
 
     ]
 
-    public static let alternatives: [String: [EnvironmentType: String]] = [
+    public static let alternatives: [ExerciseSlug: [EnvironmentType: ExerciseSlug]] = validated([
         // ── CHEST ──────────────────────────────────────────────────────────
-        "Bankdrücken": [
-            .homeGym:     "Bankdrücken (KH)",
-            .noEquipment: "Liegestütze"
+        "benchpress": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Schrägbankdrücken (aufwärts)": [
-            .homeGym:     "Schrägbankdrücken aufwärts (KH)",
-            .noEquipment: "Pike Liegestütze"
+        "inclineBenchPress": [
+            .homeGym:     "pikePushup",
+            .noEquipment: "pikePushup"
         ],
-        "Schrägbankdrücken (abwärts)": [
-            .homeGym:     "Bankdrücken (KH)",
-            .noEquipment: "Liegestütz abwärts"
+        "declineBenchPress": [
+            .homeGym:     "declinePushUp",
+            .noEquipment: "declinePushUp"
         ],
-        "Bankdrücken (KH)": [
-            .noEquipment: "Liegestütze"
+        "dumbbellBenchPress": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Flyes flach (KH)": [
-            .noEquipment: "Breite Liegestütze"
+        "dumbbellFlyFlat": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
 
         // ── BACK ───────────────────────────────────────────────────────────
-        "Kreuzheben (konventionell)": [
-            .homeGym:     "Rumänisches Kreuzheben (KH)",
-            .noEquipment: "Glute Bridge (BW)"
+        "deadlift": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "gluteBridge"
         ],
-        "Rumänisches Kreuzheben": [
-            .homeGym:     "Rumänisches Kreuzheben (KH)",
-            .noEquipment: "Hip Thrust (BW)"
+        "romanianDeadlift": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Rudern vorgebeugt": [
-            .homeGym:     "Rudern einarmig (KH)"
+        "barbellrow": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Pendlay Row": [
-            .homeGym:     "Rudern einarmig (KH)"
+        "pendlayRow": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
 
         // ── SHOULDERS ──────────────────────────────────────────────────────
-        "Schulterdrücken (stehend)": [
-            .homeGym:     "Schulterdrücken (KH)",
-            .noEquipment: "Pike Liegestütze"
+        "overheadpress": [
+            .homeGym:     "dumbbellShoulderPress",
+            .noEquipment: "pikePushup"
         ],
-        "Push Press": [
-            .homeGym:     "Schulterdrücken (KH)",
-            .noEquipment: "Handstand-Liegestütze"
+        "dumbbellPushPress": [
+            .noEquipment: "handstandPushup"
         ],
-        "Nackendrücken": [
-            .homeGym:     "Schulterdrücken (KH)",
-            .noEquipment: "Pike Liegestütze"
+        "behindNeckPress": [
+            .homeGym:     "dumbbellShoulderPress",
+            .noEquipment: "pikePushup"
         ],
-        "Schulterdrücken (KH)": [
-            .noEquipment: "Pike Liegestütze"
+        "dumbbellShoulderPress": [
+            .noEquipment: "pikePushup"
         ],
 
         // ── LEGS · QUADS ───────────────────────────────────────────────────
-        "Kniebeuge": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Kniebeuge (BW)"
+        "squat": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightSquat"
         ],
-        "Front Squat": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Kniebeuge (BW)"
+        "frontSquat": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightSquat"
         ],
-        "Goblet Squat": [
-            .noEquipment: "Kniebeuge (BW)"
+        "gobletSquat": [
+            .noEquipment: "bodyweightSquat"
         ],
-        "Bulgarische Kniebeuge (KH)": [
-            .noEquipment: "Ausfallschritte (BW)"
+        "bulgarianSplitSquatDB": [
+            .noEquipment: "bodyweightLunge"
         ],
-        "Ausfallschritte (LH)": [
-            .homeGym:     "Ausfallschritte (KH)",
-            .noEquipment: "Ausfallschritte (BW)"
+        "barbellLunge": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightLunge"
         ],
-        "Ausfallschritte (KH)": [
-            .noEquipment: "Ausfallschritte (BW)"
+        "dumbbellLunge": [
+            .noEquipment: "bodyweightLunge"
         ],
 
         // ── LEGS · HAMSTRINGS / GLUTES ────────────────────────────────────
-        "Hip Thrust (LH)": [
-            .homeGym:     "Hip Thrust (BW)",
-            .noEquipment: "Hip Thrust (BW)"
-        ],
-        "Good Morning": [
-            .homeGym:     "Rumänisches Kreuzheben (KH)",
-            .noEquipment: "Hip Thrust (BW)"
+        "goodMorning": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
 
         // ── CALVES ─────────────────────────────────────────────────────────
-        "Wadenheben (stehend, LH)": [
-            .homeGym:     "Wadenheben (BW)",
-            .noEquipment: "Wadenheben (BW)"
+        "barbellStandingCalfRaise": [
+            .homeGym:     "bodyweightCalfRaise",
+            .noEquipment: "bodyweightCalfRaise"
         ],
 
         // ── ARMS ───────────────────────────────────────────────────────────
-        "Bizeps-Curl (LH)": [
-            .homeGym:     "Band Curls",
-            .noEquipment: "Liegestütze"
+        "barbellCurl": [
+            .homeGym:     "bandCurl",
+            .noEquipment: "pushup"
         ],
-        "Skull Crusher": [
-            .homeGym:     "Diamant-Liegestütze",
-            .noEquipment: "Diamant-Liegestütze"
+        "skullCrusher": [
+            .homeGym:     "diamondPushup",
+            .noEquipment: "diamondPushup"
         ],
-        "Enges Bankdrücken": [
-            .homeGym:     "Diamant-Liegestütze",
-            .noEquipment: "Diamant-Liegestütze"
+        "closeGripBenchPress": [
+            .homeGym:     "diamondPushup",
+            .noEquipment: "diamondPushup"
         ],
 
         // ── MACHINES · CHEST ────────────────────────────────────────────────
-        "Brustpresse (Maschine)": [
-            .homeGym:     "Bankdrücken (KH)",
-            .noEquipment: "Liegestütze"
+        "machineInnerChestPress": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Cable Crossover": [
-            .homeGym:     "Flyes flach (KH)",
-            .noEquipment: "Breite Liegestütze"
-        ],
-        "Flys (Maschine / Butterfly)": [
-            .homeGym:     "Flyes flach (KH)",
-            .noEquipment: "Breite Liegestütze"
+        "cableCrossover": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
 
         // ── MACHINES / CABLES · BACK ────────────────────────────────────────
-        "Latzug (breit)": [
-            .homeGym:     "Rudern einarmig (KH)"
-        ],
-        "Latzug (eng)": [
-            .homeGym:     "Chest Supported Row (KH)"
-        ],
-        "Rudern (Maschine)": [
-            .homeGym:     "Rudern einarmig (KH)"
+        "latPulldownClose": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
 
         // ── MACHINES / CABLES · SHOULDERS ──────────────────────────────────
-        "Seitheben (Kabel)": [
-            .homeGym:     "Seitheben",
-            .noEquipment: "Pike Liegestütze"
+        "leverSeatedReverseFly": [
+            .homeGym:     "reverseFlyDB"
         ],
-        "Face Pulls": [
-            .homeGym:     "Reverse Flyes (KH)"
-        ],
-        "Reverse Flys (Maschine)": [
-            .homeGym:     "Reverse Flyes (KH)"
-        ],
-        "Schulterdrücken (Maschine)": [
-            .homeGym:     "Schulterdrücken (KH)",
-            .noEquipment: "Pike Liegestütze"
+        "shoulderPressMachine": [
+            .homeGym:     "dumbbellShoulderPress",
+            .noEquipment: "pikePushup"
         ],
 
         // ── MACHINES · LEGS (QUADS) ────────────────────────────────────────
-        "Beinpresse": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Kniebeuge (BW)"
+        "legpress": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightSquat"
         ],
-        // DEL-091: Beinstrecker -> Sissy Squats war fuer Anfaenger im
-        // Urlaubs-Modus gefaehrlich (extreme Knie-Belastung). "Ausfallschritte
-        // (BW)" als sichere Verbund-Variante, trifft die Quads aehnlich
-        // einseitig ohne Knie-Trauma-Risiko.
-        "Beinstrecker (Maschine)": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Ausfallschritte (BW)"
+        // Kein Sissy Squat als Ersatz: zu hohe Knielast fuer Einsteiger.
+        "legExtension": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightLunge"
         ],
-        "Beinstrecker": [
-            .homeGym:     "Goblet Squat",
-            .noEquipment: "Ausfallschritte (BW)"
-        ],
-        "Hackenschmidt-Kniebeuge (Maschine)": [
-            .homeGym:     "Ausfallschritte (KH)",
-            .noEquipment: "Kniebeuge (BW)"
+        "hackSquat": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightSquat"
         ],
 
         // ── MACHINES · LEGS (HAMSTRINGS / GLUTES) ──────────────────────────
-        "Beinbeuger (sitzend)": [
-            .homeGym:     "Rumänisches Kreuzheben (KH)",
-            .noEquipment: "Hip Thrust (BW)"
+        "seatedLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
-        "Beinbeuger (liegend)": [
-            .homeGym:     "Rumänisches Kreuzheben (KH)",
-            .noEquipment: "Hip Thrust (BW)"
-        ],
-        "Hip Thrust (Maschine)": [
-            .homeGym:     "Hip Thrust (BW)",
-            .noEquipment: "Hip Thrust (BW)"
+        "lyingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
         ],
 
         // ── CABLES · ARMS ──────────────────────────────────────────────────
-        "Trizeps-Drücken (Kabel)": [
-            .homeGym:     "Trizepskickback (KH)",
-            .noEquipment: "Diamant-Liegestütze"
-        ],
-        "Trizeps-Drücken über Kopf (Kabel)": [
-            .homeGym:     "Trizeps Extension stehend (KH)",
-            .noEquipment: "Diamant-Liegestütze"
-        ],
-        "Bizepscurls (Kabel)": [
-            .homeGym:     "Hammer Curl",
-            .noEquipment: "Liegestütze"
-        ],
-        "Preacher Curls": [
-            .homeGym:     "Konzentrations-Curl (KH)",
-            .noEquipment: "Liegestütze"
+        "preacherCurl": [
+            .homeGym:     "concentrationCurl",
+            .noEquipment: "pushup"
         ],
 
         // ── CABLES · CORE ──────────────────────────────────────────────────
-        "Crunches (Kabel)": [
-            .homeGym:     "Crunches (BW)",
-            .noEquipment: "Crunches (BW)"
+        "cableCrunch": [
+            .homeGym:     "crunch",
+            .noEquipment: "crunch"
         ],
-        // DEL-091: alternativer Name fuer denselben Lift (Templates nutzen
-        // unterschiedliche Schreibweisen — wir mappen beide).
-        "Kabel Crunch": [
-            .homeGym:     "Crunches (BW)",
-            .noEquipment: "Crunches (BW)"
-        ],
-        "Beinheben (hängend)": [
-            .homeGym:     "Beinheben (liegend)",
-            .noEquipment: "Beinheben (liegend)"
+        "hangingStraightLegRaise": [
+            .homeGym:     "lyingLegRaise",
+            .noEquipment: "lyingLegRaise"
         ],
 
-        // ── DEL-091: Fehlende Cable-Exercises aus den Plan-Templates ───────
-        // Diese Lifts waren bisher `.keep` (Sackgasse) im Migrator — der
-        // User landete im Urlaubs-Modus mit unveraenderten Kabel-Uebungen.
-        "Kabelrudern sitzend": [
-            .homeGym:     "Rudern einarmig (KH)"
+        // ── CABLES / MACHINES · TEMPLATE EXERCISES ───────────────────────────────
+        "seatedCableRow": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Face Pull": [
-            .homeGym:     "Reverse Flyes (KH)"
+        "cableLateralRaise": [
+            .homeGym:     "lateralRaise",
+            .noEquipment: "pikePushup"
         ],
-        "Kabel Seitheben": [
-            .homeGym:     "Seitheben",
-            .noEquipment: "Pike Liegestütze"
+        "cableCurl": [
+            .homeGym:     "hammerCurl",
+            .noEquipment: "pushup"
         ],
-        "Kabel Curl": [
-            .homeGym:     "Hammer Curl",
-            .noEquipment: "Liegestütze"
+        "tricepPushdown": [
+            .homeGym:     "dumbbellTricepKickback",
+            .noEquipment: "diamondPushup"
         ],
-        "Trizepsdrücken (Kabel)": [
-            .homeGym:     "Trizepskickback (KH)",
-            .noEquipment: "Diamant-Liegestütze"
+        "cableOverheadTricepExtension": [
+            .homeGym:     "dumbbellStandingTricepsExt",
+            .noEquipment: "diamondPushup"
         ],
-        "Trizepsstrecker über Kopf (Kabel)": [
-            .homeGym:     "Trizeps Extension stehend (KH)",
-            .noEquipment: "Diamant-Liegestütze"
+        "chestPressMachine": [
+            .homeGym:     "pushup",
+            .noEquipment: "pushup"
         ],
-        "Brustdrücken (Maschine)": [
-            .homeGym:     "Bankdrücken (KH)",
-            .noEquipment: "Liegestütze"
+        "pecDeck": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
-        "Pec Deck (Butterfly)": [
-            .homeGym:     "Flyes flach (KH)",
-            .noEquipment: "Breite Liegestütze"
-        ],
-        "Wadenpresse (sitzend)": [
-            .homeGym:     "Wadenheben (BW)",
-            .noEquipment: "Wadenheben (BW)"
-        ],
-        "Latzug (weit)": [
-            .homeGym:     "Rudern einarmig (KH)"
+        "seatedCalfRaise": [
+            .homeGym:     "bodyweightCalfRaise",
+            .noEquipment: "bodyweightCalfRaise"
         ],
 
-        // ── DEL-091: Symmetrische HomeGym → NoEquipment Pfade ──────────────
-        // KH-Uebungen muessen einen klaren BW-Pfad haben, wenn der User
-        // von HomeGym in den No-Equipment-Modus wechselt.
-        "Hammer Curl": [
-            .noEquipment: "Liegestütze"
+        // ── DUMBBELLS · BODYWEIGHT PATH ──────────────────────────────────────────
+        "hammerCurl": [
+            .noEquipment: "pushup"
         ],
-        "Bizeps-Curl (KH)": [
-            .noEquipment: "Liegestütze"
+        "bicepcurl": [
+            .noEquipment: "pushup"
         ],
-        "Schrägbankdrücken aufwärts (KH)": [
-            .noEquipment: "Pike Liegestütze"
+        "dumbbellInclineBenchPress": [
+            .homeGym:     "pikePushup",
+            .noEquipment: "pikePushup"
         ],
-        "Flyes Schrägbank (KH)": [
-            .noEquipment: "Breite Liegestütze"
+        "dumbbellFlyIncline": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
         ],
 
-        "Rumänisches Kreuzheben (KH)": [
-            .noEquipment: "Hip Thrust (BW)"
+        "dumbbellRDL": [
+            .noEquipment: "bodyweightHipThrust"
         ],
-        // (DEL-091: "Bulgarische Kniebeuge (KH)" steht bereits in
-        // LEGS · QUADS oben — Dictionary-Duplikat vermieden.)
-        "Hip Thrust (KH)": [
-            .noEquipment: "Hip Thrust (BW)"
+        "dumbbellSeatedCalfRaise": [
+            .noEquipment: "bodyweightCalfRaise"
         ],
-        "Wadenheben (KH)": [
-            .noEquipment: "Wadenheben (BW)"
+        "concentrationCurl": [
+            .noEquipment: "pushup"
         ],
-        "Konzentrations-Curl (KH)": [
-            .noEquipment: "Liegestütze"
+        "inclineDumbbellCurl": [
+            .noEquipment: "pushup"
         ],
-        "Schrägbank-Curl (KH)": [
-            .noEquipment: "Liegestütze"
+        "dumbbellStandingTricepsExt": [
+            .noEquipment: "diamondPushup"
         ],
-        "Trizeps Extension stehend (KH)": [
-            .noEquipment: "Diamant-Liegestütze"
+        "dumbbellTricepKickback": [
+            .noEquipment: "diamondPushup"
         ],
-        "Trizepskickback (KH)": [
-            .noEquipment: "Diamant-Liegestütze"
+        "cablePulldown": [
+            .homeGym:     "dumbbellBentOverRow"
         ],
-        "Latzug (Kabel)": [
-            .homeGym:     "Rudern einarmig (KH)"
+        "lateralRaise": [
+            .noEquipment: "pikePushup"
         ],
-        "Seitheben": [
-            .noEquipment: "Pike Liegestütze"
+
+        // ── MACHINES / CABLES · ADDITIONAL CATALOG ENTRIES ───────────────────────
+        "barbellHackSquat": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightSquat"
+        ],
+        "smithHackSquat": [
+            .homeGym:     "dumbbellLunge",
+            .noEquipment: "bodyweightSquat"
+        ],
+        "lyingLegExtension": [
+            .homeGym:     "gobletSquat",
+            .noEquipment: "bodyweightLunge"
+        ],
+        "standingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
+        ],
+        "cableStandingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
+        ],
+        "bandLyingLegCurl": [
+            .homeGym:     "dumbbellRDL",
+            .noEquipment: "bodyweightHipThrust"
+        ],
+        "verticalLegRaise": [
+            .homeGym:     "lyingLegRaise",
+            .noEquipment: "lyingLegRaise"
+        ],
+        "hangingLegRaise": [
+            .homeGym:     "lyingLegRaise",
+            .noEquipment: "lyingLegRaise"
+        ],
+        "neutralGripLatPulldown": [
+            .homeGym:     "dumbbellBentOverRow"
+        ],
+        "cableBarLateralPulldown": [
+            .homeGym:     "dumbbellBentOverRow"
+        ],
+        "cableLatPulldownFull": [
+            .homeGym:     "dumbbellBentOverRow"
+        ],
+        "leverFrontPulldown": [
+            .homeGym:     "dumbbellBentOverRow"
+        ],
+        "reverseCableFly": [
+            .homeGym:     "reverseFlyDB"
+        ],
+        "cableSupineReverseFly": [
+            .homeGym:     "reverseFlyDB"
+        ],
+        "cableCrossOverVariation": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
+        ],
+        "cableLowFly": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
+        ],
+        "cableStandingFly": [
+            .homeGym:     "widePushup",
+            .noEquipment: "widePushup"
+        ],
+        "treadmill": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
+        ],
+        "stairStepper": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
+        ],
+        "elliptical": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
+        ],
+        "cycleCrossTrainer": [
+            .homeGym:     "easyRun",
+            .noEquipment: "easyRun"
+        ],
+        "stationaryBike": [
+            .homeGym:     "cycling",
+            .noEquipment: "cycling"
+        ],
+        "stationaryBikeWalk": [
+            .homeGym:     "cycling",
+            .noEquipment: "cycling"
+        ],
+        "walkingInclineTreadmill": [
+            .homeGym:     "warmupWalk",
+            .noEquipment: "warmupWalk"
         ]
-    ]
+    ])
+
+    private static func validated(_ table: [ExerciseSlug: [EnvironmentType: ExerciseSlug]]) -> [ExerciseSlug: [EnvironmentType: ExerciseSlug]] {
+        #if DEBUG
+        for (source, targets) in table {
+            assert(bySlug[source] != nil, "alternatives: unbekannter Quell-Slug \(source)")
+            for target in targets.values {
+                assert(bySlug[target] != nil, "alternatives: unbekannter Ziel-Slug \(target) (Quelle \(source))")
+            }
+        }
+        #endif
+        return table
+    }
 
     /// Resolves the best alternative for `exerciseName` in `environment`. Returns:
     ///   - `.swap(spec)`: a different exercise should replace the old one
@@ -1144,50 +1316,147 @@ public enum ExerciseLibraryData {
     ///     a Warn-Indicator in the UI)
     ///   - `.stayCompatible`: the exercise is already compatible with the target
     ///     environment, no swap needed
+    ///
+    /// Reihenfolge der Ersatzsuche: kuratierter Eintrag in `alternatives`, dann (nur
+    /// `.homeGym`) die Heim-Suche `homeAlternative`. `.noEquipment` kennt bewusst nur
+    /// kuratierte Ersatzuebungen (siehe `HyperextensionAuditRegressionTests`).
+    /// `taken`: Namen, die der Tag schon traegt - ein Ersatz darf nie eine Dublette erzeugen.
+    ///
+    /// Namens-Bruecke fuer Aufrufer, die nur einen Namen halten (inkl. alter deutscher Namen); wer die Zeile
+    /// bereits einem Katalogeintrag zugeordnet hat, ruft `resolveAlternative(forSlug:...)` direkt.
     public static func resolveAlternative(
         forExerciseName name: String,
-        targetEnvironment env: EnvironmentType
+        targetEnvironment env: EnvironmentType,
+        excluding taken: Set<String> = []
     ) -> AlternativeResolution {
-        // Find the source spec to check its native equipment.
-        let sourceSpec = all.first { $0.name == name }
-        if let sourceSpec, isCompatible(sourceSpec, with: env) {
+        resolveAlternative(forSlug: byName[name]?.slug, targetEnvironment: env, excluding: taken)
+    }
+
+    /// Wie `resolveAlternative(forExerciseName:...)`, aber ueber den stabilen Slug. `nil` oder ein unbekannter Slug
+    /// heisst "Katalogeintrag nicht gefunden" und ergibt `.keep`.
+    public static func resolveAlternative(
+        forSlug slug: ExerciseSlug?,
+        targetEnvironment env: EnvironmentType,
+        excluding taken: Set<String> = []
+    ) -> AlternativeResolution {
+        let sourceSpec = slug.flatMap { bySlug[$0] }
+        // Eine deaktivierte Quelluebung darf NIE stayCompatible
+        // liefern, auch wenn ihr Equipment zur Umgebung passt - sonst bleibt
+        // der Nutzer stillschweigend auf einer fachlich als falsch erkannten
+        // Uebung (z.B. fehlende/falsche GIF) haengen, obwohl unten ein
+        // aktiver Ersatz gefunden werden koennte. Faellt stattdessen in den
+        // alternatives-Lookup durch; findet der keinen Ersatz, bleibt es bei
+        // `.keep` (Uebung bleibt sichtbar/nutzbar, UI zeigt Warn-Indicator) -
+        // Trainingshistorie/PRs/Plaene werden dadurch nicht angetastet.
+        if let sourceSpec, !sourceSpec.isDeactivated, isCompatible(sourceSpec, with: env) {
             return .stayCompatible
         }
 
-        guard let altName = alternatives[name]?[env],
-              let altSpec = all.first(where: { $0.name == altName }),
-              isCompatible(altSpec, with: env)
-        else {
-            return .keep
+        if let altSlug = sourceSpec.flatMap({ alternatives[$0.slug]?[env] }),
+           let altSpec = bySlug[altSlug],
+           !altSpec.isDeactivated,
+           !taken.contains(altSpec.name),
+           isCompatible(altSpec, with: env) {
+            return .swap(altSpec)
         }
-        return .swap(altSpec)
+        if env == .homeGym, let sourceSpec, let altSpec = homeAlternative(for: sourceSpec, excluding: taken) {
+            return .swap(altSpec)
+        }
+        return .keep
+    }
+
+    /// Heim-Ersatz ohne kuratierten Eintrag: gleicher Muskel, gleiches Bewegungsmuster
+    /// (`movementPattern` und `planPattern`), nie schwerer als das Original, nur Uebungen
+    /// die zu Kurzhantel/Kugelhantel/Band/Koerpergewicht passen. Gewoehnliches Geraet vor Band
+    /// vor Kugelhantel, dann `ExerciseAlternativeFinder.rankScore`, dann der Name (deterministisch).
+    /// Keine Cardio- und keine Dehnuebung als Quelle.
+    private static func homeAlternative(
+        for source: ExerciseTemplateSpec,
+        excluding taken: Set<String>
+    ) -> ExerciseTemplateSpec? {
+        guard !source.isCardio, source.planPattern != .stretch else { return nil }
+        func level(_ difficulty: DifficultyLevel) -> Int { DifficultyLevel.allCases.firstIndex(of: difficulty) ?? 0 }
+        func equipmentTier(_ spec: ExerciseTemplateSpec) -> Int {
+            switch spec.equipment {
+            case .kettlebell: return 2
+            case .band: return 1
+            default: return 0
+            }
+        }
+        let sourcePattern = source.planPattern
+        return all.filter {
+            $0.name != source.name
+                && !taken.contains($0.name)
+                && !$0.isDeactivated
+                && !$0.isCardio
+                && $0.primaryMuscle == source.primaryMuscle
+                && $0.movementPattern == source.movementPattern
+                && $0.planPattern == sourcePattern
+                && level($0.difficultyLevel) <= level(source.difficultyLevel)
+                && isCompatible($0, with: .homeGym)
+        }
+        .min { lhs, rhs in
+            if equipmentTier(lhs) != equipmentTier(rhs) { return equipmentTier(lhs) < equipmentTier(rhs) }
+            let lhsScore = ExerciseAlternativeFinder.rankScore(lhs, replacing: source)
+            let rhsScore = ExerciseAlternativeFinder.rankScore(rhs, replacing: source)
+            return lhsScore != rhsScore ? lhsScore > rhsScore : lhs.name < rhs.name
+        }
     }
 
     /// Whether an exercise's native equipment is doable in the target environment.
-    /// Pragmatic-loose: `.bodyweight` works everywhere, `.band` works in home-
-    /// gym + noEquipment, etc. Anything else is gym-only.
+    /// Zuerst die grobe Geraeteklasse (`isEquipment`), dann die `equipmentRequirement`
+    /// gegen die feste Annahme des Ortes (`impliedEquipmentProfile`) - eine Uebung ohne
+    /// Anforderung zaehlt nur ueber ihre Klasse.
     private static func isCompatible(
         _ spec: ExerciseTemplateSpec,
         with env: EnvironmentType
     ) -> Bool {
         guard isEquipment(spec.equipment, compatibleWith: env) else { return false }
-        // Spezialisierte Items (pullUpBar etc.) sind weder in noEquipment noch in
-        // homeGym standardmaessig vorhanden. Nur .gym darf davon ausgehen, dass
-        // beliebige Items bereitstehen.
-        if case .gym = env { return true }
-        if let req = spec.equipmentRequirement, req != .all([]) { return false }
-        return true
+        guard let profile = impliedEquipmentProfile(for: env),
+              let requirement = spec.equipmentRequirement
+        else { return true }
+        return requirement.evaluate(against: profile).isSatisfied
+    }
+
+    /// Ort ist nicht Ausstattung (siehe `UserEquipmentProfile`) - fuer den Ortswechsel gilt trotzdem
+    /// eine feste Annahme: zuhause Kurzhanteln (2), Kugelhantel (1) und Band, sonst nichts (keine
+    /// Bank, kein Rack, keine Klimmzugstange); ohne Ausstattung nichts. Studio (`nil`): alles da.
+    static func impliedEquipmentProfile(for env: EnvironmentType) -> UserEquipmentProfile? {
+        switch env {
+        case .gym: return nil
+        case .homeGym: return homeProfile
+        case .noEquipment: return bareProfile
+        }
+    }
+
+    private static let homeProfile = impliedProfile(
+        present: [.dumbbell, .kettlebell, .resistanceBand],
+        counts: [.dumbbell: 2, .kettlebell: 1]
+    )
+    private static let bareProfile = impliedProfile(present: [], counts: [:])
+
+    private static func impliedProfile(present: Set<EquipmentItem>, counts: [EquipmentItem: Int]) -> UserEquipmentProfile {
+        var availability: [EquipmentItem: EquipmentAvailability] = [:]
+        for item in EquipmentItem.allCases {
+            availability[item] = present.contains(item) ? .available : .unavailable
+        }
+        return UserEquipmentProfile(availability: availability, counts: counts)
     }
 
     /// Cross-module wrapper (DeltiqData → DeltiqCore): prüft Exercise-Kompatibilität
     /// inkl. `equipmentRequirement`, nicht nur `equipment`-Klasse.
     public static func isCompatibleWith(exerciseName name: String, environment env: EnvironmentType) -> Bool {
-        guard let spec = all.first(where: { $0.name == name }) else { return false }
+        isCompatibleWith(slug: byName[name]?.slug, environment: env)
+    }
+
+    /// Wie `isCompatibleWith(exerciseName:...)` ueber den Slug; `nil`/unbekannt zaehlt als nicht kompatibel.
+    public static func isCompatibleWith(slug: ExerciseSlug?, environment env: EnvironmentType) -> Bool {
+        guard let spec = slug.flatMap({ bySlug[$0] }) else { return false }
         return isCompatible(spec, with: env)
     }
 
     /// Publiche Variante derselben Check — wird von der UI fuer Bottom-Up-
-    /// Konflikt-Detection benutzt (DEL-048): "Diese Maschinen-Uebung passt
+    /// Konflikt-Detection benutzt: "Diese Maschinen-Uebung passt
     /// nicht zum Bodyweight-Plan — willst du den Plan auf Gym umstellen?"
     public static func isEquipment(
         _ equipment: Equipment,
@@ -1195,7 +1464,7 @@ public enum ExerciseLibraryData {
     ) -> Bool {
         switch env {
         case .gym:
-            return true   // gym has everything
+            return true
         case .homeGym:
             return [.bodyweight, .dumbbell, .kettlebell, .band].contains(equipment)
         case .noEquipment:

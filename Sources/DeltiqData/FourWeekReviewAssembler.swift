@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// P7.2: Baut die reale Eingabe für `FourWeekReviewOrchestrator` (P7.1) aus
+/// Baut die reale Eingabe für `FourWeekReviewOrchestrator` (P7.1) aus
 /// SwiftData zusammen. Reiner Daten-Zubringer — trifft selbst KEINE
 /// Progressions-/Deload-Entscheidung, sondern ruft ausschließlich die
 /// bestehenden, bereits an anderer Stelle produktiv genutzten Bausteine auf:
@@ -53,7 +53,8 @@ public enum FourWeekReviewAssembler {
         in context: ModelContext,
         for plan: TrainingPlan? = nil,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        defaults: UserDefaults = .standard
     ) -> FourWeekReviewOrchestrator.Review {
         let resolvedPlan = plan ?? primaryActivePlan(in: context)
         let blockStart = resolvedPlan.flatMap {
@@ -92,7 +93,10 @@ public enum FourWeekReviewAssembler {
             participation: participation,
             latestCheckIn: latestCheckInFeedback(in: context, since: blockStart, asOf: now),
             deloadRecommended: shouldRecommendDeload(in: context, now: now, calendar: calendar),
-            comebackSignal: comebackSignal
+            comebackSignal: comebackSignal,
+            deloadAlreadyActive: DeloadManager.isActive(in: context),
+            // Dieselbe Einstellung wie Dashboard und Trainingsstart (`@AppStorage("pref_deload_enabled")`, Standard: an).
+            deloadSuggestionsEnabled: defaults.object(forKey: "pref_deload_enabled") as? Bool ?? true
         ))
     }
 
@@ -107,7 +111,7 @@ public enum FourWeekReviewAssembler {
         primaryActivePlan(in: context)
     }
 
-    /// P9: alle aktuell aktiven Pläne, sortiert nach Anzeigename — EINZIGE
+    /// Alle aktuell aktiven Pläne, sortiert nach Anzeigename — EINZIGE
     /// Quelle der Wahrheit für "gibt es mehr als einen aktiven Plan", damit
     /// UI-Picker (`FourWeekReviewEntryView`) und die Fälligkeits-Aggregation
     /// (`FourWeekReviewDueStatus.isAnyDue`) dieselbe Grundmenge sehen.

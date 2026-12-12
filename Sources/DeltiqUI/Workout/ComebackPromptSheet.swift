@@ -1,4 +1,4 @@
-// DEL-239: Rueckfrage beim Trainingsstart nach einer langen Pause.
+// Rueckfrage beim Trainingsstart nach einer langen Pause.
 //
 // Wird VOR dem Anlegen der Session gezeigt. Das ist keine Kosmetik: sobald die
 // ActiveWorkoutView ihre Saetze gerendert hat, sperrt sich `SetRow` per
@@ -64,15 +64,20 @@ struct ComebackPromptSheet: View {
         }
     }
 
+    /// #318 Punkt 5: bei einer im Onboarding angegebenen Pause ist `gapDays` die Untergrenze der Antwort, keine
+    /// gemessene Luecke - "mindestens N Tage" statt "vor N Tagen".
+    private var subtitleFormat: String {
+        assessment.isDeclaredPause
+            ? String(localized: "comeback.prompt.subtitle.declared", bundle: .module)
+            : String(localized: "comeback.prompt.subtitle", bundle: .module)
+    }
+
     // MARK: Sections
 
     private var introSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(
-                    format: String(localized: "comeback.prompt.subtitle", bundle: .module),
-                    assessment.gapDays
-                ))
+                Text(String(format: subtitleFormat, assessment.gapDays))
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 Text("comeback.prompt.rationale", bundle: .module)
@@ -204,7 +209,6 @@ struct ComebackPromptSheet: View {
                 percent
             )
         }
-        // Audit-Fund Modul 19: war hartcodiert "\(percent) %" statt lokalisiert -
         // TR setzt das Prozentzeichen vor die Zahl ("%15"), siehe comeback.prompt.recommended.
         return String(
             format: String(localized: "comeback.prompt.percentOnly", bundle: .module),

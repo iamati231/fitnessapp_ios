@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-170: Equipment-„Shape" einer Trainings-Variante. Beschreibt, welche
+/// Equipment-„Shape" einer Trainings-Variante. Beschreibt, welche
 /// Geräte-Familie ein Programm voraussetzt — orthogonal zur Einzel-Übungs-
 /// `Equipment`-Klassifikation. Wird vom Plan-Matchmaker auf die User-Liste
 /// `UserBodyProfile.equipmentPreferences` gemappt.
@@ -13,7 +13,6 @@ public enum EquipmentProfile: String, Codable, CaseIterable, Sendable {
     case barbellGym
     /// Nur Kurzhanteln (Home-Gym ohne Rack).
     case dumbbellOnly
-    /// Nur Kettlebells (Minimalist-Setup).
     case kettlebellOnly
     /// Maschinen-Studio (Cable + Machines, keine Free-Weights).
     case machineGym
@@ -42,7 +41,7 @@ public enum EquipmentProfile: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// DEL-170: Eine konkrete `ProgramTemplate`-Variante für ein bestimmtes
+/// Eine konkrete `ProgramTemplate`-Variante für ein bestimmtes
 /// Equipment-Profil. Hält die abweichende `DaySpec`-Liste; Frequenz, Fokus
 /// und Concurrent-Struktur (Verteilung von Strength-/Cardio-Tagen) bleiben
 /// per Konvention identisch zur Basis-Variante des Templates.

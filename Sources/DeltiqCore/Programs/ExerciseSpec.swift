@@ -16,12 +16,12 @@ public struct ExerciseSpec: Sendable, Hashable {
     /// True for cardio finishers — UI shows duration/level fields instead of kg/reps.
     public let isCardio: Bool
 
-    /// DEL-058: Ziel-Distanz fuer Cardio-Lifts (z.B. 5.0 km Easy Run). Nil
+    /// Ziel-Distanz fuer Cardio-Lifts (z.B. 5.0 km Easy Run). Nil
     /// fuer Strength + Time-Based. UI nutzt das als Placeholder im
     /// CardioSetRow-Distanz-Feld.
     public let targetDistanceKm: Double?
 
-    /// DEL-058: Ziel-Dauer in Minuten. Bei Cardio-Lifts ohne fixe Distanz
+    /// Ziel-Dauer in Minuten. Bei Cardio-Lifts ohne fixe Distanz
     /// (z.B. "30 Min Easy Run") setzt der Plan diesen Wert; UI nutzt ihn
     /// als Placeholder im Dauer-Feld.
     public let targetDurationMinutes: Int?
@@ -35,7 +35,7 @@ public struct ExerciseSpec: Sendable, Hashable {
     /// neu her, wenn eine frischere Baseline existiert (siehe Task 9).
     public let targetPaceMinutesPerKm: Double?
 
-    /// DEL-087: Rolle des Lifts im Workout. Default `.workingSet`. Warmup
+    /// Rolle des Lifts im Workout. Default `.workingSet`. Warmup
     /// und Cooldown werden vom Progressions-Algorithmus geskippt.
     public let role: ExerciseRole
 
@@ -50,6 +50,19 @@ public struct ExerciseSpec: Sendable, Hashable {
     /// nil für Kraft, Rad, und manuell angelegte Einheiten.
     public let coachingRationale: String?
 
+    /// Einheit von `repsMin`/`repsMax` fuer DIESE Vorgabe, wenn sie vom Katalog-Standard der
+    /// Uebung abweicht: `true` = Sekunden, `false` = Wiederholungen, `nil` = Katalog-Standard.
+    /// Dieselbe Uebung wird je nach Vorgabe verschieden dosiert (Burpees: 12 Wdh. in einem
+    /// Auf-Zeit-Tag, 30 Sek. als Intervall) - die Einheit haengt an der Vorgabe, nicht allein am
+    /// Namen. Anzeigen, Qualitaetspruefung und `ProgramInstantiator` lesen `isTimeBased`, nie den
+    /// Katalog direkt.
+    public let explicitIsTimeBased: Bool?
+
+    /// Die tatsaechliche Einheit dieser Vorgabe: Sekunden (`true`) oder Wiederholungen (`false`).
+    public var isTimeBased: Bool {
+        explicitIsTimeBased ?? ExerciseLibraryData.byName[name]?.isTimeBased ?? false
+    }
+
     public init(
         name: String,
         sets: Int,
@@ -63,7 +76,8 @@ public struct ExerciseSpec: Sendable, Hashable {
         targetPaceMinutesPerKm: Double? = nil,
         role: ExerciseRole = .workingSet,
         enduranceSportKind: TrainingTypeKind? = nil,
-        coachingRationale: String? = nil
+        coachingRationale: String? = nil,
+        isTimeBased: Bool? = nil
     ) {
         self.name = name
         self.sets = sets
@@ -78,6 +92,7 @@ public struct ExerciseSpec: Sendable, Hashable {
         self.role = role
         self.enduranceSportKind = enduranceSportKind
         self.coachingRationale = coachingRationale
+        self.explicitIsTimeBased = isTimeBased
     }
 
     /// Equipment-Vielfalt Phase 1 Task i1 fix: returns a copy with only
@@ -89,6 +104,29 @@ public struct ExerciseSpec: Sendable, Hashable {
                      restSeconds: restSeconds, targetRir: targetRir, isCardio: isCardio,
                      targetDistanceKm: targetDistanceKm, targetDurationMinutes: targetDurationMinutes,
                      targetPaceMinutesPerKm: targetPaceMinutesPerKm, role: role,
-                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale)
+                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
+                     isTimeBased: explicitIsTimeBased)
+    }
+
+    /// Kopie mit ersetzter expliziter Einheit - `ProgramTemplate.resolvedSlots` holt damit die Einheit
+    /// der im Template geschriebenen Vorgabe zurueck (ein Slot kennt nur Name und Zahlen).
+    func withExplicitUnit(_ isTimeBased: Bool?) -> ExerciseSpec {
+        ExerciseSpec(name: name, sets: sets, repsMin: repsMin, repsMax: repsMax,
+                     restSeconds: restSeconds, targetRir: targetRir, isCardio: isCardio,
+                     targetDistanceKm: targetDistanceKm, targetDurationMinutes: targetDurationMinutes,
+                     targetPaceMinutesPerKm: targetPaceMinutesPerKm, role: role,
+                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
+                     isTimeBased: isTimeBased)
+    }
+
+    /// #318 Punkt 4: Kopie nur mit anderer Satzanzahl - fuer `ReturnerDosing`; alles uebrige (auch die Einheit
+    /// der Vorgabe) bleibt unveraendert.
+    func withSets(_ sets: Int) -> ExerciseSpec {
+        ExerciseSpec(name: name, sets: sets, repsMin: repsMin, repsMax: repsMax,
+                     restSeconds: restSeconds, targetRir: targetRir, isCardio: isCardio,
+                     targetDistanceKm: targetDistanceKm, targetDurationMinutes: targetDurationMinutes,
+                     targetPaceMinutesPerKm: targetPaceMinutesPerKm, role: role,
+                     enduranceSportKind: enduranceSportKind, coachingRationale: coachingRationale,
+                     isTimeBased: explicitIsTimeBased)
     }
 }

@@ -13,6 +13,9 @@ public enum MovementPattern: String, Sendable, Codable, Hashable, CaseIterable {
     case carry           // farmer's walk, suitcase carry
 }
 
+/// Stabiler, sprachunabhaengiger Katalogschluessel einer Uebung (`ExerciseTemplateSpec.slug`).
+public typealias ExerciseSlug = String
+
 /// Pure-data spec for one exercise in the seed library. `LibrarySeeder` converts
 /// these into `ExerciseTemplate` @Model rows on first app launch. Duplicating the
 /// fields rather than referencing the @Model directly keeps Core SwiftData-free
@@ -27,13 +30,13 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// True for isometric / time-based exercises — repsMin/repsMax then carry seconds.
     public let isTimeBased: Bool
 
-    /// DEL-080: True fuer Cardio-Lifts (Lauf, Bike, Rudermaschine, Stepper).
+    /// True fuer Cardio-Lifts (Lauf, Bike, Rudermaschine, Stepper).
     /// Wird beim Picker-Pick auf `Exercise.isCardio` propagiert, sodass der
     /// User auch Ad-Hoc / "freies Training" eine Cardio-Einheit einfach
     /// dazupacken kann.
     public let isCardio: Bool
 
-    /// Issue #29: Sportart fuer Cardio-Uebungen (Laufen vs. Radfahren).
+    /// Sportart fuer Cardio-Uebungen (Laufen vs. Radfahren).
     /// Nil fuer mehrdeutige Geraete (Crosstrainer, Stepper). Wird vom
     /// LibrarySeeder und DayEditor auf Exercise propagiert, damit
     /// spontane Trainings dieselbe Klassifizierung erhalten wie
@@ -77,12 +80,18 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// Grobe Einordnung fuer Quick-Decisions im UI. Default `.medium`.
     public let recoveryClass: ExerciseRecoveryClass
 
-    /// DEL-111: i18n-Lookup-Key fuer den Display-Namen. Optional —
-    /// nur fuer kanonische Lifts gesetzt, fuer die wir Multi-Locale-
-    /// Uebersetzungen pflegen (siehe `exercise.name.*` im Catalog).
-    /// Wird vom `LibrarySeeder` 1:1 auf das `ExerciseTemplate`
-    /// propagiert.
     public let localizationKey: String?
+
+    /// `localizationKey` ohne Praefix `exercise.name.` - so schon in SwiftData und den String-Katalogen persistiert,
+    /// daher kein eigenes Feld. Ohne Key der Name (im Katalog nie der Fall, `ExerciseSlugTests`).
+    public var slug: ExerciseSlug {
+        localizationKey.map(Self.slug(forLocalizationKey:)) ?? name
+    }
+
+    /// Dieselbe Ableitung fuer gespeicherte Zeilen, die nur den Key tragen (`ExerciseTemplate.localizationKey`).
+    public static func slug(forLocalizationKey key: String) -> ExerciseSlug {
+        key.replacingOccurrences(of: "exercise.name.", with: "", options: .anchored)
+    }
 
     /// Smart-Onboarding-Epic Phase 2 (PLAN_EQUIPMENT_MATCHING_AUDIT.md
     /// Abschnitt 4): feingranulare AND/OR/Anzahl-Voraussetzung fuer DIESE
@@ -95,13 +104,30 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
     /// separater, spaeterer Schritt — Audit Abschnitt 9).
     public let equipmentRequirement: ExerciseRequirement?
 
-    /// Issue #51: minimum baseline band required for this exercise. `nil` = no
+    /// Minimum baseline band required for this exercise. `nil` = no
     /// restriction (accessible to all). Used by PlanGenerator to skip gated
     /// exercises (e.g. standard push-ups) for users who scored veryLow.
     public let baselineMinBand: BaselineBand?
 
-    /// Movement pattern used for substitution category matching. See `MovementPattern`.
     public let movementPattern: MovementPattern?
+
+    /// True, sobald eine fachliche Pruefung ergeben hat, dass
+    /// diese Uebung (fehlende oder fachlich falsch zugeordnete GIF-
+    /// Animation) nicht mehr fuer NEUE Plan-/Picker-Auswahl angeboten
+    /// werden soll. Wird vom `LibrarySeeder` auf
+    /// `ExerciseTemplate.isDeactivated` propagiert und gated dort nur die
+    /// Kandidaten-Pools fuer neue Auswahl — Trainingshistorie, PRs und
+    /// bestehende Nutzerplaene referenzieren weiterhin die stabile
+    /// `ExerciseTemplate.id` und sind davon unberuehrt. Default `false`:
+    /// alle bestehenden Library-Eintraege bleiben aktiv, bis ein Eintrag
+    /// nach Abschluss der Ersatzpruefung einzeln umgeschaltet wird.
+    public let isDeactivated: Bool
+
+    /// Behelfs-/Heimuebung, die ein regulaeres Studio nicht vorsieht (Tuerrahmen, Moebel als Geraet).
+    /// Bleibt im Katalog waehlbar; der Generator nimmt sie nur als letzte Ausweichmoeglichkeit eines Slots
+    /// (`PlanGenerator.selectionBias`), nie als Ausschluss. Keine Persistenz noetig: der Generator liest
+    /// `ExerciseLibraryData`. Gewoehnliche Koerpergewichtsuebungen (Plank, Liegestuetze) sind KEINE Behelfsuebungen.
+    public let isImprovised: Bool
 
     /// Issue #51 R3: nur eine Handvoll Uebungen tragen ein explizites
     /// `baselineMinBand` — alle anderen liefen bislang UNGEFILTERT durch
@@ -142,7 +168,7 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         isTimeBased: Bool = false,
         isCardio: Bool = false,
         enduranceSportKind: TrainingTypeKind? = nil,
-        // DEL-098: defensive Defaults (moderate Isolationsuebung). Library-
+        // Defensive Defaults (moderate Isolationsuebung). Library-
         // Eintraege koennen jeden Faktor pro Eintrag ueberschreiben.
         systemicFatigueFactor: Double = 0.35,
         localMuscleDamageFactor: Double = 0.35,
@@ -153,7 +179,9 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         localizationKey: String? = nil,
         equipmentRequirement: ExerciseRequirement? = nil,
         baselineMinBand: BaselineBand? = nil,
-        movementPattern: MovementPattern? = nil
+        movementPattern: MovementPattern? = nil,
+        isDeactivated: Bool = false,
+        isImprovised: Bool = false
     ) {
         // Modul-2-Audit (P2, dormant): `.unknown` ist nur als Nutzer-Zustand
         // sinnvoll (Test uebersprungen). Als REQUIRED-Seite wuerde es die
@@ -180,5 +208,7 @@ public struct ExerciseTemplateSpec: Sendable, Hashable {
         self.equipmentRequirement = equipmentRequirement
         self.baselineMinBand = baselineMinBand
         self.movementPattern = movementPattern
+        self.isDeactivated = isDeactivated
+        self.isImprovised = isImprovised
     }
 }

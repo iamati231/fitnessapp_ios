@@ -8,7 +8,7 @@ final class PlateauDetectorTests: XCTestCase {
     private let cal = Calendar.current
 
     private func exps(
-        name: String = "Bankdrücken",
+        name: String = "Bench Press",
         id: UUID? = UUID(),
         count: Int,
         intervalDays: Int,
@@ -61,7 +61,7 @@ final class PlateauDetectorTests: XCTestCase {
         let f = PlateauDetector.detect(expositions: e)
         XCTAssertNotNil(f)
         XCTAssertEqual(f?.status, .stagnation)
-        XCTAssertEqual(f?.exerciseName, "Bankdrücken")
+        XCTAssertEqual(f?.exerciseName, "Bench Press")
         XCTAssertEqual(f?.expositionCount, 6)
         XCTAssertEqual(f?.periodDays, 50)
         XCTAssertEqual(f?.relativeChangeFraction ?? 99, 0, accuracy: 1e-9)
@@ -167,7 +167,7 @@ final class PlateauDetectorTests: XCTestCase {
         let base = cal.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
         let e: [PlateauDetector.Exposition] = (0..<4).map { i in
             .init(
-                exerciseName: i < 2 ? "Bankdrücken" : "Bench Press",
+                exerciseName: i < 2 ? "Bench Press" : "Bench Press",
                 exerciseTemplateID: id,
                 calendarDay: cal.date(byAdding: .day, value: i * 10, to: base)!,
                 bestE1RM: 100
@@ -178,11 +178,51 @@ final class PlateauDetectorTests: XCTestCase {
 
     func test_differentExercises_evaluatedSeparately() {
         let idA = UUID(), idB = UUID()
-        let eA = exps(name: "Kniebeuge", id: idA, count: 4, intervalDays: 10, e1RMs: [100, 100, 100, 100])
+        let eA = exps(name: "Back Squat", id: idA, count: 4, intervalDays: 10, e1RMs: [100, 100, 100, 100])
         let eB = exps(name: "Kreuzheben", id: idB, count: 4, intervalDays: 10, e1RMs: [100, 105, 110, 115])
         let f = PlateauDetector.detect(expositions: eA + eB)
         XCTAssertNotNil(f)
-        XCTAssertEqual(f?.exerciseName, "Kniebeuge")
+        XCTAssertEqual(f?.exerciseName, "Back Squat")
+    }
+
+    // MARK: - stagnationOnly (Dashboard-Plateau-Karte)
+
+    /// Kniebeuge faellt ueber 50 Tage um mehr als 10 % (Rueckgang), Bankdruecken stagniert ueber 30 Tage. Ohne den
+    /// Filter gewinnt der Rueckgang (laengere Periode) - das Dashboard verwarf ihn danach und zeigte GAR keinen Befund.
+    private var regressionShadowingAStagnation: [PlateauDetector.Exposition] {
+        exps(name: "Back Squat", id: UUID(), count: 6, intervalDays: 10, e1RMs: [100, 100, 100, 100, 80, 80])
+            + exps(name: "Bench Press", id: UUID(), count: 4, intervalDays: 10, e1RMs: [80, 80, 80, 80])
+    }
+
+    func test_stagnationOnly_aRegressionDoesNotShadowAnotherExercisesStagnation() {
+        let f = PlateauDetector.detect(expositions: regressionShadowingAStagnation, stagnationOnly: true)
+        XCTAssertEqual(f?.exerciseName, "Bench Press")
+        XCTAssertEqual(f?.status, .stagnation)
+    }
+
+    /// Ohne den Schalter bleibt alles wie bisher: der laengste Befund gewinnt, auch ein Rueckgang.
+    func test_withoutStagnationOnly_theLongestFindingStillWinsEvenARegression() {
+        let f = PlateauDetector.detect(expositions: regressionShadowingAStagnation)
+        XCTAssertEqual(f?.exerciseName, "Back Squat")
+        XCTAssertEqual(f?.status, .regression)
+    }
+
+    func test_stagnationOnly_withOnlyARegressionFindsNothing() {
+        let e = exps(count: 4, intervalDays: 10, e1RMs: [100, 100, 80, 80])
+        XCTAssertNotNil(PlateauDetector.detect(expositions: e), "Ausgangslage: es gibt einen Rueckgang-Befund")
+        XCTAssertNil(PlateauDetector.detect(expositions: e, stagnationOnly: true))
+    }
+
+    /// Quelltext-Scan (die UI-Tests laufen im CI nicht): das Dashboard nimmt die gefilterte Auswahl.
+    func test_theDashboardAsksForStagnationOnly() throws {
+        let dashboard = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Sources/DeltiqUI/DashboardView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(dashboard.contains("PlateauDetector.detect(expositions: exps, stagnationOnly: true)"))
+        XCTAssertFalse(dashboard.contains("result?.status == .stagnation ? result : nil"), "kein Filter NACH der Auswahl")
     }
 
     // MARK: - Deterministisch
@@ -190,27 +230,27 @@ final class PlateauDetectorTests: XCTestCase {
     func test_twoPlateau_longerPeriodWins() {
         let idA = UUID(), idB = UUID()
         // Übung A: 6 Sessions × 10 Tage = 50 Tage Zeitraum
-        let eA = exps(name: "Kniebeuge", id: idA, count: 6, intervalDays: 10, e1RMs: [100, 100, 100, 100, 100, 100])
+        let eA = exps(name: "Back Squat", id: idA, count: 6, intervalDays: 10, e1RMs: [100, 100, 100, 100, 100, 100])
         // Übung B: 4 Sessions × 10 Tage = 30 Tage Zeitraum
         let eB = exps(name: "Schulterdrücken", id: idB, count: 4, intervalDays: 10, e1RMs: [80, 80, 80, 80])
         let f = PlateauDetector.detect(expositions: eA + eB)
-        XCTAssertEqual(f?.exerciseName, "Kniebeuge", "Die Übung mit längerem Zeitraum soll gewinnen")
+        XCTAssertEqual(f?.exerciseName, "Back Squat", "Die Übung mit längerem Zeitraum soll gewinnen")
     }
 
     func test_twoPlateau_equalPeriod_alphabeticTiebreaker() {
         let idA = UUID(), idB = UUID()
         // Gleicher Zeitraum (30 Tage) → alphabetischer Tiebreaker
         let eA = exps(name: "Schulterdrücken", id: idA, count: 4, intervalDays: 10, e1RMs: [100, 100, 100, 100])
-        let eB = exps(name: "Kniebeuge",       id: idB, count: 4, intervalDays: 10, e1RMs: [80, 80, 80, 80])
+        let eB = exps(name: "Back Squat",      id: idB, count: 4, intervalDays: 10, e1RMs: [80, 80, 80, 80])
         let f = PlateauDetector.detect(expositions: eA + eB)
-        XCTAssertEqual(f?.exerciseName, "Kniebeuge", "Alphabetisch früherer Name soll Tiebreaker gewinnen")
+        XCTAssertEqual(f?.exerciseName, "Back Squat", "Alphabetisch früherer Name soll Tiebreaker gewinnen")
     }
 
     func test_inputOrderIndependent() {
         // Dasselbe Ergebnis unabhängig von der Reihenfolge der Eingabedaten
         let idA = UUID(), idB = UUID()
-        let eA = exps(name: "Bankdrücken", id: idA, count: 6, intervalDays: 10, e1RMs: [100, 100, 100, 100, 100, 100])
-        let eB = exps(name: "Kniebeuge",   id: idB, count: 4, intervalDays: 10, e1RMs: [80, 80, 80, 80])
+        let eA = exps(name: "Bench Press", id: idA, count: 6, intervalDays: 10, e1RMs: [100, 100, 100, 100, 100, 100])
+        let eB = exps(name: "Back Squat",  id: idB, count: 4, intervalDays: 10, e1RMs: [80, 80, 80, 80])
         let f1 = PlateauDetector.detect(expositions: eA + eB)
         let f2 = PlateauDetector.detect(expositions: eB + eA)
         XCTAssertEqual(f1?.exerciseName, f2?.exerciseName)

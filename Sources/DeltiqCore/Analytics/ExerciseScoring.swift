@@ -1,7 +1,7 @@
 import Foundation
 
-/// DEL-099: Pure-Logic-Recovery-Scoring. Schmiert die statischen
-/// `ExerciseRecoveryClass`-Faktoren (DEL-098) auf die tatsaechlich
+/// Pure-Logic-Recovery-Scoring. Schmiert die statischen
+/// `ExerciseRecoveryClass`-Faktoren auf die tatsaechlich
 /// geloggten Trainingsdaten (Sets, RIR, Weight, Reps, Dauer). Lebt im
 /// Core, damit die Formeln auf Windows-/Linux-CI getestbar bleiben.
 ///

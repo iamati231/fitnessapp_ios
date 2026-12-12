@@ -24,16 +24,14 @@ struct RestTimerBar: View {
 
     let endDate: Date
     let originalSeconds: Int
-    /// Called when the bar disappears. Carries the reason so the parent can route
-    /// to the right Live-Activity dismiss-policy.
     let onDismiss: (DismissReason) -> Void
 
-    /// Bugfix (Audit): dient nur noch dem einmaligen Null-Uebergang-Check
+    /// Dient nur noch dem einmaligen Null-Uebergang-Check
     /// (Feedback + Auto-Dismiss) - der Redraw der sichtbaren Uhr haengt
     /// jetzt an `TimelineView` (siehe `body`), nicht mehr an einem
     /// erzwungenen `@State`-Schreiben pro Tick.
     @State private var hasFiredCompletionFeedback = false
-    /// Audit-Fix: ungenutzt gelassen floge der Auto-Dismiss-Block unten 3s
+    /// Ungenutzt gelassen floge der Auto-Dismiss-Block unten 3s
     /// nach ablauf, auch wenn der User diese Leiste laengst per Skip
     /// verlassen und schon eine NEUE Pause gestartet hat — der veraltete
     /// Aufruf raeumt dann die neue Pause samt Live Activity weg. Jede
@@ -50,7 +48,7 @@ struct RestTimerBar: View {
     /// `TimedWorkoutPlayerView.swift` dokumentierte Freeze-Bug-Klasse.
     @State private var tick = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
-    /// DEL-041: User-Praeferenzen fuer Timer-Feedback. Werden in SettingsView
+    /// User-Praeferenzen fuer Timer-Feedback. Werden in SettingsView
     /// als Toggle gepflegt — Default beide ON.
     @AppStorage("pref_timer_sound") private var timerSoundEnabled: Bool = true
     @AppStorage("pref_timer_haptics") private var timerHapticsEnabled: Bool = true
@@ -73,14 +71,12 @@ struct RestTimerBar: View {
 
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    // DEL-059: hierarchical-rendering + DeltiqOrange als Akzent
-                    // (war vorher .blue — Brand-Konsistenz).
                     Image(systemName: liveIsFinished ? "checkmark.circle.fill" : "timer")
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(liveIsFinished ? .green : Color.deltiqOrange)
                         .font(.title3)
 
-                    // DEL-128: PAUSE/PAUSE VORBEI via xcstrings — eigene Keys
+                    // PAUSE/PAUSE VORBEI via xcstrings — eigene Keys
                     // (kein .uppercased()-Workaround), weil die EN/TR-Varianten
                     // nicht nur Case-Konvertierung sondern ganze Worte sind
                     // ("REST"/"REST OVER" bzw. "MOLA"/"MOLA BİTTİ").
@@ -92,7 +88,6 @@ struct RestTimerBar: View {
 
                     Spacer()
 
-                    // DEL-059: rounded-bold Display fuer den verbleibenden Timer.
                     Text(formatTime(liveRemaining))
                         .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(liveIsFinished ? .green : .primary)
@@ -128,7 +123,6 @@ struct RestTimerBar: View {
 
                 // Progress bar fills FROM EMPTY (right) to FULL (left) as time elapses,
                 // so the visual cue is "track shrinking" — analogous to a fuse burning down.
-                // DEL-059: Gradient-Fill statt flatcolor.
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Rectangle()
@@ -144,13 +138,9 @@ struct RestTimerBar: View {
             .background(.regularMaterial)
         }
         .onReceive(tick) { now in
-            // Feedback + Auto-Dismiss feuern genau einmal beim Null-Uebergang -
-            // `hasFiredCompletionFeedback` wird NUR in diesem einen Fall
-            // beschrieben, nicht bei jedem Tick (siehe Kommentar oben).
             guard !hasFiredCompletionFeedback, remaining(at: now) == 0 else { return }
             hasFiredCompletionFeedback = true
             triggerEndOfRestFeedback()
-            // Auto-dismiss after 3s so the bar doesn't linger on screen.
             let workItem = DispatchWorkItem { onDismiss(.completed) }
             pendingAutoDismiss = workItem
             DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: workItem)
@@ -199,11 +189,10 @@ struct RestTimerBar: View {
         #endif
     }
 
-    /// DEL-041: Sound + Haptic-Burst beim Pausen-Ende. Beides an die User-
+    /// Sound + Haptic-Burst beim Pausen-Ende. Beides an die User-
     /// Praeferenzen aus DEL-018 gekoppelt — wer Sound/Haptics in Settings
     /// abgestellt hat, bekommt nur das jeweils andere (oder gar nichts).
     private func triggerEndOfRestFeedback() {
-        // Notification stornieren — ab hier uebernimmt der In-App-Pfad.
         cancelRestEndNotification()
         #if canImport(UIKit) && !os(watchOS)
         if timerHapticsEnabled {

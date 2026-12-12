@@ -36,7 +36,6 @@ public struct MealPlannerView: View {
     @Query private var allPlans: [DailyMealPlan]
     @Query private var profiles: [UserBodyProfile]
 
-    // Static catalogs — `static let`, tatsächliche Daten einmalig geladen.
     private let recipeCatalog: [Recipe] = RecipeCatalogData.all
     private let foodCatalog: [FoodCatalogItem] = FoodCatalogData.all
 
@@ -97,33 +96,31 @@ public struct MealPlannerView: View {
                 onBack: { dismiss() }
             )
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    dateNavCard
-                    if let saveErrorMessage {
-                        Text(saveErrorMessage)
-                            .font(.caption)
-                            .foregroundStyle(Color.Deltiq.error)
-                            .padding(.horizontal, 14)
-                    }
-                    weekOverviewButton
-                    preferencesButton
-                    if planForSelectedDate?.isManuallyAdjusted != true
-                        || planForSelectedDate?.assignments.isEmpty == true {
-                        generatePlanCard
-                    }
-                    if let (totals, hasUnknown) = planTotals {
-                        dayOverviewSection(totals: totals, hasUnknown: hasUnknown)
-                    }
-                    if planForSelectedDate != nil {
-                        optimizeCard
-                    }
-                    ForEach(MealType.allCases, id: \.self) { type in
-                        mealTypeSection(type)
-                    }
+            VStack(alignment: .leading, spacing: 18) {
+                dateNavCard
+                if let saveErrorMessage {
+                    Text(saveErrorMessage)
+                        .font(.caption)
+                        .foregroundStyle(Color.Deltiq.error)
+                        .padding(.horizontal, 14)
                 }
-                .deltiqScreen()
+                weekOverviewButton
+                preferencesButton
+                if planForSelectedDate?.isManuallyAdjusted != true
+                    || planForSelectedDate?.assignments.isEmpty == true {
+                    generatePlanCard
+                }
+                if let (totals, hasUnknown) = planTotals {
+                    dayOverviewSection(totals: totals, hasUnknown: hasUnknown)
+                }
+                if planForSelectedDate != nil {
+                    optimizeCard
+                }
+                ForEach(MealType.allCases, id: \.self) { type in
+                    mealTypeSection(type)
+                }
             }
+            .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
@@ -166,10 +163,6 @@ public struct MealPlannerView: View {
         } message: {
             Text("mealPlanner.optimize.failed.message", bundle: .module)
         }
-        // Audit-Fund Modul 17: Ausschliessen war vorher ein ungesicherter Tap,
-        // der gleichzeitig eine globale Praeferenz UND die heutige Zuweisung
-        // aenderte - jetzt derselbe Bestaetigungs-Dialog wie an anderen
-        // destruktiven Stellen der App (z.B. BackupListView).
         .confirmationDialog(
             Text("mealPlanner.action.exclude.confirmTitle", bundle: .module),
             isPresented: Binding(
@@ -297,7 +290,6 @@ public struct MealPlannerView: View {
         let rows = profile.map { goalRows(for: $0, total: totals) } ?? []
         DeltiqSection(String(localized: "nutrition.mealPlanner.overview.title", bundle: .module).uppercased()) {
             if rows.isEmpty {
-                // Kein Profil mit Zielen → einfache Wertezeilen
                 overviewNutrientRow(String(localized: "nutrition.goals.calorie.label", bundle: .module), value: totals.kcal, unit: "kcal")
                 Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
                 overviewNutrientRow(String(localized: "nutrition.goals.protein.label", bundle: .module), value: totals.proteinG, unit: "g")
@@ -306,7 +298,6 @@ public struct MealPlannerView: View {
                 Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
                 overviewNutrientRow(String(localized: "nutrition.goals.fat.label", bundle: .module), value: totals.fatG, unit: "g")
             } else {
-                // Ziele vorhanden → Fortschrittsbalken
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     goalProgressRow(row, showsDivider: index < rows.count - 1)
                 }
@@ -433,7 +424,6 @@ public struct MealPlannerView: View {
         let n = nutrients(for: assignment)
         return VStack(spacing: 0) {
             ZStack(alignment: .trailing) {
-                // Tappable delete background — only reachable once card slides away
                 Button {
                     withAnimation(.easeOut(duration: 0.2)) {
                         cardSwipeOffset[assignmentID] = -400
@@ -457,11 +447,8 @@ public struct MealPlannerView: View {
                 }
                 .buttonStyle(.plain)
 
-                // Sliding card content
                 VStack(alignment: .leading, spacing: 0) {
-                    // Tappable area: navigiert zur Rezeptdetailseite
                     Button {
-                        // Close any open swipe before navigating
                         withAnimation(.spring(response: 0.3)) { cardSwipeOffset[assignmentID] = 0 }
                         navigation.nutritionPath.append(MealPlannerRoute.recipeDetail(
                             recipeID: assignment.recipeID,
@@ -504,7 +491,6 @@ public struct MealPlannerView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // Portions-Stepper: außerhalb des Navigations-Buttons
                     portionStepper(for: assignment)
                         .padding(.horizontal, 14)
                         .padding(.bottom, 12)
@@ -517,14 +503,12 @@ public struct MealPlannerView: View {
                             .overlay { ProgressView() }
                     }
                 }
-                .gesture(
+                .simultaneousGesture(
                     DragGesture(minimumDistance: 10)
                         .onChanged { value in
                             guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                            // Track starting offset on first gesture event
                             if cardSwipeStart[assignmentID] == nil {
                                 cardSwipeStart[assignmentID] = cardSwipeOffset[assignmentID] ?? 0
-                                // Close other revealed cards
                                 for key in cardSwipeOffset.keys where key != assignmentID {
                                     withAnimation(.spring(response: 0.3)) { cardSwipeOffset[key] = 0 }
                                     cardSwipeStart.removeValue(forKey: key)
@@ -536,7 +520,6 @@ public struct MealPlannerView: View {
                         .onEnded { _ in
                             cardSwipeStart.removeValue(forKey: assignmentID)
                             let currentOffset = cardSwipeOffset[assignmentID] ?? 0
-                            // Snap to revealed (-80) or closed (0)
                             let target: CGFloat = currentOffset <= -50 ? -80 : 0
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                 cardSwipeOffset[assignmentID] = target

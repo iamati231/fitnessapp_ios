@@ -22,18 +22,35 @@ public struct WorkoutSummaryView: View {
     @Query(sort: \ExerciseLog.date)
     private var allLogs: [ExerciseLog]
 
-    /// DEL-158: Aktive Gears fuer den History-Gear-Picker (Schuhe/Fahrrad).
+    /// Aktive Gears fuer den History-Gear-Picker (Schuhe/Fahrrad).
     /// Gespiegelt von `FinishWorkoutSheet`.
     @Query(filter: #Predicate<Gear> { $0.isActive == true },
            sort: \Gear.createdAt, order: .reverse)
     private var activeGears: [Gear]
+
+    @Query private var userProfiles: [UserBodyProfile]
+
+    /// PR #309-Review: ersetzt `owningPlanEquipmentProfile`
+    /// (eingefrorener `generatorInput`-Snapshot des Besitzer-Plans). Das
+    /// aktuelle Equipment-Profil ist user-, nicht planbezogen — die Plan-
+    /// Suche entfaellt damit hier vollstaendig. Gleiches Prinzip wie
+    /// `PlanEditorView.equipmentPlanningContext`, NICHT in `@State`
+    /// zwischengespeichert.
+    private var equipmentPlanningContext: EquipmentPlanningContext? {
+        guard let profile = userProfiles.first else { return nil }
+        return EquipmentPlanningResolver.resolve(
+            environment: profile.environment,
+            individualProfile: profile.equipmentProfile,
+            confirmedComplete: profile.equipmentProfileConfirmedComplete
+        )
+    }
 
     /// True when invoked from history (`WorkoutHistoryView`) — hides the finish-CTA,
     /// disables swipe-to-delete on sets, makes notes read-only, and re-enables the
     /// system back button so the user can return to the history list.
     public let isReadOnly: Bool
 
-    /// DEL-032: Aktiviert via "Bearbeiten"-Toolbar-Button im isReadOnly-Mode.
+    /// Aktiviert via "Bearbeiten"-Toolbar-Button im isReadOnly-Mode.
     /// Im aktiven Edit-Mode werden Datum + Set-Werte (Gewicht/Reps/RIR) als
     /// TextField/Stepper editierbar. Notes immer editierbar in beiden Edit-Modi.
     @State private var isEditingHistory: Bool = false
@@ -44,18 +61,15 @@ public struct WorkoutSummaryView: View {
     /// triggert.
     @State private var hasAppeared: Bool = false
 
-    /// DEL-136 Part A: Confirm-Dialog-Gate fuer destruktives Delete-Session.
     @State private var showingDeleteSessionConfirm: Bool = false
 
-    /// DEL-136 Part C: Sheet-Gate fuer Add-Exercise-Picker in History-Edit-Mode.
     @State private var showingAddExercisePicker: Bool = false
 
-    /// DEL-136 Part B: Confirm-Dialog-Gate fuer Remove-Exercise-from-Session.
     /// Speichert den Exercise, der removed werden soll — wenn nil, dann ist
     /// kein Dialog offen.
     @State private var exerciseToRemove: Exercise?
 
-    /// Audit-Fix (Save-Fehlerbehandlung): sichtbarer Hinweis statt stillem
+    /// Sichtbarer Hinweis statt stillem
     /// `try?`-Swallow fuer die diskreten Speicher-Aktionen unten (Edit-Mode
     /// verlassen, Satz/Uebung hinzufuegen/entfernen, Gear zuweisen). Bei
     /// einem Fehler wird NICHTS zurueckgerollt - die bereits mutierten
@@ -64,12 +78,16 @@ public struct WorkoutSummaryView: View {
     /// sie automatisch mit.
     @State private var saveErrorMessage: String?
 
-    /// Audit-Fund (Modul 23): ohne diesen Zaehler ueberschreibt der zuerst
+    /// Ohne diesen Zaehler ueberschreibt der zuerst
     /// geplante Dismiss-Timer eines frueheren Fehlers die Toast-Anzeige
     /// eines zweiten, innerhalb desselben 3-Sekunden-Fensters fehlschlagenden
     /// Saves vorzeitig - gleiches Muster wie `PlanEditorView.
     /// swapResultToastGeneration`.
     @State private var saveErrorToastGeneration = 0
+
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
 
     /// Guard against session backing becoming invalid after modelContext.delete+save
     /// (DEL-252: dismiss-transition still evaluates body after deletion).
@@ -86,13 +104,13 @@ public struct WorkoutSummaryView: View {
     /// - New-Mode (post-finish): nein, totals werden vom finishWorkout-Flow
     ///   gesetzt
     /// - History-Detail: nein (default, Read-Only)
-    /// - History-Edit (DEL-032): ja
+    /// - History-Edit: ja
     private var isEditingSets: Bool {
         isReadOnly && isEditingHistory
     }
 
-    /// Modul-3-Audit: gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
-    /// (PR #54/#56) - zusaetzlich zum vorhandenen `isDeleted`-Flag (das nur
+    /// Gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
+    /// - zusaetzlich zum vorhandenen `isDeleted`-Flag (das nur
     /// die In-View-Delete-Aktion dieses Screens selbst abdeckt, siehe
     /// `deleteEntireSession()`), falls die Session EXTERN geloescht wird
     /// (z.B. `DashboardView.discardOtherOpenSessionsAndStartNew()`), waehrend
@@ -121,7 +139,7 @@ public struct WorkoutSummaryView: View {
                 eyebrow: String(localized: "summary.eyebrow", bundle: .module).uppercased(),
                 title: navigationTitleText,
                 onBack: isReadOnly ? { dismiss() } : nil,
-                // DEL-032/DEL-136 Part A: History-Mode bekommt einen Edit-
+                // History-Mode bekommt einen Edit-
                 // Toggle + ein "..."-Loesch-Menu. Im New-Mode (post-finish)
                 // unsichtbar - Edit macht dort keinen Sinn (totals werden
                 // gerade erst geschrieben) und eine gerade gespeicherte
@@ -132,12 +150,9 @@ public struct WorkoutSummaryView: View {
                         isHighlighted: isEditingHistory
                     ) {
                         if isEditingHistory {
-                            // Beim Beenden vom Edit-Mode: leere Platzhalter-
-                            // Zeilen aufraeumen (DEL-223), totals neu berechnen
-                            // + persistieren, falls der User Set-Werte angefasst hat.
                             sweepEmptyPlaceholderLogs()
                             recalculateSessionTotals()
-                            // Audit-Fix: ein fehlgeschlagener Save bleibt jetzt
+                            // Ein fehlgeschlagener Save bleibt jetzt
                             // sichtbar UND der Edit-Mode bleibt offen (kein
                             // `isEditingHistory.toggle()`), statt dem User
                             // "Fertig" vorzutaeuschen - er kann den Checkmark
@@ -148,7 +163,7 @@ public struct WorkoutSummaryView: View {
                                 showSaveErrorToast()
                                 return
                             }
-                            // Bugfix (Audit): ohne dies blieb die Trophy Room
+                            // Ohne dies blieb die Trophy Room
                             // nach einer History-Korrektur (z.B. ein falsch
                             // getipptes Gewicht oder eine falsche AMRAP-
                             // Rundenzahl) auf dem alten, jetzt fabrizierten
@@ -194,19 +209,13 @@ public struct WorkoutSummaryView: View {
                 if isEditingSets {
                     editMetaSection
                 }
-                // Nutzer-Feedback (7. August): Datum + Dauer liessen sich im
-                // History-Edit-Mode bereits korrigieren, das Zeitformat-
-                // ERGEBNIS selbst (Runden/Restwdh. bei AMRAP, geschaffte
-                // Minuten bei EMOM, Zielzeit bei Auf Zeit) aber nicht -
-                // `timedFormatCircuitSection` in breakdownSections blieb
-                // unabhaengig vom Edit-Mode rein lesend.
                 if isEditingSets, let format = session.timeFormatSnapshot {
                     editTimedResultSection(format)
                 }
                 if !personalRecords.isEmpty {
                     prSection
                 }
-                // DEL-052/053: Smart-Progression-Celebration nur im New-Mode, nicht
+                // Smart-Progression-Celebration nur im New-Mode, nicht
                 // in History-Replays. Im History-Replay wuerden die Outcomes stale
                 // sein (suggestedWeight wurde seither evtl. mehrfach weiter-geupdated).
                 if !isReadOnly, !progressionOutcomes.isEmpty {
@@ -227,7 +236,7 @@ public struct WorkoutSummaryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift. NUR im
         // History-Mode aktiviert (isReadOnly), damit der frische Post-
@@ -235,7 +244,7 @@ public struct WorkoutSummaryView: View {
         // und nicht per Wegwischen umgangen werden kann - identisch zum
         // `onBack: isReadOnly ? ... : nil` oben.
         .deltiqSwipeBackEnabled(isReadOnly)
-        // Crash-Fix (TestFlight, 2026-12): Refresh-Trigger fuer die gecachte
+        // Refresh-Trigger fuer die gecachte
         // `exercisesWithLogs` oben - `initial: true` laedt einmal beim
         // Erscheinen, danach nur noch bei tatsaechlicher Satz-/Uebungs-Aenderung
         // (Count-Delta), nicht bei jedem Re-Render. Gleiches Muster wie
@@ -243,7 +252,7 @@ public struct WorkoutSummaryView: View {
         .onChange(of: session.logs.count, initial: true) { _, _ in
             refreshExercisesWithLogs()
         }
-        // DEL-223: Sicherheitsnetz gegen dauerhaft falsche Summen. Der
+        // Sicherheitsnetz gegen dauerhaft falsche Summen. Der
         // Edit-Mode rechnete `totalSets`/`totalVolumeKg` NUR im "Fertig"-
         // Toolbar-Button neu — im History-Mode ist der Zurueck-Chevron aber
         // sichtbar (siehe `onBack: isReadOnly ? ... : nil` oben). Wer den
@@ -258,7 +267,7 @@ public struct WorkoutSummaryView: View {
         .onDisappear {
             guard isReadOnly else { return }
             recalculateSessionTotals()
-            // Audit-Fix: bekannte Grenze - eine View, die bereits verschwindet,
+            // Bekannte Grenze - eine View, die bereits verschwindet,
             // kann ihren eigenen Toast nicht zuverlaessig mehr anzeigen (die
             // Navigation ist zu diesem Zeitpunkt schon im Gang). Trotzdem kein
             // stilles `try?` mehr: bei einem Fehler bleiben die neu berechneten
@@ -270,7 +279,6 @@ public struct WorkoutSummaryView: View {
                 showSaveErrorToast()
             }
         }
-        // DEL-136 Part A: Confirmation-Dialog vor dem destruktiven Delete.
         // Default-Branch ist Cancel — User kann nicht versehentlich Workout-
         // Historie ausloeschen, sondern muss explizit "Loeschen" tappen.
         .confirmationDialog(
@@ -279,7 +287,7 @@ public struct WorkoutSummaryView: View {
             titleVisibility: .visible
         ) {
             Button(role: .destructive) {
-                deleteEntireSession()
+                scheduleSessionDelete()
             } label: {
                 Text("summary.deleteSession.confirmDelete", bundle: .module)
             }
@@ -289,9 +297,6 @@ public struct WorkoutSummaryView: View {
         } message: {
             Text("summary.deleteSession.confirmMessage", bundle: .module)
         }
-        // DEL-136 Part B: Confirm-Dialog fuer Remove-Exercise-from-Session.
-        // exerciseToRemove == nil → kein Dialog, sonst zeigt's den
-        // Exercise-Namen im Message-Body.
         .confirmationDialog(
             Text("summary.removeExercise.confirmTitle", bundle: .module),
             isPresented: Binding(
@@ -317,10 +322,7 @@ public struct WorkoutSummaryView: View {
                                        bundle: .module),
                         exercise.displayName))
         }
-        // DEL-136 Part C: Add-Exercise-Picker Sheet.
         .sheet(isPresented: $showingAddExercisePicker) {
-            // DEL-210: einheitliche Übungs-Auswahl (= Bibliothek im
-            // Picker-Modus).
             ExerciseLibraryPickerSheet(
                 // Task #252 (TestFlight-Crash-Audit): `session` kann hier
                 // eine BELIEBIGE, ggf. laengst vergangene Historien-Session
@@ -333,6 +335,7 @@ public struct WorkoutSummaryView: View {
                 // alle Plaene gesucht statt rueckwaerts `session.day?.plan`
                 // gelesen — wie in `DashboardView.resumeOpenSession`.
                 planEnvironment: owningPlanTargetEnvironment(for: session),
+                equipmentProfile: equipmentPlanningContext?.effectiveProfile,
                 onSelect: { template in
                     addExerciseToSession(from: template, isCustom: false)
                     showingAddExercisePicker = false
@@ -343,8 +346,6 @@ public struct WorkoutSummaryView: View {
                 }
             )
         }
-        // Audit-Fix (Save-Fehlerbehandlung): sichtbarer Hinweis statt
-        // stillem `try?`-Swallow, siehe `saveErrorMessage`-Doku oben.
         .overlay(alignment: .bottom) {
             if let saveErrorMessage {
                 Label(saveErrorMessage, systemImage: "exclamationmark.triangle.fill")
@@ -357,10 +358,26 @@ public struct WorkoutSummaryView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
-    /// Audit-Fix (Save-Fehlerbehandlung): gleiches Toast-Muster wie
-    /// `ProfileEditorView.showAggregateToast`/`DayEditorView.showTransientToast`.
     private func showSaveErrorToast() {
         saveErrorToastGeneration += 1
         let generation = saveErrorToastGeneration
@@ -384,9 +401,6 @@ public struct WorkoutSummaryView: View {
         return String(localized: "summary.title", bundle: .module)
     }
 
-    /// Eyebrow-Stil statt der nativen List-Section-Header-Konvention.
-    /// `.textCase(nil)` verhindert, dass List den bereits grossgeschriebenen
-    /// String noch einmal automatisch transformiert.
     /// Im Edit-Mode bekommt der User Datum + Dauer als editierbare Felder.
     /// Wird oben in der List eingeblendet, ueber statsSection.
     private var editMetaSection: some View {
@@ -575,7 +589,7 @@ public struct WorkoutSummaryView: View {
         return DashboardView.owningPlan(forSessionID: session.persistentModelID, in: allPlans)?.targetEnvironment
     }
 
-    /// DEL-136 Part B: Loescht ALLE Logs einer bestimmten Uebung aus dieser
+    /// Loescht ALLE Logs einer bestimmten Uebung aus dieser
     /// Session — die Uebung selbst (Plan-Side `Exercise`) bleibt fuer
     /// zukuenftige Sessions erhalten. Wenn die Uebung eine orphan-Uebung
     /// war (DEL-136 Part C, day=nil), loeschen wir sie mit, weil sie sonst
@@ -588,14 +602,9 @@ public struct WorkoutSummaryView: View {
         for log in logsToDelete {
             modelContext.delete(log)
         }
-        // Orphan-Cleanup: wenn die Exercise ueberhaupt keinen Plan-Day-
-        // Anker hat (war eine spontan-zugefuegte Session-Only-Uebung,
-        // DEL-136 Part C), loeschen wir sie gleich mit. Plan-Side-
-        // Uebungen (day != nil) bleiben erhalten.
         if exercise.day == nil {
             modelContext.delete(exercise)
         }
-        // Totals neu berechnen, damit Dashboard/History stimmen.
         recalculateSessionTotals()
         do {
             try modelContext.save()
@@ -604,17 +613,12 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-136 Part C: Erstellt eine neue Exercise tied to session-only
+    /// Erstellt eine neue Exercise tied to session-only
     /// (day=nil) basierend auf einem ExerciseTemplate aus der Library,
     /// plus N leere ExerciseLog-Anker-Zeilen. orderIndex wird auf einen
     /// hohen Wert gesetzt, sodass die neue Uebung am Ende der Session
     /// erscheint.
     ///
-    /// **UX-Iteration 2026-05-22**: vorher legte der Picker nur EINEN Log
-    /// an — User musste fuer 3 Saetze 4-mal den Picker oeffnen oder im
-    /// Workflow basteln. Jetzt:
-    ///   * Strength + TimeBased: 3 Sätze default (typisches Anfangs-Set-
-    ///     Count fuer eine planmaessige Uebung)
     ///   * Cardio: 1 Satz default (Cardio-Einheiten sind in der Regel
     ///     monolithisch — niemand laeuft "3 Sätze á 5 km")
     /// Ergaenzend bekommt jede Section eine "+ Satz hinzufügen"-Row im
@@ -626,7 +630,7 @@ public struct WorkoutSummaryView: View {
     /// Anzeige automatisch via ExerciseLibraryData-Lookup.
     private func addExerciseToSession(from template: ExerciseTemplate, isCustom: Bool) {
         let nextOrder = (session.logs.compactMap { $0.exercise?.orderIndex }.max() ?? -1) + 1
-        // DEL-157: Cardio + Time-Based → 1 Satz (vorher nur isCardio
+        // Cardio + Time-Based → 1 Satz (vorher nur isCardio
         // beruecksichtigt). Plank/Wall-Sit als Verlaufs-Nachtrag bekommen
         // damit ebenfalls genau eine Zeile.
         let isSingleSetKind = template.isCardio || template.isTimeBased
@@ -661,12 +665,11 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-136 Part C: Custom-Variante — User hat im Picker keinen Library-
+    /// Custom-Variante — User hat im Picker keinen Library-
     /// Pick, sondern einen freien Namen eingegeben. Erstellt eine generische
     /// Strength-Exercise mit dem User-Namen + 3 Default-Saetzen.
     private func addCustomExerciseToSession(_ draft: CustomExerciseDraft) {
         let nextOrder = (session.logs.compactMap { $0.exercise?.orderIndex }.max() ?? -1) + 1
-        // DEL-159: Metadaten aus dem Erstell-Sheet übernehmen.
         let exercise = Exercise(
             name: draft.name,
             sets: 3,
@@ -700,12 +703,6 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-136 Part C-Iteration: Fuegt EINEN weiteren Satz zur Exercise
-    /// in der aktuellen Session hinzu. Wird vom "+ Satz hinzufügen"-Button
-    /// am Ende jeder exercise-Section im Edit-Mode getriggert. Defaults:
-    /// weight 0, reps 0, rir 2 — User editiert via existierender Edit-
-    /// Mode-Inputs. setIndex = max(existing)+1, sodass die neue Row am
-    /// Ende der Section erscheint.
     // MARK: - DEL-158 Gear-Section (History)
 
     /// True wenn die Session mindestens eine Cardio-Uebung mit geloggter
@@ -720,7 +717,7 @@ public struct WorkoutSummaryView: View {
     /// Summe der Cardio-Distanz dieser Session (km). Basis fuer die Gear-
     /// Kilometer-Buchung. Strength-Logs tragen `distanceKm == nil` → 0 bei.
     private var sessionCardioDistanceKm: Double {
-        // DEL-222: eine Summen-Funktion fuer alle Gear-relevanten Distanzen —
+        // Eine Summen-Funktion fuer alle Gear-relevanten Distanzen —
         // toleriert nil und ignoriert negative Ausreisser.
         GearOdometer.distanceKm(of: session)
     }
@@ -810,14 +807,12 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-158: Weist `newGear` zu und bucht die Session-Cardio-Distanz um.
+    /// Weist `newGear` zu und bucht die Session-Cardio-Distanz um.
     /// Mutation-basierte Kilometer-Buchung (wie beim Finish): altes Gear
     /// bekommt die Distanz abgezogen, neues addiert. No-op wenn unveraendert.
     private func assignGear(_ newGear: Gear?) {
         let old = session.gear
         guard old?.persistentModelID != newGear?.persistentModelID else { return }
-        // DEL-222: Umbuchung ueber GearOdometer statt zweier Handbuchungen
-        // mit eigenem Clamp.
         GearOdometer.transfer(km: sessionCardioDistanceKm, from: old, to: newGear)
         session.gear = newGear
         do {
@@ -849,33 +844,26 @@ public struct WorkoutSummaryView: View {
         }
     }
 
-    /// DEL-136 Part A: Loescht die komplette Session inkl. aller ExerciseLogs.
+    /// Loescht die komplette Session inkl. aller ExerciseLogs.
     /// Nach dem Delete dismissed der View — der User landet zurueck auf der
     /// History-Liste, in der die Session weg ist.
-    ///
-    /// PR-Eintraege werden bewusst NICHT mitgeloescht: das `PersonalRecord
-    /// Entry.session`-Relationship ist `.nullify` (Bestandsentscheidung,
-    /// siehe Model-Comment: "deleting a session doesn't lose the record's
-    /// history"). Trophy-Room behaelt also den Rekord-Eintrag, auch wenn
-    /// die definierende Session weg ist.
     ///
     /// HealthKit-Write der Session wird NICHT zurueckgenommen — Apple
     /// Health ist eine separate Datenquelle, der User kann dort selbst
     /// Workouts loeschen via Health-App.
     ///
-    /// Modul-8-Audit: frueher bewusst von der Save-Fehler-Sichtbarkeit
+    /// Frueher bewusst von der Save-Fehler-Sichtbarkeit
     /// ausgenommen (siehe Git-Historie) — eine fehlgeschlagene Loeschung ist
     /// aber genauso ein irrefuehrender "stiller Erfolg" wie die anderen
     /// diskreten Saves hier, deshalb jetzt gleiches Muster.
     private func deleteEntireSession() {
-        // Guard body before backing becomes invalid after save() (DEL-252).
+        // Guard body before backing becomes invalid after save().
         isDeleted = true
         // 0. DEL-213: Gear-Kilometer zurueckbuchen — Spiegel der Credit-
         //    Buchung beim Finish (ActiveWorkoutView) bzw. in assignGear().
         //    Ohne das akkumuliert geloeschte Cardio-Distanz dauerhaft auf
         //    Schuh/Rad. Clamp auf 0, falls das Gear zwischenzeitlich
         //    manuell heruntergesetzt wurde.
-        // DEL-222: Rueckbuchung ueber GearOdometer.
         GearOdometer.book(deltaKm: -sessionCardioDistanceKm, to: session.gear)
         // 1. Logs erst — vermeidet `nullify`-Pass auf bereits-deleted Session.
         //    Snapshot in Array kopieren, weil die Live-Relationship-Collection
@@ -886,7 +874,7 @@ public struct WorkoutSummaryView: View {
         }
         // 2. Session selbst — PRs werden per Cascade-Delete mitgeloescht.
         modelContext.delete(session)
-        // Audit-Fix: sichtbarer Hinweis statt stillem `try?` - sonst sieht der
+        // Sichtbarer Hinweis statt stillem `try?` - sonst sieht der
         // User eine (durch `isDeleted` schon ausgeblendete) "geloeschte"
         // Session, obwohl nichts gespeichert wurde. Bei Fehlschlag den
         // optimistischen Flag-Flip zurücknehmen, damit die Session sichtbar
@@ -898,21 +886,35 @@ public struct WorkoutSummaryView: View {
             showSaveErrorToast()
             return
         }
-        // 3. View aufloesen.
         dismiss()
+    }
+
+    private func scheduleSessionDelete() {
+        deleteTask?.cancel()
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "session.deleted.toast", bundle: .module)
+        }
+        deleteTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            deleteEntireSession()
+            withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+            undoAction = nil
+        }
     }
 
     /// Setzt totalSets + totalVolumeKg aus den (eventuell vom User editierten)
     /// ExerciseLogs neu, damit Dashboard/History-Stats korrekt bleiben.
-    ///
-    /// DEL-221: delegiert an `recomputeTotals()` — den einen Schreiber der
-    /// Aggregate. Die lokale Handrechnung war eine von fuenf Kopien derselben
-    /// Formel.
     private func recalculateSessionTotals() {
         session.recomputeTotals()
     }
 
-    /// DEL-223: Entfernt Satz-Zeilen, in die nie etwas eingetragen wurde.
+    /// Entfernt Satz-Zeilen, in die nie etwas eingetragen wurde.
     ///
     /// Wer im Edit-Mode eine Uebung nachtraegt, bekommt drei vorbereitete
     /// 0/0-Zeilen (`addExerciseToSession`). Traegt er nur einen Satz ein,
@@ -948,8 +950,6 @@ public struct WorkoutSummaryView: View {
             modelContext.delete(log)
         }
 
-        // Waisen-Uebungen aufraeumen: nur solche ohne Plan-Anbindung, bei denen
-        // kein Log mehr uebrig bleibt.
         for exercise in candidates where exercise.day == nil {
             let remaining = exercise.logs.filter { !deletedIDs.contains($0.persistentModelID) }
             if remaining.isEmpty {
@@ -966,10 +966,10 @@ public struct WorkoutSummaryView: View {
         PRDetector.detectPRs(sessionLifts: sessionLifts, history: historicalLifts)
     }
 
-    /// DEL-051: snapshot-first. Logs ohne Snapshot UND ohne Live-Exercise
+    /// Snapshot-first. Logs ohne Snapshot UND ohne Live-Exercise
     /// werden uebersprungen, sonst greifen wir auf die persistierten Snapshot-
     /// Felder zu, sodass Plan-Side-Mutations die PR-Detection nicht stoeren.
-    /// Audit-Fix: Warmup-/Cooldown-Saetze raus, sonst zeigt dieses Vorschau-
+    /// Warmup-/Cooldown-Saetze raus, sonst zeigt dieses Vorschau-
     /// Badge einen PR, den `PersonalRecordSync` (dieselbe Rollen-Pruefung,
     /// gleicher Audit-Fund) nie persistiert.
     private var sessionLifts: [LiftAttempt] {
@@ -977,7 +977,7 @@ public struct WorkoutSummaryView: View {
             guard let name = log.resolvedExerciseName, log.resolvedIsWorkingSet else { return nil }
             return LiftAttempt(
                 exerciseName: name,
-                // Settings-Epic Phase 6 (EXLIB-07/09): stabile ID durchreichen,
+                // Stabile ID durchreichen,
                 // damit diese Vorschau-Detection mit PersonalRecordSync
                 // konsistent gruppiert (sonst koennte das Summary-Badge einem
                 // spaeter persistierten Trophy-Room-Eintrag widersprechen).
@@ -1025,11 +1025,6 @@ public struct WorkoutSummaryView: View {
             }
             .listRowBackground(Color.Deltiq.surface)
         } header: {
-            // Handoff 1.10 (ein Akzent): Trophaeen-Icon war Gelb, Section-
-            // Header traegt jetzt ohnehin kein Icon mehr (kein anderer
-            // Header im Geruest tut das) - die einzelnen PRBadges bleiben
-            // ueber Icon-Form + Text unterscheidbar, siehe PRBadge.kindIcon
-            // / .kindLabel.
             sectionHeader(String(localized: "summary.section.personalRecords", bundle: .module))
         } footer: {
             Text("summary.prFooter", bundle: .module)
@@ -1112,13 +1107,6 @@ public struct WorkoutSummaryView: View {
     // MARK: -
 
     private var heroSection: some View {
-        // UX-202: Reward-Moment-Hero. Vorher: 60pt-Checkmark, statisch. Jetzt:
-        //   * 88pt-Checkmark mit weicher Spring-In-Skalierung beim ersten
-        //     Render (0.4 -> 1.0 in einer dampedDamping=0.55 Feder).
-        //   * Subtle Glow via `.shadow` mit DeltiqOrange-Tint — gibt dem Icon
-        //     den "leuchtenden Trophaeen"-Look ohne in Confetti zu verfallen.
-        //   * Title-Typo eine Stufe groesser (24pt/bold/rounded) damit die
-        //     Hierarchie unten in den Stat-Hero-Numbers fortgesetzt wirkt.
         // Read-Only-Replay (History-Detail) ueberspringt das Spring, weil
         // die Anim nur zum frischen Finish gehoert — beim Replay wuerde es
         // jedes Mal triggern und nervt.
@@ -1129,8 +1117,8 @@ public struct WorkoutSummaryView: View {
                 // gruenem Siegel, kein Glow, `textSecondary` statt Erfolgsfarbe.
                 Image(systemName: isEarlySaveTimedFormat ? "clock.badge.exclamationmark" : "checkmark.seal.fill")
                     .font(.system(size: 88))
-                    .symbolRenderingMode(.hierarchical)   // DEL-059
-                    // Handoff 1.10: bleibt Gruen - echtes Erfolgs-/Valenz-
+                    .symbolRenderingMode(.hierarchical)
+                    // Bleibt Gruen - echtes Erfolgs-/Valenz-
                     // Signal (Completion), keine zweite Akzentfarbe. Ueber
                     // den Deltiq.success-Token statt hartem .green, damit
                     // eine spaetere Token-Praezisierung hier mitzieht.
@@ -1151,7 +1139,7 @@ public struct WorkoutSummaryView: View {
                         style: .neutral
                     )
                 }
-                // DEL-129: Day-Subtitle via Extension. Hier nur rendern wenn
+                // Day-Subtitle via Extension. Hier nur rendern wenn
                 // session WIRKLICH einen Day-Bezug hat (entweder live-ref
                 // oder Snapshot) — sonst wuerde der generische "Training"-
                 // Fallback aus history.session.fallback erscheinen, was im
@@ -1173,7 +1161,6 @@ public struct WorkoutSummaryView: View {
                 // aus dem Speichern-Pfad bleibt, aber die Praesentation hier
                 // ist bewusst nuechtern statt feiernd.
                 if isReadOnly || isEarlySaveTimedFormat {
-                    // Replay bzw. vorzeitig gespeichert: kein Spring, finaler Stand direkt.
                     hasAppeared = true
                     return
                 }
@@ -1207,17 +1194,15 @@ public struct WorkoutSummaryView: View {
     ///     Distanz-km fuer Cardio). 56pt, rounded, monospacedDigit,
     ///     DeltiqOrange — der visuelle Anker der Karte.
     ///   * Sekundaer-Stats: Dauer + zweite Metrik als kleinere Geschwister-
-    ///     Stats. Adaptive an `session.sessionCategory` (DEL-137):
+    ///     Stats. Adaptive an `session.sessionCategory`:
     ///       - pureStrength → Dauer + Saetze
     ///       - mixed        → Dauer + Distanz
     ///       - pureCardio   → Dauer + Ø Pace
-    ///     Vorher zeigte die Section IMMER "Dauer + Saetze", was bei reinen
-    ///     Cardio-Sessions unsinnig wirkt ("1 Satz" fuer 5 km Lauf).
     private var statsSection: some View {
         Section {
             VStack(spacing: 20) {
                 heroStatView
-                // DEL-137: gleiche Divider-Konvention wie das statsCard-
+                // Gleiche Divider-Konvention wie das statsCard-
                 // Pendant in ActiveWorkoutView (bare Divider(), keine Custom-
                 // Rectangle) - identische UI-Sprache fuer Live + Replay.
                 Divider()
@@ -1244,7 +1229,7 @@ public struct WorkoutSummaryView: View {
         .listRowSeparatorTint(Color.Deltiq.divider)
     }
 
-    /// DEL-137: zweite Sekundaer-Stat-Spalte. Drei-Wege-Branch identisch
+    /// Zweite Sekundaer-Stat-Spalte. Drei-Wege-Branch identisch
     /// zum aktiven `statsCard` in ActiveWorkoutView — selbe UI-Sprache
     /// fuer Live + Replay.
     ///
@@ -1300,13 +1285,10 @@ public struct WorkoutSummaryView: View {
             SummaryStat(label: String(localized: "summary.stat.exercises", bundle: .module),
                         value: "\(session.exerciseCount)")
         case .circuit:
-            // P8 Stufe-2: siehe EMOM-Fall oben — jetzt snapshot-first.
             let restSeconds = session.contentSnapshotCircuitRestSeconds
             SummaryStat(label: String(localized: "summary.stat.circuitRest", bundle: .module),
                         value: restSeconds.map { "\($0)s" } ?? "—")
         case .enduranceIntervals:
-            // Paket 2: wie der Zirkel-Fall oben - die konfigurierte
-            // Erholungsdauer zwischen den Runden als Kontext.
             let restSeconds = session.contentSnapshotEnduranceRestDurationSeconds
             SummaryStat(label: String(localized: "summary.stat.circuitRest", bundle: .module),
                         value: restSeconds.map { "\($0)s" } ?? "—")
@@ -1331,10 +1313,10 @@ public struct WorkoutSummaryView: View {
         return String(format: "%d:%02d", perRound / 60, perRound % 60)
     }
 
-    /// DEL-137: Gesamtdistanz aller Cardio-Sets in dieser Session. Format:
+    /// Gesamtdistanz aller Cardio-Sets in dieser Session. Format:
     /// "5 km" / "5,42 km" (Integer wenn ganzzahlig, sonst 2-Dezimal).
     private var formattedTotalDistance: String {
-        // Audit-Fix: zaehlte bisher rohe `logs` mit, inkl. Warmup-/Cooldown-
+        // Zaehlte bisher rohe `logs` mit, inkl. Warmup-/Cooldown-
         // Saetzen (DEL-087 `role`, bei Cardio-Uebungen ebenso moeglich wie bei
         // Kraft) - dieselbe Luecke, die `workingSetLogs` fuer Dashboard/PR-
         // Detection bereits schliesst (SessionAggregation.swift).
@@ -1346,7 +1328,7 @@ public struct WorkoutSummaryView: View {
         return "\(total.truncated(to: 2).formattedTwoDecimals) km"
     }
 
-    /// DEL-137: Durchschnitts-Pace ueber alle Cardio-Sets. "M:SS /km"
+    /// Durchschnitts-Pace ueber alle Cardio-Sets. "M:SS /km"
     /// via `PaceCalculator.minutesPerKm` — same Algo wie ActiveWorkoutView.
     private var formattedAvgPace: String {
         let totalKm = session.workingSetLogs.compactMap(\.distanceKm).reduce(0.0, +)
@@ -1383,9 +1365,6 @@ public struct WorkoutSummaryView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// README 2.11: `completedTarget` wird geschrieben und von der PR-
-    /// Erkennung gelesen, aber vorher nirgends angezeigt - ein vorzeitig
-    /// gespeicherter Lauf feierte wie ein vollstaendiger.
     private var isEarlySaveTimedFormat: Bool {
         session.timeFormatSnapshot != nil && !session.completedTarget
     }
@@ -1474,7 +1453,6 @@ public struct WorkoutSummaryView: View {
             let value = session.contentSnapshotCircuitRounds.map { "\(completed)/\($0)" } ?? "\(completed)"
             return HeroStat(value: value, unit: timedFormatHeroUnit("summary.hero.unit.circuitRounds"))
         case .enduranceIntervals:
-            // Paket 2: wie Zirkel oben - "3/5" liest sich als Fortschritt.
             // Reuse desselben Unit-Texts ("RUNDEN") statt eines eigenen Keys -
             // bedeutet hier dasselbe (abgeschlossene Belastungs-/Erholungs-
             // Wiederholungen).
@@ -1492,9 +1470,6 @@ public struct WorkoutSummaryView: View {
 
     @ViewBuilder
     private var notesSection: some View {
-        // Notes-Edit erlaubt in: New-Mode (post-finish-Summary, .isReadOnly=false)
-        // + History-Edit-Mode (isReadOnly && isEditingHistory). Reine History-
-        // Detail-Ansicht: nur Anzeige, keine Editier-Felder.
         let notesEditable = !isReadOnly || isEditingHistory
         if !notesEditable {
             // Hide the section entirely when there's no note — empty state is uglier
@@ -1567,7 +1542,7 @@ public struct WorkoutSummaryView: View {
                 }
             }
         }
-        // DEL-136 Part C: "+ Übung hinzufügen" Section nur im History-Edit-
+        // "+ Übung hinzufügen" Section nur im History-Edit-
         // Mode. Im New-Mode (post-finish) macht das keinen Sinn — User ist
         // gerade fertig und soll nicht zurueck zu mehr Volumen geprompted
         // werden. Tap → ExercisePicker Sheet → onSelect erstellt eine
@@ -1597,13 +1572,6 @@ public struct WorkoutSummaryView: View {
             }
         }
     }
-
-    // P8 Stufe-2-Nachbesserung: `contentSnapshotFirst`/
-    // `contentSnapshotTimeCapMinutes`/`contentSnapshotCircuitRounds`/
-    // `contentSnapshotCircuitRestSeconds` sind jetzt eine geteilte
-    // `WorkoutSession`-Extension (`DeltiqData/
-    // WorkoutSessionContentSnapshotFirst.swift`) — auch die Zeitformat-/
-    // Zirkel-Player brauchen sie für die Wiederaufnahme-Isolation.
 
     /// P8 Stufe-2: einheitliche, leseseitige Sicht auf eine Zeitformat-/
     /// Zirkel-Übung für `timedFormatCircuitSection`. `orderIndex` ist der
@@ -1760,7 +1728,7 @@ public struct WorkoutSummaryView: View {
     /// (schon fertig, bevor die Zeit ablief) und die angebrochene Station
     /// selbst hier stillschweigend unterzaehlt, waehrend die Hero-Zahl direkt
     /// darueber (`timedFormatHeroStat`) den vollen Stand korrekt zeigt.
-    /// Audit-Fix: `partialRepsExerciseIndex` (Snapshot von `Exercise.
+    /// `partialRepsExerciseIndex` (Snapshot von `Exercise.
     /// orderIndex` zum Speicherzeitpunkt, siehe WorkoutSession) ist der
     /// primaere Abgleich - disambiguiert zwei gleichnamige Zirkel-Stationen,
     /// wo `partialRepsExerciseName` allein die falsche traf. Namens-Abgleich
@@ -1800,8 +1768,6 @@ public struct WorkoutSummaryView: View {
         return "\(total) \(unit)"
     }
 
-    /// Duenner Wrapper um das geteilte `timedFormatCircuitLabel`
-    /// (TimedWorkoutPlayerView.swift) - siehe dort fuer die Begruendung.
     private func circuitValueLabel(_ exercise: TimedFormatDisplayExercise, format: WorkoutTimeFormat) -> String {
         timedFormatCircuitLabel(
             repsMin: exercise.repsMin, isTimeBased: exercise.isTimeBased,
@@ -1811,9 +1777,6 @@ public struct WorkoutSummaryView: View {
 
     private func exerciseSection(for exercise: Exercise, logs: [ExerciseLog]) -> some View {
         Section {
-            // .onDelete only registers when the session is editable — entweder
-            // im New-Mode (Post-Finish-Cleanup) oder im History-Edit-Mode
-            // (DEL-032: Bearbeiten-Button getoggled).
             let editable = !isReadOnly || isEditingHistory
             if editable {
                 ForEach(logs) { log in
@@ -1855,23 +1818,19 @@ public struct WorkoutSummaryView: View {
                 .listRowBackground(Color.Deltiq.surface)
             }
 
-            // DEL-155: Cardio-Equipment pro Cardio-Uebung — unabhaengig davon,
+            // Cardio-Equipment pro Cardio-Uebung — unabhaengig davon,
             // ob die Session pure-Cardio oder mixed ist (Sichtbarkeit haengt
             // an exercise.isCardio, NICHT am Session-Typ). Editierbar im
             // New-Mode (post-finish) + History-Edit-Mode; sonst Read-Only-
             // Anzeige (nur wenn ein Equipment gesetzt ist).
             //
-            // DEL-193: Bei Outdoor-Cardio ausblenden. Wenn die Session ein
+            // Bei Outdoor-Cardio ausblenden. Wenn die Session ein
             // Gear (Schuh/Bike) trägt, ist es eine Gear-basierte Outdoor-
             // Einheit — der Cardio-Geräte-Picker ("Laufband/Fahrrad/Kein
             // Gerät") ist dann redundantes Rauschen neben der "Ausrüstung"-
             // Zeile oben. Der Picker erscheint nur, wenn KEIN Gear gesetzt
             // ist (also Indoor/Maschine, wo Laufband vs Fahrrad relevant
             // für die PR-/Trend-Trennung ist).
-            //
-            // CardioEquipmentPicker/-DisplayRow bleiben unangetastet - ein
-            // gemeinsam mit dem (out-of-scope) ExerciseEditorView genutztes
-            // Shared-Component, analog zur DeltiqFormSection-Entscheidung.
             if exercise.isCardio && session.gear == nil {
                 if editable {
                     CardioEquipmentPicker(selection: Binding(
@@ -1895,10 +1854,6 @@ public struct WorkoutSummaryView: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Color.primary)
                 Spacer()
-                // DEL-136 Part B: Im History-Edit-Mode bekommt jede Section
-                // einen kleinen "..." Menu-Button, ueber den die ganze
-                // Uebung aus der Session entfernt werden kann. Confirmation
-                // verhindert dass User per Versehen alle Sets verliert.
                 if isReadOnly && isEditingHistory {
                     Menu {
                         Button(role: .destructive) {
@@ -1969,7 +1924,7 @@ public struct WorkoutSummaryView: View {
         .listRowSeparatorTint(Color.Deltiq.divider)
     }
 
-    /// DEL-126: i18n-Footer "X Satz/Sätze • Y kg Volumen". Plural-Branch wird
+    /// i18n-Footer "X Satz/Sätze • Y kg Volumen". Plural-Branch wird
     /// via Namespace-Keys (`.one` / `.other`) statt Apple-Format-Pattern
     /// abgebildet — Xcode 26.4.1's `GenerateStringSymbols`-Step verschluckt
     /// sich an variations.plural in xcstrings (Build-Saga DEL-121).
@@ -1985,7 +1940,7 @@ public struct WorkoutSummaryView: View {
 
     private var finishSection: some View {
         Section {
-            // Handoff 1.9: Primaerer Hero-CTA statt gruen-hinterlegter
+            // Primaerer Hero-CTA statt gruen-hinterlegter
             // Row - .deltiqButtonStyle() bringt Gradient/Glow/Rundung schon
             // mit, listRowBackground/-Insets werden geleert, damit Listens
             // eigenes Zeilen-Chrome die Button-Optik nicht doppelt umrahmt.
@@ -2017,7 +1972,7 @@ public struct WorkoutSummaryView: View {
     /// siehe dort für orphane Logs (gelöschte `Exercise`) und die
     /// Duplikat-Namen-Absicherung.
     ///
-    /// Crash-Fix (TestFlight, 7. Fix-Versuch, 2026-12): war ein computed `var`,
+    /// War ein computed `var`,
     /// das auf JEDEM Body-Zugriff frisch `ExerciseLogGrouping.group(session.logs)`
     /// aufrief. `.live(exercise, logs)` haelt dabei eine STARKE Referenz auf jede
     /// `Exercise` - und `Exercise.logs` (die Inverse von `ExerciseLog.exercise`,
@@ -2105,9 +2060,8 @@ public struct WorkoutSummaryView: View {
             .filter { $0.session?.persistentModelID == session.persistentModelID }
             .sorted { $0.setIndex < $1.setIndex }
 
-        // DEL-213: Gear-km der geloeschten Cardio-Logs zurueckbuchen, bevor
+        // Gear-km der geloeschten Cardio-Logs zurueckbuchen, bevor
         // sie verschwinden — sonst bleibt die Distanz auf Schuh/Rad stehen.
-        // DEL-222: Rueckbuchung ueber GearOdometer.
         let removedKm = GearDistance.total(of: indices.map { logs[$0].distanceKm })
         GearOdometer.book(deltaKm: -removedKm, to: session.gear)
 
@@ -2115,7 +2069,6 @@ public struct WorkoutSummaryView: View {
             modelContext.delete(logs[index])
         }
 
-        // Re-index remaining sets in this exercise.
         let remaining = exercise.logs
             .filter { $0.session?.persistentModelID == session.persistentModelID }
             .sorted { $0.setIndex < $1.setIndex }
@@ -2123,7 +2076,6 @@ public struct WorkoutSummaryView: View {
             log.setIndex = i
         }
 
-        // Update session-level aggregates (DEL-221: ein Schreiber).
         session.recomputeTotals()
         do {
             try modelContext.save()
@@ -2178,15 +2130,11 @@ private struct PRBadge: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // UX-205: 36×36 Icon-Square via geteiltem `.deltiqIconBadge`-
-            // Modifier. PRBadge + AchievementBadge + ProgressionBadge
-            // teilen jetzt eine Single Source of Truth fuer das Icon-
-            // Layout — vorher war derselbe 6-Zeiler 3x dupliziert.
             Image(systemName: kindIcon)
                 .deltiqIconBadge(tint: Color.deltiqOrange)
 
             VStack(alignment: .leading, spacing: 2) {
-                // DEL-149: Snapshot-resolver — rendert den DE-Base ODER
+                // Snapshot-resolver — rendert den DE-Base ODER
                 // einen vor-DEL-149 unter fremder Locale gespeicherten Namen
                 // (z.B. "Koşu Bandı") via Reverse-Lookup in der aktuellen
                 // Sprache.
@@ -2202,7 +2150,7 @@ private struct PRBadge: View {
                     .foregroundStyle(Color.primary)
             }
             Spacer()
-            // DEL-064: fastestPace ist lower-is-better — die Verbesserung
+            // fastestPace ist lower-is-better — die Verbesserung
             // ist ein negativer Delta. Wir zeigen sie als positiv-formatiertes
             // Improvement, sonst sieht der Trophy-Pill aus wie ein Rueckschritt.
             Text(improvementPill)
@@ -2211,10 +2159,10 @@ private struct PRBadge: View {
                 .fitnessNumberStyle()
         }
         .padding(.vertical, 4)
-        .badgeAppearEffect()   // UX-204: subtiles Spring-In auf Badge-Erscheinen
+        .badgeAppearEffect()
     }
 
-    /// DEL-064: kind-aware Improvement-Prozent. Lower-is-better-Kinds
+    /// Kind-aware Improvement-Prozent. Lower-is-better-Kinds
     /// (`.fastestPace`, `.fastestTime`) invertieren den Delta-Vorzug.
     private var improvementPill: String {
         let isLowerBetter: Bool = (record.kind == .fastestPace || record.kind == .fastestTime)
@@ -2223,10 +2171,6 @@ private struct PRBadge: View {
         return "+\(improvement.formattedPercentRounded)"
     }
 
-    /// Handoff 1.10 (ein Akzent): unterscheidet die PR-Art jetzt allein ueber
-    /// Icon-Form + `kindLabel`-Text - die fruehere `kindColor` (7 eigene
-    /// Farben pro Art) ist entfallen, alle Badges teilen sich das Orange
-    /// von `.deltiqIconBadge`.
     private var kindIcon: String {
         switch record.kind {
         case .estimated1RM:     "bolt.fill"
@@ -2234,10 +2178,8 @@ private struct PRBadge: View {
         case .bestSet:          "chart.bar.fill"
         case .maxReps:          "arrow.up.arrow.down"
         case .maxHoldSeconds:   "stopwatch.fill"
-        // DEL-064 Cardio-PRs
         case .longestDistance:  "figure.run.circle.fill"
         case .fastestPace:      "hare.fill"
-        // Zeitformate (README 2.9)
         case .mostRounds:       "repeat.circle.fill"
         case .fastestTime:      "stopwatch.fill"
         }
@@ -2262,8 +2204,6 @@ private struct PRBadge: View {
     ///   - maxReps:      "Y Wdh → Y Wdh (vorher V Wdh)"   (weight always 0 here)
     ///   - maxHoldSeconds: "Y Sek → Y Sek (vorher V Sek)"
     private var detailLine: String {
-        // DEL-126: alle Inline-Strings via xcstrings — Sek/Wdh/vorher/kg-Vol
-        // mappen DE/EN/TR korrekt.
         let prev = String(localized: "pr.previousShort", bundle: .module)
         let volSfx = String(localized: "pr.volumeSuffix", bundle: .module)
         let secUnit = String(localized: "unit.seconds.short", bundle: .module)
@@ -2294,17 +2234,13 @@ private struct PRBadge: View {
             }()
             return "\(weightStr) kg × \(record.reps) → \(nowStr) (\(prev) \(prevStr))"
 
-        // DEL-064 Cardio-PRs
         case .longestDistance:
             return "\(record.newValue.formattedWholeOrTwoDecimals) km (\(prev) \(record.previousValue.formattedWholeOrTwoDecimals) km)"
         case .fastestPace:
             return "\(PaceCalculator.formatPace(record.newValue)) (\(prev) \(PaceCalculator.formatPace(record.previousValue)))"
 
-        // Zeitformate (README 2.9)
         case .mostRounds:
             let prevRounds = Int(record.previousValue.rounded())
-            // Bugfix (Teil-Wiederholungen entfernt): siehe PRHistoryView.swift
-            // fuer die Begruendung des reps > 0-Gates.
             guard record.reps > 0 else {
                 return "\(Int(record.newValue)) \(roundsUnit) (\(prev) \(prevRounds) \(roundsUnit))"
             }
@@ -2328,7 +2264,6 @@ private struct AchievementBadge: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // UX-205: 36×36 Icon via geteiltem Modifier.
             Image(systemName: icon)
                 .deltiqIconBadge(tint: Color.deltiqOrange)
 
@@ -2343,12 +2278,9 @@ private struct AchievementBadge: View {
             Spacer()
         }
         .padding(.vertical, 4)
-        .badgeAppearEffect()   // UX-204: subtiles Spring-In auf Badge-Erscheinen
+        .badgeAppearEffect()
     }
 
-    /// Handoff 1.10 (ein Akzent): unterscheidet die Achievement-Art jetzt
-    /// allein ueber Icon-Form + `title`/`subtitle` - die fruehere `tint`
-    /// (4 verschiedene Semantic-Token-Farben) ist entfallen.
     private var icon: String {
         switch achievement.kind {
         case .weeklyMilestone:           return "flame.fill"
@@ -2364,7 +2296,7 @@ private struct AchievementBadge: View {
             let raw = String(localized: "summary.achievements.weeklyMilestone.titleFormat",
                              bundle: .module)
             // Direct %lld substitution — Apple-Plural-Pattern wuerde an
-            // Xcode-26.4.1's GenerateStringSymbols ersticken (DEL-121).
+            // Xcode-26.4.1's GenerateStringSymbols ersticken.
             return raw.replacingOccurrences(of: "%lld", with: "\(count)")
         case .heaviestOfWeek:
             return String(localized: "summary.achievements.heaviestOfWeek.title", bundle: .module)
@@ -2401,12 +2333,11 @@ private struct ProgressionBadge: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // UX-205: 36×36 Icon via geteiltem Modifier.
             Image(systemName: icon)
                 .deltiqIconBadge(tint: Color.deltiqOrange)
 
             VStack(alignment: .leading, spacing: 2) {
-                // DEL-149: lokalisierter Display-Name via Snapshot-Resolver —
+                // Lokalisierter Display-Name via Snapshot-Resolver —
                 // outcome.exerciseName ist ein DE-Base-Snapshot aus dem
                 // ProgressionApplicator.
                 Text(Exercise.resolvedDisplayName(forStoredName: outcome.exerciseName))
@@ -2424,13 +2355,9 @@ private struct ProgressionBadge: View {
             deltaPill
         }
         .padding(.vertical, 4)
-        .badgeAppearEffect()   // UX-204: subtiles Spring-In auf Badge-Erscheinen
+        .badgeAppearEffect()
     }
 
-    /// Handoff 1.10 (ein Akzent): Icon-Tint war Orange(increase)/
-    /// Grau(deload) - beide Faelle teilen sich jetzt dasselbe Orange;
-    /// "runter" bleibt trotzdem eindeutig ueber Icon-Richtung (Pfeil runter)
-    /// + das Minus-Vorzeichen in `deltaPill`.
     private var icon: String {
         switch outcome.action {
         case .increaseWeight: return "arrow.up.right.circle.fill"
@@ -2447,7 +2374,6 @@ private struct ProgressionBadge: View {
         }
     }
 
-    /// Detail-Zeile: zeigt das neue Ziel-Gewicht plus den Delta-Hinweis.
     private var detailText: String {
         guard let newWeight = outcome.newSuggestedWeight else {
             // Defensive: ohne new-weight kann hoechstens "Schritt +X kg"
@@ -2479,7 +2405,6 @@ private struct SummaryStat: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            // DEL-059: rounded-bold Zahl + winziges getrocknetes Label
             Text(value)
                 .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
             Text(label.uppercased()).deltiqLabel()
@@ -2538,7 +2463,6 @@ private struct SetSummaryRow: View {
     /// Nur fuer `editRow`s Zwei-Wege-Bindings gedacht — `readOnlyRow`/
     /// `rowText` duerfen `log` NICHT lesen, siehe `SetSummaryRowContent`-Doc.
     let content: SetSummaryRowContent
-    /// DEL-032: im History-Edit-Mode wird die Row zu editierbaren TextFields.
     let isEditable: Bool
 
     var body: some View {
@@ -2549,7 +2473,6 @@ private struct SetSummaryRow: View {
         }
     }
 
-    /// Anzeigemodus — gleicher Text wie vor DEL-032.
     private var readOnlyRow: some View {
         HStack(spacing: 8) {
             Text(String(format: String(localized: "set.numberLabel", bundle: .module), content.setIndex + 1))
@@ -2567,12 +2490,6 @@ private struct SetSummaryRow: View {
     }
 
     /// DEL-032 Edit-Modus: Gewicht/Reps als TextField + RIR als Stepper.
-    /// DEL-038 Layout-Fix: drei klar getrennte Spalten mit festen Frames,
-    /// Spacer dazwischen statt der Overlay-Hack-Loesung von Welle 5.
-    ///
-    /// DEL-137 Cardio-Fix: drei-Wege-Branch je nach Exercise-Type. Vorher
-    /// blieb fuer Cardio "Wdh + RIR" stehen, was bei einem Easy Run keinen
-    /// Sinn macht (kein Reps-Konzept, kein RIR-Concept).
     ///   * Cardio    → Distanz-km + MM:SS-Dauer, kein Reps/RIR
     ///   * TimeBased → Sek-Dauer + RIR (Plank: "wie hart hat's sich an-
     ///                 gefuehlt" ist legitim)
@@ -2605,8 +2522,8 @@ private struct SetSummaryRow: View {
         .padding(.vertical, 6)
     }
 
-    /// DEL-137: Distanz-Eingabe in km, optional Double-Bound.
-    /// DEL-213: Bucht Distanz-Korrekturen als Delta direkt auf das Session-
+    /// Distanz-Eingabe in km, optional Double-Bound.
+    /// Bucht Distanz-Korrekturen als Delta direkt auf das Session-
     /// Gear um (Schuh/Rad-Kilometerstand). Delta-basiert, damit inkrementelle
     /// Eingaben ("1" → "12") korrekt komponieren; Clamp auf 0 als Schutz.
     private var cardioDistanceField: some View {
@@ -2615,7 +2532,6 @@ private struct SetSummaryRow: View {
                       value: Binding(
                         get: { log.distanceKm },
                         set: { newValue in
-                            // DEL-222: Delta-Buchung ueber GearOdometer.
                             GearOdometer.book(
                                 deltaKm: (newValue ?? 0) - (log.distanceKm ?? 0),
                                 to: log.session?.gear
@@ -2633,7 +2549,7 @@ private struct SetSummaryRow: View {
         }
     }
 
-    /// DEL-137: Dauer als Zwei-Feld-Layout (Minuten + Sekunden). User-
+    /// Dauer als Zwei-Feld-Layout (Minuten + Sekunden). User-
     /// Erwartung "5 km in 40:30" laesst sich so direkt eintippen — eine
     /// kombinierte MM:SS-Parser-Logik (wie Active-Workout) waere im
     /// Edit-Mode overkill, weil der Eingangsstrom hier Korrektur statt
@@ -2701,7 +2617,6 @@ private struct SetSummaryRow: View {
     }
 
     private var repsField: some View {
-        // DEL-126: i18n-Sek/Wdh-Labels.
         let secUnit = String(localized: "unit.seconds.short", bundle: .module)
         let repUnit = String(localized: "unit.reps.short", bundle: .module)
         let unit = log.resolvedIsTimeBased ? secUnit : repUnit
@@ -2718,7 +2633,6 @@ private struct SetSummaryRow: View {
         }
     }
 
-    /// RIR-Block: Label oben, Stepper darunter — kein Overlay-Trick mehr.
     private var rirBlock: some View {
         VStack(alignment: .trailing, spacing: 2) {
             Text("RIR \(log.rir.formattedRIR)")
@@ -2734,8 +2648,6 @@ private struct SetSummaryRow: View {
 
     private var rowText: String {
         if content.resolvedIsCardio {
-            // DEL-058: Cardio-Set zeigt Distance / Duration / Pace statt
-            // kg × reps. Auslassbar wenn keiner der Felder gefuellt.
             var parts: [String] = []
             if let d = content.distanceKm, d > 0 {
                 let dStr = d == d.rounded() ? "\(Int(d))" : d.truncated(to: 2).formattedTwoDecimals

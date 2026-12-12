@@ -6,23 +6,13 @@ import Foundation
 /// auf `Equipment`-Faelle, die zwei Cardio-Kinds haben keine Entsprechung
 /// in der Library (siehe `PlanGenerator.cardioCandidates`, das ueber
 /// `isCardio` + Lauf-Zonen-Namen statt Equipment filtert).
-///
-/// writing-block.md Punkt 3.2: `.cable`/`.band` haben weiterhin KEINEN
-/// Fall - der Katalog deckt fuer `.cable` keine einzige Bein-Uebung ab
-/// (0 von 19 Cable-Eintraegen fuer Quads/Hamstrings/Waden) und fuer
-/// `.band` nur 6 Uebungen über 4 von 10 Muskelgruppen (Brust/Schultern/
-/// Trizeps/Core/Hamstrings/Waden fehlen komplett) - ein eigener
-/// `TrainingTypeKind` wuerde dort nur eine andere Form desselben
-/// "fehlende Ausstattungskategorie wird stillschweigend durch etwas
-/// anderes ersetzt"-Problems erzeugen, das dieses Ticket beheben soll.
-/// `.machine` hat die mit Abstand beste Abdeckung (28 Uebungen, 9 von
-/// 10 Muskelgruppen, nur Gesaess fehlt) und bekommt deshalb als erstes
-/// einen eigenen Fall.
 public enum TrainingTypeKind: String, Codable, Sendable, CaseIterable {
     case barbell
     case dumbbell
     case kettlebell
     case machine
+    case cable
+    case band
     case bodyweight
     case running
     case cycling
@@ -39,6 +29,8 @@ public enum TrainingTypeKind: String, Codable, Sendable, CaseIterable {
         case .dumbbell:   return .dumbbell
         case .kettlebell: return .kettlebell
         case .machine:    return .machine
+        case .cable:      return .cable
+        case .band:       return .band
         case .bodyweight: return .bodyweight
         case .running, .cycling: return nil
         }
@@ -59,6 +51,8 @@ public enum TrainingTypeKind: String, Codable, Sendable, CaseIterable {
         case .dumbbell:   return "planBuilder.type.dumbbell"
         case .kettlebell: return "planBuilder.type.kettlebell"
         case .machine:    return "planBuilder.type.machine"
+        case .cable:      return "planBuilder.type.cable"
+        case .band:       return "planBuilder.type.band"
         case .bodyweight: return "planBuilder.type.bodyweight"
         case .running:    return "planBuilder.type.running"
         case .cycling:    return "planBuilder.type.cycling"
@@ -130,10 +124,45 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// decodiert automatisch zu `nil`, "Neu rechnen" bleibt ohne Migration.
     public let trainingGoal: TrainingGoal?
 
-    /// Issue #51: evaluated baseline bands from the onboarding assessment. `nil`
+    /// Evaluated baseline bands from the onboarding assessment. `nil`
     /// means no test was taken (existing plans, skipped assessment). Missing JSON
     /// key decodes to `nil` automatically — backward compatible.
     public let baselineBands: BaselineBands?
+
+    /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
+    /// Issue #308): das aufgeloeste, feinkoernige Nutzerprofil (dasselbe, das
+    /// `PlanMatchmaker`/`PlanSelectionResolver` fuer den Katalog-Pfad schon immer
+    /// verwenden) — `PlanGenerator.strengthCandidates` prueft damit zusaetzlich
+    /// zur groben `Equipment`-Kategorie auch `ExerciseTemplateSpec.
+    /// equipmentRequirement` (Landmine/Trap-Bar/Battle Ropes/Medizinball etc.),
+    /// bevor eine Uebung ausgewaehlt wird. `nil` (Bestandsplaene vor diesem Feld,
+    /// fehlender JSON-Key) behaelt das bisherige Verhalten exakt bei — nur die
+    /// grobe Kategorie zaehlt, keine zusaetzliche Pruefung (siehe
+    /// `PlanGenerator.strengthCandidates`-Filter).
+    public let equipmentProfile: UserEquipmentProfile?
+
+    /// Phase 3 Teil 2 (Issue #310, "Erfahrung und Wiedereinstieg"): der aus dem
+    /// Onboarding hergeleitete `ExperienceTrack` (Starter/Wiedereinsteiger/
+    /// Erfahren). `PlanGenerator` dosiert damit das Kraftvolumen - ein
+    /// Wiedereinsteiger bekommt einen Satz weniger und mehr RIR-Puffer als ein
+    /// Anfaenger derselben Schwierigkeitsstufe. `nil` (Bestandsplaene, fehlender
+    /// JSON-Key) behaelt das bisherige Verhalten exakt bei.
+    public let experienceTrack: ExperienceTrack?
+
+    /// Schwerpunkt-Phase B: gespeichert, ohne Wirkung auf Auswahl (Phase C). `nil` = kein Fokus.
+    public let trainingFocus: TrainingFocus?
+
+    /// #318 Punkt 9: "Wie anstrengend darf die erste Woche sein?" aus dem Start-Check. `.veryEasy` dosiert wie bei
+    /// einem Wiedereinsteiger (`ReturnerDosing`: ein Satz weniger, ein RIR mehr) - einmal, nie zusaetzlich zum
+    /// Wiedereinsteiger-Track. Wird nur vom Onboarding gesetzt (der Wunsch gehoert zu dem Plan, der dort entsteht);
+    /// `nil` (alle anderen Wege, Bestandsplaene, fehlender JSON-Key) laesst das Verhalten exakt wie bisher.
+    public let firstWeekIntensity: FirstWeekIntensity?
+
+    /// P0 Onboarding-Planempfehlung (`WeeklyLoadPolicy`): so viele der verfuegbaren Tage sind "Aktive Erholung" statt
+    /// harter Trainingstage - `selections` tragen nur die harten Tage. Muss im gespeicherten Input stehen, damit
+    /// "Neu rechnen" dieselbe Woche wiederherstellt. `nil` (alle Bestandsplaene, fehlender JSON-Key, die allermeisten
+    /// Eingaben) = keine Erholungstage, Verhalten exakt wie bisher.
+    public let activeRecoveryDays: Int?
 
     public init(
         selections: [PlanGeneratorTypeSelection],
@@ -141,7 +170,12 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         usesFixedWeekdays: Bool,
         fixedWeekdays: [Int] = [],
         trainingGoal: TrainingGoal? = nil,
-        baselineBands: BaselineBands? = nil
+        baselineBands: BaselineBands? = nil,
+        equipmentProfile: UserEquipmentProfile? = nil,
+        experienceTrack: ExperienceTrack? = nil,
+        firstWeekIntensity: FirstWeekIntensity? = nil,
+        activeRecoveryDays: Int? = nil,
+        trainingFocus: TrainingFocus? = nil
     ) {
         self.selections = selections
         self.equipmentPreferences = equipmentPreferences
@@ -149,9 +183,13 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.fixedWeekdays = fixedWeekdays
         self.trainingGoal = trainingGoal
         self.baselineBands = baselineBands
+        self.equipmentProfile = equipmentProfile
+        self.experienceTrack = experienceTrack
+        self.firstWeekIntensity = firstWeekIntensity
+        self.activeRecoveryDays = activeRecoveryDays
+        self.trainingFocus = trainingFocus
     }
 
-    /// Issue #51: returns a copy with baseline bands injected.
     public func withBaselineBands(_ bands: BaselineBands?) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: selections,
@@ -159,12 +197,107 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             usesFixedWeekdays: usesFixedWeekdays,
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
-            baselineBands: bands
+            baselineBands: bands,
+            equipmentProfile: equipmentProfile,
+            experienceTrack: experienceTrack,
+            firstWeekIntensity: firstWeekIntensity,
+            activeRecoveryDays: activeRecoveryDays,
+            trainingFocus: trainingFocus
         )
     }
 
+    /// Phase-2-Spezifikation, Punkt 10: Kopie mit einem frisch
+    /// aufgeloesten Equipment-Profil ueberschrieben — genutzt von
+    /// `PlanGeneratorInstantiator.recalculate`, damit "neu rechnen" seither
+    /// geaendertes Equipment beruecksichtigt statt das bei der urspruenglichen
+    /// Erzeugung eingefrorene Profil zu wiederholen.
+    ///
+    /// Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue
+    /// #308): das neue Profil allein zu uebernehmen reicht NICHT — jede
+    /// Kraft-Selection trug bisher weiter ihr `kind`/`equipmentPool` von der
+    /// URSPRUENGLICHEN Erzeugung (z.B. `.dumbbell`), und `PlanGenerator.
+    /// strengthCandidates` filtert ZUERST grob nach genau diesem alten `kind`,
+    /// bevor das neue Profil ueberhaupt zum Zug kommt — ein Wechsel z.B. von
+    /// Kurzhantel zu Widerstandsbaendern liess den Kandidaten-Pool fuer diese
+    /// Selection dadurch leer laufen, ganz gleich wie vollstaendig das neue
+    /// Profil war; die betroffenen Tage wurden von `recalculate` anschliessend
+    /// stillschweigend uebersprungen (siehe dortige `skippedDueToUnresolvable-
+    /// EquipmentCount`-Zaehlung). Leitet deshalb `kind`/`equipmentPool` jeder
+    /// NICHT-Cardio-Selection aus dem neuen Profil neu ab — dieselbe
+    /// Prioritaets-Logik wie bei der Erst-Erzeugung (`GoalDrivenPlanSelection-
+    /// Builder.preferredStrengthKind(s)`), NICHT `makeSelections` (das wuerde
+    /// Tagesanzahl/Dauer/Erfahrung pro Selection neu verteilen statt sie zu
+    /// erhalten). Trainingsziel/Baseline/feste Wochentage (auf `input` selbst)
+    /// sowie Tagesanzahl/Dauer/Erfahrung und Ausdauerdisziplin (pro Selection
+    /// unveraendert durchgereicht bzw. durch den Cardio-Ausschluss direkt
+    /// erhalten) bleiben dadurch exakt die unveraenderte historische
+    /// Aufzeichnung. Aktualisiert zusaetzlich das oberste `equipmentPreferences`
+    /// (vorher ebenfalls stehengelassen, obwohl `PlanGenerator.generate` es
+    /// selbst nicht liest — andere/kuenftige Konsumenten duerfen sich trotzdem
+    /// auf den aktuellen Stand verlassen koennen).
+    public func withEquipmentProfile(_ profile: UserEquipmentProfile) -> PlanGeneratorInput {
+        let preferences = profile.legacyEquipmentPreferences
+        let strengthKinds = GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: preferences)
+        let newKind = GoalDrivenPlanSelectionBuilder.preferredStrengthKind(from: preferences)
+        let newPool: Set<Equipment>? = strengthKinds.count > 1 ? Set(strengthKinds.compactMap(\.equipmentFilter)) : nil
+
+        let reDerivedSelections = selections.map { selection -> PlanGeneratorTypeSelection in
+            guard !selection.kind.isCardio else { return selection }
+            return PlanGeneratorTypeSelection(
+                kind: newKind,
+                daysPerWeek: selection.daysPerWeek,
+                sessionDurationMinutes: selection.sessionDurationMinutes,
+                experience: selection.experience,
+                timeFormat: selection.timeFormat,
+                equipmentPool: newPool
+            )
+        }
+
+        return PlanGeneratorInput(
+            selections: reDerivedSelections,
+            equipmentPreferences: preferences,
+            usesFixedWeekdays: usesFixedWeekdays,
+            fixedWeekdays: fixedWeekdays,
+            trainingGoal: trainingGoal,
+            baselineBands: baselineBands,
+            equipmentProfile: profile,
+            experienceTrack: experienceTrack,
+            firstWeekIntensity: firstWeekIntensity,
+            activeRecoveryDays: activeRecoveryDays,
+            trainingFocus: trainingFocus
+        )
+    }
+
+    /// Audit A4: Kopie mit dem AKTUELLEN Baseline-/Erfahrungsstand des Nutzers. `nil` heisst "keine neue
+    /// Aussage" und laesst den gespeicherten Wert stehen (nie ein Zuruecksetzen) - ohne diese Auffrischung
+    /// ignorierte "Neu rechnen" einen seit der Erzeugung neu gemachten Start-Check und einen geaenderten
+    /// Track dauerhaft.
+    public func refreshing(baselineBands newBands: BaselineBands?, experienceTrack newTrack: ExperienceTrack?) -> PlanGeneratorInput {
+        PlanGeneratorInput(
+            selections: selections,
+            equipmentPreferences: equipmentPreferences,
+            usesFixedWeekdays: usesFixedWeekdays,
+            fixedWeekdays: fixedWeekdays,
+            trainingGoal: trainingGoal,
+            baselineBands: newBands ?? baselineBands,
+            equipmentProfile: equipmentProfile,
+            experienceTrack: newTrack ?? experienceTrack,
+            firstWeekIntensity: firstWeekIntensity,
+            activeRecoveryDays: activeRecoveryDays,
+            trainingFocus: trainingFocus
+        )
+    }
+
+    /// Audit B5: "Feste Wochentage" ist erst dann eine vollstaendige Antwort, wenn genau so viele Tage
+    /// gewaehlt sind, wie der Plan Trainingstage hat. Sonst verwirft `ProgramInstantiator` die gesamte
+    /// Auswahl still und nimmt Standardtage.
+    public static func hasCompleteWeekdayChoice(usesFixedWeekdays: Bool, chosenCount: Int, dayCount: Int) -> Bool {
+        !usesFixedWeekdays || chosenCount == dayCount
+    }
+
+    /// Alle Tage der Woche: harte Tage der `selections` plus `activeRecoveryDays`.
     public var totalDaysPerWeek: Int {
-        selections.reduce(0) { $0 + $1.daysPerWeek }
+        selections.reduce(0) { $0 + $1.daysPerWeek } + (activeRecoveryDays ?? 0)
     }
 }
 

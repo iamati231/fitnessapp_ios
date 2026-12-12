@@ -17,7 +17,7 @@ public enum LibrarySeeder {
     /// Returns true if the library was actually seeded (was empty before),
     /// false if it was already populated.
     ///
-    /// DEL-190: Idempotenz-Check zählt NUR System-Templates
+    /// Idempotenz-Check zählt NUR System-Templates
     /// (`isCustom == false`). Vorher wurde `FetchDescriptor<ExerciseTemplate>()`
     /// ohne Predicate verwendet — also ALLE Templates inkl. Custom. Effekt:
     /// sobald der User eine eigene Übung anlegt (oder via Daten-Import 3
@@ -31,7 +31,7 @@ public enum LibrarySeeder {
         let descriptor = FetchDescriptor<ExerciseTemplate>(
             predicate: #Predicate { $0.isCustom == false }
         )
-        // Bugfix (Geraetetest): ein fehlgeschlagener Fetch (`try?` → nil →
+        // Ein fehlgeschlagener Fetch (`try?` → nil →
         // `?? 0`) wurde bisher wie "Bibliothek ist leer" behandelt und hat
         // bei JEDEM App-Start die komplette ~229-Eintraege-Library erneut
         // eingefuegt — sichtbar als 8-fache Dubletten nach 8 Starts. Ein
@@ -54,12 +54,12 @@ public enum LibrarySeeder {
                 difficultyLevel: spec.difficultyLevel,
                 isSystemCompound: spec.isSystemCompound,
                 isTimeBased: spec.isTimeBased,
-                // DEL-080: Cardio-Flag aus Spec propagieren, sodass Ad-Hoc-
+                // Cardio-Flag aus Spec propagieren, sodass Ad-Hoc-
                 // Cardio-Einheiten (Freier Lauf, Radfahren, ...) korrekt
                 // klassifiziert in den Picker landen.
                 isCardio: spec.isCardio,
                 enduranceSportKind: spec.enduranceSportKind,
-                // DEL-098: Belastungsfaktoren aus der Spec uebernehmen,
+                // Belastungsfaktoren aus der Spec uebernehmen,
                 // sodass der spaetere Recovery-Score schon vom ersten
                 // Workout an mit sinnvollen Werten rechnen kann.
                 systemicFatigueFactor: spec.systemicFatigueFactor,
@@ -68,12 +68,13 @@ public enum LibrarySeeder {
                 axialLoadFactor: spec.axialLoadFactor,
                 technicalComplexityFactor: spec.technicalComplexityFactor,
                 recoveryClass: spec.recoveryClass,
-                // DEL-111: i18n-Lookup-Key + isSystemProvided-Flag.
+                // i18n-Lookup-Key + isSystemProvided-Flag.
                 // Beide propagieren aus der Spec — Library-Eintraege
                 // mit annotiertem Key bekommen multilinguale Anzeige,
                 // alle anderen fallen auf das deutsche `name` zurueck.
                 localizationKey: spec.localizationKey,
-                isSystemProvided: true
+                isSystemProvided: true,
+                isDeactivated: spec.isDeactivated
             )
             context.insert(template)
         }
@@ -90,7 +91,7 @@ public enum LibrarySeeder {
     /// `ExerciseLibraryView` fragen aber genau diese Tabelle ab (nicht
     /// `ExerciseLibraryData.all` direkt) - ohne diesen Backfill waere ein
     /// neuer Eintrag fuer alle Bestandsnutzer dauerhaft unsichtbar im
-    /// Picker. Konkreter Ausloeser: die "Lauf-Intervall"/"Rad-Intervall"-
+    /// Picker. Konkreter Ausloeser: die "Run Interval"/"Cycling Interval"-
     /// Eintraege aus README 2.35 (Ad-Hoc-Zeitformat-Start, 43b) - generisch
     /// gehalten, damit jede kuenftige Library-Erweiterung automatisch
     /// nachzieht, statt denselben Bug bei der naechsten neuen Uebung zu
@@ -113,7 +114,7 @@ public enum LibrarySeeder {
         let descriptor = FetchDescriptor<ExerciseTemplate>(
             predicate: #Predicate { $0.isCustom == false }
         )
-        // Bugfix (Geraetetest): wie bei `seedIfNeeded` — ein fehlgeschlagener
+        // Wie bei `seedIfNeeded` — ein fehlgeschlagener
         // Fetch darf nicht als "keine Namen vorhanden" gelten, sonst wuerde
         // JEDER Library-Eintrag faelschlich als "fehlt noch" erneut eingefuegt.
         let existingTemplates: [ExerciseTemplate]
@@ -143,7 +144,8 @@ public enum LibrarySeeder {
                 technicalComplexityFactor: spec.technicalComplexityFactor,
                 recoveryClass: spec.recoveryClass,
                 localizationKey: spec.localizationKey,
-                isSystemProvided: true
+                isSystemProvided: true,
+                isDeactivated: spec.isDeactivated
             )
             context.insert(template)
             updated += 1
@@ -151,7 +153,45 @@ public enum LibrarySeeder {
         return updated
     }
 
-    /// Issue #29: Backfill `enduranceSportKind` onto existing system templates.
+    /// Synchronisiert `isDeactivated` von `ExerciseLibraryData.all`
+    /// auf bereits persistierte System-Templates.
+    ///
+    /// Anders als die uebrigen Backfills in dieser Datei: KEIN Nil-Gate,
+    /// sondern ein Resync bei JEDEM Start. Die GIF-Bibliotheks-Bereinigung
+    /// deaktiviert Uebungen schrittweise ueber mehrere PRs hinweg —
+    /// ein einmaliger Backfill wuerde eine spaetere Spec-Aenderung an einer
+    /// bereits einmal synchronisierten Zeile nie wieder nachziehen. Guenstig
+    /// genug fuer jeden App-Start: identischer Fetch wie
+    /// `backfillNewLibraryEntriesIfNeeded` oben, Schreibzugriff nur bei
+    /// tatsaechlicher Abweichung.
+    ///
+    /// Returns: Anzahl der tatsaechlich geaenderten Zeilen.
+    @discardableResult
+    public static func syncDeactivationFlagsIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false }
+        )
+        let existingTemplates: [ExerciseTemplate]
+        do {
+            existingTemplates = try context.fetch(descriptor)
+        } catch {
+            return 0
+        }
+        guard !existingTemplates.isEmpty else { return 0 }
+
+        let deactivatedNames = Set(ExerciseLibraryData.all.filter(\.isDeactivated).map(\.name))
+        var updated = 0
+        for template in existingTemplates {
+            let shouldBeDeactivated = deactivatedNames.contains(template.name)
+            if template.isDeactivated != shouldBeDeactivated {
+                template.isDeactivated = shouldBeDeactivated
+                updated += 1
+            }
+        }
+        return updated
+    }
+
+    /// Backfill `enduranceSportKind` onto existing system templates.
     ///
     /// `seedIfNeeded`/`backfillNewLibraryEntriesIfNeeded` insert new templates
     /// with the correct sport kind, but pre-existing templates got nil because
@@ -171,7 +211,6 @@ public enum LibrarySeeder {
             return 0
         }
         guard !templates.isEmpty else { return 0 }
-        // Build name → sport kind map from the authoritative library spec.
         var sportKindByName: [String: String] = [:]
         for spec in ExerciseLibraryData.all {
             if let kind = spec.enduranceSportKind {
@@ -188,7 +227,7 @@ public enum LibrarySeeder {
         return updated
     }
 
-    /// Issue #29: propagiert enduranceSportKind auf bestehende Plan-Exercises,
+    /// Propagiert enduranceSportKind auf bestehende Plan-Exercises,
     /// die vor dem DayEditorView-/ActiveWorkoutView-Fix angelegt wurden.
     /// Primär: exerciseTemplateID → System-Template. Fallback: Name-Match gegen
     /// System-Templates für HealthKit-importierte Exercises (day == nil, keine
@@ -226,12 +265,11 @@ public enum LibrarySeeder {
         guard !sportKindByTemplateID.isEmpty else { return 0 }
         var updated = 0
         for exercise in exercises {
-            if let templateID = exercise.exerciseTemplateID,
-               let raw = sportKindByTemplateID[templateID] {
-                exercise.enduranceSportKindRaw = raw
-                updated += 1
-            } else if exercise.exerciseTemplateID == nil,
-                      let raw = sportKindByName[exercise.name] {
+            // templateID-Pfad zuerst; faellt auf Name durch wenn ID fehlt oder
+            // auf ein nicht mehr existierendes Template zeigt (Dedup-Migration).
+            let raw = exercise.exerciseTemplateID.flatMap { sportKindByTemplateID[$0] }
+                      ?? sportKindByName[exercise.name]
+            if let raw {
                 exercise.enduranceSportKindRaw = raw
                 updated += 1
             }
@@ -239,15 +277,6 @@ public enum LibrarySeeder {
         return updated
     }
 
-    /// Bugfix (Geraetetest nach Settings-Epic Phase 6): behebt bereits
-    /// entstandene Dubletten. `seedIfNeeded`/`backfillNewLibraryEntriesIfNeeded`
-    /// interpretierten einen fehlgeschlagenen Fetch bisher faelschlich als
-    /// "Bibliothek leer/Eintrag fehlt" und fuegten die komplette System-
-    /// Library bei JEDEM App-Start erneut ein — auf einem betroffenen Geraet
-    /// sichtbar als z.B. 8-fach wiederholtes "Bankdruecken" in der
-    /// Uebungsbibliothek. Diese Migration raeumt den entstandenen Bestand auf,
-    /// unabhaengig davon ob die Ursache (oben) schon behoben ist.
-    ///
     /// Gruppiert alle System-Templates (`isCustom == false`) case-insensitiv
     /// nach `name` und behaelt pro Gruppe genau EINEN Eintrag — bevorzugt
     /// den mit gesetztem `localizationKey` (deterministische Wahl, falls sich
@@ -291,8 +320,6 @@ public enum LibrarySeeder {
 
         var removed = 0
         for group in byName.values where group.count > 1 {
-            // Mit gesetztem localizationKey zuerst — deterministisch, falls
-            // sich Duplikate je unterscheiden sollten.
             let sorted = group.sorted { lhs, rhs in
                 (lhs.localizationKey != nil ? 0 : 1) < (rhs.localizationKey != nil ? 0 : 1)
             }
@@ -304,7 +331,24 @@ public enum LibrarySeeder {
         return removed
     }
 
-    /// DEL-051: One-Shot-Backfill der Snapshot-Felder auf vorhandenen
+    /// Benennt System-Vorlagen aus aelteren Installationen (deutsche Katalognamen) auf den kanonischen englischen
+    /// Namen um, bevor Backfills nach Namen vergleichen. Eigene Uebungen bleiben unberuehrt; idempotent.
+    @discardableResult
+    public static func renameLegacySystemTemplatesIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false }
+        )
+        guard let templates = try? context.fetch(descriptor) else { return 0 }
+        var renamed = 0
+        for template in templates {
+            guard let canonical = ExerciseLegacyNames.canonicalByLegacyName[template.name] else { continue }
+            template.name = canonical
+            renamed += 1
+        }
+        return renamed
+    }
+
+    /// One-Shot-Backfill der Snapshot-Felder auf vorhandenen
     /// `ExerciseLog`-Eintraegen. Bestand aus den Pre-DEL-051-Versionen hat
     /// `exerciseNameSnapshot == nil` — `resolvedExerciseName` fallback'ed
     /// zwar auf `log.exercise?.name`, aber sobald eine Plan-Uebung jemals
@@ -336,7 +380,7 @@ public enum LibrarySeeder {
         return updated
     }
 
-    /// DEL-123: One-Shot-Backfill der `localizationKey`-Felder auf vorhandenen
+    /// One-Shot-Backfill der `localizationKey`-Felder auf vorhandenen
     /// `TrainingPlan` + `TrainingDay`-Eintraegen. Pre-DEL-123-Daten haben den
     /// Key nicht — die Plan-Listen zeigen deutsche Strings im EN/TR-Modus.
     ///
@@ -354,7 +398,7 @@ public enum LibrarySeeder {
     /// tragen. Bei einem Cold-Start nach der ersten erfolgreichen Migration
     /// laeuft die Funktion praktisch leer durch.
     ///
-    /// Bugfix (Audit): das Plan-Gate (`plan.localizationKey == nil`) liess
+    /// Das Plan-Gate (`plan.localizationKey == nil`) liess
     /// einen Tag fuer immer ohne Key zurueck, wenn er beim EINEN Durchlauf,
     /// in dem sein Plan bearbeitet wurde, weder der Ruhetag-Sonderfall war
     /// noch einen Namenstreffer in `daySpecsByName` fand — sein Plan faellt
@@ -370,8 +414,6 @@ public enum LibrarySeeder {
         )
         let pending = (try? context.fetch(descriptor)) ?? []
 
-        // Templates per programType-ID indexieren — O(1)-Lookup fuer den
-        // typischen Fall (geadoptierte System-Templates).
         let templatesByID = Dictionary(
             uniqueKeysWithValues: ProgramTemplates.all.map { ($0.id, $0) }
         )
@@ -379,6 +421,14 @@ public enum LibrarySeeder {
         var updated = 0
         for plan in pending {
             guard let template = templatesByID[plan.programType] else {
+                // Wizard-Plaene vor Einfuehrung des Katalog-Schluessels: der
+                // unveraenderte System-Name bekommt ihn nachtraeglich, damit
+                // EN/TR "Custom Plan"/"Özel Plan" statt Deutsch sehen.
+                if plan.programType == TrainingPlan.generatedProgramType,
+                   plan.name == TrainingPlan.generatedPlanName {
+                    plan.localizationKey = TrainingPlan.generatedPlanLocalizationKey
+                    updated += 1
+                }
                 continue   // Custom-Plan ohne Template-Origin — Skip
             }
             // Konservatives Match: nur wenn der User den Plan-Namen NICHT
@@ -433,7 +483,7 @@ public enum LibrarySeeder {
         return updated
     }
 
-    /// DEL-125: One-Shot-Backfill der `customName`-Felder auf SwiftData-Modellen.
+    /// One-Shot-Backfill der `customName`-Felder auf SwiftData-Modellen.
     ///
     /// Pre-DEL-125 wurde der USER-Override direkt ins `name`-Feld geschrieben.
     /// Dadurch haben User-renamte Eintraege ihren custom Wert in `name` —
@@ -484,6 +534,12 @@ public enum LibrarySeeder {
         for plan in pendingPlans {
             let isSystemDefault: Bool = {
                 guard let template = templatesByID[plan.programType] else {
+                    // Wizard-Plan ("Plan bauen"): synthetische Huelle, bewusst
+                    // nicht in `ProgramTemplates.all` — sein Name ist ein
+                    // System-Default, keine Nutzer-Umbenennung.
+                    if plan.programType == TrainingPlan.generatedProgramType {
+                        return plan.name == TrainingPlan.generatedPlanName
+                    }
                     // Custom-Plan ohne Template-Origin: nur der noch
                     // unbenannte Leer-Plan traegt einen System-Namen. Ohne
                     // diese Ausnahme wuerde sein deutscher Name beim naechsten
@@ -510,6 +566,13 @@ public enum LibrarySeeder {
             // unser Auto-Rest-Day "Ruhetag". Alles andere ist Custom.
             let isSystemDefault: Bool = {
                 if day.type == .rest && day.name == "Ruhetag" { return true }
+                // Wizard-Tage: Name stammt aus dem generierten `DaySpec`, ein
+                // Template-Origin existiert nicht. `generatorSequenceIndex`
+                // ist der Erzeugungs-Beweis (nur `build` stempelt ihn); ohne
+                // diese Ausnahme friert der Name als `customName` fest — und
+                // weil `customName` im Fingerprint steckt, sieht "Neu rechnen"
+                // danach jeden Tag als editiert.
+                if day.generatorSequenceIndex != nil { return true }
                 guard let plan = day.plan,
                       let template = templatesByID[plan.programType] else { return false }
                 return template.days.contains { $0.name == day.name }
@@ -520,10 +583,61 @@ public enum LibrarySeeder {
             }
         }
 
+        // ─── Altbestand: von diesem Pass frueher eingefrorene Wizard-Namen ──
+        // Vor obiger Ausnahme hat jeder App-Start Wizard-Plaene/-Tage
+        // festgeschrieben (`customName == name`). Verlustfrei rueckbaubar:
+        // `customName` ist dann nur eine Kopie des System-Namens, `name`
+        // bleibt unveraendert. Eine echte Umbenennung (`customName != name`)
+        // bleibt unangetastet. Nicht in `updated` eingerechnet (zaehlt nur
+        // neu GESETZTE customNames).
+        let generatedType = TrainingPlan.generatedProgramType
+        let frozenPlans = (try? context.fetch(FetchDescriptor<TrainingPlan>(
+            predicate: #Predicate { $0.programType == generatedType && $0.customName != nil }
+        ))) ?? []
+        for plan in frozenPlans where plan.customName == plan.name {
+            plan.customName = nil
+        }
+        let frozenDays = (try? context.fetch(FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.generatorSequenceIndex != nil && $0.customName != nil }
+        ))) ?? []
+        for day in frozenDays where day.customName == day.name {
+            day.customName = nil
+        }
+
         return updated
     }
 
-    /// DEL-150: One-Shot-Backfill fuer spontane (ad-hoc) Workouts.
+    /// Phase 5: stempelt Wizard-Tage um, deren `generationFingerprint`
+    /// aus der Formel VOR #227 stammt (ohne `isCompound`/`smartProgressionEnabled`/
+    /// `progressionStep`/`cardioEquipment` pro Uebung). Ohne diesen Pass sieht
+    /// "Neu rechnen" jeden vor dem 2026-11-29 erzeugten Plan als komplett
+    /// editiert und meldet still "nichts umgeschrieben".
+    ///
+    /// Verlustfrei und konservativ: umgestempelt wird NUR, wenn der Stempel
+    /// exakt der Legacy-Formel ueber den LIVE-Inhalt entspricht (= seit der
+    /// Erzeugung nichts an den damals erfassten Feldern geaendert). Ein
+    /// tatsaechlich editierter Tag passt auf keine der beiden Formeln und
+    /// bleibt "editiert". MUSS NACH `backfillCustomNamesIfNeeded` laufen —
+    /// `customName` steckt im Fingerprint. Idempotent.
+    ///
+    /// Returns: Anzahl umgestempelter Tage.
+    @discardableResult
+    public static func restampLegacyGenerationFingerprintsIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.generationFingerprint != nil }
+        )
+        var restamped = 0
+        for day in (try? context.fetch(descriptor)) ?? [] {
+            guard let stamp = day.generationFingerprint else { continue }
+            let current = day.currentContentFingerprint
+            guard stamp != current, stamp == day.legacyContentFingerprintBeforeExerciseEditorFields else { continue }
+            day.generationFingerprint = current
+            restamped += 1
+        }
+        return restamped
+    }
+
+    /// One-Shot-Backfill fuer spontane (ad-hoc) Workouts.
     ///
     /// Vor DEL-150 wurde der ephemere `TrainingDay` einer spontanen Session
     /// mit hartcodiertem DE-`name` ("Spontanes Workout") und OHNE
@@ -565,7 +679,7 @@ public enum LibrarySeeder {
         return updated
     }
 
-    /// DEL-163: One-Shot-Backfill der Custom-Exercise-Metadaten. Vor DEL-163
+    /// One-Shot-Backfill der Custom-Exercise-Metadaten. Vor DEL-163
     /// kopierte der Adopt-Pfad (`addExercise(from:)`) Muskel + Equipment NICHT
     /// vom Template auf die `Exercise` — bereits adoptierte Custom-Uebungen
     /// haben daher `primaryMuscleRaw == nil` und fallen im Editor auf
@@ -577,7 +691,7 @@ public enum LibrarySeeder {
     /// Custom-Template-Match) bleiben unangetastet — sie loesen ihren
     /// Muskel ueber den Library-Lookup.
     ///
-    /// Modul-7-Audit: vorher matchte diese Funktion nur ueber `exercise.name
+    /// Vorher matchte diese Funktion nur ueber `exercise.name
     /// == customTemplate.name` — OHNE die eigentlich vorhandene stabile
     /// `exerciseTemplateID` zu pruefen. Legte ein User ein Custom-Template
     /// mit demselben Namen wie eine bereits adoptierte, noch unbackfillte

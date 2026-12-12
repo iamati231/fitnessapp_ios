@@ -1,6 +1,6 @@
 import Foundation
 
-/// DEL-235: Entscheidet, OB und WIE stark nach einer Trainingspause reduziert
+/// Entscheidet, OB und WIE stark nach einer Trainingspause reduziert
 /// wird. Reine Funktionen, kein SwiftData — die Anwendung auf echte Uebungen
 /// folgt in einem eigenen Ticket, sobald der gemeinsame Gewichts-Zustand steht.
 ///
@@ -42,7 +42,7 @@ public enum ComebackAdvisor {
     ///   - gapDays: Tage seit der letzten echten Session.
     ///   - medianGap: Median-Abstand der letzten Sessions (persoenliche Norm).
     ///   - priorStrengthSessionCount: Kraft-Sessions in der GESAMTEN Historie
-    ///     (DEL-240). Mindestens 3 verlangt, weil nur dann ueberhaupt eine
+    ///    . Mindestens 3 verlangt, weil nur dann ueberhaupt eine
     ///     etablierte Last existiert, von der sich reduzieren laesst. Wer noch
     ///     nie regelmaessig trainiert hat, braucht kein Comeback, sondern einen
     ///     Einstieg.
@@ -69,7 +69,7 @@ public enum ComebackAdvisor {
     ) -> Bool {
         guard gapDays >= gapThresholdDays(medianGapOfLastSessions: medianGap) else { return false }
         guard priorStrengthSessionCount >= minimumPriorStrengthSessions else { return false }
-        // DEL-241: Stufen-basiert statt `gapDays <= suppressed` — siehe
+        // Stufen-basiert statt `gapDays <= suppressed` — siehe
         // `isSuppressed`. Die alte Fassung fragte am Tag nach der Ablehnung
         // wieder, weil die Luecke waechst.
         if let declined = suppressedUntilGapDays,
@@ -82,16 +82,6 @@ public enum ComebackAdvisor {
     // MARK: - Verordnung
 
     /// Wie stark reduziert wird.
-    ///
-    /// DEL-242: Die Volumen- und Rampen-Felder sind entfernt
-    /// (`firstSessionSetDelta`, `rirDelta`, `repsFloorDelta`, `rampSteps`) —
-    /// ebenso `advance`, `verdict` und `StepVerdict`. Sie stammten aus DEL-235
-    /// und wurden nie verdrahtet: DEL-239 hat das Design umgedreht, seither ist
-    /// die Reduktion der neue Stand und `ProgressionApplicator` traegt die
-    /// Gewichte ueber die naechsten Sessions zurueck nach oben. Eine zweite
-    /// Rampen-Mechanik daneben waere ein widerspruechlicher zweiter Schreiber
-    /// gewesen. Gebaut-aber-nicht-verdrahtet ist die schlimmste Sorte Code: es
-    /// liest sich wie eine Zusicherung, die es nicht gibt.
     public struct Prescription: Sendable, Equatable, Codable {
         /// Faktor auf das Arbeitsgewicht bei Verbund-Uebungen (1.0 = keine
         /// Reduktion).
@@ -130,11 +120,15 @@ public enum ComebackAdvisor {
     /// Zusaetzlich gilt: `ProgressionEvaluator` urteilt gegen die untere
     /// Wiederholungsgrenze und vergibt ein Abwaerts-Verdikt, sobald ein Satz
     /// darunter liegt — wer nach der Pause mit reduzierter Last weniger
-    /// Wiederholungen schafft, bekommt derzeit also eine weitere Absenkung
-    /// obendrauf. Dieser Schutz ist NICHT aktiv. Beides gehoert in ein eigenes
-    /// Ticket, nicht in halb gebaute Felder, die niemand liest.
+    /// Wiederholungen schafft, bekaeme also eine weitere Absenkung obendrauf.
+    /// Dieser Teil ist geschlossen — `holdsDeloadAsReturnNoise`
+    /// macht aus dem Abwaerts-Verdikt einer TATSAECHLICH reduzierten Uebung im
+    /// Fenster nach einer Absenz-Reduktion ein Halten (`ProgressionApplicator`),
+    /// aber nicht bei deutlichem oder wiederholtem Versagen (echte Ueberlastung).
+    /// Die Reduktion von Saetzen und ein groesserer RIR-Puffer gehoeren weiter
+    /// in ein eigenes Ticket.
     public static func prescription(forGapDays gapDays: Int) -> Prescription {
-        // DEL-241: Die isolationFactor-Werte sind identisch zu
+        // Die isolationFactor-Werte sind identisch zu
         // `isolationFactor(forCompoundFactor:)` — ein Test haelt das fest,
         // damit Tabelle und Ableiter nicht auseinanderlaufen.
         switch gapDays {
@@ -150,6 +144,59 @@ public enum ComebackAdvisor {
             // Wiedertest hin.
             return Prescription(compoundFactor: 1.0, isolationFactor: 1.0, needsRetest: true)
         }
+    }
+
+    /// Issue #318 (Ticket "Doppelreduktion nach Absence-Deload"): liegt `date` im Fenster nach einer
+    /// angewendeten Absenz-Reduktion? Nur die ZEIT-Bedingung - ob ein Abwaerts-Verdikt in diesem Fenster
+    /// wirklich Rueckkehr-Rauschen ist, entscheidet `holdsDeloadAsReturnNoise` (pro Uebung, nicht pauschal).
+    /// Ohne Absenz-Reduktion (`lastAppliedAt == nil`) gibt es kein Fenster. Ein Zeitpunkt VOR der
+    /// Reduktion (z. B. eine alte Session im Replay) liegt nicht im Fenster. Das Fenster ist die Spanne,
+    /// in der `AbsenceDeload` ohnehin keine zweite Reduktion anbietet.
+    public static func isWithinReturnWindow(
+        lastAppliedAt: Date?,
+        at date: Date,
+        windowDays: Int
+    ) -> Bool {
+        guard let lastAppliedAt, windowDays > 0 else { return false }
+        let elapsed = date.timeIntervalSince(lastAppliedAt)
+        return elapsed >= 0 && elapsed < Double(windowDays) * 86_400
+    }
+
+    /// Issue #318 (Punkt 3, geschaerft nach dem Review von PR #320): ist ein Abwaerts-Verdikt der Progression
+    /// Rueckkehr-Rauschen (-> Halten: die Comeback-Last IST schon der reduzierte neue Stand) oder echte
+    /// Ueberlastung (-> die Reduktion bleibt moeglich)? Die erste Fassung hielt im ganzen Fenster JEDES
+    /// Abwaerts-Verdikt aller Uebungen fest, auch bei Uebungen, die gar nicht reduziert wurden, und auch bei
+    /// wiederholtem, deutlichem Versagen. Rauschen ist ein Verdikt nur, wenn ALLES zutrifft:
+    ///   1. Die Session liegt im Fenster (`inReturnWindow`).
+    ///   2. DIESE Uebung wurde tatsaechlich reduziert: die Last der Session liegt unter der Last der letzten
+    ///      Session vor der Absenz-Reduktion (`weightBeforeAbsence`). Ohne Vor-Pausen-Historie, bei gleicher
+    ///      oder hoeherer Last (die Reduktion griff nicht, oder der Nutzer ist wieder oben) gilt ein
+    ///      Abwaerts-Verdikt wie immer. Das ist aus den Logs abgeleitet - es braucht keinen zusaetzlichen Zustand.
+    ///   3. Das Versagen ist nicht deutlich: kein Satz bis zum Versagen bei hoechstens der Haelfte der
+    ///      Mindestwiederholungen (`isClearFailure`).
+    ///   4. Es ist nicht wiederholt: in keiner frueheren Session seit der Reduktion wurde die Untergrenze
+    ///      schon bis zum Versagen verfehlt (`missedMinimumInEarlierSession`).
+    /// Normale Wiedereinstiegsschwaeche (ein knapp verfehlter Satz, erste Session mit der neuen Last) wird so
+    /// von echter Ueberlastung unterschieden, ohne Session-Zaehler oder anderen neuen Zustand.
+    public static func holdsDeloadAsReturnNoise(
+        inReturnWindow: Bool,
+        liftedWeight: Double,
+        weightBeforeAbsence: Double?,
+        sessionSets: [ProgressionInputSet],
+        lowerReps: Int,
+        missedMinimumInEarlierSession: Bool
+    ) -> Bool {
+        guard inReturnWindow else { return false }
+        guard let before = weightBeforeAbsence, before > 0, liftedWeight < before else { return false }
+        guard !missedMinimumInEarlierSession else { return false }
+        return !sessionSets.contains { isClearFailure($0, lowerReps: lowerReps) }
+    }
+
+    /// "Deutlich": bis zum Versagen UND hoechstens die Haelfte der Mindestwiederholungen (8er-Untergrenze:
+    /// 4 oder weniger; 5er-Untergrenze: 2 oder weniger). Anteilig statt absolut, damit Kraft- und
+    /// Ausdauerbereiche gleich streng sind.
+    public static func isClearFailure(_ set: ProgressionInputSet, lowerReps: Int) -> Bool {
+        ProgressionEvaluator.missedMinimumAtFailure(set, lowerReps: lowerReps) && set.reps * 2 <= lowerReps
     }
 
     // MARK: - DEL-241 Isolation wird milder reduziert
@@ -176,7 +223,6 @@ public enum ComebackAdvisor {
         return 1.0 - max(0, compoundReduction - isolationRelief)
     }
 
-    /// Passender Faktor fuer eine konkrete Uebung.
     public static func factor(forCompoundFactor factor: Double, isCompound: Bool) -> Double {
         isCompound ? factor : isolationFactor(forCompoundFactor: factor)
     }
@@ -241,7 +287,7 @@ public enum ComebackAdvisor {
         let steps = (target / increment).rounded(.down)
         let snapped = steps * increment
 
-        // Bugfix (Audit): der Boden selbst muss ebenfalls gerastet sein, sonst
+        // Der Boden selbst muss ebenfalls gerastet sein, sonst
         // kann `max()` ihn gegen `snapped` gewinnen lassen und ein Gewicht
         // liefern, das mit der Schrittweite gar nicht ladbar ist (z.B. current
         // = 6, increment = 2.5 -> Boden 3.0 statt eines Vielfachen von 2.5).
@@ -249,21 +295,11 @@ public enum ComebackAdvisor {
         // nie UNTERSCHRITTEN wird - das ist hier die staerkere Garantie.
         let relativeFloor = current * 0.5
         let snappedFloor = (relativeFloor / increment).rounded(.up) * increment
-        return max(snapped, increment, snappedFloor > increment ? snappedFloor : increment)
+        // Eine Reduktion erhoeht nie: bei `current` unter einer Schrittweite (1,25 kg bei Schritt 2,5) waere
+        // der Boden `increment` HOEHER als das Gewicht - dann gibt es nichts Niedrigeres, `current` bleibt.
+        return min(current, max(snapped, increment, snappedFloor > increment ? snappedFloor : increment))
     }
 
-    // DEL-242: `changesAnything` entfernt — ohne Aufrufer. Die wirksame Regel
-    // steht als `guard reduced < current` in `AbsenceDeload.preview` und
-    // `.apply`, und zwar mit dem dort schon berechneten Wert. Ein Aufruf hier
-    // haette `reducedWeight` pro Uebung ein zweites Mal gerechnet.
-
-    // DEL-242: Der Rampen-Block (`advance`, `verdict`, `StepVerdict`) ist
-    // entfernt. Er war ohne Aufrufer und ist es geblieben, weil DEL-239 das
-    // Design umgedreht hat: die Reduktion ist der neue Stand,
-    // `ProgressionApplicator` traegt die Gewichte ueber die naechsten Sessions
-    // zurueck nach oben. Eine eigene Rampe daneben waere ein zweiter,
-    // widerspruechlicher Schreiber auf `suggestedWeight` gewesen.
-    //
     // Falls die Rueckkehr je feiner gesteuert werden soll, gehoert sie an
     // GENAU EINE Stelle — dieselbe, die auch die Progression schreibt.
 }

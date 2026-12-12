@@ -68,7 +68,7 @@ final class DayEditorPersistenceTests: XCTestCase {
             context.insert(plan)
             let day = TrainingDay(name: "Push A", weekday: 2, type: .chest, plan: plan)
             context.insert(day)
-            let toDelete = Exercise(name: "Bankdrücken", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
+            let toDelete = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), orderIndex: 0, day: day)
             context.insert(toDelete)
             let toKeep = Exercise(name: "Kurzhantel-Rudern", exerciseTemplateID: UUID(), orderIndex: 1, day: day)
             context.insert(toKeep)

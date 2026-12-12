@@ -11,7 +11,6 @@ public final class MealEntry {
     public var date: Date
     public var mealTypeRaw: String
 
-    /// Typisierter Zugriff auf `mealTypeRaw`.
     public var mealType: MealType {
         get { MealType(rawValue: mealTypeRaw) ?? .snack }
         set { mealTypeRaw = newValue.rawValue }

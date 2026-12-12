@@ -54,15 +54,6 @@ import DeltiqCore
 /// getroffen und NICHT Teil von P2.3 — wird hier sichtbar offengehalten,
 /// damit sie nicht spaeter als bereits entschieden gilt.
 ///
-/// **Task #197 — Stand nach dieser Nachbesserung:** die Save-/Fehlerbehandlung fuer GENAU
-/// `build`/`createPlan` (neuer Plan) und `recalculate` (bestehender Plan) ist jetzt real geklaert
-/// (siehe Operations-/Fehlervertrag unten) — nicht mehr die reine Autosave-Abhaengigkeit von
-/// vorher. Das ist AUSDRUECKLICH NICHT dasselbe wie die obige „nur speichern" vs. „aktivieren"-
-/// Unterscheidung: diese bleibt offen und wird erst relevant, sobald eine finale
-/// Wocheneditor-Uebernahmefunktion TATSAECHLICH existiert (P3) — diese Datei legt heute weiterhin
-/// nur neue Plaene an bzw. aktualisiert bestehende, baut aber selbst keine neue
-/// „nur speichern ohne zu aktivieren"-Operation.
-///
 /// # Operations-/Fehlervertrag (Nachbesserung, Review nach Task #197)
 ///
 /// **1. Save-Reichweite ist NICHT operation-begrenzt.** `context.save()` committet IMMER den
@@ -260,7 +251,7 @@ public enum PlanGeneratorInstantiator {
     /// waere genau der versteckte Default, den diese Korrektur vermeiden
     /// soll. Bleibt offene Anschlussaufgabe, sobald der zielorientierte
     /// Builder (P3) ein echtes Ziel liefert.
-    /// Nachbesserung (Review nach Task #197): arbeitet auf einem eigenen, isolierten
+    /// Arbeitet auf einem eigenen, isolierten
     /// `ModelContext` — siehe Typ-Doku "Operations-/Fehlervertrag" Punkt 1. Wirft
     /// `PlanCreationError.activePlanCheckFailed`, wenn die Zustandspruefung vor der Aktivierung
     /// selbst scheitert (KEINE Mutation in diesem Fall), und `.saveFailed`, wenn der abschliessende
@@ -298,7 +289,7 @@ public enum PlanGeneratorInstantiator {
         guard !result.days.isEmpty else { return nil }
         let template = makeTemplate(from: result, environment: environment)
 
-        // Nachbesserung (Review nach Task #197): ein eigener, gleichrangiger Context auf
+        // Ein eigener, gleichrangiger Context auf
         // demselben Store/Container - KEIN Kind-Context (SwiftData kennt das Konzept nicht), aber
         // vollstaendig unabhaengig von den Pending Changes des Aufrufer-Context. Schlaegt der Save
         // unten fehl, wird einfach dieser Context verworfen - der Aufrufer-Context wurde nie
@@ -306,7 +297,7 @@ public enum PlanGeneratorInstantiator {
         // Begruendung, warum `recalculate` das NICHT ebenso macht.
         let scratchContext = ModelContext(context.container)
 
-        // Nachbesserung (Review nach Task #197, Punkt 3 der Vorgabe): kein
+        // Kein
         // `(try? ...) ?? []` mehr - scheitert diese Pruefung, wissen wir NICHT, welche Plaene
         // aktiv waren, und duerfen deshalb GAR NICHT erst mutieren (gleiches Prinzip wie der
         // Session-Fetch in `recalculate`). Laeuft bewusst gegen `scratchContext`, nicht gegen
@@ -324,7 +315,8 @@ public enum PlanGeneratorInstantiator {
             let resolvedSelection = PlanSelectionResolver.resolve(
                 template: template,
                 profile: equipmentProfile,
-                context: SubstitutionContext(goal: generatorGoal, experienceTrack: experienceTrack)
+                context: SubstitutionContext(goal: generatorGoal, experienceTrack: experienceTrack),
+                focus: input.trainingFocus ?? .balanced
             )
             plan = ProgramInstantiator.instantiate(
                 template,
@@ -340,7 +332,32 @@ public enum PlanGeneratorInstantiator {
                 userEquipmentProfile: equipmentProfile
             )
         }
-        plan.generatorInput = input
+        // Unabhaengiges Review PR #309 Runde 3: `input` selbst traegt an dieser Stelle
+        // so gut wie nie ein `equipmentProfile` (siehe `createPlan`: das Profil wird DORT separat
+        // aus `UserBodyProfile` aufgeloest und nur als eigener Parameter durchgereicht). Ohne diese
+        // Zeile wuerde `plan.generatorInput.equipmentProfile` dauerhaft `nil` bleiben - ein spaeteres
+        // `recalculate(plan, in:, equipmentProfile: nil)` ("kein Override") faellt genau auf dieses
+        // gespeicherte `storedInput` zurueck und haette dann KEINE Equipment-Restriktion mehr, obwohl
+        // der Plan urspruenglich gegen ein restriktives Profil gebaut wurde. NUR bei
+        // `isFullyDecided` (siehe dortige Doku) stempeln - ein unentschiedenes/unbestaetigtes Profil
+        // (z.B. der neutrale Test-Default `UserEquipmentProfile()`, komplett `.unknown`) wuerde sonst
+        // auf einmal JEDE Uebung mit echter `equipmentRequirement` ausschliessen (Kleene-Logik:
+        // `.unknown` ist nie `.isSatisfied`) - eine reine Testvoraussetzung ohne jede Equipment-Aussage
+        // wuerde so faelschlich zur schaerfsten moeglichen Restriktion.
+        plan.generatorInput = equipmentProfile.isFullyDecided
+            ? PlanGeneratorInput(
+                selections: input.selections,
+                equipmentPreferences: input.equipmentPreferences,
+                usesFixedWeekdays: input.usesFixedWeekdays,
+                fixedWeekdays: input.fixedWeekdays,
+                trainingGoal: input.trainingGoal,
+                baselineBands: input.baselineBands,
+                equipmentProfile: equipmentProfile,
+                experienceTrack: input.experienceTrack,
+                firstWeekIntensity: input.firstWeekIntensity,
+                activeRecoveryDays: input.activeRecoveryDays
+            )
+            : input
         plan.generationSource = generationSource
 
         // Genau JETZT - direkt nach `instantiate`, bevor irgendein Edit
@@ -352,20 +369,27 @@ public enum PlanGeneratorInstantiator {
         // den gespeicherten `generatorSequenceIndex` verlassen duerfen -
         // `recalculate` tut das bewusst NICHT mehr (siehe dort).
         let orderedDays = PlanNavigator.sortByWeekdayMondayFirst(plan.days.filter { $0.type != .rest })
+        // Audit A3: ein im Wizard veraenderter Tag (verschoben, Uebung getauscht) ist ein User-Edit. Nur
+        // Tage, die exakt der unveraenderten Generator-Ausgabe entsprechen (`sequenceIndex` steckt im
+        // Vergleich - ein verschobener Tag passt nicht mehr), bekommen den Erzeugungs-Fingerprint; alle
+        // anderen bleiben ohne Stempel und werden von "Neu rechnen" nie ueberschrieben.
+        let pristineSpecs = Set((precomputed == nil ? result : PlanGenerator.generate(from: input)).days.map(\.spec))
         for (day, generated) in zip(orderedDays, result.days) {
             day.generatorSequenceIndex = generated.spec.sequenceIndex
-            day.generationFingerprint = day.currentContentFingerprint
+            if pristineSpecs.contains(generated.spec) {
+                day.generationFingerprint = day.currentContentFingerprint
+            }
         }
 
         do {
             try save(scratchContext)
         } catch {
-            // Nachbesserung (Review nach Task #197): kein Rueckbau noetig - `scratchContext` wird
+            // Kein Rueckbau noetig - `scratchContext` wird
             // mit dieser Funktion verworfen, der Aufrufer-`context` wurde nie veraendert.
             throw PlanCreationError.saveFailed
         }
 
-        // Nachbesserung (Review nach Task #197): das Ergebnis lebt im `scratchContext` - fuer den
+        // Das Ergebnis lebt im `scratchContext` - fuer den
         // Aufrufer (der seinen eigenen `context` fuer Navigation/@Query nutzt) muss es im
         // UEBERGEBENEN Context aufgeloest werden. SwiftData-Modelle sind an ihren Context gebunden;
         // Context-uebergreifend gueltig ist nur die `persistentModelID` (siehe Typ-Doku Punkt 1).
@@ -373,7 +397,7 @@ public enum PlanGeneratorInstantiator {
         // (derselbe Store, dieselbe ID, keine Nebenlaeufigkeit auf `@MainActor`) - trotzdem kein
         // Force-Unwrap/Crash, sondern ein benannter, catchbarer Fehler.
         //
-        // Nachbesserung (zweite Korrekturrunde, Punkt B): DER SAVE OBEN IST BEREITS ERFOLGREICH
+        // DER SAVE OBEN IST BEREITS ERFOLGREICH
         // DURCHGELAUFEN - ein Scheitern HIER ist kein Speicherfehler, sondern eine reine
         // Aufloesungs-Luecke. `.saveFailed` waere hier eine falsche Zustandsbeschreibung ("nichts
         // geaendert"); `createdButRebindFailed` traegt stattdessen die bereits persistierte ID
@@ -385,8 +409,6 @@ public enum PlanGeneratorInstantiator {
         return reboundPlan
     }
 
-    /// Nachbesserung (zweite Korrekturrunde, Punkt B): DI-Seam fuer die Rueckbindungs-Aufloesung,
-    /// analog `fetchActivePlansOverrideForTesting`. `nil` (Default) aendert nichts.
     static var rebindOverrideForTesting: ((PersistentIdentifier, ModelContext) -> TrainingPlan?)?
 
     private static func rebind(id: PersistentIdentifier, in context: ModelContext) -> TrainingPlan? {
@@ -396,7 +418,7 @@ public enum PlanGeneratorInstantiator {
         return context.model(for: id) as? TrainingPlan
     }
 
-    /// Nachbesserung (zweite Korrekturrunde, Punkt B): oeffentliche Wiederaufnahme fuer
+    /// Oeffentliche Wiederaufnahme fuer
     /// `PlanCreationError.createdButRebindFailed` — der Plan WURDE bereits erfolgreich angelegt und
     /// gespeichert, nur die Rueckbindung in `context` ist gescheitert (auch nach `createPlan`s
     /// eigenem internen Versuch). Ruft denselben `rebind`-Pfad auf wie `build`/`createPlan` selbst —
@@ -436,7 +458,7 @@ public enum PlanGeneratorInstantiator {
         for profile: UserBodyProfile,
         generationSource: GenerationSource,
         in context: ModelContext,
-        // P5.2: siehe `build(...)`-Doku. `experienceTrack` kommt immer vom
+        // Siehe `build(...)`-Doku. `experienceTrack` kommt immer vom
         // echten, uebergebenen Profil (beschreibt den USER, nicht den Plan —
         // anders als `generatorGoal` kein "erfundener" Wert, egal welcher
         // Aufrufer), `generatorGoal` bleibt `nil` fuer alle Aufrufer ausser
@@ -448,7 +470,7 @@ public enum PlanGeneratorInstantiator {
             individualProfile: profile.equipmentProfile,
             confirmedComplete: profile.equipmentProfileConfirmedComplete
         ).effectiveProfile
-        // Nachbesserung (zweite Korrekturrunde, Punkt B): EIN automatischer Wiederholungsversuch
+        // EIN automatischer Wiederholungsversuch
         // fuer genau den Fall "Save war erfolgreich, nur die Rueckbindung ist gescheitert" - bevor
         // der Fehler ueberhaupt den Aufrufer erreicht. Ruft dafuer NIE erneut `build` auf (das
         // wuerde einen zweiten Plan anlegen), nur `resolveCreatedPlan` (reine Aufloesung). Jeder der
@@ -469,8 +491,6 @@ public enum PlanGeneratorInstantiator {
         }
     }
 
-    /// Nachbesserung (Review nach Task #197): typisierte Fehler fuer `build`/`createPlan` — siehe
-    /// Typ-Doku "Operations-/Fehlervertrag".
     public enum PlanCreationError: Error, Equatable {
         /// Die Pruefung, welche Plaene gerade aktiv sind (VOR jeder Mutation), ist selbst
         /// fehlgeschlagen — keine Mutation hat stattgefunden.
@@ -478,7 +498,7 @@ public enum PlanGeneratorInstantiator {
         /// Der abschliessende Save des isolierten Scratch-Context ist fehlgeschlagen. Es wurde
         /// NICHTS geaendert/persistiert — anders als `createdButRebindFailed` unten.
         case saveFailed
-        /// Nachbesserung (zweite Korrekturrunde, Punkt B): der Save war ERFOLGREICH — der Plan
+        /// Der Save war ERFOLGREICH — der Plan
         /// EXISTIERT bereits persistiert unter `planID` — nur die anschliessende Rueckbindung in
         /// den Aufrufer-Context ist (auch nach einem internen Wiederholungsversuch in `createPlan`)
         /// gescheitert. NIE als "nichts geaendert" behandeln; ein Aufrufer darf hierauf NIE erneut
@@ -487,8 +507,6 @@ public enum PlanGeneratorInstantiator {
         case createdButRebindFailed(planID: PersistentIdentifier)
     }
 
-    /// Nachbesserung (Review nach Task #197): DI-Seam fuer die Aktivplan-Pruefung in `build`, analog
-    /// `fetchAllSessionsOverrideForTesting`. `nil` (Default) aendert nichts.
     static var fetchActivePlansOverrideForTesting: (() throws -> [TrainingPlan])?
 
     private static func fetchActivePlans(in context: ModelContext) throws -> [TrainingPlan] {
@@ -498,7 +516,7 @@ public enum PlanGeneratorInstantiator {
         return try context.fetch(FetchDescriptor<TrainingPlan>(predicate: #Predicate { $0.isActive == true }))
     }
 
-    /// Nachbesserung (Task #197): DI-Seam fuer den Save-Fehlerpfad, analog
+    /// DI-Seam fuer den Save-Fehlerpfad, analog
     /// `fetchAllSessionsOverrideForTesting`. `nil` (Default) aendert nichts - `build`/`recalculate`
     /// rufen weiterhin den echten `context.save()` auf. `@testable import DeltiqData` kann
     /// hier eine werfende Closure setzen, um einen echten Speicherfehler deterministisch zu
@@ -535,7 +553,7 @@ public enum PlanGeneratorInstantiator {
     /// von `currentContentFingerprint`, schuetzen einen so geaenderten Tag
     /// also ohnehin vor dem Ueberschreiben).
     ///
-    /// Nachbesserung (P2.3-Review): Fehlerfall fuer `recalculate` — die
+    /// Fehlerfall fuer `recalculate` — die
     /// Sicherheitspruefung gegen Sessions konnte nicht durchgefuehrt werden
     /// (z.B. Fetch-Fehler). OHNE diese Pruefung darf KEINE Mutation
     /// stattfinden (Punkt 1 der Vorgabe) — der Aufrufer bekommt diesen
@@ -544,31 +562,43 @@ public enum PlanGeneratorInstantiator {
     /// ausfallen zu lassen.
     public enum RecalculateError: Error, Equatable {
         case sessionCheckFailed
-        /// Nachbesserung (Task #197): der abschliessende `context.save()` ist fehlgeschlagen.
-        /// KEIN Rueckbau der bereits angewandten Tagesersetzungen — siehe Typ-Doku
-        /// "Commit-/Speicherverantwortung" fuer die Begruendung (kein sicheres Undelete ohne
-        /// Context-weiten Rollback) und warum das trotzdem nichts verliert/dupliziert.
         case saveFailed
-        /// Nachbesserung (zweite Korrekturrunde, Punkt A): der geteilte Context hatte bereits VOR
+        /// Der geteilte Context hatte bereits VOR
         /// diesem Aufruf unabhaengige, nicht gespeicherte Aenderungen — ein Save hier wuerde die
         /// MIT committen (siehe Typ-Doku "Nachbesserung, zweite Korrekturrunde" Punkt A). KEINE
         /// Mutation hat stattgefunden.
         case independentChangesPending
+        /// Audit A8: `generatorInputRaw` ist gesetzt, laesst sich aber nicht mehr decodieren. KEINE Mutation.
+        case inputUnreadable
     }
 
-    /// Nachbesserung (P2.3-Review): Rueckgabe von `recalculate` — getrennt
+    /// Rueckgabe von `recalculate` — getrennt
     /// nach tatsaechlich neu geschriebenen und wegen bestehender
     /// Trainingshistorie bewusst uebersprungenen Tagen (Punkt 2 der
     /// Vorgabe: "konservatives Ueberspringen ... sofern es sichtbar erklaert
     /// wird" — `PlanEditorView` liest `skippedDueToHistoryCount`, um das im
     /// Toast auch tatsaechlich zu erklaeren, statt es stillschweigend in der
     /// Gesamtzahl verschwinden zu lassen).
+    ///
+    /// Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate",
+    /// Issue #308): dritte, eigene Kategorie fuer Tage, die NICHT wegen
+    /// Trainingshistorie, sondern wegen des (ggf. frisch uebergebenen)
+    /// Equipment-Profils unberuehrt/unausfuehrbar bleiben — siehe
+    /// `recalculate`s Schleifen-Dokumentation fuer die beiden Faelle, die
+    /// hierhin zaehlen ("nicht ausfuehrbare" und "fixierte" Trainingstage).
     public struct RecalculateSummary: Equatable {
         public let rewrittenCount: Int
         public let skippedDueToHistoryCount: Int
+        public let skippedDueToUnresolvableEquipmentCount: Int
+
+        public init(rewrittenCount: Int, skippedDueToHistoryCount: Int, skippedDueToUnresolvableEquipmentCount: Int = 0) {
+            self.rewrittenCount = rewrittenCount
+            self.skippedDueToHistoryCount = skippedDueToHistoryCount
+            self.skippedDueToUnresolvableEquipmentCount = skippedDueToUnresolvableEquipmentCount
+        }
     }
 
-    /// Nachbesserung (P2.3-Review): DI-Seam fuer den Fehlerpfad, analog
+    /// DI-Seam fuer den Fehlerpfad, analog
     /// `BackupService.backupsDirectoryOverride`. `nil` (Default) aendert
     /// nichts — `recalculate` fetcht weiterhin ueber den echten `context`.
     /// `@testable import DeltiqData` kann hier eine werfende Closure
@@ -583,7 +613,7 @@ public enum PlanGeneratorInstantiator {
         return try context.fetch(FetchDescriptor<WorkoutSession>())
     }
 
-    /// Nachbesserung (zweite Korrekturrunde, Punkt A): `true`, wenn `context` ein Objekt
+    /// `true`, wenn `context` ein Objekt
     /// AUSSERHALB des Objektgraphen von `plan` (der Plan selbst, seine Tage, deren Uebungen -
     /// aktive UND archivierte) als ausstehende Aenderung haelt. Nutzt `insertedModelsArray`/
     /// `changedModelsArray`/`deletedModelsArray` (oeffentliche SwiftData-API seit iOS 17.0/
@@ -647,12 +677,41 @@ public enum PlanGeneratorInstantiator {
     /// UND die Typ-Doku oben zur Session-/Historien-Garantie. KEINE Mutation
     /// findet in diesem Fall statt.
     @discardableResult
-    public static func recalculate(_ plan: TrainingPlan, in context: ModelContext) throws -> RecalculateSummary {
-        guard let input = plan.generatorInput else {
+    public static func recalculate(
+        _ plan: TrainingPlan,
+        in context: ModelContext,
+        equipmentProfile: UserEquipmentProfile? = nil,
+        baselineBands: BaselineBands? = nil,
+        experienceTrack: ExperienceTrack? = nil
+    ) throws -> RecalculateSummary {
+        guard let storedInput = plan.generatorInput else {
+            // Audit A8: eine nicht mehr lesbare Vorgabe ist KEIN "kein Assistenten-Plan" - sichtbar scheitern.
+            if plan.hasUnreadableGeneratorInput { throw RecalculateError.inputUnreadable }
             return RecalculateSummary(rewrittenCount: 0, skippedDueToHistoryCount: 0)
         }
+        // Phase-2-Spezifikation, Punkt 10: ohne diese Zeile wuerde
+        // "neu rechnen" IMMER mit dem bei der urspruenglichen Erzeugung
+        // eingefrorenen `equipmentProfile` rechnen - ein seither vom Nutzer
+        // geaendertes Equipment haette nie einen Effekt. `nil` (kein Aufrufer
+        // uebergibt ein frisches Profil) aendert nichts am bisherigen
+        // Verhalten - derselbe eingefrorene Stand wird weiterverwendet.
+        //
+        // Phase 5: Neuableitung von `kind`/`equipmentPool` NUR bei tatsaechlich
+        // geaendertem Profil. `PlanEditorView` uebergibt IMMER das aktuelle globale Profil -
+        // ohne diese Bedingung wuerde jedes "Neu rechnen" die vom Nutzer gewaehlte Trainingsart
+        // ueberschreiben (ein bewusst als Koerpergewicht gebauter Plan eines Gym-Nutzers wuerde
+        // beim ersten Mal zum Langhantelplan) und das dauerhaft in `generatorInput` festschreiben.
+        var input: PlanGeneratorInput
+        if let equipmentProfile, equipmentProfile != storedInput.equipmentProfile {
+            input = storedInput.withEquipmentProfile(equipmentProfile)
+        } else {
+            input = storedInput
+        }
+        // Audit A4: Baseline und Erfahrungs-Track wurden nie aufgefrischt - ein seit der Erzeugung neu
+        // gemachter Start-Check blieb fuer "Neu rechnen" unsichtbar. `nil` laesst den Stand stehen.
+        input = input.refreshing(baselineBands: baselineBands, experienceTrack: experienceTrack)
 
-        // Nachbesserung (zweite Korrekturrunde, Punkt A): `recalculate` bleibt bewusst auf dem
+        // `recalculate` bleibt bewusst auf dem
         // geteilten Context (siehe Typ-Doku Punkt 1) - ein ERFOLGREICHER Save wuerde deshalb
         // unbemerkt jede unabhaengige, bereits VOR diesem Aufruf im selben Context offene Aenderung
         // mitnehmen. Das wurde nicht als Produktverhalten akzeptiert. Da eine echte
@@ -667,7 +726,7 @@ public enum PlanGeneratorInstantiator {
             throw RecalculateError.independentChangesPending
         }
 
-        // Nachbesserung (P2.3-Review, Punkt 1): EINMAL, VOR jeder Mutation,
+        // EINMAL, VOR jeder Mutation,
         // nicht mehr pro Tag innerhalb der Schleife. `try`, NIEMALS
         // `(try? ...) ?? []` — ein Fetch-Fehler bedeutet "wir wissen es
         // nicht", nicht "keine Session vorhanden". Ein `(try? ...) ?? []`
@@ -682,8 +741,6 @@ public enum PlanGeneratorInstantiator {
             throw RecalculateError.sessionCheckFailed
         }
 
-        // Nachbesserung (P2.3-Review, Punkt 2 — KONSERVATIVER als die
-        // urspruengliche P2.3-Fassung): nicht mehr nur LAUFENDE Sessions.
         // `ExerciseLog` hat zwar Snapshot-Felder (`exerciseNameSnapshot` u.a.,
         // siehe dortige Typ-Doku), die Name/Cardio/TimeBased-Identitaet auch
         // nach einem Exercise-Delete korrekt wiederherstellen — ABER
@@ -720,35 +777,74 @@ public enum PlanGeneratorInstantiator {
 
         var rewritten = 0
         var skippedDueToHistory = 0
-        // Nachbesserung (Review nach Task #197): Snapshots der tatsaechlich angewandten
-        // Aenderungen - einzige Grundlage fuer `revert(...)`, falls der Save unten fehlschlaegt.
+        // Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):
+        // "Bei nicht ausfuehrbaren oder fixierten Trainingstagen einen sichtbaren Konflikt
+        // ausgeben" - zwei getrennte Faelle unten (Kommentare an der jeweiligen Stelle),
+        // beide zaehlen in dieselbe sichtbare Kategorie (`PlanEditorView` zeigt sie im selben
+        // Toast-Baustein, die genaue Unterscheidung waere fuer den Nutzer keine zusaetzlich
+        // actionable Information).
+        var skippedDueToUnresolvableEquipment = 0
         var snapshots: [DayMutationSnapshot] = []
         for day in plan.days {
             // `daysPerWeek` kann sich seit der Erzeugung veraendert haben
             // (andere `input`-Selektion nach erneutem Wizard-Durchlauf waere
             // ein Zukunfts-Feature - heute unveraendert, aber die Anzahl der
-            // Tage kann trotzdem abweichen); ein `sequenceIndex`, den es im
-            // frischen Ergebnis nicht mehr gibt, wird defensiv uebersprungen.
-            guard let sequenceIndex = day.generatorSequenceIndex,
-                  let generatedSpec = generatedBySequenceIndex[sequenceIndex] else { continue }
+            // Tage kann trotzdem abweichen); ein Tag ohne eigenen `sequenceIndex`
+            // entstand nie ueber den Generator (z.B. ein manuell angelegter Tag)
+            // und wird hier defensiv komplett uebersprungen - unveraendert
+            // gegenueber vor diesem Review.
+            guard let sequenceIndex = day.generatorSequenceIndex else { continue }
+
             guard day.generationFingerprint != nil,
-                  day.generationFingerprint == day.currentContentFingerprint else { continue }
+                  day.generationFingerprint == day.currentContentFingerprint else {
+                // Fall "fixierte Trainingstage": ein manuell editierter Tag wird NIE
+                // angefasst (Fingerprint weicht ab) - aber wenn GENAU DIESER Aufruf ein
+                // frisches Profil mitbringt (echte Equipment-Aenderung, nicht nur "neu
+                // rechnen" ohne Override), und seine bereits eingetragenen Uebungen dieses
+                // Profil nicht mehr erfuellen, bleibt er sonst still und unerklaert
+                // unausfuehrbar liegen. `equipmentProfile` (Parameter, nicht `input.
+                // equipmentProfile`) ist absichtlich die Bedingung: ohne frisches Profil
+                // hat sich an der Ausfuehrbarkeit dieses Tages durch DIESEN Aufruf nichts
+                // geaendert, ein bereits vorher bestehendes Equipment-Problem hier neu zu
+                // melden waere keine Regression dieses Reviews und keine neue Information.
+                if let equipmentProfile, !day.activeExercises.allSatisfy({ exercise in
+                    guard let requirement = specByName[exercise.name]?.equipmentRequirement else { return true }
+                    return requirement.evaluate(against: equipmentProfile).isSatisfied
+                }) {
+                    skippedDueToUnresolvableEquipment += 1
+                }
+                continue
+            }
             if daysWithAnySession.contains(day.persistentModelID) {
                 skippedDueToHistory += 1
                 continue
             }
+            guard let generatedSpec = generatedBySequenceIndex[sequenceIndex] else {
+                // Fall "nicht ausfuehrbare Trainingstage": dieser Tag WAERE faellig fuers
+                // Ueberschreiben (Fingerprint passt, keine Historie) - aber die (ggf. neu
+                // abgeleitete, siehe `PlanGeneratorInput.withEquipmentProfile`) Selection hat
+                // fuer seinen `sequenceIndex` keinen Kandidaten mehr geliefert. Vorher ein
+                // stilles `continue` ohne jede Zaehlung - genau die vom Review benannte
+                // "alte Trainingstage werden einfach uebersprungen"-Luecke.
+                skippedDueToUnresolvableEquipment += 1
+                continue
+            }
+            // `type` gehoert zum Inhalt: die Haerte-Reihenfolge (`spreadByHardness`) kann bei geaendertem Profil/Start-Check
+            // andere Tag-Arten auf denselben `sequenceIndex` legen - ohne `targetType` bliebe der Tag z.B. `.push`, trueg
+            // aber Zug-Inhalt. Nur unberuehrte Tage kommen hier an (Fingerprint enthaelt `type`), nie ein manuell geaenderter.
             snapshots.append(apply(
                 generatedSpec,
                 to: day,
                 timeBasedNames: timeBasedNames,
                 compoundNames: compoundNames,
                 specByName: specByName,
-                in: context
+                in: context,
+                targetType: generatedSpec.type
             ))
             rewritten += 1
         }
 
-        // Nachbesserung (Review nach Task #197): echte Fehlerbehandlung statt reiner
+        // Echte Fehlerbehandlung statt reiner
         // Autosave-Abhaengigkeit. Nur speichern, wenn tatsaechlich etwas geaendert wurde
         // (begrenzter Commit-Scope, gleiches Muster wie `DeloadManager.startDeload`/`endDeload`) -
         // reines Ueberspringen allein loest keinen Save aus. Siehe Typ-Doku
@@ -757,18 +853,36 @@ public enum PlanGeneratorInstantiator {
         // loeschen, Tagesfelder zuruecksetzen) - der Context landet exakt im Zustand von VOR
         // diesem Aufruf, keine haengenden strukturellen Aenderungen.
         if rewritten > 0 {
+            // Unabhaengiges Review PR #309 Runde 5, Punkt 4: ohne diese Zeile
+            // bliebe `plan.generatorInput` dauerhaft auf dem Erzeugungs-Stand eingefroren -
+            // ein SPAETERER Aufruf OHNE eigenes `equipmentProfile` (Zeile oben: `input =
+            // equipmentProfile.map { ... } ?? storedInput`) wuerde dann still wieder auf
+            // dieses laengst ueberholte Profil zurueckfallen, obwohl GENAU DIESER Aufruf das
+            // neue gerade angewandt hat. `generatorInput` ist der aktuelle Berechnungskontext,
+            // kein historisches Archiv (siehe `PlanGeneratorInstantiator.build` - stempelt
+            // genauso den jeweils AKTUELLEN Stand). Nur bei einem tatsaechlich mitgegebenen
+            // Override schreiben - ohne frisches Profil ist `input == storedInput` ohnehin
+            // identisch, ein Schreiben waere ein No-op.
+            if input != storedInput {
+                plan.generatorInput = input
+            }
             do {
                 try save(context)
             } catch {
                 revert(snapshots, in: context)
+                plan.generatorInput = storedInput
                 throw RecalculateError.saveFailed
             }
         }
 
-        return RecalculateSummary(rewrittenCount: rewritten, skippedDueToHistoryCount: skippedDueToHistory)
+        return RecalculateSummary(
+            rewrittenCount: rewritten,
+            skippedDueToHistoryCount: skippedDueToHistory,
+            skippedDueToUnresolvableEquipmentCount: skippedDueToUnresolvableEquipment
+        )
     }
 
-    /// Nachbesserung (Review nach Task #197): alles, was `apply` an EINEM Tag veraendert hat -
+    /// Alles, was `apply` an EINEM Tag veraendert hat -
     /// einzige Grundlage fuer `revert(...)`. Haelt bewusst nur die alten Feldwerte (einfache,
     /// sicher rueckschreibbare Zuweisungen) plus die betroffenen Uebungen selbst (keine Kopien
     /// ihrer Felder - `archivedExercises`/`insertedExercises` sind die echten Objekte, ihr
@@ -792,11 +906,8 @@ public enum PlanGeneratorInstantiator {
         let oldEnduranceRestDurationSeconds: Int?
         let oldEnduranceSportKind: TrainingTypeKind?
         let oldGenerationFingerprint: String?
-        /// Task 6 (Laufcoaching Dual-Path, Phase B): nur gesetzt, wenn `apply`
-        /// mit einem non-nil `targetType` aufgerufen wurde (bisher nie - nur
-        /// `insertCoachCardioDays` tut das). `nil` fuer jeden bestehenden
-        /// Ersetzungspfad-Aufruf (`recalculate`/`applyCoachCardioAdjustment`) -
-        /// `revert` macht dort entsprechend nichts mit `day.type` (echtes No-op).
+        /// Nur gesetzt, wenn `apply` mit einem non-nil `targetType` aufgerufen wurde (`recalculate`: immer; Task 6 Laufcoaching:
+        /// eingefuegte Cardio-Tage). `revert` stellt damit die Tag-Art wieder her; `nil` = `type` wurde nicht angefasst.
         let oldType: DayType?
     }
 
@@ -805,7 +916,7 @@ public enum PlanGeneratorInstantiator {
     /// gleiche Exercise-Anreicherung wie beim ersten Erzeugen
     /// (`ProgramInstantiator.makeExercise`), keine Zweit-Implementierung.
     ///
-    /// Nachbesserung (Review nach Task #197): ARCHIVIERT alte Uebungen (`isArchived = true`)
+    /// ARCHIVIERT alte Uebungen (`isArchived = true`)
     /// statt sie hart zu loeschen - siehe Typ-Doku "Operations-/Fehlervertrag" Punkt 3. Das ist
     /// zufaellig GENAU der Mechanismus, den `currentContentFingerprint`/`activeExercises` ohnehin
     /// schon fuer den Urlaubs-Modus-Swap respektieren (beide filtern `isArchived` konsequent aus) -
@@ -822,13 +933,9 @@ public enum PlanGeneratorInstantiator {
         compoundNames: Set<String>,
         specByName: [String: ExerciseTemplateSpec],
         in context: ModelContext,
-        // Task 6 (Laufcoaching Dual-Path, Phase B): `apply` selbst setzt `type` sonst NIE (verifiziert
-        // durch vollstaendiges Lesen dieser Funktion) - der bestehende Ersetzungspfad
-        // (`recalculate`/`applyCoachCardioAdjustment`) laesst diesen Parameter weg (`nil`, Default)
-        // und bleibt dadurch byte-identisch zum Verhalten vor dieser Ergaenzung. Nur
-        // `insertCoachCardioDays` setzt ihn (`.cardio`) - ein eingefuegter Tag braucht den
-        // expliziten Typ-Wechsel weg von `.rest`, den der Ersetzungspfad nie brauchte, weil dort der
-        // Typ schon vorher stimmte.
+        // `apply` setzt `type` nur mit diesem Parameter (`nil` = unveraendert). `recalculate` uebergibt die Art des neu
+        // erzeugten Tages - die Haerte-Reihenfolge kann sie auf einem `sequenceIndex` verschieben; ein eingefuegter
+        // Cardio-Tag (Task 6 Laufcoaching) braucht den Wechsel weg von `.rest`.
         targetType: DayType? = nil
     ) -> DayMutationSnapshot {
         let oldExercises = day.activeExercises
@@ -959,7 +1066,7 @@ public enum PlanGeneratorInstantiator {
     }
 
 
-    /// Nachbesserung (Review nach Task #197): macht `apply(...)` fuer genau die Tage rueckgaengig,
+    /// Macht `apply(...)` fuer genau die Tage rueckgaengig,
     /// die diese `recalculate`-Ausfuehrung selbst veraendert hat - siehe Typ-Doku
     /// "Operations-/Fehlervertrag" Punkt 3. Reine Zuweisungen/Deletes frisch eingefuegter,
     /// NIE gespeicherter Objekte - keine der drei verwendeten Operationen (Attribut zuruecksetzen,
@@ -1000,6 +1107,7 @@ public enum PlanGeneratorInstantiator {
             day.enduranceRestDurationSeconds = snapshot.oldEnduranceRestDurationSeconds
             day.enduranceSportKind = snapshot.oldEnduranceSportKind
             day.generationFingerprint = snapshot.oldGenerationFingerprint
+            if let oldType = snapshot.oldType { day.type = oldType }
         }
     }
 
@@ -1018,15 +1126,11 @@ public enum PlanGeneratorInstantiator {
     /// die kuratierte Liste abgleicht (`LibrarySeeder`s Backfills), behandelt
     /// eine unbekannte ID bereits konservativ als "Custom-Plan ohne
     /// Template-Origin" (gleiche Kategorie wie ein manuell angelegter Plan).
-    ///
-    /// Audit-Korrektur P2.1: `targetEnvironment` war hier `.gym`
-    /// hartcodiert — unabhaengig davon, was der Nutzer tatsaechlich als
-    /// Trainingsort gewaehlt hatte. `environment` kommt jetzt vom Aufrufer
-    /// (`build(environment:...)`), siehe dortige Dokumentation.
     private static func makeTemplate(from result: PlanGenerator.Result, environment: EnvironmentType) -> ProgramTemplate {
         ProgramTemplate(
-            id: "planBuilder.generated",
-            name: "Individueller Plan",
+            id: TrainingPlan.generatedProgramType,
+            name: TrainingPlan.generatedPlanName,
+            localizationKey: TrainingPlan.generatedPlanLocalizationKey,
             tagline: "",
             descriptionText: "",
             focus: "",

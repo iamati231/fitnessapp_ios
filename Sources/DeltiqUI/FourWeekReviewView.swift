@@ -4,7 +4,7 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// P7.2: "Deine ersten vier Wochen" — zeigt das Ergebnis von
+/// "Deine ersten vier Wochen" — zeigt das Ergebnis von
 /// `FourWeekReviewOrchestrator` (P7.1), zusammengestellt aus realen Daten
 /// über `FourWeekReviewAssembler`.
 ///
@@ -43,7 +43,7 @@ public struct FourWeekReviewView: View {
     /// Ein-Plan-Fall, der bei weitem häufigste Fall).
     private let explicitPlan: TrainingPlan?
 
-    /// P7.3: der Plan, dessen Fälligkeit/Abschluss dieser Screen anzeigt und
+    /// Der Plan, dessen Fälligkeit/Abschluss dieser Screen anzeigt und
     /// speichert — bei explizitem `explicitPlan` exakt dieser, sonst
     /// derselbe, den `FourWeekReviewAssembler` für den Review-INHALT
     /// bewertet (`primaryPlanForReview`) — nie eine zweite, abweichende
@@ -100,8 +100,6 @@ public struct FourWeekReviewView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-fix: .navigationBarBackButtonHidden(true) also disables the swipe-back
-        // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .task { reload() }
         .sheet(item: $comebackAssessment) { assessment in
@@ -269,6 +267,21 @@ public struct FourWeekReviewView: View {
                     .modifier(DeltiqSecondaryButtonModifier())
                 }
             }
+        case .exertionTooHigh:
+            // Issue #318 (Punkt 8): "Belastung zu hoch" aus dem Check-in - dieselbe Aktion (und derselbe
+            // Bestaetigungsdialog) wie beim gemessenen Lastanstieg, nur mit der eigenen Begruendung.
+            DeltiqCard(accentEdge: true) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(loc("fourWeekReview.concern.exertion.title")).font(.headline)
+                    Text(loc("fourWeekReview.concern.exertion.subtitle"))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.Deltiq.textSecondary)
+                    Button(loc("fourWeekReview.concern.deload.action")) {
+                        showingDeloadConfirm = true
+                    }
+                    .modifier(DeltiqSecondaryButtonModifier())
+                }
+            }
         case .comebackSuggested(let prescription):
             DeltiqCard(accentEdge: true) {
                 VStack(alignment: .leading, spacing: 10) {
@@ -414,7 +427,7 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
-/// P9: geteilte Formatierung zwischen `FourWeekReviewView` (eigener Status)
+/// Geteilte Formatierung zwischen `FourWeekReviewView` (eigener Status)
 /// und `FourWeekReviewEntryView`s Planliste (Status PRO Zeile) — eine
 /// einzige Quelle der Wahrheit für den Badge-Text, statt zweier
 /// unabhängiger `switch`-Anweisungen, die auseinanderlaufen könnten.

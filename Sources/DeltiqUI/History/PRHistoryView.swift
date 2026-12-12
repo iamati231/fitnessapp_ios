@@ -22,7 +22,7 @@ public struct PRHistoryView: View {
     @Query(sort: \PersonalRecordEntry.date, order: .reverse)
     private var entries: [PersonalRecordEntry]
 
-    /// Settings-Epic Phase 6 (EXLIB-07/09): fuer die ID-first-Aufloesung des
+    /// Fuer die ID-first-Aufloesung des
     /// aktuellen Anzeige-Namens pro Trophy-Gruppe (`grouped`). ~Hunderte
     /// Zeilen — ein `Dictionary`-Aufbau pro Render ist vernachlaessigbar,
     /// gleiches Performance-Argument wie `ExerciseTemplate+DisplayName.swift`.
@@ -31,7 +31,7 @@ public struct PRHistoryView: View {
     /// Used by the empty-state CTA to know whether a backfill would actually
     /// produce anything.
     ///
-    /// Audit-Fix: fehlte bisher `isRestDay == false` - `PersonalRecordSync.
+    /// Fehlte bisher `isRestDay == false` - `PersonalRecordSync.
     /// rebuild(in:)` selbst zaehlt Rest-Tag-Marker (skip-rest-day, persistiert
     /// mit isCompleted=true) nie mit. Ein Nutzer, der bisher nur Rest-Tage
     /// uebersprungen und noch nie wirklich trainiert hat, sah dadurch die
@@ -43,22 +43,14 @@ public struct PRHistoryView: View {
     /// Active filter chip — `nil` means "all kinds".
     @State private var selectedKind: PersonalRecord.Kind? = nil
 
-    /// Confirmation alert for the destructive rebuild action.
     @State private var showRebuildConfirm = false
 
-    /// Toast message after a rebuild succeeds. Nil when no toast is showing.
     @State private var rebuildToast: String? = nil
 
     public init() {}
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Signature-Geruest 1.2: direkt vom Dashboard gepusht (kein
-            // eigener Zwischen-Hub).
-            // Fix-Runde 1 (Finding 3): die Eyebrow nutzte bisher den
-            // `tab.dashboard`-Key, dessen Wert main-navigation Task 1 auf
-            // "Heute" umbenannt hat — diese Liste ist aber eine All-Time-
-            // Rekordliste, kein Tages-Scope. Eigener `trophy.eyebrow`-Key.
             DeltiqHeader(
                 eyebrow: String(localized: "trophy.eyebrow", bundle: .module).uppercased(),
                 title: String(localized: "dashboard.trophy.title", bundle: .module),
@@ -90,9 +82,6 @@ public struct PRHistoryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
-        // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
-        // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
         .alert(Text("trophy.rebuild.confirm.title", bundle: .module), isPresented: $showRebuildConfirm) {
             Button(role: .cancel) { } label: {
@@ -185,9 +174,6 @@ public struct PRHistoryView: View {
 
     private var availableKinds: [PersonalRecord.Kind] {
         let raw = Set(entries.compactMap(\.kind))
-        // DEL-218: `Kind.displayOrder` statt eines lokalen Literals. Das
-        // frühere Literal liess .longestDistance und .fastestPace weg —
-        // Cardio-PRs waren dadurch nicht filterbar.
         return PersonalRecord.Kind.displayOrder.filter { raw.contains($0) }
     }
 
@@ -206,12 +192,12 @@ public struct PRHistoryView: View {
             entries.filter { $0.kind == kind }
         } ?? entries
 
-        // DEL-156: Gruppierung nach (Identitaet, Cardio-Equipment). Non-
+        // Gruppierung nach (Identitaet, Cardio-Equipment). Non-
         // Cardio-PRs tragen .none → effektiv "nur nach Identitaet". Cardio-
         // PRs splitten nach Modalitaet (Laufband ≠ Fahrrad) in eigene
         // Trophy-Reihen.
         //
-        // Settings-Epic Phase 6 (EXLIB-07/09): Identitaet ist bevorzugt die
+        // Identitaet ist bevorzugt die
         // stabile `exerciseTemplateID` (ueberlebt ein Umbenennen); nur
         // Eintraege ohne aufloesbare ID gruppieren weiterhin per Name
         // (unveraendertes Alt-Verhalten).
@@ -241,12 +227,12 @@ public struct PRHistoryView: View {
                 latestDate: sorted.first?.date ?? .distantPast
             )
         }
-        // Audit-Fix: `byExercise` ist ein `Dictionary`, dessen Iterations-
+        // `byExercise` ist ein `Dictionary`, dessen Iterations-
         // reihenfolge nicht stabil ist - zwei Gruppen mit exakt gleichem
         // `latestDate` (z.B. mehrere PRs aus einem Rebuild-Lauf oder einer
         // Backup-Wiederherstellung) konnten dadurch zwischen App-Starts die
         // Reihenfolge wechseln. Gleiche Luecke wie bei StrengthProgress-
-        // Calculator/MuscleGroupProgressCalculator (PR #58/#59) - Tie-
+        // Calculator/MuscleGroupProgressCalculator - Tie-
         // Breaker ueber die stabile Gruppen-`id` ergaenzt.
         .sorted { $0.latestDate != $1.latestDate ? $0.latestDate > $1.latestDate : $0.id < $1.id }
     }
@@ -255,15 +241,9 @@ public struct PRHistoryView: View {
 
     private func rebuild() {
         let inserted = PersonalRecordSync.rebuild(in: modelContext)
-        // Audit-Fix (Save-Fehler): zeigte bisher UNBEDINGT "N Rekorde
-        // detektiert", auch wenn der Save fehlschlug - schlimmer als ein
-        // stilles Verschlucken, weil es aktiv einen nie gespeicherten Erfolg
-        // behauptet. Jetzt nur bei tatsaechlich erfolgreichem Save.
         let message: String
         do {
             try modelContext.save()
-            // Audit-Fix: war hartcodiert Deutsch statt lokalisiert - einziger
-            // Transient-Toast im ganzen Codebase ohne String(localized:).
             message = String(format: String(localized: "trophy.rebuild.toast.result", bundle: .module), inserted)
         } catch {
             message = String(localized: "day.editor.save.failed", bundle: .module)
@@ -281,7 +261,7 @@ public struct PRHistoryView: View {
 
 // MARK: - Exercise group container
 
-/// DEL-156 / Settings-Epic Phase 6 (EXLIB-07/09): Composite-Gruppierungs-
+/// DEL-156 / Settings-Epic Phase 6: Composite-Gruppierungs-
 /// Schluessel fuer den Trophy-Room. Identitaet ist ID-first — siehe
 /// `PRHistoryView.grouped` fuer die Begruendung (nie ID und Name gemischt,
 /// sonst koennte ein zufaelliger Namens-Treffer zwei Uebungen zusammenlegen).
@@ -298,10 +278,10 @@ struct TrophyGroupKey: Hashable {
 @available(iOS 17.0, macOS 14.0, *)
 struct ExerciseTrophyGroup: Identifiable {
     /// Composite-ID, damit Laufband- und Fahrrad-Reihen derselben Uebung als
-    /// getrennte DisclosureGroups erscheinen (DEL-156). Nutzt die stabile
+    /// getrennte DisclosureGroups erscheinen. Nutzt die stabile
     /// `exerciseTemplateID`, wenn vorhanden, sonst den Namens-Snapshot.
     var id: String { "\(exerciseTemplateID?.uuidString ?? exerciseName)|\(cardioEquipment.rawValue)" }
-    /// Settings-Epic Phase 6 (EXLIB-07/09): stabile Vorlagen-ID, falls
+    /// Stabile Vorlagen-ID, falls
     /// aufloesbar — `nil` fuer Alt-Gruppen ohne Backfill-Treffer.
     let exerciseTemplateID: UUID?
     /// Snapshot-Name der juengsten PR-Zeile — Fallback-Anzeige, wenn sich
@@ -345,11 +325,7 @@ private struct ExerciseTrophySection: View {
     private var headerLabel: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                // DEL-149: Snapshot-resolver — der Group-Key bleibt der
-                // stabile DE-Base-Name (gruppe Sortierung/Identitaet); die
-                // sichtbare Anzeige laeuft via Library-Lookup in die aktuelle
-                // Sprache.
-                // DEL-156: Bei Cardio-Gruppen mit konkretem Equipment haengen
+                // Bei Cardio-Gruppen mit konkretem Equipment haengen
                 // wir das Equipment-Label an, damit Laufband-/Fahrrad-Reihen
                 // unterscheidbar sind.
                 HStack(spacing: 6) {
@@ -369,10 +345,6 @@ private struct ExerciseTrophySection: View {
                         .clipShape(Capsule())
                     }
                 }
-                // Audit-Fix: war hartcodiert Englisch+Deutsch gemischt
-                // ("PR"/"PRs" + "zuletzt") statt lokalisiert - EN/TR-Nutzer
-                // sahen dadurch permanent das deutsche Wort "zuletzt" auf
-                // jeder einzelnen Trophy-Karte.
                 Text(String(format: String(localized: "trophy.exercise.summary", bundle: .module),
                             group.entries.count,
                             group.latestDate.formatted(date: .abbreviated, time: .omitted)))
@@ -380,9 +352,6 @@ private struct ExerciseTrophySection: View {
                     .foregroundStyle(Color.Deltiq.textSecondary)
             }
             Spacer()
-            // Handoff 1.10 (ein Akzent): alle Kind-Icons teilen sich jetzt
-            // dasselbe Orange (wie PRBadge in WorkoutSummaryView) statt einer
-            // Sieben-Farben-Skala — Unterscheidung laeuft ueber die Icon-Form.
             ForEach(uniqueKinds.prefix(3), id: \.self) { kind in
                 Image(systemName: PRKindStyle.icon(kind))
                     .font(.caption)
@@ -409,10 +378,10 @@ private struct ExerciseTrophySection: View {
         .padding(.top, 4)
         .onAppear {
             // Default the chart to the most-impressive kind we have.
-            // Reihenfolge: PersonalRecord.Kind.displayOrder (DEL-218).
+            // Reihenfolge: PersonalRecord.Kind.displayOrder.
             chartKind = uniqueKinds.first ?? chartKind
         }
-        // Audit-Fix: ohne das hier blieb `chartKind` stehen, wenn der
+        // Ohne das hier blieb `chartKind` stehen, wenn der
         // globale Filter-Chip bei bereits aufgeklappter Karte wechselte -
         // `chartPoints` filtert `group.entries` (jetzt auf den neuen
         // `selectedKind` eingeschraenkt) weiter nach dem veralteten
@@ -520,9 +489,6 @@ private struct ExerciseTrophySection: View {
     /// Filtered to the currently-selected chip if any.
     private var uniqueKinds: [PersonalRecord.Kind] {
         let raw = Set(group.entries.compactMap(\.kind))
-        // DEL-218: siehe `availableKinds` — das lokale Literal hier war der
-        // Grund, warum ein reiner Cardio-Nutzer weder Kind-Picker noch Chart
-        // sah: `uniqueKinds` blieb leer, obwohl Cardio-Einträge vorlagen.
         let ordered = PersonalRecord.Kind.displayOrder.filter { raw.contains($0) }
         if let selected = selectedKind {
             return ordered.filter { $0 == selected }
@@ -537,7 +503,7 @@ private struct ExerciseTrophySection: View {
             .map { PRChartPoint(id: $0.persistentModelID, date: $0.date, value: $0.value) }
     }
 
-    // Audit-Fix: filterte bisher zusaetzlich auf `chartKind` (das lokale
+    // Filterte bisher zusaetzlich auf `chartKind` (das lokale
     // Chart-Picker-Auswahl-State), wenn kein globaler Filter-Chip aktiv war -
     // "prHistory.allRecords" darueber versprach dadurch "alle Rekorde",
     // zeigte aber immer nur EINE Art (je nachdem, worauf der Chart gerade
@@ -582,7 +548,7 @@ private struct PRHistoryRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                // Handoff 1.10: Gruen bleibt reserviert fuer "Rekord" - hier die
+                // Gruen bleibt reserviert fuer "Rekord" - hier die
                 // Verbesserung ggue. dem vorherigen Bestwert, statt einer der
                 // sieben Kind-Farben. Spiegelt PRBadge.improvementPill 1:1.
                 if let improvementText {
@@ -600,7 +566,7 @@ private struct PRHistoryRow: View {
         .padding(.vertical, 6)
     }
 
-    /// DEL-064: fastestPace ist lower-is-better — die Verbesserung ist ein
+    /// fastestPace ist lower-is-better — die Verbesserung ist ein
     /// negativer Delta, daher invertiertes Vorzeichen (siehe
     /// PRBadge.improvementPill in WorkoutSummaryView). fastestTime (README
     /// 2.9) ist aus demselben Grund ebenfalls lower-is-better.
@@ -617,9 +583,9 @@ private struct PRHistoryRow: View {
         guard let kind = entry.kind else {
             return "\(entry.value.formattedWholeOrTwoDecimals)"
         }
-        // Audit-Fix: war komplett hartcodiert Deutsch (Wdh/vorher/Sek/
+        // War komplett hartcodiert Deutsch (Wdh/vorher/Sek/
         // kg-Vol) statt lokalisiert - Spiegelung von WorkoutSummaryView.
-        // detailLine (DEL-126), die fuer dieselbe Kind-basierte Textbildung
+        // detailLine, die fuer dieselbe Kind-basierte Textbildung
         // bereits dieselben wiederverwendbaren Keys nutzt. "Runden" bleibt
         // wie dort hartcodiert (Xcode-26-strict-Fall, nicht Teil dieses Funds).
         let prev = String(localized: "pr.previousShort", bundle: .module)
@@ -628,10 +594,6 @@ private struct PRHistoryRow: View {
         let repUnit = String(localized: "unit.reps.short", bundle: .module)
         switch kind {
         case .maxReps:
-            // Audit-Fix (Fund 6): fehlte bisher die Einheit auf der
-            // "vorher"-Seite - jeder andere Fall in diesem Switch (und das
-            // WorkoutSummaryView-Vorbild) wiederholt die Einheit auf beiden
-            // Seiten.
             let prevReps = Int(entry.previousValue.rounded())
             return "\(entry.reps) \(repUnit) (\(prev) \(prevReps) \(repUnit))"
         case .maxHoldSeconds:
@@ -701,8 +663,6 @@ private struct KindChip: View {
         return PRKindStyle.shortLabel(kind)
     }
 
-    /// Handoff 1.10 (ein Akzent): alle Kinds teilen sich denselben Akzent —
-    /// die fruehere Sieben-Farben-Skala pro Kind ist entfallen.
     /// `AnyGradient` ist ein `ShapeStyle`, kein `View` — Wrapping in ein
     /// Rectangle (geclippt vom Capsule-Parent) bleibt trotzdem noetig, weil
     /// diese Property `@ViewBuilder`/`some View` ist.
@@ -721,11 +681,6 @@ private struct KindChip: View {
 /// Maps `PersonalRecord.Kind` to icon / labels for the Trophy Room. Mirrors
 /// the `PRBadge` mapping in `WorkoutSummaryView` — keep in sync if you change
 /// one, change the other (or refactor into Core if it grows).
-///
-/// Handoff 1.10 (ein Akzent): die fruehere `color(_:)`-Funktion (sieben
-/// eigene Farben pro PR-Art) ist entfallen — alle Icon-Badges teilen sich
-/// jetzt `Color.deltiqOrange`, genau wie `PRBadge.kindIcon` es bereits tut.
-/// Unterscheidung laeuft nur noch ueber Icon-Form + `shortLabel`.
 @available(iOS 17.0, macOS 14.0, *)
 enum PRKindStyle {
     static func icon(_ kind: PersonalRecord.Kind) -> String {
@@ -735,10 +690,8 @@ enum PRKindStyle {
         case .bestSet:         "chart.bar.fill"
         case .maxReps:         "arrow.up.arrow.down"
         case .maxHoldSeconds:  "stopwatch.fill"
-        // DEL-064 Cardio-PRs (Spiegelung von WorkoutSummaryView's PRBadge).
         case .longestDistance: "figure.run.circle.fill"
         case .fastestPace:     "hare.fill"
-        // Zeitformate (README 2.9) — Spiegelung von PRBadge.kindIcon.
         case .mostRounds:      "repeat.circle.fill"
         case .fastestTime:     "stopwatch.fill"
         }
@@ -746,7 +699,7 @@ enum PRKindStyle {
 
     /// Short label for chips + segmented picker — full label lives in PRBadge.
     ///
-    /// DEL-218: lokalisiert. Vorher hartkodiertes Deutsch, was durch das
+    /// Lokalisiert. Vorher hartkodiertes Deutsch, was durch das
     /// Sichtbarmachen der Cardio-Kinds erst aufgefallen ist — "Distanz" und
     /// "Pace" waeren sonst neu an EN/TR-Nutzer gegangen. Explizite
     /// Key-Literale (keine rawValue-Interpolation), damit das
@@ -768,7 +721,7 @@ enum PRKindStyle {
 
     /// Y-axis label for the per-kind chart.
     ///
-    /// DEL-218: lokalisiert (siehe `shortLabel`). Die Gewichts-Einheit steht
+    /// Lokalisiert (siehe `shortLabel`). Die Gewichts-Einheit steht
     /// weiterhin fest auf kg, weil PR-Werte in kg persistiert sind — die
     /// lbs-Umrechnung ist ein eigenes, groesseres Thema und betrifft die
     /// gesamte Anzeige-Schicht, nicht nur diesen Chart.
@@ -780,7 +733,6 @@ enum PRKindStyle {
         case .maxHoldSeconds:                return String(localized: "trophy.axis.seconds", bundle: .module)
         case .longestDistance:               return String(localized: "trophy.axis.distance", bundle: .module)
         case .fastestPace:                   return String(localized: "trophy.axis.pace", bundle: .module)
-        // Zeitformate (README 2.9).
         case .mostRounds:                    return String(localized: "trophy.axis.rounds", bundle: .module)
         case .fastestTime:                   return String(localized: "trophy.axis.seconds", bundle: .module)
         }

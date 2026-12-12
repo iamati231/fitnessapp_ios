@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// P6.3: Kurzer, überspringbarer Alltags-Rückblick (Dok03 §4) — ergänzt
+/// Kurzer, überspringbarer Alltags-Rückblick (Dok03 §4) — ergänzt
 /// `WorkoutSession.sessionFeeling` (deckt nur "Belastung" ab, pro Session) um
 /// die vier fehlenden Fragen Häufigkeit/Dauer/Beschwerden/Ziel-noch-aktuell.
 ///
@@ -25,7 +25,7 @@ public final class PeriodicCheckIn {
     public var hadComplaints: Bool?
     public var complaintsNote: String?
     public var goalStillCurrent: Bool?
-    /// Nachbesserung: periodenbezogene, echt überspringbare Belastungsfrage
+    /// Periodenbezogene, echt überspringbare Belastungsfrage
     /// (siehe `ExertionFeedback`-Dokumentation) — additiv, ein Bestandseintrag
     /// ohne dieses Feld liest `nil` ("unbekannt"), nie einen erratenen Wert.
     public var exertionFeedbackRaw: Int?

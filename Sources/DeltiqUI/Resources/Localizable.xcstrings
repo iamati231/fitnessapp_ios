@@ -12911,19 +12911,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After a break, re-entering at ~80-90% of your last weights is the evidence-based play."
+            "value": "After a break, re-entering at ~80-90% of your last weights is a cautious rule of thumb."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach einer Pause ist der Wiedereinstieg mit ~80-90% der letzten Gewichte der evidenzbasierte Weg."
+            "value": "Nach einer Pause ist der Wiedereinstieg mit ~80-90% der letzten Gewichte eine vorsichtige Faustregel."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aradan sonra son ağırlıkların ~%80-90'ı ile dönmek kanıta dayalı yoldur."
+            "value": "Aradan sonra son ağırlıkların ~%80-90'ı ile dönmek ihtiyatlı bir pratik kuraldır."
           }
         }
       }
@@ -13936,6 +13936,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son kuvvet antrenmanın %lld gün önceydi. Dönüş için ağırlıkları düşürmemi ister misin?"
+          }
+        }
+      }
+    },
+    "comeback.prompt.subtitle.declared": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast beim Start angegeben, dass dein letztes Krafttraining mindestens %lld Tage her ist. Soll ich die Gewichte für den Wiedereinstieg senken?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You said at the start that your last strength session was at least %lld days ago. Should I lower the weights for your return?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıçta son kuvvet antrenmanının en az %lld gün önce olduğunu belirttin. Dönüş için ağırlıkları düşürmemi ister misin?"
           }
         }
       }
@@ -20931,48 +20954,48 @@
         }
       }
     },
-    "editor.exercise.smartProgressionFooterCompound": {
+    "editor.exercise.smartProgressionFooter": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compound: Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz noch mindestens 2 Wiederholungen übrig hattest (RIR ≥ 2), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement."
+            "value": "Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz mindestens RIR %@ erreichst (so viele Wiederholungen hattest du noch übrig), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement. Die Schwelle ist das Ziel-RIR dieser Übung."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compound: When you hit the upper rep limit in every set AND still had at least 2 reps in reserve in the last set (RIR ≥ 2), the weight automatically increases by your set increment next time."
+            "value": "When you hit the upper rep limit in every set AND reach at least RIR %@ in the last set (that many reps still in reserve), the weight automatically increases by your set increment next time. The threshold is this exercise's target RIR."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bileşik: Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az 2 tekrar daha yapabilecek durumdaysan (RIR ≥ 2), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir."
+            "value": "Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az RIR %@ değerine ulaşırsan (o kadar tekrar daha yapabilecek durumdaysan), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir. Eşik, bu hareketin hedef RIR değeridir."
           }
         }
       }
     },
-    "editor.exercise.smartProgressionFooterIsolation": {
+    "editor.exercise.smartProgressionFooterPlanOverride": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isolation: Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz noch mindestens 1 Wiederholung übrig hattest (RIR ≥ 1), steigt das Gewicht beim nächsten Mal um das eingestellte Inkrement."
+            "value": "Wenn du in allen Sätzen die obere Rep-Grenze schaffst UND im letzten Satz mindestens RIR %@ erreichst (so viele Wiederholungen hattest du noch übrig), steigt das Gewicht beim nächsten Mal automatisch um das eingestellte Inkrement. Die Schwelle kommt aus den Plan-Einstellungen (Progressions-Ziel-RIR) und gilt für alle Übungen des Plans."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isolation: When you hit the upper rep limit in every set AND still had at least 1 rep in reserve in the last set (RIR ≥ 1), the weight increases by your set increment next time."
+            "value": "When you hit the upper rep limit in every set AND reach at least RIR %@ in the last set (that many reps still in reserve), the weight automatically increases by your set increment next time. The threshold comes from the plan settings (Progression Target RIR) and applies to every exercise in the plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İzolasyon: Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az 1 tekrar daha yapabilecek durumdaysan (RIR ≥ 1), ağırlık bir sonraki sefer ayarladığın artış kadar yükselir."
+            "value": "Tüm setlerde üst tekrar sınırına ulaşırsan VE son sette en az RIR %@ değerine ulaşırsan (o kadar tekrar daha yapabilecek durumdaysan), ağırlık bir sonraki sefer ayarladığın artış kadar otomatik yükselir. Eşik plan ayarlarından (İlerleme Hedef RIR) gelir ve plandaki tüm hareketler için geçerlidir."
           }
         }
       }
@@ -23841,13 +23864,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cable Lat Stretch"
+            "value": "Cable Straight-Arm Pulldown"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cable Lat Stretch"
+            "value": "Cable Straight-Arm Pulldown"
           }
         }
       }
@@ -24929,6 +24952,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dumbbell Bench Press"
+          }
+        }
+      }
+    },
+    "exercise.name.dumbbellBentOverRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rudern vorgebeugt (KH)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbell Bent-Over Row"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbell Bent-Over Row"
           }
         }
       }
@@ -26079,6 +26125,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hyperextension"
+          }
+        }
+      }
+    },
+    "exercise.name.floorBackExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückenstrecken (Boden)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floor Back Extension"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerde Sırt Uzatma"
           }
         }
       }
@@ -28740,13 +28809,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leg Press Calf Raise"
+            "value": "Sled Leg Press Calf Raise"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leg Press Calf Raise"
+            "value": "Sled Leg Press Calf Raise"
           }
         }
       }
@@ -29276,6 +29345,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "T-Bar Row"
+          }
+        }
+      }
+    },
+    "exercise.name.tBarRowMachine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T-Bar Rudern (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever T-Bar Row"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever T-Bar Row"
           }
         }
       }
@@ -30334,6 +30426,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Antrenman yükün hızla artıyor"
+          }
+        }
+      }
+    },
+    "fourWeekReview.concern.exertion.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast die Belastung der letzten Wochen als zu hoch empfunden. Eine Deload-Woche mit reduzierten Gewichten kann helfen, wieder frisch zu werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You found the training load of the last few weeks too high. A deload week with reduced weights can help you recover."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son haftalardaki antrenman yükünü fazla buldun. Azaltılmış ağırlıklarla bir deload haftası toparlanmana yardımcı olabilir."
+          }
+        }
+      }
+    },
+    "fourWeekReview.concern.exertion.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Belastung war dir zu hoch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The load felt too high"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antrenman yükü sana fazla geldi"
           }
         }
       }
@@ -44324,13 +44462,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only editorially verified recipes are included in the plan. Halal is never inferred automatically from ingredients."
+            "value": "Recipes with pork or alcohol are excluded from the plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plana yalnızca editoryal olarak doğrulanmış tarifler dahil edilir. Helal asla malzemelerden otomatik olarak çıkarılmaz."
+            "value": "Domuz eti veya alkol içeren tarifler plandan çıkarılır."
           }
         }
       }
@@ -44347,13 +44485,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verified recipes only"
+            "value": "No pork, no alcohol"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnızca onaylı tarifler"
+            "value": "Domuz eti yok, alkol yok"
           }
         }
       }
@@ -46227,19 +46365,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternativen"
+            "value": "Alternative Pläne"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternatives"
+            "value": "Alternative plans"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternatifler"
+            "value": "Alternatif planlar"
           }
         }
       }
@@ -46428,6 +46566,98 @@
         }
       }
     },
+    "onboarding.plan.noMatch.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen Plan erstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build your own plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi planını oluştur"
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.actionSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel, Tage und Equipment bereits vorausgefüllt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal, days and equipment already pre-filled"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef, günler ve ekipman zaten doldurulmuş"
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Angaben wurden für den Plan-Builder vorausgefüllt. Passe das Training ganz auf dich an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answers have been pre-filled in the plan builder. Customize your training entirely."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cevapların plan oluşturucuya önceden dolduruldu. Antrenmanını tamamen özelleştir."
+          }
+        }
+      }
+    },
+    "onboarding.plan.noMatch.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein passender Plan gefunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching plan found"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleşen plan bulunamadı"
+          }
+        }
+      }
+    },
     "onboarding.plan.firstWeek.title": {
       "extractionState": "manual",
       "localizations": {
@@ -46516,29 +46746,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld gün · %2$@"
-          }
-        }
-      }
-    },
-    "onboarding.plan.morePlans": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weitere Pläne"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More plans"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diğer planlar"
           }
         }
       }
@@ -49740,6 +49947,282 @@
         }
       }
     },
+    "plan.dosing.balanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allround: mittlere bis höhere Wiederholungen und mittlere Pausen für ein ausgewogenes Training."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All-round: moderate to higher reps and medium rests for balanced training."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genel: orta ve yüksek tekrar ile orta dinlenme; dengeli bir antrenman."
+          }
+        }
+      }
+    },
+    "plan.dosing.baseline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorsichtiger Einstieg: Bei Übungen für Muskelgruppen, bei denen dein Start-Check die einfachsten Varianten ergeben hat, ist ein Satz weniger geplant (mindestens zwei) und eine Wiederholung mehr Reserve. Alle anderen Übungen bleiben unverändert. Das gilt für den ganzen Plan; die Sätze kannst du im Plan jederzeit anpassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Careful start: for exercises that train muscle groups where your Start Check pointed to the simplest variants, one set fewer is planned (at least two) and one more rep in reserve. All other exercises stay as they are. This applies to the whole plan; you can adjust the sets in the plan at any time."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temkinli başlangıç: Başlangıç Kontrolü'nün en basit varyantları işaret ettiği kas gruplarını çalıştıran egzersizlerde bir set az (en az iki) ve bir tekrar fazla rezerv planlandı. Diğer tüm egzersizler olduğu gibi kalır. Bu, planın tamamı için geçerlidir; setleri planda istediğin zaman değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "plan.dosing.endurance": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausdauer: viele Wiederholungen und kurze Pausen, damit Muskeln und Kreislauf lange arbeiten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endurance: many reps and short rests, so muscles and circulation keep working for longer."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dayanıklılık: çok tekrar ve kısa dinlenme; kaslar ve dolaşım uzun süre çalışır."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.lowerBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterkörper-Schwerpunkt: Dieser Plan enthält zusätzliche Bein- und Gesäßübungen, um deinen Fokus zu unterstützen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower body focus: This plan includes extra leg and glute exercises to support your focus."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt vücut odağı: Bu plan, odağını desteklemek için ekstra bacak ve kalça egzersizleri içermektedir."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerpunkt-Anpassung: Für diese Vorlage ist kein spezifischer Schwerpunkt verfügbar. Du kannst Übungen im Plan manuell tauschen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus adjustment: No specific focus variant is available for this template. You can swap exercises in the plan manually."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak ayarı: Bu şablon için özel bir odak varyantı mevcut değildir. Egzersizleri planda manuel olarak değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.upperBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberkörper-Schwerpunkt: Dieser Plan enthält zusätzliche Schulter- und Armübungen, um deinen Fokus zu unterstützen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper body focus: This plan includes extra shoulder and arm exercises to support your focus."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst vücut odağı: Bu plan, odağını desteklemek için ekstra omuz ve kol egzersizleri içermektedir."
+          }
+        }
+      }
+    },
+    "plan.dosing.gentleStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sanfter Start: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve – passend zu deinem Wunsch nach einem leichten Einstieg. Das gilt für den ganzen Plan, nicht nur für die erste Woche; die Sätze kannst du im Plan jederzeit anpassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle start: one set fewer per exercise (at least two) and one more rep in reserve – matching your wish for an easy start. This applies to the whole plan, not just the first week; you can adjust the sets in the plan at any time."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yumuşak başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; hafif bir başlangıç isteğine uygun. Bu, planın tamamı için geçerlidir, yalnızca ilk hafta için değil; setleri planda istediğin zaman değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "plan.dosing.hypertrophy": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskelaufbau: mittlere Wiederholungszahlen und moderate Pausen – genug Spannung bei guter Erholung zwischen den Sätzen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muscle gain: moderate reps and moderate rests – enough tension with good recovery between sets."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kas gelişimi: orta tekrar sayısı ve orta dinlenme; setler arasında iyi toparlanmayla yeterli gerilim."
+          }
+        }
+      }
+    },
+    "plan.dosing.reserve": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Übung hat eine Ziel-Reserve (RIR). Schaffst du bei einer Gewichtsübung in allen Sätzen die obere Wiederholungszahl mit mindestens dieser Reserve, schlägt die App mehr Gewicht vor."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every exercise has a target reserve (RIR). If you hit the top rep count in all sets of a weighted exercise with at least that reserve, the app suggests more weight."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her egzersizin bir hedef rezervi (RIR) vardır. Ağırlıklı bir egzersizde tüm setlerde üst tekrar sayısını en az bu rezervle tamamlarsan uygulama daha fazla ağırlık önerir."
+          }
+        }
+      }
+    },
+    "plan.dosing.returner": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedereinstieg: ein Satz weniger je Übung (mindestens zwei) und eine Wiederholung mehr Reserve für den Neustart. Das gilt für den ganzen Plan; sobald du wieder im Rhythmus bist, kannst du die Sätze im Plan anpassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comeback: one set fewer per exercise (at least two) and one more rep in reserve for the restart. This applies to the whole plan; once you are back in rhythm, you can adjust the sets in the plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden başlangıç: egzersiz başına bir set az (en az iki) ve bir tekrar fazla rezerv; yeniden başlamak için. Bu, planın tamamı için geçerlidir; ritmine geri döndüğünde setleri planda değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "plan.dosing.strength": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kraft: wenige Wiederholungen pro Satz und längere Pausen, damit schwere Sätze sauber gelingen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength: few reps per set and longer rests, so heavy sets stay clean."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuvvet: set başına az tekrar ve daha uzun dinlenme; ağır setler temiz kalır."
+          }
+        }
+      }
+    },
+    "plan.dosing.weightLoss": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fettabbau: eher höhere Wiederholungen und kürzere Pausen für mehr Trainingsdichte pro Einheit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat loss: higher reps and shorter rests for more training density per session."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yağ yakımı: daha yüksek tekrar ve daha kısa dinlenme; seans başına daha yoğun antrenman."
+          }
+        }
+      }
+    },
     "plan.metadata.days.one": {
       "extractionState": "manual",
       "localizations": {
@@ -49920,6 +50403,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "6 Gün · Vücut Geliştirme"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight1x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine vollständige Ganzkörper-Einheit ohne Geräte — Beine, Drücken, Hüfte und Rumpf. Ohne Fixpunkt kein Zug."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A complete full-body session with no equipment — legs, push, hips and core. No pull movement without a fixed bar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekipmansız tam vücut antrenmanı — bacaklar, itme, kalça ve core. Sabit bar olmadan çekme hareketi yok."
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight1x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight1x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 1× (Bodyweight)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 1× (Bodyweight)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 1× (Vücut Ağırlığı)"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight1x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Tag · Komplett ohne Geräte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Day · No Equipment Needed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Gün · Ekipmansız"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Ganzkörper-Einheiten pro Woche — komplett ohne Geräte. Ohne Fixpunkt (Stange/Türrahmen) ist kein Zug enthalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two full-body sessions per week — no equipment required. No pull movement without a bar or door frame."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada iki tam vücut antrenmanı — ekipmansız. Bar veya kapı çerçevesi olmadan çekme hareketi yok."
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 2× (Bodyweight)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 2× (Bodyweight)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 2× (Vücut Ağırlığı)"
+          }
+        }
+      }
+    },
+    "plan.template.bodyweight2x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Tage · A/B-Split ohne Geräte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Days · A/B-Split, No Equipment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Gün · A/B-Split, Ekipmansız"
           }
         }
       }
@@ -50568,6 +51235,190 @@
         }
       }
     },
+    "plan.template.fullBody1x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine vollständige Ganzkörper-Einheit pro Woche. Ideal für einen begrenzten Zeitplan — alle großen Muskelgruppen in einer Session."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One full-body session per week. Ideal for a tight schedule — all major muscle groups in a single workout."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada bir tam vücut antrenmanı. Sıkışık program için ideal — tüm büyük kas grupları tek seansta."
+          }
+        }
+      }
+    },
+    "plan.template.fullBody1x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody1x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 1×"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 1×"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 1×"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody1x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Tag · Alles in einer Einheit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Day · Everything in One Session"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Gün · Her Şey Tek Seansta"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei vollständige Ganzkörper-Einheiten pro Woche als A/B-Split. Ideal zum Einstieg oder bei begrenztem Zeitplan — mit Langhantel und Maschinen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two full-body sessions per week as an A/B split. Great for beginners or a tight schedule — using barbells and machines."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada iki tam vücut antrenmanı A/B-split olarak. Başlangıç veya sıkışık program için ideal — halter ve makinelerle."
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 2× (Gym)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 2× (Gym)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 2× (Spor Salonu)"
+          }
+        }
+      }
+    },
+    "plan.template.fullBody2x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Tage · A/B-Split"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Days · A/B Split"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Gün · A/B Split"
+          }
+        }
+      }
+    },
     "plan.template.fullBody3x.description": {
       "extractionState": "manual",
       "localizations": {
@@ -50748,6 +51599,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 Gün · Deneyimliler için Güç & Hipertrofi"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine vollständige Ganzkörper-Einheit pro Woche — für das Home-Gym mit Kurzhanteln und einer Bank."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One full-body session per week — for the home gym with dumbbells and a bench."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada bir tam vücut antrenmanı — dambıl ve sehpası olan ev spor salonu için."
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 1× (Home-Gym)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 1× (Home Gym)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 1× (Ev Spor Salonu)"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym1x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Tag · Kurzhanteln & Körpergewicht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Day · Dumbbells & Bodyweight"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Gün · Dambıl ve Vücut Ağırlığı"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Ganzkörper-Einheiten pro Woche als A/B-Split — für das Home-Gym mit Kurzhanteln und Bank."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two full-body sessions per week as an A/B split — for the home gym with dumbbells and a bench."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftada iki tam vücut antrenmanı A/B-split olarak — dambıl ve sehpası olan ev spor salonu için."
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper 2× (Home-Gym)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body 2× (Home Gym)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut 2× (Ev Spor Salonu)"
+          }
+        }
+      }
+    },
+    "plan.template.homeGym2x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Tage · A/B-Split mit Kurzhanteln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Days · A/B Split with Dumbbells"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Gün · Dambıl ile A/B Split"
           }
         }
       }
@@ -52270,6 +53305,52 @@
         }
       }
     },
+    "planBuilder.goal.weightLoss.blurb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lose body fat while preserving muscle — with gym or home equipment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körperfett abbauen und Muskeln erhalten — im Gym oder zu Hause."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kası koruyarak vücut yağını azalt — spor salonunda veya evde."
+          }
+        }
+      }
+    },
+    "planBuilder.goal.weightLoss.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight Loss"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abnehmen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilo Verme"
+          }
+        }
+      }
+    },
     "planBuilder.goal.hybrid.blurb": {
       "extractionState": "manual",
       "localizations": {
@@ -53002,6 +54083,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Egzersiz Bulunamadı"
+          }
+        }
+      }
+    },
+    "planBuilder.result.exerciseAlternatives.contentFixed.toast": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Inhalt dieses Tages ist fixiert. Löse die Fixierung, um eine Übung zu ersetzen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day's content is locked. Unlock it to replace an exercise."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu günün içeriği sabitlenmiş. Bir egzersizi değiştirmek için sabitlemeyi kaldır."
           }
         }
       }
@@ -65090,19 +66194,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bibliothek & Ausrüstung"
+            "value": "Bibliothek"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Library & Gear"
+            "value": "Library"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kütüphane & Ekipman"
+            "value": "Kütüphane"
           }
         }
       }
@@ -75358,6 +76462,2927 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu egzersiz için seçilen dönemde kayıtlı set bulunmuyor. Farklı bir dönem dene veya bu egzersizi tekrar kaydet."
+          }
+        }
+      }
+    },
+    "recipe.granola_yogurt_parfait.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granola-Joghurt-Parfait"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granola Yogurt Parfait"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granola Yogurt Parfesi"
+          }
+        }
+      }
+    },
+    "recipe.muesli_milk_bowl.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müsli-Schale"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muesli Bowl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müsli Kasesi"
+          }
+        }
+      }
+    },
+    "recipe.smoked_salmon_toast.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räucherlachs-Toast"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smoked Salmon Toast"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füme Somon Toast"
+          }
+        }
+      }
+    },
+    "recipe.quark_peach_bowl.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quark-Pfirsich-Bowl"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quark Peach Bowl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çökelek Şeftali Kasesi"
+          }
+        }
+      }
+    },
+    "recipe.cornflakes_milk_bowl.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cornflakes mit Milch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cornflakes with Milk"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sütlü Mısır Gevreği"
+          }
+        }
+      }
+    },
+    "recipe.nuts_dates_mix.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuss-Dattel-Mix"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuts & Dates Mix"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuruyemiş ve Hurma Karışımı"
+          }
+        }
+      }
+    },
+    "recipe.cheese_apple_walnuts.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käse mit Apfel und Walnüssen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheese with Apple & Walnuts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peynirli Elma ve Ceviz"
+          }
+        }
+      }
+    },
+    "recipe.almond_butter_banana.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mandelbutter-Banane"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almond Butter Banana"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Badem Ezmeli Muz"
+          }
+        }
+      }
+    },
+    "recipe.ricotta_honey_pistachios.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricotta mit Honig und Pistazien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricotta with Honey & Pistachios"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricotta Bal ve Fıstık"
+          }
+        }
+      }
+    },
+    "recipe.kefir_berry_bowl.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kefir-Beeren-Bowl"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kefir Berry Bowl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kefir Meyveli Kase"
+          }
+        }
+      }
+    },
+    "recipe.salmon_asparagus_quinoa.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lachs mit Spargel und Quinoa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salmon with Asparagus & Quinoa"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuşkonmazlı Somon ve Kinoa"
+          }
+        }
+      }
+    },
+    "recipe.shrimp_sweet_potato_bowl.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garnelen-Süßkartoffel-Bowl"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrimp Sweet Potato Bowl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karidesli Tatlı Patates Kasesi"
+          }
+        }
+      }
+    },
+    "recipe.halloumi_vegetable_plate.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halloumi-Gemüse-Teller"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halloumi Vegetable Plate"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haloumili Sebze Tabağı"
+          }
+        }
+      }
+    },
+    "recipe.white_bean_vegetable_soup.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiße-Bohnen-Gemüsesuppe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White Bean Vegetable Soup"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sebzeli Fasulye Çorbası"
+          }
+        }
+      }
+    },
+    "recipe.pork_tenderloin_potato.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schweinefilet mit Kartoffeln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pork Tenderloin with Potatoes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patatesli Domuz Filetosu"
+          }
+        }
+      }
+    },
+    "recipe.schwarzbrot_quark.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarzbrot mit Quark"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rye Bread with Quark"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çavdar Ekmeği ve Lor Peyniri"
+          }
+        }
+      }
+    },
+    "recipe.buttermilch_shake.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buttermilch-Bananen-Shake"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buttermilk Banana Shake"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayran Muz Smoothie"
+          }
+        }
+      }
+    },
+    "recipe.erbsensuppe.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbsensuppe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pea Soup"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bezelye Çorbası"
+          }
+        }
+      }
+    },
+    "recipe.milchreis.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milchreis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rice Pudding"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sütlaç"
+          }
+        }
+      }
+    },
+    "recipe.sauerkraut_schweinefilet.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauerkraut mit Schweinefilet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauerkraut with Pork Tenderloin"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lahana Turşusu ve Domuz Filetosu"
+          }
+        }
+      }
+    },
+    "recipe.menemen.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menemen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menemen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menemen"
+          }
+        }
+      }
+    },
+    "recipe.coban_salatasi.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Türkischer Hirtensalat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkish Shepherd's Salad"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çoban Salatası"
+          }
+        }
+      }
+    },
+    "recipe.yogurt_nar_pistachio.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joghurt mit Granatapfel & Pistazien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yogurt with Pomegranate & Pistachios"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narlı Fıstıklı Yoğurt"
+          }
+        }
+      }
+    },
+    "recipe.zeytinyagli_barbunya.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barbunya-Bohnen in Olivenöl"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olive Oil Kidney Beans"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeytinyağlı Barbunya"
+          }
+        }
+      }
+    },
+    "recipe.mercimek_koftesi.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linsen-Köfte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lentil Meatballs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mercimek Köftesi"
+          }
+        }
+      }
+    },
+    "recipe.izgara_kofte.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Türkische Grillbällchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkish Grilled Meatballs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izgara Köfte"
+          }
+        }
+      }
+    },
+    "recipe.zeytinyagli_taze_fasulye.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grüne Bohnen in Olivenöl"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green Beans in Olive Oil"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeytinyağlı Taze Fasulye"
+          }
+        }
+      }
+    },
+    "recipe.pirasa_yemegi.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Türkisches Lauchgericht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkish Leek Dish"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pırasa Yemeği"
+          }
+        }
+      }
+    },
+    "recipe.balkabagi_corbasi.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kürbissuppe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkish Pumpkin Soup"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balkabağı Çorbası"
+          }
+        }
+      }
+    },
+    "recipe.incir_yogurt.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feige mit Joghurt und Haselnüssen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fig Yogurt with Hazelnuts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İncirli Yoğurt"
+          }
+        }
+      }
+    },
+    "recipe.kayisili_yulaf.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haferflocken mit Aprikose"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apricot Oatmeal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayısılı Yulaf"
+          }
+        }
+      }
+    },
+    "recipe.tavuk_durum.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hähnchen-Dürüm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chicken Dürüm Wrap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavuk Dürüm"
+          }
+        }
+      }
+    },
+    "recipe.findikli_yogurt.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joghurt mit Haselnüssen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yogurt with Hazelnuts"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fındıklı Yoğurt"
+          }
+        }
+      }
+    },
+    "recipe.alabalik_izgara.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gegrillte Forelle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grilled Trout"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alabalık Izgara"
+          }
+        }
+      }
+    },
+    "recipe.kisir.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Türkischer Bulgursalat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkish Bulgur Salad"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısır"
+          }
+        }
+      }
+    },
+    "recipe.karpuz_beyaz_peynir.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wassermelone mit Weißkäse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watermelon with White Cheese"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karpuz Beyaz Peynir"
+          }
+        }
+      }
+    },
+    "recipe.sardalye_ekmek.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sardinenbrot"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sardine Bread"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sardalye Ekmek"
+          }
+        }
+      }
+    },
+    "recipe.bal_kaymak.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brot mit Honig und Rahm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Honey Cream Bread"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bal Kaymak"
+          }
+        }
+      }
+    },
+    "recipe.sebzeli_pilav.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemüsepilav"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkish Vegetable Rice"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sebzeli Pilav"
+          }
+        }
+      }
+    },
+    "recipe.tavuk_sis_pide.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hähnchen-Spieß mit Pide"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chicken Şiş with Pita"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavuk Şiş"
+          }
+        }
+      }
+    },
+    "plans.deleted.toast": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan gelöscht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan silindi"
+          }
+        }
+      }
+    },
+    "measurement.deleted.toast": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messung gelöscht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurement deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçüm silindi"
+          }
+        }
+      }
+    },
+    "session.deleted.toast": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training gelöscht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antrenman silindi"
+          }
+        }
+      }
+    },
+    "gear.deleted.toast": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausrüstung gelöscht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipment deleted"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekipman silindi"
+          }
+        }
+      }
+    },
+    "equipmentItem.landmine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landmine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landmine"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landmine"
+          }
+        }
+      }
+    },
+    "equipmentItem.trapBar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trap-Bar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trap bar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trap bar"
+          }
+        }
+      }
+    },
+    "equipmentItem.battleRopes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battle Ropes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battle ropes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battle rope"
+          }
+        }
+      }
+    },
+    "equipmentItem.medicineBall": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medizinball"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicine ball"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlık topu"
+          }
+        }
+      }
+    },
+    "exercise.name.cableCounterbalancedSquat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabel-Kniebeuge (Gegengewicht)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counterbalanced Cable Squat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kablo Karşı Ağırlıklı Squat"
+          }
+        }
+      }
+    },
+    "exercise.name.cableReverseLunge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabel Ausfallschritt rückwärts"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cable Reverse Lunge"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kablo Geri Hamle"
+          }
+        }
+      }
+    },
+    "exercise.name.cableStandingLegCurl": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabel Beinbeuge stehend"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing Cable Leg Curl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayakta Kablo Bacak Curl"
+          }
+        }
+      }
+    },
+    "exercise.name.cableRomanianDeadlift": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabel Rumänisches Kreuzheben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cable Romanian Deadlift"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kablo Romen Ölü Kaldırış"
+          }
+        }
+      }
+    },
+    "exercise.name.cableStandingCalfRaise": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabel Wadenheben stehend"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing Cable Calf Raise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayakta Kablo Baldır Kaldırma"
+          }
+        }
+      }
+    },
+    "exercise.name.cableSingleLegCalfRaise": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabel Wadenheben einbeinig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single-Leg Cable Calf Raise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek Bacak Kablo Baldır Kaldırma"
+          }
+        }
+      }
+    },
+    "exercise.name.bandPushUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Liegestütz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banded Push-Up"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bantlı Şınav"
+          }
+        }
+      }
+    },
+    "exercise.name.bandStandingChestPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Chest Press stehend"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing Band Chest Press"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayakta Bant Göğüs Press"
+          }
+        }
+      }
+    },
+    "exercise.name.bandLateralRaise": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Seitheben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Lateral Raise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Yana Kaldırış"
+          }
+        }
+      }
+    },
+    "exercise.name.bandOverheadPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Schulterdrücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Overhead Press"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Omuz Press"
+          }
+        }
+      }
+    },
+    "exercise.name.bandTricepsPushdown": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Trizepsdrücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Triceps Pushdown"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Triceps Pushdown"
+          }
+        }
+      }
+    },
+    "exercise.name.bandTricepsKickback": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Kickback"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Triceps Kickback"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Triceps Kickback"
+          }
+        }
+      }
+    },
+    "exercise.name.bandLyingLegCurl": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Beinbeuge liegend"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lying Band Leg Curl"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatarak Bant Bacak Curl"
+          }
+        }
+      }
+    },
+    "exercise.name.bandRomanianDeadlift": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Rumänisches Kreuzheben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Romanian Deadlift"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Romen Ölü Kaldırış"
+          }
+        }
+      }
+    },
+    "exercise.name.bandCalfRaise": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Wadenheben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Calf Raise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Baldır Kaldırma"
+          }
+        }
+      }
+    },
+    "exercise.name.bandSingleLegCalfRaise": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Wadenheben einbeinig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single-Leg Band Calf Raise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek Bacak Bant Baldır Kaldırma"
+          }
+        }
+      }
+    },
+    "planBuilder.type.cable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabelzug"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cable"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kablo"
+          }
+        }
+      }
+    },
+    "planBuilder.type.band": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widerstandsband"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resistance Band"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direnç Bandı"
+          }
+        }
+      }
+    },
+    "equipmentItem.ankleStrap": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fußschlaufe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankle strap"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayak bileği kayışı"
+          }
+        }
+      }
+    },
+    "equipmentItem.anchorPoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befestigungspunkt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anchor point"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitleme noktası"
+          }
+        }
+      }
+    },
+    "planEditor.recalculate.toast.unresolvableEquipment.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tag wegen fehlendem Equipment nicht ausführbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld day not executable due to missing equipment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gün eksik ekipman nedeniyle uygulanamıyor"
+          }
+        }
+      }
+    },
+    "planEditor.recalculate.toast.unresolvableEquipment.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tage wegen fehlendem Equipment nicht ausführbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days not executable due to missing equipment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gün eksik ekipman nedeniyle uygulanamıyor"
+          }
+        }
+      }
+    },
+    "exercise.name.gluteHamRaiseBodyweight": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-Ham Raise (BW)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-Ham Raise (Bodyweight)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-Ham Raise (BW)"
+          }
+        }
+      }
+    },
+    "exercise.name.bandSideTricepsExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Trizeps-Seitstreckung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Side Triceps Extension"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bant Triceps Yan Ekstansiyon"
+          }
+        }
+      }
+    },
+    "exercise.name.smithMachineLegPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith Machine Leg Press"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith Machine Leg Press"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith Machine Leg Press"
+          }
+        }
+      }
+    },
+    "exercise.name.bandOneArmChestPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band Chest Press einarmig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band One-Arm Chest Press"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tek Kollu Bant Göğüs Press"
+          }
+        }
+      }
+    },
+    "equipmentItem.smithMachine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith Machine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith machine"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smith machine"
+          }
+        }
+      }
+    },
+    "equipmentItem.gluteHamRaiseMachine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-Ham-Raise-Maschine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-ham raise machine"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glute-ham raise makinesi"
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweise zu diesem Plan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes on this plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu plan hakkında notlar"
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.catalog": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Dafür gibt es mit deiner Ausstattung keine passende Übung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: There is no suitable exercise for your equipment."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Ekipmanınla bunun için uygun bir hareket yok."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.time": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Passt nicht mehr in deine Einheitsdauer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: No longer fits into your session length."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Antrenman süresine artık sığmıyor."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.template": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Wird in diesem Plan nicht trainiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: This plan does not train it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Bu plan bunu çalıştırmıyor."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.indirect": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Wird in diesem Plan nur indirekt mittrainiert, nicht gezielt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: This plan only works it indirectly, not on purpose."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Bu plan bunu yalnızca dolaylı olarak çalıştırıyor, hedefli değil."
+          }
+        }
+      }
+    },
+    "onboarding.plan.coverageNotice.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweise zu diesem Plan – tippe für Details"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes on this plan – tap for details"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu plan hakkında notlar – ayrıntılar için dokun"
+          }
+        }
+      }
+    },
+    "plan.pattern.horizontalPush": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontales Drücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal pushing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatay itiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.verticalPush": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertikales Drücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical pushing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikey itiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.horizontalPull": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontales Ziehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal pulling"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatay çekiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.verticalPull": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertikales Ziehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical pulling"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikey çekiş"
+          }
+        }
+      }
+    },
+    "plan.pattern.hipDominant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hüftdominante Übungen (z. B. Kreuzheben)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip-dominant lifts (e.g. deadlift)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalça baskın hareketler (ör. deadlift)"
+          }
+        }
+      }
+    },
+    "plan.pattern.kneeDominant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kniedominante Übungen (z. B. Kniebeuge)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knee-dominant lifts (e.g. squat)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diz baskın hareketler (ör. squat)"
+          }
+        }
+      }
+    },
+    "plan.day.fullBody1x": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzkörper"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Body"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Vücut"
+          }
+        }
+      }
+    },
+    "plan.day.activeRecovery7x": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Erholung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active Recovery"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif Dinlenme"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PPL + Aktive Erholung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PPL + Active Recovery"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PPL + Aktif Dinlenme"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage · Kraft & Aktive Erholung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Days · Strength & Active Recovery"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Gün · Güç ve Aktif Dinlenme"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hypertrophie"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hypertrophy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hipertrofi"
+          }
+        }
+      }
+    },
+    "plan.template.pushPullLegs7x.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-Tage-Push-Pull-Legs (alle Muskelgruppen 2× wöchentlich) plus ein leichter Aktiv-Erholungstag am 7. Tag — nur für Fortgeschrittene mit nachgewiesener Regenerationsfähigkeit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-day push-pull-legs (every muscle group twice a week) plus a light active-recovery day on day 7 — only for advanced lifters with proven recovery capacity."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 günlük push-pull-legs (her kas grubu haftada 2 kez) artı 7. günde hafif bir aktif dinlenme günü — yalnızca toparlanma kapasitesi kanıtlanmış ileri seviye sporcular için."
+          }
+        }
+      }
+    },
+    "plan.generated.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Individueller Plan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel Plan"
+          }
+        }
+      }
+    },
+    "planBuilder.result.explanation.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Woche enthält bewusst aktive Erholungstage (leichte Körpergewichts-Einheiten) zwischen den harten Trainingstagen – so bleibt die Belastung auch bei vielen freien Tagen verträglich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The week deliberately includes active recovery days (light bodyweight sessions) between the hard training days, so the load stays manageable even with many free days."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hafta, zor antrenman günlerinin arasına bilinçli olarak aktif dinlenme günleri (hafif vücut ağırlığı seansları) koyar; böylece çok boş gün olsa bile yük dengede kalır."
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein persönlicher Plan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your personal plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişisel planın"
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deinen Antworten erstellt – keine Vorlage passte genau."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built from your answers – no template fit exactly."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cevaplarından oluşturuldu – hiçbir şablon tam uymadı."
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Erholungstage (leicht): %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active recovery days (light): %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif dinlenme günleri (hafif): %lld"
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansehen & anpassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review & adjust"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İncele ve uyarla"
+          }
+        }
+      }
+    },
+    "onboarding.plan.generated.footnote": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Fertig“ legt diesen Plan an. Unter „Ansehen & anpassen“ kannst du Tage, Übungen und Dosierung vorher ändern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Finish” creates this plan. Under “Review & adjust” you can change days, exercises and dosing first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Bitir” bu planı oluşturur. “İncele ve uyarla” ile önce günleri, egzersizleri ve dozajı değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.tooFewDays": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Ziel braucht mindestens %1$lld Trainingstage pro Woche, du hast %2$lld gewählt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your goal needs at least %1$lld training days per week, you chose %2$lld."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedefin haftada en az %1$lld antrenman günü gerektiriyor, sen %2$lld seçtin."
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.raiseDays": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %lld Tage erhöhen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raise to %lld days"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld güne çıkar"
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.changeGoal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel ändern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change goal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedefi değiştir"
+          }
+        }
+      }
+    },
+    "onboarding.plan.conflict.noExercises": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deiner Ausstattung und deinem Start-Check konnte kein Plan zusammengestellt werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No plan could be put together with your equipment and starting check."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekipmanın ve başlangıç kontrolünle bir plan oluşturulamadı."
+          }
+        }
+      }
+    },
+    "onboarding.plan.skip.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Plan starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start without a plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plansız başla"
+          }
+        }
+      }
+    },
+    "onboarding.plan.skip.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst jederzeit unter Training einen Plan anlegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can create a plan any time under Training."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planı istediğin zaman Antrenman bölümünden oluşturabilirsin."
+          }
+        }
+      }
+    },
+    "onboarding.plan.frequency.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training und Erholung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training and recovery"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antrenman ve dinlenme"
+          }
+        }
+      }
+    },
+    "onboarding.plan.frequency.explain": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast %1$lld Tage Zeit. Mehr Tage heißen nicht automatisch mehr harte Einheiten: Für den Start empfehlen wir %2$lld intensive Krafteinheiten pro Woche – Fortschritte sind schon ab etwa zwei Einheiten möglich. Die übrigen Tage sind leichte Aktivität oder Erholung. Das ist eine vorsichtige Empfehlung von Deltiq, keine feste Grenze."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have %1$lld days available. More days don't automatically mean more hard sessions: to start, we recommend %2$lld intensive strength sessions per week – progress is already possible from about two sessions. The other days are light activity or rest. This is a cautious Deltiq recommendation, not a fixed limit."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld günün var. Daha fazla gün otomatik olarak daha fazla zor antrenman demek değildir: Başlangıç için haftada %2$lld yoğun kuvvet antrenmanı öneriyoruz – ilerleme zaten yaklaşık iki antrenmandan itibaren mümkündür. Kalan günler hafif aktivite veya dinlenme içindir. Bu Deltiq'in temkinli bir önerisidir, kesin bir sınır değildir."
+          }
+        }
+      }
+    },
+    "onboarding.plan.frequency.option.recommended": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld intensive Einheiten, übrige Tage leicht (empfohlen)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld intensive sessions, other days light (recommended)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld yoğun antrenman, diğer günler hafif (önerilen)"
+          }
+        }
+      }
+    },
+    "onboarding.plan.frequency.option.maximum": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zu %lld intensive Einheiten (mehr Belastung, weniger Erholung)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld intensive sessions (more load, less recovery)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En fazla %lld yoğun antrenman (daha çok yük, daha az dinlenme)"
+          }
+        }
+      }
+    },
+    "onboarding.plan.frequency.confirm.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine Option, um fortzufahren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an option to continue."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devam etmek için bir seçenek seç."
+          }
+        }
+      }
+    },
+    "onboarding.plan.frequency.explainExperienced": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast %1$lld Tage Zeit. Sieben harte Einheiten pro Woche sind kein Standard: Wir planen %2$lld intensive Einheiten plus einen Tag aktive Erholung. Das ist eine vorsichtige Empfehlung von Deltiq, keine feste Grenze."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have %1$lld days available. Seven hard sessions per week are not a default: we plan %2$lld intensive sessions plus one day of active recovery. This is a cautious Deltiq recommendation, not a fixed limit."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld günün var. Haftada yedi zor antrenman standart değildir: %2$lld yoğun antrenman ve bir gün aktif dinlenme planlıyoruz. Bu Deltiq'in temkinli bir önerisidir, kesin bir sınır değildir."
+          }
+        }
+      }
+    },
+    "active.exercise.replace": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung ersetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace exercise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egzersizi değiştir"
+          }
+        }
+      }
+    },
+    "active.replace.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung ersetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace exercise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egzersizi değiştir"
+          }
+        }
+      }
+    },
+    "active.replace.scopeHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie lange?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For how long?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne kadar süreyle?"
+          }
+        }
+      }
+    },
+    "active.replace.scopeSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur diese Einheit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session only"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu antrenman"
+          }
+        }
+      }
+    },
+    "active.replace.scopePlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauerhaft im Plan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently in the plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planda kalıcı olarak"
+          }
+        }
+      }
+    },
+    "active.replace.scopeExclude": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauerhaft, Gerät ausschließen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently, exclude equipment"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalıcı, ekipmanı hariç tut"
+          }
+        }
+      }
+    },
+    "active.replace.scopeSessionFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan bleibt unverändert – beim nächsten Training steht wieder die ursprüngliche Übung darin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan stays unchanged – the original exercise is back next time."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planın değişmez – bir sonraki antrenmanda yine asıl egzersiz yer alır."
+          }
+        }
+      }
+    },
+    "active.replace.scopePlanFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ursprüngliche Übung wird archiviert (Verlauf und Rekorde bleiben erhalten) und im Plan durch die Ersatzübung ersetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original exercise is archived (history and records are kept) and replaced by the replacement in your plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asıl egzersiz arşivlenir (geçmiş ve rekorlar korunur) ve planında yedek egzersizle değiştirilir."
+          }
+        }
+      }
+    },
+    "active.replace.scopeExcludeFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie „Dauerhaft im Plan“. Zusätzlich gilt das Gerät für deine Planung als nicht verfügbar: neue Pläne und Ersatzvorschläge nutzen es nicht mehr."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as “Permanently in the plan”. In addition, the equipment counts as unavailable for your planning: new plans and suggestions no longer use it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Planda kalıcı olarak” ile aynı. Ayrıca ekipman planlamanda kullanılamaz sayılır: yeni planlar ve öneriler onu artık kullanmaz."
+          }
+        }
+      }
+    },
+    "active.replace.equipmentHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welches Gerät fehlt?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which equipment is missing?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangi ekipman yok?"
+          }
+        }
+      }
+    },
+    "active.replace.candidatesHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersatzübung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek egzersiz"
+          }
+        }
+      }
+    },
+    "active.replace.candidatesFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits geloggte Sätze und Rekorde der ursprünglichen Übung bleiben unverändert. Die Sätze der Ersatzübung zählen unter deren eigenem Namen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged sets and records of the original stay untouched. The replacement's sets count under its own name."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asıl egzersizin kayıtlı setleri ve rekorları değişmez. Yedek egzersizin setleri kendi adı altında sayılır."
+          }
+        }
+      }
+    },
+    "active.replace.noCandidates": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine passende Ersatzübung gefunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No suitable replacement found."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygun yedek egzersiz bulunamadı."
+          }
+        }
+      }
+    },
+    "active.replace.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değiştir"
           }
         }
       }

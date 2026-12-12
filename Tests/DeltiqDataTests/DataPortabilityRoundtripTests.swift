@@ -45,7 +45,7 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         // DEL-208: Übung MITTEN in einer Deload-Woche (DEL-200) — das
         // suggestedWeight ist halbiert, das Original liegt im Snapshot.
         // Der Import muss aufs Original normalisieren.
-        let exercise = Exercise(name: "Bankdrücken", sets: 3, suggestedWeight: 40, day: day)
+        let exercise = Exercise(name: "Bench Press", sets: 3, suggestedWeight: 40, day: day)
         exercise.deloadOriginalWeight = 80
         context.insert(exercise)
 
@@ -74,11 +74,11 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             date: Date(timeIntervalSince1970: 1_749_000_000),
             setIndex: 0, weight: 60, reps: 10, rir: 3
         )
-        orphan.exerciseNameSnapshot = "Kniebeuge"
+        orphan.exerciseNameSnapshot = "Back Squat"
         context.insert(orphan)
 
         context.insert(PersonalRecordEntry(
-            date: session.startTime, exerciseName: "Bankdrücken",
+            date: session.startTime, exerciseName: "Bench Press",
             kindRaw: "estimated1RM", value: 100, previousValue: 95,
             weightKg: 80, reps: 8, session: session
         ))
@@ -129,7 +129,7 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         let plan = try ctx.fetch(FetchDescriptor<TrainingPlan>()).first
         XCTAssertEqual(plan?.isActive, true, "DEL-192: aktiver Plan bleibt aktiv")
         let importedExercise = plan?.days.first?.exercises.first
-        XCTAssertEqual(importedExercise?.name, "Bankdrücken")
+        XCTAssertEqual(importedExercise?.name, "Bench Press")
         // DEL-208: Mid-Deload-Export wird beim Import aufs Original
         // normalisiert — NICHT die halbierten 40 kg übernehmen.
         XCTAssertEqual(importedExercise?.suggestedWeight, 80,
@@ -367,7 +367,7 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         // Zwei separate Exercise-Rows mit demselben Namen — genau so entsteht
         // der Fall im Tages-Editor bzw. im aktiven Workout.
         for (offset, weight) in [(0, 100.0), (2_400, 70.0)] {
-            let exercise = Exercise(name: "Bankdrücken", sets: 3, day: day)
+            let exercise = Exercise(name: "Bench Press", sets: 3, day: day)
             ctx.insert(exercise)
             for setIndex in 0..<3 {
                 let log = ExerciseLog(
@@ -376,7 +376,7 @@ final class DataPortabilityRoundtripTests: XCTestCase {
                     weight: weight, reps: weight == 100 ? 5 : 12, rir: 2,
                     exercise: exercise, session: session
                 )
-                log.exerciseNameSnapshot = "Bankdrücken"
+                log.exerciseNameSnapshot = "Bench Press"
                 ctx.insert(log)
             }
         }
@@ -460,9 +460,9 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         ctx.insert(plan)
         let day = TrainingDay(name: "Push", weekday: 2, type: .push, plan: plan)
         ctx.insert(day)
-        let original = Exercise(name: "Bankdrücken", sets: 3, day: day)
+        let original = Exercise(name: "Bench Press", sets: 3, day: day)
         ctx.insert(original)
-        let replacement = Exercise(name: "Liegestütze", sets: 3, day: day)
+        let replacement = Exercise(name: "Push-Up", sets: 3, day: day)
         replacement.swappedFromOriginal = original
         ctx.insert(replacement)
         try ctx.save()
@@ -476,9 +476,9 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         )
 
         let imported = try target.mainContext.fetch(FetchDescriptor<Exercise>())
-        let swapped = imported.first { $0.name == "Liegestütze" }
+        let swapped = imported.first { $0.name == "Push-Up" }
         XCTAssertNotNil(swapped?.swappedFromOriginal, "Swap-Referenz fehlt nach dem Import")
-        XCTAssertEqual(swapped?.swappedFromOriginal?.name, "Bankdrücken")
+        XCTAssertEqual(swapped?.swappedFromOriginal?.name, "Bench Press")
     }
 
     // MARK: - Bugfix (Audit): Zeitformat + Generator-Metadaten im Roundtrip
@@ -660,7 +660,7 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         let plan = TrainingPlan(name: "Lauf-Plan", programType: "custom", isActive: true)
         ctx.insert(plan)
         let day = TrainingDay(
-            name: "Intervalle", weekday: 3, type: .fullBody, plan: plan,
+            name: "Intervals", weekday: 3, type: .fullBody, plan: plan,
             timeFormat: .enduranceIntervals,
             enduranceWarmupDurationSeconds: 600,
             enduranceCooldownDurationSeconds: 300,
@@ -816,7 +816,7 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             circuitRestSeconds: nil, circuitMode: nil,
             exercises: [
                 TrainingDayContentSnapshot.ExerciseEntry(
-                    orderIndex: 0, instanceID: UUID(), exerciseTemplateID: UUID(), nameSnapshot: "Bankdrücken",
+                    orderIndex: 0, instanceID: UUID(), exerciseTemplateID: UUID(), nameSnapshot: "Bench Press",
                     customNameSnapshot: nil, role: .workingSet, supersetId: nil,
                     isCardio: false, isTimeBased: false, cardioEquipment: .none,
                     sets: 3, repsMin: 6, repsMax: 10, restSeconds: 120,
@@ -2566,7 +2566,7 @@ final class DataPortabilityRoundtripTests: XCTestCase {
     /// Muss als Row-Error verworfen werden, analog zum PR-Fix oben.
     func testImportRejectsNegativeExerciseSets() async throws {
         let source = try makeContainer()
-        let exercise = Exercise(name: "Kniebeuge", sets: -2)
+        let exercise = Exercise(name: "Back Squat", sets: -2)
         source.mainContext.insert(exercise)
         try source.mainContext.save()
         let bundle = try DataExportService.makeExport(context: source.mainContext)
@@ -2652,6 +2652,64 @@ final class DataPortabilityRoundtripTests: XCTestCase {
             try target.mainContext.fetchCount(FetchDescriptor<WaterEntry>()), 0,
             "aus einer verworfenen Zeile darf kein WaterEntry entstehen"
         )
+    }
+
+    // MARK: - Phase 5 (#312): Ziel-Pace + Coaching-Begruendung im Backup
+
+    /// `Exercise.targetPaceMinutesPerKm` und `.coachingRationale` fehlten im Export. Nach einem
+    /// Restore war die Pace weg — und weil sie im Tages-Fingerprint steckt, passte der Fingerprint
+    /// des wiederhergestellten Tages nicht mehr zu seinem Stempel: "Neu rechnen" ueberspringt ihn
+    /// als editiert. Der Test haelt deshalb beides fest: die Werte selbst UND die Fingerprint-
+    /// Gleichheit nach dem Roundtrip.
+    func testTargetPaceAndCoachingRationaleSurviveRoundtripWithoutBreakingTheFingerprint() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+        let plan = TrainingPlan(name: "Lauf-Plan", programType: "custom", isActive: true)
+        ctx.insert(plan)
+        let day = TrainingDay(name: "Tempo", weekday: 3, type: .custom, plan: plan, generatorSequenceIndex: 1)
+        ctx.insert(day)
+        let run = Exercise(name: "Treadmill", sets: 1, day: day)
+        run.isCardio = true
+        run.targetDistanceKm = 8
+        run.targetPaceMinutesPerKm = 5.3333
+        run.coachingRationale = "Locker, mit Komma und\nZeilenumbruch"
+        ctx.insert(run)
+        day.generationFingerprint = day.currentContentFingerprint
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+
+        let importedRun = try XCTUnwrap(try target.mainContext.fetch(FetchDescriptor<Exercise>()).first { $0.name == "Treadmill" })
+        XCTAssertEqual(importedRun.targetPaceMinutesPerKm, 5.3333)
+        XCTAssertEqual(importedRun.coachingRationale, "Locker, mit Komma und\nZeilenumbruch")
+        let importedDay = try XCTUnwrap(try target.mainContext.fetch(FetchDescriptor<TrainingDay>()).first)
+        XCTAssertEqual(importedDay.generationFingerprint, importedDay.currentContentFingerprint,
+                       "ohne Pace im Backup passt der Stempel nicht mehr — \"Neu rechnen\" saehe den Tag als editiert")
+    }
+
+    /// Aeltere Backups kennen die beiden Spalten nicht — der Import muss sie als "nicht gesetzt" lesen.
+    func testBackupWithoutPaceColumnsStillImportsWithNilPace() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+        let plan = TrainingPlan(name: "Alt-Plan", programType: "custom", isActive: true)
+        ctx.insert(plan)
+        let day = TrainingDay(name: "Push", weekday: 2, type: .push, plan: plan)
+        ctx.insert(day)
+        ctx.insert(Exercise(name: "Bench Press", sets: 3, day: day))
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly
+        )
+        let imported = try XCTUnwrap(try target.mainContext.fetch(FetchDescriptor<Exercise>()).first)
+        XCTAssertNil(imported.targetPaceMinutesPerKm)
+        XCTAssertNil(imported.coachingRationale)
     }
 }
 #endif

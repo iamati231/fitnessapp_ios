@@ -23,7 +23,6 @@ public struct AppTourStatus {
         self.hasHandledInitialInvitation = hasHandledInitialInvitation
     }
 
-    /// Laedt den aktuellen Status aus UserDefaults.
     public static func load(from defaults: UserDefaults = .standard) -> AppTourStatus {
         AppTourStatus(
             hasHandledInitialInvitation: defaults.bool(forKey: initialInvitationHandledKey)

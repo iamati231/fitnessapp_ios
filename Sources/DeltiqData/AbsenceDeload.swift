@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// DEL-239: Absenz-getriggerter Deload — die Rueckfrage beim Trainingsstart.
+/// Absenz-getriggerter Deload — die Rueckfrage beim Trainingsstart.
 ///
 /// **Warum das NICHT `DeloadManager.startDeload` benutzt.** Der Overreaching-
 /// Deload sichert Originale in `Exercise.deloadOriginalWeight` und stellt sie
@@ -39,6 +39,11 @@ public enum AbsenceDeload {
     /// Nachbohren; erneut gefragt wird erst bei deutlich laengerer Pause.
     public static let suppressedUntilGapKey = "deload.absence.suppressedUntilGapDays"
 
+    /// Im Onboarding angegebene Pausenlaenge (`PauseLength.rawValue`) - Grundlage der ersten Rueckfrage, solange es
+    /// keine Historie gibt (#318 Punkt 5, `assessDeclaredPause`). Datenzustand wie die beiden Schluessel oben: nicht in
+    /// der `SettingsPortability`-Whitelist, aber in der `resetApp`-Loeschliste.
+    public static let declaredPauseKey = "deload.absence.declaredPause"
+
     /// Mindestabstand zwischen zwei Anwendungen. Ohne das koennte der Nutzer
     /// am selben Tag zwei Sessions starten und 0,85 x 0,85 = 0,72 kassieren.
     public static let reapplyCooldownDays = 14
@@ -56,6 +61,9 @@ public enum AbsenceDeload {
         /// Ab einem halben Jahr Pause empfiehlt der Advisor einen Wiedertest
         /// statt einer geschaetzten Reduktion.
         public let needsRetest: Bool
+        /// #318 Punkt 5: `gapDays` ist keine gemessene Luecke, sondern die Untergrenze der Onboarding-Antwort - die
+        /// Rueckfrage formuliert es so ("mindestens N Tage") statt "vor N Tagen".
+        public let isDeclaredPause: Bool
     }
 
     /// Soll beim Trainingsstart gefragt werden — und mit welcher Empfehlung?
@@ -113,7 +121,7 @@ public enum AbsenceDeload {
         // Persoenliche Norm: Median-Abstand der letzten Kraft-Sessions.
         let median = medianGapDays(of: strengthSessions, calendar: calendar)
 
-        // DEL-240: GESAMTE Historie, nicht ein Fenster vor der Pause. Die
+        // GESAMTE Historie, nicht ein Fenster vor der Pause. Die
         // erste Fassung zaehlte die 28 Tage vor der letzten Kraft-Session und
         // hat damit jeden ausgeschlossen, der vor der Pause einen ruhigen
         // Monat hatte — also gerade den Rueckkehrer. Aufgefallen an echten
@@ -131,9 +139,57 @@ public enum AbsenceDeload {
             suppressedUntilGapDays: suppressed
         ) else { return nil }
 
+        return makeAssessment(gapDays: gapDays, isDeclaredPause: false, in: context)
+    }
+
+    /// #318 Punkt 5: die erste Rueckfrage nach einer langen Pause, wenn es noch KEINE Historie gibt - dann misst
+    /// `assess` nichts (es verlangt eine Kraft-Session und drei fuer die Last). Grundlage ist die Onboarding-Antwort
+    /// bei ihrer Untergrenze (`PauseLength.lowerBoundGapDays`), durch dieselbe Stufentabelle wie jede echte Pause -
+    /// "3-12 Monate" ergibt die Stufe ab 90 Tagen, nie mehr. Die Rueckfrage wirkt auf Gewichte, die der Plan vor der
+    /// ersten Einheit schon traegt (der Generator schreibt keine); bei "ueber 1 Jahr" ist der Wiedertest-Hinweis
+    /// selbst der Zweck und braucht keine.
+    ///
+    /// Nur solange es keine einzige Kraft-Session gibt - mit der ersten uebernimmt die gemessene Luecke - und nur
+    /// einmal: wurde reduziert (`lastAppliedKey`) oder abgelehnt (`suppressedUntilGapKey`), ist die Antwort abgegolten.
+    /// Sonst koennte ein abgebrochener erster Start eine zweite Reduktion ausloesen. Bewusst eine eigene Funktion und
+    /// kein Zweig von `assess`: der Rueckblick (`FourWeekReviewAssembler`) soll nur GEMESSENE Pausen als Comeback melden.
+    /// Aufrufer am Trainingsstart: `assess(in:) ?? assessDeclaredPause(in:)`.
+    @MainActor
+    public static func assessDeclaredPause(
+        in context: ModelContext,
+        defaults: UserDefaults = .standard
+    ) -> Assessment? {
+        guard let raw = defaults.string(forKey: declaredPauseKey), let pause = PauseLength(rawValue: raw) else { return nil }
+        guard !DeloadManager.isActive(in: context) else { return nil }
+        guard defaults.double(forKey: lastAppliedKey) <= 0 else { return nil }
+        guard !allRealSessions(in: context).contains(where: \.containsStrengthWork) else { return nil }
+
+        let gapDays = pause.lowerBoundGapDays
+        let declined = defaults.integer(forKey: suppressedUntilGapKey)
+        if declined > 0, ComebackAdvisor.isSuppressed(gapDays: gapDays, declinedAtGapDays: declined) { return nil }
+
+        return makeAssessment(gapDays: gapDays, isDeclaredPause: true, in: context)
+    }
+
+    /// Haelt die Onboarding-Antwort fest (`nil` = keine lange Pause angegeben: eine fruehere Antwort verfaellt).
+    public static func declarePause(_ pause: PauseLength?, defaults: UserDefaults = .standard) {
+        if let pause {
+            defaults.set(pause.rawValue, forKey: declaredPauseKey)
+        } else {
+            defaults.removeObject(forKey: declaredPauseKey)
+        }
+    }
+
+    /// Der gemeinsame Abschluss beider Pfade: Stufe aus der Tabelle, und nicht fragen, wenn die Antwort nichts
+    /// bewirken kann.
+    private static func makeAssessment(
+        gapDays: Int,
+        isDeclaredPause: Bool,
+        in context: ModelContext
+    ) -> Assessment? {
         let prescription = ComebackAdvisor.prescription(forGapDays: gapDays)
 
-        // DEL-240: Nicht fragen, wenn die Antwort nichts bewirken kann. Geprueft
+        // Nicht fragen, wenn die Antwort nichts bewirken kann. Geprueft
         // wird mit der GROESSTEN waehlbaren Stufe: bliebe selbst dort alles
         // beim Alten (keine Arbeitsgewichte im Plan, oder alles schon am
         // relativen Boden), waere die Rueckfrage eine leere Zeremonie.
@@ -147,7 +203,8 @@ public enum AbsenceDeload {
         return Assessment(
             gapDays: gapDays,
             recommendedFactor: prescription.compoundFactor,
-            needsRetest: prescription.needsRetest
+            needsRetest: prescription.needsRetest,
+            isDeclaredPause: isDeclaredPause
         )
     }
 
@@ -170,7 +227,7 @@ public enum AbsenceDeload {
             guard let current = exercise.suggestedWeight, current > 0 else { return nil }
             let reduced = ComebackAdvisor.reducedWeight(
                 current: current,
-                // DEL-241: Isolations-Uebungen werden milder reduziert. Die
+                // Isolations-Uebungen werden milder reduziert. Die
                 // Vorschau zeigt das mit echten Zahlen, damit der Nutzer nicht
                 // raetselt, warum nicht ueberall dasselbe abgezogen wird.
                 factor: ComebackAdvisor.factor(
@@ -201,7 +258,7 @@ public enum AbsenceDeload {
             guard let current = exercise.suggestedWeight, current > 0 else { continue }
             let reduced = ComebackAdvisor.reducedWeight(
                 current: current,
-                // DEL-241: derselbe Faktor-Ableiter wie in `preview` — die
+                // Derselbe Faktor-Ableiter wie in `preview` — die
                 // Vorschau muss zeigen, was hier auch passiert.
                 factor: ComebackAdvisor.factor(
                     forCompoundFactor: factor,
@@ -217,7 +274,7 @@ public enum AbsenceDeload {
         do {
             try context.save()
         } catch {
-            // Modul-9-Audit: `resolveComeback` schluckt diesen throw bewusst
+            // `resolveComeback` schluckt diesen throw bewusst
             // (Trainingsstart darf nicht blockieren) - in der Annahme, der
             // User sehe dann "seine unveraenderten Gewichte". Ohne Rollback
             // stimmt das nicht: die obigen Mutationen blieben live im

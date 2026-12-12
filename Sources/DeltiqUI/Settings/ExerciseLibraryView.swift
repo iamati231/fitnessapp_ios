@@ -4,7 +4,7 @@ import SwiftData
 import DeltiqCore
 import DeltiqData
 
-/// DEL-161: Globale Uebungsbibliothek — bildschirmfuellendes Nachschlagewerk
+/// Globale Uebungsbibliothek — bildschirmfuellendes Nachschlagewerk
 /// aller Templates (System + Custom), erreichbar aus dem "Mehr"-Tab.
 ///
 ///   * Durchsuchbar; Custom oben, danach nach Muskelgruppe gruppiert.
@@ -26,10 +26,17 @@ public struct ExerciseLibraryView: View {
     //     dismissed. Such-/Filter-/Verlauf-Features bleiben identisch —
     //     genau die geforderte UI-Konsistenz.
 
-    /// DEL-048-Feature (portiert aus dem alten ExercisePickerView):
     /// Plan-Env-Kontext aktiviert die "Nur Übungen für meinen Plan-Typ"-
     /// Toggle. Nil = kein Env-Filter (Settings-Bibliothek).
     public var planEnvironment: EnvironmentType?
+    /// Phase-2-Spezifikation, "Übungsalternativen ...
+    /// vollständig auf das Equipment-Profil umstellen": zusaetzlich zum
+    /// groben `planEnvironment`-Toggle prueft der "Nur Übungen
+    /// für meinen Plan-Typ"-Filter damit auch konkrete
+    /// `EquipmentRequirement`s (z.B. Landmine/Trap-Bar), wenn ein Profil
+    /// bekannt ist. `nil` (Bibliotheks-Modus, oder Picker ohne bekanntes
+    /// Profil) laesst das bisherige Verhalten unveraendert.
+    public var equipmentProfile: UserEquipmentProfile?
     /// Picker-Modus-Schalter + Auswahl-Callback.
     public var onExerciseSelected: ((ExerciseTemplate) -> Void)?
     /// DEL-159-Flow (portiert): Custom-Übung anlegen liefert den Draft an
@@ -43,17 +50,15 @@ public struct ExerciseLibraryView: View {
     @Query(sort: \ExerciseTemplate.name) private var templates: [ExerciseTemplate]
 
     @State private var search: String = ""
-    /// Tap auf eine Zeile → Editor-Sheet fuer dieses Template.
     @State private var selectedTemplate: ExerciseTemplate?
-    /// DEL-201: Leading-Swipe "Verlauf" → Push auf den Übungs-Detail-Screen.
     @State private var historyTemplate: ExerciseTemplate?
-    /// Toolbar-"+" → Create-Sheet.
     @State private var showingCreate: Bool = false
-    /// Swipe-Delete → Confirm-Gate.
     @State private var pendingDelete: ExerciseTemplate?
+    @State private var undoToast: String?
+    @State private var undoAction: (() -> Void)?
+    @State private var deleteTask: Task<Void, Never>?
+    @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
 
-    // DEL-162: Equipment-/Muskel-Filter — gespiegelt vom ExercisePicker, damit
-    // die Bibliothek dieselben Filter-Affordances bietet.
     @State private var selectedEquipment: Set<Equipment> = []
     @State private var selectedMuscles: Set<MuscleGroup> = []
     @State private var showingFilterSheet: Bool = false
@@ -62,12 +67,11 @@ public struct ExerciseLibraryView: View {
         !selectedEquipment.isEmpty || !selectedMuscles.isEmpty
     }
 
-    /// DEL-048 (portiert): Default an — im Bodyweight-Plan sieht der User
+    /// Default an — im Bodyweight-Plan sieht der User
     /// Maschinen-Übungen gar nicht erst.
     @State private var filterToPlanEnv: Bool = true
-    /// DEL-210: Draft-Erstell-Sheet im Picker-Modus.
     @State private var showingDraftSheet: Bool = false
-    /// Audit-Fix (Save-Fehler): siehe `showTimedWorkoutSaveErrorToast`
+    /// Siehe `showTimedWorkoutSaveErrorToast`
     /// (TimedWorkoutPlayerView.swift) - geteilter Helper, gleiches Toast-Muster.
     @State private var saveErrorMessage: String?
 
@@ -75,16 +79,17 @@ public struct ExerciseLibraryView: View {
 
     public init(
         planEnvironment: EnvironmentType? = nil,
+        equipmentProfile: UserEquipmentProfile? = nil,
         onExerciseSelected: ((ExerciseTemplate) -> Void)? = nil,
         onCreateCustom: ((CustomExerciseDraft) -> Void)? = nil
     ) {
         self.planEnvironment = planEnvironment
+        self.equipmentProfile = equipmentProfile
         self.onExerciseSelected = onExerciseSelected
         self.onCreateCustom = onCreateCustom
     }
 
     public var body: some View {
-        // Signature-Geruest: eigene Kopfzone statt navigationTitle/Toolbar.
         // `List` bleibt Container - beide Swipe-Richtungen (Verlauf links,
         // Loeschen rechts) sind fuer diese Liste funktional wesentlich,
         // anders als bei Rechner/Wassertracker. `.searchable` faellt weg:
@@ -98,8 +103,6 @@ public struct ExerciseLibraryView: View {
                 title: String(localized: "library.title", bundle: .module),
                 onBack: { dismiss() },
                 actions: [
-                    // DEL-162: Filter-Button (Equipment/Muskel) — Akzent-
-                    // Highlight wenn ein Filter aktiv ist.
                     DeltiqHeaderAction(
                         systemImage: hasActiveFilters
                             ? "line.3.horizontal.decrease.circle.fill"
@@ -109,9 +112,6 @@ public struct ExerciseLibraryView: View {
                         showingFilterSheet = true
                     },
                     DeltiqHeaderAction(systemImage: "plus", accessibilityLabel: String(localized: "common.add", bundle: .module)) {
-                        // DEL-210: Picker-Modus mit Draft-Callback → DEL-159-
-                        // Flow (Caller baut Template + Exercise). Sonst der
-                        // normale Library-Editor.
                         if isPickerMode && onCreateCustom != nil {
                             showingDraftSheet = true
                         } else {
@@ -127,13 +127,9 @@ public struct ExerciseLibraryView: View {
                 .padding(.bottom, 6)
 
             List {
-                // DEL-210: Plan-Env-Filter-Toggle (DEL-048, portiert) — nur
-                // wenn ein Plan-Kontext mitkommt.
                 if planEnvironment != nil {
                     planEnvFilterSection
                 }
-                // EXLIB-02/03: Suche/Filter ohne Treffer rendert sonst eine
-                // stumme leere Liste — expliziter Hinweis statt Stille.
                 if filtered.isEmpty {
                     noResultsRow
                 } else {
@@ -150,7 +146,7 @@ public struct ExerciseLibraryView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .navigationBarBackButtonHidden(true)
-        // Bug-Fix: .navigationBarBackButtonHidden(true) nimmt auf iOS die
+        // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift. Harmlos im
         // Picker-Sheet-Modus (dort ist die View die Wurzel ihres eigenen
@@ -159,9 +155,9 @@ public struct ExerciseLibraryView: View {
         .sheet(item: $selectedTemplate) { template in
             ExerciseLibraryEditorSheet(template: template)
         }
-        // DEL-201: Übungs-Detail-Push. Leading-Swipe auf einer Zeile setzt
+        // Übungs-Detail-Push. Leading-Swipe auf einer Zeile setzt
         // historyTemplate; der Detail-Screen identifiziert die Historie seit
-        // Settings-Epic Phase 6 (EXLIB-07/09) primaer ueber die stabile
+        // Settings-Epic Phase 6 primaer ueber die stabile
         // `template.id`, mit Namens-Snapshot als Fallback fuer Alt-Daten.
         .navigationDestination(item: $historyTemplate) { template in
             ExerciseDetailView(
@@ -174,7 +170,7 @@ public struct ExerciseLibraryView: View {
         .sheet(isPresented: $showingCreate) {
             ExerciseLibraryEditorSheet(template: nil)
         }
-        // DEL-210: Custom-Draft-Sheet im Picker-Modus (DEL-159-Flow). Der
+        // Custom-Draft-Sheet im Picker-Modus (DEL-159-Flow). Der
         // Suchtext wird als Start-Name übernommen — typischer Pfad: User
         // sucht, findet nichts, legt genau das an.
         .sheet(isPresented: $showingDraftSheet) {
@@ -197,7 +193,7 @@ public struct ExerciseLibraryView: View {
             titleVisibility: .visible
         ) {
             Button(role: .destructive) {
-                if let t = pendingDelete { deleteTemplate(t) }
+                if let t = pendingDelete { scheduleTemplateDelete(t) }
                 pendingDelete = nil
             } label: {
                 Text("editor.exercise.deleteConfirmCta", bundle: .module)
@@ -208,11 +204,27 @@ public struct ExerciseLibraryView: View {
         } message: {
             Text("editor.exercise.deleteConfirmMessage", bundle: .module)
         }
-        // Audit-Fix (Save-Fehler): sichtbarer Hinweis statt stillem
-        // `try?`-Swallow in `deleteTemplate(_:)`.
         .overlay(alignment: .bottom) {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
+        .overlay(alignment: .bottom) {
+            if let msg = undoToast {
+                HStack(spacing: 8) {
+                    Text(msg)
+                    if let undo = undoAction {
+                        Button(String(localized: "common.undo", bundle: .module)) { undo() }
+                            .bold()
+                            .foregroundStyle(Color.deltiqOrange)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: undoToast)
     }
 
     // MARK: - Suche
@@ -291,9 +303,6 @@ public struct ExerciseLibraryView: View {
                         }
                 }
             } header: {
-                // Stern-Icon entfaellt - kein anderer Section-Header im
-                // Signature-Geruest traegt ein Icon; die "EIGEN"-Pill an
-                // jeder Zeile markiert Custom-Uebungen bereits eindeutig.
                 sectionHeader(String(localized: "picker.exercise.section.customs", bundle: .module))
             }
             .listRowSeparatorTint(Color.Deltiq.divider)
@@ -320,7 +329,7 @@ public struct ExerciseLibraryView: View {
     private func row(_ template: ExerciseTemplate) -> some View {
         rowContent(template)
             .listRowBackground(Color.Deltiq.surface)
-            // DEL-201: Leading-Swipe öffnet den Verlaufs-Screen. Auf der
+            // Leading-Swipe öffnet den Verlaufs-Screen. Auf der
             // Row selbst (nicht im Section-ForEach), damit System- UND
             // Custom-Übungen den Swipe bekommen.
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -339,7 +348,6 @@ public struct ExerciseLibraryView: View {
 
     private func rowContent(_ template: ExerciseTemplate) -> some View {
         Button {
-            // DEL-210: Picker-Modus → Auswahl-Callback statt Editor.
             if let onExerciseSelected {
                 onExerciseSelected(template)
             } else {
@@ -351,7 +359,8 @@ public struct ExerciseLibraryView: View {
                     CustomMediaThumbnailView(
                         url: CustomExerciseMediaStore.url(forFilename: filename),
                         isGif: filename.lowercased().hasSuffix(".gif"),
-                        cornerRadius: Deltiq.Radius.input
+                        cornerRadius: Deltiq.Radius.input,
+                        maxVideoPixels: 360
                     )
                     .frame(width: 40, height: 40)
                 } else {
@@ -364,8 +373,6 @@ public struct ExerciseLibraryView: View {
                             .font(.system(size: 15))
                             .foregroundStyle(Color.primary)
                         if template.isCustom {
-                            // Handoff 1.10 (ein Akzent): war Lila, jetzt
-                            // dieselbe Orange-DeltiqPill wie ueberall sonst.
                             DeltiqPill(String(localized: "picker.exercise.customBadge", bundle: .module).uppercased(), style: .accent)
                         }
                     }
@@ -386,8 +393,8 @@ public struct ExerciseLibraryView: View {
     // MARK: Derived + actions
 
     /// Such- + Filter-gefilterte Templates: Volltext (Display-Name + roher
-    /// DE-Name) UND die Equipment-/Muskel-Multi-Select-Filter (DEL-162).
-    /// DEL-048 (portiert): "Nur Übungen für meinen Plan-Typ"-Toggle.
+    /// DE-Name) UND die Equipment-/Muskel-Multi-Select-Filter.
+    /// "Nur Übungen für meinen Plan-Typ"-Toggle.
     @ViewBuilder
     private var planEnvFilterSection: some View {
         if let env = planEnvironment {
@@ -413,16 +420,32 @@ public struct ExerciseLibraryView: View {
     }
 
     private var filtered: [ExerciseTemplate] {
-        var list = templates
-        // System-Übungen ohne GIF-Zuordnung ausblenden.
+        var list = templates.filter { !pendingDeleteIDs.contains($0.persistentModelID) }
         list = list.filter {
             $0.isCustom || ExerciseMediaProvider.gifFileName(forExerciseName: $0.name) != nil
         }
-        // DEL-048 (portiert): Env-Filter VOR der Suche. Custom-Übungen
+        // Deaktivierte System-Übungen (fachlich geprüft, Ersatz
+        // steht noch aus oder wurde bereits zugewiesen) nicht mehr anbieten.
+        list = list.filter { $0.isCustom || !$0.isDeactivated }
+        // Env-Filter VOR der Suche. Custom-Übungen
         // sind ausgenommen — die hat der User bewusst angelegt.
         if let env = planEnvironment, filterToPlanEnv {
             list = list.filter {
                 $0.isCustom || ExerciseLibraryData.isEquipment($0.equipment, compatibleWith: env)
+            }
+            // Phase-2-Spezifikation: zusaetzlich zur groben
+            // Env-Kategorie auch konkrete EquipmentRequirements pruefen (z.B.
+            // Landmine/Trap-Bar), wenn ein Profil bekannt ist. Custom-
+            // Übungen bleiben ausgenommen. Dieselbe nil-unsichere Policy wie
+            // `PlanGenerator.strengthCandidates`/`ExerciseAlternativeFinder.
+            // alternatives`: kein auffindbares Katalog-Match oder kein
+            // `equipmentRequirement` -> ausschliessen statt blind erlauben.
+            if let profile = equipmentProfile {
+                list = list.filter {
+                    guard !$0.isCustom else { return true }
+                    guard let requirement = ExerciseLibraryData.byName[$0.name]?.equipmentRequirement else { return false }
+                    return requirement.evaluate(against: profile).isSatisfied
+                }
             }
         }
         let q = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -444,25 +467,13 @@ public struct ExerciseLibraryView: View {
     /// Safe: Exercise/Log/PersonalRecordEntry halten keine Relationship aufs
     /// Template (Match by ID/Name, Felder kopiert bzw. Snapshot) — es wird
     /// nichts kaskadiert.
-    ///
-    /// Modul-7-Audit: dieser Code loeschte vorher explizit auch alle
-    /// `PersonalRecordEntry`-Zeilen mit passender `exerciseTemplateID` -
-    /// das widersprach direkt der in `ExerciseTemplate.id` dokumentierten
-    /// harten Anforderung ("Loeschen einer Vorlage darf niemals Logs/PRs
-    /// mitloeschen"), dem eigenen (falschen) Kommentar hier ("nichts
-    /// kaskadiert") UND dem Lösch-Bestaetigungsdialog, der dem Nutzer
-    /// explizit "Bereits geloggte Trainings bleiben erhalten" verspricht.
-    /// `PRHistoryView` haelt eigens einen Namens-Fallback fuer genau den
-    /// Fall "Vorlage existiert nicht mehr" vor - PRs ueberleben jetzt
-    /// tatsaechlich, wie ueberall sonst in der App dokumentiert.
     private func deleteTemplate(_ template: ExerciseTemplate) {
         guard template.isCustom else { return }
-        // Clean up local media file before deleting the template record
         if let filename = template.customMediaFilename {
             CustomExerciseMediaStore.delete(filename: filename)
         }
         modelContext.delete(template)
-        // Audit-Fix: `delete()` wirkt sofort auf den Live-Graphen (die Zeile
+        // `delete()` wirkt sofort auf den Live-Graphen (die Zeile
         // verschwindet also schon jetzt korrekt aus der `@Query`-Liste,
         // unabhaengig vom Save-Ergebnis) - der Toast informiert nur ueber
         // die Persistenz, kein zusaetzlicher Undo noetig oder moeglich.
@@ -470,6 +481,34 @@ public struct ExerciseLibraryView: View {
             try modelContext.save()
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        }
+    }
+
+    private func scheduleTemplateDelete(_ template: ExerciseTemplate) {
+        guard template.isCustom else { return }
+        let id = template.persistentModelID
+        deleteTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs.insert(id) }
+        undoAction = { [self] in
+            deleteTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
+        }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            undoToast = String(localized: "day.editor.exercise.deleted", bundle: .module)
+        }
+        deleteTask = Task { @MainActor [template] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            deleteTemplate(template)
+            withAnimation(.easeInOut(duration: 0.3)) {
+                pendingDeleteIDs.remove(id)
+                undoToast = nil
+            }
+            undoAction = nil
         }
     }
 
@@ -490,6 +529,7 @@ public struct ExerciseLibraryView: View {
 public struct ExerciseLibraryPickerSheet: View {
 
     public let planEnvironment: EnvironmentType?
+    public let equipmentProfile: UserEquipmentProfile?
     public let onSelect: (ExerciseTemplate) -> Void
     public let onCreateCustom: (CustomExerciseDraft) -> Void
 
@@ -497,10 +537,12 @@ public struct ExerciseLibraryPickerSheet: View {
 
     public init(
         planEnvironment: EnvironmentType? = nil,
+        equipmentProfile: UserEquipmentProfile? = nil,
         onSelect: @escaping (ExerciseTemplate) -> Void,
         onCreateCustom: @escaping (CustomExerciseDraft) -> Void
     ) {
         self.planEnvironment = planEnvironment
+        self.equipmentProfile = equipmentProfile
         self.onSelect = onSelect
         self.onCreateCustom = onCreateCustom
     }
@@ -516,6 +558,7 @@ public struct ExerciseLibraryPickerSheet: View {
             // wie fuer Stack-Pushes).
             ExerciseLibraryView(
                 planEnvironment: planEnvironment,
+                equipmentProfile: equipmentProfile,
                 onExerciseSelected: { template in
                     onSelect(template)
                     dismiss()
