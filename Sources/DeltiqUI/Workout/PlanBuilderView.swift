@@ -131,6 +131,50 @@ public struct PlanBuilderView: View {
     /// Evidenzbasierte Trainingsplanung: der Nutzer hat im Onboarding die HOECHSTZAHL harter Tage statt der Empfehlung
     /// bestaetigt (`WeeklyLoadPolicy`) - "Ansehen & anpassen" zeigt dann genau diesen Plan. `false` im eigenstaendigen Einstieg.
     private let preseededUseMaximumTrainingDays: Bool
+    private let preseededFocus: TrainingFocus?
+
+    /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
+    /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
+    /// Gym-Nutzer muesste sonst jede Ausstattung im Wizard einzeln antippen,
+    /// obwohl ein uebliches Studio praktisch alles davon hat. `true` nur,
+    /// wenn ein `initialInput` die Auswahl bereits explizit vorgibt (Cardio-
+    /// Handoff/"Plan anpassen"/Onboarding) - dort darf der Gym-Default sie
+    /// nie ueberschreiben.
+    private let hasExplicitEquipmentPreferences: Bool
+    /// Einmaliger Anwende-Schutz fuer den Gym-Default (siehe `.onAppear`
+    /// unten) - verhindert, dass ein spaeteres Leeren aller Checkboxen durch
+    /// den User beim naechsten `.onAppear` (Schritt-Wechsel feuert KEIN
+    /// erneutes `.onAppear`, aber defensiv) stillschweigend rueckgaengig
+    /// gemacht wird.
+    @State private var hasAppliedGymEquipmentDefault = false
+
+    /// Handoff "Lauf-Coaching - Machbarkeits-Check", Nachtrag "Plan
+    /// anpassen": seedet Schritt 1/2 aus einem vorhandenen Input statt der
+    /// leeren Defaults - der Nutzer landet weiterhin bei Schritt 1, sieht
+    /// dort aber den Kraft-/Lauf-Mix aus dem Machbarkeits-Vorschlag bereits
+    /// eingetragen und kann ihn frei weiter anpassen ("Neu rechnen" bleibt
+    /// unveraendert nutzbar). `Dictionary(_:uniquingKeysWith:)` statt
+    /// `uniqueKeysWithValues:` - defensiv gegen einen (hier nie auftretenden)
+    /// Input mit zwei Selections derselben Kind, damit ein fremd erzeugter
+    /// Input diesen Init nicht crasht.
+    ///
+    /// Ein Input MIT konkreten `selections` (dieser Handoff-Fall) ist
+    /// gleichzeitig das Signal fuer `isPreSeededFlow` - Schritt 1/2 zeigen
+    /// dann weiterhin die bestehende, trainingsmittel-direkte Auswahl
+    /// (unveraendertes Verhalten), NICHT den neuen Ziel-Schritt. Ein Input
+    /// mit LEEREN `selections` (Onboarding, `nil` fuer `PlansListView`s "+")
+    /// zeigt stattdessen den neuen zielorientierten Einstieg.
+    public init(
+        initialInput: PlanGeneratorInput? = nil,
+        preseededEnduranceModality: EnduranceModality? = nil,
+        preseededGoal: TrainingGoal? = nil,
+        preseededDaysPerWeek: Int? = nil,
+        preseededBaselineBands: BaselineBands? = nil,
+        preseededExperience: DifficultyLevel? = nil,
+        preseededEquipmentProfile: UserEquipmentProfile? = nil,
+        preseededExperienceTrack: ExperienceTrack? = nil,
+        preseededFirstWeekIntensity: FirstWeekIntensity? = nil,
+        preseededUseMaximumTrainingDays: Bool = false,
         preseededFocus: TrainingFocus? = nil,
         startAtResult: Bool = false,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
@@ -147,6 +191,1228 @@ public struct PlanBuilderView: View {
         self.preseededExperienceTrack = preseededExperienceTrack
         self.preseededFirstWeekIntensity = preseededFirstWeekIntensity
         self.preseededUseMaximumTrainingDays = preseededUseMaximumTrainingDays
+        self.preseededFocus = preseededFocus
+        self.hasExplicitEquipmentPreferences = initialInput != nil
+        self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
+        if let initialInput {
+            // Audit-Fund Modul 21: selectedKinds muss genauso dedupliziert
+            // werden wie configByKind direkt darunter - sonst traegt
+            // ForEach(selectedKinds, id: \.self) bei zwei Selections
+            // desselben kind eine doppelt vergebene ID.
+            var seenKinds = Set<TrainingTypeKind>()
+            _selectedKinds = State(initialValue: initialInput.selections.compactMap { selection in
+                seenKinds.insert(selection.kind).inserted ? selection.kind : nil
+            })
+            _configByKind = State(initialValue: Dictionary(
+                initialInput.selections.map { ($0.kind, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            ))
+            _equipmentPreferences = State(initialValue: initialInput.equipmentPreferences)
+            _usesFixedWeekdays = State(initialValue: initialInput.usesFixedWeekdays)
+            _fixedWeekdays = State(initialValue: Set(initialInput.fixedWeekdays))
+        }
+        _selectedEnduranceModality = State(initialValue: preseededEnduranceModality)
+        // Geraete-Abnahme (A01): `trainingGoal`/`weeklyGoal` wurden im
+        // umschliessenden `OnboardingView` bereits beantwortet, BEVOR der
+        // User ueberhaupt in diesen eingebetteten Builder wechselt - ohne
+        // diese Vorbefuellung muesste er beides hier identisch nochmal
+        // beantworten (siehe `GoalCard.seeded(from:)`-Doku). Bleibt frei
+        // weiter aenderbar, genau wie die bereits bestehende
+        // Ausdauerform-/Equipment-Vorbefuellung oben.
+        if let preseededGoal, let card = GoalCard.seeded(from: preseededGoal) {
+            _selectedGoalCard = State(initialValue: card)
+            if card == .strengthFocus {
+                _strengthFocus = State(initialValue: preseededGoal)
+            }
+        }
+        if let preseededDaysPerWeek {
+            _totalDaysPerWeek = State(initialValue: preseededDaysPerWeek)
+        }
+        if let preseededExperience {
+            _experience = State(initialValue: preseededExperience)
+        }
+    }
+
+    enum BuilderStep: Int, CaseIterable {
+        case types, equipment, result
+    }
+
+    /// P3.1 (Doc01 §3): Zielkarten des Plan-Builders. Eigene, kleinere UI-Vokabel
+    /// statt `TrainingGoal` direkt — "Kraft & Muskelaufbau" deckt zwei Core-Werte
+    /// ab (.hypertrophy/.strength) und "Allgemeine Fitness" bildet .functional ab.
+    enum GoalCard: CaseIterable {
+        case strengthFocus, endurance, hybrid, generalFitness, weightLoss
+
+        var titleKey: String {
+            switch self {
+            case .strengthFocus:  return "planBuilder.goal.strengthHypertrophy.title"
+            case .endurance:      return "planBuilder.goal.endurance.title"
+            case .hybrid:         return "planBuilder.goal.hybrid.title"
+            case .generalFitness: return "planBuilder.goal.generalFitness.title"
+            case .weightLoss:     return "planBuilder.goal.weightLoss.title"
+            }
+        }
+
+        var blurbKey: String {
+            switch self {
+            case .strengthFocus:  return "planBuilder.goal.strengthHypertrophy.blurb"
+            case .endurance:      return "planBuilder.goal.endurance.blurb"
+            case .hybrid:         return "planBuilder.goal.hybrid.blurb"
+            case .generalFitness: return "planBuilder.goal.generalFitness.blurb"
+            case .weightLoss:     return "planBuilder.goal.weightLoss.blurb"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .strengthFocus:  return "figure.strengthtraining.traditional"
+            case .endurance:      return "figure.run"
+            case .hybrid:         return "figure.mixed.cardio"
+            case .generalFitness: return "figure.cooldown"
+            case .weightLoss:     return "flame"
+            }
+        }
+
+        /// Doc02 §2 "Nach Auswahl von Hybrid: 1. Ausdauerform klaeren" - gilt
+        /// identisch fuer die reine Ausdauerkarte.
+        var needsEnduranceModality: Bool { self == .endurance || self == .hybrid }
+
+        static func seeded(from trainingGoal: TrainingGoal) -> GoalCard? {
+            switch trainingGoal {
+            case .hypertrophy, .strength: return .strengthFocus
+            case .hybrid: return .hybrid
+            case .endurance: return .endurance
+            case .functional: return .generalFitness
+            case .weightLoss: return .weightLoss
+            }
+        }
+    }
+
+    @State private var step: BuilderStep = .types
+
+    // Schritt 1 (trainingsmittel-direkter Pfad - siehe `isPreSeededFlow`)
+    @State private var selectedKinds: [TrainingTypeKind] = []
+    @State private var configByKind: [TrainingTypeKind: PlanGeneratorTypeSelection] = [:]
+    @State private var expandedKind: TrainingTypeKind?
+
+    /// `true`, sobald `init(initialInput:)` mit NICHT-leeren `selections`
+    /// aufgerufen wurde (Cardio-Machbarkeits-"Plan anpassen"-Handoff) - dieser
+    /// Pfad behaelt die bestehende, trainingsmittel-direkte Schritt-1/2-UI
+    /// unveraendert (Doc01 §1: "Bestehende ... funktionierende Eingaenge
+    /// erhalten"). `false` zeigt stattdessen den neuen zielorientierten
+    /// Einstieg (Doc01 §3) - der Fall fuer `PlansListView`s "+" (kein Input)
+    /// und `OnboardingView`s eingebetteten Builder (Input mit LEEREN
+    /// `selections`, siehe dortige Doku).
+    /// Audit-Fund Modul 21: war eine computed property auf `selectedKinds`,
+    /// kippte also live auf `false`, sobald der Nutzer im Handoff-Pfad alle
+    /// vorbefuellten Karten einzeln entfernte - jetzt wie
+    /// `hasExplicitEquipmentPreferences` einmalig im `init` gepinnt.
+    private let isPreSeededFlow: Bool
+
+    // Schritt 1 (zielorientierter Pfad, Doc01 §3)
+    @State private var selectedGoalCard: GoalCard?
+    @State private var planFocus: TrainingFocus?
+    /// Nur relevant, wenn `selectedGoalCard == .strengthFocus`.
+    @State private var strengthFocus: TrainingGoal = .hypertrophy
+    /// Nur relevant fuer `.endurance`/`.hybrid` - bewusst OHNE kosmetischen
+    /// Default (anders als `ProfileEditorView.displayedEnduranceModality`):
+    /// Doc02 verlangt eine EXPLIZITE Antwort ("keine unbekannte Auswahl still
+    /// in Laufen umwandeln"), ein bereits laufend selektiert wirkendes
+    /// Segment waere genau das.
+    @State private var selectedEnduranceModality: EnduranceModality?
+    private var selectedTrainingGoal: TrainingGoal? {
+        guard let selectedGoalCard else { return nil }
+        switch selectedGoalCard {
+        case .strengthFocus:  return strengthFocus
+        case .endurance:      return .endurance
+        case .hybrid:         return .hybrid
+        case .generalFitness: return .functional
+        case .weightLoss:     return .weightLoss
+        }
+    }
+
+    @State private var totalDaysPerWeek = 3
+    @State private var sessionDurationMinutes = 45
+    @State private var experience: DifficultyLevel = .intermediate
+    @State private var showEquipmentOverrideOptions = false
+
+    // Schritt 2
+    @State private var equipmentPreferences: Set<Equipment> = []
+    @State private var usesFixedWeekdays = false
+    @State private var fixedWeekdays: Set<Int> = []
+
+    // Schritt 3
+    /// Der generierte Wochenvorschlag wird EINMAL in einen `PlanDraft`
+    /// uebernommen (siehe Typ-Doku) und ist ab da die massgebliche Quelle
+    /// fuer die Vorschau UND die Uebergabe (`currentResult` unten) - kein
+    /// separates `PlanGenerator.Result`-State mehr. Wiederverwendet die
+    /// komplette Fixierungs-/Identitaets-/Reorder-Logik aus P2.0
+    /// (`PlanDraft`), ohne sie hier zu duplizieren.
+    @State private var draft: PlanDraft?
+    /// `loadLevel` ist bewusst NICHT Teil von `DraftDay`/Core: ein
+    /// generatorspezifisches, GESAMT-Wochen-relatives Anzeigekonzept
+    /// (`loadLevels(for:)` vergleicht alle Tage EINES Generierungslaufs
+    /// gegeneinander), keine Eigenschaft eines einzelnen Tages und keine
+    /// Fixierungs-/Identitaetsfrage - gehoert deshalb nicht in die
+    /// wiederverwendbare `PlanDraft`-Schicht. Lebt stattdessen hier, ueber
+    /// die stabile `DraftDayID` an den jeweiligen Tag gebunden.
+    @State private var loadLevelByDayID: [DraftDayID: PlanLoadLevel] = [:]
+    @State private var explanationKey: String?
+    /// Verhindert, dass ein blosses erneutes Betreten von Schritt 3 (ohne
+    /// Aenderung an Schritt 1/2) den Entwurf mit neuen `DraftDayID`s ersetzt
+    /// - siehe `generatePreviewIfNeeded`.
+    @State private var lastGeneratedInput: PlanGeneratorInput?
+
+    /// P3.2/P3.3: sichtbares Feedback fuer zwei Faelle, die sonst ein
+    /// stilles No-Op waeren - eine wegen Positionsfixierung abgelehnte
+    /// Verschiebung (Abnahme B01) UND ein Tag, fuer den `targetedAlternatives`
+    /// keine echte Alternative liefern kann (Abnahme B05 "sichtbarer
+    /// Konflikt statt abgeschnittener Einheiten"). Gleiches Anzeige-Muster
+    /// wie `PlanEditorView.swapResultToast`, nur mit austauschbarem Icon,
+    /// damit die beiden Faelle optisch unterscheidbar bleiben.
+    @State private var footerToastMessage: String?
+    @State private var footerToastSystemImage = "pin.slash.fill"
+    /// Audit-Fund Modul 21: identifiziert, welcher `showFooterToast`-Aufruf
+    /// die aktuell sichtbare Nachricht gesetzt hat - ein aelterer, noch
+    /// laufender Dismiss-Task darf eine zwischenzeitlich neu gesetzte
+    /// Nachricht nicht vorzeitig loeschen.
+    @State private var footerToastToken: UUID?
+
+    // Ausgewaehlter Tag + seine gerade angebotenen Alternativen fuer
+    // den Alternativen-Dialog (siehe `presentAlternatives`/`.confirmationDialog`
+    // in `resultStepView`). Getrennt von `draft`, weil Alternativen reine
+    // Vorschlaege sind, bevor der Nutzer eine davon uebernimmt.
+    @State private var alternativesDialogDayID: DraftDayID?
+    @State private var currentAlternativeOptions: [DaySpec] = []
+
+    /// UI-Ticket ("Plan Bauen Schritt 3: Übungsalternativen"): dasselbe
+    /// Muster wie oben, nur fuer eine EINZELNE Uebung statt eines ganzen
+    /// Tages - `ExerciseAlternativeTarget` identifiziert Tag + Uebung,
+    /// `currentExerciseAlternativeOptions` die gerade angebotenen Kandidaten
+    /// (`ExerciseAlternativeFinder.alternatives`).
+    private struct ExerciseAlternativeTarget: Equatable {
+        let dayID: DraftDayID
+        let exerciseID: DraftExerciseID
+    }
+    @State private var exerciseAlternativeTarget: ExerciseAlternativeTarget?
+    @State private var currentExerciseAlternativeOptions: [ExerciseTemplateSpec] = []
+
+    /// UI-Ticket ("Mehr-Informationsarchitektur"): kontextueller Zugang zur
+    /// bestehenden Uebungsbibliothek (`ExerciseLibraryView`, sonst nur unter
+    /// "Mehr") sowohl beim Bearbeiten eines Plans (per-Tag-Menu) als auch bei
+    /// der Auswahl einer Uebungsalternative (Dialog-Button unten) - derselbe
+    /// Screen, dieselben Daten, kein zweiter Bibliotheks-Screen.
+    @State private var showingExerciseLibrary = false
+
+    /// Audit-Korrektur (Review nach P2.1): treibt den expliziten Fehler-
+    /// Zustand, wenn `adoptPlan()` im eigenstaendigen Modus kein Profil
+    /// findet — siehe dortigen Kommentar. `nil` = kein Fehler/Alert nicht
+    /// sichtbar, identisches Muster wie `SettingsView.resetErrorMessage`.
+    @State private var missingProfileErrorMessage: String?
+
+    /// `createPlan` wirft jetzt, wenn der
+    /// abschliessende Speichervorgang fehlschlaegt - eigener Alert statt
+    /// Wiederverwendung von `missingProfileErrorMessage` (andere Ursache,
+    /// anderer Titel, siehe `body`). `isAdopting` wird in diesem Fall
+    /// zurueckgesetzt, ein erneuter Tap auf "Plan uebernehmen" ist sicher:
+    /// `PlanGeneratorInstantiator.build` hat den fehlgeschlagenen Plan
+    /// bereits selbst zurueckgebaut (siehe dortige Doku).
+    ///
+    /// Dient jetzt ZWEI
+    /// Zwecken - dem eigenen `createPlan`-Fehlerpfad dieser View UND jeder
+    /// ueber `onGenerated` zurueckgemeldeten Fehlermeldung (Cardio-"Plan
+    /// anpassen"-Pfad, siehe `onGenerated`-Typ-Doku). In beiden Faellen
+    /// bleibt das Sheet offen, der Entwurf unveraendert.
+    @State private var adoptSaveErrorMessage: String?
+
+    /// `creationOperation.attempt(...)` kann nach einem
+    /// ERFOLGREICHEN Speichervorgang trotzdem `.committedButUnresolved` liefern, wenn NUR die
+    /// Rueckbindung scheitert - "Es wurde nichts geaendert" waere dann falsch. Steuert, welcher
+    /// Alert-Titel zu `adoptSaveErrorMessage` gezeigt wird - in diesem Zustand darf NIE wieder
+    /// `create()` aufgerufen werden (siehe `creationOperation`). Gilt sowohl fuer den direkten
+    /// `createPlan`-Pfad dieser View als auch fuer jeden ueber `onGenerated` zurueckgemeldeten
+    /// `.committedButUnresolved`-Fall.
+    ///
+    /// Audit-Fund (Device-Bugreport "Übungsalternative wird nicht übernommen", siehe
+    /// `applyExerciseAlternative`-Doku): `.nothingToCreate` deckt den Fall ab, dass `currentResult`
+    /// `nil` ist (z.B. `missingLoadLevel` via `try?`, oder ein generatorseitig leeres Ergebnis),
+    /// OBWOHL `draft` noch Tage enthaelt - der Haupt-Button pruefte das bisher nicht, ein Tap
+    /// landete dann lautlos in `adoptPlan()`s `guard let result = currentResult else { return }`.
+    private enum AdoptErrorKind {
+        case saveFailed
+        case createdButUnresolved
+        case nothingToCreate
+        /// Eigener Fall statt `.nothingToCreate` fuer
+        /// `PlanAdoptionReadiness.missingLoadLevel` - "nichts zu erstellen"
+        /// waere hier irrefuehrend, der Draft hat ja Tage, nur fehlt einem
+        /// die Ladestufen-Zuordnung (siehe `resultStepView`s Banner, das
+        /// denselben Fall schon VOR jedem Tap sichtbar macht).
+        case missingLoadLevel
+    }
+    @State private var adoptErrorKind: AdoptErrorKind = .saveFailed
+
+    private var adoptErrorTitleKey: LocalizedStringKey {
+        switch adoptErrorKind {
+        case .saveFailed:           return "planBuilder.error.saveFailed.title"
+        case .createdButUnresolved: return "planBuilder.error.createdButUnresolved.title"
+        case .nothingToCreate:      return "planBuilder.result.empty.title"
+        case .missingLoadLevel:     return "planBuilder.result.missingLoadLevel.title"
+        }
+    }
+
+    /// Der tatsaechliche Operationszustand
+    /// fuer den EIGENEN, direkten `createPlan`-Pfad dieser View (NICHT fuer den
+    /// `onGenerated`-Pfad - der Cardio-Aufrufer haelt dafuer seine EIGENE Instanz, siehe
+    /// `PlanCreationOperation`-Typ-Doku). Einmal committed, ruft `attempt(...)` fuer diese
+    /// Instanz nie wieder `create()` auf - genau das verhindert den Duplikat-Fall, den ein
+    /// erneuter Tap auf denselben Button sonst ausloesen wuerde.
+    @State private var creationOperation = PlanCreationOperation()
+
+    /// Im
+    /// `onGenerated`-Pfad (externer Handoff, z.B. Cardio-"Plan anpassen") liegt die
+    /// tatsaechliche `PlanCreationOperation` beim AUFRUFER (siehe `creationOperation`-Doku oben) -
+    /// diese View bekommt nur den `PlanBuilderHandoffOutcome` zurueck, nie die fremde Instanz
+    /// selbst. Liefert dieser Pfad `.committedButUnresolved`, bleibt `creationOperation` (diese
+    /// Views EIGENE, im `onGenerated`-Fall ungenutzte Instanz) unveraendert `nil` - ohne dieses
+    /// Flag wuerde der Haupt-Button in `navigationBar` faelschlich weiter "Plan uebernehmen"
+    /// statt "Erneut versuchen" zeigen, obwohl der Plan extern bereits persistiert wurde. Reine
+    /// Label-Korrektur: die eigentliche Duplikat-Sicherheit fuer diesen Pfad liegt bereits
+    /// vollstaendig beim Aufrufer (dessen eigene `resumeIfCommitted`-first-Logik in
+    /// `CardioFeasibilityCardModel.acceptCustom` verhindert ein zweites `create()` unabhaengig
+    /// von dieser View). Einweg wie `creationOperation.committedPlanID` - kein Reset.
+    @State private var externalHandoffIsCommittedButUnresolved = false
+
+    /// Nachbesserung (P2.3, Abnahme "keine Duplikate bei mehrfacher
+    /// Bestaetigung"): `adoptPlan()` ist synchron, ohne `await` — ein
+    /// zweiter Tap auf "Plan uebernehmen", bevor `dismiss()` den Sheet
+    /// tatsaechlich schliesst, wuerde sonst ein zweites Mal instanziieren
+    /// (bzw. im `onGenerated`-Pfad die Closure zweimal feuern). Deckt BEIDE
+    /// Zweige von `adoptPlan()` ab (Onboarding-Callback UND eigenstaendiges
+    /// Erstellen), da der Button in `navigationBar` fuer beide derselbe ist.
+    @State private var isAdopting = false
+
+    /// P3.4-Nachbesserung (Header-Konvention): die Vorgabe "Haken oben
+    /// rechts, 'Trainingsplan uebernehmen', Verwerfen-Dialog" bleibt
+    /// VERBINDLICH, auch fuer einen mehrschrittigen Assistenten — eine
+    /// fruehere Audit-Runde hatte das faelschlich als "veraltete
+    /// Checklisten-Punkt" eingestuft und auf `OnboardingView`s abweichendes
+    /// Muster verwiesen; das bestehende Onboarding-Layout ist aber kein
+    /// Grund, eine eigenstaendige Produktvorgabe fuer DIESEN Screen fallen
+    /// zu lassen. Zeigt den Verwerfen-Dialog beim Zurueck-Chevron, sobald
+    /// der Nutzer bereits eine echte Auswahl getroffen hat — auf Schritt 1
+    /// zaehlt dafuer die erste Ziel-/Trainingsart-Auswahl, jeder weitere
+    /// Schritt gilt automatisch als "etwas zu verlieren" (man kommt ohne
+    /// Auswahl nicht dorthin). Im Cardio-Handoff-Fall (`isPreSeededFlow`)
+    /// ist `selectedKinds` von Anfang an vorbefuellt — das ist beabsichtigt:
+    /// der Nutzer hat diesen Anpassen-Flow bereits bewusst gestartet, ein
+    /// Abbruch soll ihn deshalb auch ohne zusaetzliche eigene Aenderung
+    /// bestaetigen muessen.
+    private var isDirty: Bool {
+        if step != .types { return true }
+        return isPreSeededFlow ? !selectedKinds.isEmpty : selectedGoalCard != nil
+    }
+
+    @State private var showingDiscardConfirm = false
+
+    /// P3.3-Restaufgabe #206 ("Vorschlag neu erstellen"): nur gezeigt, wenn
+    /// `draft.hasAnyFixation` - siehe `requestFreshProposal()`. Eine
+    /// ausdrueckliche Entscheidung statt eines stillen Resets (Vorgabe
+    /// dieser Runde), weil diese Aktion anders als #205
+    /// ("Woche anders verteilen") auch fixierte/manuell geaenderte Tage
+    /// ersetzt.
+    @State private var showingFreshProposalConfirm = false
+
+    /// Nur auf dem Ergebnis-Schritt vorhanden — frueheren Schritten fehlt
+    /// schlicht ein Zustand, der sich "uebernehmen" liesse (identisches
+    /// Prinzip wie der deaktivierte Checkmark in `BodyDataEditorView` bei
+    /// ungueltigem Formular, hier: noch kein Schritt mit Ergebnis erreicht).
+    private var headerActions: [DeltiqHeaderAction] {
+        guard step == .result else { return [] }
+        let isRetry = creationOperation.committedPlanID != nil || externalHandoffIsCommittedButUnresolved
+        var actions: [DeltiqHeaderAction] = []
+        // P3.3-Restaufgaben #205/#206: eigenstaendige Gesamt-Wochen-Aktionen,
+        // getrennt vom bestehenden Pro-Tag-"Alternativen"-Menu
+        // (`resultDayRow`) UND von `PlanEditorView.planMenuAction`s "Neu
+        // rechnen" (anderer Codepfad: dort ein bereits ADOPTIERTER,
+        // persistierter Plan via `PlanGeneratorInstantiator.recalculate` -
+        // hier ausschliesslich der noch ungespeicherte `PlanDraft`). Bewusst
+        // andere Icons/Label als dort, um beide Aktionen nicht zu verwechseln.
+        if !(draft?.days.isEmpty ?? true) {
+            actions.append(DeltiqHeaderAction(systemImage: "ellipsis", accessibilityLabel: String(localized: "common.moreOptions", bundle: .module), menu: {
+                Button {
+                    redistributeWeek()
+                } label: {
+                    Label {
+                        Text("planBuilder.result.redistribute.action", bundle: .module)
+                    } icon: {
+                        Image(systemName: "shuffle")
+                    }
+                }
+                Button {
+                    requestFreshProposal()
+                } label: {
+                    Label {
+                        Text("planBuilder.result.freshProposal.action", bundle: .module)
+                    } icon: {
+                        Image(systemName: "sparkles")
+                    }
+                }
+            }))
+        }
+        actions.append(DeltiqHeaderAction(
+            systemImage: "checkmark",
+            // A12 (Paket 1): ein ungeloester distributionConflict (z. B.
+            // Hybrid+Both bei zu wenigen Tagen) darf nicht durch einen
+            // allgemeinen Uebernehmen-Tap stillschweigend als "Kompromiss
+            // akzeptiert" gelten - Uebernahme bleibt blockiert, bis der
+            // Nutzer ueber die Tage- oder Ziel-/Ausdauerform-Auswahl aktiv
+            // etwas aendert (beide bereits bestehende Schritte).
+            isDisabled: (draft?.days.isEmpty ?? true) || isAdopting || distributionConflict != nil || currentResult == nil,
+            accessibilityLabel: String(localized: isRetry ? "planBuilder.result.retryResolve" : "planBuilder.result.adopt", bundle: .module)
+        ) {
+            adoptPlan()
+        })
+        return actions
+    }
+
+    public var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                DeltiqHeader(
+                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                    title: String(localized: "planBuilder.title", bundle: .module),
+                    onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
+                    actions: headerActions,
+                    isModal: true
+                )
+                progressIndicator
+                    .padding(.horizontal)
+                    .padding(.vertical, 12)
+                Divider()
+                Group {
+                    currentStepView
+                }
+                .frame(maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.25), value: step)
+                Divider()
+                navigationBar
+                    .padding(.horizontal)
+                    .padding(.vertical, 12)
+            }
+            .background(Color.Deltiq.background.ignoresSafeArea())
+            #if os(iOS)
+            .toolbar(.hidden, for: .navigationBar)
+            #endif
+            .navigationBarBackButtonHidden(true)
+            // Sheet (nicht Push-Navigation, siehe Datei-Kommentar oben) -
+            // das Pendant zu PlanEditorViews `deltiqSwipeBackEnabled` ist
+            // hier das Sheet-eigene Pull-to-dismiss, identisches Prinzip wie
+            // TrainingLocationEquipmentEditorView: ohne Aenderungen bleibt es
+            // normal moeglich, mit Aenderungen nur ueber den Verwerfen-Dialog.
+            .interactiveDismissDisabled(isDirty)
+            .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
+                dismiss()
+            }
+            .confirmationDialog(
+                Text("planBuilder.result.freshProposal.confirm.title", bundle: .module),
+                isPresented: $showingFreshProposalConfirm,
+                titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    performFreshProposal()
+                } label: {
+                    Text("planBuilder.result.freshProposal.confirm.action", bundle: .module)
+                }
+                Button(role: .cancel) {} label: {
+                    Text("common.cancel", bundle: .module)
+                }
+            } message: {
+                Text("planBuilder.result.freshProposal.confirm.message", bundle: .module)
+            }
+            .alert(
+                Text("planBuilder.error.noProfile.title", bundle: .module),
+                isPresented: Binding(
+                    get: { missingProfileErrorMessage != nil },
+                    set: { if !$0 { missingProfileErrorMessage = nil } }
+                )
+            ) {
+                Button { missingProfileErrorMessage = nil } label: {
+                    Text("common.ok", bundle: .module)
+                }
+            } message: {
+                Text(missingProfileErrorMessage ?? "")
+            }
+            // Titel haengt vom genauen
+            // Fehlerfall ab - "konnte nicht gespeichert werden" waere falsch, wenn der
+            // Plan tatsaechlich bereits gespeichert wurde und nur die Rueckbindung scheiterte.
+            .alert(
+                Text(adoptErrorTitleKey, bundle: .module),
+                isPresented: Binding(
+                    get: { adoptSaveErrorMessage != nil },
+                    set: { if !$0 { adoptSaveErrorMessage = nil } }
+                )
+            ) {
+                Button { adoptSaveErrorMessage = nil } label: {
+                    Text("common.ok", bundle: .module)
+                }
+            } message: {
+                Text(adoptSaveErrorMessage ?? "")
+            }
+        }
+        // Gym-Default (siehe `hasExplicitEquipmentPreferences`-Doku): feuert
+        // genau einmal beim Oeffnen dieses Sheets, nicht pro Wizard-Schritt -
+        // `currentStepView` schaltet nur den Inhalt EINER `Group` um, pusht
+        // keine neue View, also loest kein Schritt-Wechsel ein weiteres
+        // `.onAppear` aus.
+        .onAppear {
+            applyGymEquipmentDefaultIfNeeded()
+        }
+    }
+
+    /// Setzt `equipmentPreferences` einmalig auf die Ausstattung eines ueblichen Studios (alle Trainingsmittel ausser
+    /// Kettlebell und Widerstandsband, siehe `Equipment.defaultWizardSelection`), wenn dieser Builder OHNE
+    /// vorgegebene Auswahl gestartet wurde (kein `initialInput`) und das Profil Gym als Trainingsort fuehrt - der
+    /// Nutzer kann jedes Item danach weiterhin frei abwaehlen bzw. Kettlebell/Band dazuwaehlen (siehe
+    /// `equipmentStep`/`alltagsrahmenStep`).
+    private func applyGymEquipmentDefaultIfNeeded() {
+        guard !hasAppliedGymEquipmentDefault, let profile = profiles.first,
+              let defaults = Equipment.defaultWizardSelection(
+                  forEnvironment: profile.environment,
+                  hasExplicitInput: hasExplicitEquipmentPreferences
+              )
+        else { return }
+        equipmentPreferences = defaults
+        hasAppliedGymEquipmentDefault = true
+    }
+
+    @ViewBuilder
+    private var currentStepView: some View {
+        switch step {
+        case .types:
+            if isPreSeededFlow { typesStep } else { goalStep }
+        case .equipment:
+            if isPreSeededFlow { equipmentStep } else { alltagsrahmenStep }
+        case .result:
+            resultStepView
+        }
+    }
+
+    private var progressIndicator: some View {
+        HStack(spacing: 6) {
+            ForEach(BuilderStep.allCases, id: \.self) { s in
+                Capsule()
+                    .fill(s.rawValue <= step.rawValue ? Color.deltiqOrange : Color.secondary.opacity(0.2))
+                    .frame(height: 4)
+            }
+        }
+    }
+
+    // MARK: - Schritt 1: Trainingsarten und Tage
+
+    private var unselectedKinds: [TrainingTypeKind] {
+        TrainingTypeKind.allCases.filter { !selectedKinds.contains($0) }
+    }
+
+    /// Im zielorientierten Pfad (siehe `isPreSeededFlow`) gibt es keine
+    /// Pro-Kind-Tage mehr, sondern eine einzige Gesamtzahl aus dem
+    /// Alltagsrahmen-Schritt (`totalDaysPerWeek`) - `weekdayGrid`/
+    /// `weekdayRow`/`toggleWeekday` bleiben dadurch fuer BEIDE Pfade
+    /// unveraendert wiederverwendbar.
+    private var totalSelectedDays: Int {
+        isPreSeededFlow ? configByKind.values.reduce(0) { $0 + $1.daysPerWeek } : totalDaysPerWeek
+    }
+
+    /// Audit B5: "Feste Wochentage" mit zu wenigen/vielen Tagen liess "Weiter" zu - die Auswahl wurde
+    /// spaeter still durch Standardtage ersetzt. Das Raster (mit der Aufforderung) steht in BEIDEN Pfaden
+    /// im Ausruestungs-/Rhythmus-Schritt, deshalb haengt nur dessen "Weiter" daran.
+    private var hasCompleteWeekdayChoice: Bool {
+        PlanGeneratorInput.hasCompleteWeekdayChoice(
+            usesFixedWeekdays: usesFixedWeekdays, chosenCount: fixedWeekdays.count, dayCount: totalSelectedDays
+        )
+    }
+
+    private var typesStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("planBuilder.types.title", bundle: .module)
+                        .font(.title2.weight(.bold))
+                    Text("planBuilder.types.subtitle", bundle: .module)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                if totalSelectedDays > 0 {
+                    DeltiqContextRow([
+                        DeltiqContextItem(pluralizedCount("planBuilder.wizard.unitsCount", count: totalSelectedDays).uppercased(), style: .accent)
+                    ])
+                }
+
+                ForEach(selectedKinds, id: \.self) { kind in
+                    typeCard(kind)
+                }
+
+                if !unselectedKinds.isEmpty {
+                    DisclosureGroup {
+                        VStack(spacing: 8) {
+                            ForEach(unselectedKinds, id: \.self) { kind in
+                                FilterToggleRow(
+                                    label: String(localized: kind.localizedName),
+                                    isOn: Binding(
+                                        get: { false },
+                                        set: { newValue in if newValue { selectKind(kind) } }
+                                    )
+                                )
+                                .disabled(!canAddMoreDays)
+                                .opacity(canAddMoreDays ? 1.0 : 0.4)
+                            }
+                        }
+                        .padding(.top, 8)
+                    } label: {
+                        Text("planBuilder.types.more", bundle: .module)
+                            .font(.body.weight(.medium))
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+    }
+
+    private func typeCard(_ kind: TrainingTypeKind) -> some View {
+        let isExpanded = expandedKind == kind
+        return VStack(alignment: .leading, spacing: 12) {
+            Button {
+                expandedKind = isExpanded ? nil : kind
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: trainingTypeIcon(kind))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.deltiqOrange)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Color.deltiqOrange.opacity(0.12)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(kind.localizedName)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        if !isExpanded, let config = configByKind[kind] {
+                            Text(collapsedSummary(for: config))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Button {
+                        removeKind(kind)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded, let config = configByKind[kind] {
+                configControls(kind: kind, config: config)
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(isExpanded ? Color.deltiqOrange : Color.secondary.opacity(0.25),
+                        lineWidth: isExpanded ? 1.5 : 1)
+        )
+    }
+
+    private func configControls(kind: TrainingTypeKind, config: PlanGeneratorTypeSelection) -> some View {
+        // README 2.20: Dauern aus Schritt 1 werden nicht verhandelt - aber
+        // die SUMME aller Tage/Woche darf 7 nie ueberschreiten, sonst
+        // verwirft `ProgramInstantiator.instantiate` ueberzaehlige Tage
+        // stillschweigend (Wochentage sind endlich). Deckel gilt pro Karte:
+        // 7 minus das, was die ANDEREN Arten bereits belegen.
+        let otherDays = totalSelectedDays - config.daysPerWeek
+        let maxDaysForThisKind = max(1, 7 - otherDays)
+
+        return VStack(alignment: .leading, spacing: 14) {
+            Divider()
+
+            Stepper(
+                pluralizedCount("planBuilder.wizard.daysPerWeek", count: config.daysPerWeek),
+                value: Binding(
+                    get: { config.daysPerWeek },
+                    set: { updateConfig(kind, daysPerWeek: $0) }
+                ),
+                in: 1...maxDaysForThisKind
+            )
+
+            Stepper(
+                String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), config.sessionDurationMinutes),
+                value: Binding(
+                    get: { config.sessionDurationMinutes },
+                    set: { updateConfig(kind, sessionDurationMinutes: $0) }
+                ),
+                in: 15...120,
+                step: 5
+            )
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("planBuilder.wizard.experience", bundle: .module)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Picker(
+                    "",
+                    selection: Binding(
+                        get: { config.experience },
+                        set: { updateConfig(kind, experience: $0) }
+                    )
+                ) {
+                    ForEach(DifficultyLevel.allCases, id: \.self) { level in
+                        Text(level.localizedName).tag(level)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            // README 2.35: Zeitformat-Wahl gilt EXPLIZIT nur fuer Laufen/
+            // Radfahren, nicht die vier Kraft-Arten (Gegenteil der zuerst
+            // naheliegenden Annahme - siehe README-Text). `kind.isCardio`
+            // ist exakt derselbe Schalter, den `PlanGenerator.cardioCandidates`
+            // schon zur Filterung benutzt. Wiederverwendet dieselben Keys
+            // wie `DayEditorView.metaSection`s "Struktur"-Zeile (43a) -
+            // gleiches Konzept, keine zweiten Strings noetig.
+            if kind.isCardio {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("day.editor.field.structure", bundle: .module)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Picker(
+                        "",
+                        selection: Binding(
+                            get: { config.timeFormat },
+                            set: { updateTimeFormat(kind, timeFormat: $0) }
+                        )
+                    ) {
+                        Text("day.editor.field.structure.sets", bundle: .module).tag(nil as WorkoutTimeFormat?)
+                        // Zirkel (feste Rundenzahl + Pause dazwischen)
+                        // bewusst ausgeschlossen: fuer Laufen/Radfahren deckt
+                        // sich das schon mit dem bestehenden
+                        // `RunZone.interval`-Muster in `PlanGenerator`
+                        // (Intervall-Wiederholungen mit fester Pause, ueber
+                        // das normale Saetze/Pause-Schema, kein eigenes
+                        // Zeitformat noetig). `.enduranceIntervals` (Paket 2)
+                        // ebenfalls ausgeschlossen: eigene Konfigurations-UI
+                        // (Einlauf/Runden/Belastung/Erholung) existiert hier
+                        // noch nicht.
+                        ForEach(WorkoutTimeFormat.allCases.filter { $0 != .circuit && $0 != .enduranceIntervals }, id: \.self) { format in
+                            Text(timedFormatDisplayName(format)).tag(format as WorkoutTimeFormat?)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+        }
+    }
+
+    private func collapsedSummary(for config: PlanGeneratorTypeSelection) -> String {
+        let days = pluralizedCount("planBuilder.wizard.daysPerWeek", count: config.daysPerWeek)
+        let minutes = String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), config.sessionDurationMinutes)
+        let experience = String(localized: config.experience.localizedName)
+        var parts = [days, minutes, experience]
+        // README 2.35: sonst sieht ein eingeklapptes Laufen/Radfahren-Karte
+        // mit z.B. AMRAP identisch zu "Saetze & Wdh." aus - die Zeile
+        // existiert ja gerade, damit der User seine Wahl auf einen Blick
+        // wiederfindet, ohne jede Karte erneut aufzuklappen.
+        if let format = config.timeFormat {
+            parts.append(timedFormatDisplayName(format))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// `configControls`s Deckel greift nur, wenn eine BEREITS ausgewaehlte
+    /// Karte aufgeklappt und ihr eigener Stepper bewegt wird. Ohne diesen
+    /// zweiten Check koennte `selectKind` selbst die Summe ueber 7 treiben
+    /// (jede neu hinzugefuegte Art bekommt via `max(1, ...)` mindestens
+    /// einen Tag, auch wenn schon alle 7 Wochentage vergeben sind) - mit
+    /// genau der stillen Truncation, vor der `configControls` warnt.
+    private var canAddMoreDays: Bool { totalSelectedDays < 7 }
+
+    private func selectKind(_ kind: TrainingTypeKind) {
+        guard !selectedKinds.contains(kind), canAddMoreDays else { return }
+        selectedKinds.append(kind)
+        // README 2.20 Beispiel: "3 Tage Kettlebell, 45 Min." - gleiche Zahlen
+        // als sinnvoller Startwert fuer jede neu hinzugefuegte Art. `guard`
+        // oben garantiert bereits totalSelectedDays < 7, also ist
+        // 7 - totalSelectedDays hier immer >= 1.
+        configByKind[kind] = PlanGeneratorTypeSelection(
+            kind: kind,
+            daysPerWeek: min(3, 7 - totalSelectedDays),
+            sessionDurationMinutes: 45,
+            experience: .intermediate
+        )
+        expandedKind = kind
+    }
+
+    private func removeKind(_ kind: TrainingTypeKind) {
+        selectedKinds.removeAll { $0 == kind }
+        configByKind[kind] = nil
+        if expandedKind == kind { expandedKind = nil }
+    }
+
+    private func updateConfig(
+        _ kind: TrainingTypeKind,
+        daysPerWeek: Int? = nil,
+        sessionDurationMinutes: Int? = nil,
+        experience: DifficultyLevel? = nil
+    ) {
+        guard let current = configByKind[kind] else { return }
+        configByKind[kind] = PlanGeneratorTypeSelection(
+            kind: kind,
+            daysPerWeek: daysPerWeek ?? current.daysPerWeek,
+            sessionDurationMinutes: sessionDurationMinutes ?? current.sessionDurationMinutes,
+            experience: experience ?? current.experience,
+            // Ohne dieses Feld wuerde JEDE Aenderung
+            // an Tagen/Dauer/Erfahrung ueber diese Funktion die zuvor
+            // gewaehlte Zeitformat-Struktur stillschweigend auf "Saetze &
+            // Wdh." zuruecksetzen, weil der Memberwise-Reconstruct sonst
+            // keinen Wert dafuer mitgibt.
+            timeFormat: current.timeFormat
+        )
+    }
+
+    /// README 2.35: eigene, kleine Aktualisierungs-Funktion statt eines
+    /// weiteren `updateConfig`-Parameters - `timeFormat` ist selbst optional
+    /// (nil = "Saetze & Wdh."), ein `WorkoutTimeFormat? = nil`-Default-Param
+    /// koennte "nicht angegeben" und "explizit auf nil setzen" nicht
+    /// unterscheiden, ohne den gesamten Aufrufer auf einen doppelten
+    /// Optional-Typ umzustellen.
+    private func updateTimeFormat(_ kind: TrainingTypeKind, timeFormat: WorkoutTimeFormat?) {
+        guard let current = configByKind[kind] else { return }
+        configByKind[kind] = PlanGeneratorTypeSelection(
+            kind: kind,
+            daysPerWeek: current.daysPerWeek,
+            sessionDurationMinutes: current.sessionDurationMinutes,
+            experience: current.experience,
+            timeFormat: timeFormat
+        )
+    }
+
+    private func trainingTypeIcon(_ kind: TrainingTypeKind) -> String {
+        switch kind {
+        case .barbell:    return "figure.strengthtraining.traditional"
+        case .dumbbell:   return "dumbbell"
+        case .kettlebell: return "figure.strengthtraining.functional"
+        // Gleiches Icon wie EquipmentItem.machineStation (DomainEnums+
+        // Localization.swift) - dieselbe Ausstattungskategorie, konsistente
+        // Darstellung.
+        case .machine:    return "gearshape"
+        // Gleiche Icons wie EquipmentItem.cableStation/.resistanceBand
+        // (DomainEnums+Localization.swift) - konsistente Darstellung.
+        case .cable:      return "cable.connector"
+        case .band:       return "infinity"
+        case .bodyweight: return "figure.core.training"
+        case .running:    return "figure.run"
+        case .cycling:    return "bicycle"
+        }
+    }
+
+    // MARK: - Schritt 1 (zielorientierter Pfad): Ziel waehlen (P3.1, Doc01 §3)
+
+    private var goalStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("planBuilder.goal.title", bundle: .module)
+                        .font(.title2.weight(.bold))
+                    Text("planBuilder.goal.subtitle", bundle: .module)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(GoalCard.allCases, id: \.self) { card in
+                    goalCardView(card)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("training.focus.title", bundle: .module)
+                        .font(.body.weight(.semibold))
+                    DeltiqSegmentedPicker(
+                        options: TrainingFocus.allCases.map {
+                            DeltiqSegmentedOption($0, label: String(localized: String.LocalizationValue($0.localizedNameKey), bundle: .module))
+                        },
+                        selection: Binding(
+                            get: { planFocus ?? preseededFocus ?? profiles.first?.trainingFocus ?? .balanced },
+                            set: { planFocus = $0 }
+                        )
+                    )
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+    }
+
+    private func goalCardView(_ card: GoalCard) -> some View {
+        let isSelected = selectedGoalCard == card
+        return VStack(alignment: .leading, spacing: 12) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    selectedGoalCard = isSelected ? nil : card
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: card.symbol)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.deltiqOrange)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Color.deltiqOrange.opacity(0.12)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: String.LocalizationValue(card.titleKey), bundle: .module))
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        if !isSelected {
+                            Text(String(localized: String.LocalizationValue(card.blurbKey), bundle: .module))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "chevron.down")
+                        .font(isSelected ? .body : .caption.weight(.bold))
+                        .foregroundStyle(isSelected ? Color.deltiqOrange : Color.secondary.opacity(0.6))
+                }
+            }
+            .buttonStyle(.plain)
+
+            if isSelected {
+                if card == .strengthFocus {
+                    strengthFocusPicker
+                }
+                if card.needsEnduranceModality {
+                    enduranceModalitySubflow
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(isSelected ? Color.deltiqOrange : Color.secondary.opacity(0.25),
+                        lineWidth: isSelected ? 1.5 : 1)
+        )
+    }
+
+    /// Doc01 §3: "Kraft & Muskelaufbau" deckt beide bestehenden Core-Werte ab
+    /// (`.hypertrophy`/`.strength`) - diese Karte entscheidet NUR zwischen den
+    /// beiden, ersetzt keine der zwei bestehenden Zielkarten in
+    /// `ProfileEditorView.coachingCard`.
+    private var strengthFocusPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider()
+            Picker("", selection: $strengthFocus) {
+                Text("planBuilder.goal.strengthFocus.hypertrophy", bundle: .module).tag(TrainingGoal.hypertrophy)
+                Text("planBuilder.goal.strengthFocus.strength", bundle: .module).tag(TrainingGoal.strength)
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    /// Doc02 §2/§3: Ausdauerform klaeren, danach NUR bei einer Laufen-
+    /// unterstuetzenden Modalitaet die Laufcoach-Frage zeigen (reines
+    /// Radfahren braucht sie laut Zustandstabelle gar nicht). Bewusst
+    /// auswahlbare Zeilen statt eines Segmented-Pickers mit kosmetischem
+    /// Default - Doc02: "Keine unbekannte Auswahl still in Laufen umwandeln."
+    private var enduranceModalitySubflow: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("planBuilder.goal.enduranceModality", bundle: .module)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(EnduranceModality.allCases, id: \.self) { modality in
+                    selectableOptionRow(title: String(localized: modality.localizedName), isSelected: selectedEnduranceModality == modality) {
+                        selectedEnduranceModality = modality
+                    }
+                }
+            }
+        }
+    }
+
+    private func selectableOptionRow(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.deltiqOrange)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(isSelected ? Color.deltiqOrange : Color.Deltiq.divider, lineWidth: isSelected ? 1.5 : 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+
+    /// "Weiter"-Gate fuer den Ziel-Schritt: ein Ziel MUSS gewaehlt sein, und
+    /// `.endurance`/`.hybrid` brauchen zusaetzlich eine explizite
+    /// Ausdauerform-Antwort (siehe `enduranceModalitySubflow`-Doku).
+    private var canAdvanceFromGoalStep: Bool {
+        guard let card = selectedGoalCard else { return false }
+        if card.needsEnduranceModality { return selectedEnduranceModality != nil }
+        return true
+    }
+
+    // MARK: - Schritt 2 (zielorientierter Pfad): Alltagsrahmen (P3.1, Doc01 §3)
+
+    private var alltagsrahmenStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("planBuilder.context.title", bundle: .module)
+                        .font(.title2.weight(.bold))
+                    Text("planBuilder.context.subtitle", bundle: .module)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 14) {
+                    Stepper(
+                        pluralizedCount("planBuilder.wizard.daysPerWeek", count: totalDaysPerWeek),
+                        value: $totalDaysPerWeek, in: 1...7
+                    )
+                    Stepper(
+                        String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), sessionDurationMinutes),
+                        value: $sessionDurationMinutes, in: 15...120, step: 5
+                    )
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("planBuilder.wizard.experience", bundle: .module)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Picker("", selection: $experience) {
+                            ForEach(DifficultyLevel.allCases, id: \.self) { level in
+                                Text(level.localizedName).tag(level)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                }
+
+                Divider()
+
+                // Doc01 §3: "Trainingsort und Ausstattung als vorbefuellte
+                // Zusammenfassung ... nicht erneut vollstaendig abfragen" -
+                // Zeile statt der frueheren vollen Checkbox-Liste;
+                // "Weitere Optionen nur bei Bedarf oeffnen" via
+                // DisclosureGroup (dieselben Toggles wie zuvor, nur
+                // eingeklappt, Aenderung gilt gemaess Doc01 §3 nur fuer
+                // DIESEN Entwurf - kein globales Profilupdate).
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("planBuilder.context.equipmentSummary.title", bundle: .module)
+                        .font(.callout.weight(.semibold))
+                    Text(equipmentSummaryLine)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    DisclosureGroup(isExpanded: $showEquipmentOverrideOptions) {
+                        VStack(spacing: 8) {
+                            ForEach(Equipment.allCases, id: \.self) { equip in
+                                FilterToggleRow(
+                                    label: String(localized: equip.localizedName),
+                                    isOn: Binding(
+                                        get: { equipmentPreferences.contains(equip) },
+                                        set: { newValue in
+                                            if newValue { equipmentPreferences.insert(equip) }
+                                            else        { equipmentPreferences.remove(equip) }
+                                        }
+                                    )
+                                )
+                            }
+                        }
+                        .padding(.top, 8)
+                    } label: {
+                        Text("planBuilder.context.equipmentSummary.adjustForThisPlan", bundle: .module)
+                            .font(.caption.weight(.medium))
+                    }
+                }
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("planBuilder.rhythm.title", bundle: .module)
+                            .font(.title2.weight(.bold))
+                        Text("planBuilder.rhythm.subtitle", bundle: .module)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    Picker("", selection: $usesFixedWeekdays) {
+                        Text("planBuilder.rhythm.orderOnly", bundle: .module).tag(false)
+                        Text("planBuilder.rhythm.fixedWeekdays", bundle: .module).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if usesFixedWeekdays {
+                        weekdayGrid
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+    }
+
+    /// Liest den bereits erfassten Trainingsort direkt aus dem Profil (kein
+    /// eigener State hier) - `profiles` ist bereits vorhanden fuer
+    /// `adoptPlan()`s eigenstaendigen Pfad.
+    private var equipmentSummaryLine: String {
+        let envText = profiles.first.map { String(localized: $0.environment.localizedName) }
+        let equipmentNames = Equipment.allCases
+            .filter { $0 != .bodyweight && equipmentPreferences.contains($0) }
+            .map { String(localized: $0.localizedName) }
+        let equipmentText = equipmentNames.isEmpty
+            ? String(localized: "planBuilder.context.equipmentSummary.bodyweightOnly", bundle: .module)
+            : equipmentNames.joined(separator: ", ")
+        return [envText, equipmentText].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    // MARK: - Schritt 2: Ausruestung und Rhythmus
+
+    private var equipmentStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("planBuilder.equipment.title", bundle: .module)
+                            .font(.title2.weight(.bold))
+                        Text("planBuilder.equipment.subtitle", bundle: .module)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    VStack(spacing: 8) {
+                        ForEach(Equipment.allCases, id: \.self) { equip in
+                            FilterToggleRow(
+                                label: String(localized: equip.localizedName),
+                                isOn: Binding(
+                                    get: { equipmentPreferences.contains(equip) },
+                                    set: { newValue in
+                                        if newValue { equipmentPreferences.insert(equip) }
+                                        else        { equipmentPreferences.remove(equip) }
+                                    }
+                                )
+                            )
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                            )
+                        }
+                    }
+                }
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("planBuilder.rhythm.title", bundle: .module)
+                            .font(.title2.weight(.bold))
+                        Text("planBuilder.rhythm.subtitle", bundle: .module)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Picker("", selection: $usesFixedWeekdays) {
+                        Text("planBuilder.rhythm.orderOnly", bundle: .module).tag(false)
+                        Text("planBuilder.rhythm.fixedWeekdays", bundle: .module).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+
+                    // README 2.20 (29b): die Tagesauswahl steht sichtbar
+                    // daneben statt hinter einer Einstellung versteckt zu
+                    // sein - deshalb kein zusaetzliches Sheet, sondern
+                    // inline sichtbar sobald "Feste Wochentage" gewaehlt ist.
+                    if usesFixedWeekdays {
+                        weekdayGrid
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+    }
+
+    /// Gleiches Muster wie `DayPickerSheet.dayGrid`/`dayRow` - Apple-Calendar-
+    /// Wochentage (1=So...7=Sa), Mo-first angezeigt, Cap bei
+    /// `totalSelectedDays`.
+    private var weekdayGrid: some View {
+        let calendar = Calendar.current
+        let fullSymbols = calendar.standaloneWeekdaySymbols
+        let shortSymbols = calendar.veryShortStandaloneWeekdaySymbols
+        let weekdayLabels: [(weekday: Int, label: String, short: String)] = [2, 3, 4, 5, 6, 7, 1].map { wd in
+            (weekday: wd, label: fullSymbols[wd - 1], short: shortSymbols[wd - 1])
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(String(format: String(localized: "dayPicker.prompt", bundle: .module), totalSelectedDays))
+                .font(.caption)
+                .foregroundStyle(fixedWeekdays.count == totalSelectedDays ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+            ForEach(weekdayLabels, id: \.weekday) { entry in
+                weekdayRow(weekday: entry.weekday, label: entry.label, short: entry.short)
+            }
+        }
+    }
+
+    private func weekdayRow(weekday: Int, label: String, short: String) -> some View {
+        let isSelected = fixedWeekdays.contains(weekday)
+        let atCap = !isSelected && fixedWeekdays.count >= totalSelectedDays
+        return Button {
+            toggleWeekday(weekday)
+        } label: {
+            HStack(spacing: 12) {
+                Text(short)
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(isSelected ? Color.deltiqOrange : Color.Deltiq.fill))
+                    .foregroundStyle(isSelected ? .white : .primary)
+                Text(label)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.deltiqOrange)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(isSelected ? Color.deltiqOrange : Color.Deltiq.divider, lineWidth: isSelected ? 1.5 : 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(atCap)
+        .opacity(atCap ? 0.4 : 1.0)
+    }
+
+    private func toggleWeekday(_ weekday: Int) {
+        if fixedWeekdays.contains(weekday) {
+            fixedWeekdays.remove(weekday)
+        } else {
+            guard fixedWeekdays.count < totalSelectedDays else { return }
+            fixedWeekdays.insert(weekday)
+        }
+    }
+
+    // MARK: - Schritt 3: die gerechnete Woche
+
     /// Das Profil fuer Generator, Qualitaetsbericht und Ersetzen-Dialog. Eine hier ausdruecklich
     /// angetippte Kategorie (Kettlebell/Band) hebt ein noch unbekanntes Zusatzgeraet der Gym-Annahme an;
     /// `.unavailable` gewinnt immer. Der Generator selbst nimmt das Profil unveraendert.
@@ -183,7 +1449,6 @@ public struct PlanBuilderView: View {
                 )
             }
         } else {
->>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
             // P0 Onboarding-Planempfehlung: `WeeklyLoadPolicy.shape` statt `makeSelections` direkt - "5-7 freie Tage"
             // heisst nicht "5-7 harte Einheiten"; die Obergrenze je Erfahrungsstufe und die Erholungstage sind
             // dieselbe Regel wie in der Onboarding-Empfehlung (`OnboardingPlanRecommender`), damit "Anpassen" genau
@@ -218,9 +1483,6 @@ public struct PlanBuilderView: View {
             equipmentProfile: planningEquipmentProfile,
             experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
             firstWeekIntensity: preseededFirstWeekIntensity,
-<<<<<<< HEAD
-            activeRecoveryDays: recoveryDays
-=======
             activeRecoveryDays: recoveryDays,
             trainingFocus: planFocus ?? preseededFocus ?? profiles.first?.trainingFocus
         )

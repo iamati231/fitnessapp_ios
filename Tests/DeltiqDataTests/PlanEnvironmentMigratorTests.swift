@@ -233,8 +233,6 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(Set(previewed), Set(day.activeExercises.map(\.name)))
         XCTAssertEqual(previewed.count, 3)
     }
-<<<<<<< HEAD
-=======
 
     // MARK: - Issue 336: Zuordnung ueber die stabile Vorlage statt ueber den Namen
 
@@ -340,6 +338,5 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(row("Gibt es nicht", template: unresolvable).catalogIdentity(in: context), .catalog(slug: nil), "Katalog-Zeile ohne auffindbaren Eintrag")
         XCTAssertEqual(row("Bench Press", templateID: UUID()).catalogIdentity(in: context), .custom, "Vorlage geloescht: defensiv eigene Uebung")
     }
->>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
 }
 #endif

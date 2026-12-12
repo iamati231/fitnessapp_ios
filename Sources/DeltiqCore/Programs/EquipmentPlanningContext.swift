@@ -73,7 +73,6 @@ public enum EquipmentPlanningResolver {
             return EquipmentPlanningContext(effectiveProfile: individualProfile, source: .confirmed)
         }
         if environment == .gym {
->>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
             // P0 Evidenzbasierte Planung (vereinfachtes Gym-Onboarding): "Individuell ausgeschlossene Geraete haben
             // immer Vorrang". Die Standardannahme ersetzt nie eine ausdrueckliche Angabe des Nutzers - ein Geraet, das
             // er als nicht vorhanden gemeldet hat (z.B. beim Ersetzen einer Uebung: "dieses Geraet nicht mehr
@@ -81,9 +80,6 @@ public enum EquipmentPlanningResolver {
             // `.unknown` und `.available` aendern die Annahme nicht, und sie bleibt eine Annahme (`.gymAssumption`).
             // Der Aufrufer reicht fuer ein Gym nur Angaben durch, die zu diesem Gym gehoeren (Onboarding: siehe
             // `OnboardingView.individualEquipmentProfile`).
-<<<<<<< HEAD
-            // P1 Planwahl: die Annahme ist `gymAssumption` (ohne Kettlebell/Widerstandsband), nicht das volle `gymFull`.
-=======
             // Die Annahme ist `gymAssumption` (ohne Kettlebell/Widerstandsband), nicht das volle `gymFull`.
             // Ein gespeichertes `.available` fuer diese Zusatzgeraete (u.a. aus der frueheren Editor-Vorbelegung) aendert
             // sie weiterhin nicht - erst eine bestaetigte Ausstattung (oben) oder die ausdrueckliche Auswahl im
