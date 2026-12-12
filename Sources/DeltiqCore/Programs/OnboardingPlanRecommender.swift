@@ -23,13 +23,16 @@ public struct OnboardingPlanRequest: Sendable, Equatable {
     /// Der Nutzer hat bewusst die HOECHSTZAHL harter Tage statt der Empfehlung gewaehlt (`WeeklyLoadPolicy`); sonst gilt
     /// die Empfehlung. Wird in der Onboarding-Auswahl der Frequenz bestaetigt.
     public let useMaximumTrainingDays: Bool
+    /// Schwerpunkt-Phase B: Fokus wird gespeichert und durchgereicht; Phase C wertet ihn im Generator aus.
+    public let trainingFocus: TrainingFocus
 
     public init(
         goal: TrainingGoal, track: ExperienceTrack?, days: Int, environment: EnvironmentType,
         equipmentContext: EquipmentPlanningContext, confirmedLegacyEquipment: Set<Equipment>,
         enduranceModality: EnduranceModality?, sessionMinutes: Int? = nil,
         baselineBands: BaselineBands? = nil, firstWeekIntensity: FirstWeekIntensity? = nil,
-        useMaximumTrainingDays: Bool = false
+        useMaximumTrainingDays: Bool = false,
+        trainingFocus: TrainingFocus = .balanced
     ) {
         self.goal = goal
         self.track = track
@@ -42,6 +45,7 @@ public struct OnboardingPlanRequest: Sendable, Equatable {
         self.baselineBands = baselineBands
         self.firstWeekIntensity = firstWeekIntensity
         self.useMaximumTrainingDays = useMaximumTrainingDays
+        self.trainingFocus = trainingFocus
     }
 
     /// Wie viele HARTE Tage der Plan bekommt (`WeeklyLoadPolicy`): bei vielen freien Tagen weniger als `days`.
@@ -156,7 +160,8 @@ public enum OnboardingPlanRecommender {
             equipmentProfile: request.equipmentContext.effectiveProfile,
             experienceTrack: request.track,
             firstWeekIntensity: request.firstWeekIntensity,
-            activeRecoveryDays: shape.activeRecoveryDays
+            activeRecoveryDays: shape.activeRecoveryDays,
+            trainingFocus: request.trainingFocus
         )
         let result = PlanGenerator.generate(from: input)
         guard !result.days.isEmpty, !result.days.contains(where: { $0.spec.exercises.isEmpty }) else {
