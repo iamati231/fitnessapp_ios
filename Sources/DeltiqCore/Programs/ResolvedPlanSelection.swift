@@ -43,6 +43,8 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
     /// Issue #51 P2: exercises that were removed during baseline substitution
     /// because no accessible alternative existed. Empty when no conflicts occurred.
     public let baselineConflicts: [BaselineConflict]
+    /// Schwerpunkt-Phase B: gespeichert, ohne Wirkung auf Auswahl/Tage (Phase C wertet ihn aus).
+    public let trainingFocus: TrainingFocus
 
     public init(
         templateID: String,
@@ -53,7 +55,8 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
         consideredButUnresolvedAdaptations: [PlanAdaptationDraft],
         ruleSetVersion: String,
         equipmentSnapshot: UserEquipmentProfile,
-        baselineConflicts: [BaselineConflict] = []
+        baselineConflicts: [BaselineConflict] = [],
+        trainingFocus: TrainingFocus = .balanced
     ) {
         self.templateID = templateID
         self.variantProfile = variantProfile
@@ -64,6 +67,7 @@ public struct ResolvedPlanSelection: Sendable, Equatable {
         self.ruleSetVersion = ruleSetVersion
         self.equipmentSnapshot = equipmentSnapshot
         self.baselineConflicts = baselineConflicts
+        self.trainingFocus = trainingFocus
     }
 
     public var isAdapted: Bool { appliedAdaptation != nil }
@@ -125,7 +129,7 @@ extension ResolvedPlanSelection {
             appliedAdaptation: appliedAdaptation,
             consideredButUnresolvedAdaptations: consideredButUnresolvedAdaptations,
             ruleSetVersion: ruleSetVersion, equipmentSnapshot: equipmentSnapshot,
-            baselineConflicts: conflicts
+            baselineConflicts: conflicts, trainingFocus: trainingFocus
         )
     }
 }
@@ -159,7 +163,7 @@ extension ResolvedPlanSelection {
             equipmentStatus: equipmentStatus, appliedAdaptation: appliedAdaptation,
             consideredButUnresolvedAdaptations: consideredButUnresolvedAdaptations,
             ruleSetVersion: ruleSetVersion, equipmentSnapshot: equipmentSnapshot,
-            baselineConflicts: baselineConflicts
+            baselineConflicts: baselineConflicts, trainingFocus: trainingFocus
         )
     }
 }
@@ -175,6 +179,7 @@ public enum PlanSelectionResolver {
         template: ProgramTemplate,
         profile: UserEquipmentProfile,
         context: SubstitutionContext,
+        focus: TrainingFocus = .balanced,
         rules: [ReviewedSubstitutionRule] = ReviewedSubstitutionCatalog.all
     ) -> ResolvedPlanSelection {
         // Equipment-Vielfalt Phase 1 Task 4: slot-bearing templates (Task 3's
@@ -236,7 +241,7 @@ public enum PlanSelectionResolver {
                 // "considered".
                 consideredButUnresolvedAdaptations: [],
                 ruleSetVersion: ReviewedSubstitutionCatalog.version,
-                equipmentSnapshot: profile
+                equipmentSnapshot: profile, trainingFocus: focus
             )
         }
 
@@ -249,7 +254,7 @@ public enum PlanSelectionResolver {
                 templateID: template.id, variantProfile: defaultBest.profile, days: defaultBest.days,
                 equipmentStatus: defaultBest.equipmentStatus, appliedAdaptation: nil,
                 consideredButUnresolvedAdaptations: [], ruleSetVersion: ReviewedSubstitutionCatalog.version,
-                equipmentSnapshot: profile
+                equipmentSnapshot: profile, trainingFocus: focus
             )
         }
 
@@ -283,7 +288,8 @@ public enum PlanSelectionResolver {
                 templateID: template.id, variantProfile: winner.variant.profile, days: winner.draft.adaptedDays,
                 equipmentStatus: winner.draft.finalEquipmentStatus, appliedAdaptation: winner.draft,
                 consideredButUnresolvedAdaptations: attempts.filter { !$0.draft.isFullyResolved }.map(\.draft),
-                ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile
+                ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile,
+                trainingFocus: focus
             )
         }
 
@@ -295,7 +301,8 @@ public enum PlanSelectionResolver {
             templateID: template.id, variantProfile: defaultBest.profile, days: defaultBest.days,
             equipmentStatus: defaultBest.equipmentStatus, appliedAdaptation: nil,
             consideredButUnresolvedAdaptations: attempts.map(\.draft),
-            ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile
+            ruleSetVersion: ReviewedSubstitutionCatalog.version, equipmentSnapshot: profile,
+            trainingFocus: focus
         )
     }
 }
