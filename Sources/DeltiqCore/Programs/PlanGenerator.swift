@@ -469,7 +469,6 @@ public enum PlanGenerator {
             var selectedSpecs: [ExerciseTemplateSpec] = []
             var pickedMuscles: [MuscleGroup] = []
             var hardness = 0.0
->>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
             var cnsLoadToday = 0.0
             var secondsToday = 0
             func pick(from order: [MuscleGroup], target: Int) {
@@ -531,22 +530,6 @@ public enum PlanGenerator {
                     let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
                     pick(from: fillerExcludingFocusPicked, target: exerciseCount)
                 }
-<<<<<<< HEAD
-                guard !available.isEmpty else { continue }
-                let spec = shuffle
-                    ? available.randomElement()!
-                    : available.max(by: {
-                        exerciseScore($0, goal: goal, experience: selection.experience,
-                                      cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
-                        < exerciseScore($1, goal: goal, experience: selection.experience,
-                                         cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
-                    })!
-                selectedSpecs.append(spec)
-                pickedMuscles.append(muscle)
-                cnsLoadToday += spec.cnsDemandFactor
-                secondsToday += additionCost(spec)
-                hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
-=======
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
             // dann absteigend nach Erholungsanforderung, Ermuedungs-Puffer.
@@ -1255,7 +1238,6 @@ public enum PlanGenerator {
 
     // MARK: - Exercise scoring (F1–F4)
 
->>>>>>> d5aad92ed4c634cd2c833c7743eaa190963192cf
     static func exerciseScore(
         _ spec: ExerciseTemplateSpec,
         goal: TrainingGoal,
@@ -1268,9 +1250,6 @@ public enum PlanGenerator {
         // (+0.15 je Geraeteart, die der Tag noch nicht nutzte) - er erzwang "eine Uebung pro Geraeteart" und hob
         // Behelfs- und Zusatzgeraete-Uebungen in Studio-Plaene, statt die am besten passende Uebung zu waehlen.
         let ev = selectionBias(for: spec, experience: experience)
-<<<<<<< HEAD
-        // F3 (40 % Strafe): technische Komplexitaet penalisieren je nach Erfahrung
-=======
         let threshold = technicalThreshold(experience)
         let tp = max(0, spec.technicalComplexityFactor - threshold) * 0.40
         // CNS-Ueberlastungs-Penalty: Compound-Stapelung bremsen

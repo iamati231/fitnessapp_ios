@@ -1578,6 +1578,37 @@ public enum ExerciseLibraryData {
     /// `.homeGym`) die Heim-Suche `homeAlternative`. `.noEquipment` kennt bewusst nur
     /// kuratierte Ersatzuebungen (siehe `HyperextensionAuditRegressionTests`).
     /// `taken`: Namen, die der Tag schon traegt - ein Ersatz darf nie eine Dublette erzeugen.
+    ///
+    /// Namens-Bruecke fuer Aufrufer, die nur einen Namen halten (inkl. alter deutscher Namen); wer die Zeile
+    /// bereits einem Katalogeintrag zugeordnet hat, ruft `resolveAlternative(forSlug:...)` direkt.
+    public static func resolveAlternative(
+        forExerciseName name: String,
+        targetEnvironment env: EnvironmentType,
+        excluding taken: Set<String> = []
+    ) -> AlternativeResolution {
+        resolveAlternative(forSlug: byName[name]?.slug, targetEnvironment: env, excluding: taken)
+    }
+
+    /// Wie `resolveAlternative(forExerciseName:...)`, aber ueber den stabilen Slug. `nil` oder ein unbekannter Slug
+    /// heisst "Katalogeintrag nicht gefunden" und ergibt `.keep`.
+    public static func resolveAlternative(
+        forSlug slug: ExerciseSlug?,
+        targetEnvironment env: EnvironmentType,
+        excluding taken: Set<String> = []
+    ) -> AlternativeResolution {
+        let sourceSpec = slug.flatMap { bySlug[$0] }
+        // Eine deaktivierte Quelluebung darf NIE stayCompatible
+        // liefern, auch wenn ihr Equipment zur Umgebung passt - sonst bleibt
+        // der Nutzer stillschweigend auf einer fachlich als falsch erkannten
+        // Uebung (z.B. fehlende/falsche GIF) haengen, obwohl unten ein
+        // aktiver Ersatz gefunden werden koennte. Faellt stattdessen in den
+        // alternatives-Lookup durch; findet der keinen Ersatz, bleibt es bei
+        // `.keep` (Uebung bleibt sichtbar/nutzbar, UI zeigt Warn-Indicator) -
+        // Trainingshistorie/PRs/Plaene werden dadurch nicht angetastet.
+        if let sourceSpec, !sourceSpec.isDeactivated, isCompatible(sourceSpec, with: env) {
+            return .stayCompatible
+        }
+
         if let altSlug = sourceSpec.flatMap({ alternatives[$0.slug]?[env] }),
            let altSpec = bySlug[altSlug],
            !altSpec.isDeactivated,
