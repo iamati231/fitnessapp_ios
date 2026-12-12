@@ -507,10 +507,18 @@ public enum PlanGenerator {
                 let rotated = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
                 pick(from: rotated, target: exerciseCount)
             } else {
+                // Gleiche Tages-Rotation wie balanced, damit Fuell-Pick pro Tag variiert.
+                let fillerOrder: [MuscleGroup]
+                if selection.daysPerWeek < 4 {
+                    let startAt = dayIndex % dayMuscleOrder.count
+                    fillerOrder = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+                } else {
+                    fillerOrder = dayMuscleOrder
+                }
                 let q = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
                                                daysPerWeek: selection.daysPerWeek, focus: focus)
                 if q == 0 {
-                    pick(from: dayMuscleOrder, target: exerciseCount)
+                    pick(from: fillerOrder, target: exerciseCount)
                 } else {
                     let region = focus.region!
                     let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
@@ -518,7 +526,7 @@ public enum PlanGenerator {
                     // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
                     // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
                     pick(from: focusMuscleOrder, target: q)
-                    pick(from: dayMuscleOrder, target: exerciseCount)
+                    pick(from: fillerOrder, target: exerciseCount)
                 }
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,

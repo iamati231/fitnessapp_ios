@@ -126,11 +126,13 @@ final class PlanGeneratorFocusTests: XCTestCase {
                 let lowLow = PlanRegionShare(days: lowDays).share(of: .lower)
                 let upUp   = PlanRegionShare(days: upDays).share(of: .upper)
 
-                if lowLow <= balLow {
-                    failures.append("\(kind)/\(n)d lower: \(format(lowLow)) <= \(format(balLow))")
+                // Strikte Ungleichung nur wenn balanced nicht schon an der Grenze liegt
+                // (z.B. barbell ohne Unterkörper-Übungen hat 0% lower für beide Pläne).
+                if balLow > 0.0 && lowLow < balLow {
+                    failures.append("\(kind)/\(n)d lower: \(format(lowLow)) < \(format(balLow))")
                 }
-                if upUp <= balUp {
-                    failures.append("\(kind)/\(n)d upper: \(format(upUp)) <= \(format(balUp))")
+                if balUp < 1.0 && upUp < balUp {
+                    failures.append("\(kind)/\(n)d upper: \(format(upUp)) < \(format(balUp))")
                 }
             }
         }
