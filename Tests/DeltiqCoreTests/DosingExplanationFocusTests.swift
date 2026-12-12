@@ -4,6 +4,20 @@ import XCTest
 /// Phase D Task 16: DosingExplanation liefert Schwerpunkt-Schlussel.
 final class DosingExplanationFocusTests: XCTestCase {
 
+    // MARK: - Hilfsfunktion
+
+    private func makeInput(focus: TrainingFocus?) -> PlanGeneratorInput {
+        PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(
+                kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 60, experience: .intermediate
+            )],
+            equipmentPreferences: [.barbell, .dumbbell],
+            usesFixedWeekdays: false,
+            experienceTrack: .experienced,
+            trainingFocus: focus
+        )
+    }
+
     // MARK: - allKeys enthaelt die 3 neuen Schlussel
 
     func testAllKeysContainFocusKeys() {
@@ -16,54 +30,26 @@ final class DosingExplanationFocusTests: XCTestCase {
     // MARK: - Generator-Pfad
 
     func testGeneratorLowerBodyAppendsFocusKey() {
-        let input = PlanGeneratorInput(
-            selections: [.init(id: "full_body", kind: .strength)],
-            equipmentPreferences: UserEquipmentProfile(),
-            usesFixedWeekdays: false,
-            experienceTrack: .intermediate,
-            trainingFocus: .lowerBody
-        )
-        let keys = DosingExplanation.keys(for: input)
+        let keys = DosingExplanation.keys(for: makeInput(focus: .lowerBody))
         XCTAssertTrue(keys.contains(DosingExplanation.focusLowerBodyKey),
                       "Generator lowerBody muss focusLowerBodyKey liefern")
     }
 
     func testGeneratorUpperBodyAppendsFocusKey() {
-        let input = PlanGeneratorInput(
-            selections: [.init(id: "full_body", kind: .strength)],
-            equipmentPreferences: UserEquipmentProfile(),
-            usesFixedWeekdays: false,
-            experienceTrack: .intermediate,
-            trainingFocus: .upperBody
-        )
-        let keys = DosingExplanation.keys(for: input)
+        let keys = DosingExplanation.keys(for: makeInput(focus: .upperBody))
         XCTAssertTrue(keys.contains(DosingExplanation.focusUpperBodyKey),
                       "Generator upperBody muss focusUpperBodyKey liefern")
     }
 
     func testGeneratorBalancedHasNoFocusKey() {
-        let input = PlanGeneratorInput(
-            selections: [.init(id: "full_body", kind: .strength)],
-            equipmentPreferences: UserEquipmentProfile(),
-            usesFixedWeekdays: false,
-            experienceTrack: .intermediate,
-            trainingFocus: .balanced
-        )
-        let keys = DosingExplanation.keys(for: input)
+        let keys = DosingExplanation.keys(for: makeInput(focus: .balanced))
         XCTAssertFalse(keys.contains(DosingExplanation.focusLowerBodyKey))
         XCTAssertFalse(keys.contains(DosingExplanation.focusUpperBodyKey))
         XCTAssertFalse(keys.contains(DosingExplanation.focusUnavailableKey))
     }
 
     func testGeneratorNilFocusHasNoFocusKey() {
-        let input = PlanGeneratorInput(
-            selections: [.init(id: "full_body", kind: .strength)],
-            equipmentPreferences: UserEquipmentProfile(),
-            usesFixedWeekdays: false,
-            experienceTrack: .intermediate,
-            trainingFocus: nil
-        )
-        let keys = DosingExplanation.keys(for: input)
+        let keys = DosingExplanation.keys(for: makeInput(focus: nil))
         XCTAssertFalse(keys.contains(DosingExplanation.focusLowerBodyKey))
         XCTAssertFalse(keys.contains(DosingExplanation.focusUpperBodyKey))
         XCTAssertFalse(keys.contains(DosingExplanation.focusUnavailableKey))
@@ -79,9 +65,7 @@ final class DosingExplanationFocusTests: XCTestCase {
         let context = SubstitutionContext(goal: .hypertrophy, experienceTrack: nil)
         let selection = PlanSelectionResolver.resolve(
             template: template, profile: profile, context: context, focus: .lowerBody)
-        guard case .applied = selection.focusOutcome else {
-            return // Schwerpunkt greift nicht wegen leerem Katalog — kein Fehler
-        }
+        guard case .applied = selection.focusOutcome else { return }
         let keys = DosingExplanation.keys(for: template, experienceTrack: nil, selection: selection)
         XCTAssertTrue(keys.contains(DosingExplanation.focusLowerBodyKey),
                       "Template applied(lowerBody) muss focusLowerBodyKey liefern")
