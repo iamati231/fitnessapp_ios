@@ -84,6 +84,8 @@ public struct OnboardingView: View {
 
     @State private var trainingGoal: TrainingGoal = .hybrid
     @State private var coachingTone: CoachingTone = .analytical
+    @State private var trainingFocus: TrainingFocus = .upperBody
+    @State private var focusTouched = false
 
     /// Wochenziel jetzt schon im Onboarding wählbar —
     /// der Kalender-Streak zählt ab Tag 1 gegen dieses Ziel. Default 3 =
@@ -299,7 +301,8 @@ public struct OnboardingView: View {
                         experienceTrack: resolvedExperienceTrack,
                         firstWeekIntensity: onboardingFirstWeekIntensity,
                         isEquipmentAssumption: equipmentPlanningContext.isAssumption,
-                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) }
+                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+                        trainingFocus: trainingFocus
                     ) { selection in
                         // Adopt finalisiert die Plan-Wahl noch nicht
                         // direkt — stattdessen oeffnet sich der DayPicker,
@@ -386,6 +389,7 @@ public struct OnboardingView: View {
                 preseededExperienceTrack: resolvedExperienceTrack,
                 preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
                 preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
+                preseededFocus: trainingFocus,
                 startAtResult: builderStartsAtResult,
                 onGenerated: { input, result in
                     customPlanInput = input
@@ -795,6 +799,29 @@ public struct OnboardingView: View {
                             }
                         }
                     }
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("onboarding.focus.title", bundle: .module)
+                        .font(.title2.weight(.bold))
+                    DeltiqSegmentedPicker(
+                        options: TrainingFocus.allCases.map {
+                            DeltiqSegmentedOption($0, label: String(localized: String.LocalizationValue($0.localizedNameKey), bundle: .module))
+                        },
+                        selection: Binding(
+                            get: { trainingFocus },
+                            set: { trainingFocus = $0; focusTouched = true }
+                        )
+                    )
+                    Text(String(localized: String.LocalizationValue(trainingFocus.localizedBlurbKey), bundle: .module))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Text("onboarding.focus.preselected", bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .onAppear {
+                    if !focusTouched { trainingFocus = TrainingFocus.suggested(for: profileSex) }
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -1848,7 +1875,8 @@ public struct OnboardingView: View {
             enduranceModality: enduranceModality,
             baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
             firstWeekIntensity: onboardingFirstWeekIntensity,
-            useMaximumTrainingDays: frequencyChoice == .maximum
+            useMaximumTrainingDays: frequencyChoice == .maximum,
+            trainingFocus: trainingFocus
         )
     }
 
@@ -1881,7 +1909,8 @@ public struct OnboardingView: View {
         let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: profile,
-            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+            focus: trainingFocus
         ).withBaselineSubstitution(bands: bands)
             .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
         let report = PlanQualityAnalyzer.analyze(
@@ -2379,6 +2408,7 @@ public struct OnboardingView: View {
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
         profile.equipmentProfile = individualEquipmentProfile
+        profile.trainingFocus = trainingFocus
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
         profile.weeklyWorkoutGoal = weeklyGoal
         if let track = resolvedExperienceTrack {
@@ -2498,7 +2528,8 @@ public struct OnboardingView: View {
             } else {
                 freshSelection = PlanSelectionResolver.resolve(
                     template: template, profile: currentEffectiveProfile,
-                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+                    focus: trainingFocus
                 ).withBaselineSubstitution(bands: bands ?? .conservative)
                     .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
             }
