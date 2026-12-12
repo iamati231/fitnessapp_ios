@@ -44,10 +44,18 @@ public enum DosingExplanation {
     /// der Dosierung - sie bleibt, bis der Plan angepasst wird.
     public static let baselineKey = "plan.dosing.baseline"
 
+    /// Schwerpunkt-Fokus wurde erfolgreich angewendet (Unterkörper).
+    public static let focusLowerBodyKey = "plan.dosing.focus.lowerBody"
+    /// Schwerpunkt-Fokus wurde erfolgreich angewendet (Oberkörper).
+    public static let focusUpperBodyKey = "plan.dosing.focus.upperBody"
+    /// Schwerpunkt-Fokus wurde angefordert, aber nicht angewendet (exempt oder kein Tausch moeglich).
+    public static let focusUnavailableKey = "plan.dosing.focus.unavailable"
+
     /// Alle Schluessel, die diese Datei liefern kann - Grundlage des Katalog-Abdeckungstests.
     public static let allKeys: [String] =
         Array(Set(TrainingGoal.allCases.map { DosingExplanation.goalKey(for: $0) })).sorted()
-            + [reserveKey, returnerKey, gentleStartKey, baselineKey]
+            + [reserveKey, returnerKey, gentleStartKey, baselineKey,
+               focusLowerBodyKey, focusUpperBodyKey, focusUnavailableKey]
 
     /// `baselineDosing`: ob die Baseline-Dosierung im gezeigten Plan eine Uebung betrifft
     /// (`ReturnerDosing.baselineDoses`); der Plan-Satz geht vor - die Dosis wird nur einmal angewendet und erklaert.
@@ -71,13 +79,19 @@ public enum DosingExplanation {
     /// aus ihnen ergibt sich, ob die Baseline-Dosierung eine Uebung betrifft (ohne Tage: nein).
     public static func keys(for input: PlanGeneratorInput, days: [DaySpec] = []) -> [String] {
         guard input.selections.contains(where: { !$0.kind.isCardio }) else { return [] }
-        return keys(
+        var result = keys(
             goal: input.trainingGoal ?? .functional, experienceTrack: input.experienceTrack,
             firstWeekIntensity: input.firstWeekIntensity,
             baselineDosing: ReturnerDosing.baselineDoses(
                 days, bands: input.baselineBands, track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity
             )
         )
+        switch input.trainingFocus {
+        case .some(.lowerBody): result.append(focusLowerBodyKey)
+        case .some(.upperBody): result.append(focusUpperBodyKey)
+        default: break
+        }
+        return result
     }
 
     /// Vorlagen-Vorschau: das erste (Haupt-)Ziel aus `ProgramTemplate.targetGoals`. Zeitformat-Vorlagen
@@ -88,7 +102,7 @@ public enum DosingExplanation {
         selection: ResolvedPlanSelection? = nil, bands: BaselineBands? = nil
     ) -> [String] {
         guard template.days.contains(where: \.hasPlainSets) else { return [] }
-        return keys(
+        var result = keys(
             goal: template.targetGoals.first ?? .hypertrophy, experienceTrack: experienceTrack,
             firstWeekIntensity: firstWeekIntensity,
             baselineDosing: selection.map {
@@ -97,5 +111,17 @@ public enum DosingExplanation {
                 )
             } ?? false
         )
+        if let selection {
+            let focus = selection.trainingFocus
+            switch selection.focusOutcome {
+            case .applied:
+                result.append(focus == .lowerBody ? focusLowerBodyKey : focusUpperBodyKey)
+            case .exempt, .nothingCompatible:
+                if focus != .balanced { result.append(focusUnavailableKey) }
+            case .notRequested:
+                break
+            }
+        }
+        return result
     }
 }
