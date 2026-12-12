@@ -11,6 +11,33 @@ final class PlanFocusReportTests: XCTestCase {
 
     static let tag = "SCHWERPUNKT-BERICHT"
 
+    // MARK: - Zellen (inliniert; PlanExperienceReportTests ist nur auf PR-347-Branch)
+
+    struct Cell {
+        let shape: Matrix.Shape
+        let days: Int
+        let goal: TrainingGoal
+        var key: String { "\(goal.rawValue)/\(shape.environment.rawValue)/\(days)d" }
+    }
+
+    static func cells() -> [Cell] {
+        var result: [Cell] = []
+        for days in 1...7 {
+            for goal in TrainingGoal.allCases {
+                for environment in EnvironmentType.allCases {
+                    result.append(Cell(shape: Matrix.baseShape(for: environment), days: days, goal: goal))
+                }
+            }
+        }
+        return result
+    }
+
+    static func request(_ cell: Cell, _ track: ExperienceTrack) -> OnboardingPlanRequest {
+        let scenario = Matrix.scenario(cell.goal, track.asExperienceLevel,
+                                       days: cell.days, shape: cell.shape, track: track)
+        return Matrix.request(scenario, Matrix.context(scenario))
+    }
+
     // MARK: - Harte Prüfung: jede Zelle hat Direktsätze
 
     func testEveryTemplateHasDirectSets() {
@@ -29,11 +56,11 @@ final class PlanFocusReportTests: XCTestCase {
     }
 
     func testEveryGeneratedCellHasDirectSets() {
-        let cells = PlanExperienceReportTests.cells()
+        let cells = PlanFocusReportTests.cells()
         var misses = 0
         for cell in cells {
             for track in ExperienceTrack.allCases {
-                let request = PlanExperienceReportTests.request(cell, track)
+                let request = PlanFocusReportTests.request(cell, track)
                 switch OnboardingPlanRecommender.generate(request) {
                 case .generated(let plan):
                     let share = PlanRegionShare(days: plan.days)
@@ -84,7 +111,7 @@ final class PlanFocusReportTests: XCTestCase {
     }
 
     func testReportGeneratedCellRegionShares() {
-        let cells = PlanExperienceReportTests.cells()
+        let cells = PlanFocusReportTests.cells()
         var countErzeugt = 0
         var sumUnten = 0.0
         var sumOben  = 0.0
@@ -92,7 +119,7 @@ final class PlanFocusReportTests: XCTestCase {
 
         for cell in cells {
             for track in ExperienceTrack.allCases {
-                let request = PlanExperienceReportTests.request(cell, track)
+                let request = PlanFocusReportTests.request(cell, track)
                 guard case .generated(let plan) = OnboardingPlanRecommender.generate(request) else { continue }
                 let share = PlanRegionShare(days: plan.days)
                 guard share.totalDirectSets > 0 else { continue }
