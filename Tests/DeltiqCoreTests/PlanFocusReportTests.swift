@@ -147,6 +147,39 @@ final class PlanFocusReportTests: XCTestCase {
         log("summe erzeugt=\(countErzeugt) mittelUnten=\(mittelUnten)% mittelOben=\(mittelOben)% zellenUnter35Unten=\(zellenUnter35Unten)")
     }
 
+    // MARK: - Phase C: Fokus-Effekt-Bericht (Tor S2: Owner schaut Beispielplaene an)
+
+    func testReportFocusEffect() {
+        let kinds: [TrainingTypeKind] = [.barbell, .dumbbell, .bodyweight]
+        let daysRange = [2, 3, 4, 5]
+
+        log("FOKUS-EFFEKT kind / tage / fokus -> unten% oben% (delta-unten delta-oben)")
+        for kind in kinds {
+            let eq: Set<Equipment> = kind == .barbell ? [.barbell] : (kind == .dumbbell ? [.dumbbell] : [])
+            for n in daysRange {
+                let sel = [PlanGeneratorTypeSelection(kind: kind, daysPerWeek: n,
+                    sessionDurationMinutes: 45, experience: .beginner)]
+                let makeInput: (TrainingFocus?) -> PlanGeneratorInput = { focus in
+                    PlanGeneratorInput(selections: sel, equipmentPreferences: eq,
+                        usesFixedWeekdays: false, experienceTrack: .starter, trainingFocus: focus)
+                }
+                func share(focus: TrainingFocus?) -> (lower: Double, upper: Double) {
+                    let days = PlanGenerator.generate(from: makeInput(focus), shuffle: false).days.map(\.spec)
+                    let s = PlanRegionShare(days: days)
+                    return (s.share(of: .lower), s.share(of: .upper))
+                }
+                let bal = share(focus: .balanced)
+                let low = share(focus: .lowerBody)
+                let up  = share(focus: .upperBody)
+                let pct: (Double) -> Int = { Int(($0 * 100).rounded()) }
+                let d: (Double) -> String = { ($0 >= 0 ? "+" : "") + "\(Int(($0 * 100).rounded()))pp" }
+                log("FOKUS-EFFEKT \(kind.rawValue)/\(n)d bal unten=\(pct(bal.lower))% oben=\(pct(bal.upper))%")
+                log("FOKUS-EFFEKT \(kind.rawValue)/\(n)d lowerBody unten=\(pct(low.lower))% oben=\(pct(low.upper))% (\(d(low.lower - bal.lower)) \(d(low.upper - bal.upper)))")
+                log("FOKUS-EFFEKT \(kind.rawValue)/\(n)d upperBody unten=\(pct(up.lower))% oben=\(pct(up.upper))% (\(d(up.lower - bal.lower)) \(d(up.upper - bal.upper)))")
+            }
+        }
+    }
+
     // MARK: - Hilfsfunktion
 
     /// Berichtszeile sofort leeren: print puffert, XCTest schreibt ungepuffert.
