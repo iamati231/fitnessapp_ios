@@ -63,7 +63,7 @@ final class PlanFocusReportTests: XCTestCase {
                 let request = PlanFocusReportTests.request(cell, track)
                 switch OnboardingPlanRecommender.generate(request) {
                 case .generated(let plan):
-                    let share = PlanRegionShare(days: plan.result.days)
+                    let share = PlanRegionShare(days: plan.result.days.map(\.spec))
                     if share.totalDirectSets == 0 {
                         misses += 1
                         log("FEHLEND totalDirectSets=0 ziel=\(cell.goal.rawValue) tage=\(cell.days) ort=\(cell.shape.environment.rawValue) spur=\(track.rawValue)")
@@ -121,10 +121,11 @@ final class PlanFocusReportTests: XCTestCase {
             for track in ExperienceTrack.allCases {
                 let request = PlanFocusReportTests.request(cell, track)
                 guard case .generated(let plan) = OnboardingPlanRecommender.generate(request) else { continue }
-                let share = PlanRegionShare(days: plan.result.days)
+                let daySpecs = plan.result.days.map(\.spec)
+                let share = PlanRegionShare(days: daySpecs)
                 guard share.totalDirectSets > 0 else { continue }
 
-                let vol = PlanMuscleVolume(days: plan.result.days)
+                let vol = PlanMuscleVolume(days: daySpecs)
                 let gesaessEffektiv = vol.effectiveSets(of: .glutes)
 
                 let pUnten = Int((share.share(of: .lower) * 100).rounded())
