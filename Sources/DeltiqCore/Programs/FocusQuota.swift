@@ -26,6 +26,18 @@ enum FocusQuota {
         return min(raw, n)
     }
 
+    /// True fuer Fokus- und Ganzkörpertage (Fokus-Durchgang geht zuerst).
+    /// False fuer Gegentage (regulaerer Durchgang zuerst — Tagesname unveraendert).
+    static func isFocusFirstDay(_ dayType: DayType, focus: TrainingFocus) -> Bool {
+        guard focus != .balanced else { return false }
+        switch dayType {
+        case .rest, .custom, .cardio: return false
+        case .fullBody: return true
+        case .legs, .lower: return focus == .lowerBody
+        case .push, .pull, .upper, .chest, .back, .shoulders, .arms: return focus == .upperBody
+        }
+    }
+
     private static func iceil(_ x: Double) -> Int { Int(ceil(x)) }
 }
 
