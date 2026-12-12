@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 
 /// README 2.20 "Plan bauen": rechnet aus mehreren Trainingsarten eine
 /// Wochen-Struktur, statt sie aus einer festen `ProgramTemplate` zu
@@ -144,8 +144,10 @@ public enum PlanGenerator {
         // bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze - sonst unterschieden sich beide Plaene.
         let ceilingTrack: ExperienceTrack? =
             ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity) ? .returner : input.experienceTrack
+        let focusForSpread = input.trainingFocus ?? .balanced
         let ordered = renumberedInWeekOrder(capWeeklyVolume(
-            spreadByHardness(candidates), ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
+            focusForSpread == .balanced ? spreadByHardness(candidates) : candidates,
+            ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
         ))
         let levels = loadLevels(for: ordered.map(\.hardness))
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
@@ -513,13 +515,10 @@ public enum PlanGenerator {
                     let region = focus.region!
                     let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
                         + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
-                    if FocusQuota.isFocusFirstDay(dayType, focus: focus) {
-                        pick(from: focusMuscleOrder, target: q)
-                        pick(from: dayMuscleOrder, target: exerciseCount)
-                    } else {
-                        pick(from: dayMuscleOrder, target: exerciseCount - q)
-                        pick(from: focusMuscleOrder, target: exerciseCount)
-                    }
+                    // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
+                    // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
+                    pick(from: focusMuscleOrder, target: q)
+                    pick(from: dayMuscleOrder, target: exerciseCount)
                 }
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
