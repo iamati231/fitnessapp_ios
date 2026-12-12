@@ -54,9 +54,11 @@ final class FocusVariantApplierTests: XCTestCase {
     // MARK: - Empty catalog → nothingCompatible
 
     func testEmptyCatalogReturnsNothingCompatible() {
-        // With empty TemplateFocusVariants.swaps, any non-exempt template gets nothingCompatible.
-        let sel = resolve("full_body", focus: .lowerBody)
-        XCTAssertEqual(sel.focusOutcome, .nothingCompatible)
+        // swapsOverride: [] bypasses the catalog — no swaps available → nothingCompatible.
+        let (base, template) = baseSelection("full_body")
+        let result = FocusVariantApplier.apply(
+            to: base, template: template, focus: .lowerBody, goal: .hypertrophy, swapsOverride: [])
+        XCTAssertEqual(result.focusOutcome, .nothingCompatible)
     }
 
     // MARK: - FocusVariantApplier directly (custom swapsOverride)
