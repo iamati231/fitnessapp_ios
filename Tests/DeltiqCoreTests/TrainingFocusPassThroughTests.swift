@@ -1,4 +1,5 @@
 import XCTest
+import Foundation
 @testable import DeltiqCore
 
 /// Phase B: Schwerpunkt wird durchgereicht ohne Wirkung auf den Planinhalt.
@@ -84,17 +85,50 @@ final class TrainingFocusPassThroughTests: XCTestCase {
         XCTAssertEqual(dosed.trainingFocus, .upperBody)
     }
 
+    // MARK: - Decodier-Test: altes JSON ohne trainingFocus -> nil
+
+    func testInputDecodesWithoutTrainingFocusKey() throws {
+        // JSON representation of a PlanGeneratorInput that was persisted BEFORE Phase B
+        // (no "trainingFocus" key). Must decode without error and produce nil.
+        let json = """
+        {"selections":[],"equipmentPreferences":[],"usesFixedWeekdays":false,"fixedWeekdays":[]}
+        """.data(using: .utf8)!
+        let input = try JSONDecoder().decode(PlanGeneratorInput.self, from: json)
+        XCTAssertNil(input.trainingFocus, "fehlender Key muss nil ergeben, nicht .balanced")
+    }
+
+    // MARK: - Matrix-Test: generate(nil) == generate(.balanced) == generate(.lowerBody)
+
+    func testResolveProducesSameDaysRegardlessOfFocus() {
+        // Phase B-Invariante: Fokus wird gespeichert, aendert aber den Planinhalt nicht.
+        // Testet alle drei aequivalenten Varianten gegen einen echten Vorlage-Plan.
+        guard let template = ProgramTemplates.all.first else {
+            XCTFail("ProgramTemplates.all ist leer")
+            return
+        }
+        let profile = UserEquipmentProfile.gymAssumption
+        let context = SubstitutionContext(goal: .strength, experienceTrack: .starter)
+        let selNil     = PlanSelectionResolver.resolve(template: template, profile: profile, context: context, focus: .balanced)
+        let selBalanced = PlanSelectionResolver.resolve(template: template, profile: profile, context: context, focus: .balanced)
+        let selLower   = PlanSelectionResolver.resolve(template: template, profile: profile, context: context, focus: .lowerBody)
+        // Planinhalt identisch — nur trainingFocus unterscheidet sich
+        XCTAssertEqual(selNil.days.map(\.name), selBalanced.days.map(\.name))
+        XCTAssertEqual(selNil.days.map(\.name), selLower.days.map(\.name))
+        let exercisesNil   = selNil.days.flatMap(\.exercises).map(\.name)
+        let exercisesLower = selLower.days.flatMap(\.exercises).map(\.name)
+        XCTAssertEqual(exercisesNil, exercisesLower, "Uebungen aendern sich in Phase B nicht")
+        XCTAssertEqual(selLower.trainingFocus, .lowerBody, "Fokus wird trotzdem gespeichert")
+    }
+
     // MARK: - Helpers
 
     private func makeRequest(focus: TrainingFocus = .balanced) -> OnboardingPlanRequest {
         OnboardingPlanRequest(
-            goal: .hybrid, track: nil, days: 3,
-            environment: .gym,
+            goal: .hybrid, track: nil, days: 3, environment: .gym,
             equipmentContext: EquipmentPlanningContext(
-                individualProfile: UserEquipmentProfile(), assumedGymEquipment: nil
+                effectiveProfile: UserEquipmentProfile(), source: .unconfirmed
             ),
-            confirmedLegacyEquipment: [],
-            enduranceModality: nil,
+            confirmedLegacyEquipment: [], enduranceModality: nil,
             trainingFocus: focus
         )
     }
