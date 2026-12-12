@@ -97,16 +97,13 @@ final class TrainingFocusPassThroughTests: XCTestCase {
         XCTAssertNil(input.trainingFocus, "fehlender Key muss nil ergeben, nicht .balanced")
     }
 
-    // MARK: - Matrix-Test: generate(nil)==generate(.balanced)==generate(.lowerBody)==generate(.upperBody)
+    // MARK: - Matrix-Test: generate(nil)==generate(.balanced) [dauerhaft]
 
-    /// Phase B-Invariante: PlanGenerator.generate liefert identischen Planinhalt fuer alle vier Fokus-Werte.
-    /// In Phase C wird nur der .lowerBody/.upperBody-Zweig entfernt;
-    /// der nil==.balanced-Teil bleibt dauerhaft.
-    func testGenerateProducesSameDaysRegardlessOfFocusAcrossMatrix() {
-        // Zellen: 3 Kinds × Tage 1–7 × 2 Tracks = 42 Kombinationen
+    /// Dauerhafte Invariante: nil und .balanced liefern denselben Plan.
+    /// Der .lowerBody/.upperBody-Zweig wurde in Phase C entfernt — PlanGeneratorFocusTests prueft Phase C.
+    func testGenerateProducesSameDaysForNilAndBalancedAcrossMatrix() {
         let kinds: [TrainingTypeKind] = [.barbell, .dumbbell, .bodyweight]
         let tracks: [ExperienceTrack] = [.starter, .experienced]
-        let allFocus: [TrainingFocus] = [.balanced, .lowerBody, .upperBody]
         var failures: [String] = []
 
         for kind in kinds {
@@ -118,27 +115,22 @@ final class TrainingFocusPassThroughTests: XCTestCase {
                     )]
                     let equipment: Set<Equipment> = kind == .barbell ? [.barbell] : (kind == .dumbbell ? [.dumbbell] : [])
 
-                    // nil entspricht .balanced (kein Fokus gesetzt)
-                    let refResult = PlanGenerator.generate(from: PlanGeneratorInput(
+                    let nilResult = PlanGenerator.generate(from: PlanGeneratorInput(
                         selections: selections, equipmentPreferences: equipment,
                         usesFixedWeekdays: false, experienceTrack: track, trainingFocus: nil
                     ), shuffle: false)
-                    let refDays = refResult.days.map(\.spec)
-
-                    for focus in allFocus {
-                        let testResult = PlanGenerator.generate(from: PlanGeneratorInput(
-                            selections: selections, equipmentPreferences: equipment,
-                            usesFixedWeekdays: false, experienceTrack: track, trainingFocus: focus
-                        ), shuffle: false)
-                        if refDays != testResult.days.map(\.spec) {
-                            failures.append("\(kind.rawValue)/\(days)d/\(track.rawValue)/focus=\(focus.rawValue)")
-                        }
+                    let balResult = PlanGenerator.generate(from: PlanGeneratorInput(
+                        selections: selections, equipmentPreferences: equipment,
+                        usesFixedWeekdays: false, experienceTrack: track, trainingFocus: .balanced
+                    ), shuffle: false)
+                    if nilResult.days.map(\.spec) != balResult.days.map(\.spec) {
+                        failures.append("\(kind.rawValue)/\(days)d/\(track.rawValue)")
                     }
                 }
             }
         }
         XCTAssertTrue(failures.isEmpty,
-            "Phase-B-Invariante verletzt (generate sollte identisch sein): \(failures.joined(separator: ", "))")
+            "nil != .balanced (sollte identisch sein): \(failures.joined(separator: ", "))")
     }
 
     // MARK: - Helpers

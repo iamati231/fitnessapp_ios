@@ -47,7 +47,8 @@ public struct ProgramTemplatePickerView: View {
                                         goal: profiles.first?.trainingGoal ?? .hybrid,
                                         experienceTrack: profiles.first?.experienceTrack,
                                         isEquipmentAssumption: equipmentPlanningContext.isAssumption,
-                                        baselineBands: profiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) }
+                                        baselineBands: profiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) },
+                                        trainingFocus: profiles.first?.trainingFocus ?? .balanced
                                     ) { selection in
                                         instantiate(template, selection: selection)
                                     }
@@ -172,7 +173,8 @@ public struct ProgramTemplatePickerView: View {
         if selection.isStale(comparedTo: currentEffectiveProfile) {
             let reresolved = PlanSelectionResolver.resolve(
                 template: template, profile: currentEffectiveProfile,
-                context: SubstitutionContext(goal: profiles.first?.trainingGoal ?? .hybrid, experienceTrack: profiles.first?.experienceTrack)
+                context: SubstitutionContext(goal: profiles.first?.trainingGoal ?? .hybrid, experienceTrack: profiles.first?.experienceTrack),
+                focus: profiles.first?.trainingFocus ?? .balanced
             )
             freshSelection = reresolved.withBaselineSubstitution(bands: bands ?? .conservative)
                 .withReturnerDosing(for: profiles.first?.experienceTrack, bands: bands)
@@ -295,6 +297,7 @@ public struct TemplatePreviewView: View {
     /// preview and saved plan show identical exercises.
     /// `nil` means no baseline test was done; conservative defaults apply.
     public let baselineBands: BaselineBands?
+    public let trainingFocus: TrainingFocus
 
     @Environment(\.dismiss) private var dismiss
 
@@ -314,6 +317,7 @@ public struct TemplatePreviewView: View {
         firstWeekIntensity: FirstWeekIntensity? = nil,
         isEquipmentAssumption: Bool = false,
         baselineBands: BaselineBands? = nil,
+        trainingFocus: TrainingFocus = .balanced,
         onAdopt: @escaping (ResolvedPlanSelection) -> Void
     ) {
         self.template = template
@@ -324,6 +328,7 @@ public struct TemplatePreviewView: View {
         self.firstWeekIntensity = firstWeekIntensity
         self.isEquipmentAssumption = isEquipmentAssumption
         self.baselineBands = baselineBands
+        self.trainingFocus = trainingFocus
         self.onAdopt = onAdopt
     }
 
@@ -373,7 +378,8 @@ public struct TemplatePreviewView: View {
     private var resolvedSelection: ResolvedPlanSelection {
         let raw = PlanSelectionResolver.resolve(
             template: template, profile: userEquipmentProfile,
-            context: SubstitutionContext(goal: goal, experienceTrack: experienceTrack)
+            context: SubstitutionContext(goal: goal, experienceTrack: experienceTrack),
+            focus: trainingFocus
         )
         // Issue #51 P0: baseline substitution applied HERE so preview and
         // saved plan are always identical (conservative bands when no test).
