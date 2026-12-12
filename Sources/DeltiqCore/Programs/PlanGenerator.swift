@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 
 /// README 2.20 "Plan bauen": rechnet aus mehreren Trainingsarten eine
 /// Wochen-Struktur, statt sie aus einer festen `ProgramTemplate` zu
@@ -130,7 +130,8 @@ public enum PlanGenerator {
                 candidates.append(contentsOf: strengthCandidates(
                     for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
                     equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
-                    firstWeekIntensity: input.firstWeekIntensity, shuffle: shuffle
+                    firstWeekIntensity: input.firstWeekIntensity, shuffle: shuffle,
+                    focus: input.trainingFocus ?? .balanced
                 ))
             }
         }
@@ -143,8 +144,10 @@ public enum PlanGenerator {
         // bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze - sonst unterschieden sich beide Plaene.
         let ceilingTrack: ExperienceTrack? =
             ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity) ? .returner : input.experienceTrack
+        let focusForSpread = input.trainingFocus ?? .balanced
         let ordered = renumberedInWeekOrder(capWeeklyVolume(
-            spreadByHardness(candidates), ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
+            focusForSpread == .balanced ? spreadByHardness(candidates) : candidates,
+            ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
         ))
         let levels = loadLevels(for: ordered.map(\.hardness))
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
@@ -401,7 +404,8 @@ public enum PlanGenerator {
     private static func strengthCandidates(
         for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?,
         equipmentProfile: UserEquipmentProfile?, experienceTrack: ExperienceTrack?,
-        firstWeekIntensity: FirstWeekIntensity?, shuffle: Bool
+        firstWeekIntensity: FirstWeekIntensity?, shuffle: Bool,
+        focus: TrainingFocus = .balanced
     ) -> [Candidate] {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
@@ -465,36 +469,65 @@ public enum PlanGenerator {
             var selectedSpecs: [ExerciseTemplateSpec] = []
             var pickedMuscles: [MuscleGroup] = []
             var hardness = 0.0
-            var muscleCursor = selection.daysPerWeek < 4 ? dayIndex : 0
-            var guardCount = 0
             var cnsLoadToday = 0.0
             var secondsToday = 0
-            let maxPicksForAnyMuscle = byMuscle.values.map(\.count).max() ?? 1
-            while selectedSpecs.count < exerciseCount, guardCount < dayMuscleOrder.count * maxPicksForAnyMuscle {
-                defer { guardCount += 1 }
-                let muscle = dayMuscleOrder[muscleCursor % dayMuscleOrder.count]
-                muscleCursor += 1
-                guard let group = byMuscle[muscle], !group.isEmpty else { continue }
-                // Review PR #317: nur Uebungen, die nach echter Rechnung (Haltezeiten, hohe Wdh.) noch ins
-                // Budget passen - die erste Uebung eines Tages bleibt immer erlaubt (Mindestinhalt).
-                let available = group.filter { c in
-                    !selectedSpecs.contains(where: { $0.name == c.name })
-                        && (selectedSpecs.isEmpty || secondsToday + additionCost(c) <= budgetSeconds)
+            func pick(from order: [MuscleGroup], target: Int) {
+                var cursor = 0
+                var gc = 0
+                let maxPicks = byMuscle.values.map(\.count).max() ?? 1
+                while selectedSpecs.count < target, gc < order.count * maxPicks {
+                    defer { gc += 1 }
+                    let muscle = order[cursor % order.count]
+                    cursor += 1
+                    guard let group = byMuscle[muscle], !group.isEmpty else { continue }
+                    // Review PR #317: nur Uebungen, die nach echter Rechnung (Haltezeiten, hohe Wdh.) noch ins
+                    // Budget passen - die erste Uebung eines Tages bleibt immer erlaubt (Mindestinhalt).
+                    let available = group.filter { c in
+                        !selectedSpecs.contains(where: { $0.name == c.name })
+                            && (selectedSpecs.isEmpty || secondsToday + additionCost(c) <= budgetSeconds)
+                    }
+                    guard !available.isEmpty else { continue }
+                    let spec = shuffle
+                        ? available.randomElement()!
+                        : available.max(by: {
+                            exerciseScore($0, goal: goal, experience: selection.experience,
+                                          cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
+                            < exerciseScore($1, goal: goal, experience: selection.experience,
+                                             cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
+                        })!
+                    selectedSpecs.append(spec)
+                    pickedMuscles.append(muscle)
+                    cnsLoadToday += spec.cnsDemandFactor
+                    secondsToday += additionCost(spec)
+                    hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
                 }
-                guard !available.isEmpty else { continue }
-                let spec = shuffle
-                    ? available.randomElement()!
-                    : available.max(by: {
-                        exerciseScore($0, goal: goal, experience: selection.experience,
-                                      cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
-                        < exerciseScore($1, goal: goal, experience: selection.experience,
-                                         cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
-                    })!
-                selectedSpecs.append(spec)
-                pickedMuscles.append(muscle)
-                cnsLoadToday += spec.cnsDemandFactor
-                secondsToday += additionCost(spec)
-                hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
+            }
+            if focus == .balanced {
+                let startAt = selection.daysPerWeek < 4 ? dayIndex % dayMuscleOrder.count : 0
+                let rotated = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+                pick(from: rotated, target: exerciseCount)
+            } else {
+                // Gleiche Tages-Rotation wie balanced, damit Fuell-Pick pro Tag variiert.
+                let fillerOrder: [MuscleGroup]
+                if selection.daysPerWeek < 4 {
+                    let startAt = dayIndex % dayMuscleOrder.count
+                    fillerOrder = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+                } else {
+                    fillerOrder = dayMuscleOrder
+                }
+                let q = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
+                                               daysPerWeek: selection.daysPerWeek, focus: focus)
+                if q == 0 {
+                    pick(from: fillerOrder, target: exerciseCount)
+                } else {
+                    let region = focus.region!
+                    let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
+                        + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
+                    // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
+                    // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
+                    pick(from: focusMuscleOrder, target: q)
+                    pick(from: fillerOrder, target: exerciseCount)
+                }
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
             // dann absteigend nach Erholungsanforderung, Ermuedungs-Puffer.
