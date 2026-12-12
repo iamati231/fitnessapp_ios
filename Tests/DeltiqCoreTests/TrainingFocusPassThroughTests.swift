@@ -97,27 +97,48 @@ final class TrainingFocusPassThroughTests: XCTestCase {
         XCTAssertNil(input.trainingFocus, "fehlender Key muss nil ergeben, nicht .balanced")
     }
 
-    // MARK: - Matrix-Test: generate(nil) == generate(.balanced) == generate(.lowerBody)
+    // MARK: - Matrix-Test: generate(nil)==generate(.balanced)==generate(.lowerBody)==generate(.upperBody)
 
-    func testResolveProducesSameDaysRegardlessOfFocus() {
-        // Phase B-Invariante: Fokus wird gespeichert, aendert aber den Planinhalt nicht.
-        // Testet alle drei aequivalenten Varianten gegen einen echten Vorlage-Plan.
-        guard let template = ProgramTemplates.all.first else {
-            XCTFail("ProgramTemplates.all ist leer")
-            return
+    /// Phase B-Invariante: PlanGenerator.generate liefert identischen Planinhalt fuer alle vier Fokus-Werte.
+    /// In Phase C wird nur der .lowerBody/.upperBody-Zweig entfernt;
+    /// der nil==.balanced-Teil bleibt dauerhaft.
+    func testGenerateProducesSameDaysRegardlessOfFocusAcrossMatrix() {
+        // Zellen: 3 Kinds × Tage 1–7 × 2 Tracks = 42 Kombinationen
+        let kinds: [TrainingTypeKind] = [.barbell, .dumbbell, .bodyweight]
+        let tracks: [ExperienceTrack] = [.starter, .experienced]
+        let allFocus: [TrainingFocus] = [.balanced, .lowerBody, .upperBody]
+        var failures: [String] = []
+
+        for kind in kinds {
+            for days in 1...7 {
+                for track in tracks {
+                    let selections = [PlanGeneratorTypeSelection(
+                        kind: kind, daysPerWeek: days, sessionDurationMinutes: 45,
+                        experience: track == .starter ? .beginner : .intermediate
+                    )]
+                    let equipment: Set<Equipment> = kind == .barbell ? [.barbell] : (kind == .dumbbell ? [.dumbbell] : [])
+
+                    // nil entspricht .balanced (kein Fokus gesetzt)
+                    let refResult = PlanGenerator.generate(from: PlanGeneratorInput(
+                        selections: selections, equipmentPreferences: equipment,
+                        usesFixedWeekdays: false, experienceTrack: track, trainingFocus: nil
+                    ), shuffle: false)
+                    let refDays = refResult.days.map(\.spec)
+
+                    for focus in allFocus {
+                        let testResult = PlanGenerator.generate(from: PlanGeneratorInput(
+                            selections: selections, equipmentPreferences: equipment,
+                            usesFixedWeekdays: false, experienceTrack: track, trainingFocus: focus
+                        ), shuffle: false)
+                        if refDays != testResult.days.map(\.spec) {
+                            failures.append("\(kind.rawValue)/\(days)d/\(track.rawValue)/focus=\(focus.rawValue)")
+                        }
+                    }
+                }
+            }
         }
-        let profile = UserEquipmentProfile.gymAssumption
-        let context = SubstitutionContext(goal: .strength, experienceTrack: .starter)
-        let selNil     = PlanSelectionResolver.resolve(template: template, profile: profile, context: context, focus: .balanced)
-        let selBalanced = PlanSelectionResolver.resolve(template: template, profile: profile, context: context, focus: .balanced)
-        let selLower   = PlanSelectionResolver.resolve(template: template, profile: profile, context: context, focus: .lowerBody)
-        // Planinhalt identisch — nur trainingFocus unterscheidet sich
-        XCTAssertEqual(selNil.days.map(\.name), selBalanced.days.map(\.name))
-        XCTAssertEqual(selNil.days.map(\.name), selLower.days.map(\.name))
-        let exercisesNil   = selNil.days.flatMap(\.exercises).map(\.name)
-        let exercisesLower = selLower.days.flatMap(\.exercises).map(\.name)
-        XCTAssertEqual(exercisesNil, exercisesLower, "Uebungen aendern sich in Phase B nicht")
-        XCTAssertEqual(selLower.trainingFocus, .lowerBody, "Fokus wird trotzdem gespeichert")
+        XCTAssertTrue(failures.isEmpty,
+            "Phase-B-Invariante verletzt (generate sollte identisch sein): \(failures.joined(separator: ", "))")
     }
 
     // MARK: - Helpers
