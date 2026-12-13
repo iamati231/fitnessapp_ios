@@ -84,7 +84,7 @@ public struct OnboardingView: View {
 
     @State private var trainingGoal: TrainingGoal = .hybrid
     @State private var coachingTone: CoachingTone = .analytical
-    @State private var trainingFocus: TrainingFocus = .upperBody
+    @State private var trainingFocus: TrainingFocus = .balanced
     @State private var focusTouched = false
 
     /// Wochenziel jetzt schon im Onboarding wählbar —
