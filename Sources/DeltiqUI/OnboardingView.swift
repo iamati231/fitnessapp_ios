@@ -1889,7 +1889,8 @@ public struct OnboardingView: View {
         let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: profile,
-            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+            focus: trainingFocus
         ).withBaselineSubstitution(bands: bands)
             .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
         let report = PlanQualityAnalyzer.analyze(
@@ -2323,6 +2324,7 @@ public struct OnboardingView: View {
         case .female:  profileSex = .female
         case .other, .notSet: break
         }
+        if !focusTouched { trainingFocus = TrainingFocus.suggested(for: profileSex) }
         if heightCm == nil, let hc = snapshot.heightCm { heightCm = hc }
         if currentWeightKg == nil, let wk = snapshot.weightKg { currentWeightKg = wk }
 
@@ -2388,6 +2390,7 @@ public struct OnboardingView: View {
         // bleibt bis zur Bestaetigung bewusst leer.
         profile.equipmentProfile = individualEquipmentProfile
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
+        profile.trainingFocus = trainingFocus
         profile.weeklyWorkoutGoal = weeklyGoal
         if let track = resolvedExperienceTrack {
             profile.experienceTrack = track

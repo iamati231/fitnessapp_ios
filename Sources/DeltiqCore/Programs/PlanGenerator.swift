@@ -520,9 +520,7 @@ public enum PlanGenerator {
                 if q == 0 {
                     pick(from: fillerOrder, target: exerciseCount)
                 } else {
-                    let region = focus.region!
                     let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
-                        + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
                     // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
                     // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
                     pick(from: focusMuscleOrder, target: q)
