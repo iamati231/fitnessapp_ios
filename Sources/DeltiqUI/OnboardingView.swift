@@ -7,21 +7,20 @@ import DeltiqHealth
 import DeltiqActivities
 import UniformTypeIdentifiers
 
-/// First-launch profile setup as a three-step wizard:
-///   1. **Apple Health verbinden** — optional Pre-Fill von Alter / Geschlecht /
-///      Größe / Gewicht aus dem HK-Profil. User kann komplett überspringen.
-///   2. **Persönliche Daten** — Sex / Geburtsdatum / Größe / aktuelles Gewicht
-///      (Pflicht) / Zielgewicht. Werte sind vorbefüllt aus
-///      Schritt 1, soweit HealthKit was lieferte.
-///   3. **Präferenzen + Startplan** — Toggle für Wasser- und Mess-Reminder
-///      (opt-in für Local Notifications) und Auswahl eines Trainingsplan-
-///      Templates (optional, "Später" möglich).
+/// First-launch profile setup (5–6 Schritte je nach Ziel):
+///   1. **Persönliche Daten** — Sex / Geburtsdatum / Größe / Gewicht (Pflicht)
+///      / Zielgewicht; optionaler HealthKit-Pre-Fill und Backup-Import.
+///   2. **Trainingsort + Ausstattung** — Gym / Home-Gym / kein Equipment.
+///   3. **Coaching-Stil** — Ziel + Coaching-Ton.
+///   4. **Ausdauerform** — nur bei Ausdauer-/Hybrid-Ziel.
+///   5. **Trainingshistorie** — Erfahrungslevel, Pausen-Dauer.
+///   6. **Präferenzen + Startplan** — Planauswahl (Template / Generator / Skip).
 ///
 /// Am Ende:
 ///   - `UserBodyProfile` wird inserted
 ///   - Initial `BodyMeasurement` mit dem aktuellen Gewicht (+ derived metrics)
-///   - Reminder-Präferenzen in `@AppStorage`; Notification-Permission wird
-///     angefragt, wenn mindestens ein Toggle aktiv
+///   - Reminder-Präferenzen werden mit Defaults (beide `true`) in `UserDefaults`
+///     geschrieben; Notification-Permission wird angefragt
 ///   - Wenn ein Plan gewählt: `ProgramInstantiator` materialisiert ihn als
 ///     aktiven `TrainingPlan`
 ///
@@ -83,7 +82,6 @@ public struct OnboardingView: View {
     @State private var trainingGoal: TrainingGoal = .hybrid
     @State private var coachingTone: CoachingTone = .analytical
     @State private var trainingFocus: TrainingFocus = .balanced
-    @State private var focusTouched = false
 
     /// Wochenziel jetzt schon im Onboarding wählbar —
     /// der Kalender-Streak zählt ab Tag 1 gegen dieses Ziel. Default 3 =
@@ -433,55 +431,6 @@ public struct OnboardingView: View {
                     .fill(s.rawValue <= step.rawValue ? Color.accentColor : Color.secondary.opacity(0.2))
                     .frame(height: 4)
             }
-        }
-    }
-
-    // MARK: - Step 1: HealthKit-Connect
-
-    @ViewBuilder
-    private var healthConnectStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Image(systemName: "heart.text.square.fill")
-                    .font(.system(size: 64))
-                    .foregroundStyle(.pink)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 24)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("onboarding.health.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text("onboarding.health.intro", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                if !healthKit.isAvailable {
-                    Label {
-                        Text("onboarding.health.unavailable", bundle: .module)
-                    } icon: {
-                        Image(systemName: "heart.slash")
-                    }
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .padding()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.secondary.opacity(0.10))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                } else {
-                    healthKitActionRow
-                }
-
-                Spacer(minLength: 24)
-
-                // Dezenter Backup-Import-Einstieg für bestehende
-                // Nutzer. Bewusst unaufdringlich am unteren Rand — Neu-User
-                // ignorieren es, Wiederkehrer finden ihren Shortcut.
-                backupImportEntry
-
-                Spacer(minLength: 16)
-            }
-            .padding(.horizontal)
         }
     }
 
@@ -1290,160 +1239,6 @@ public struct OnboardingView: View {
         equipmentProfileConfirmedComplete = true
     }
 
-    // MARK: - Start-Check (Optionaler "Wo stehst du heute?"-Check)
-
-    /// Platzierung laut Epic: nach Trainingshistorie/Equipment, vor
-    /// Zeitbudget/Plan-Ergebnis. Starter/Wiedereinsteiger sehen den vollen,
-    /// gleichwertigen 3-Wege-Einstieg ("Kurz testen" / "Selbst einschaetzen" /
-    /// "Spaeter entscheiden" — UX-Fix "Einladung statt Pruefung", keiner der
-    /// drei Wege optisch hervorgehoben), Erfahrene nur einen kompakten
-    /// optionalen Link OHNE gefuehrten
-    /// Test-Track (Epic: Erfahrene bekommen keinen Test-Track vorgesetzt) —
-    /// der Link oeffnet `BaselineCheckFlowView` direkt mit
-    /// `entryMode: .selfAssessment`, derselben Weiche wie der "Selbst
-    /// einschaetzen"-Pfad der Starter/Wiedereinsteiger. Nie ein Gate:
-    /// `canAdvance` ist fuer diesen Schritt immer `true`.
-    @ViewBuilder
-    private var baselineCheckStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("baseline.step.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text(isFullBaselineTrack ? "baseline.step.subtitle" : "baseline.step.subtitle.compact", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                if let baselineAssessmentResult {
-                    baselineCapturedSummary(baselineAssessmentResult)
-                } else if isFullBaselineTrack {
-                    VStack(spacing: 10) {
-                        baselineChoiceRow(
-                            icon: "figure.strengthtraining.traditional",
-                            title: String(localized: "baseline.step.cta.test", bundle: .module),
-                            subtitle: String(localized: "baseline.step.cta.test.subtitle", bundle: .module)
-                        ) {
-                            baselineEntryMode = .guidedTest
-                            showingBaselineCheck = true
-                        }
-                        baselineChoiceRow(
-                            icon: "hand.point.up.left",
-                            title: String(localized: "baseline.step.cta.selfAssess", bundle: .module),
-                            subtitle: String(localized: "baseline.step.cta.selfAssess.subtitle", bundle: .module)
-                        ) {
-                            baselineEntryMode = .selfAssessment
-                            showingBaselineCheck = true
-                        }
-                        baselineChoiceRow(
-                            icon: "arrow.right.circle",
-                            title: String(localized: "baseline.step.cta.later", bundle: .module),
-                            subtitle: String(localized: "baseline.step.cta.later.subtitle", bundle: .module)
-                        ) {
-                            goToNextStep()
-                        }
-                    }
-                } else {
-                    Button {
-                        baselineEntryMode = .selfAssessment
-                        showingBaselineCheck = true
-                    } label: {
-                        Label {
-                            Text("baseline.step.cta.compactLink", bundle: .module)
-                        } icon: {
-                            Image(systemName: "slider.horizontal.3")
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                Text("baseline.step.disclaimer", bundle: .module)
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-        }
-    }
-
-    /// Starter/Wiedereinsteiger bekommen den vollen gefuehrten Test-Track
-    /// angeboten; Erfahrene nur den kompakten Link (Epic-Vorgabe). Ohne
-    /// Antwort auf dem Trainingshistorie-Schritt (sollte durch `canAdvance`
-    /// dort praktisch nie vorkommen) faellt dies konservativ auf den vollen
-    /// Track zurueck statt Erfahrenen-Verhalten zu unterstellen.
-    private var isFullBaselineTrack: Bool {
-        resolvedExperienceTrack != .experienced
-    }
-
-    @ViewBuilder
-    private func baselineCapturedSummary(_ result: BaselineAssessment) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label {
-                Text("baseline.step.done.title", bundle: .module)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-            }
-            .font(.headline)
-            .foregroundStyle(.green)
-
-            Button {
-                baselineEntryMode = isFullBaselineTrack ? .guidedTest : .selfAssessment
-                showingBaselineCheck = true
-            } label: {
-                Text("baseline.step.done.redo", bundle: .module)
-            }
-            .buttonStyle(.bordered)
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.green.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    /// Einmalige Action-Zeile im selben visuellen Stil wie `coachingCard`,
-    /// aber ohne persistente Selektion — jeder Tap oeffnet direkt das Sheet
-    /// bzw. springt weiter, es gibt keinen "ausgewaehlten" Zustand.
-    /// UX-Fix "Einladung statt Pruefung": alle drei Einstiegswege sind
-    /// gleichwertig (kein `prominent`-Flag mehr, das einen Weg optisch als
-    /// Pflicht ueber die Alternativen stellen wuerde) — siehe
-    /// `docs/BASELINE_CHECK_UX.md` §1.
-    private func baselineChoiceRow(
-        icon: String,
-        title: String,
-        subtitle: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(Color.secondary.opacity(0.06))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
     @ViewBuilder
     private func coachingCard(
         title: String,
@@ -1873,7 +1668,8 @@ public struct OnboardingView: View {
             enduranceModality: enduranceModality,
             baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
             firstWeekIntensity: onboardingFirstWeekIntensity,
-            useMaximumTrainingDays: frequencyChoice == .maximum
+            useMaximumTrainingDays: frequencyChoice == .maximum,
+            trainingFocus: trainingFocus
         )
     }
 
@@ -2334,7 +2130,7 @@ public struct OnboardingView: View {
         case .female:  profileSex = .female
         case .other, .notSet: break
         }
-        if !focusTouched { trainingFocus = TrainingFocus.suggested(for: profileSex) }
+        trainingFocus = TrainingFocus.suggested(for: profileSex)
         if heightCm == nil, let hc = snapshot.heightCm { heightCm = hc }
         if currentWeightKg == nil, let wk = snapshot.weightKg { currentWeightKg = wk }
 
