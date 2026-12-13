@@ -515,8 +515,13 @@ public enum PlanGenerator {
                 } else {
                     fillerOrder = dayMuscleOrder
                 }
-                let q = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
-                                               daysPerWeek: selection.daysPerWeek, focus: focus)
+                // Cap at focusMuscles.count: each muscle at most 1 slot per session
+                // so primary sets per muscle stay within weeklyEffectiveSetCeiling at minimum 2.
+                let q = min(
+                    FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
+                                          daysPerWeek: selection.daysPerWeek, focus: focus),
+                    focus.focusMuscles.count
+                )
                 if q == 0 {
                     pick(from: fillerOrder, target: exerciseCount)
                 } else {
