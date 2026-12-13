@@ -82031,6 +82031,29 @@
           }
         }
       }
+    },
+    "exercise.name.leverAlternateLegPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever Alternate Leg Press (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever Alternate Leg Press (Machine)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever Alternate Bacak Presi (Makine)"
+          }
+        }
+      }
     }
   }
 }
