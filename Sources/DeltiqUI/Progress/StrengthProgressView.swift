@@ -68,7 +68,7 @@ public struct StrengthProgressView: View {
     @State private var _currentNavID: UInt64 = 0
     @State private var _showDiagExport = false
     // loadFromDisk must only run once per process, not on every view appearance.
-    nonisolated(unsafe) private static var _diskLoadedOnce = false
+    @MainActor private static var _diskLoadedOnce = false
     #endif
     // Optional, not []: tells the body below apart "not loaded yet" from
     // "loaded, genuinely empty" - without this, every fresh navigation here
