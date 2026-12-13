@@ -389,7 +389,6 @@ public struct OnboardingView: View {
                 preseededExperienceTrack: resolvedExperienceTrack,
                 preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
                 preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
-                preseededFocus: trainingFocus,
                 startAtResult: builderStartsAtResult,
                 onGenerated: { input, result in
                     customPlanInput = input
@@ -799,29 +798,6 @@ public struct OnboardingView: View {
                             }
                         }
                     }
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("onboarding.focus.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    DeltiqSegmentedPicker(
-                        options: TrainingFocus.allCases.map {
-                            DeltiqSegmentedOption($0, label: String(localized: String.LocalizationValue($0.localizedNameKey), bundle: .module))
-                        },
-                        selection: Binding(
-                            get: { trainingFocus },
-                            set: { trainingFocus = $0; focusTouched = true }
-                        )
-                    )
-                    Text(String(localized: String.LocalizationValue(trainingFocus.localizedBlurbKey), bundle: .module))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Text("onboarding.focus.preselected", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .onAppear {
-                    if !focusTouched { trainingFocus = TrainingFocus.suggested(for: profileSex) }
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -1880,8 +1856,7 @@ public struct OnboardingView: View {
             enduranceModality: enduranceModality,
             baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
             firstWeekIntensity: onboardingFirstWeekIntensity,
-            useMaximumTrainingDays: frequencyChoice == .maximum,
-            trainingFocus: trainingFocus
+            useMaximumTrainingDays: frequencyChoice == .maximum
         )
     }
 
@@ -1914,8 +1889,7 @@ public struct OnboardingView: View {
         let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: profile,
-            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
-            focus: trainingFocus
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
         ).withBaselineSubstitution(bands: bands)
             .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
         let report = PlanQualityAnalyzer.analyze(
@@ -2413,7 +2387,6 @@ public struct OnboardingView: View {
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
         profile.equipmentProfile = individualEquipmentProfile
-        profile.trainingFocus = trainingFocus
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
         profile.weeklyWorkoutGoal = weeklyGoal
         if let track = resolvedExperienceTrack {
@@ -2492,12 +2465,10 @@ public struct OnboardingView: View {
             profileDidSave = true
         } catch {
             profileDidSave = false
-            // Audit B7: ein beabsichtigter Plan entfaellt hier still (beide Zweige unten haengen
-            // an `profileDidSave`) - der Nutzer bekommt denselben Dashboard-Hinweis wie bei einem
-            // Plan-Speicherfehler.
-            if selectedTemplate != nil || customPlanInput != nil || recommendedTemplate != nil {
-                OnboardingPlanCreationNotice.markFailed()
-            }
+            // Audit-Fix B7a: Deadlock loesen — Nutzer kann "Fertig" erneut tippen.
+            isFinishingOnboarding = false
+            // Audit-Fix B7b: Dashboard-Hinweis auch ohne geplanten Plan (vorher nur mit).
+            OnboardingPlanCreationNotice.markFailed()
         }
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert

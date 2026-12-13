@@ -50016,6 +50016,75 @@
         }
       }
     },
+    "plan.dosing.focus.lowerBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterkörper-Schwerpunkt: Dieser Plan enthält zusätzliche Bein- und Gesäßübungen, um deinen Fokus zu unterstützen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower body focus: This plan includes extra leg and glute exercises to support your focus."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alt vücut odağı: Bu plan, odağını desteklemek için ekstra bacak ve kalça egzersizleri içermektedir."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerpunkt-Anpassung: Für diese Vorlage ist kein spezifischer Schwerpunkt verfügbar. Du kannst Übungen im Plan manuell tauschen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus adjustment: No specific focus variant is available for this template. You can swap exercises in the plan manually."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak ayarı: Bu şablon için özel bir odak varyantı mevcut değildir. Egzersizleri planda manuel olarak değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "plan.dosing.focus.upperBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberkörper-Schwerpunkt: Dieser Plan enthält zusätzliche Schulter- und Armübungen, um deinen Fokus zu unterstützen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper body focus: This plan includes extra shoulder and arm exercises to support your focus."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üst vücut odağı: Bu plan, odağını desteklemek için ekstra omuz ve kol egzersizleri içermektedir."
+          }
+        }
+      }
+    },
     "plan.dosing.gentleStart": {
       "extractionState": "manual",
       "localizations": {
