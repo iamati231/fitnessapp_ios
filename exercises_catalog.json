@@ -9753,5 +9753,44 @@
         "Zercher pozisyonu üst sırt ve çekirdeği yoğun bir şekilde çalıştırır."
       ]
     }
+  },
+  {
+    "name": "Lever Alternate Leg Press (Machine)",
+    "equipment": "machine",
+    "primaryMuscle": "quads",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "gif": "2287.gif",
+    "instructions": {
+      "de": [
+        "Stelle den Sitz und die Fußplattform der Hebelmaschine auf deine gewünschte Position ein.",
+        "Setze dich mit dem Rücken gegen die Rückenlehne und den Füßen auf der Fußplattform.",
+        "Lege deine Hände auf die Griffe oder Seiten der Maschine zur Stabilisierung.",
+        "Drücke einen Fuß gegen die Fußplattform und strecke das Bein bis es fast vollständig ausgestreckt ist.",
+        "Halte kurz inne, beuge das Bein dann langsam und kehre zur Ausgangsposition zurück.",
+        "Wiederhole mit dem anderen Bein.",
+        "Wechsle die Beine für die gewünschte Anzahl an Wiederholungen."
+      ],
+      "en": [
+        "Adjust the seat and foot platform of the leverage machine to your desired position.",
+        "Sit on the machine with your back against the backrest and your feet on the foot platform.",
+        "Place your hands on the handles or sides of the machine for stability.",
+        "Push one foot against the foot platform, extending your leg until it is almost fully straight.",
+        "Pause for a moment, then slowly bend your leg and return to the starting position.",
+        "Repeat with the other leg.",
+        "Continue alternating legs for the desired number of repetitions."
+      ],
+      "tr": [
+        "Kaldıraç makinesinin oturma yerini ve ayak platformunu istediğiniz pozisyona ayarlayın.",
+        "Sırtınız koltuk arkalığına dayalı ve ayaklarınız ayak platformu üzerinde olacak şekilde makinenin üzerine oturun.",
+        "Dengeyi sağlamak için ellerinizi makinenin kollarına veya yanlarına yerleştirin.",
+        "Bir ayağınızı ayak platformuna doğru itin ve bacağınızı neredeyse tamamen düz olana kadar uzatın.",
+        "Bir an duraklayın, ardından bacağınızı yavaşça bükün ve başlangıç pozisyonuna dönün.",
+        "Diğer bacakla tekrarlayın.",
+        "İstenilen sayıda tekrar için bacakları değiştirerek devam edin."
+      ]
+    }
   }
 ]

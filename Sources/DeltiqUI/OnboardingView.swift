@@ -84,6 +84,8 @@ public struct OnboardingView: View {
 
     @State private var trainingGoal: TrainingGoal = .hybrid
     @State private var coachingTone: CoachingTone = .analytical
+    @State private var trainingFocus: TrainingFocus = .balanced
+    @State private var focusTouched = false
 
     /// Wochenziel jetzt schon im Onboarding wählbar —
     /// der Kalender-Streak zählt ab Tag 1 gegen dieses Ziel. Default 3 =
@@ -299,7 +301,8 @@ public struct OnboardingView: View {
                         experienceTrack: resolvedExperienceTrack,
                         firstWeekIntensity: onboardingFirstWeekIntensity,
                         isEquipmentAssumption: equipmentPlanningContext.isAssumption,
-                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) }
+                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+                        trainingFocus: trainingFocus
                     ) { selection in
                         // Adopt finalisiert die Plan-Wahl noch nicht
                         // direkt — stattdessen oeffnet sich der DayPicker,
@@ -848,6 +851,11 @@ public struct OnboardingView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
+        }
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [.clear, Color(.systemBackground)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 56)
+                .allowsHitTesting(false)
         }
     }
 
@@ -2457,12 +2465,10 @@ public struct OnboardingView: View {
             profileDidSave = true
         } catch {
             profileDidSave = false
-            // Audit B7: ein beabsichtigter Plan entfaellt hier still (beide Zweige unten haengen
-            // an `profileDidSave`) - der Nutzer bekommt denselben Dashboard-Hinweis wie bei einem
-            // Plan-Speicherfehler.
-            if selectedTemplate != nil || customPlanInput != nil || recommendedTemplate != nil {
-                OnboardingPlanCreationNotice.markFailed()
-            }
+            // Audit-Fix B7a: Deadlock loesen — Nutzer kann "Fertig" erneut tippen.
+            isFinishingOnboarding = false
+            // Audit-Fix B7b: Dashboard-Hinweis auch ohne geplanten Plan (vorher nur mit).
+            OnboardingPlanCreationNotice.markFailed()
         }
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
@@ -2498,7 +2504,8 @@ public struct OnboardingView: View {
             } else {
                 freshSelection = PlanSelectionResolver.resolve(
                     template: template, profile: currentEffectiveProfile,
-                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+                    focus: trainingFocus
                 ).withBaselineSubstitution(bands: bands ?? .conservative)
                     .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
             }

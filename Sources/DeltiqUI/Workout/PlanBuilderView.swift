@@ -308,6 +308,7 @@ public struct PlanBuilderView: View {
 
     // Schritt 1 (zielorientierter Pfad, Doc01 §3)
     @State private var selectedGoalCard: GoalCard?
+    @State private var planFocus: TrainingFocus?
     /// Nur relevant, wenn `selectedGoalCard == .strengthFocus`.
     @State private var strengthFocus: TrainingGoal = .hypertrophy
     /// Nur relevant fuer `.endurance`/`.hybrid` - bewusst OHNE kosmetischen
@@ -1029,6 +1030,19 @@ public struct PlanBuilderView: View {
                 }
                 ForEach(GoalCard.allCases, id: \.self) { card in
                     goalCardView(card)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("training.focus.title", bundle: .module)
+                        .font(.body.weight(.semibold))
+                    DeltiqSegmentedPicker(
+                        options: TrainingFocus.allCases.map {
+                            DeltiqSegmentedOption($0, label: String(localized: String.LocalizationValue($0.localizedNameKey), bundle: .module))
+                        },
+                        selection: Binding(
+                            get: { planFocus ?? preseededFocus ?? profiles.first?.trainingFocus ?? .balanced },
+                            set: { planFocus = $0 }
+                        )
+                    )
                 }
             }
             .padding(.horizontal, 20)

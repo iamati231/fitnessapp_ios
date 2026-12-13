@@ -526,7 +526,9 @@ public enum PlanGenerator {
                     // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
                     // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
                     pick(from: focusMuscleOrder, target: q)
-                    pick(from: fillerOrder, target: exerciseCount)
+                    // Bereits gewaehnte Muskeln ausschliessen (verhindert Doppelplanung z.B. Waeden)
+                    let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
+                    pick(from: fillerExcludingFocusPicked, target: exerciseCount)
                 }
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
@@ -922,7 +924,11 @@ public enum PlanGenerator {
             days[position.day].hardness -= strengthHardness(oldTemplate, sets: old.sets, experience: experience)
         }
         days[position.day].hardness += strengthHardness(replacement, sets: old.sets, experience: experience)
-        usedNames.remove(old.name)
+        // Inter-Tag-Duplikat: weeklyNames ist nur Soft-Penalty, dieselbe Uebung kann in zwei Tagen
+        // vorkommen. usedNames.remove nur wenn old.name danach wirklich nirgends mehr im Plan steht.
+        if !days.contains(where: { $0.exercises.contains(where: { $0.name == old.name }) }) {
+            usedNames.remove(old.name)
+        }
         usedNames.insert(replacement.name)
     }
 
