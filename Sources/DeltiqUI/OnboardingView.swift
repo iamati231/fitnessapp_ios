@@ -40,7 +40,6 @@ public struct OnboardingView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     enum Step: Int, CaseIterable {
-        case healthConnect
         case personalInfo
         case coachingStyle
         // P4.1 (Doc01 "gemeinsames Onboarding mit Hybrid-Ausdauerwahl und
@@ -50,7 +49,6 @@ public struct OnboardingView: View {
         case enduranceModality
         case trainingHistory
         case equipmentPreferences
-        case baselineCheck
         case preferencesAndPlan
     }
 
@@ -58,7 +56,7 @@ public struct OnboardingView: View {
         trainingGoal == .hybrid || trainingGoal == .endurance
     }
 
-    @State private var step: Step = .healthConnect
+    @State private var step: Step = .personalInfo
 
     @State private var profileSex: BodyFormulaProfile = .male
     @State private var birthDate: Date = Self.defaultBirthDate
@@ -248,13 +246,11 @@ public struct OnboardingView: View {
 
                 Group {
                     switch step {
-                    case .healthConnect:        healthConnectStep
                     case .personalInfo:         personalInfoStep
                     case .coachingStyle:        coachingStyleStep
                     case .enduranceModality:    enduranceModalityStep
                     case .trainingHistory:      trainingHistoryStep
                     case .equipmentPreferences: equipmentPreferencesStep
-                    case .baselineCheck:        baselineCheckStep
                     case .preferencesAndPlan:   preferencesAndPlanStep
                     }
                 }
@@ -691,6 +687,14 @@ public struct OnboardingView: View {
     @ViewBuilder
     private var personalInfoStep: some View {
         Form {
+            if healthKit.isAvailable {
+                Section {
+                    healthKitActionRow
+                } header: {
+                    Text("onboarding.health.title", bundle: .module)
+                }
+            }
+
             // Vorname-Section ZUERST. Bewusst eigene Section + ganz
             // oben — der Name macht das Onboarding persoenlicher, signal-
             // isiert dem User "wir sehen dich als Person, nicht als Datenset".
@@ -764,6 +768,40 @@ public struct OnboardingView: View {
             } header: {
                 Text("onboarding.section.goals", bundle: .module)
             }
+
+            Section {
+                if backupImportRunning {
+                    Label {
+                        Text("onboarding.import.running", bundle: .module)
+                    } icon: { ProgressView() }
+                    .foregroundStyle(.secondary)
+                } else {
+                    Button {
+                        showingBackupImporter = true
+                    } label: {
+                        Label {
+                            Text("onboarding.import.button", bundle: .module)
+                        } icon: {
+                            Image(systemName: "square.and.arrow.down")
+                        }
+                    }
+                    .tint(Color.deltiqOrange)
+                }
+                if let err = backupImportError {
+                    Text(err).font(.caption).foregroundStyle(.red)
+                }
+            } header: {
+                Text("onboarding.import.prompt", bundle: .module)
+            }
+            #if os(iOS)
+            .fileImporter(
+                isPresented: $showingBackupImporter,
+                allowedContentTypes: [UTType.zip],
+                allowsMultipleSelection: false
+            ) { result in
+                handleBackupImport(result)
+            }
+            #endif
         }
     }
 
@@ -1585,27 +1623,6 @@ public struct OnboardingView: View {
                 .accessibilityAddTraits(planSkipped ? [.isSelected] : [])
             }
 
-            Section {
-                Toggle(isOn: $enableWaterReminder) {
-                    Label {
-                        Text("onboarding.notif.water", bundle: .module)
-                    } icon: {
-                        Image(systemName: "drop.fill")
-                    }
-                }
-                Toggle(isOn: $enableMeasurementReminder) {
-                    Label {
-                        Text("onboarding.notif.measurement", bundle: .module)
-                    } icon: {
-                        Image(systemName: "scalemass.fill")
-                    }
-                }
-            } header: {
-                Text("onboarding.notif.section", bundle: .module)
-            } footer: {
-                Text("onboarding.notif.footnote", bundle: .module)
-                    .font(.footnote)
-            }
         }
     }
 
@@ -2169,7 +2186,7 @@ public struct OnboardingView: View {
     @ViewBuilder
     private var stepNavigationBar: some View {
         HStack {
-            if step != .healthConnect {
+            if step != .personalInfo {
                 Button {
                     goToPreviousStep()
                 } label: {
@@ -2202,9 +2219,6 @@ public struct OnboardingView: View {
 
     private var canAdvance: Bool {
         switch step {
-        case .healthConnect:
-            // HealthKit ist optional — immer weiter erlaubt.
-            return true
         case .personalInfo:
             return validatePersonalInfo()
         case .coachingStyle:
@@ -2228,10 +2242,6 @@ public struct OnboardingView: View {
             // Phase 3: nie ein Gate — "Später einrichten" ist eine
             // gleichwertig gueltige Antwort, keine Luecke.
             return true
-        case .baselineCheck:
-            // Start-Check-Epic: "nie ein Gate" — Test, Selbsteinschaetzung
-            // und "Spaeter" sind alle gleichwertig gueltige Abschluesse.
-            return true
         case .preferencesAndPlan:
             // Plan + Reminder sind beide optional — fertig ist erlaubt, ausser ein Konflikt ohne jeden Plan ist noch
             // ungeloest (P0 Onboarding-Planempfehlung): dann waehlt der Nutzer bewusst einen Weg (mehr Tage, anderes
@@ -2253,7 +2263,7 @@ public struct OnboardingView: View {
                 confirmEquipmentStepIfNeeded()
             }
             goToNextStep()
-        case .healthConnect, .personalInfo, .coachingStyle, .enduranceModality, .trainingHistory, .baselineCheck:
+        case .personalInfo, .coachingStyle, .enduranceModality, .trainingHistory:
             goToNextStep()
         case .preferencesAndPlan:
             finishOnboarding()
