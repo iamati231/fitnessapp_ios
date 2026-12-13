@@ -225,15 +225,12 @@ private struct ProgramRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(template.displayName)
-                        .font(.body.weight(.semibold))
-                    Text("·")
-                    Text(template.displayFocus)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(template.displayName)
+                    .font(.body.weight(.semibold))
+                Text(template.displayFocus)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
                 Text(template.displayTagline)
                     .font(.caption)
                     .foregroundStyle(.secondary)

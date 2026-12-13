@@ -84,7 +84,7 @@ public struct OnboardingView: View {
 
     @State private var trainingGoal: TrainingGoal = .hybrid
     @State private var coachingTone: CoachingTone = .analytical
-    @State private var trainingFocus: TrainingFocus = .upperBody
+    @State private var trainingFocus: TrainingFocus = .balanced
     @State private var focusTouched = false
 
     /// Wochenziel jetzt schon im Onboarding wählbar —
@@ -875,6 +875,11 @@ public struct OnboardingView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
+        }
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [.clear, Color(.systemBackground)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 56)
+                .allowsHitTesting(false)
         }
     }
 

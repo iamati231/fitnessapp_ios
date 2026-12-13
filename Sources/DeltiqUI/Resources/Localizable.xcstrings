@@ -79324,7 +79324,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Hüftabduktion sitzend"
+            "value": "Hüftabduktion sitzend (Maschine)"
           }
         },
         "en": {
@@ -79347,7 +79347,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Hüftadduktion sitzend"
+            "value": "Hüftadduktion sitzend (Maschine)"
           }
         },
         "en": {
@@ -79370,7 +79370,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Hüftadduktion"
+            "value": "Hüftadduktion (Kabelzug)"
           }
         },
         "en": {
@@ -79393,7 +79393,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Band: Hüftabduktion sitzend"
+            "value": "Hüftabduktion sitzend (Band)"
           }
         },
         "en": {
@@ -79600,7 +79600,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Hüftstreckung stehend"
+            "value": "Hüftstreckung stehend (Kabelzug)"
           }
         },
         "en": {
@@ -79623,7 +79623,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Band: Hüftstreckung vorgebeugt"
+            "value": "Hüftstreckung vorgebeugt (Band)"
           }
         },
         "en": {
@@ -79646,7 +79646,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Hüftstreckung"
+            "value": "Hüftstreckung (Maschine)"
           }
         },
         "en": {
@@ -79669,7 +79669,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Reverse Hyperextension"
+            "value": "Reverse Hyperextension (Maschine)"
           }
         },
         "en": {
@@ -79761,7 +79761,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Beinbeuger kniend"
+            "value": "Beinbeuger kniend (Maschine)"
           }
         },
         "en": {
@@ -79784,7 +79784,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Wadenheben sitzend"
+            "value": "Wadenheben sitzend (Maschine)"
           }
         },
         "en": {
@@ -79807,7 +79807,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Wadenheben stehend"
+            "value": "Wadenheben stehend (Maschine)"
           }
         },
         "en": {
@@ -79830,7 +79830,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multipresse Bankdrücken"
+            "value": "Bankdrücken (Multipresse)"
           }
         },
         "en": {
@@ -79853,7 +79853,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multipresse Schrägbankdrücken"
+            "value": "Schrägbankdrücken (Multipresse)"
           }
         },
         "en": {
@@ -79876,7 +79876,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multipresse Kreuzheben"
+            "value": "Kreuzheben (Multipresse)"
           }
         },
         "en": {
@@ -79899,7 +79899,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multipresse Schulterheben"
+            "value": "Schulterheben (Multipresse)"
           }
         },
         "en": {
@@ -79922,7 +79922,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multipresse Rudern vorgebeugt"
+            "value": "Rudern vorgebeugt (Multipresse)"
           }
         },
         "en": {
@@ -79945,7 +79945,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Schulterheben"
+            "value": "Schulterheben (Kabelzug)"
           }
         },
         "en": {
@@ -79968,7 +79968,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Schulterheben"
+            "value": "Schulterheben (Maschine)"
           }
         },
         "en": {
@@ -79991,7 +79991,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Hinteres Schulterheben (Seil)"
+            "value": "Hinteres Schulterheben (Seil) (Kabelzug)"
           }
         },
         "en": {
@@ -80014,7 +80014,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Hochziehen"
+            "value": "Hochziehen (Kurzhantel)"
           }
         },
         "en": {
@@ -80037,7 +80037,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Hochziehen"
+            "value": "Hochziehen (Kabelzug)"
           }
         },
         "en": {
@@ -80152,7 +80152,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Rückenstrecker"
+            "value": "Rückenstrecker (Maschine)"
           }
         },
         "en": {
@@ -80175,7 +80175,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Rudern sitzend"
+            "value": "Rudern sitzend (Maschine)"
           }
         },
         "en": {
@@ -80198,7 +80198,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine High Row"
+            "value": "High Row (Maschine)"
           }
         },
         "en": {
@@ -80221,7 +80221,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Pullover"
+            "value": "Pullover (Maschine)"
           }
         },
         "en": {
@@ -80244,7 +80244,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Rack Pull"
+            "value": "Rack Pull (Langhantel)"
           }
         },
         "en": {
@@ -80267,7 +80267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Negativbankdrücken"
+            "value": "Negativbankdrücken (Kurzhantel)"
           }
         },
         "en": {
@@ -80290,7 +80290,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Negativbankfliegende"
+            "value": "Negativbankfliegende (Kurzhantel)"
           }
         },
         "en": {
@@ -80313,7 +80313,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Schrägbankdrücken"
+            "value": "Schrägbankdrücken (Maschine)"
           }
         },
         "en": {
@@ -80336,7 +80336,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Schrägbankfliegende"
+            "value": "Schrägbankfliegende (Kabelzug)"
           }
         },
         "en": {
@@ -80405,7 +80405,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Scottcurl"
+            "value": "Scottcurl (Langhantel)"
           }
         },
         "en": {
@@ -80428,7 +80428,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Scottcurl"
+            "value": "Scottcurl (Kurzhantel)"
           }
         },
         "en": {
@@ -80451,7 +80451,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Schrägbank Hammer Curl"
+            "value": "Schrägbank Hammer Curl (Kurzhantel)"
           }
         },
         "en": {
@@ -80474,7 +80474,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Seitenbeuge"
+            "value": "Seitenbeuge (Kurzhantel)"
           }
         },
         "en": {
@@ -80497,7 +80497,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Seitenbeuge"
+            "value": "Seitenbeuge (Kabelzug)"
           }
         },
         "en": {
@@ -80566,7 +80566,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Bauchpresse sitzend"
+            "value": "Bauchpresse sitzend (Maschine)"
           }
         },
         "en": {
@@ -80658,7 +80658,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medizinball Brustpass"
+            "value": "Brustpass (Medizinball)"
           }
         },
         "en": {
@@ -80681,7 +80681,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Band: Assistierter Klimmzug"
+            "value": "Assistierter Klimmzug (Band)"
           }
         },
         "en": {
@@ -80704,7 +80704,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Einarm Latziehen"
+            "value": "Einarm Latziehen (Kabelzug)"
           }
         },
         "en": {
@@ -80727,7 +80727,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Rudern Untergriff"
+            "value": "Rudern Untergriff (Langhantel)"
           }
         },
         "en": {
@@ -80750,7 +80750,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Schrägbank Y-Heben"
+            "value": "Schrägbank Y-Heben (Kurzhantel)"
           }
         },
         "en": {
@@ -80796,7 +80796,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Seitheben"
+            "value": "Seitheben (Maschine)"
           }
         },
         "en": {
@@ -80819,7 +80819,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Frontheben"
+            "value": "Frontheben (Langhantel)"
           }
         },
         "en": {
@@ -80865,7 +80865,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Band: Reverse Fly"
+            "value": "Reverse Fly (Band)"
           }
         },
         "en": {
@@ -80888,7 +80888,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Außenrotation stehend"
+            "value": "Außenrotation stehend (Kabelzug)"
           }
         },
         "en": {
@@ -80911,7 +80911,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Außenrotation liegend"
+            "value": "Außenrotation liegend (Kurzhantel)"
           }
         },
         "en": {
@@ -80934,7 +80934,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Einarm Schulterdrücken"
+            "value": "Einarm Schulterdrücken (Kurzhantel)"
           }
         },
         "en": {
@@ -80957,7 +80957,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Drag Curl"
+            "value": "Drag Curl (Langhantel)"
           }
         },
         "en": {
@@ -80980,7 +80980,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Zottman Curl"
+            "value": "Zottman Curl (Kurzhantel)"
           }
         },
         "en": {
@@ -81003,7 +81003,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Bizepscurl"
+            "value": "Bizepscurl (Maschine)"
           }
         },
         "en": {
@@ -81026,7 +81026,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Overhead Curl"
+            "value": "Overhead Curl (Kabelzug)"
           }
         },
         "en": {
@@ -81072,7 +81072,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Dips sitzend"
+            "value": "Dips sitzend (Maschine)"
           }
         },
         "en": {
@@ -81095,7 +81095,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maschine Trizepsstrecker"
+            "value": "Trizepsstrecker (Maschine)"
           }
         },
         "en": {
@@ -81118,7 +81118,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Einarm Trizepsdrücken"
+            "value": "Einarm Trizepsdrücken (Kabelzug)"
           }
         },
         "en": {
@@ -81141,7 +81141,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kabelzug Trizeps Untergriff"
+            "value": "Trizeps Untergriff (Kabelzug)"
           }
         },
         "en": {
@@ -81187,7 +81187,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Kniebeuge"
+            "value": "Kniebeuge (Kurzhantel)"
           }
         },
         "en": {
@@ -81210,7 +81210,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Weite Kniebeuge"
+            "value": "Weite Kniebeuge (Langhantel)"
           }
         },
         "en": {
@@ -81233,7 +81233,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Box Squat"
+            "value": "Box Squat (Langhantel)"
           }
         },
         "en": {
@@ -81256,7 +81256,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Aufstieg"
+            "value": "Aufstieg (Langhantel)"
           }
         },
         "en": {
@@ -81279,7 +81279,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Einbein-Ausfallschritt"
+            "value": "Einbein-Ausfallschritt (Langhantel)"
           }
         },
         "en": {
@@ -81325,7 +81325,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Wadenheben stehend"
+            "value": "Wadenheben stehend (Kurzhantel)"
           }
         },
         "en": {
@@ -81348,7 +81348,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Einbein Wadenheben"
+            "value": "Einbein Wadenheben (Kurzhantel)"
           }
         },
         "en": {
@@ -81509,7 +81509,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Band: Pallof Press"
+            "value": "Pallof Press (Band)"
           }
         },
         "en": {
@@ -81624,7 +81624,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Thruster"
+            "value": "Thruster (Langhantel)"
           }
         },
         "en": {
@@ -81647,7 +81647,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langhantel Reißen und Drücken"
+            "value": "Reißen und Drücken (Langhantel)"
           }
         },
         "en": {
@@ -81670,7 +81670,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzhantel Einarm Reißen"
+            "value": "Einarm Reißen (Kurzhantel)"
           }
         },
         "en": {
@@ -81693,7 +81693,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kettlebell Sumo High Pull"
+            "value": "Sumo High Pull (Kettlebell)"
           }
         },
         "en": {
@@ -82028,6 +82028,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu plan için odak seçeneği yok. Plan dengeli kalır."
+          }
+        }
+      }
+    },
+    "exercise.name.leverAlternateLegPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever Alternate Leg Press (Maschine)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever Alternate Leg Press (Machine)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lever Alternate Bacak Presi (Makine)"
           }
         }
       }
