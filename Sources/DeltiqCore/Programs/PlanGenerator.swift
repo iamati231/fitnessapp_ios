@@ -517,12 +517,13 @@ public enum PlanGenerator {
                 }
                 let region = focus.region!
                 // All muscles in the focus region: focus muscles first, then remaining region muscles.
-                // Caps each muscle to 1 slot/session so primary sets stay within ceiling at minimum sets.
                 let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
                     + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
                 let rawQ = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
                                                   daysPerWeek: selection.daysPerWeek, focus: focus)
-                let q = min(rawQ, focusMuscleOrder.count)
+                // Cap to muscles with actual exercises: prevents cursor wrap from double-picking same muscle
+                let availableFocusMuscleCount = focusMuscleOrder.filter { !(byMuscle[$0]?.isEmpty ?? true) }.count
+                let q = min(rawQ, availableFocusMuscleCount)
                 if q == 0 {
                     pick(from: fillerOrder, target: exerciseCount)
                 } else {
