@@ -876,6 +876,11 @@ public struct OnboardingView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
         }
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [.clear, Color(.systemBackground)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 56)
+                .allowsHitTesting(false)
+        }
     }
 
     // MARK: - P4.1: Ausdauerform + Laufcoach (nur bei Hybrid/Ausdauer-Ziel)
