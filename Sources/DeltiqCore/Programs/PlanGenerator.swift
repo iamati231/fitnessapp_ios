@@ -515,21 +515,18 @@ public enum PlanGenerator {
                 } else {
                     fillerOrder = dayMuscleOrder
                 }
-                // Cap at focusMuscles.count: each muscle at most 1 slot per session
-                // so primary sets per muscle stay within weeklyEffectiveSetCeiling at minimum 2.
-                let q = min(
-                    FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
-                                          daysPerWeek: selection.daysPerWeek, focus: focus),
-                    focus.focusMuscles.count
-                )
+                let region = focus.region!
+                // All muscles in the focus region: focus muscles first, then remaining region muscles.
+                // Caps each muscle to 1 slot/session so primary sets stay within ceiling at minimum sets.
+                let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
+                    + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
+                let rawQ = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
+                                                  daysPerWeek: selection.daysPerWeek, focus: focus)
+                let q = min(rawQ, focusMuscleOrder.count)
                 if q == 0 {
                     pick(from: fillerOrder, target: exerciseCount)
                 } else {
-                    let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
-                    // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
-                    // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
                     pick(from: focusMuscleOrder, target: q)
-                    // Bereits gewaehnte Muskeln ausschliessen (verhindert Doppelplanung z.B. Waeden)
                     let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
                     pick(from: fillerExcludingFocusPicked, target: exerciseCount)
                 }
