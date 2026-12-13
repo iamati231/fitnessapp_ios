@@ -65,4 +65,41 @@ final class OnboardingFinishSaveErrorHandlingTests: XCTestCase {
             "the custom-plan branch must require a successful profile save first"
         )
     }
+
+    /// Audit-Fix B7a: on profile save failure, `isFinishingOnboarding` must be
+    /// reset so the user can tap "Fertig" again without force-quitting.
+    func testIsFinishingOnboardingResetOnProfileSaveFailure() throws {
+        let cleaned = Self.stripLineComments(try source)
+        // Find the profile save catch block.
+        guard let saveRange = cleaned.range(of: "try modelContext.save()"),
+              let catchRange = cleaned.range(of: "} catch {", range: saveRange.upperBound..<cleaned.endIndex),
+              let closingRange = cleaned.range(of: "\n        }", range: catchRange.upperBound..<cleaned.endIndex) else {
+            return XCTFail("profile save catch block not found")
+        }
+        let catchBody = String(cleaned[catchRange.upperBound..<closingRange.lowerBound])
+        XCTAssertTrue(
+            catchBody.contains("isFinishingOnboarding = false"),
+            "isFinishingOnboarding must be reset in the profile save catch block so the user can retry"
+        )
+    }
+
+    /// Audit-Fix B7b: the dashboard notice must fire unconditionally on profile
+    /// save failure — not only when a plan was intended.
+    func testMarkFailedCalledUnconditionallyOnProfileSaveFailure() throws {
+        let cleaned = Self.stripLineComments(try source)
+        guard let saveRange = cleaned.range(of: "try modelContext.save()"),
+              let catchRange = cleaned.range(of: "} catch {", range: saveRange.upperBound..<cleaned.endIndex),
+              let closingRange = cleaned.range(of: "\n        }", range: catchRange.upperBound..<cleaned.endIndex) else {
+            return XCTFail("profile save catch block not found")
+        }
+        let catchBody = String(cleaned[catchRange.upperBound..<closingRange.lowerBound])
+        XCTAssertFalse(
+            catchBody.contains("if "),
+            "markFailed() must not be conditional in the profile save catch block"
+        )
+        XCTAssertTrue(
+            catchBody.contains("OnboardingPlanCreationNotice.markFailed()"),
+            "markFailed() must be called in the profile save catch block"
+        )
+    }
 }

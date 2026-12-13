@@ -2492,12 +2492,10 @@ public struct OnboardingView: View {
             profileDidSave = true
         } catch {
             profileDidSave = false
-            // Audit B7: ein beabsichtigter Plan entfaellt hier still (beide Zweige unten haengen
-            // an `profileDidSave`) - der Nutzer bekommt denselben Dashboard-Hinweis wie bei einem
-            // Plan-Speicherfehler.
-            if selectedTemplate != nil || customPlanInput != nil || recommendedTemplate != nil {
-                OnboardingPlanCreationNotice.markFailed()
-            }
+            // Audit-Fix B7a: Deadlock loesen — Nutzer kann "Fertig" erneut tippen.
+            isFinishingOnboarding = false
+            // Audit-Fix B7b: Dashboard-Hinweis auch ohne geplanten Plan (vorher nur mit).
+            OnboardingPlanCreationNotice.markFailed()
         }
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
