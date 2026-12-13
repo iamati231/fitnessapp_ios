@@ -7,8 +7,13 @@ public enum TrainingFocus: String, Codable, Sendable, CaseIterable, Hashable {
     case lowerBody
     case upperBody
 
-    /// Vorschlag: immer Ausgewogen, unabhaengig vom Geschlecht.
-    public static func suggested(for sex: BodyFormulaProfile) -> TrainingFocus { .balanced }
+    /// Vorschlag auf Basis des Geschlechts; der Nutzer kann ihn ueberschreiben.
+    public static func suggested(for sex: BodyFormulaProfile) -> TrainingFocus {
+        switch sex {
+        case .female: return .lowerBody
+        case .male:   return .upperBody
+        }
+    }
 
     /// `nil` bei `balanced` (kein Regions-Fokus).
     public var region: MuscleRegion? {

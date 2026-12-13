@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 
 /// Seed library of exercise templates. `LibrarySeeder` (in `DeltiqData`) reads
 /// this list on first app launch and writes one `ExerciseTemplate` row per spec.

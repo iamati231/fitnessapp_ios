@@ -3,12 +3,12 @@ import XCTest
 
 final class TrainingFocusTests: XCTestCase {
 
-    func testSuggestedForFemaleIsBalanced() {
-        XCTAssertEqual(TrainingFocus.suggested(for: .female), .balanced)
+    func testSuggestedForFemaleIsLowerBody() {
+        XCTAssertEqual(TrainingFocus.suggested(for: .female), .lowerBody)
     }
 
-    func testSuggestedForMaleIsBalanced() {
-        XCTAssertEqual(TrainingFocus.suggested(for: .male), .balanced)
+    func testSuggestedForMaleIsUpperBody() {
+        XCTAssertEqual(TrainingFocus.suggested(for: .male), .upperBody)
     }
 
     func testBalancedRegionIsNil() {
