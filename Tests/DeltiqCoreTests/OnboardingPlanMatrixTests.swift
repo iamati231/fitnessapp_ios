@@ -888,9 +888,6 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         pin(GapReason.kettlebellMethodology, "kettlebell_complexes", [.functional, .weightLoss],
             indirectOnly: [.hamstrings], lacking: [.verticalPull])
         pin(GapReason.noPullUpBar, "kettlebell_beginner", [.functional, .weightLoss], lacking: [.verticalPull])
-        pin(GapReason.noPullUpBar, "home_gym_1x", [.functional, .hypertrophy, .weightLoss], lacking: [.verticalPull])
-        pin(GapReason.noPullUpBar, "home_gym_2x", [.functional, .hypertrophy, .weightLoss], lacking: [.verticalPull])
-        pin(GapReason.noPullUpBar, "home_gym_hero", [.hypertrophy], lacking: [.verticalPull])
         return gaps
     }()
 
