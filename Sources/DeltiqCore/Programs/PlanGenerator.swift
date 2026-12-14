@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 
 /// README 2.20 "Plan bauen": rechnet aus mehreren Trainingsarten eine
 /// Wochen-Struktur, statt sie aus einer festen `ProgramTemplate` zu
@@ -1475,7 +1475,8 @@ public enum PlanGenerator {
             switch muscle {
             case .chest, .shoulders, .triceps: self = .push
             case .back, .biceps:               self = .pull
-            case .quads, .hamstrings, .glutes, .calves: self = .legs
+            case .quads, .hamstrings, .glutes, .calves,
+                 .adductors, .abductors:    self = .legs
             case .core:                        self = .core
             }
         }

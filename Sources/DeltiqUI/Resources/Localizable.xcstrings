@@ -1,4 +1,4 @@
-﻿{
+{
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
@@ -36028,6 +36028,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "/ hf."
+          }
+        }
+      }
+    },
+    "muscle.abductors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abductors"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abduktoren"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abduktörler"
+          }
+        }
+      }
+    },
+    "muscle.adductors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adductors"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adduktoren"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adduktörler"
           }
         }
       }
@@ -81823,6 +81869,158 @@
             "value": "Jumping Jack"
           }
         }
+      }
+    },
+    "exercise.name.bandBentOverHipExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftstreckung vorgebeugt mit Band"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Band Bent-Over Hip Extension"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Öne Eğilimde Band ile Kalça Uzatma"}}
+      }
+    },
+    "exercise.name.barbellGluteBridge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Glute Bridge mit Langhantel"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Barbell Glute Bridge"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Halterli Kalça Köprüsü"}}
+      }
+    },
+    "exercise.name.barbellGluteBridgeOnBench": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Glute Bridge mit Langhantel an der Bank"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Barbell Glute Bridge on Bench"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Bankta Halterli Kalça Köprüsü"}}
+      }
+    },
+    "exercise.name.cableHipAdduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftadduktion am Kabel"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Cable Hip Adduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kablo ile Kalça Adduksiyonu"}}
+      }
+    },
+    "exercise.name.cableStandingHipExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftstreckung stehend am Kabel"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Cable Standing Hip Extension"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Ayakta Kablo ile Kalça Uzatma"}}
+      }
+    },
+    "exercise.name.curtsySquat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Curtsy Squat"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Curtsy Squat"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Reverans Çömelme"}}
+      }
+    },
+    "exercise.name.gluteBridgeMarch": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Glute Bridge mit Marschieren"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Glute Bridge March"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Kalça Köprüsü Yürüyüşü"}}
+      }
+    },
+    "exercise.name.leverHipExtension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftstreckung an der Maschine"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Lever Hip Extension"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Makine ile Kalça Uzatma"}}
+      }
+    },
+    "exercise.name.leverReverseHyperextension": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Reverse Hyperextension an der Maschine"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Lever Reverse Hyperextension"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Makine ile Ters Hiper-Uzatma"}}
+      }
+    },
+    "exercise.name.leverSeatedHipAbduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Abduktorenmaschine sitzend"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Lever Seated Hip Abduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Oturmalı Kalça Abduksiyonu (Makine)"}}
+      }
+    },
+    "exercise.name.leverSeatedHipAdduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Adduktorenmaschine sitzend"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Lever Seated Hip Adduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Oturmalı Kalça Adduksiyonu (Makine)"}}
+      }
+    },
+    "exercise.name.monsterWalk": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Monster Walk"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Monster Walk"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Monster Yürüyüşü"}}
+      }
+    },
+    "exercise.name.resistanceBandHipThrustsOnKnees": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hip Thrust kniend mit Band"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Resistance Band Hip Thrusts on Knees"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Dizlerde Direnç Bandıyla Kalça İtişi"}}
+      }
+    },
+    "exercise.name.resistanceBandSeatedHipAbduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftabduktion sitzend mit Band"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Resistance Band Seated Hip Abduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Direnç Bandıyla Oturmalı Kalça Abduksiyonu"}}
+      }
+    },
+    "exercise.name.sideBridgeHipAbduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Seitstütz mit Hüftabduktion"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Side Bridge Hip Abduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yan Köprü ile Kalça Abduksiyonu"}}
+      }
+    },
+    "exercise.name.sideHipAbduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftabduktion im Stand"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Side Hip Abduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Ayakta Kalça Abduksiyonu"}}
+      }
+    },
+    "exercise.name.sideLyingHipAdduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftadduktion in Seitlage"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Side Lying Hip Adduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yan Yatışta Kalça Adduksiyonu"}}
+      }
+    },
+    "exercise.name.sidePlankHipAdduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Seitstütz mit Hüftadduktion"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Side Plank Hip Adduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Yan Plank ile Kalça Adduksiyonu"}}
+      }
+    },
+    "exercise.name.straightLegOuterHipAbduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Hüftabduktion in Seitlage, Bein gestreckt"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Straight Leg Outer Hip Abduction"}},
+        "tr": {"stringUnit": {"state": "translated", "value": "Düz Bacakla Dış Kalça Abduksiyonu"}}
       }
     },
     "training.focus.title": {

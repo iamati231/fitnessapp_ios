@@ -81,6 +81,8 @@ public enum MuscleGroup: String, Codable, Sendable, CaseIterable {
     case glutes
     case calves
     case core
+    case adductors
+    case abductors
 }
 
 public enum DayType: String, Codable, Sendable, CaseIterable {

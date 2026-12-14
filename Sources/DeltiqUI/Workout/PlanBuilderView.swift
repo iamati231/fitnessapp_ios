@@ -131,6 +131,7 @@ public struct PlanBuilderView: View {
     /// Evidenzbasierte Trainingsplanung: der Nutzer hat im Onboarding die HOECHSTZAHL harter Tage statt der Empfehlung
     /// bestaetigt (`WeeklyLoadPolicy`) - "Ansehen & anpassen" zeigt dann genau diesen Plan. `false` im eigenstaendigen Einstieg.
     private let preseededUseMaximumTrainingDays: Bool
+    private let preseededFocus: TrainingFocus?
 
     /// Ticket "Gym: Alle Gewichte und Geraete standardmaessig beruecksichtigen":
     /// `equipmentPreferences` startet sonst leer (siehe dortige Doku) - ein
@@ -174,6 +175,7 @@ public struct PlanBuilderView: View {
         preseededExperienceTrack: ExperienceTrack? = nil,
         preseededFirstWeekIntensity: FirstWeekIntensity? = nil,
         preseededUseMaximumTrainingDays: Bool = false,
+        preseededFocus: TrainingFocus? = nil,
         startAtResult: Bool = false,
         onGenerated: (@MainActor (PlanGeneratorInput, PlanGenerator.Result) -> PlanBuilderHandoffOutcome)? = nil,
         onEnduranceModalityChosen: (@MainActor (EnduranceModality?) -> Void)? = nil
@@ -189,6 +191,7 @@ public struct PlanBuilderView: View {
         self.preseededExperienceTrack = preseededExperienceTrack
         self.preseededFirstWeekIntensity = preseededFirstWeekIntensity
         self.preseededUseMaximumTrainingDays = preseededUseMaximumTrainingDays
+        self.preseededFocus = preseededFocus
         self.hasExplicitEquipmentPreferences = initialInput != nil
         self.isPreSeededFlow = initialInput.map { !$0.selections.isEmpty } ?? false
         if let initialInput {
@@ -1480,7 +1483,8 @@ public struct PlanBuilderView: View {
             equipmentProfile: planningEquipmentProfile,
             experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
             firstWeekIntensity: preseededFirstWeekIntensity,
-            activeRecoveryDays: recoveryDays
+            activeRecoveryDays: recoveryDays,
+            trainingFocus: planFocus ?? preseededFocus ?? profiles.first?.trainingFocus
         )
     }
 
