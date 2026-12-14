@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 
 /// Seed library of exercise templates. `LibrarySeeder` (in `DeltiqData`) reads
 /// this list on first app launch and writes one `ExerciseTemplate` row per spec.
@@ -1216,6 +1216,47 @@ public enum ExerciseLibraryData {
         ExerciseTemplateSpec(name: "Ski Ergometer", equipment: .machine, primaryMuscle: .core, difficultyLevel: .beginner, isCardio: true, localizationKey: "exercise.name.skiErgometer",
                              equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Jumping Jack", equipment: .bodyweight, primaryMuscle: .core, difficultyLevel: .beginner, isCardio: true, localizationKey: "exercise.name.jumpingJack", equipmentRequirement: .all([])),
+        // ── ADDUCTORS / ABDUCTORS (Tranche 1 – Issue #349) ─────────────────
+        ExerciseTemplateSpec(name: "Lever Seated Hip Abduction", equipment: .machine, primaryMuscle: .abductors, difficultyLevel: .beginner, localizationKey: "exercise.name.leverSeatedHipAbduction",
+                             equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Lever Seated Hip Adduction", equipment: .machine, primaryMuscle: .adductors, difficultyLevel: .beginner, localizationKey: "exercise.name.leverSeatedHipAdduction",
+                             equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Cable Hip Adduction", equipment: .cable, primaryMuscle: .adductors, difficultyLevel: .beginner, localizationKey: "exercise.name.cableHipAdduction",
+                             equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
+        ExerciseTemplateSpec(name: "Resistance Band Seated Hip Abduction", equipment: .band, primaryMuscle: .abductors, difficultyLevel: .beginner, localizationKey: "exercise.name.resistanceBandSeatedHipAbduction",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Side Hip Abduction", equipment: .bodyweight, primaryMuscle: .abductors, difficultyLevel: .beginner, localizationKey: "exercise.name.sideHipAbduction",
+                             equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Side Lying Hip Adduction", equipment: .bodyweight, primaryMuscle: .adductors, difficultyLevel: .beginner, localizationKey: "exercise.name.sideLyingHipAdduction",
+                             equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Side Plank Hip Adduction", equipment: .bodyweight, primaryMuscle: .adductors, difficultyLevel: .intermediate, localizationKey: "exercise.name.sidePlankHipAdduction",
+                             equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Side Bridge Hip Abduction", equipment: .bodyweight, primaryMuscle: .abductors, difficultyLevel: .intermediate, localizationKey: "exercise.name.sideBridgeHipAbduction",
+                             equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Straight Leg Outer Hip Abduction", equipment: .bodyweight, primaryMuscle: .abductors, difficultyLevel: .beginner, localizationKey: "exercise.name.straightLegOuterHipAbduction",
+                             equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Monster Walk", equipment: .band, primaryMuscle: .abductors, difficultyLevel: .beginner, localizationKey: "exercise.name.monsterWalk",
+                             equipmentRequirement: .item(.resistanceBand)),
+
+        // ── GLUTES – additional (Tranche 1 – Issue #349) ────────────────────
+        ExerciseTemplateSpec(name: "Barbell Glute Bridge on Bench", equipment: .barbell, primaryMuscle: .glutes, difficultyLevel: .intermediate, localizationKey: "exercise.name.barbellGluteBridgeOnBench",
+                             equipmentRequirement: .all([.item(.barbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
+        ExerciseTemplateSpec(name: "Barbell Glute Bridge", equipment: .barbell, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.barbellGluteBridge",
+                             equipmentRequirement: .item(.barbell)),
+        ExerciseTemplateSpec(name: "Cable Standing Hip Extension", equipment: .cable, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingHipExtension",
+                             equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
+        ExerciseTemplateSpec(name: "Band Bent-Over Hip Extension", equipment: .band, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.bandBentOverHipExtension",
+                             equipmentRequirement: .all([.item(.resistanceBand), .item(.anchorPoint)])),
+        ExerciseTemplateSpec(name: "Lever Hip Extension", equipment: .machine, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.leverHipExtension",
+                             equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Lever Reverse Hyperextension", equipment: .machine, primaryMuscle: .glutes, difficultyLevel: .intermediate, localizationKey: "exercise.name.leverReverseHyperextension",
+                             equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Resistance Band Hip Thrusts on Knees", equipment: .band, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.resistanceBandHipThrustsOnKnees",
+                             equipmentRequirement: .item(.resistanceBand)),
+        ExerciseTemplateSpec(name: "Glute Bridge March", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.gluteBridgeMarch",
+                             equipmentRequirement: .all([])),
+        ExerciseTemplateSpec(name: "Curtsy Squat", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.curtsySquat",
+                             equipmentRequirement: .all([])),
 
     ]
 

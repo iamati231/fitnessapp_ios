@@ -312,7 +312,26 @@ public enum ExerciseGifOverrides {
             ("dumbbell one arm snatch", "3888.gif"),
             ("kettlebell sumo high pull", "0548.gif"),
             ("ski ergometer", "2142.gif"),
-            ("jumping jack", "3224.gif")
+            ("jumping jack", "3224.gif"),
+            ("lever seated hip abduction", "0597.gif"),
+            ("lever seated hip adduction", "0598.gif"),
+            ("cable hip adduction", "0168.gif"),
+            ("resistance band seated hip abduction", "3006.gif"),
+            ("side hip abduction", "0710.gif"),
+            ("side lying hip adduction", "3667.gif"),
+            ("side plank hip adduction", "1775.gif"),
+            ("side bridge hip abduction", "1774.gif"),
+            ("straight leg outer hip abduction", "1427.gif"),
+            ("monster walk", "0628.gif"),
+            ("barbell glute bridge on bench", "3562.gif"),
+            ("barbell glute bridge", "1409.gif"),
+            ("cable standing hip extension", "0228.gif"),
+            ("band bent over hip extension", "0980.gif"),
+            ("lever hip extension", "2286.gif"),
+            ("lever reverse hyperextension", "0593.gif"),
+            ("resistance band hip thrusts on knees", "3236.gif"),
+            ("glute bridge march", "3561.gif"),
+            ("curtsy squat", "3769.gif")
         ]
     )
 }
