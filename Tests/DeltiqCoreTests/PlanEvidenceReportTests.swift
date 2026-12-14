@@ -46,6 +46,8 @@ final class PlanEvidenceReportTests: XCTestCase {
         case .biceps: return "Bi"
         case .triceps: return "Tr"
         case .calves: return "Wa"
+        case .adductors: return "Ad"
+        case .abductors: return "Ab"
         }
     }
 
