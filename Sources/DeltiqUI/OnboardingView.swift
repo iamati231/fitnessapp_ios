@@ -556,21 +556,10 @@ public struct OnboardingView: View {
 
     @ViewBuilder
     private var appleHealthIcon: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 7)
-                .fill(.white)
-                .frame(width: 30, height: 30)
-                .shadow(color: .black.opacity(0.12), radius: 2, x: 0, y: 1)
-            Image(systemName: "heart.fill")
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [Color(red: 1, green: 0.42, blue: 0.55), Color(red: 1, green: 0.18, blue: 0.33)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .font(.system(size: 16, weight: .semibold))
-        }
+        Image(systemName: "heart.text.square.fill")
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(Color(red: 1, green: 0.18, blue: 0.33))
+            .font(.system(size: 22))
     }
 
     @ViewBuilder private var healthKitActionRow: some View {
