@@ -53581,6 +53581,29 @@
         }
       }
     },
+    "planBuilder.goal.strengthFocus.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerpunkt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak"
+          }
+        }
+      }
+    },
     "planBuilder.goal.strengthFocus.strength": {
       "extractionState": "manual",
       "localizations": {
