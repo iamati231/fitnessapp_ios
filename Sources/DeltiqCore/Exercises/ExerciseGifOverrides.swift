@@ -53,6 +53,7 @@ public enum ExerciseGifOverrides {
             ("warm up walk", "0684.gif"),
             ("jumping lunges", "3582.gif"),
             ("glute bridge", "3013.gif"),
+            ("glute bridge on bench", "3013.gif"),
             ("goblet squat", "1760.gif"),
             ("good morning", "0044.gif"),
             ("barbell hack squat", "0046.gif"),
