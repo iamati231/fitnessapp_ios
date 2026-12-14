@@ -963,22 +963,9 @@ public enum ExerciseLibraryData {
         // ── ISSUE #349: 106 neue Standardübungen ──────────────────────────────────
         // ── Runde 1: Lücken im Katalog ────────────────────────────────────────────
 
-        // Adduktoren / Abduktoren → .glutes (kein neues MuscleGroup-Case)
-        ExerciseTemplateSpec(name: "Lever Seated Hip Abduction", equipment: .machine, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.leverSeatedHipAbduction",
-                             equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Lever Seated Hip Adduction", equipment: .machine, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.leverSeatedHipAdduction",
-                             equipmentRequirement: .item(.machineStation)),
-        ExerciseTemplateSpec(name: "Cable Hip Adduction", equipment: .cable, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.cableHipAdduction",
-                             equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
         ExerciseTemplateSpec(name: "Band Seated Hip Abduction", equipment: .band, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.bandSeatedHipAbduction",
                              equipmentRequirement: .item(.resistanceBand)),
-        ExerciseTemplateSpec(name: "Side Hip Abduction", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.sideHipAbduction", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Side-Lying Hip Adduction", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.sideLyingHipAdduction", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Side Plank Hip Adduction", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .intermediate, localizationKey: "exercise.name.sidePlankHipAdduction", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Side Bridge Hip Abduction", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .intermediate, localizationKey: "exercise.name.sideBridgeHipAbduction", equipmentRequirement: .all([])),
         ExerciseTemplateSpec(name: "Straight Leg Outer Hip Abductor", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.straightLegOuterHipAbductor", equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Monster Walk", equipment: .band, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.monsterWalk",
-                             equipmentRequirement: .item(.resistanceBand)),
 
         // Gesäß
         ExerciseTemplateSpec(name: "Barbell Hip Thrust on Bench", equipment: .barbell, primaryMuscle: .glutes,
