@@ -107,7 +107,7 @@ public enum TemplateFocusVariants {
             .lowerBody: [
                 FocusSwap(dayIndex: 0, replaceAnyOf: ["Lateral Raise"],
                           candidates: ["Dumbbell Bulgarian Split Squat", "Dumbbell Lunges"]),
-                FocusSwap(dayIndex: 1, replaceAnyOf: ["Hammer Curl"],
+                FocusSwap(dayIndex: 1, replaceAnyOf: ["Dumbbell Seated Triceps Extension"],
                           candidates: ["Dumbbell Lunges"]),
                 FocusSwap(dayIndex: 2, replaceAnyOf: ["Dumbbell Curl"],
                           candidates: ["Dumbbell Bulgarian Split Squat", "Goblet Squat"]),
@@ -297,7 +297,7 @@ public enum TemplateFocusVariants {
 
         "home_gym_1x": [
             .lowerBody: [
-                FocusSwap(dayIndex: 0, replaceAnyOf: ["Hammer Curl"],
+                FocusSwap(dayIndex: 0, replaceAnyOf: ["Dumbbell Pullover"],
                           candidates: ["Dumbbell Bulgarian Split Squat", "Dumbbell Lunges"]),
                 FocusSwap(dayIndex: 0, replaceAnyOf: ["Plank"],
                           candidates: ["Dumbbell Bulgarian Split Squat", "Dumbbell Lunges"]),

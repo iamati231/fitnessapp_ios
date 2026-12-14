@@ -1558,7 +1558,7 @@ public enum ProgramTemplates {
                 ExerciseSpec(name: "Dumbbell One-Arm Row",      sets: 3, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Dumbbell Shoulder Press",   sets: 2, repsMin: 8,  repsMax: 12, restSeconds: 90),
                 ExerciseSpec(name: "Dumbbell Romanian Deadlift", sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90),
-                ExerciseSpec(name: "Chin-Up",                   sets: 3, repsMin: 5,  repsMax: 8,  restSeconds: 90),
+                ExerciseSpec(name: "Dumbbell Pullover",          sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90),
                 ExerciseSpec(name: "Glute Bridge",              sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60),
                 ExerciseSpec(name: "Plank",                     sets: 3, repsMin: 30, repsMax: 45, restSeconds: 60)
             ])
