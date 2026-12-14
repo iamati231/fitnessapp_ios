@@ -1438,7 +1438,7 @@ public struct OnboardingView: View {
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             if isSelected {
                 Divider().padding(.horizontal, 14)
-                Picker("Schwerpunkt", selection: Binding(
+                Picker(String(localized: "planBuilder.goal.strengthFocus.label", bundle: .module), selection: Binding(
                     get: { trainingGoal == .strength ? TrainingGoal.strength : .hypertrophy },
                     set: { trainingGoal = $0 }
                 )) {
