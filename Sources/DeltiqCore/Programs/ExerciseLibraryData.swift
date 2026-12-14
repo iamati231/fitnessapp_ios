@@ -1153,6 +1153,8 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.barbell)),
         ExerciseTemplateSpec(name: "Sled Single-Leg Leg Press", equipment: .machine, primaryMuscle: .quads, difficultyLevel: .intermediate, localizationKey: "exercise.name.sledSingleLegLegPress",
                              equipmentRequirement: .item(.machineStation)),
+        ExerciseTemplateSpec(name: "Lever Alternate Leg Press", equipment: .machine, primaryMuscle: .quads, difficultyLevel: .intermediate, localizationKey: "exercise.name.leverAlternateLegPress",
+                             equipmentRequirement: .item(.machineStation)),
         ExerciseTemplateSpec(name: "Dumbbell Standing Calf Raise", equipment: .dumbbell, primaryMuscle: .calves, difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellStandingCalfRaise",
                              equipmentRequirement: .item(.dumbbell, minimumCount: 2)),
         ExerciseTemplateSpec(name: "Dumbbell Single-Leg Calf Raise", equipment: .dumbbell, primaryMuscle: .calves, difficultyLevel: .beginner, localizationKey: "exercise.name.dumbbellSingleLegCalfRaise",
