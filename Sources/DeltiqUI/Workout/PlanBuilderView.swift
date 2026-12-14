@@ -951,7 +951,7 @@ public struct PlanBuilderView: View {
             kind: kind,
             daysPerWeek: min(3, 7 - totalSelectedDays),
             sessionDurationMinutes: 45,
-            experience: .intermediate
+            experience: experience
         )
         expandedKind = kind
     }

@@ -48,12 +48,12 @@ final class OnboardingLayoutWiringTests: XCTestCase {
         XCTAssertTrue(hint.contains("needsEnduranceModalityStep"))
     }
 
-    func testPlanStepLeadsWithTheRecommendationAndEndsWithTheReminders() throws {
+    func testPlanStepLeadsWithTheRecommendationAndEndsWithTheSkipToggle() throws {
         let source = try Self.onboardingSource()
         let plan = try Self.slice(source, from: "private var preferencesAndPlanStep: some View {", to: "private func generatedPlanSection(")
         let order = [
             "frequencySection(deviation)", "recommendedPlanCard(top)", "generatedPlanSection(generated)",
-            "DisclosureGroup(isExpanded:", "onboarding.plan.builderSection", "onboarding.plan.skip.title", "onboarding.notif.section"
+            "DisclosureGroup(isExpanded:", "onboarding.plan.builderSection", "onboarding.plan.skip.title"
         ]
         var previous = -1
         for marker in order {
@@ -61,7 +61,14 @@ final class OnboardingLayoutWiringTests: XCTestCase {
             XCTAssertGreaterThan(position, previous, "\(marker) steht zu frueh")
             previous = position
         }
-        XCTAssertEqual(plan.components(separatedBy: "onboarding.notif.section").count - 1, 1)
+        // Reminder-Toggles wurden ins Onboarding nicht übernommen (HIG: Minimize required setup steps)
+        XCTAssertFalse(plan.contains("onboarding.notif.section"))
+    }
+
+    func testBaselineCheckIsAccessibleFromThePlanStep() throws {
+        let source = try Self.onboardingSource()
+        let plan = try Self.slice(source, from: "private var preferencesAndPlanStep: some View {", to: "private func generatedPlanSection(")
+        XCTAssertTrue(plan.contains("showingBaselineCheck = true"), "Plan-Schritt muss einen Weg zum Start-Check bieten")
     }
 
     func testOtherTemplatesFoldAndTheCollapsedTitleNamesTheChosenOne() throws {

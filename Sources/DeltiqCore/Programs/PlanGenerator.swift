@@ -515,18 +515,19 @@ public enum PlanGenerator {
                 } else {
                     fillerOrder = dayMuscleOrder
                 }
-                let q = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
-                                               daysPerWeek: selection.daysPerWeek, focus: focus)
+                let region = focus.region!
+                // All muscles in the focus region: focus muscles first, then remaining region muscles.
+                let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
+                    + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
+                let rawQ = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
+                                                  daysPerWeek: selection.daysPerWeek, focus: focus)
+                // Cap to muscles with actual exercises: prevents cursor wrap from double-picking same muscle
+                let availableFocusMuscleCount = focusMuscleOrder.filter { !(byMuscle[$0]?.isEmpty ?? true) }.count
+                let q = min(rawQ, availableFocusMuscleCount)
                 if q == 0 {
                     pick(from: fillerOrder, target: exerciseCount)
                 } else {
-                    let region = focus.region!
-                    let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
-                        + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
-                    // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
-                    // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
                     pick(from: focusMuscleOrder, target: q)
-                    // Bereits gewaehnte Muskeln ausschliessen (verhindert Doppelplanung z.B. Waeden)
                     let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
                     pick(from: fillerExcludingFocusPicked, target: exerciseCount)
                 }
