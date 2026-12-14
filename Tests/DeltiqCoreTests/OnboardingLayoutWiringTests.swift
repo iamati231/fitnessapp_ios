@@ -65,6 +65,12 @@ final class OnboardingLayoutWiringTests: XCTestCase {
         XCTAssertFalse(plan.contains("onboarding.notif.section"))
     }
 
+    func testBaselineCheckIsAccessibleFromThePlanStep() throws {
+        let source = try Self.onboardingSource()
+        let plan = try Self.slice(source, from: "private var preferencesAndPlanStep: some View {", to: "private func generatedPlanSection(")
+        XCTAssertTrue(plan.contains("showingBaselineCheck = true"), "Plan-Schritt muss einen Weg zum Start-Check bieten")
+    }
+
     func testOtherTemplatesFoldAndTheCollapsedTitleNamesTheChosenOne() throws {
         let source = try Self.onboardingSource()
         let plan = try Self.slice(source, from: "private var preferencesAndPlanStep: some View {", to: "private func generatedPlanSection(")

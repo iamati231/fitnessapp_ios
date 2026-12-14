@@ -554,7 +554,6 @@ public struct OnboardingView: View {
         }
     }
 
-    @ViewBuilder
     @ViewBuilder private var healthKitActionRow: some View {
         switch healthKit.authorizationStatus {
         case .sharingAuthorized:
@@ -638,6 +637,13 @@ public struct OnboardingView: View {
         Form {
             if healthKit.isAvailable {
                 Section {
+                    Image(systemName: "heart.text.square.fill")
+                        .font(.system(size: 64))
+                        .foregroundStyle(.pink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     healthKitActionRow
                 } header: {
                     Text("onboarding.health.title", bundle: .module)
@@ -1387,6 +1393,22 @@ public struct OnboardingView: View {
             } footer: {
                 Text("onboarding.plan.builderCard.footnote", bundle: .module)
                     .font(.footnote)
+            }
+
+            if baselineAssessmentResult == nil {
+                Section {
+                    Button {
+                        baselineEntryMode = .selfAssessment
+                        showingBaselineCheck = true
+                    } label: {
+                        Label {
+                            Text("baseline.step.cta.compactLink", bundle: .module)
+                        } icon: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
             }
 
             // P0 Onboarding-Planempfehlung: bewusstes Ueberspringen. Ohne diese Zeile uebernimmt "Fertig" IMMER die
