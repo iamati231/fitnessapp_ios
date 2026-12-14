@@ -418,6 +418,7 @@ public struct OnboardingView: View {
                 }
             }
         }
+        .onChange(of: profileSex) { trainingFocus = TrainingFocus.suggested(for: profileSex) }
     }
 
     // MARK: - Progress indicator
@@ -1889,7 +1890,8 @@ public struct OnboardingView: View {
         let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: profile,
-            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+            focus: trainingFocus
         ).withBaselineSubstitution(bands: bands)
             .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
         let report = PlanQualityAnalyzer.analyze(
@@ -2387,6 +2389,7 @@ public struct OnboardingView: View {
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
         profile.equipmentProfile = individualEquipmentProfile
+        profile.trainingFocus = trainingFocus
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
         profile.weeklyWorkoutGoal = weeklyGoal
         if let track = resolvedExperienceTrack {

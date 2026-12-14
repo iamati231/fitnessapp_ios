@@ -318,11 +318,13 @@ public enum ExerciseSecondaryMuscles {
             ("monster walk", [.quads, .hamstrings]),
             ("barbell hip thrust on bench", [.hamstrings, .quads]),
             ("barbell glute bridge", [.hamstrings, .quads]),
+            ("barbell glute bridge on bench", [.hamstrings, .quads]),
             ("cable standing hip extension", [.hamstrings]),
             ("band bent over hip extension", [.hamstrings]),
             ("lever hip extension", [.hamstrings]),
             ("lever reverse hyperextension", [.hamstrings, .back]),
             ("band hip thrust kneeling", [.hamstrings, .quads]),
+            ("resistance band hip thrusts on knees", [.hamstrings, .quads]),
             ("glute bridge march", [.hamstrings, .core]),
             ("curtsy squat", [.quads, .hamstrings]),
             // Brust / horizontalPush

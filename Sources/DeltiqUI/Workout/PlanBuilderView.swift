@@ -1483,7 +1483,8 @@ public struct PlanBuilderView: View {
             equipmentProfile: planningEquipmentProfile,
             experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
             firstWeekIntensity: preseededFirstWeekIntensity,
-            activeRecoveryDays: recoveryDays
+            activeRecoveryDays: recoveryDays,
+            trainingFocus: planFocus ?? preseededFocus ?? profiles.first?.trainingFocus
         )
     }
 

@@ -1214,7 +1214,7 @@ public enum ExerciseLibraryData {
         // ── GLUTES – additional (Tranche 1 – Issue #349) ────────────────────
         ExerciseTemplateSpec(name: "Barbell Glute Bridge on Bench", equipment: .barbell, primaryMuscle: .glutes, difficultyLevel: .intermediate, localizationKey: "exercise.name.barbellGluteBridgeOnBench",
                              equipmentRequirement: .all([.item(.barbell), .any([.item(.flatBench), .item(.adjustableBench)])])),
-        ExerciseTemplateSpec(name: "Barbell Glute Bridge", equipment: .barbell, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.barbellGluteBridge",
+        ExerciseTemplateSpec(name: "Barbell Glute Bridge", equipment: .barbell, primaryMuscle: .glutes, difficultyLevel: .intermediate, localizationKey: "exercise.name.barbellGluteBridge",
                              equipmentRequirement: .item(.barbell)),
         ExerciseTemplateSpec(name: "Cable Standing Hip Extension", equipment: .cable, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.cableStandingHipExtension",
                              equipmentRequirement: .all([.item(.cableStation), .item(.ankleStrap)])),
@@ -1228,7 +1228,7 @@ public enum ExerciseLibraryData {
                              equipmentRequirement: .item(.resistanceBand)),
         ExerciseTemplateSpec(name: "Glute Bridge March", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.gluteBridgeMarch",
                              equipmentRequirement: .all([])),
-        ExerciseTemplateSpec(name: "Curtsy Squat", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .beginner, localizationKey: "exercise.name.curtsySquat",
+        ExerciseTemplateSpec(name: "Curtsy Squat", equipment: .bodyweight, primaryMuscle: .glutes, difficultyLevel: .intermediate, localizationKey: "exercise.name.curtsySquat",
                              equipmentRequirement: .all([])),
 
     ]
