@@ -788,7 +788,8 @@ public struct OnboardingView: View {
                             .foregroundStyle(.secondary)
                     }
                     VStack(spacing: 10) {
-                        ForEach(TrainingGoal.currentlySelectableInUI, id: \.self) { goal in
+                        strengthGoalCard
+                        ForEach([TrainingGoal.hybrid, .weightLoss, .functional], id: \.self) { goal in
                             coachingCard(
                                 title: String(localized: goal.localizedName),
                                 description: String(localized: goal.localizedBlurb),
@@ -1407,7 +1408,59 @@ public struct OnboardingView: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder
+    @ViewBuilder private var strengthGoalCard: some View {
+        let isSelected = trainingGoal == .hypertrophy || trainingGoal == .strength
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if !isSelected { trainingGoal = .hypertrophy }
+            } label: {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: "figure.strengthtraining.traditional")
+                        .font(.title2)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                        .frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("planBuilder.goal.strengthHypertrophy.title", bundle: .module)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        if !isSelected {
+                            Text("planBuilder.goal.strengthHypertrophy.blurb", bundle: .module)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Color.deltiqOrange)
+                            .font(.title3)
+                    }
+                }
+                .padding(14)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            if isSelected {
+                Divider().padding(.horizontal, 14)
+                Picker("Schwerpunkt", selection: Binding(
+                    get: { trainingGoal == .strength ? TrainingGoal.strength : .hypertrophy },
+                    set: { trainingGoal = $0 }
+                )) {
+                    Text("planBuilder.goal.strengthFocus.hypertrophy", bundle: .module).tag(TrainingGoal.hypertrophy)
+                    Text("planBuilder.goal.strengthFocus.strength", bundle: .module).tag(TrainingGoal.strength)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.secondary.opacity(isSelected ? 0.10 : 0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(isSelected ? Color.deltiqOrange : Color.secondary.opacity(0.25), lineWidth: isSelected ? 1.5 : 1))
+    }
+
     private func coachingCard(
         title: String,
         description: String? = nil,
