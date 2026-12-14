@@ -555,6 +555,17 @@ public struct OnboardingView: View {
     }
 
     @ViewBuilder
+    private var appleHealthIcon: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 7)
+                .fill(Color.red)
+                .frame(width: 30, height: 30)
+            Image(systemName: "heart.fill")
+                .foregroundStyle(.white)
+                .font(.system(size: 16))
+        }
+    }
+
     private var healthKitActionRow: some View {
         switch healthKit.authorizationStatus {
         case .sharingAuthorized:
@@ -562,7 +573,7 @@ public struct OnboardingView: View {
                 Label {
                     Text("onboarding.health.connected", bundle: .module)
                 } icon: {
-                    Image(systemName: "heart.fill")
+                    appleHealthIcon
                 }
                     .font(.headline)
                     .foregroundStyle(.pink)
@@ -606,7 +617,7 @@ public struct OnboardingView: View {
                 Label {
                     Text("onboarding.health.title", bundle: .module)
                 } icon: {
-                    Image(systemName: "heart.fill")
+                    appleHealthIcon
                 }
                     .frame(maxWidth: .infinity)
             }
