@@ -87,7 +87,7 @@ public enum ExerciseSecondaryMuscles {
             ("jumping lunges", [.glutes, .quads, .hamstrings, .calves]),
             ("glute bridge on bench", [.hamstrings, .core]),
             ("glute bridge", [.hamstrings, .core]),
-            ("goblet squat", [.hamstrings, .glutes, .calves]),
+            ("goblet squat", [.hamstrings, .glutes]),
             ("good morning", [.glutes, .back]),
             ("hack squat", [.glutes, .quads, .hamstrings, .calves]),
             ("barbell hack squat", [.glutes, .quads, .hamstrings, .calves]),
