@@ -566,7 +566,7 @@ public struct OnboardingView: View {
         }
     }
 
-    private var healthKitActionRow: some View {
+    @ViewBuilder private var healthKitActionRow: some View {
         switch healthKit.authorizationStatus {
         case .sharingAuthorized:
             VStack(alignment: .leading, spacing: 12) {
