@@ -1,4 +1,4 @@
-import XCTest
+﻿import XCTest
 @testable import DeltiqCore
 
 /// Phase 4 (Issue #311): vollstaendige Testmatrix ueber die REALE Onboarding-Pipeline
@@ -888,6 +888,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         pin(GapReason.kettlebellMethodology, "kettlebell_complexes", [.functional, .weightLoss],
             indirectOnly: [.hamstrings], lacking: [.verticalPull])
         pin(GapReason.noPullUpBar, "kettlebell_beginner", [.functional, .weightLoss], lacking: [.verticalPull])
+        pin(GapReason.noPullUpBar, "home_gym_1x", [.functional, .hypertrophy, .weightLoss], lacking: [.verticalPull])
         return gaps
     }()
 
