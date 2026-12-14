@@ -98,6 +98,8 @@ public enum PlanMovementPattern: String, Sendable, CaseIterable, Hashable {
             // annotiert (siehe oben); was unannotiert bleibt (Pullover, gerader-Arm-
             // Latzug) hat bewusst kein Zugmuster und zaehlt nicht als solches.
             return .isolation
+        case .adductors, .abductors:
+            return .isolation
         }
     }
 }

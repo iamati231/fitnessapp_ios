@@ -131,8 +131,10 @@ public extension MuscleGroup {
         case .quads:      LocalizedStringResource("muscle.quads",      bundle: .fitnessAppUI)
         case .hamstrings: LocalizedStringResource("muscle.hamstrings", bundle: .fitnessAppUI)
         case .glutes:     LocalizedStringResource("muscle.glutes",     bundle: .fitnessAppUI)
-        case .calves:     LocalizedStringResource("muscle.calves",     bundle: .fitnessAppUI)
-        case .core:       LocalizedStringResource("muscle.core",       bundle: .fitnessAppUI)
+        case .calves:      LocalizedStringResource("muscle.calves",      bundle: .fitnessAppUI)
+        case .core:        LocalizedStringResource("muscle.core",        bundle: .fitnessAppUI)
+        case .adductors:   LocalizedStringResource("muscle.adductors",   bundle: .fitnessAppUI)
+        case .abductors:   LocalizedStringResource("muscle.abductors",   bundle: .fitnessAppUI)
         }
     }
 }

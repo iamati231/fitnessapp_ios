@@ -412,6 +412,7 @@ public struct OnboardingView: View {
                 }
             }
         }
+        .onChange(of: profileSex) { trainingFocus = TrainingFocus.suggested(for: profileSex) }
     }
 
     // MARK: - Progress indicator
@@ -780,7 +781,8 @@ public struct OnboardingView: View {
                             .foregroundStyle(.secondary)
                     }
                     VStack(spacing: 10) {
-                        ForEach(TrainingGoal.currentlySelectableInUI, id: \.self) { goal in
+                        strengthGoalCard
+                        ForEach([TrainingGoal.hybrid, .weightLoss, .functional], id: \.self) { goal in
                             coachingCard(
                                 title: String(localized: goal.localizedName),
                                 description: String(localized: goal.localizedBlurb),
@@ -1245,7 +1247,214 @@ public struct OnboardingView: View {
         equipmentProfileConfirmedComplete = true
     }
 
+
+    // MARK: - Start-Check (Optionaler "Wo stehst du heute?"-Check)
+
+    /// Platzierung laut Epic: nach Trainingshistorie/Equipment, vor
+    /// Zeitbudget/Plan-Ergebnis. Starter/Wiedereinsteiger sehen den vollen,
+    /// gleichwertigen 3-Wege-Einstieg ("Kurz testen" / "Selbst einschaetzen" /
+    /// "Spaeter entscheiden" — UX-Fix "Einladung statt Pruefung", keiner der
+    /// drei Wege optisch hervorgehoben), Erfahrene nur einen kompakten
+    /// optionalen Link OHNE gefuehrten
+    /// Test-Track (Epic: Erfahrene bekommen keinen Test-Track vorgesetzt) —
+    /// der Link oeffnet `BaselineCheckFlowView` direkt mit
+    /// `entryMode: .selfAssessment`, derselben Weiche wie der "Selbst
+    /// einschaetzen"-Pfad der Starter/Wiedereinsteiger. Nie ein Gate:
+    /// `canAdvance` ist fuer diesen Schritt immer `true`.
     @ViewBuilder
+    private var baselineCheckStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("baseline.step.title", bundle: .module)
+                        .font(.title2.weight(.bold))
+                    Text(isFullBaselineTrack ? "baseline.step.subtitle" : "baseline.step.subtitle.compact", bundle: .module)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let baselineAssessmentResult {
+                    baselineCapturedSummary(baselineAssessmentResult)
+                } else if isFullBaselineTrack {
+                    VStack(spacing: 10) {
+                        baselineChoiceRow(
+                            icon: "figure.strengthtraining.traditional",
+                            title: String(localized: "baseline.step.cta.test", bundle: .module),
+                            subtitle: String(localized: "baseline.step.cta.test.subtitle", bundle: .module)
+                        ) {
+                            baselineEntryMode = .guidedTest
+                            showingBaselineCheck = true
+                        }
+                        baselineChoiceRow(
+                            icon: "hand.point.up.left",
+                            title: String(localized: "baseline.step.cta.selfAssess", bundle: .module),
+                            subtitle: String(localized: "baseline.step.cta.selfAssess.subtitle", bundle: .module)
+                        ) {
+                            baselineEntryMode = .selfAssessment
+                            showingBaselineCheck = true
+                        }
+                        baselineChoiceRow(
+                            icon: "arrow.right.circle",
+                            title: String(localized: "baseline.step.cta.later", bundle: .module),
+                            subtitle: String(localized: "baseline.step.cta.later.subtitle", bundle: .module)
+                        ) {
+                            goToNextStep()
+                        }
+                    }
+                } else {
+                    Button {
+                        baselineEntryMode = .selfAssessment
+                        showingBaselineCheck = true
+                    } label: {
+                        Label {
+                            Text("baseline.step.cta.compactLink", bundle: .module)
+                        } icon: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
+
+                Text("baseline.step.disclaimer", bundle: .module)
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+    }
+
+    /// Starter/Wiedereinsteiger bekommen den vollen gefuehrten Test-Track
+    /// angeboten; Erfahrene nur den kompakten Link (Epic-Vorgabe). Ohne
+    /// Antwort auf dem Trainingshistorie-Schritt (sollte durch `canAdvance`
+    /// dort praktisch nie vorkommen) faellt dies konservativ auf den vollen
+    /// Track zurueck statt Erfahrenen-Verhalten zu unterstellen.
+    private var isFullBaselineTrack: Bool {
+        resolvedExperienceTrack != .experienced
+    }
+
+    @ViewBuilder
+    private func baselineCapturedSummary(_ result: BaselineAssessment) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label {
+                Text("baseline.step.done.title", bundle: .module)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+            }
+            .font(.headline)
+            .foregroundStyle(.green)
+
+            Button {
+                baselineEntryMode = isFullBaselineTrack ? .guidedTest : .selfAssessment
+                showingBaselineCheck = true
+            } label: {
+                Text("baseline.step.done.redo", bundle: .module)
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.green.opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// Einmalige Action-Zeile im selben visuellen Stil wie `coachingCard`,
+    /// aber ohne persistente Selektion — jeder Tap oeffnet direkt das Sheet
+    /// bzw. springt weiter, es gibt keinen "ausgewaehlten" Zustand.
+    /// UX-Fix "Einladung statt Pruefung": alle drei Einstiegswege sind
+    /// gleichwertig (kein `prominent`-Flag mehr, das einen Weg optisch als
+    /// Pflicht ueber die Alternativen stellen wuerde) — siehe
+    /// `docs/BASELINE_CHECK_UX.md` §1.
+    private func baselineChoiceRow(
+        icon: String,
+        title: String,
+        subtitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: icon)
+                    .font(.title2)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Color.secondary.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var strengthGoalCard: some View {
+        let isSelected = trainingGoal == .hypertrophy || trainingGoal == .strength
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if !isSelected { trainingGoal = .hypertrophy }
+            } label: {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: "figure.strengthtraining.traditional")
+                        .font(.title2)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                        .frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("planBuilder.goal.strengthHypertrophy.title", bundle: .module)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        if !isSelected {
+                            Text("planBuilder.goal.strengthHypertrophy.blurb", bundle: .module)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Color.deltiqOrange)
+                            .font(.title3)
+                    }
+                }
+                .padding(14)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            if isSelected {
+                Divider().padding(.horizontal, 14)
+                Picker("Schwerpunkt", selection: Binding(
+                    get: { trainingGoal == .strength ? TrainingGoal.strength : .hypertrophy },
+                    set: { trainingGoal = $0 }
+                )) {
+                    Text("planBuilder.goal.strengthFocus.hypertrophy", bundle: .module).tag(TrainingGoal.hypertrophy)
+                    Text("planBuilder.goal.strengthFocus.strength", bundle: .module).tag(TrainingGoal.strength)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.secondary.opacity(isSelected ? 0.10 : 0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(isSelected ? Color.deltiqOrange : Color.secondary.opacity(0.25), lineWidth: isSelected ? 1.5 : 1))
+    }
+
     private func coachingCard(
         title: String,
         description: String? = nil,
@@ -2217,6 +2426,7 @@ public struct OnboardingView: View {
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
         profile.equipmentProfile = individualEquipmentProfile
+        profile.trainingFocus = trainingFocus
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
         profile.trainingFocus = trainingFocus
         profile.weeklyWorkoutGoal = weeklyGoal
