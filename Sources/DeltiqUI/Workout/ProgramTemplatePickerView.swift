@@ -19,6 +19,8 @@ public struct ProgramTemplatePickerView: View {
     @Query private var profiles: [UserBodyProfile]
 
     @State private var saveErrorMessage: String?
+    @State private var envFilter: EnvironmentType? = nil
+    @State private var levelFilter: ExperienceLevel? = nil
 
     public init() {}
 
@@ -35,6 +37,7 @@ public struct ProgramTemplatePickerView: View {
                     title: String(localized: "picker.plan.title", bundle: .module),
                     onBack: { dismiss() }
                 )
+                filterRow
                 List {
                     ForEach(groupedTemplates, id: \.focus) { group in
                         Section {
@@ -61,12 +64,6 @@ public struct ProgramTemplatePickerView: View {
                         }
                     }
 
-                    Section {
-                        EmptyView()
-                    } footer: {
-                        Text(String(format: String(localized: "picker.plan.filterFootnote", bundle: .module), userEnvironmentLabel))
-                            .font(.footnote)
-                    }
                 }
                 .scrollContentBackground(.hidden)
             }
@@ -101,27 +98,51 @@ public struct ProgramTemplatePickerView: View {
         }
     }
 
-    /// Filtert nach `profile.environment`. Smart-Onboarding-Epic Phase 6
-    /// (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md §3): dieselbe Lockerung
-    /// wie `PlanMatchmaker.envMatches` — `.noEquipment` sieht jetzt auch
-    /// Home-Gym-getaggte Templates (die konkrete Ausfuehrbarkeit entscheidet
-    /// weiterhin die Equipment-Pruefung in der Vorschau, nicht dieser reine
-    /// Orts-Filter):
-    ///   - gym: alle Templates
-    ///   - homeGym/noEquipment: homeGym + noEquipment
-    /// Falls noch kein Profil existiert (sollte hier eigentlich nicht passieren
-    /// — Profil ist Voraussetzung fuer MainTabView), fallen wir auf alle Plaene
-    /// zurueck statt eine leere Liste zu zeigen.
     private var filteredTemplates: [ProgramTemplate] {
-        guard let env = profiles.first?.environment else { return ProgramTemplates.all }
-        return ProgramTemplates.all.filter { template in
-            switch env {
-            case .gym:
-                return true
-            case .homeGym, .noEquipment:
-                return template.targetEnvironment == .homeGym || template.targetEnvironment == .noEquipment
+        var result = ProgramTemplates.all
+        if let env = envFilter {
+            result = result.filter { $0.targetEnvironment == env }
+        }
+        if let level = levelFilter {
+            result = result.filter { $0.targetExperience.contains(level) }
+        }
+        return result
+    }
+
+    private var filterRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                filterChip(label: String(localized: "picker.plan.filter.all", bundle: .module), isSelected: envFilter == nil) { envFilter = nil }
+                ForEach(EnvironmentType.allCases, id: \.self) { env in
+                    filterChip(label: String(localized: env.localizedName), isSelected: envFilter == env) { envFilter = env }
+                }
+                Color.Deltiq.divider.frame(width: 1, height: 20)
+                filterChip(label: String(localized: "picker.plan.filter.all", bundle: .module), isSelected: levelFilter == nil) { levelFilter = nil }
+                ForEach(ExperienceLevel.allCases, id: \.self) { level in
+                    filterChip(label: String(localized: level.localizedName), isSelected: levelFilter == level) { levelFilter = level }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+        .onAppear {
+            if envFilter == nil, let env = profiles.first?.environment {
+                envFilter = env
             }
         }
+    }
+
+    private func filterChip(label: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(isSelected ? Color.deltiqOrange : Color.Deltiq.surface)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
@@ -137,16 +158,6 @@ public struct ProgramTemplatePickerView: View {
             individualProfile: profiles.first?.equipmentProfile ?? UserEquipmentProfile(),
             confirmedComplete: profiles.first?.equipmentProfileConfirmedComplete ?? false
         )
-    }
-
-    private var userEnvironmentLabel: String {
-        guard let env = profiles.first?.environment else {
-            return String(localized: "environment.allFallback", bundle: .module)
-        }
-        // LocalizedStringResource → String via String(localized:) — Text-Inter-
-        // polation wuerde es direkt nehmen, aber wir bauen hier einen reinen
-        // String fuer die Section-Footer-Interpolation.
-        return String(localized: env.localizedName)
     }
 
     private func instantiate(_ template: ProgramTemplate, selection: ResolvedPlanSelection) {
