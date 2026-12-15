@@ -35,6 +35,7 @@ public enum ExerciseSecondaryMuscles {
             ("leg press", [.hamstrings, .glutes, .calves]),
             ("45 leg press", [.glutes, .quads, .hamstrings, .calves]),
             ("smith machine leg press", [.glutes, .hamstrings, .calves]),
+            ("lever alternate leg press", [.glutes, .hamstrings, .calves]),
             ("45 wide stance leg press", [.glutes, .quads, .hamstrings, .calves]),
             ("lying leg extension", [.hamstrings]),
             ("dumbbell alternating curl", [.biceps]),
