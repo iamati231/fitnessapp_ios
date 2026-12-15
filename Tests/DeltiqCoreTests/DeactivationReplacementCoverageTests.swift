@@ -37,8 +37,9 @@ final class DeactivationReplacementCoverageTests: XCTestCase {
     /// "T-Bar Row" steht NICHT hier: sein Ersatz "Barbell Bent-Over Row" hat
     /// bereits ein echtes GIF-Mapping (Datensatz 0027.gif).
     private static let pendingLicenseAllowlist: Set<String> = [
-        // Smith Machine Leg Press -> Beinpresse: Beinpresse hat (wie zuvor der
-        // Deaktivierung) noch kein eigenes GIF-Mapping.
+        // Smith Machine Leg Press -> Leg Press: Leg Press hat (wie zuvor der
+        // Deaktivierung) noch kein eigenes GIF-Mapping (das 0760.gif-Override
+        // war fachlich falsch und wurde entfernt, PR-#316-Review Punkt 1).
         "Smith Machine Leg Press",
         // Glute-Ham Raise (BW) -> Nordic Curls: Nordic Curls hat (wie zuvor der
         // Deaktivierung) noch kein eigenes GIF-Mapping.
