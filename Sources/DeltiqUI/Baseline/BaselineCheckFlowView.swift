@@ -589,7 +589,7 @@ struct BaselineCheckFlowView: View {
                     title: familyOverviewTitle(.legs),
                     cue1: String(localized: "baseline.family.legs.cue1", bundle: .module),
                     cue2: String(localized: "baseline.family.legs.cue2", bundle: .module),
-                    exerciseName: "Bodyweight Squat"
+                    exerciseName: "Goblet Squat"
                 )
                 if !isGuidedTestAllowed || legsMode == .selfAssess {
                     VStack(alignment: .leading, spacing: 10) {
@@ -677,7 +677,7 @@ struct BaselineCheckFlowView: View {
                     title: familyOverviewTitle(.pull),
                     cue1: String(localized: "baseline.family.pull.cue1", bundle: .module),
                     cue2: String(localized: "baseline.family.pull.cue2", bundle: .module),
-                    exerciseName: pullHasGymEquipment ? "Latzug (weit)" : "Assisted Pull-Up"
+                    exerciseName: pullHasGymEquipment ? "Cable Lat Pulldown Full ROM" : "Assisted Pull-Up"
                 )
                 pullBodyContent
                 modeFooter(mode: $pullMode, testAvailable: pullTestPhysicallyAvailable) {

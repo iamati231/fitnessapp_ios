@@ -480,9 +480,9 @@ public struct SettingsView: View {
     private func formattedHeight(_ cm: Double) -> String {
         if weightUnitRaw == "lbs" {
             let inches = cm / 2.54
-            return "\(inches.truncated(to: 1).formattedTwoDecimals) in"
+            return "\(inches.truncated(to: 1).formattedWeightInput()) in"
         }
-        return "\(cm.truncated(to: 1).formattedTwoDecimals) cm"
+        return "\(cm.formattedWeightInput()) cm"
     }
 
     private func formattedWeight(_ kg: Double) -> String {

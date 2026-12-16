@@ -48337,6 +48337,29 @@
         }
       }
     },
+    "picker.plan.filter.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümü"
+          }
+        }
+      }
+    },
     "picker.plan.filterFootnote": {
       "extractionState": "manual",
       "localizations": {
@@ -49983,6 +50006,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld exercises • %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld hareket • %2$@"
+          }
+        }
+      }
+    },
+    "plan.dayRow.exerciseCount.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Übung • %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld exercise • %2$@"
           }
         },
         "tr": {

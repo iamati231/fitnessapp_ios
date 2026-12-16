@@ -603,12 +603,11 @@ public struct OnboardingView: View {
                     }
                 }
             } label: {
-                Label {
-                    Text("onboarding.health.title", bundle: .module)
-                } icon: {
+                HStack(spacing: 8) {
                     Image(systemName: "heart.fill")
+                    Text("onboarding.health.title", bundle: .module)
                 }
-                    .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
