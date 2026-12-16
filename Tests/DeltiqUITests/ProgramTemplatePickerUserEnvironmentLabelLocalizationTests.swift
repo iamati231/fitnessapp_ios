@@ -23,16 +23,16 @@ final class ProgramTemplatePickerUserEnvironmentLabelLocalizationTests: XCTestCa
 
     func testUserEnvironmentLabelFallbackIsLocalizedNotHardcoded() throws {
         let text = try source
-        guard let start = text.range(of: "private var userEnvironmentLabel: String {") else {
-            return XCTFail("userEnvironmentLabel not found at the expected signature")
+        // After the filter-chips refactor, the old `userEnvironmentLabel` property was
+        // replaced by a `filterRow` that uses `picker.plan.filter.all` for the "all" chip.
+        guard let start = text.range(of: "private var filterRow: some View {") else {
+            return XCTFail("filterRow not found at the expected signature")
         }
-        guard let end = text.range(of: "\n    }", range: start.upperBound..<text.endIndex) else {
-            return XCTFail("end of userEnvironmentLabel not found")
+        guard let end = text.range(of: "\n    }\n", range: start.upperBound..<text.endIndex) else {
+            return XCTFail("end of filterRow not found")
         }
-        let body = text[start.upperBound..<end.lowerBound]
-        // Strip "//"-comments before checking: this function's own explanatory
-        // comment quotes the old hardcoded literal, which would otherwise make
-        // the .contains() check below a false positive against prose, not code.
+        let body = String(text[start.upperBound..<end.lowerBound])
+        // Strip "//"-comments before checking.
         let code = body
             .split(separator: "\n", omittingEmptySubsequences: false)
             .map { line -> Substring in
@@ -41,10 +41,10 @@ final class ProgramTemplatePickerUserEnvironmentLabelLocalizationTests: XCTestCa
             }
             .joined(separator: "\n")
 
-        XCTAssertFalse(code.contains("return \"alle\""),
-                       "the nil-environment fallback must no longer hardcode \"alle\" - other locales need their own word")
-        XCTAssertTrue(code.contains("environment.allFallback"),
-                      "the fallback must use a localized catalog key, matching every other string in this file")
+        XCTAssertFalse(code.contains("\"alle\"") || code.contains("\"Alle\""),
+                       "the all-filter chip must not hardcode a German literal - other locales need their own word")
+        XCTAssertTrue(code.contains("picker.plan.filter.all"),
+                      "the all-filter chip must use the localized catalog key picker.plan.filter.all")
     }
 
     func testCatalogHasAllFallbackKeyForAllThreeLocales() throws {
