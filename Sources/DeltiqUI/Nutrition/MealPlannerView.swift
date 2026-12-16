@@ -736,6 +736,7 @@ public struct MealPlannerView: View {
                     warning: plan.insufficientSelectionWarning,
                     in: modelContext
                 )
+                try modelContext.save()
             } catch {
                 // upsertGenerated kann werfen, bevor es die eben eingefuegten
                 // Assignments einem Plan zuweist (z.B. fetchOrCreate) - sonst
