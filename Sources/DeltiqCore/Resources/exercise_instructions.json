@@ -10303,5 +10303,897 @@
       "Kollarınızı düzleştirerek kendinizi başlangıç ​​pozisyonuna doğru itin.",
       "İstenilen sayıda tekrar için tekrarlayın."
     ]
+  },
+  "alternate heel toucher": {
+    "de": [
+      "Lege dich auf den Rücken, Knie gebeugt, Füße flach auf dem Boden.",
+      "Strecke die Arme gerade zur Seite, parallel zum Boden.",
+      "Spanne die Bauchmuskeln an, hebe die Schultern vom Boden ab und greife mit der rechten Hand zur rechten Ferse.",
+      "Kehre in die Ausgangsposition zurück und wiederhole auf der linken Seite.",
+      "Wechsle die Seiten für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Lie flat on your back with your knees bent and feet flat on the ground.",
+      "Extend your arms straight out to the sides, parallel to the ground.",
+      "Engaging your abs, lift your shoulders off the ground and reach your right hand towards your right heel.",
+      "Return to the starting position and repeat on the left side, reaching your left hand towards your left heel.",
+      "Continue alternating sides for the desired number of repetitions."
+    ],
+    "tr": [
+      "Dizleriniz bükülü ve ayaklarınız yere düz basacak şekilde sırt üstü yatın.",
+      "Kollarınızı yere paralel olarak yanlara doğru uzatın.",
+      "Karın kaslarınızı devreye sokarak omuzlarınızı yerden kaldırın ve sağ elinizi sağ topuğunuza doğru uzatın.",
+      "Başlangıç pozisyonuna dönün ve sol elinizi sol topuğunuza doğru uzatarak sol tarafta tekrarlayın.",
+      "İstenilen tekrar sayısı için alternatif taraflara devam edin."
+    ]
+  },
+  "band hip thrust kneeling": {
+    "de": [
+      "Knie auf dem Boden, Knie hüftbreit auseinander, Füße gebeugt.",
+      "Lege das Widerstandsband um die Oberschenkel, direkt über den Knien.",
+      "Lege die Hände auf die Hüften oder strecke sie zur Balance nach vorne.",
+      "Spanne Gesäß- und Rumpfmuskeln an.",
+      "Schiebe die Hüfte nach vorne und spanne das Gesäß an, hebe die Knie vom Boden, bis die Oberschenkel parallel zum Boden sind.",
+      "Halte kurz inne, dann senke die Knie langsam zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Start by kneeling on the ground with your knees hip-width apart and your feet flexed.",
+      "Wrap the resistance band around your thighs, just above your knees.",
+      "Place your hands on your hips or extend them out in front of you for balance.",
+      "Engage your glutes and core muscles.",
+      "Push your hips forward and squeeze your glutes as you lift your knees off the ground, extending your hips until your thighs are parallel to the ground.",
+      "Hold the position for a moment, then slowly lower your knees back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Dizleriniz kalça genişliğinde açık ve ayaklarınız bükülü olacak şekilde yere diz çökerek başlayın.",
+      "Direnç bandını uyluklarınızın etrafına, dizlerinizin hemen üstüne sarın.",
+      "Dengenizi sağlamak için ellerinizi kalçalarınıza koyun veya önünüze doğru uzatın.",
+      "Kalçalarınızı ve göbek kaslarınızı çalıştırın.",
+      "Kalçalarınızı öne doğru itin ve dizlerinizi yerden kaldırırken kalça kaslarınızı sıkın, kalçalarınızı uyluklarınız yere paralel oluncaya kadar uzatın.",
+      "Bir süre bu pozisyonda kalın, ardından dizlerinizi yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "band seated hip abduction": {
+    "de": [
+      "Setze dich aufrecht auf einen Stuhl oder eine Bank, Füße flach auf dem Boden.",
+      "Lege das Widerstandsband um die Oberschenkel, direkt über den Knien.",
+      "Stütze dich seitlich am Stuhl ab.",
+      "Spanne die Abduktoren (äußere Oberschenkelmuskulatur) an und drücke die Knie langsam auseinander gegen den Widerstand des Bandes.",
+      "Halte kurz inne, dann führe die Knie langsam wieder zusammen.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Sit on a chair or bench with your back straight and feet flat on the ground.",
+      "Wrap the resistance band around your thighs, just above your knees.",
+      "Place your hands on the sides of the chair or bench for support.",
+      "Engage your abductors (outer thigh muscles) and slowly push your knees apart, against the resistance of the band.",
+      "Pause for a moment at the end of the movement, then slowly bring your knees back together.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Sırtınız düz ve ayaklarınız yere düz basacak şekilde bir sandalyeye veya bankta oturun.",
+      "Direnç bandını uyluklarınızın etrafına, dizlerinizin hemen üstüne sarın.",
+      "Destek için ellerinizi sandalyenin veya bankın yanlarına koyun.",
+      "Kaçıran kaslarınızı (uyluğun dış kasları) devreye sokun ve bandın direncine karşı dizlerinizi yavaşça birbirinden ayırın.",
+      "Hareketin sonunda bir süre duraklayın ve ardından dizlerinizi yavaşça tekrar bir araya getirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "barbell box squat": {
+    "de": [
+      "Stelle die Langhantel im Squat-Rack auf Brusthöhe ein.",
+      "Stehe mit dem Rücken zum Rack, Füße schulterbreit auseinander.",
+      "Beuge die Knie und gehe in die Kniebeuge-Position, Rücken gerade, Brust hoch.",
+      "Greife die Stange mit einem Obergriff, etwas breiter als schulterbreit.",
+      "Hebe die Stange aus dem Rack und trete einen Schritt zurück.",
+      "Senke den Körper in die Kniebeuge, Knie in Linie mit den Zehen.",
+      "Halte kurz am tiefsten Punkt inne, dann drücke durch die Fersen zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Set up a barbell on a squat rack at chest height.",
+      "Stand facing away from the rack, with your feet shoulder-width apart.",
+      "Bend your knees and lower your body down into a squat position, keeping your back straight and chest up.",
+      "Grasp the barbell with an overhand grip, slightly wider than shoulder-width apart.",
+      "Lift the barbell off the rack and step back, ensuring your feet are still shoulder-width apart.",
+      "Lower your body down into a squat, keeping your knees in line with your toes.",
+      "Pause for a moment at the bottom, then push through your heels to return to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Göğüs yüksekliğinde bir squat rack üzerine halter yerleştirin.",
+      "Ayaklarınız omuz genişliğinde açık olacak şekilde raftan uzağa bakacak şekilde durun.",
+      "Dizlerinizi bükün ve sırtınızı dik ve göğsünüzü yukarıda tutarak vücudunuzu çömelme pozisyonuna indirin.",
+      "Halteri omuz genişliğinden biraz daha geniş olacak şekilde üstten kavrayın.",
+      "Halteri raftan kaldırın ve geriye doğru bir adım atın.",
+      "Dizlerinizi ayak parmaklarınızla aynı hizada tutarak vücudunuzu çömelme pozisyonuna indirin.",
+      "Altta bir an duraklayın, ardından başlangıç pozisyonuna dönmek için topuklarınızı itin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "barbell glute bridge on bench": {
+    "de": [
+      "Setze dich an die Kante einer Bank, Oberkörper dagegen gelehnt, Füße hüftbreit flach auf dem Boden.",
+      "Lege die Langhantel über die Hüften und halte sie mit beiden Händen fest.",
+      "Spanne Gesäß und Rumpf an, drücke durch die Fersen und hebe die Hüfte von der Bank, bis Knie, Hüfte und Schultern eine gerade Linie bilden.",
+      "Halte kurz am höchsten Punkt inne und spanne das Gesäß.",
+      "Senke die Hüfte langsam zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Start by sitting on the edge of a bench with your upper back resting against it and your feet flat on the ground, hip-width apart.",
+      "Place a barbell across your hips, holding it securely with both hands.",
+      "Engage your glutes and core muscles, then press through your heels to lift your hips off the bench, creating a straight line from your knees to your shoulders.",
+      "Pause for a moment at the top, squeezing your glutes.",
+      "Slowly lower your hips back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Sırtınızın üst kısmı ona dayalı ve ayaklarınız yere düz basacak şekilde, kalça genişliğinde olacak şekilde bir bankın kenarına oturarak başlayın.",
+      "Kalçalarınızın üzerine bir halter yerleştirin ve iki elinizle güvenli bir şekilde tutun.",
+      "Kalça kaslarınızı ve göbek kaslarınızı çalıştırın, ardından kalçalarınızı benchten kaldırmak için topuklarınıza basın.",
+      "Kalça kaslarınızı sıkarak tepede bir an duraklayın.",
+      "Kalçalarınızı yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "barbell hip thrust on bench": {
+    "de": [
+      "Setze dich an die Kante einer Bank, Oberkörper dagegen gelehnt, Füße hüftbreit flach auf dem Boden.",
+      "Lege die Langhantel über die Hüften und halte sie mit beiden Händen fest.",
+      "Spanne Gesäß und Rumpf an, drücke durch die Fersen und hebe die Hüfte an, bis Knie, Hüfte und Schultern eine gerade Linie bilden.",
+      "Halte kurz am höchsten Punkt inne und spanne das Gesäß.",
+      "Senke die Hüfte langsam zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Start by sitting on the edge of a bench with your upper back resting against it and your feet flat on the ground, hip-width apart.",
+      "Place a barbell across your hips, holding it securely with both hands.",
+      "Engage your glutes and core muscles, then press through your heels to lift your hips off the bench, creating a straight line from your knees to your shoulders.",
+      "Pause for a moment at the top, squeezing your glutes.",
+      "Slowly lower your hips back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Sırtınızın üst kısmı ona dayalı ve ayaklarınız yere düz basacak şekilde, kalça genişliğinde olacak şekilde bir bankın kenarına oturarak başlayın.",
+      "Kalçalarınızın üzerine bir halter yerleştirin ve iki elinizle güvenli bir şekilde tutun.",
+      "Kalça kaslarınızı ve göbek kaslarınızı çalıştırın, ardından kalçalarınızı benchten kaldırmak için topuklarınıza basın.",
+      "Kalça kaslarınızı sıkarak tepede bir an duraklayın.",
+      "Kalçalarınızı yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "bench dip": {
+    "de": [
+      "Setze dich auf die Kante einer Bank oder eines Stuhls und greife mit den Händen den Rand neben den Hüften.",
+      "Schiebe das Gesäß von der Bank und strecke die Beine vor dir, Fersen auf dem Boden.",
+      "Beuge die Ellbogen und senke den Körper Richtung Boden, Rücken bleibt nah an der Bank.",
+      "Halte kurz am tiefsten Punkt inne, dann drücke dich zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Sit on the edge of a bench or chair with your hands gripping the edge next to your hips.",
+      "Slide your butt off the bench and straighten your legs in front of you, keeping your heels on the ground.",
+      "Bend your elbows and lower your body towards the ground, keeping your back close to the bench.",
+      "Pause for a moment at the bottom, then push yourself back up to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Elleriniz kalçalarınızın yanındaki kenarı kavrayarak bir bankın veya sandalyenin kenarına oturun.",
+      "Kıçınızı benchten kaydırın ve topuklarınızı yerde tutarak bacaklarınızı önünüzde düzleştirin.",
+      "Dirseklerinizi bükün ve sırtınızı benche yakın tutarak vücudunuzu yere doğru indirin.",
+      "Altta bir an duraklayın, ardından kendinizi başlangıç pozisyonuna doğru itin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "bodyweight hip thrust": {
+    "de": [
+      "Lege den Oberkörper gegen eine Bank oder erhöhte Fläche, Knie gebeugt, Füße flach auf dem Boden.",
+      "Spanne Gesäß und Rumpf an.",
+      "Drücke durch die Fersen und hebe die Hüfte an, bis Knie, Hüfte und Schultern eine gerade Linie bilden.",
+      "Halte kurz am höchsten Punkt inne und spanne das Gesäß.",
+      "Senke die Hüfte kontrolliert zurück ab.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Rest your upper back against a bench or elevated surface with knees bent and feet flat on the ground.",
+      "Engage your glutes and core.",
+      "Drive through your heels to lift your hips up until your knees, hips and shoulders form a straight line.",
+      "Pause at the top and squeeze your glutes.",
+      "Slowly lower your hips back down.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Üst sırtınızı bir banka veya yükseltilmiş bir yüzeye yaslayın, dizleriniz bükülü ve ayaklarınız yere düz.",
+      "Kalçalarınızı ve göbek kaslarınızı devreye sokun.",
+      "Kalçalarınızı dizleriniz, kalçalarınız ve omuzlarınız düz bir çizgi oluşturana kadar topuklarınıza basarak kaldırın.",
+      "Üst noktada bir an duraklayın ve kalça kaslarınızı sıkın.",
+      "Kalçalarınızı yavaşça indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "bodyweight squat": {
+    "de": [
+      "Stehe schulterbreit hin, Zehen leicht nach außen gedreht.",
+      "Strecke die Arme zur Balance nach vorne.",
+      "Beuge die Knie und schiebe die Hüfte nach hinten, Brust bleibt aufrecht.",
+      "Senke den Körper, bis die Oberschenkel parallel zum Boden sind oder so tief wie möglich.",
+      "Drücke durch die Fersen zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand with your feet shoulder-width apart, toes pointed slightly outward.",
+      "Extend your arms forward for balance.",
+      "Bend your knees and push your hips back, keeping your chest up.",
+      "Lower your body until your thighs are parallel to the floor or as far as comfortable.",
+      "Push through your heels to return to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Ayaklarınız omuz genişliğinde, ayak parmaklarınız hafifçe dışarı dönük şekilde durun.",
+      "Denge için kollarınızı öne uzatın.",
+      "Dizlerinizi bükün ve kalçalarınızı geriye doğru itin, göğsünüzü yukarıda tutun.",
+      "Uyluklarınız yere paralel olana veya mümkün olduğunca derin olana kadar vücudunuzu indirin.",
+      "Başlangıç pozisyonuna dönmek için topuklarınıza basın.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "cable rear delt row rope": {
+    "de": [
+      "Befestige einen Seilgriff an einem Kabelzug auf niedriger Position.",
+      "Stehe mit schulterbreitem Stand dem Gerät zugewandt.",
+      "Halte das Seil mit einem Obergriff, Handflächen zueinander.",
+      "Beuge die Knie leicht und beuge dich aus der Hüfte vor, Rücken gerade.",
+      "Halte die Ellbogen leicht gebeugt und ziehe das Seil zur Brust, drücke die Schulterblätter zusammen.",
+      "Halte kurz am höchsten Punkt inne, dann lass langsam zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Attach a rope handle to a low pulley cable machine.",
+      "Stand facing the machine with your feet shoulder-width apart.",
+      "Grasp the rope handle with an overhand grip, palms facing each other.",
+      "Bend your knees slightly and hinge forward at the hips, keeping your back straight.",
+      "Keep your elbows slightly bent and pull the rope towards your chest, squeezing your shoulder blades together.",
+      "Pause for a moment at the top of the movement, then slowly release the tension and return to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Alçak makaralı bir kablo makinesine bir halat sapı takın.",
+      "Ayaklarınız omuz genişliğinde açık olacak şekilde makineye dönük durun.",
+      "Halat sapını avuç içleriniz birbirine bakacak şekilde üstten kavrayın.",
+      "Dizlerinizi hafifçe bükün ve sırtınızı düz tutarak kalçalarınızdan öne doğru eğilin.",
+      "Dirseklerinizi hafifçe bükülü tutun ve kürek kemiklerinizi birbirine sıkıştırarak ipi göğsünüze doğru çekin.",
+      "Hareketin en üst noktasında bir süre duraklayın, ardından yavaş yavaş gerilimi bırakın.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "cable standing external rotation": {
+    "de": [
+      "Stehe schulterbreit, Knie leicht gebeugt.",
+      "Halte den Kabelgriff mit ausgestrecktem Arm vor dir, parallel zum Boden.",
+      "Halte den Ellbogen leicht gebeugt, Schulterblätter zurückgezogen.",
+      "Rotiere den Arm langsam nach außen, weg vom Körper, Ellbogen bleibt in Position.",
+      "Halte kurz am Endpunkt inne, dann kehre langsam zur Ausgangsposition zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand with your feet shoulder-width apart and your knees slightly bent.",
+      "Hold the cable handle with your arm extended in front of you, parallel to the ground.",
+      "Keep your elbow slightly bent and your shoulder blades pulled back.",
+      "Slowly rotate your arm outward, away from your body, while keeping your elbow in the same position.",
+      "Pause for a moment at the end of the movement, then slowly return to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Ayaklarınız omuz genişliğinde açık ve dizleriniz hafifçe bükülü şekilde ayakta durun.",
+      "Kablo tutamağını kolunuz önünüzde uzatılmış, yere paralel olacak şekilde tutun.",
+      "Dirseğinizi hafifçe bükülü ve kürek kemiklerinizi geriye çekilmiş halde tutun.",
+      "Dirseğinizi aynı pozisyonda tutarak kolunuzu yavaşça vücudunuzdan uzağa doğru döndürün.",
+      "Hareketin sonunda bir süre duraklayın ve ardından yavaşça başlangıç pozisyonuna dönün.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "curtsy squat": {
+    "de": [
+      "Stehe hüftbreit, Arme an den Seiten oder vor der Brust verschränkt.",
+      "Mache einen großen Schritt diagonal nach hinten, so dass der hintere Fuß hinter dem vorderen Fuß kreuzt.",
+      "Beuge beide Knie und senke die Hüfte Richtung Boden wie bei einem Knicks.",
+      "Halte den Rücken gerade und das vordere Knie über dem Fuß.",
+      "Drücke durch die Ferse des vorderen Fußes zurück in die Ausgangsposition.",
+      "Wechsle die Seite und wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand with your feet hip-width apart, hands on hips or clasped in front of you.",
+      "Step one foot diagonally behind you, crossing it behind your front foot.",
+      "Bend both knees and lower your hips toward the floor, like a curtsy.",
+      "Keep your back straight and your front knee aligned over your front foot.",
+      "Press through the heel of your front foot to return to the starting position.",
+      "Switch sides and repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Ayaklarınız kalça genişliğinde açık, elleriniz kalçalarınızda veya önünüzde kavuşturulmuş şekilde durun.",
+      "Bir ayağı diyagonal olarak geride, ön ayağın arkasından geçecek şekilde adım atın.",
+      "Her iki dizinizi bükün ve kalçalarınızı yere doğru indirin.",
+      "Sırtınızı dik tutun ve ön dizinizi ön ayağınızın üzerinde hizalayın.",
+      "Ön ayağınızın topuğuna basarak başlangıç pozisyonuna dönün.",
+      "Taraf değiştirin ve istenilen sayıda tekrarlayın."
+    ]
+  },
+  "dumbbell lying external rotation": {
+    "de": [
+      "Lege dich seitlich auf eine flache Bank, Oberarm am Körper, Ellbogen 90 Grad gebeugt.",
+      "Halte die Hantel mit nach unten zeigender Handfläche.",
+      "Rotiere den Unterarm langsam nach oben, so weit wie möglich, Oberarm bleibt am Körper.",
+      "Halte kurz am höchsten Punkt inne, dann senke langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen, dann Seite wechseln."
+    ],
+    "en": [
+      "Lie on your side on a flat bench with your upper arm against your side and your elbow bent 90 degrees.",
+      "Hold a dumbbell in your hand with your palm facing down.",
+      "Keeping your upper arm against your side, slowly rotate your forearm upward as far as possible.",
+      "Pause for a moment at the top, then slowly lower your forearm back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch sides."
+    ],
+    "tr": [
+      "Üst kolunuz yanınıza yaslanacak ve dirseğiniz 90 derece bükülmüş olacak şekilde düz bir bankta yanınıza yatın.",
+      "Avucunuz aşağıya bakacak şekilde elinizde bir dambıl tutun.",
+      "Üst kolunuzu yanınıza yaslayarak ön kolunuzu yavaşça mümkün olduğunca yukarı doğru döndürün.",
+      "Tepe noktasında bir an duraklayın, ardından ön kolunuzu yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen tekrar sayısı kadar tekrarlayın, ardından taraf değiştirin."
+    ]
+  },
+  "ez bar curl": {
+    "de": [
+      "Stehe aufrecht, Füße schulterbreit, halte die EZ-Stange mit Untergriff, Handflächen nach oben.",
+      "Halte die Ellbogen nah am Körper, Oberarme bleiben ruhig.",
+      "Atme aus und curle die Stange zu den Schultern hoch, spanne die Bizeps an.",
+      "Halte kurz am höchsten Punkt inne, dann senke die Stange langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand up straight with your feet shoulder-width apart and hold the ez barbell with an underhand grip, palms facing up.",
+      "Keep your elbows close to your torso and your upper arms stationary throughout the movement.",
+      "Exhale as you curl the barbell up towards your shoulders, contracting your biceps.",
+      "Pause for a moment at the top, then inhale as you slowly lower the barbell back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Ayaklarınız omuz genişliğinde açık olacak şekilde dik durun ve ez halterini avuç içleriniz yukarı bakacak şekilde alttan kavrayarak tutun.",
+      "Hareket boyunca dirseklerinizi gövdenize yakın ve üst kollarınızı sabit tutun.",
+      "Halteri omuzlarınıza doğru kıvırırken nefes verin, bisepslerinizi kasın.",
+      "Tepe noktasında bir an duraklayın, ardından halteri yavaşça başlangıç pozisyonuna indirirken nefes alın.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "jumping jack": {
+    "de": [
+      "Stehe aufrecht, Füße zusammen, Arme an den Seiten.",
+      "Springe hoch, spreize die Füße auseinander und hebe gleichzeitig die Arme über den Kopf.",
+      "Springe zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand with your feet together and your arms by your sides.",
+      "Jump up, spreading your feet apart and raising your arms above your head.",
+      "As you land, quickly jump back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Ayaklarınız bitişik ve kollarınız yanlarınızda olacak şekilde ayakta durun.",
+      "Zıplayın, ayaklarınızı birbirinden ayırın ve kollarınızı başınızın üzerine kaldırın.",
+      "Yere indiğinizde hızla başlangıç pozisyonuna geri dönün.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "landmine rotation": {
+    "de": [
+      "Stehe schulterbreit und halte die Stange mit beiden Händen vor der Brust.",
+      "Beuge die Knie leicht und rotiere den Oberkörper nach rechts, schwinge die Stange zur rechten Hüfte.",
+      "Kehre am unteren Punkt die Bewegung um und rotiere nach links, schwinge die Stange zur linken Schulter.",
+      "Setze die Drehbewegung fort, wechsle die Seiten für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand with your feet shoulder-width apart and hold the barbell with both hands in front of your chest.",
+      "Bend your knees slightly and rotate your torso to the right, swinging the barbell down towards your right hip.",
+      "As you reach the bottom of the movement, quickly reverse the motion and rotate your torso to the left, swinging the barbell up and across your body towards your left shoulder.",
+      "Continue this twisting motion, alternating sides, for the desired number of repetitions."
+    ],
+    "tr": [
+      "Ayaklarınızı omuz genişliğinde açın ve halteri iki elinizle göğsünüzün önünde tutun.",
+      "Dizlerinizi hafifçe bükün ve gövdenizi sağa döndürerek halteri sağ kalçanıza doğru sallayın.",
+      "Hareketin alt kısmına ulaştığınızda hareketi tersine çevirin ve halteri sol omzunuza doğru sallayın.",
+      "İstenilen sayıda tekrar için bu bükme hareketine devam edin."
+    ]
+  },
+  "lever alternate leg press": {
+    "de": [
+      "Stelle Sitz und Fußplattform der Maschine auf deine Körpergröße ein.",
+      "Setze dich mit dem Rücken gegen die Rückenlehne, Füße auf der Plattform.",
+      "Stütze dich seitlich an der Maschine ab.",
+      "Drücke einen Fuß gegen die Plattform und strecke das Bein nahezu vollständig.",
+      "Halte kurz inne, dann beuge das Bein langsam zurück in die Ausgangsposition.",
+      "Wiederhole mit dem anderen Bein.",
+      "Wechsle die Beine für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Adjust the seat and foot platform of the leverage machine to your desired position.",
+      "Sit on the machine with your back against the backrest and your feet on the foot platform.",
+      "Place your hands on the handles or sides of the machine for stability.",
+      "Push one foot against the foot platform, extending your leg until it is almost fully straight.",
+      "Pause for a moment, then slowly bend your leg and return to the starting position.",
+      "Repeat with the other leg.",
+      "Continue alternating legs for the desired number of repetitions."
+    ],
+    "tr": [
+      "Kaldıraç makinesinin oturma yerini ve ayak platformunu istediğiniz pozisyona ayarlayın.",
+      "Sırtınız koltuk arkalığına dayalı ve ayaklarınız ayak platformu üzerinde olacak şekilde makinenin üzerine oturun.",
+      "Dengeyi sağlamak için ellerinizi makinenin kollarına veya yanlarına yerleştirin.",
+      "Bir ayağınızı ayak platformuna doğru itin ve bacağınızı neredeyse tamamen düz olana kadar uzatın.",
+      "Bir an duraklayın, ardından bacağınızı yavaşça bükün ve başlangıç pozisyonuna dönün.",
+      "Diğer bacakla tekrarlayın.",
+      "İstenilen sayıda tekrar için bacakları değiştirerek devam edin."
+    ]
+  },
+  "lever hip extension": {
+    "de": [
+      "Stelle die Maschine auf deine Körpergröße ein und setze dich mit dem Rücken gegen die Lehne.",
+      "Platziere die Füße auf den Fußstützen und halte dich an den Griffen fest.",
+      "Spanne Gesäß und Oberschenkelrückseite an, drücke gegen die Fußstützen und strecke die Hüfte nach hinten.",
+      "Halte kurz am höchsten Punkt inne, dann senke langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Adjust the machine to fit your body and sit on it with your back against the backrest.",
+      "Place your feet on the footrests and grip the handles for stability.",
+      "Engage your glutes and hamstrings, then push against the footrests to extend your hips and raise your legs backward.",
+      "Pause for a moment at the top, then slowly lower your legs back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Makineyi vücudunuza uyacak şekilde ayarlayın ve sırtınızı koltuk arkalığına yaslayacak şekilde üzerine oturun.",
+      "Ayaklarınızı ayaklıkların üzerine yerleştirin ve dengeyi sağlamak için tutma yerlerini tutun.",
+      "Kalça kaslarınızı ve diz arkası kaslarınızı çalıştırın, ardından bacaklarınızı geriye doğru kaldırmak için ayak dayama yerlerini itin.",
+      "Tepe noktasında bir an duraklayın, ardından bacaklarınızı yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "lying leg raise": {
+    "de": [
+      "Lege dich flach auf eine Bank, Rücken auf der Fläche.",
+      "Lege die Hände unter das Gesäß zur Stabilisierung.",
+      "Halte die Beine gerade und zusammen und hebe sie bis zur Senkrechten.",
+      "Halte kurz am höchsten Punkt inne, dann senke die Beine langsam zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Lie flat on a flat bench with your back pressed against it.",
+      "Place your hands under your glutes for support.",
+      "Keep your legs straight and together, and lift them up towards the ceiling.",
+      "Pause for a moment at the top, then slowly lower your legs back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Düz bir bankın üzerine sırtınızı bastırarak düz bir şekilde uzanın.",
+      "Destek için ellerinizi kalça kaslarınızın altına yerleştirin.",
+      "Bacaklarınızı düz ve bir arada tutun ve tavana doğru kaldırın.",
+      "Tepe noktasında bir an duraklayın, ardından bacaklarınızı yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "nordic curls": {
+    "de": [
+      "Knie auf dem Boden, lasse jemanden deine Fersen festhalten oder klemme sie unter einer festen Fläche.",
+      "Halte Rücken und Gesäß gerade ausgerichtet.",
+      "Senke den Oberkörper langsam nach vorne, indem du die Oberschenkelrückseite exzentrisch arbeitest.",
+      "Stütze dich mit den Händen ab, bevor du den Boden erreichst.",
+      "Drücke dich zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Kneel on the floor and have a partner hold your heels, or secure them under a fixed surface.",
+      "Keep your back and glutes in a straight alignment.",
+      "Slowly lower your upper body forward, working the hamstrings eccentrically.",
+      "Catch yourself with your hands before reaching the floor.",
+      "Push back up to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Yere diz çökün ve bir partner topuklarınızı tutsun veya sabit bir yüzeyin altına sabitleyin.",
+      "Sırtınızı ve kalça kaslarınızı düz bir hizada tutun.",
+      "Üst vücudunuzu yavaşça öne indirin, diz arkası kaslarınızı eksantrik olarak çalıştırın.",
+      "Yere ulaşmadan ellerinizle tutunun.",
+      "Başlangıç pozisyonuna geri itin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "oblique crunch": {
+    "de": [
+      "Lege dich auf den Rücken, Knie gebeugt, Füße flach auf dem Boden.",
+      "Lege die Hände hinter den Kopf oder kreuze sie über der Brust.",
+      "Spanne die Bauchmuskeln an, hebe die Schulterblätter vom Boden und rotiere den Oberkörper zu einer Seite.",
+      "Halte kurz inne, dann senke die Schulterblätter zurück.",
+      "Wechsle bei jeder Wiederholung die Seite."
+    ],
+    "en": [
+      "Lie on your back with your knees bent and feet flat on the floor.",
+      "Place your hands behind your head or cross them over your chest.",
+      "Engage your abs and lift your shoulder blades off the floor, rotating your torso to one side.",
+      "Pause for a moment, then lower your shoulder blades back down to the floor.",
+      "Repeat on the other side, alternating sides with each repetition."
+    ],
+    "tr": [
+      "Dizleriniz bükülmüş ve ayaklarınız yere düz basacak şekilde sırt üstü yatın.",
+      "Ellerinizi başınızın arkasına koyun veya göğsünüzün üzerinde çaprazlayın.",
+      "Karın kaslarınızı devreye sokun ve gövdenizi bir tarafa çevirerek kürek kemiklerinizi yerden kaldırın.",
+      "Bir an duraklayın, ardından kürek kemiklerinizi tekrar yere indirin.",
+      "Her tekrarda tarafları değiştirerek diğer tarafta tekrarlayın."
+    ]
+  },
+  "pike push up": {
+    "de": [
+      "Beginne in einer erhöhten Liegestützposition: Hüfte hoch, Körper bildet ein umgekehrtes V.",
+      "Halte die Beine gestreckt und die Fersen möglichst flach.",
+      "Beuge die Ellbogen und senke den Kopf kontrolliert Richtung Boden zwischen den Händen.",
+      "Drücke dich zurück in die erhöhte V-Position.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Start in a push-up position, then push your hips up high to form an inverted V shape.",
+      "Keep your legs straight and heels pressed down.",
+      "Bend your elbows and lower your head towards the ground between your hands.",
+      "Push back up to the inverted V position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Şınav pozisyonunda başlayın, ardından ters V şekli oluşturmak için kalçalarınızı yukarı itin.",
+      "Bacaklarınızı düz tutun ve topuklarınızı aşağı bastırın.",
+      "Dirseklerinizi bükün ve başınızı ellerinizin arasında yere doğru indirin.",
+      "Ters V pozisyonuna geri itin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "resistance band hip thrusts on knees": {
+    "de": [
+      "Knie auf dem Boden, Knie hüftbreit auseinander, Füße gebeugt.",
+      "Lege das Widerstandsband um die Oberschenkel, direkt über den Knien.",
+      "Lege die Hände auf die Hüften oder strecke sie zur Balance nach vorne.",
+      "Spanne Gesäß und Rumpf an.",
+      "Schiebe die Hüfte nach vorne, spanne das Gesäß an und hebe die Knie vom Boden, bis die Oberschenkel parallel zum Boden sind.",
+      "Halte kurz inne, dann senke die Knie langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Start by kneeling on the ground with your knees hip-width apart and your feet flexed.",
+      "Wrap the resistance band around your thighs, just above your knees.",
+      "Place your hands on your hips or extend them out in front of you for balance.",
+      "Engage your glutes and core muscles.",
+      "Push your hips forward and squeeze your glutes as you lift your knees off the ground, extending your hips until your thighs are parallel to the ground.",
+      "Hold the position for a moment, then slowly lower your knees back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Dizleriniz kalça genişliğinde açık ve ayaklarınız bükülü olacak şekilde yere diz çökerek başlayın.",
+      "Direnç bandını uyluklarınızın etrafına, dizlerinizin hemen üstüne sarın.",
+      "Dengenizi sağlamak için ellerinizi kalçalarınıza koyun veya önünüze doğru uzatın.",
+      "Kalçalarınızı ve göbek kaslarınızı çalıştırın.",
+      "Kalçalarınızı öne doğru itin ve dizlerinizi yerden kaldırırken kalça kaslarınızı sıkın.",
+      "Bir süre bu pozisyonda kalın, ardından dizlerinizi yavaşça indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "side lying hip adduction": {
+    "de": [
+      "Lege dich seitlich hin, Beine gestreckt und übereinander.",
+      "Stütze den Kopf mit dem unteren Arm.",
+      "Spanne die Adduktoren an und hebe das obere Bein so hoch wie möglich, ohne die Hüfte zu rotieren.",
+      "Halte kurz am höchsten Punkt inne, dann senke das Bein langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen, dann Seite wechseln."
+    ],
+    "en": [
+      "Lie on your side with your legs straight and stacked on top of each other.",
+      "Place your bottom arm under your head for support.",
+      "Engage your adductors and lift your top leg as high as possible without rotating your hips or leaning backward.",
+      "Pause for a moment at the top, then slowly lower your leg back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch sides."
+    ],
+    "tr": [
+      "Bacaklarınız düz ve üst üste gelecek şekilde yan tarafınıza uzanın.",
+      "Destek için alt kolunuzu başınızın altına yerleştirin.",
+      "Addüktörlerinizi devreye sokun ve kalçalarınızı döndürmeden üstteki bacağınızı mümkün olduğu kadar yükseğe kaldırın.",
+      "Tepe noktasında bir an duraklayın, ardından bacağınızı yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen tekrar sayısı kadar tekrarlayın, ardından taraf değiştirin."
+    ]
+  },
+  "sled leg press calf raise": {
+    "de": [
+      "Stelle den Sitz der Beinpresse so ein, dass die Knie beim Aufsetzen der Füße leicht gebeugt sind.",
+      "Platziere die Füße schulterbreit auf der Plattform, Zehen nach vorne.",
+      "Löse die Sicherheitsbügel und strecke Knie und Sprunggelenke, um die Plattform wegzudrücken.",
+      "Halte kurz am höchsten Punkt inne, dann senke langsam zurück durch Beugen von Knie und Sprunggelenk.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Adjust the seat of the leg press machine so that your knees are slightly bent when your feet are on the sled.",
+      "Place your feet shoulder-width apart on the sled, with your toes pointing forward.",
+      "Release the safety handles and push the sled away from you by extending your knees and ankles.",
+      "Pause for a moment at the top of the movement, then slowly lower the sled back down by bending your knees and ankles.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Leg press makinesinin koltuğunu, ayaklarınız kızağın üzerindeyken dizleriniz hafifçe bükülecek şekilde ayarlayın.",
+      "Ayaklarınızı omuz genişliğinde, ayak parmaklarınız ileriyi gösterecek şekilde kızak üzerine yerleştirin.",
+      "Güvenlik kollarını serbest bırakın ve dizlerinizi ve ayak bileklerinizi uzatarak kızağı kendinizden uzaklaştırın.",
+      "Hareketin en üst noktasında bir an duraklayın, ardından kızağı yavaşça geri indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "sled single leg leg press": {
+    "de": [
+      "Stelle den Kabelzug auf 45-Grad-Winkel ein.",
+      "Setze dich auf die Maschine, Rücken gegen die Polsterung, Füße auf der Plattform.",
+      "Platziere einen Fuß auf der Plattform und strecke das Bein, drücke die Plattform von dir weg.",
+      "Beuge das Knie langsam und senke die Plattform zurück in die Ausgangsposition.",
+      "Wiederhole mit dem anderen Bein.",
+      "Wechsle die Beine für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Adjust the sled machine to a 45-degree angle.",
+      "Sit on the sled machine with your back against the pad and your feet on the footplate.",
+      "Place one foot on the footplate and extend your leg, pushing the sled away from you.",
+      "Slowly bend your knee and lower the sled back to the starting position.",
+      "Repeat with the other leg.",
+      "Continue alternating legs for the desired number of repetitions."
+    ],
+    "tr": [
+      "Kızak makinesini 45 derecelik açıya ayarlayın.",
+      "Sırtınız yastığa dayalı ve ayaklarınız taban plakasının üzerinde olacak şekilde kızak makinesinin üzerine oturun.",
+      "Bir ayağınızı taban plakasının üzerine koyun ve bacağınızı uzatarak kızağı kendinizden uzağa doğru itin.",
+      "Dizinizi yavaşça bükün ve kızağı başlangıç pozisyonuna indirin.",
+      "Diğer bacakla tekrarlayın.",
+      "İstenilen sayıda tekrar için bacakları değiştirerek devam edin."
+    ]
+  },
+  "smith machine bench press": {
+    "de": [
+      "Stelle die Smith-Maschine auf Brusthöhe ein.",
+      "Lege dich flach auf die Bank, Füße fest auf dem Boden.",
+      "Greife die Stange etwas breiter als schulterbreit mit Obergriff.",
+      "Hake die Stange aus und senke sie zur Brust, Ellbogen leicht eingezogen.",
+      "Halte kurz inne, wenn die Stange die Brust berührt.",
+      "Drücke die Stange zurück in die Ausgangsposition, Arme vollständig strecken.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Adjust the height of the smith machine bar to chest level.",
+      "Lie flat on the bench with your feet firmly planted on the ground.",
+      "Grip the bar with an overhand grip slightly wider than shoulder-width apart.",
+      "Unrack the bar and lower it towards your chest, keeping your elbows tucked in.",
+      "Pause for a moment when the bar touches your chest.",
+      "Push the bar back up to the starting position, fully extending your arms.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Demirci makinesi çubuğunun yüksekliğini göğüs hizasına ayarlayın.",
+      "Ayaklarınız yere sağlam basacak şekilde bankın üzerine düz bir şekilde uzanın.",
+      "Çubuğu omuz genişliğinden biraz daha geniş olacak şekilde üstten kavrayın.",
+      "Barı açın ve dirseklerinizi içeride tutarak göğsünüze doğru indirin.",
+      "Bar göğsünüze dokunduğunda bir an duraklayın.",
+      "Kollarınızı tamamen uzatarak çubuğu başlangıç pozisyonuna geri itin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "smith machine bent over row": {
+    "de": [
+      "Stelle die Smith-Maschine mit der Stange auf Hüfthöhe ein.",
+      "Stehe mit schulterbreitem Stand der Stange zugewandt.",
+      "Beuge leicht die Knie und beuge dich aus der Hüfte vor, Rücken gerade.",
+      "Greife die Stange etwas breiter als schulterbreit mit Obergriff.",
+      "Ziehe die Stange zur unteren Brust und drücke die Schulterblätter zusammen.",
+      "Halte kurz inne, dann senke langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Set up the smith machine with the bar at hip height.",
+      "Stand facing the bar with your feet shoulder-width apart.",
+      "Bend your knees slightly and hinge forward at the hips, keeping your back straight.",
+      "Grasp the bar with an overhand grip, hands slightly wider than shoulder-width apart.",
+      "Pull the bar towards your lower chest, squeezing your shoulder blades together.",
+      "Pause for a moment at the top, then slowly lower the bar back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Demirci makinesini çubuk kalça hizasında olacak şekilde kurun.",
+      "Ayaklarınız omuz genişliğinde açık olacak şekilde çubuğa dönük durun.",
+      "Dizlerinizi hafifçe bükün ve sırtınızı düz tutarak kalçalarınızdan öne doğru eğilin.",
+      "Çubuğu üstten kavrayarak, eller omuz genişliğinden biraz daha geniş olacak şekilde kavrayın.",
+      "Omuz bıçaklarınızı birbirine sıkıştırarak çubuğu göğsünüzün alt kısmına doğru çekin.",
+      "Üst noktada bir süre duraklayın, ardından çubuğu yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "smith machine deadlift": {
+    "de": [
+      "Stelle die Smith-Maschine mit der Stange auf Hüfthöhe ein.",
+      "Stehe schulterbreit, Zehen leicht nach außen.",
+      "Beuge Hüfte und Knie, Rücken gerade, Brust hoch, greife die Stange etwas breiter als schulterbreit.",
+      "Spanne den Rumpf an und strecke Hüfte und Knie, halte die Stange nah am Körper.",
+      "Stehe vollständig aufrecht.",
+      "Senke die Stange kontrolliert zurück durch Beugen von Hüfte und Knie.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Set up the smith machine with the bar at hip height.",
+      "Stand with your feet shoulder-width apart, toes pointing slightly outward.",
+      "Bend at the hips and knees, keeping your back straight and chest up, and grip the bar with an overhand grip slightly wider than shoulder-width apart.",
+      "Engage your core and lift the bar by extending your hips and knees, keeping the bar close to your body.",
+      "Stand up straight, fully extending your hips and knees.",
+      "Lower the bar back down by bending at the hips and knees, maintaining control and keeping your back straight.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Demirci makinesini çubuk kalça hizasında olacak şekilde kurun.",
+      "Ayaklarınız omuz genişliğinde açık, ayak parmaklarınız hafifçe dışarı bakacak şekilde ayakta durun.",
+      "Sırtınızı dik ve göğsünüzü yukarıda tutarak kalçalarınızı ve dizlerinizi bükün ve barı üstten kavrayın.",
+      "Merkez bölgenizi devreye sokun ve barı vücudunuza yakın tutarak kalçalarınızı ve dizlerinizi uzatarak barı kaldırın.",
+      "Kalçalarınızı ve dizlerinizi tamamen uzatarak dik durun.",
+      "Kalçalarınızı ve dizlerinizi bükerek sırtınızı düz tutarak barı geri indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "smith machine incline bench press": {
+    "de": [
+      "Stelle die Bank auf 30-45 Grad Neigung ein.",
+      "Setze dich mit dem Rücken flach gegen die Polsterung, Füße auf dem Boden.",
+      "Greife die Stange etwas breiter als schulterbreit mit Obergriff.",
+      "Hake die Stange aus und senke sie langsam zur oberen Brust, Ellbogen leicht eingezogen.",
+      "Halte kurz am tiefsten Punkt inne, dann drücke zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Adjust the bench to a 30-45 degree incline.",
+      "Sit on the bench with your back flat against the pad and feet firmly on the ground.",
+      "Grasp the barbell with an overhand grip slightly wider than shoulder-width apart.",
+      "Unrack the barbell and lower it slowly towards your upper chest, keeping your elbows slightly tucked in.",
+      "Pause for a moment at the bottom, then push the barbell back up to the starting position, fully extending your arms.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Tezgahı 30-45 derecelik bir eğime ayarlayın.",
+      "Sırtınız yastığa dayalı ve ayaklarınız yere sağlam basacak şekilde bankta oturun.",
+      "Halteri omuz genişliğinden biraz daha geniş olacak şekilde üstten kavrayın.",
+      "Halterin askısını açın ve dirseklerinizi hafifçe içeride tutarak yavaşça üst göğsünüze doğru indirin.",
+      "Altta bir an duraklayın, ardından kollarınızı tamamen uzatarak halteri başlangıç pozisyonuna doğru itin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "smith machine shrug": {
+    "de": [
+      "Stehe schulterbreit, Knie leicht gebeugt.",
+      "Greife die Stange etwas breiter als schulterbreit mit Obergriff.",
+      "Halte die Arme gestreckt und die Schultern entspannt.",
+      "Hebe die Schultern zu den Ohren und spanne die Trapezmuskulatur oben an.",
+      "Halte kurz inne, dann senke die Schultern langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand with your feet shoulder-width apart and your knees slightly bent.",
+      "Grasp the barbell with an overhand grip, hands slightly wider than shoulder-width apart.",
+      "Keep your arms straight and your shoulders relaxed.",
+      "Lift your shoulders up towards your ears, squeezing your traps at the top.",
+      "Hold for a moment, then slowly lower your shoulders back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Ayaklarınız omuz genişliğinde açık ve dizleriniz hafifçe bükülü şekilde ayakta durun.",
+      "Halteri üstten kavrayarak, eller omuz genişliğinden biraz daha geniş olacak şekilde kavrayın.",
+      "Kollarınızı düz ve omuzlarınızı rahat tutun.",
+      "Omuzlarınızı kulaklarınıza doğru kaldırın, trapezlerinizi üst kısımda sıkıştırın.",
+      "Bir süre bekleyin, ardından omuzlarınızı yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "straight leg outer hip abduction": {
+    "de": [
+      "Lege dich seitlich hin, Beine gestreckt und übereinander.",
+      "Stütze den Kopf mit dem unteren Arm.",
+      "Spanne den Rumpf an und hebe das obere Bein so hoch wie möglich, ohne die Hüfte zu rotieren.",
+      "Halte kurz am höchsten Punkt inne, dann senke das Bein langsam zurück.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen, dann Seite wechseln."
+    ],
+    "en": [
+      "Lie on your side with your legs straight and stacked on top of each other.",
+      "Place your bottom arm under your head for support.",
+      "Engage your core and lift your top leg as high as possible without rotating your hips or leaning backward.",
+      "Pause for a moment at the top, then slowly lower your leg back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch sides."
+    ],
+    "tr": [
+      "Bacaklarınız düz ve üst üste gelecek şekilde yan tarafınıza uzanın.",
+      "Destek için alt kolunuzu başınızın altına yerleştirin.",
+      "Merkez bölgenizi devreye sokun ve kalçalarınızı döndürmeden üstteki bacağınızı mümkün olduğu kadar yükseğe kaldırın.",
+      "Tepe noktasında bir an duraklayın, ardından bacağınızı yavaşça başlangıç pozisyonuna indirin.",
+      "İstenilen tekrar sayısı kadar tekrarlayın, ardından taraf değiştirin."
+    ]
+  },
+  "wall push up": {
+    "de": [
+      "Stehe etwa eine Armlänge von einer Wand entfernt.",
+      "Lege die Hände auf Schulterhöhe flach gegen die Wand, etwas breiter als schulterbreit.",
+      "Halte den Körper gerade und trete leicht zurück.",
+      "Beuge die Ellbogen und senke die Brust kontrolliert zur Wand.",
+      "Drücke zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Stand facing a wall, about arm's length away.",
+      "Place your hands on the wall at shoulder height, slightly wider than shoulder-width apart.",
+      "Step back a few feet, keeping your body straight and your feet hip-width apart.",
+      "Bend your elbows and lower your chest towards the wall, keeping your body in a straight line.",
+      "Push back up to the starting position, straightening your arms.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Yüzünüz bir duvara dönük, yaklaşık kol boyu uzakta durun.",
+      "Ellerinizi omuz hizasında, omuz genişliğinden biraz daha geniş olacak şekilde duvara dayayın.",
+      "Vücudunuzu düz ve ayaklarınızı kalça genişliğinde açarak birkaç adım geriye adım atın.",
+      "Dirseklerinizi bükün ve vücudunuzu düz bir çizgide tutarak göğsünüzü duvara doğru indirin.",
+      "Kollarınızı düzleştirerek başlangıç pozisyonuna geri dönün.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
+  },
+  "weighted cossack squat": {
+    "de": [
+      "Stehe breiter als schulterbreit, Zehen leicht nach außen.",
+      "Halte ein Gewicht mit beiden Händen vor der Brust.",
+      "Verlagere das Gewicht zur einen Seite, beuge das Knie dieser Seite und halte das andere Bein gestreckt.",
+      "Senke so tief wie möglich bei aufrechtem Oberkörper.",
+      "Drücke durch die Ferse des gebeugten Beins zurück in die Ausgangsposition.",
+      "Wechsle die Seite und wiederhole alternierend."
+    ],
+    "en": [
+      "Stand with your feet wider than shoulder-width apart and toes pointing slightly outward.",
+      "Hold a weight in front of your chest with both hands.",
+      "Shift your weight to one side and lower your body by bending the knee of the side you shifted towards, while keeping the other leg straight.",
+      "Go as low as you can while maintaining balance and keeping your chest up.",
+      "Push through the heel of the bent leg to return to the starting position.",
+      "Repeat on the other side, alternating between legs."
+    ],
+    "tr": [
+      "Ayaklarınız omuz genişliğinden daha açık ve ayak parmaklarınız hafifçe dışarı bakacak şekilde ayakta durun.",
+      "Her iki elinizle göğsünüzün önünde bir ağırlık tutun.",
+      "Ağırlığınızı bir tarafa verin ve kaydırdığınız taraftaki dizinizi bükerken diğer bacağınızı düz tutarak vücudunuzu indirin.",
+      "Dengeyi koruyarak ve göğsünüzü yukarıda tutarak mümkün olduğu kadar aşağıya inin.",
+      "Başlangıç pozisyonuna dönmek için bükülmüş bacağın topuğunu itin.",
+      "Bacaklar arasında dönüşümlü olarak diğer tarafta tekrarlayın."
+    ]
+  },
+  "weighted dips": {
+    "de": [
+      "Setze dich auf die Kante einer Bank oder eines Stuhls und greife den Rand neben den Hüften.",
+      "Schiebe das Gesäß nach vorne von der Bank, Beine vor dir ausgestreckt.",
+      "Halte den Rücken nah an der Bank, Ellbogen leicht gebeugt.",
+      "Senke den Körper, indem du die Ellbogen beugst, bis die Oberarme parallel zum Boden sind.",
+      "Drücke zurück in die Ausgangsposition.",
+      "Wiederhole für die gewünschte Anzahl an Wiederholungen."
+    ],
+    "en": [
+      "Sit on the edge of a bench or chair with your hands gripping the edge next to your hips.",
+      "Slide your butt off the front of the bench with your legs extended in front of you.",
+      "Keep your back close to the bench and your elbows slightly bent.",
+      "Lower your body by bending your elbows until your upper arms are parallel to the floor.",
+      "Push yourself back up to the starting position by straightening your arms.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "tr": [
+      "Elleriniz kalçalarınızın yanındaki kenarı kavrayarak bir bankın veya sandalyenin kenarına oturun.",
+      "Bacaklarınız önünüzde uzatılmış haldeyken kıçınızı tezgahın önünden kaydırın.",
+      "Sırtınızı benche yakın tutun ve dirsekleriniz hafifçe bükülü olsun.",
+      "Üst kollarınız yere paralel oluncaya kadar dirseklerinizi bükerek vücudunuzu indirin.",
+      "Kollarınızı düzleştirerek kendinizi başlangıç pozisyonuna doğru itin.",
+      "İstenilen sayıda tekrar için tekrarlayın."
+    ]
   }
 }
