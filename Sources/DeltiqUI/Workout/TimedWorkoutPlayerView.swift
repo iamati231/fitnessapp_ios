@@ -1776,8 +1776,19 @@ private struct EMOMPlayerView: View {
     /// Der Zeitplan haengt am START des Laufs (`elapsedSeconds`): Wer mitten im Lauf
     /// neu plant (Tab-Rueckkehr, "Training fortsetzen"), verschiebt die Signale sonst
     /// um die schon verstrichene Zeit - und fuer einen beendeten Lauf gibt es keine.
+    ///
+    /// Live-Activity-Pause-Feature: `pauseStart == nil` MUSS hier in die Guard, nicht
+    /// nur in `handleIntentCommand(.pause)` - `.onAppear` ruft diese Funktion bei JEDER
+    /// Rueckkehr auf den Tab neu auf (siehe Kommentar oben), auch waehrend eine Pause
+    /// laeuft (Tab-Wechsel sperrt die In-App-Bedienung nicht, siehe `onDisappear`). Ohne
+    /// diesen Guard wuerde ein solcher Tab-Ausflug mitten in einer Pause den Zeitplan
+    /// gegen das eingefrorene `totalElapsedSeconds` NEU aufziehen - die Benachrichtigungen
+    /// haengen aber an der Wanduhr (`Date()` + Rest-Sekunden), liefen also WAEHREND der
+    /// Pause auf, lange bevor die entsprechende Minute tatsaechlich erreicht ist. Der
+    /// `.resume`-Aufrufer (`handleIntentCommand`) loescht `pauseStart` immer VOR diesem
+    /// Aufruf, ist also von diesem Guard nicht betroffen.
     private func scheduleBackgroundSignals(audioRunning: Bool) {
-        guard timerSoundEnabled, !audioRunning, !isPastCap else { return }
+        guard timerSoundEnabled, !audioRunning, !isPastCap, pauseStart == nil else { return }
         let elapsed = totalElapsedSeconds
         Task {
             await ReminderScheduler.scheduleEMOMSignals(
