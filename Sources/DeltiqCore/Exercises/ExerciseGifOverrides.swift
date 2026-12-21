@@ -210,7 +210,6 @@ public enum ExerciseGifOverrides {
             ("zercher squat", "0127.gif"),
             ("band seated hip abduction", "3006.gif"),
             ("straight leg outer hip abductor", "1427.gif"),
-            ("barbell hip thrust on bench", "3562.gif"),
             ("band hip thrust kneeling", "3236.gif"),
             ("lever kneeling leg curl", "0582.gif"),
             ("lever seated calf raise", "0594.gif"),
