@@ -23,6 +23,7 @@ public struct MealPlannerView: View {
 
     @State private var cardSwipeOffset: [PersistentIdentifier: CGFloat] = [:]
     @State private var cardSwipeStart: [PersistentIdentifier: CGFloat] = [:]
+    @State private var cardDragIsHorizontal: [PersistentIdentifier: Bool] = [:]
     @State private var generationError: String? = nil
     @State private var regeneratingAssignment: PlannedMealAssignment? = nil
     @State private var showRegenerationError = false
@@ -504,21 +505,29 @@ public struct MealPlannerView: View {
                     }
                 }
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: 10)
+                    DragGesture(minimumDistance: 15)
                         .onChanged { value in
-                            guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                            // Lock drag axis on first movement to avoid blocking vertical scroll
+                            if cardDragIsHorizontal[assignmentID] == nil {
+                                cardDragIsHorizontal[assignmentID] = abs(value.translation.width) > abs(value.translation.height)
+                            }
+                            guard cardDragIsHorizontal[assignmentID] == true else { return }
                             if cardSwipeStart[assignmentID] == nil {
                                 cardSwipeStart[assignmentID] = cardSwipeOffset[assignmentID] ?? 0
                                 for key in cardSwipeOffset.keys where key != assignmentID {
                                     withAnimation(.spring(response: 0.3)) { cardSwipeOffset[key] = 0 }
                                     cardSwipeStart.removeValue(forKey: key)
+                                    cardDragIsHorizontal.removeValue(forKey: key)
                                 }
                             }
                             let start = cardSwipeStart[assignmentID] ?? 0
                             cardSwipeOffset[assignmentID] = max(min(start + value.translation.width, 0), -120)
                         }
                         .onEnded { _ in
+                            let wasHorizontal = cardDragIsHorizontal[assignmentID] == true
+                            cardDragIsHorizontal.removeValue(forKey: assignmentID)
                             cardSwipeStart.removeValue(forKey: assignmentID)
+                            guard wasHorizontal else { return }
                             let currentOffset = cardSwipeOffset[assignmentID] ?? 0
                             let target: CGFloat = currentOffset <= -50 ? -80 : 0
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
