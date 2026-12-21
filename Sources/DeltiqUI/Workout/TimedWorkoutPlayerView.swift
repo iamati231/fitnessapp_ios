@@ -2541,6 +2541,24 @@ private struct ForTimePlayerView: View {
         }
         DeltiqHaptics.notify(.success)
         if checkedBoxes == totalBoxes {
+            // Review-Fund (Live-Activity-Pause-Feature, Task 3): wie Circuits
+            // `completeCurrentRound()` - eine noch offene Pause wird HIER, beim
+            // Abschluss-Uebergang, aufgeraeumt, nicht erst bei `.resume`. Rechnerisch
+            // aequivalent zum alten Verhalten (das Einfrieren auf `pauseStart` VOR
+            // diesem Aufraeumen ergibt denselben Wert wie das Berechnen gegen `now`
+            // DANACH - der neue `pauseOffset` gleicht die Differenz exakt aus), aendert
+            // den gleich darunter gesetzten `finishedElapsedSeconds`-Wert also NICHT.
+            // Ohne dieses Aufraeumen bliebe `pauseStart` stehen, falls der User DANACH
+            // ueber das Zurueck-Abhaken (siehe `else`-Zweig unten) wieder "nicht fertig"
+            // wird: `syncBackground()` zeigt dann faelschlich wieder eine eingefrorene
+            // Uhr vom URSPRUENGLICHEN Pausenzeitpunkt, und ein spaeteres `.resume`
+            // wuerde `pauseOffset` um die GESAMTE seither vergangene Zeit (inklusive
+            // aller Checkbox-Interaktionen dazwischen) aufblasen statt nur um die echte
+            // Pausendauer.
+            if let start = pauseStart {
+                pauseOffset += Date().timeIntervalSince(start)
+                pauseStart = nil
+            }
             isFinished = true
             if let capSeconds, elapsedSeconds >= capSeconds {
                 // Der Deckel hatte die Zeit schon eingefroren,
