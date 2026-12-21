@@ -92,9 +92,11 @@ private enum TimedLook {
     static func accent(_ context: ActivityViewContext<TimedWorkoutAttributes>) -> Color {
         if isOutdated(context) { return .orange }
         switch context.state.content.phase {
-        case .running:  return .orange
-        case .rest:     return .cyan
-        case .finished: return .green
+        // .paused teilt sich die Farbe mit .running: ein eigenes Pausen-Aussehen
+        // der Live Activity ist Sache der Buttons-Aufgabe (Task 4), nicht dieser Aenderung.
+        case .running, .paused: return .orange
+        case .rest:             return .cyan
+        case .finished:         return .green
         }
     }
 }

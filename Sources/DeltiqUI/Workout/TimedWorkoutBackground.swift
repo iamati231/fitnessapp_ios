@@ -213,6 +213,10 @@ final class TimedWorkoutBackground {
         let phase: String
         switch content.phase {
         case .running:  phase = String(localized: "timedWorkout.running.label", bundle: .module)
+        // Wiederverwendet aus den Ausdauer-Intervallen (Paket 2): dieselbe
+        // vollstaendig uebersetzte "PAUSED"/"PAUSIERT"-Zustandswort, jetzt auch
+        // fuer den manuellen Live-Activity-Pause-Button aller Zeitformate.
+        case .paused:   phase = String(localized: "timedWorkout.enduranceIntervals.paused", bundle: .module)
         case .rest:     phase = String(localized: "timedWorkout.circuit.pauseLabel", bundle: .module)
         case .finished: phase = String(localized: "timedWorkout.forTime.finishedLabel", bundle: .module)
         }
