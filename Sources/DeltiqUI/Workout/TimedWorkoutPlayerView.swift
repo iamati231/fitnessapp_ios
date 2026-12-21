@@ -513,6 +513,14 @@ private struct AMRAPPlayerView: View {
     @State private var hasFiredLastMinuteWarning = false
     @State private var showingDiscardConfirm = false
     @State private var saveErrorMessage: String?
+    /// Live-Activity-Pause-Feature: `pauseStart` != nil waehrend eine manuelle
+    /// Pause laeuft (Live-Activity-Button), `pauseOffset` summiert die Dauer
+    /// ALLER bereits BEENDETEN Pausen dieser Session. Beide zusammen verschieben
+    /// den wirksamen Start-Anker (`effectiveStart`) nach vorne, sodass "verstrichene
+    /// Zeit" die Pausen nie mitzaehlt - ohne das wuerde der Deckel nach einer Pause
+    /// zu frueh erreicht und die Live Activity liefe der In-App-Anzeige voraus.
+    @State private var pauseOffset: TimeInterval = 0
+    @State private var pauseStart: Date?
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
     /// zerstoert, waehrend er nicht sichtbar ist (anderer Tab, dann App-Reset oder
@@ -619,6 +627,15 @@ private struct AMRAPPlayerView: View {
     // P8 Stufe-2: snapshot-first — steuert die tatsächliche Timer-Logik, nicht nur die Anzeige.
     private var capSeconds: Int { max(1, (session.contentSnapshotTimeCapMinutes ?? 15)) * 60 }
 
+    /// Live-Activity-Pause-Feature: `session.startTime`, um die Summe aller
+    /// bereits beendeten Pausen (`pauseOffset`) nach vorne verschoben - "jetzt
+    /// minus effectiveStart" ergibt direkt die verstrichene AKTIVE Zeit, ganz
+    /// ohne Pausen. Ersetzt `session.startTime` an jeder Stelle, die bisher
+    /// direkt gegen die Wanduhr gerechnet hat (Live-ANZEIGE hier, Live-Activity-
+    /// Anker in `syncBackground()`), damit beide dieselbe Rechnung teilen statt
+    /// nach einer Pause auseinanderzulaufen.
+    private var effectiveStart: Date { session.startTime.addingTimeInterval(pauseOffset) }
+
     /// Nutzer-Feedback: aus der Wanduhr abgeleitet statt Tick-fuer-Tick
     /// hochgezaehlt - `Timer.publish` pausiert komplett, sobald die App
     /// backgrounded wird (iOS haelt RunLoop-Timer fuer suspendierte Apps
@@ -627,10 +644,22 @@ private struct AMRAPPlayerView: View {
     /// der um den Vorlauf bereinigte Anker (`finishPreroll()`), also reicht
     /// die Differenz zu `Date()` - waehrend des Vorlaufs selbst (noch kein
     /// echter Start) liefert das 0.
-    private var elapsedSeconds: Int {
+    ///
+    /// Live-Activity-Pause-Feature: parametrisiert wie `EMOMPlayerView.
+    /// totalElapsedSeconds(at:)`, damit `TimelineView` unten dieselbe Formel
+    /// mit `context.date` aufrufen kann - EINE Quelle der Wahrheit statt
+    /// zweier parallel berechneter Werte (vorher rechnete die TimelineView
+    /// `liveElapsed` komplett eigenstaendig, ohne je die Pause zu sehen).
+    /// Waehrend einer laufenden Pause (`pauseStart` != nil) wird `pauseStart`
+    /// selbst statt `now` eingesetzt - das friert den Rueckgabewert exakt auf
+    /// dem Stand ein, den er beim Start der Pause hatte, unabhaengig davon wie
+    /// viel reale Zeit seither vergangen ist.
+    private func elapsedSeconds(at now: Date) -> Int {
         guard prerollRemaining == 0 else { return 0 }
-        return max(0, Int(Date().timeIntervalSince(session.startTime)))
+        let effective = pauseStart ?? now
+        return max(0, Int(effective.timeIntervalSince(effectiveStart)))
     }
+    private var elapsedSeconds: Int { elapsedSeconds(at: Date()) }
 
     private var roundsContextText: String {
         let suffix = roundsCompleted == 1 ? "one" : "other"
@@ -707,7 +736,7 @@ private struct AMRAPPlayerView: View {
                     // kein Nebeneffekt, und es gibt keine Combine-Anmeldung
                     // mehr, die vorzeitig abreissen kann.
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        let liveElapsed = max(0, Int(context.date.timeIntervalSince(session.startTime)))
+                        let liveElapsed = elapsedSeconds(at: context.date)
                         DeltiqCard(accentEdge: true) {
                             VStack(spacing: 8) {
                                 Text(PaceCalculator.formatDuration(max(0, capSeconds - liveElapsed)))
@@ -775,6 +804,14 @@ private struct AMRAPPlayerView: View {
             guard navigation.selectedTab == .plan else { return }
             background.end()
         }
+        // Live-Activity-Pause-Feature: eine Session lang EINE Anmeldung beim
+        // Relay - `WorkoutIntentRelay.subscribe()` beendet selbst eine aeltere
+        // Anmeldung, falls diese Task je neu startet (siehe dortige Doku).
+        .task {
+            for await cmd in WorkoutIntentRelay.shared.subscribe() {
+                handleIntentCommand(cmd)
+            }
+        }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
@@ -785,6 +822,11 @@ private struct AMRAPPlayerView: View {
                 }
                 return
             }
+            // Live-Activity-Pause-Feature: waehrend der Pause steht die Uhr -
+            // kein Deckel-/Warn-Check, kein Resend. `elapsedSeconds` friert zwar
+            // schon selbst ein, aber ohne diesen Guard liefe `syncBackground()`
+            // trotzdem jede Sekunde unnoetig mit.
+            guard pauseStart == nil else { return }
             guard !isFinished else { return }
             checkLastMinuteWarning()
             checkCapReached()
@@ -796,8 +838,15 @@ private struct AMRAPPlayerView: View {
         // nicht erst mit bis zu 1s Verzoegerung nachzuziehen.
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
-            checkLastMinuteWarning()
-            checkCapReached()
+            // Live-Activity-Pause-Feature: die Checks bleiben waehrend der
+            // Pause aus (sie koennten sonst faelschlich "fertig" auswerten,
+            // siehe `onReceive(tick)`) - der Resend selbst bleibt aber immer
+            // noetig, damit eine evtl. im Hintergrund gescheiterte Live
+            // Activity korrekt den eingefrorenen Stand nachholt.
+            if pauseStart == nil {
+                checkLastMinuteWarning()
+                checkCapReached()
+            }
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
@@ -904,16 +953,66 @@ private struct AMRAPPlayerView: View {
 
     /// Billig genug fuer jeden Tick: `TimedLiveContent` ist bei unveraendertem
     /// Zustand gleich, dann geht nichts an die Live Activity.
+    ///
+    /// Live-Activity-Pause-Feature: `handleIntentCommand(.pause)` laesst sich
+    /// nur anstossen, solange `!isFinished` gilt (siehe dort) - fuer AMRAP gibt
+    /// es keinen In-App-Pfad, der `isFinished` waehrend einer laufenden Pause
+    /// doch noch setzen koennte (`checkCapReached()` ist in `onReceive(tick)`/
+    /// `onChange(scenePhase)` selbst pausen-gegated), `pauseStart` und
+    /// `isFinished` schliessen sich hier also gegenseitig aus - anders als bei
+    /// `ForTimePlayerView.toggleRound()`, das auch waehrend einer Pause
+    /// abschliessen kann (dortiger Kommentar).
     private func syncBackground(resend: Bool = false) {
+        if pauseStart != nil {
+            background.sync(
+                TimedLiveContent(
+                    phase: .paused,
+                    clock: .frozen(seconds: max(0, capSeconds - elapsedSeconds)),
+                    runStart: session.startTime,
+                    runEnd: effectiveStart.addingTimeInterval(TimeInterval(capSeconds)),
+                    counter: roundsCompleted
+                ),
+                resend: resend
+            )
+            return
+        }
         background.sync(
             TimedLiveContent.amrap(
-                anchor: session.startTime,
+                anchor: effectiveStart,
                 capSeconds: capSeconds,
                 roundsCompleted: roundsCompleted,
                 now: Date()
             ),
             resend: resend
         )
+    }
+
+    /// Live-Activity-Pause-Feature: einziger Empfaenger von
+    /// `WorkoutIntentRelay`-Kommandos (siehe `.task` oben). `.pause`/`.resume`
+    /// spiegeln sich 1:1 in `EMOMPlayerView`/`ForTimePlayerView`/
+    /// `CircuitPlayerView` - gemeinsamer Code waere hier eine Abstraktion ueber
+    /// vier formatspezifische `syncBackground()`-Implementierungen, die sich
+    /// nicht lohnt (siehe Datei-Kopfkommentar zu "kein gemeinsamer Code" beim
+    /// Hintergrund-Start).
+    @MainActor
+    private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        switch cmd {
+        case .pause:
+            // Waehrend des Vorlaufs gibt es noch keinen `session.startTime`-
+            // Lauf, der pausiert werden koennte; nach `isFinished` zeigt
+            // `finishBar` schon die Wiederholungs-Erfassung - ein Pause-Button
+            // sollte dort laut Widget-Design (Task 4) gar nicht mehr erscheinen.
+            guard pauseStart == nil, prerollRemaining == 0, !isFinished else { return }
+            pauseStart = Date()
+            syncBackground()
+        case .resume:
+            guard let start = pauseStart else { return }
+            pauseOffset += Date().timeIntervalSince(start)
+            pauseStart = nil
+            syncBackground()
+        case .skipPhase:
+            break   // Kein Phasenwechsel bei AMRAP - nur der Zirkel-Player kennt das.
+        }
     }
 
     /// Nutzer-Feedback: `elapsedSeconds` ist Wanduhr-basiert, prueft sich
@@ -1159,6 +1258,10 @@ private struct EMOMPlayerView: View {
     /// lange Ton beim Zurueckkehren ein zweites Mal ausgeloest.
     @State private var wasBackgroundedSinceLastResync = false
     @State private var saveErrorMessage: String?
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.pauseOffset`/
+    /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
+    @State private var pauseOffset: TimeInterval = 0
+    @State private var pauseStart: Date?
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
     /// zerstoert, waehrend er nicht sichtbar ist (anderer Tab, dann App-Reset oder
@@ -1244,6 +1347,8 @@ private struct EMOMPlayerView: View {
     }
     // P8 Stufe-2: snapshot-first — steuert die tatsächliche Minuten-/Rotationslogik, nicht nur die Anzeige.
     private var totalMinutes: Int { max(1, session.contentSnapshotTimeCapMinutes ?? 12) }
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.effectiveStart`.
+    private var effectiveStart: Date { session.startTime.addingTimeInterval(pauseOffset) }
     /// Nutzer-Feedback: aus der Wanduhr abgeleitet statt Tick-fuer-Tick
     /// hochgezaehlt - gleiches Muster wie bei AMRAP/Auf Zeit. `Timer.publish`
     /// pausiert komplett im Hintergrund, ein Akkumulator wuerde die
@@ -1257,9 +1362,15 @@ private struct EMOMPlayerView: View {
     /// Implementierungen. Die unparametrisierte `totalElapsedSeconds`
     /// bleibt fuer alle bestehenden, nicht-visuellen Aufrufstellen
     /// (Deckel-Check, Ton-Logik) unveraendert bestehen.
+    ///
+    /// Live-Activity-Pause-Feature: `effectiveStart` statt `session.startTime`
+    /// als Anker (siehe dort), dazu friert eine laufende Pause (`pauseStart`
+    /// != nil) den Rueckgabewert ein - `pauseStart` ersetzt dann `now` in der
+    /// Differenz, exakt wie bei `AMRAPPlayerView.elapsedSeconds(at:)`.
     private func totalElapsedSeconds(at now: Date) -> Int {
         guard prerollRemaining == 0 else { return 0 }
-        return max(0, Int(now.timeIntervalSince(session.startTime)))
+        let effective = pauseStart ?? now
+        return max(0, Int(effective.timeIntervalSince(effectiveStart)))
     }
     private var currentMinute: Int { currentMinute(elapsed: totalElapsedSeconds) }
     private func currentMinute(elapsed: Int) -> Int {
@@ -1426,6 +1537,13 @@ private struct EMOMPlayerView: View {
             guard navigation.selectedTab == .plan else { return }
             background.end()
         }
+        // Live-Activity-Pause-Feature: siehe `AMRAPPlayerView`s identische
+        // `.task`-Anmeldung.
+        .task {
+            for await cmd in WorkoutIntentRelay.shared.subscribe() {
+                handleIntentCommand(cmd)
+            }
+        }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
@@ -1436,6 +1554,9 @@ private struct EMOMPlayerView: View {
                 }
                 return
             }
+            // Live-Activity-Pause-Feature: waehrend der Pause steht die Uhr -
+            // kein Minutenwechsel-Check, kein Pieps, kein Resend.
+            guard pauseStart == nil else { return }
             guard !isFinished else { return }
             // Zehn Signaltoene ab 0:10 (Nutzerwunsch, vorher nur die letzten
             // drei) - kuendigt den bevorstehenden Minutenwechsel deutlich
@@ -1463,7 +1584,11 @@ private struct EMOMPlayerView: View {
                 return
             }
             guard newPhase == .active else { return }
-            resyncMinuteState()
+            // Live-Activity-Pause-Feature: wie bei AMRAP - der Resync bleibt
+            // waehrend der Pause aus, der Resend laeuft trotzdem immer.
+            if pauseStart == nil {
+                resyncMinuteState()
+            }
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
@@ -1568,16 +1693,68 @@ private struct EMOMPlayerView: View {
 
     /// Billig genug fuer jeden Tick: `TimedLiveContent` ist innerhalb einer Minute
     /// gleich, nur der Minutenwechsel schickt ein Update an die Live Activity.
+    ///
+    /// Live-Activity-Pause-Feature: `currentMinute`/`remainingInMinute` lesen
+    /// beide bereits `totalElapsedSeconds` (ohne Argument), das selbst schon
+    /// pausen-bewusst ist (siehe dort) - sie frieren also von selbst mit ein,
+    /// ohne hier eine zweite Berechnung zu brauchen. `counterTotal` MUSS
+    /// mitgeschickt werden: `TimedWorkoutBackground.texts(for:content:)` liest
+    /// `counterTotal ?? counter` fuer den "Minute X / Y"-Text - ohne das wuerde
+    /// die Live Activity waehrend der Pause faelschlich "X / X" zeigen.
     private func syncBackground(resend: Bool = false) {
+        if pauseStart != nil {
+            background.sync(
+                TimedLiveContent(
+                    phase: .paused,
+                    clock: .frozen(seconds: remainingInMinute),
+                    runStart: session.startTime,
+                    runEnd: effectiveStart.addingTimeInterval(TimeInterval(totalMinutes * 60)),
+                    counter: currentMinute,
+                    counterTotal: totalMinutes
+                ),
+                resend: resend
+            )
+            return
+        }
         background.sync(
             TimedLiveContent.emom(
-                anchor: session.startTime,
+                anchor: effectiveStart,
                 totalMinutes: totalMinutes,
                 exerciseNames: exercises.map(\.displayName),
                 now: Date()
             ),
             resend: resend
         )
+    }
+
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.handleIntentCommand`
+    /// fuer das Grundmuster. EMOM-Besonderheit: `.pause`/`.resume` muessen
+    /// zusaetzlich die vorausgeplanten Minuten-Benachrichtigungen (siehe
+    /// `scheduleBackgroundSignals`) anfassen - deren Zeitplan haengt am
+    /// Sekunden-Offset seit Lauf-Start und wird durch eine Pause falsch, wenn
+    /// kein Hintergrund-Audio laeuft (der einzige Fall, in dem sie ueberhaupt
+    /// aktiv sind). `.pause` raeumt sie ab (sonst feuert waehrend der Pause
+    /// noch der alte, jetzt falsche Plan), `.resume` plant sie mit dem neuen,
+    /// pausenbereinigten `totalElapsedSeconds` neu - `scheduleBackgroundSignals`
+    /// ruft intern selbst `cancelEMOMSignals()` vor dem Neuplanen auf und ist
+    /// bei laufendem Hintergrund-Audio / deaktiviertem Ton ohnehin ein No-op.
+    @MainActor
+    private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        switch cmd {
+        case .pause:
+            guard pauseStart == nil, prerollRemaining == 0, !isFinished else { return }
+            pauseStart = Date()
+            Task { await ReminderScheduler.cancelEMOMSignals() }
+            syncBackground()
+        case .resume:
+            guard let start = pauseStart else { return }
+            pauseOffset += Date().timeIntervalSince(start)
+            pauseStart = nil
+            scheduleBackgroundSignals(audioRunning: TimedWorkoutBackground.shared.isAudioRunning)
+            syncBackground()
+        case .skipPhase:
+            break   // Kein Phasenwechsel bei EMOM - nur der Zirkel-Player kennt das.
+        }
     }
 
     /// README 2.9 Phase 4: Alle Minutentrigger im Voraus planen, nicht erst
@@ -1764,6 +1941,10 @@ private struct ForTimePlayerView: View {
     @State private var finishedElapsedSeconds: Int?
     @State private var showingDiscardConfirm = false
     @State private var saveErrorMessage: String?
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.pauseOffset`/
+    /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
+    @State private var pauseOffset: TimeInterval = 0
+    @State private var pauseStart: Date?
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
     /// zerstoert, waehrend er nicht sichtbar ist (anderer Tab, dann App-Reset oder
@@ -1903,14 +2084,24 @@ private struct ForTimePlayerView: View {
         resolvedExercises.first { $0.exercise.persistentModelID == exercise.persistentModelID }?.entry
             ?? TrainingDayContentSnapshotWriter.snapshotEntry(for: exercise)
     }
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.effectiveStart`.
+    private var effectiveStart: Date { session.startTime.addingTimeInterval(pauseOffset) }
     /// Nutzer-Feedback: aus der Wanduhr abgeleitet statt Tick-fuer-Tick
     /// hochgezaehlt - gleiches Muster wie bei AMRAP (siehe dortiger
     /// Kommentar): `Timer.publish` pausiert komplett im Hintergrund, ein
     /// Akkumulator wuerde die verpassten Sekunden verschlucken.
-    private var elapsedSeconds: Int {
+    ///
+    /// Live-Activity-Pause-Feature: `effectiveStart` statt `session.startTime`,
+    /// und eine laufende Pause (`pauseStart` != nil) friert den Wert ein -
+    /// identische Formel zu `AMRAPPlayerView.elapsedSeconds(at:)`. Geteilt mit
+    /// `resultElapsedSeconds(at:)` unten statt einer zweiten, parallelen
+    /// Pausen-Rechnung dort.
+    private func elapsedSeconds(at now: Date) -> Int {
         guard prerollRemaining == 0 else { return 0 }
-        return max(0, Int(Date().timeIntervalSince(session.startTime)))
+        let effective = pauseStart ?? now
+        return max(0, Int(effective.timeIntervalSince(effectiveStart)))
     }
+    private var elapsedSeconds: Int { elapsedSeconds(at: Date()) }
     /// Verifikation (Workflow-Nachtrag): das eigentliche Ergebnis - fuer
     /// Anzeige NACH Abschluss und fuer `saveNow()` - ist der eingefrorene
     /// Schnappschuss, sobald einer existiert, sonst die laufende Wanduhr.
@@ -1922,10 +2113,7 @@ private struct ForTimePlayerView: View {
     /// der eingefrorene Schnappschuss (falls vorhanden) hat weiterhin
     /// Vorrang vor jeder Wanduhr-Ablesung, live oder nicht.
     private func resultElapsedSeconds(at now: Date) -> Int {
-        guard let finishedElapsedSeconds else {
-            guard prerollRemaining == 0 else { return 0 }
-            return max(0, Int(now.timeIntervalSince(session.startTime)))
-        }
+        guard let finishedElapsedSeconds else { return elapsedSeconds(at: now) }
         return finishedElapsedSeconds
     }
     /// Optionaler Abbruch-Deckel - anders als AMRAP/EMOM ist bei Auf Zeit
@@ -2055,6 +2243,13 @@ private struct ForTimePlayerView: View {
             guard navigation.selectedTab == .plan else { return }
             background.end()
         }
+        // Live-Activity-Pause-Feature: siehe `AMRAPPlayerView`s identische
+        // `.task`-Anmeldung.
+        .task {
+            for await cmd in WorkoutIntentRelay.shared.subscribe() {
+                handleIntentCommand(cmd)
+            }
+        }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
@@ -2065,6 +2260,9 @@ private struct ForTimePlayerView: View {
                 }
                 return
             }
+            // Live-Activity-Pause-Feature: waehrend der Pause steht die Uhr -
+            // kein Deckel-Check, kein Resend.
+            guard pauseStart == nil else { return }
             guard !isFinished else { return }
             checkCapReached()
             syncBackground()
@@ -2074,7 +2272,11 @@ private struct ForTimePlayerView: View {
         // Muster wie bei AMRAP.
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
-            checkCapReached()
+            // Live-Activity-Pause-Feature: wie bei AMRAP - der Deckel-Check
+            // bleibt waehrend der Pause aus, der Resend laeuft immer.
+            if pauseStart == nil {
+                checkCapReached()
+            }
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
@@ -2183,10 +2385,33 @@ private struct ForTimePlayerView: View {
     /// Billig genug fuer jeden Tick: `TimedLiveContent` ist bei unveraendertem
     /// Zustand gleich (die Uhr zaehlt das System selbst), dann geht nichts an die
     /// Live Activity.
+    ///
+    /// Live-Activity-Pause-Feature: anders als bei AMRAP/EMOM kann `toggleRound()`
+    /// (Haekchen antippen) `finishedElapsedSeconds` JEDERZEIT setzen, auch waehrend
+    /// `pauseStart` != nil - Haekchen bleiben absichtlich immer antippbar, eine
+    /// Live-Activity-Pause soll die In-App-Bedienung nicht sperren. "Fertig"
+    /// muss deshalb Vorrang vor "pausiert" haben: der Guard unten greift nur,
+    /// solange NICHT schon fertig - ist `finishedElapsedSeconds` gesetzt, faellt
+    /// dieser Aufruf durch zum normalen Factory-Pfad, der ueber genau dieses
+    /// Feld ohnehin schon korrekt `.finished` meldet.
     private func syncBackground(resend: Bool = false) {
+        if finishedElapsedSeconds == nil, pauseStart != nil {
+            background.sync(
+                TimedLiveContent(
+                    phase: .paused,
+                    clock: .frozen(seconds: resultElapsedSeconds),
+                    runStart: session.startTime,
+                    runEnd: capSeconds.map { effectiveStart.addingTimeInterval(TimeInterval($0)) },
+                    counter: checkedBoxes,
+                    counterTotal: totalBoxes
+                ),
+                resend: resend
+            )
+            return
+        }
         background.sync(
             TimedLiveContent.forTime(
-                anchor: session.startTime,
+                anchor: effectiveStart,
                 capSeconds: capSeconds,
                 checkedBoxes: checkedBoxes,
                 totalBoxes: totalBoxes,
@@ -2195,6 +2420,25 @@ private struct ForTimePlayerView: View {
             ),
             resend: resend
         )
+    }
+
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.handleIntentCommand`
+    /// fuer das Grundmuster.
+    @MainActor
+    private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        switch cmd {
+        case .pause:
+            guard pauseStart == nil, prerollRemaining == 0, !isFinished else { return }
+            pauseStart = Date()
+            syncBackground()
+        case .resume:
+            guard let start = pauseStart else { return }
+            pauseOffset += Date().timeIntervalSince(start)
+            pauseStart = nil
+            syncBackground()
+        case .skipPhase:
+            break   // Kein Phasenwechsel bei Auf Zeit - nur der Zirkel-Player kennt das.
+        }
     }
 
     /// Nutzer-Feedback: `elapsedSeconds` ist Wanduhr-basiert, prueft sich
