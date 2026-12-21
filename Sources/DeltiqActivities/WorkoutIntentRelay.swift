@@ -10,7 +10,7 @@ public final class WorkoutIntentRelay {
 
     public static let shared = WorkoutIntentRelay()
 
-    public enum Command: Equatable {
+    public enum Command: Equatable, Sendable {
         case pause
         case resume
         case skipPhase
