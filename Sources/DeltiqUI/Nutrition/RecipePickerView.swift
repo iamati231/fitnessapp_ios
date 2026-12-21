@@ -17,13 +17,20 @@ struct RecipePickerView: View {
     let onSelect: (Recipe) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var searchText: String = ""
 
     private let recipeCatalog: [Recipe] = RecipeCatalogData.all
     private let foodCatalog: [FoodCatalogItem] = FoodCatalogData.all
 
     private var alternatives: [Recipe] {
-        MealPlanGenerator.eligibleRecipes(in: recipeCatalog, for: mealType, preferences: preferences)
+        let eligible = MealPlanGenerator.eligibleRecipes(in: recipeCatalog, for: mealType, preferences: preferences)
             .filter { $0.id != currentRecipeID }
+        guard !searchText.isEmpty else { return eligible }
+        let query = searchText.lowercased()
+        return eligible.filter {
+            String(localized: String.LocalizationValue($0.nameKey), bundle: .module)
+                .lowercased().contains(query)
+        }
     }
 
     var body: some View {
@@ -33,6 +40,7 @@ struct RecipePickerView: View {
                 title: String(localized: "mealPlanner.picker.title", bundle: .module),
                 onBack: { dismiss() }
             )
+            searchBar
             Group {
                 if alternatives.isEmpty {
                     emptyState
@@ -42,6 +50,30 @@ struct RecipePickerView: View {
             }
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Color.Deltiq.textSecondary)
+            TextField(
+                String(localized: "mealPlanner.picker.searchPlaceholder", bundle: .module),
+                text: $searchText
+            )
+            .autocorrectionDisabled()
+            if !searchText.isEmpty {
+                Button { searchText = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.Deltiq.textSecondary)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.Deltiq.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     private var recipeList: some View {
