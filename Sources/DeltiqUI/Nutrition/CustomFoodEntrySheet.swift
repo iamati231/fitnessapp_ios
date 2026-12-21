@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
+import Observation
 import DeltiqCore
 import DeltiqData
 
@@ -21,21 +22,22 @@ public enum CustomFoodDraftError: Error, Equatable {
 /// auf und laesst Name/Makros fuer einen erneuten Versuch unveraendert
 /// stehen (kein Datenverlust, kein falsches Erfolgs-Feedback).
 @available(iOS 17.0, macOS 14.0, *)
+@Observable
 @MainActor
-public final class CustomFoodDraft: ObservableObject {
-    @Published public var name: String
-    @Published public var kcalPer100g: Double?
-    @Published public var proteinPer100g: Double?
-    @Published public var carbsPer100g: Double?
-    @Published public var fatPer100g: Double?
+public final class CustomFoodDraft {
+    public var name: String
+    public var kcalPer100g: Double?
+    public var proteinPer100g: Double?
+    public var carbsPer100g: Double?
+    public var fatPer100g: Double?
     /// Optional — bleibt bei `nil` unangetastet. `FoodCatalogItem.supports(_:)`
     /// liest direkt `pieceWeightGrams != nil`/`densityGramsPerMl != nil`, der
     /// spaetere Mengen-Picker (`AddMealView.quantityBottomBar`) bietet ohne
     /// diese Werte also automatisch NUR Gramm an — keine eigene Logik hier
     /// noetig, siehe `NutritionCalculations.supports(_:)`.
-    @Published public var pieceWeightGrams: Double?
-    @Published public var densityGramsPerMl: Double?
-    @Published public private(set) var didSaveSuccessfully: Bool = false
+    public var pieceWeightGrams: Double?
+    public var densityGramsPerMl: Double?
+    public private(set) var didSaveSuccessfully: Bool = false
     private var savedEntry: FoodCatalogEntry?
 
     public init(name: String = "") {
@@ -104,7 +106,7 @@ struct CustomFoodEntrySheet: View {
     let onSave: (FoodCatalogEntry) -> Void
     let onCancel: () -> Void
 
-    @StateObject private var draft: CustomFoodDraft
+    @State private var draft: CustomFoodDraft
     // Doppeltap-Schutz auf UI-Ebene (zusaetzlich zu `draft.didSaveSuccessfully`
     // selbst): deaktiviert den Save-Button SOFORT beim ersten Tap, noch bevor
     // `draft.save` ueberhaupt zurueckkehrt.
@@ -115,7 +117,7 @@ struct CustomFoodEntrySheet: View {
     private let initialName: String
 
     init(prefillName: String, onSave: @escaping (FoodCatalogEntry) -> Void, onCancel: @escaping () -> Void) {
-        _draft = StateObject(wrappedValue: CustomFoodDraft(name: prefillName))
+        _draft = State(wrappedValue: CustomFoodDraft(name: prefillName))
         self.initialName = prefillName.trimmingCharacters(in: .whitespacesAndNewlines)
         self.onSave = onSave
         self.onCancel = onCancel

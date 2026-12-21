@@ -88,7 +88,7 @@ public struct AddMealView: View {
     /// online action at all) stays exactly as-is when this is `false`.
     @AppStorage("onlineFoodLookupEnabled") private var onlineFoodLookupEnabled: Bool = false
     /// Shared User-Agent for both OpenFoodFacts clients below (search + barcode).
-    private static let openFoodFactsUserAgent = "Deltiq/1.0 (a.isik@atamya.com)"
+    private static let openFoodFactsUserAgent = "Deltiq/1.0 (support@deltiq.app)"
     @StateObject private var onlineSearch = OnlineFoodSearchController(
         searcher: OpenFoodFactsSearchClient(userAgent: Self.openFoodFactsUserAgent)
     )
@@ -114,7 +114,7 @@ public struct AddMealView: View {
     // lookup reuses `onlineSearch`'s OWN preview/confirm sheet (via
     // `onlineSearch.select`), it just gets there through the camera instead
     // of a text query. Only the network call + scanner state are separate.
-    @StateObject private var barcodeLookup = BarcodeLookupController(
+    @State private var barcodeLookup = BarcodeLookupController(
         lookup: OpenFoodFactsBarcodeLookupClient(userAgent: Self.openFoodFactsUserAgent)
     )
     @State private var showingBarcodeScanner: Bool = false

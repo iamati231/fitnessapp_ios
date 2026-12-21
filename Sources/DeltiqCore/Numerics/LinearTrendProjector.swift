@@ -25,10 +25,9 @@ enum LinearTrendProjector {
         slopeClampPerWeek: Double,
         sanityRange: ClosedRange<Double>
     ) -> Double? {
-        guard points.count >= 3 else { return nil }
-
-        let firstDate = points.first!.date
-        let lastDate = points.last!.date
+        guard points.count >= 3,
+              let firstDate = points.first?.date,
+              let lastDate = points.last?.date else { return nil }
         let spanWeeks = lastDate.timeIntervalSince(firstDate) / secondsPerWeek
         guard spanWeeks >= minSpanWeeks else { return nil }
 
@@ -45,7 +44,8 @@ enum LinearTrendProjector {
         } / ssXX
         let slope = max(-slopeClampPerWeek, min(slopeClampPerWeek, rawSlope))
 
-        let projectedX = xValues.last! + Double(weeksAhead)
+        guard let lastX = xValues.last else { return nil }
+        let projectedX = lastX + Double(weeksAhead)
         let projected = yMean + slope * (projectedX - xMean)
         return sanityRange.contains(projected) ? projected : nil
     }
