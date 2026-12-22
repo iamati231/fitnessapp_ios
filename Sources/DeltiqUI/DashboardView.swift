@@ -532,37 +532,24 @@ public struct DashboardView: View {
             NavigationLink {
                 PRHistoryView()
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "trophy.fill")
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                        .frame(width: 38, height: 38)
-                        .background(Color.deltiqOrange.gradient)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("dashboard.trophy.title", bundle: .module)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        // Apple's format-as-key Plural-Convention
-                        // (`"%lld Rekorde"`) bricht Xcode 26.4.1's neuen
-                        // GenerateStringSymbols-Schritt. Statt darauf zu
-                        // verlassen, switchen wir explizit auf one/other
-                        // namespace-Keys. Marginal verbosere Swift-Logik,
-                        // dafuer kompatibel mit dem Symbol-Generator.
-                        let key: String.LocalizationValue = prCount == 1
-                            ? "dashboard.trophy.recordCount.one"
-                            : "dashboard.trophy.recordCount.other"
-                        let countText = String(format: String(localized: key, bundle: .module), prCount)
-                        let suffix = latestPRSummary.map { " • \($0)" } ?? ""
-                        Text(countText + suffix)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                }
+                // Apple's format-as-key Plural-Convention
+                // (`"%lld Rekorde"`) bricht Xcode 26.4.1's neuen
+                // GenerateStringSymbols-Schritt. Statt darauf zu
+                // verlassen, switchen wir explizit auf one/other
+                // namespace-Keys. Marginal verbosere Swift-Logik,
+                // dafuer kompatibel mit dem Symbol-Generator.
+                let key: String.LocalizationValue = prCount == 1
+                    ? "dashboard.trophy.recordCount.one"
+                    : "dashboard.trophy.recordCount.other"
+                let countText = String(format: String(localized: key, bundle: .module), prCount)
+                let suffix = latestPRSummary.map { " • \($0)" } ?? ""
+                DeltiqRow(
+                    icon: "trophy.fill",
+                    label: String(localized: "dashboard.trophy.title", bundle: .module),
+                    subtitle: countText + suffix,
+                    showsChevron: true,
+                    showsDivider: false
+                )
                 .deltiqCardStyle()
             }
             .buttonStyle(.plain)
@@ -604,26 +591,13 @@ public struct DashboardView: View {
             NavigationLink {
                 WorkoutHistoryView()
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "calendar.badge.clock")
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                        .frame(width: 38, height: 38)
-                        .background(Color.deltiqOrange.gradient)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("dashboard.history.title", bundle: .module)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(historyTeaserText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                }
+                DeltiqRow(
+                    icon: "calendar.badge.clock",
+                    label: String(localized: "dashboard.history.title", bundle: .module),
+                    subtitle: historyTeaserText,
+                    showsChevron: true,
+                    showsDivider: false
+                )
                 .deltiqCardStyle()
             }
             .buttonStyle(.plain)
@@ -693,35 +667,17 @@ public struct DashboardView: View {
                 Button {
                     navigation.selectedTab = .nutrition
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "fork.knife")
-                            .font(.title2)
-                            .foregroundStyle(.white)
-                            .frame(width: 38, height: 38)
-                            .background(Color.deltiqOrange.gradient)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("widget.nutrition.name", bundle: .module)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            // OFF-01: unbekannte Tagessumme (fehlende OFF-Werte
-                            // in mindestens einer Position) als "–", nie als 0.
-                            Text(NutritionDisplay.text(todayNutritionTotal.kcal, unit: "kcal", decimals: 0))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fitnessNumberStyle()
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    // Ohne contentShape war nur das
-                    // Icon tappbar — der Spacer/Chevron-Bereich (der optisch
-                    // groesste Teil der Zeile) reagierte auf keinen Tipp.
-                    // Gleiches Muster wie die "Recent Workouts"-Zeile oben
-                    // (siehe .contentShape(Rectangle()) dort).
-                    .contentShape(Rectangle())
+                    // OFF-01: unbekannte Tagessumme (fehlende OFF-Werte
+                    // in mindestens einer Position) als "–", nie als 0.
+                    // DeltiqRow.rowBody traegt bereits .contentShape(Rectangle())
+                    // intern (siehe Theme.swift) - kein eigener Zusatz noetig.
+                    DeltiqRow(
+                        icon: "fork.knife",
+                        label: String(localized: "widget.nutrition.name", bundle: .module),
+                        value: NutritionDisplay.text(todayNutritionTotal.kcal, unit: "kcal", decimals: 0),
+                        showsChevron: true,
+                        showsDivider: false
+                    )
                 }
                 .buttonStyle(.plain)
 
