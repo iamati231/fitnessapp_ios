@@ -109,6 +109,11 @@ public struct ActiveWorkoutView: View {
     /// Rest-timer state. nil = no timer running.
     @State private var restTimerEnd: Date?
     @State private var restTimerOriginalSeconds: Int = 0
+    /// Drives the fullscreen `RestTimerOverlay` hero-moment (P4b) —
+    /// deliberately separate from `restTimerEnd` so the persistent
+    /// `RestTimerBar` (gated on `restTimerEnd` alone, see `.safeAreaInset`
+    /// below) keeps surviving after the overlay auto-dismisses.
+    @State private var showRestTimerOverlay = false
 
     @State private var exerciseToEdit: Exercise?
     @State private var exercisePendingDelete: Exercise?
@@ -356,6 +361,32 @@ public struct ActiveWorkoutView: View {
         }
         .onDisappear {
             sweepEmptyAdHocSession()
+        }
+        // P4b: fullscreen hero-moment the instant a rest period starts.
+        // Must come AFTER `.safeAreaInset(edge: .bottom)` above in the
+        // modifier chain — a later `.overlay` draws on top of the view's
+        // full bounds as they stand at that point, inset bar included, so
+        // the dim scrim actually covers `RestTimerBar` (and its tap target)
+        // instead of leaving it exposed above an otherwise-dimmed screen.
+        .overlay {
+            if showRestTimerOverlay, let end = restTimerEnd {
+                RestTimerOverlay(
+                    endDate: end,
+                    originalSeconds: restTimerOriginalSeconds,
+                    onDismiss: { reason in
+                        showRestTimerOverlay = false
+                        if reason == .skipped {
+                            // Same three-step skip path as RestTimerBar's own
+                            // onDismiss above (the .safeAreaInset block) —
+                            // every rest-timer-ending path needs all three,
+                            // see cancelRestTimerNotification()'s doc comment.
+                            restTimerEnd = nil
+                            cancelRestTimerNotification()
+                            restTimerActivity.endRestTimer(reason: .skipped)
+                        }
+                    }
+                )
+            }
         }
     }
 
@@ -1000,6 +1031,7 @@ public struct ActiveWorkoutView: View {
         // Bar fuer einen Frame mit-rendert.
         restTimerEnd = nil
         restTimerOriginalSeconds = 0
+        showRestTimerOverlay = false
 
         // ── 2) Validate + neuen Timer setzen ────────────────────────────
         // P8 Stufe-2: Pausendauer kommt aus dem eingefrorenen Snapshot-
@@ -1011,6 +1043,9 @@ public struct ActiveWorkoutView: View {
 
         restTimerOriginalSeconds = bounded
         restTimerEnd = endDate
+        // P4b: fullscreen hero-moment overlay. RestTimerBar below stays up
+        // after this flips back to false (own gate is restTimerEnd alone).
+        showRestTimerOverlay = true
 
         restTimerActivity.startRestTimer(
             exerciseName: exercise.name,

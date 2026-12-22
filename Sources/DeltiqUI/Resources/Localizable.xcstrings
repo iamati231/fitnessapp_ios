@@ -63267,6 +63267,29 @@
         }
       }
     },
+    "rest.timer.overlay.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSENZEIT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST TIME"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOLA ZAMANI"
+          }
+        }
+      }
+    },
     "rir.tooltip.0": {
       "extractionState": "manual",
       "localizations": {
