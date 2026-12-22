@@ -240,6 +240,56 @@ struct SetRow: View {
 
     // MARK: - DEL-045 Compact Set Row (Strength + Cardio)
 
+    /// P4a Round 3 (Swipe-Fix, UIKit escape hatch): gemeinsamer Wrapper fuer
+    /// Strength- UND Cardio-Eingabezeile. Zwei reine-SwiftUI-Versuche sind
+    /// gescheitert: `.simultaneousGesture` (Runde 1 — laut Report des
+    /// Vorgaengers: 3 Rechts-Wische auf Set-Zeilen loggten nichts, die
+    /// `TabView(.page)` blaetterte stattdessen um) und `.highPriorityGesture`
+    /// mit `.global`-Koordinatenraum plus explizitem `contentShape` (Runde 2
+    /// — selbst instrumentiert und per `macbox ui swipe` verifiziert: das
+    /// `DragGesture`s `onChanged` blieb in jedem Testfall komplett stumm).
+    /// SwiftUIs Gesten-Prioritaet verhandelt nur zwischen Gesten, die SwiftUI
+    /// selbst kennt — sie hat keinen Hebel auf das opake `UIScrollView`
+    /// hinter `TabView(.page)` bzw. der Card-`ScrollView`.
+    ///
+    /// `swipeToLogRow` haengt deshalb jetzt `SwipeToLogAnchor` (siehe dort)
+    /// per `.background(...)` an — eine unsichtbare, interaktionslose UIKit-
+    /// Bruecke. Sie dient nur als Koordinatenreferenz (ihre `bounds` sagen
+    /// "das ist meine Zeile gerade") und als Ausgangspunkt, um beide Ancestor-
+    /// `UIScrollView`s zu finden; die eigentliche `RightSwipeGestureRecognizer`-
+    /// Instanz wird NICHT an ihr selbst angehaengt (ein `.background`-Sibling
+    /// ist kein Ancestor der davorliegenden `TextField`s/Buttons — ein darauf
+    /// startender Wisch wuerde sie nie erreichen, empirisch bestaetigt),
+    /// sondern direkt am naechsten Ancestor-`UIScrollView`, gefiltert per
+    /// `shouldReceive touch:` auf die aktuellen Bounds dieser einen Zeile
+    /// (siehe `SwipeAnchorView`/`RightSwipeGestureRecognizer`-Doku). Jede
+    /// Ancestor-Scrollview bekommt zusaetzlich per
+    /// `panGestureRecognizer.require(toFail:)` die Weisung, auf unsere Geste
+    /// zu warten.
+    ///
+    /// Der `.background(...)`-Anchor selbst ist IMMER angehaengt (Fix nach
+    /// Review: ein bedingtes `if isCompleted {...} else {...}` hier aenderte
+    /// SwiftUIs `_ConditionalContent`-Typ der GESAMTEN Zeile bei jedem
+    /// `isCompleted`-Wechsel — Teardown+Neuaufbau aller TextFields/Buttons/
+    /// des Checkmark-Buttons selbst, genau in dem Moment, in dem
+    /// `performCheckmarkLog` dessen Spring-Animation per `withAnimation`
+    /// startet). Ob die Geste aktuell aktiv ist, steuert stattdessen
+    /// `SwipeToLogAnchor.isEnabled` -> `UIGestureRecognizer.isEnabled`
+    /// (siehe dort): `true` nur wenn `!isCompleted`. Eine abgeschlossene
+    /// Zeile hat dadurch effektiv GAR KEINE konkurrierende Geste mehr (ein
+    /// deaktivierter Recognizer empfaengt keine Touches), ohne dass sich die
+    /// View-Hierarchie selbst veraendert.
+    @ViewBuilder
+    private func swipeToLogRow<RowContent: View>(_ content: RowContent) -> some View {
+        content
+            .background(
+                SwipeToLogAnchor(isEnabled: !isCompleted) {
+                    guard canLog else { return }
+                    performCheckmarkLog()
+                }
+            )
+    }
+
     /// Korrektur post-Review (RIR strukturell statt komprimiert): Spalten-
     /// Layout statt Text-Kompression. `ViewThatFits` waehlt `singleLineInput
     /// Row`, wenn sie in die verfuegbare Breite passt, sonst automatisch den
@@ -249,7 +299,7 @@ struct SetRow: View {
     /// fuer die einmalige Header-Zeile nutzt.
     private var compactSetRow: some View {
         VStack(alignment: .leading, spacing: 4) {
-            inputRow
+            swipeToLogRow(inputRow)
 
             if rirExpanded, !isCompleted {
                 rirSliderRow
@@ -614,28 +664,35 @@ struct SetRow: View {
             }
     }
 
+    /// Geteilte Log-Aktion fuer Checkmark-Tap UND die Rechts-Wisch-Geste
+    /// (P4a, `swipeToLogGesture`) — EIN Code-Pfad statt zweier, die bei
+    /// einer kuenftigen Aenderung (Haptik-Staerke, Animation, Reset-
+    /// Reihenfolge) haetten auseinanderlaufen koennen.
+    private func performCheckmarkLog() {
+        guard !isCompleted else { return }
+        // UX-204: Light-Impact-Haptik beim Satz-Check — der haptische
+        // "Klick" macht das Speichern spuerbar ohne aufdringlich zu
+        // werden. Wird VOR der State-Mutation getriggert, damit der
+        // Impuls und die Spring-Anim synchron starten.
+        DeltiqHaptics.impact(.light)
+        withAnimation(checkmarkAnimation) {
+            // README 2.25 (Review-Befund): ohne Reset bleibt der
+            // Regler aufgeklappt, wenn der User bei offener RIR-Zone
+            // direkt das Haekchen tippt statt vorher die Kapsel
+            // erneut anzutippen - `rirCapsule` wuerde dann NIRGENDS
+            // mehr gerendert (weder in der Eingabezeile, `!rirExpanded`
+            // greift nicht mehr, noch in `rirSliderRow`, `!isCompleted`
+            // greift nicht mehr), der RIR-Wert verschwindet komplett
+            // aus der Zeile bis zum naechsten Un-/Relog. Gleiches
+            // Reset-Muster wie beim Unlog-Pfad unten (`onTapGesture`).
+            rirExpanded = false
+            logCurrentValues()
+        }
+    }
+
     private var checkmarkButton: some View {
         Button {
-            if !isCompleted {
-                // UX-204: Light-Impact-Haptik beim Satz-Check — der haptische
-                // "Klick" macht das Speichern spuerbar ohne aufdringlich zu
-                // werden. Wird VOR der State-Mutation getriggert, damit der
-                // Impuls und die Spring-Anim synchron starten.
-                DeltiqHaptics.impact(.light)
-                withAnimation(checkmarkAnimation) {
-                    // README 2.25 (Review-Befund): ohne Reset bleibt der
-                    // Regler aufgeklappt, wenn der User bei offener RIR-Zone
-                    // direkt das Haekchen tippt statt vorher die Kapsel
-                    // erneut anzutippen - `rirCapsule` wuerde dann NIRGENDS
-                    // mehr gerendert (weder in der Eingabezeile, `!rirExpanded`
-                    // greift nicht mehr, noch in `rirSliderRow`, `!isCompleted`
-                    // greift nicht mehr), der RIR-Wert verschwindet komplett
-                    // aus der Zeile bis zum naechsten Un-/Relog. Gleiches
-                    // Reset-Muster wie beim Unlog-Pfad unten (`onTapGesture`).
-                    rirExpanded = false
-                    logCurrentValues()
-                }
-            }
+            performCheckmarkLog()
             // Bei isCompleted handled der Row-onTapGesture das Revert.
         } label: {
             Image(systemName: isCompleted ? "checkmark.circle.fill" : "checkmark.circle")
@@ -1275,6 +1332,12 @@ struct SetRow: View {
     /// Cardio: speicherbar sobald Distanz ODER Dauer geparsed werden
     /// kann — User soll z.B. nur eine Dauer eintragen koennen ohne Distanz
     /// (Pace bleibt dann undefined, aber das Workout zaehlt).
+    /// P4a (Round 3 Swipe-Fix): Rechts-Wischen auf einer offenen Strength-
+    /// ODER Cardio-Zeile loggt den Satz (siehe `swipeToLogRow`/
+    /// `SwipeToLogAnchor` fuer die UIKit-Geste selbst, inklusive derselben
+    /// Breite/Horizontalitaets-Schwellwerte aus dem Brief); TimeBased-Zeilen
+    /// (Hold-Timer, `stopHoldAndLog`) bleiben bewusst aussen vor — dort gibt
+    /// es keine Entwurfswerte zum Committen, nur einen Start/Stop-Flow.
     private var canLog: Bool {
         if content.isCardio {
             let hasDistance = PaceCalculator.parseDistanceToKm(cardioDistanceText) != nil
@@ -1324,6 +1387,30 @@ struct SetRow: View {
 
     // MARK: - DEL-058 Cardio Set Row
 
+    /// P4a Round 2: dieselbe Rechts-Wisch-Geste wie `compactSetRow` (via
+    /// `swipeToLogRow`) — Cardio-Zeilen sind genauso "ein Satz mit Entwurfs-
+    /// werten, der per Checkmark geloggt wird" wie Strength-Zeilen
+    /// (`canLog`/`logCurrentValues` verzweigen beide bereits nach
+    /// `content.isCardio`). Extrahiert aus `cardioSetRow`, damit die Geste
+    /// NUR auf dieser Zeile liegt, nicht auf `cardioStatusZone` darunter.
+    private var cardioInputRow: some View {
+        HStack(spacing: 8) {
+            Text("\(setIndex + 1)")
+                .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(setNumberColor)
+                .frame(width: 20, alignment: .leading)
+
+            cardioDistanceInput
+            cardioDurationInput
+
+            Spacer(minLength: 4)
+
+            cardioPaceLabel
+
+            checkmarkButton
+        }
+    }
+
     /// Cardio-Eingabe: Distanz (km) + Dauer (MM:SS) + Live-Pace + Checkmark.
     /// Tighter spacing + feste Label-Breiten, damit auf iPhone-SE
     /// (375pt) nichts mehr abgeschnitten wird. KM-Label sitzt in eigener
@@ -1332,21 +1419,7 @@ struct SetRow: View {
     @ViewBuilder
     private var cardioSetRow: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Text("\(setIndex + 1)")
-                    .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(setNumberColor)
-                    .frame(width: 20, alignment: .leading)
-
-                cardioDistanceInput
-                cardioDurationInput
-
-                Spacer(minLength: 4)
-
-                cardioPaceLabel
-
-                checkmarkButton
-            }
+            swipeToLogRow(cardioInputRow)
 
             cardioStatusZone
                 .frame(height: 36)
@@ -1694,6 +1767,294 @@ public struct LoggedSetValues: Sendable, Hashable {
         self.rir = rir
         self.distanceKm = distanceKm
         self.durationSeconds = durationSeconds
+    }
+}
+
+// MARK: - P4a Round 3: UIKit swipe-to-log escape hatch
+
+/// A custom, bare `UIGestureRecognizer` (deliberately NOT a
+/// `UIPanGestureRecognizer` subclass — see below) that recognizes ONLY a
+/// clean, mostly-horizontal RIGHTWARD drag, and fails itself as fast as
+/// possible (after ~12pt of movement) for anything else — in particular
+/// for a vertical drag, so an ancestor `ScrollView`'s own pan is freed
+/// again almost immediately. The final pass/fail decision on release uses
+/// the exact same thresholds the original brief specified for the
+/// (ultimately non-working) pure-SwiftUI `DragGesture`:
+/// `translation.width > 60` and `abs(translation.height) < abs(translation.width)`.
+///
+/// Root cause this works around (established empirically across two
+/// rounds — see `swipeToLogRow`'s doc comment): `TabView(.page)` is backed
+/// by a `UIPageViewController`, and each page additionally sits inside a
+/// `ScrollView`. Both own real `UIScrollView` pan gesture recognizers that
+/// SwiftUI's OWN gesture-priority system (`.simultaneousGesture`,
+/// `.highPriorityGesture`) has no authority over. `SwipeAnchorView` below
+/// calls the public `UIScrollView.panGestureRecognizer.require(toFail:)`
+/// directly on every ancestor scroll view it finds — the documented,
+/// supported way to make a child gesture win against a SPECIFIC ancestor
+/// `UIScrollView`'s pan, without reconfiguring that scroll view's own
+/// scrolling behavior or delegate. It additionally adds THIS instance
+/// directly to the innermost ancestor scroll view via
+/// `addGestureRecognizer` — an ordinary, supported way to have an
+/// additional gesture recognizer observe a view's touches alongside its
+/// own built-in ones — which is what lets it see a touch that hit-tests to
+/// a `TextField`/`Button` drawn in front of it (see `shouldReceive touch:`
+/// below for why that is necessary).
+///
+/// Subclassing bare `UIGestureRecognizer` (not `UIPanGestureRecognizer`) is
+/// deliberate, not cosmetic: `UIPanGestureRecognizer`'s OWN default
+/// `touchesMoved` logic auto-transitions `.possible → .began` after a few
+/// points of movement, in parallel with — and potentially BEFORE — this
+/// class's own direction classification runs. `.began → .failed` is not a
+/// legal state transition, so forcing `.failed` for a vertical/leftward
+/// drag after the superclass had already (silently) begun would either be
+/// a no-op or undefined, leaving the recognizer stuck blocking the
+/// ancestor `ScrollView` for the rest of that touch sequence — i.e. dead
+/// vertical scrolling over an unlogged row. Managing `state` entirely by
+/// hand, and staying in `.possible` until classification is actually
+/// certain, avoids that failure mode outright.
+final class RightSwipeGestureRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    var onRightSwipe: (() -> Void)?
+    /// The per-row `SwipeAnchorView` this instance belongs to. Used only by
+    /// `shouldReceive touch:` to test "did this touch start within MY row's
+    /// current bounds?" — see that method's doc. Set once by
+    /// `SwipeAnchorView.init`, before the recognizer is ever attached to
+    /// anything.
+    weak var hitTestView: UIView?
+    /// Identities of the ancestor scroll views' own `panGestureRecognizer`s
+    /// that `SwipeAnchorView` wired via `require(toFail:)`. `shouldBeRequiredToFailBy`
+    /// below answers "yes" ONLY to these — see that method's doc for why an
+    /// unconditional "yes" is unsafe.
+    var ancestorPanGestureRecognizerIDs: Set<ObjectIdentifier> = []
+
+    private var startPoint: CGPoint = .zero
+    private var committedDirection = false
+
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        delegate = self
+    }
+
+    override func reset() {
+        super.reset()
+        committedDirection = false
+        startPoint = .zero
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard state == .possible, event.allTouches?.count == 1,
+              let touch = touches.first, let view else {
+            state = .failed
+            return
+        }
+        startPoint = touch.location(in: view)
+        // Deliberately stays `.possible` — see class doc.
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard !committedDirection, let touch = touches.first, let view else { return }
+        let p = touch.location(in: view)
+        let dx = p.x - startPoint.x
+        let dy = p.y - startPoint.y
+        // Too little movement yet to classify direction — keep waiting
+        // rather than guessing from noise/jitter.
+        guard abs(dx) + abs(dy) > 12 else { return }
+        committedDirection = true
+        if abs(dy) >= abs(dx) || dx < 0 {
+            // Vertical-dominant OR leftward: bail out NOW, not at release,
+            // straight from `.possible` (a legal transition we have not
+            // yet left). A leftward drag can never satisfy the `dx > 60`
+            // success guard below, so there is nothing to gain by holding
+            // it — and failing early here (instead of waiting for
+            // touchesEnded) leaves the ancestor TabView's pan the maximum
+            // remaining amount of the SAME in-flight touch sequence to
+            // still recognize a page-forward turn / a scroll from,
+            // instead of only being freed after the finger has lifted.
+            state = .failed
+            return
+        }
+        // Only a rightward, horizontal-dominant drag reaches here. Now —
+        // and only now — formally begin: the `width > 60` success
+        // decision still happens on release (matching the original
+        // `DragGesture.onEnded` semantics), so we must stay in the way of
+        // the ancestor pan until then, but we no longer risk EVER calling
+        // `.failed` from `.began` (see `touchesEnded`).
+        state = .began
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        // NOTE: empirically confirmed live (temporary accessibility-value
+        // instrumentation during the investigation, since removed): UIKit
+        // auto-promotes a custom recognizer's `state` from `.began` to
+        // `.changed` on its own once continuous tracking is under way, even
+        // though this class never assigns `.changed` itself. An earlier
+        // version of this guard only accepted `state == .began` here, so
+        // EVERY genuine rightward swipe silently fell into the "else"
+        // branch below once state had auto-promoted — a confirmed live
+        // regression where `touchesMoved` correctly classified the drag and
+        // committed, yet neither the log nor the page change ever
+        // happened. Accepting both states is the fix.
+        guard state == .began || state == .changed, let touch = touches.first, let view else {
+            // Never left `.possible` (a tap, or a drag below the 12pt
+            // classification floor) — `.possible -> .failed` is legal.
+            state = .failed
+            return
+        }
+        let p = touch.location(in: view)
+        let dx = p.x - startPoint.x
+        let dy = p.y - startPoint.y
+        let isRightSwipe = dx > 60 && abs(dy) < abs(dx)
+        if isRightSwipe {
+            state = .ended
+            onRightSwipe?()
+        } else {
+            // Committed rightward-dominant early but never reached the
+            // 60pt threshold by release. We already left `.possible`, so
+            // `.cancelled` (not `.failed`) is the legal "did not
+            // recognize" terminal state from `.began` — `require(toFail:)`
+            // dependents are freed by either.
+            state = .cancelled
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        state = state == .possible ? .failed : .cancelled
+    }
+
+    // MARK: UIGestureRecognizerDelegate (self — instance-specific filtering)
+
+    /// Empirically required (not just defense-in-depth): a FIRST version of
+    /// this fix attached the recognizer to its own small per-row
+    /// `.background` anchor view. That worked for a swipe starting in a
+    /// `Spacer` gap between controls, but a swipe starting ON a `TextField`
+    /// or the RIR `Button` — hit-tested to THAT sibling control, not to our
+    /// background view — silently reached neither our recognizer NOR the
+    /// ancestor `TabView`'s pan (verified live via `macbox ui swipe`: no
+    /// log, no page change either). Gesture-recognizer touch delivery
+    /// follows the hit-test view's ANCESTOR chain, and a `.background`
+    /// sibling is not an ancestor of the control drawn in front of it.
+    /// `SwipeAnchorView` now adds this recognizer directly to the nearest
+    /// ancestor `UIScrollView` instead (a genuine ancestor of every control
+    /// in the row, text fields included), and `shouldReceive touch:` below
+    /// restricts it to touches that actually start within THIS row's own
+    /// current bounds — so it behaves as if it were row-local, without
+    /// requiring a shared cross-row registry.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let hitTestView else { return false }
+        return hitTestView.bounds.contains(touch.location(in: hitTestView))
+    }
+
+    /// Defense-in-depth only: the REAL wiring is the direct
+    /// `require(toFail:)` calls in `SwipeAnchorView.didMoveToWindow()`. Must
+    /// NOT answer "yes" unconditionally — an earlier version did, and since
+    /// this recognizer stays in `.possible` for the whole duration a finger
+    /// is down, that made EVERY other gesture recognizer in the app (e.g.
+    /// the row's own `.contextMenu` long-press-to-delete, see `SetRow.body`)
+    /// wait on it too, risking starving long-press until finger-lift. Scoped
+    /// to only the specific ancestor scroll-view pans this was wired against.
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        ancestorPanGestureRecognizerIDs.contains(ObjectIdentifier(otherGestureRecognizer))
+    }
+}
+
+/// Invisible, non-drawing, interaction-DISABLED anchor view installed via
+/// `.background(...)` on an unlogged row's `inputRow`/`cardioInputRow` (see
+/// `swipeToLogRow`). It never receives touches itself — `isUserInteractionEnabled
+/// = false` — and exists only to answer "what is this row's current frame?"
+/// for `RightSwipeGestureRecognizer.shouldReceive(touch:)`, and to locate the
+/// ancestor `UIScrollView`s to attach the (per-row) recognizer instance to.
+///
+/// Because this view is placed INSIDE the row, which lives inside the
+/// per-page `ScrollView`, which lives inside `TabView(.page)`'s page
+/// content, it is necessarily a real descendant of both ancestor scroll
+/// views in the actual rendered hierarchy — so walking the `superview`
+/// chain upward from here is guaranteed to reach them, regardless of how
+/// SwiftUI composes the rest of the tree. The recognizer itself is added to
+/// the INNERMOST ancestor scroll view found (still an ancestor of every
+/// control in the row, text fields included — see the recognizer's
+/// `shouldReceive touch:` doc), while `require(toFail:)` is called against
+/// every ancestor scroll view found, inner and outer alike.
+final class SwipeAnchorView: UIView {
+    let recognizer = RightSwipeGestureRecognizer(target: nil, action: nil)
+    private weak var attachedScrollView: UIScrollView?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        recognizer.hitTestView = self
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else {
+            // Row was logged (swipeToLogRow stopped wrapping it) or
+            // otherwise unmounted — detach so a stale recognizer never
+            // lingers on the shared ancestor scroll view.
+            attachedScrollView?.removeGestureRecognizer(recognizer)
+            attachedScrollView = nil
+            return
+        }
+        guard attachedScrollView == nil else { return }
+        var ancestors: [UIScrollView] = []
+        var current = superview
+        while let candidate = current {
+            if let scrollView = candidate as? UIScrollView {
+                ancestors.append(scrollView)
+            }
+            current = candidate.superview
+        }
+        guard let innermost = ancestors.first else { return }
+        innermost.addGestureRecognizer(recognizer)
+        attachedScrollView = innermost
+        recognizer.ancestorPanGestureRecognizerIDs = Set(
+            ancestors.map { ObjectIdentifier($0.panGestureRecognizer) }
+        )
+        for scrollView in ancestors {
+            scrollView.panGestureRecognizer.require(toFail: recognizer)
+        }
+    }
+
+    deinit {
+        attachedScrollView?.removeGestureRecognizer(recognizer)
+    }
+}
+
+/// SwiftUI bridge for `SwipeAnchorView`. `updateUIView` refreshes the
+/// closure on every SwiftUI re-render so it always calls back into the
+/// CURRENT `SetRow` instance's `canLog`/`performCheckmarkLog` (captured by
+/// the call site in `swipeToLogRow`), never a stale one from an earlier
+/// render.
+struct SwipeToLogAnchor: UIViewRepresentable {
+    /// Fix nach Review (view-identity churn): statt diesen Anchor nur
+    /// bedingt per `if isCompleted {...} else {...}` einzuhaengen (das
+    /// aenderte SwiftUIs `_ConditionalContent`-Typ der ganzen Zeile bei
+    /// jedem `isCompleted`-Wechsel, inkl. aller TextFields/Buttons — ein
+    /// Teardown+Neuaufbau genau in dem Moment, in dem `performCheckmarkLog`
+    /// die Checkmark-Spring-Animation per `withAnimation` startet), steuert
+    /// `isEnabled` jetzt direkt den `UIGestureRecognizer` (Stock-API: "a
+    /// disabled gesture recognizer does not receive touches" — Apple-Doku).
+    /// Der Anchor selbst bleibt IMMER angehaengt; nur ob die Geste gerade
+    /// aktiv ist, aendert sich.
+    var isEnabled: Bool
+    var onRightSwipe: () -> Void
+
+    func makeUIView(context: Context) -> SwipeAnchorView {
+        let view = SwipeAnchorView()
+        view.recognizer.onRightSwipe = onRightSwipe
+        view.recognizer.isEnabled = isEnabled
+        return view
+    }
+
+    func updateUIView(_ uiView: SwipeAnchorView, context: Context) {
+        uiView.recognizer.onRightSwipe = onRightSwipe
+        uiView.recognizer.isEnabled = isEnabled
     }
 }
 #endif

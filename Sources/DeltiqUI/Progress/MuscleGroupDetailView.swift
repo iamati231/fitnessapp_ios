@@ -126,7 +126,7 @@ public struct MuscleGroupDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .background(Color(.systemGray6))
+                .background(Color.Deltiq.fill)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -139,7 +139,7 @@ public struct MuscleGroupDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .background(Color(.systemGray6))
+                .background(Color.Deltiq.fill)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .padding(16)
@@ -175,7 +175,7 @@ public struct MuscleGroupDetailView: View {
                         x: .value("Week", point.weekStart, unit: .weekOfYear),
                         y: .value("Sets", point.sets)
                     )
-                    .foregroundStyle(Color.accentColor.opacity(0.8))
+                    .foregroundStyle(Color.deltiqOrange.opacity(0.8))
                 }
             }
             .chartXAxis {

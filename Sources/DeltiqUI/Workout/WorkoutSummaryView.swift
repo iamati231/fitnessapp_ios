@@ -244,6 +244,7 @@ public struct WorkoutSummaryView: View {
         // und nicht per Wegwischen umgangen werden kann - identisch zum
         // `onBack: isReadOnly ? ... : nil` oben.
         .deltiqSwipeBackEnabled(isReadOnly)
+        .keyboardDismissToolbar()
         // Refresh-Trigger fuer die gecachte
         // `exercisesWithLogs` oben - `initial: true` laedt einmal beim
         // Erscheinen, danach nur noch bei tatsaechlicher Satz-/Uebungs-Aenderung

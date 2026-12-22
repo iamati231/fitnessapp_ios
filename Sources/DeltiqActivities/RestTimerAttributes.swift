@@ -2,16 +2,28 @@
 import Foundation
 import ActivityKit
 
-/// Live Activity attributes for the rest timer.
+/// Live Activity attributes for the rest timer AND, seit der Session-weiten
+/// Activity (siehe `RestTimerActivityController.beginSession`), fuer die
+/// gesamte Kraft-Trainingseinheit: `phase` unterscheidet, ob gerade Saetze
+/// geloggt werden oder eine Pause laeuft.
 ///
-/// Jetzt: nur `exerciseName` bleibt statisch (selten geaendert mid-Activity).
-/// `setNumber` + `totalSets` wandern in `ContentState` → koennen via
-/// `activity.update(content:)` ohne Activity-Wechsel aktualisiert werden,
-/// solange der User in derselben Uebung bleibt.
+/// `exerciseName` ist jetzt Teil von `ContentState` (nicht mehr statisch) -
+/// die Activity ueberlebt jetzt Uebungswechsel (sie laeuft die ganze Session
+/// ueber), der Name muss also mitwandern koennen.
 ///
 /// Das Widget-Extension-Target importiert diesen Typ aus
 /// `DeltiqActivities` und rendert ihn via `ActivityConfiguration(for:)`.
 public struct RestTimerAttributes: ActivityAttributes {
+
+    public enum Phase: String, Codable, Hashable {
+        /// Saetze werden geloggt, kein Pausen-Countdown aktiv. `endDate`/
+        /// `originalSeconds` sind in dieser Phase irrelevant (Platzhalter) -
+        /// das Widget zeigt stattdessen eine Count-up-Anzeige ab
+        /// `RestTimerAttributes.workoutStartDate`.
+        case logging
+        /// Bestehendes Verhalten: Countdown bis `endDate`.
+        case resting
+    }
 
     /// Dynamic part — wird via `activity.update(content:)` aktualisiert,
     /// ohne dass die Activity selber gestoppt + neu requestet werden muss.
@@ -25,6 +37,8 @@ public struct RestTimerAttributes: ActivityAttributes {
     /// Timer-Surface in Lock-Screen + Dynamic Island. Die Activity dismisst
     /// sich ~8s spaeter via `.after(...)`-Policy.
     public struct ContentState: Codable, Hashable {
+        public let phase: Phase
+        public let exerciseName: String
         public let endDate: Date
         public let originalSeconds: Int
         public let setNumber: Int
@@ -36,6 +50,8 @@ public struct RestTimerAttributes: ActivityAttributes {
         public let texts: RestTimerLiveTexts
 
         public init(
+            phase: Phase = .resting,
+            exerciseName: String,
             endDate: Date,
             originalSeconds: Int,
             setNumber: Int = 1,
@@ -44,6 +60,8 @@ public struct RestTimerAttributes: ActivityAttributes {
             prMessage: String? = nil,
             texts: RestTimerLiveTexts
         ) {
+            self.phase = phase
+            self.exerciseName = exerciseName
             self.endDate = endDate
             self.originalSeconds = originalSeconds
             self.setNumber = setNumber
@@ -54,15 +72,19 @@ public struct RestTimerAttributes: ActivityAttributes {
         }
     }
 
-    /// Static metadata — frozen at activity-start. Mid-Activity-Wechsel der
-    /// Uebung (z.B. User springt von Bankdruecken zu Klimmzuegen waehrend
-    /// der Pause noch laeuft) loest weiterhin einen sauberen End+Respawn
-    /// aus — Uebungswechsel mid-Pause ist ein seltener Edge-Case, hier
-    /// ist der Spinner-Bug akzeptable Restrisiko.
-    public let exerciseName: String
+    /// Wiedererkennung derselben laufenden Session ueber einen View-Rebuild
+    /// hinweg ("Fortsetzen" baut `ActiveWorkoutView` neu auf und ruft
+    /// `.onAppear` erneut) - analog `TimedWorkoutAttributes.sessionKey`.
+    /// Erwartet `WorkoutSession.backgroundSessionKey` (stabil ab Session-
+    /// Start, anders als `persistentModelID`).
+    public let sessionKey: String
+    /// Anker fuer die Count-up-Anzeige in der Logging-Phase - derselbe Wert
+    /// wie `ActiveWorkoutView.formattedDuration(at:)` nutzt (`session.startTime`).
+    public let workoutStartDate: Date
 
-    public init(exerciseName: String) {
-        self.exerciseName = exerciseName
+    public init(sessionKey: String, workoutStartDate: Date) {
+        self.sessionKey = sessionKey
+        self.workoutStartDate = workoutStartDate
     }
 }
 #endif

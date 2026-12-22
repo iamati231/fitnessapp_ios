@@ -25,4 +25,10 @@ public enum DeltiqDeepLink {
     public static var dashboard: URL {
         URL(string: "\(scheme)://dashboard")!
     }
+
+    /// `fitnessapp://nutrition` — tapping the Macro Progress Home-Screen widget
+    /// should land the user on the Nutrition tab.
+    public static var nutrition: URL {
+        URL(string: "\(scheme)://nutrition")!
+    }
 }

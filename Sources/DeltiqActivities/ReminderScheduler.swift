@@ -238,6 +238,19 @@ public enum ReminderScheduler {
     /// bleiben, statt das System bei sehr langen EMOMs ausreizen.
     private static let maxScheduledEMOMSignals = 60
 
+    /// Review-Fund (Live-Activity-Pause-Feature, Task 3): `TimedWorkoutPlayerView.
+    /// EMOMPlayerView.handleIntentCommand` ruft bei `.pause` `cancelEMOMSignals()` und
+    /// bei `.resume` (ueber `scheduleBackgroundSignals`) `scheduleEMOMSignals(...)` aus
+    /// ZWEI GETRENNTEN, nicht verschachtelten `Task { ... }`-Bloecken auf - ein
+    /// schnelles Pause-dann-Resume (oder umgekehrt) kann diese ohne Serialisierung
+    /// interleaven lassen und einen System-Zustand hinterlassen, der nicht mehr zum
+    /// zuletzt getippten Knopf passt (z.B. der Cancel-Task des Pause-Tipps laeuft NACH
+    /// dem Schedule-Task des danach getippten Resume und loescht dessen frisch
+    /// geplante Trigger fuer den Rest des Laufs). Exakt dasselbe Problem wie
+    /// Audit-Fund #250 oben bei Wasser-/Mess-Remindern, deshalb dieselbe Loesung:
+    /// eigene `CallQueue`, public Funktionen sind nur noch duenne Wrapper darum.
+    private static let emomQueue = CallQueue()
+
     /// Plant EIN Signal pro Minutenwechsel im Voraus, inklusive Abschluss-
     /// Signal fuer die letzte Minute.
     ///
@@ -261,6 +274,8 @@ public enum ReminderScheduler {
     ///   - minuteBodyFormat: lokalisiertes Format mit einem `%lld`-Platzhalter
     ///     fuer die kommende Minutennummer (z.B. "Minute %lld beginnt").
     ///   - finishTitle/finishBody: Text fuer den letzten Trigger (EMOM komplett).
+    /// Duenner Wrapper: serialisiert ueber `emomQueue` (siehe dortiger Kommentar),
+    /// die eigentliche Arbeit steckt in `scheduleEMOMSignalsBody`.
     public static func scheduleEMOMSignals(
         totalMinutes: Int,
         elapsedSeconds: Int = 0,
@@ -269,9 +284,36 @@ public enum ReminderScheduler {
         finishTitle: String,
         finishBody: String
     ) async {
+        await emomQueue.run {
+            await scheduleEMOMSignalsBody(
+                totalMinutes: totalMinutes,
+                elapsedSeconds: elapsedSeconds,
+                minuteTitle: minuteTitle,
+                minuteBodyFormat: minuteBodyFormat,
+                finishTitle: finishTitle,
+                finishBody: finishBody
+            )
+        }
+    }
+
+    private static func scheduleEMOMSignalsBody(
+        totalMinutes: Int,
+        elapsedSeconds: Int,
+        minuteTitle: String,
+        minuteBodyFormat: String,
+        finishTitle: String,
+        finishBody: String
+    ) async {
         #if canImport(UserNotifications)
         guard totalMinutes > 0, await isAuthorized() else { return }
-        await cancelEMOMSignals()
+        // Ruft die BODY-Funktion direkt, nicht die oeffentliche
+        // `cancelEMOMSignals()` - letztere wuerde selbst wieder `emomQueue.run(...)`
+        // aufrufen und auf das Ende DIESES, gerade laufenden Aufrufs warten
+        // (`tail` zeigt in diesem Moment noch auf die eigene Task) - ein
+        // garantierter Deadlock. Genau das gleiche Prinzip wie
+        // `scheduleWaterRemindersBody`s Aufruf von `cancelWaterRemindersBody()`
+        // oben.
+        await cancelEMOMSignalsBody()
 
         let center = UNUserNotificationCenter.current()
         let allSignals = EMOMSignalSchedule.signals(totalMinutes: totalMinutes, elapsedSeconds: elapsedSeconds)
@@ -301,7 +343,17 @@ public enum ReminderScheduler {
     /// analog zu `cancelRestTimerEnd`. Muss in JEDEM Pfad laufen, der die
     /// EMOM-Session beendet/verlaesst (Finish, Discard, Zurueck-Chevron),
     /// sonst poppen spaeter Banner fuer eine laengst verlassene Session auf.
+    ///
+    /// Duenner Wrapper: serialisiert ueber `emomQueue` (siehe dortiger Kommentar),
+    /// damit ein schnelles Pause/Resume dieses Cancel nicht mit dem Schedule aus
+    /// `scheduleEMOMSignals` interleaven laesst.
     public static func cancelEMOMSignals() async {
+        await emomQueue.run {
+            await cancelEMOMSignalsBody()
+        }
+    }
+
+    private static func cancelEMOMSignalsBody() async {
         #if canImport(UserNotifications)
         let center = UNUserNotificationCenter.current()
         // Geplante UND schon zugestellte getrennt abfragen: Eine zugestellte

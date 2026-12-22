@@ -56,6 +56,7 @@ public struct DashboardEmptyState: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Color.deltiqOrange.opacity(0.85))
                 .padding(.top, 4)
+                .accessibilityHidden(true)
 
             VStack(spacing: 6) {
                 Text(title, bundle: .module)

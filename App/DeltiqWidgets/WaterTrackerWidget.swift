@@ -5,6 +5,12 @@ import AppIntents
 import DeltiqCore
 import DeltiqData
 
+// Gleicher Marken-Ton wie RestTimerLiveActivity.deltiqOrange — DeltiqWidgets
+// kann DeltiqUI/Theme.swift nicht importieren, daher lokale Konstante statt
+// Color.deltiqOrange. War vorher System-.cyan: ohne jeden Bezug zur Marke
+// (siehe Design-Audit).
+private let deltiqOrange = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+
 // DEL-216: Interaktives Wasser-Widget (iOS 17 AppIntent-Buttons).
 //
 // Datenfluss:
@@ -140,7 +146,7 @@ struct WaterTrackerWidgetView: View {
         VStack(spacing: 6) {
             Image(systemName: "drop.fill")
                 .font(.title2)
-                .foregroundStyle(.cyan)
+                .foregroundStyle(deltiqOrange)
             Text("App einmal öffnen, um das Widget zu aktivieren.")
                 .font(.caption2)
                 .multilineTextAlignment(.center)
@@ -179,7 +185,7 @@ struct WaterTrackerWidgetView: View {
                 .trim(from: 0, to: CGFloat(progress))
                 .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .foregroundStyle(progress >= 1.0 ? Color.green : Color.cyan)
+                .foregroundStyle(progress >= 1.0 ? Color.green : deltiqOrange)
             VStack(spacing: 0) {
                 Text("\(entry.todayMl)")
                     .font(.system(size: size * 0.22, weight: .bold).monospacedDigit())
@@ -207,7 +213,7 @@ struct WaterTrackerWidgetView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 5)
         }
-        .tint(.cyan)
+        .tint(deltiqOrange)
         .buttonStyle(.bordered)
     }
 }

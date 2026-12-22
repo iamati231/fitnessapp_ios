@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
+import DeltiqActivities
 import DeltiqCore
 import DeltiqData
 
@@ -14,6 +15,10 @@ public struct DayEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.dismiss) private var dismiss
+    /// Dieselbe Instanz, die RootView injiziert (`.environment(restTimerActivity)`) -
+    /// gebraucht, um die Live Activity einer hier verworfenen offenen
+    /// Session zu beenden (siehe `discardOpenSessionAndStartNew`).
+    @Environment(RestTimerActivityController.self) private var restTimerActivity
 
     // `editMode` ist auf macOS/watchOS unavailable (SwiftUI.EnvironmentValues.
     // editMode). Das Package deklariert macOS 14 als Mindestversion, damit
@@ -1615,6 +1620,10 @@ public struct DayEditorView: View {
             actuallyStartNewSession()
             return
         }
+        // Siehe `DashboardView.discardOtherOpenSessionsAndStartNew()` -
+        // dieselbe Session-weite Live Activity kann hier verwaist
+        // zurueckbleiben, wenn sie nicht explizit beendet wird.
+        restTimerActivity.endRestTimer(reason: .skipped)
         modelContext.delete(open)
         // Gleiches Muster wie
         // `completeOpenSessionAndStartNew` oben - kein stilles Weitermachen,

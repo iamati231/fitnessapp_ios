@@ -3,6 +3,9 @@ import SwiftUI
 import SwiftData
 import DeltiqCore
 import DeltiqData
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 /// Deltiq-Nutrition v1 (Task 5): Settings-Screen für die vier flachen,
 /// optionalen Tagesziel-Felder auf `UserBodyProfile`. Jedes Feld ist direkt
@@ -22,6 +25,13 @@ import DeltiqData
 public struct NutritionGoalsView: View {
 
     @Environment(\.dismiss) private var dismiss
+    /// Review-Fix 4: `MacroProgressWidget` liest `UserBodyProfile` ueber eine
+    /// EIGENE `ModelContainer`-Instanz in einem ANDEREN Prozess (siehe
+    /// `SharedStore`/`MacroProgressWidget.loadProfile`) vom selben App-Group-
+    /// Store auf der Platte - der explizite Save vor jedem Reload stellt
+    /// sicher, dass das Widget nicht die alten Werte liest, bevor SwiftDatas
+    /// eigenes Autosave dazu kommt.
+    @Environment(\.modelContext) private var modelContext
 
     @Query private var profiles: [UserBodyProfile]
 
@@ -72,6 +82,18 @@ public struct NutritionGoalsView: View {
                 tdeeWeightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
             }
         }
+        // Review-Fix 4 (Nachbesserung): ein `onDisappear`-only Reload wuerde
+        // den Fall verpassen, dass die App per Home-Button in den Hintergrund
+        // geht, waehrend der Screen noch sichtbar ist - SwiftUI feuert
+        // `onDisappear` dabei NICHT (reine View-Hierarchie-Lebenszeit, keine
+        // Scene-Phase). Jeder der vier `set:`-Closures in `goalsCard` ruft
+        // `saveAndReloadMacroWidget()` deshalb direkt bei JEDEM Edit auf -
+        // das ist der tatsaechliche Hauptpfad. `onDisappear` bleibt zusaetzlich
+        // als Netz fuer jeden sonstigen Verlassens-Pfad (Zurueck-Chevron,
+        // Swipe-Back).
+        .onDisappear {
+            saveAndReloadMacroWidget()
+        }
     }
 
     // MARK: Sections
@@ -85,25 +107,25 @@ public struct NutritionGoalsView: View {
             DeltiqControlRow(label: calorieLabel) {
                 intField(calorieLabel, value: Binding(
                     get: { profile.dailyCalorieGoalKcal },
-                    set: { profile.dailyCalorieGoalKcal = $0 }
+                    set: { profile.dailyCalorieGoalKcal = $0; saveAndReloadMacroWidget() }
                 ))
             }
             DeltiqControlRow(label: proteinLabel) {
                 decimalField(proteinLabel, value: Binding(
                     get: { profile.dailyProteinGoalG },
-                    set: { profile.dailyProteinGoalG = $0 }
+                    set: { profile.dailyProteinGoalG = $0; saveAndReloadMacroWidget() }
                 ))
             }
             DeltiqControlRow(label: carbsLabel) {
                 decimalField(carbsLabel, value: Binding(
                     get: { profile.dailyCarbGoalG },
-                    set: { profile.dailyCarbGoalG = $0 }
+                    set: { profile.dailyCarbGoalG = $0; saveAndReloadMacroWidget() }
                 ))
             }
             DeltiqControlRow(label: fatLabel, showsDivider: false) {
                 decimalField(fatLabel, value: Binding(
                     get: { profile.dailyFatGoalG },
-                    set: { profile.dailyFatGoalG = $0 }
+                    set: { profile.dailyFatGoalG = $0; saveAndReloadMacroWidget() }
                 ))
             }
         }
@@ -189,6 +211,16 @@ public struct NutritionGoalsView: View {
         profile.dailyProteinGoalG = proteinG
         profile.dailyFatGoalG = fatG
         profile.dailyCarbGoalG = carbG
+        saveAndReloadMacroWidget()
+    }
+
+    /// Review-Fix 4: siehe `modelContext`-Kommentar oben - erst speichern,
+    /// dann reloaden, gleiches Muster wie `AddMealView.reloadMacroWidget()`.
+    private func saveAndReloadMacroWidget() {
+        try? modelContext.save()
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.macroWidgetKind)
+        #endif
     }
 
     // MARK: Field helpers (DEL-106-Muster, identisch zu TDEEView/CardioGoalEditorView)

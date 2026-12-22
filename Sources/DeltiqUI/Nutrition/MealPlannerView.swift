@@ -520,6 +520,7 @@ public struct MealPlannerView: View {
                                     cardDragIsHorizontal.removeValue(forKey: key)
                                 }
                             }
+                            guard cardDragIsHorizontal[assignmentID] == true else { return }
                             let start = cardSwipeStart[assignmentID] ?? 0
                             cardSwipeOffset[assignmentID] = max(min(start + value.translation.width, 0), -120)
                         }
@@ -745,7 +746,6 @@ public struct MealPlannerView: View {
                     warning: plan.insufficientSelectionWarning,
                     in: modelContext
                 )
-                try modelContext.save()
             } catch {
                 // upsertGenerated kann werfen, bevor es die eben eingefuegten
                 // Assignments einem Plan zuweist (z.B. fetchOrCreate) - sonst

@@ -23,6 +23,9 @@ public struct RestTimerLiveTexts: Codable, Hashable, Sendable {
     public let personalRecordTitle: String
     /// "Im Trophy Room ansehen" — Call-to-Action der PR-Feier.
     public let viewInTrophyRoom: String
+    /// "Training läuft" bzw. lokalisiertes Aequivalent — Logging-Phase
+    /// (Session-weite Activity, kein Pausen-Countdown aktiv).
+    public let sessionRunning: String
 
     public init(
         setLabel: String,
@@ -30,7 +33,8 @@ public struct RestTimerLiveTexts: Codable, Hashable, Sendable {
         pauseRunning: String,
         pauseOver: String,
         personalRecordTitle: String,
-        viewInTrophyRoom: String
+        viewInTrophyRoom: String,
+        sessionRunning: String
     ) {
         self.setLabel = setLabel
         self.setLabelShort = setLabelShort
@@ -38,6 +42,7 @@ public struct RestTimerLiveTexts: Codable, Hashable, Sendable {
         self.pauseOver = pauseOver
         self.personalRecordTitle = personalRecordTitle
         self.viewInTrophyRoom = viewInTrophyRoom
+        self.sessionRunning = sessionRunning
     }
 
     /// Defensive Fallback fuer den (praktisch nie erreichten) Fall, dass ein
@@ -47,6 +52,7 @@ public struct RestTimerLiveTexts: Codable, Hashable, Sendable {
     public static let empty = RestTimerLiveTexts(
         setLabel: "Set", setLabelShort: "Set",
         pauseRunning: "REST", pauseOver: "REST OVER",
-        personalRecordTitle: "Personal Record!", viewInTrophyRoom: "View in Trophy Room"
+        personalRecordTitle: "Personal Record!", viewInTrophyRoom: "View in Trophy Room",
+        sessionRunning: "Workout in progress"
     )
 }

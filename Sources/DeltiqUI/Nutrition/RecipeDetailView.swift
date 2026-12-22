@@ -3,6 +3,9 @@ import SwiftUI
 import SwiftData
 import DeltiqCore
 import DeltiqData
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 /// Wird aus MealPlannerView via `MealPlannerRoute.recipeDetail` gepusht.
 ///
@@ -282,6 +285,10 @@ public struct RecipeDetailView: View {
             try modelContext.save()
             isSaving = false
             saveSuccess = true
+            // Review-Fix 4: einzige Diary-Schreibstelle dieses Screens ohne
+            // Reload - gleiches Muster wie `AddMealView.reloadMacroWidget()`
+            // (erst speichern, dann reload).
+            reloadMacroWidget()
         } catch {
             for item in insertedItems {
                 entry.items.removeAll { $0.persistentModelID == item.persistentModelID }
@@ -291,6 +298,12 @@ public struct RecipeDetailView: View {
             isSaving = false
             saveError = String(localized: "recipe.detail.addToDiary.error.saveFailed", bundle: .module)
         }
+    }
+
+    private func reloadMacroWidget() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.macroWidgetKind)
+        #endif
     }
 }
 

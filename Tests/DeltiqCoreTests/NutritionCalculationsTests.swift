@@ -178,4 +178,38 @@ final class NutritionCalculationsTests: XCTestCase {
         let result = try XCTUnwrap(NutritionCalculations.nutrients(for: chicken, quantity: 150, unit: .gram))
         XCTAssertFalse(result.partiallyKnown)
     }
+
+    // MARK: MacroProgressWidget (P1) — daily target fallback
+    //
+    // `MacroWidgetProvider` (App/DeltiqWidgets/MacroProgressWidget.swift)
+    // can't be unit-tested directly — it lives in an XcodeGen-only
+    // app-extension target with no SPM/Xcode test target reaching it. The
+    // fallback RULE it relies on lives here instead, where it's reachable
+    // and actually runs in CI (`swift test`).
+
+    func testMacroTarget_nilGoal_fallsBackToDefault() {
+        XCTAssertEqual(NutritionCalculations.macroTarget(nil, default: NutritionCalculations.defaultDailyKcalGoal), 2000)
+    }
+
+    func testMacroTarget_nonPositiveGoal_fallsBackToDefault() {
+        // A profile field sitting at 0 or negative is never a deliberately
+        // chosen goal — same "<= 0 means unset" convention as `goalProgress`.
+        XCTAssertEqual(NutritionCalculations.macroTarget(0, default: NutritionCalculations.defaultDailyProteinGoalG), 150)
+        XCTAssertEqual(NutritionCalculations.macroTarget(-10, default: NutritionCalculations.defaultDailyCarbsGoalG), 250)
+    }
+
+    func testMacroTarget_positiveGoal_isUsedAsIs() {
+        XCTAssertEqual(NutritionCalculations.macroTarget(1800, default: NutritionCalculations.defaultDailyKcalGoal), 1800)
+        XCTAssertEqual(NutritionCalculations.macroTarget(65.5, default: NutritionCalculations.defaultDailyFatGoalG), 65.5, accuracy: 0.0001)
+    }
+
+    func testMacroDefaultTargets_matchWidgetFallbackConstants() {
+        // Guards the exact numbers MacroProgressWidget's empty/no-goal state
+        // shows — an accidental change here silently changes what the
+        // widget displays for every user without a saved nutrition goal.
+        XCTAssertEqual(NutritionCalculations.defaultDailyKcalGoal, 2000)
+        XCTAssertEqual(NutritionCalculations.defaultDailyProteinGoalG, 150)
+        XCTAssertEqual(NutritionCalculations.defaultDailyCarbsGoalG, 250)
+        XCTAssertEqual(NutritionCalculations.defaultDailyFatGoalG, 65)
+    }
 }

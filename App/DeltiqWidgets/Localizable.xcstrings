@@ -169,6 +169,222 @@
           }
         }
       }
+    },
+    "Makro-Fortschritt": {
+      "comment": "MacroProgressWidget.configurationDisplayName",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makro-Fortschritt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macro Progress"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makro Takibi"
+          }
+        }
+      }
+    },
+    "Tägliche Kalorien- und Makro-Bilanz — direkt vom Homescreen im Blick.": {
+      "comment": "MacroProgressWidget.description",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tägliche Kalorien- und Makro-Bilanz — direkt vom Homescreen im Blick."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's calories and macros — right from the Home Screen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünkü kalori ve makro dengen — doğrudan ana ekrandan takip et."
+          }
+        }
+      }
+    },
+    "Kalorien": {
+      "comment": "MacroWidgetEntryView.mediumLayout macro column label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalori"
+          }
+        }
+      }
+    },
+    "Protein": {
+      "comment": "MacroWidgetEntryView.mediumLayout macro column label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein"
+          }
+        }
+      }
+    },
+    "Kohlenhydrate": {
+      "comment": "MacroWidgetEntryView.mediumLayout macro column label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kohlenhydrate"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carbs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karbonhidrat"
+          }
+        }
+      }
+    },
+    "Fett": {
+      "comment": "MacroWidgetEntryView.mediumLayout macro column label",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fett"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yağ"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "comment": "PauseWorkoutIntent.title (DeltiqActivities) — VoiceOver-Label des Pause-Knopfs in der Live Activity/Dynamic Island; Widget-Extension-Target hat kein SPM-Bundle fuer DeltiqActivities, Catalog-Key ist der bisherige englische Quelltext (Review-Fix 6: Knopf war bisher immer Englisch, unabhaengig von der Geraetesprache, siehe Datei-Kopfkommentar in TimedWorkoutLiveActivity.swift).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duraklat"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "comment": "ResumeWorkoutIntent.title (DeltiqActivities) — siehe \"Pause\"-Kommentar oben, identischer Grund.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devam et"
+          }
+        }
+      }
+    },
+    "Skip Rest": {
+      "comment": "SkipPhaseIntent.title (DeltiqActivities) — siehe \"Pause\"-Kommentar oben, identischer Grund.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause überspringen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip Rest"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molayı atla"
+          }
+        }
+      }
     }
   }
 }

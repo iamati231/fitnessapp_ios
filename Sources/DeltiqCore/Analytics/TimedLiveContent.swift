@@ -28,6 +28,9 @@ public struct TimedLiveContent: Codable, Hashable, Sendable {
 
     public enum Phase: String, Codable, Hashable, Sendable {
         case running
+        /// Manuell pausiert (Live-Activity-Button): die Uhr steht auf den
+        /// verbleibenden Sekunden still, bis "Weiter" sie wieder in Gang setzt.
+        case paused
         /// Nur Zirkel: gezeitete Pause zwischen zwei Runden.
         case rest
         /// Zeit abgelaufen bzw. Pensum geschafft - die Uhr steht.
@@ -361,11 +364,15 @@ extension TimedLiveContent {
     ///   * Auf Zeit ohne Limit und die Zirkel-Arbeitsphase signalisieren nichts von
     ///     selbst: Es geht nur durch Eingaben in der App weiter, die Uhr der Live
     ///     Activity zaehlt das System -> nein.
+    ///   * Manuell pausiert: dieselbe Regel wie `.running` - lief ein Format mit
+    ///     Ende, kann nach dem Fortsetzen immer noch ein hoerbares Signal faellig
+    ///     werden, die Pause selbst kuendigt keins an.
     ///   * Nach dem Ende gibt es nichts mehr zu signalisieren -> nein.
     public var needsAudioInBackground: Bool {
         switch phase {
         case .rest:     return true
         case .running:  return runEnd != nil
+        case .paused:   return runEnd != nil
         case .finished: return false
         }
     }

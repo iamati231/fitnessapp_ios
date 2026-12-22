@@ -99,6 +99,36 @@ public extension NutritionCalculations {
     }
 }
 
+public extension NutritionCalculations {
+    // MARK: - MacroProgressWidget (P1) daily targets
+    //
+    // `NutritionDayView.goalRows` hides a goal row entirely when the user
+    // hasn't set that goal yet (Task 5's "nur tatsaechlich gesetzte Ziele"
+    // rule) — fine for a scrollable list, but a Home-Screen widget always
+    // has to show SOME ring/bar. These are the population-average fallback
+    // targets the widget shows until the user sets their own in
+    // `NutritionGoalsView`.
+    static let defaultDailyKcalGoal: Double = 2000
+    static let defaultDailyProteinGoalG: Double = 150
+    static let defaultDailyCarbsGoalG: Double = 250
+    static let defaultDailyFatGoalG: Double = 65
+
+    /// Resolves one macro's daily target: `goal` when set and `> 0`, else
+    /// `fallback` — same "`<= 0` counts as unset" convention as
+    /// `goalProgress` above (a profile field sitting at `0`/negative is
+    /// never a deliberately chosen goal). Single, tested source of truth for
+    /// `MacroProgressWidget`'s fallback logic — that type itself lives in
+    /// `App/DeltiqWidgets` (an XcodeGen-only app-extension target with no
+    /// SPM/Xcode test target wired up, unlike `DeltiqCore`/`DeltiqUI` — see
+    /// that file's doc comment), so the actual fallback RULE is tested here
+    /// instead, and the widget's `default*Target` constants just forward to
+    /// the four values above.
+    static func macroTarget(_ goal: Double?, default fallback: Double) -> Double {
+        guard let goal, goal > 0 else { return fallback }
+        return goal
+    }
+}
+
 public extension FoodCatalogItem {
     /// Ob diese Menge-Einheit fuer dieses Item sinnvoll ist (Spec 4.2) —
     /// benutzt von Task 6, um im Mengen-Picker ausschliesslich zulaessige

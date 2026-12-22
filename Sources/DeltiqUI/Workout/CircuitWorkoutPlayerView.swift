@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
+import Combine
 import DeltiqCore
 import DeltiqData
 import DeltiqActivities
@@ -38,6 +39,20 @@ struct CircuitPlayerView: View {
     @State private var isFinished = false
     @State private var showingDiscardConfirm = false
     @State private var saveErrorMessage: String?
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.pauseOffset`/
+    /// `.pauseStart` (TimedWorkoutPlayerView.swift) fuer die volle Begruendung
+    /// des Grundmusters. Zirkel-Besonderheit: eine Pause ist NUR waehrend der
+    /// Arbeitsphase gueltig (`restEndDate == nil`) - das Live-Activity-Widget
+    /// (Task 4 dieses Plans) zeigt den Pause-Knopf nur bei `.running`, waehrend
+    /// der Pause einen Skip-Knopf. `handleIntentCommand(.pause)` gated das
+    /// entsprechend; `completeCurrentRound()` raeumt eine trotzdem noch offene
+    /// Pause VOR dem Rundenwechsel auf (siehe dort), damit nie beides
+    /// gleichzeitig gilt.
+    @State private var pauseOffset: TimeInterval = 0
+    @State private var pauseStart: Date?
+    /// Review-Fix 3: siehe `AMRAPPlayerView.relayBridge`
+    /// (TimedWorkoutPlayerView.swift) - identisches Muster.
+    @State private var relayBridge = WorkoutIntentRelayBridge()
 
     /// `.fixedReps`: welche Uebungen der LAUFENDEN Runde schon abgehakt
     /// sind. Anders als `ForTimePlayerView.checkedRounds` (kumulativ ueber
@@ -197,6 +212,13 @@ struct CircuitPlayerView: View {
         session.contentSnapshotCircuitRestSeconds ?? defaultCircuitRestSeconds()
     }
     private var circuitMode: CircuitRoundMode { session.contentSnapshotCircuitMode ?? .fixedReps }
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.effectiveStart`
+    /// (TimedWorkoutPlayerView.swift). Nur fuer die ARBEITSPHASEN-Gesamtzeit
+    /// relevant (`TimedLiveContent.circuit(anchor:)`) - die Pausen-Uhr
+    /// zwischen den Runden (`restEndDate`) ist ein eigener, absoluter Anker,
+    /// den eine Pause laut Zirkel-Design nie unterbricht (siehe `pauseStart`-
+    /// Kommentar oben).
+    private var effectiveStart: Date { session.startTime.addingTimeInterval(pauseOffset) }
 
     private var pillLabel: String {
         String(localized: "timedWorkout.circuit.pillLabel", bundle: .module)
@@ -249,6 +271,7 @@ struct CircuitPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
@@ -265,6 +288,13 @@ struct CircuitPlayerView: View {
         .onDisappear {
             guard navigation.selectedTab == .plan else { return }
             background.end()
+            relayBridge.stop()
+        }
+        // Live-Activity-Pause-Feature (Review-Fix 3): siehe `AMRAPPlayerView`s
+        // identisches `.onReceive` statt eines rohen `.task {}`
+        // (TimedWorkoutPlayerView.swift).
+        .onReceive(relayBridge.commands) { cmd in
+            handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
@@ -276,6 +306,10 @@ struct CircuitPlayerView: View {
                 }
                 return
             }
+            // Live-Activity-Pause-Feature: waehrend der Pause (nur in der
+            // Arbeitsphase moeglich, siehe `pauseStart`-Kommentar oben) steht
+            // die Gesamtzeit - kein Pieps, kein Resend.
+            guard pauseStart == nil else { return }
             guard !isFinished else { return }
             // Review-Fund (Zirkel-Feature): der Sekunden-Pieps darf NUR hier
             // im Tick-Handler leben, nicht in `checkRestElapsed()` selbst -
@@ -299,18 +333,33 @@ struct CircuitPlayerView: View {
         // Muster wie bei den anderen drei Playern.
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
-            checkRestElapsed()
+            // Live-Activity-Pause-Feature: wie bei AMRAP - der Pausen-Check
+            // bleibt waehrend einer laufenden Pause aus (kann laut Zirkel-
+            // Design ohnehin nur in der Arbeitsphase gelten, `remainingRest-
+            // Seconds()` waere also schon `nil`), der Resend laeuft immer.
+            if pauseStart == nil {
+                checkRestElapsed()
+            }
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
-            if prerollRemaining > 0 {
-                timedWorkoutPrerollStartBar { finishPreroll() }
-            } else if restEndDate != nil {
-                restSkipBar
-            } else if circuitMode == .toFailure {
-                roundActionBar
-            } else {
-                fixedRepsProgressBar
+            VStack(spacing: 0) {
+                // Review-Fix 1: mirrors syncBackground's own `.paused`-Bedingung
+                // 1:1 (pauseStart-Kommentar oben) - Banner statt Bar-Ersatz, die
+                // bestehenden Baende (Checkbox/"Runde beenden") bleiben laut
+                // Design auch waehrend der Pause bedienbar.
+                if pauseStart != nil, restEndDate == nil, !isFinished {
+                    TimedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                }
+                if prerollRemaining > 0 {
+                    timedWorkoutPrerollStartBar { finishPreroll() }
+                } else if restEndDate != nil {
+                    restSkipBar
+                } else if circuitMode == .toFailure {
+                    roundActionBar
+                } else {
+                    fixedRepsProgressBar
+                }
             }
         }
         .confirmationDialog(
@@ -341,7 +390,7 @@ struct CircuitPlayerView: View {
         let exercises = self.exercises
 
         DeltiqContextRow([
-            DeltiqContextItem(String(localized: "timedWorkout.running.label", bundle: .module), style: .accent),
+            DeltiqContextItem(String(localized: pauseStart != nil ? "timedWorkout.enduranceIntervals.paused" : "timedWorkout.running.label", bundle: .module), style: .accent),
             DeltiqContextItem(roundContextText, style: .accent)
         ])
 
@@ -477,7 +526,8 @@ struct CircuitPlayerView: View {
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
-            prCelebrationsEnabled: prCelebrationsEnabled
+            prCelebrationsEnabled: prCelebrationsEnabled,
+            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
@@ -507,10 +557,36 @@ struct CircuitPlayerView: View {
     /// Billig genug fuer jeden Tick: `TimedLiveContent` aendert sich nur beim
     /// Wechsel zwischen Arbeit und Pause und beim Rundenwechsel (die Uhren zaehlt
     /// das System selbst).
+    ///
+    /// Live-Activity-Pause-Feature: der manuelle `.paused`-Zweig greift NUR,
+    /// solange weder die Pause (Zirkel-Rundenpause, `restEndDate`) noch das
+    /// Ende schon Vorrang haben - beide kann `toggleExerciseChecked()`/
+    /// `roundActionBar` jederzeit in-app ausloesen, auch waehrend
+    /// `pauseStart` eigentlich noch gesetzt ist (siehe `completeCurrentRound()`,
+    /// das eine solche Pause aber bereits VOR diesem Aufruf aufraeumt - dieser
+    /// zusaetzliche Check hier ist defensiv, kein zweiter Mechanismus).
+    /// `runEnd` bleibt bewusst `nil`: `.circuit()` setzt es fuer KEINE Phase
+    /// (der Zirkel kennt keinen Deckel) - derselbe Wert, den `.running` der
+    /// Arbeitsphase ohnehin schon hat, also keine Verhaltensaenderung durch
+    /// die Pause.
     private func syncBackground(resend: Bool = false) {
+        if pauseStart != nil, restEndDate == nil, !isFinished {
+            let frozenNow = pauseStart ?? Date()
+            background.sync(
+                TimedLiveContent(
+                    phase: .paused,
+                    clock: .frozen(seconds: max(0, Int(frozenNow.timeIntervalSince(effectiveStart)))),
+                    runStart: session.startTime,
+                    counter: min(roundsCompleted + 1, totalRounds),
+                    counterTotal: totalRounds
+                ),
+                resend: resend
+            )
+            return
+        }
         background.sync(
             TimedLiveContent.circuit(
-                anchor: session.startTime,
+                anchor: effectiveStart,
                 restEnd: restEndDate,
                 restSeconds: restSeconds,
                 roundsCompleted: roundsCompleted,
@@ -520,6 +596,33 @@ struct CircuitPlayerView: View {
             ),
             resend: resend
         )
+    }
+
+    /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.handleIntentCommand`
+    /// (TimedWorkoutPlayerView.swift) fuer das Grundmuster. Zirkel-Besonderheiten:
+    /// `.pause` gated zusaetzlich auf `restEndDate == nil` (siehe `pauseStart`-
+    /// Kommentar oben), `.skipPhase` ist hier - anders als bei den anderen drei
+    /// Playern - der eigentliche Nutzlast-Fall und ruft die bestehende
+    /// Skip-Rest-Funktion `endRest()` auf.
+    @MainActor
+    private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        switch cmd {
+        case .pause:
+            guard pauseStart == nil, prerollRemaining == 0, !isFinished, restEndDate == nil else { return }
+            pauseStart = Date()
+            syncBackground()
+        case .resume:
+            guard let start = pauseStart else { return }
+            pauseOffset += Date().timeIntervalSince(start)
+            pauseStart = nil
+            syncBackground()
+        case .skipPhase:
+            // Das Widget zeigt den Skip-Knopf nur waehrend `.rest`; ein
+            // verspaetetes/verwaistes Kommando (z.B. knapp nach Rundenende)
+            // darf trotzdem nichts anrichten.
+            guard restEndDate != nil, !isFinished else { return }
+            endRest()
+        }
     }
 
     /// Anders als bei AMRAP/EMOM/Auf-Zeit ist die ARBEITSPHASE selbst nicht
@@ -566,6 +669,19 @@ struct CircuitPlayerView: View {
         // Runde ein zweites Mal abschliessen und finishTimedSession() samt
         // PR-Erkennung/Summary-Navigation doppelt durchlaufen lassen.
         guard roundsCompleted < totalRounds else { return }
+        // Live-Activity-Pause-Feature: eine Pause gilt laut Design nur in der
+        // Arbeitsphase (siehe `pauseStart`-Kommentar oben) - die In-App-Checkboxen/
+        // der "Runde beenden"-Knopf bleiben aber auch waehrend einer noch offenen
+        // Live-Activity-Pause bedienbar (keine In-App-Sperre durch die Pause).
+        // Ohne dieses Aufraeumen bliebe `pauseStart` fuer immer gesetzt, sobald der
+        // User so eine Runde abschliesst, OHNE vorher ueber die Live Activity
+        // "Weiter" zu tippen - `handleIntentCommand(.pause)` liesse sich dann nie
+        // wieder ausloesen (`guard pauseStart == nil`), obwohl die naechste
+        // Arbeitsphase laengst wieder laeuft.
+        if let start = pauseStart {
+            pauseOffset += Date().timeIntervalSince(start)
+            pauseStart = nil
+        }
         roundsCompleted += 1
         session.circuitRoundsCompleted = roundsCompleted
         // Fehler sichtbar machen, die gezaehlte Runde aber NICHT
