@@ -66,9 +66,9 @@ import DeltiqCore
 /// `TimedExerciseLines(..., showNext: false)` (nur die laufende Uebung, nicht
 /// auch die naechste) und engeren VStack-Abstand, beides NUR in
 /// `TimedIslandBottom` - der Sperrbildschirm zeigt weiterhin beide Uebungen.
-/// Gemessen (Screenshot, 3x-Skalierung, siehe Task-4-Fix-Bericht): EMOM-Karte
-/// danach rund 150 pt, AMRAP rund 137 pt - beide unter 160 pt, aber beim EMOM
-/// mit nur rund 10 pt Reserve.
+/// Gemessen (Screenshot, 3x-Skalierung, Pixel-Spalte abseits der Eckrundung):
+/// EMOM-Karte danach rund 154 pt, AMRAP rund 133 pt - beide unter 160 pt, aber
+/// beim EMOM mit nur rund 6 pt Reserve.
 ///
 /// **Veraltet:** Bleibt das Update aus (App beendet, Hintergrund-Audio aus),
 /// markiert iOS den Inhalt zum `staleDate` als veraltet (`context.isStale`). Dann
