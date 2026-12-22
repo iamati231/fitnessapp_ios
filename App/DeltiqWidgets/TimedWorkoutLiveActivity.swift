@@ -15,12 +15,16 @@ import DeltiqCore
 ///      Minute / Kaesten), beim EMOM die Uebung der laufenden und der naechsten
 ///      Minute. Der Knopf sitzt bewusst NICHT neben der Uhr - siehe
 ///      `TimedLockScreenView`.
-///   2. Dynamic Island kompakt: Format-Symbol und Uhr, OHNE Knopf - Apples eigene
-///      Richtlinien sehen interaktive Elemente (Button/Toggle) nur in der
+///   2. Dynamic Island kompakt: Format-Symbol und Uhr, absichtlich OHNE Knopf -
+///      Apples eigene Gestaltungsrichtlinien (Human Interface Guidelines, "Live
+///      Activities") sehen interaktive Elemente (Button/Toggle) nur in der
 ///      expandierten Ansicht und auf dem Sperrbildschirm vor, nicht in
-///      kompakt/minimal (Human Interface Guidelines, "Live Activities"). Expandiert:
-///      Format, Zaehler, Uhr, beim EMOM die Uebung, dazu derselbe Knopf wie der
-///      Sperrbildschirm.
+///      kompakt/minimal. Das ist eine Gestaltungsempfehlung, keine von Apple
+///      technisch erzwungene Beschraenkung der API - hier trotzdem befolgt, mit
+///      dem Verweis als Beleg, nicht als Beweis einer harten Grenze. Expandiert:
+///      Format, Zaehler, Uhr, beim EMOM NUR die laufende Uebung (ohne die
+///      naechste - siehe `TimedIslandBottom`/`TimedExerciseLines`, Platzgrund),
+///      dazu derselbe Knopf wie der Sperrbildschirm.
 ///
 /// Der Knopf selbst (`TimedControlButtons`) gilt nie fuer Ausdauer-Intervalle: Ihr
 /// Player (`EnduranceIntervalPlayerView`) beobachtet `WorkoutIntentRelay` nicht
@@ -46,6 +50,16 @@ import DeltiqCore
 /// schoeben den EMOM ueber die Grenze, und abgeschnitten wird dann gerade die Uebung
 /// der naechsten Minute. Die neue EMOM-Reserve bis 160 pt ist durch den Knopf etwas
 /// knapper geworden - bei groesseren Dynamic-Type-Stufen noch nicht nachgemessen.
+///
+/// Dieses 160-pt-Budget gilt fuer den SPERRBILDSCHIRM. Die Dynamic-Island-
+/// Erweiterung (`TimedIslandBottom`) hat ihr eigenes, enger bemessenes Budget fuer
+/// die untere Region - nicht dasselbe Problem, nur dieselbe Groessenordnung: Mit
+/// dem neuen Knopf (Task 4) wurde dort beim EMOM (Uhr + zwei Uebungszeilen +
+/// Knopf) sichtbar zu knapp, der Knopf wurde am unteren Rand abgeschnitten
+/// (per Screenshot-Vergleich mit AMRAP gefunden, zweimal reproduziert). Behoben
+/// durch `TimedExerciseLines(..., showNext: false)` (nur die laufende Uebung,
+/// nicht auch die naechste) und engeren VStack-Abstand, beides NUR in
+/// `TimedIslandBottom` - der Sperrbildschirm zeigt weiterhin beide Uebungen.
 ///
 /// **Veraltet:** Bleibt das Update aus (App beendet, Hintergrund-Audio aus),
 /// markiert iOS den Inhalt zum `staleDate` als veraltet (`context.isStale`). Dann
@@ -292,8 +306,19 @@ private struct TimedFormatLabel: View {
 
 /// EMOM: Uebung der laufenden Minute, darunter die naechste. Bei allen anderen
 /// Formaten (und im Endstand) leer.
+///
+/// `showNext` ist `false` nur fuer die Dynamic-Island-Erweiterung
+/// (`TimedIslandBottom`): Deren untere Region ist knapper als der
+/// Sperrbildschirm (eigenes Hoehenbudget, siehe Apples HIG-Tabelle fuer
+/// Live Activities), und zusammen mit der Uhr und dem Knopf (ab Task 4) reichte
+/// der Platz beim EMOM nicht mehr fuer alle drei - der Knopf wurde dort sichtbar
+/// abgeschnitten (gefunden per Screenshot-Vergleich AMRAP/EMOM, nicht nur
+/// vermutet). Die naechste Uebung faellt dort weg, die laufende bleibt: Auf dem
+/// Sperrbildschirm ist weiterhin Platz fuer beide (`showNext` dort beim Standard
+/// `true`).
 private struct TimedExerciseLines: View {
     let context: ActivityViewContext<TimedWorkoutAttributes>
+    var showNext: Bool = true
 
     var body: some View {
         let content = context.state.content
@@ -302,7 +327,7 @@ private struct TimedExerciseLines: View {
                 Text(current)
                     .font(.headline)
                     .lineLimit(1)
-                if let next = content.nextExercise {
+                if showNext, let next = content.nextExercise {
                     Text(verbatim: "\(context.state.texts.nextLabel): \(next)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -389,14 +414,17 @@ private struct TimedIslandBottom: View {
     let context: ActivityViewContext<TimedWorkoutAttributes>
 
     var body: some View {
-        VStack(spacing: 4) {
+        // spacing: 2 statt 4 (vor Task 4 genuegte 4, siehe oben): etwas mehr
+        // Reserve fuer den neuen Knopf, zusaetzlich zum gekuerzten `showNext:
+        // false` bei den Uebungszeilen.
+        VStack(spacing: 2) {
             TimedClockText(context: context)
                 .font(.system(size: 36, weight: .bold, design: .monospaced))
                 .foregroundStyle(TimedLook.accent(context))
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
             if !TimedLook.isOutdated(context) {
-                TimedExerciseLines(context: context)
+                TimedExerciseLines(context: context, showNext: false)
             }
             if TimedLook.controlsEligible(context) {
                 TimedControlButtons(context: context)
