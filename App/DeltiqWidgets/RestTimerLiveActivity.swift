@@ -38,7 +38,7 @@ struct RestTimerLiveActivity: Widget {
             let isLogging = context.state.phase == .logging && !context.state.isFinished
                 && context.state.prMessage == nil
 
-            DynamicIsland {
+            return DynamicIsland {
                 // Expanded UI (long-press / press-and-hold on the Island).
                 DynamicIslandExpandedRegion(.leading) {
                     Text(context.state.exerciseName)
