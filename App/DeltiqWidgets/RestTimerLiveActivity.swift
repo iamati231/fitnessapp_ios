@@ -132,13 +132,17 @@ private struct LockScreenTimerView: View {
     let context: ActivityViewContext<RestTimerAttributes>
 
     var body: some View {
-        if let prMessage = context.state.prMessage {
-            celebrationLayout(prMessage: prMessage)
-        } else if context.state.phase == .logging && !context.state.isFinished {
-            loggingLayout
-        } else {
-            timerLayout
+        Group {
+            if let prMessage = context.state.prMessage {
+                celebrationLayout(prMessage: prMessage)
+            } else if context.state.phase == .logging && !context.state.isFinished {
+                loggingLayout
+            } else {
+                timerLayout
+            }
         }
+        // Tap → opens the app at fitnessapp://workout/active, same as the Dynamic Island.
+        .widgetURL(DeltiqDeepLink.activeWorkout)
     }
 
     // MARK: PR-celebration variant — replaces the timer ring with a trophy card.
