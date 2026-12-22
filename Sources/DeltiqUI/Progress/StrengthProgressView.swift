@@ -357,7 +357,7 @@ public struct StrengthProgressView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color(.systemGray6))
+        .background(Color.Deltiq.fill)
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
@@ -630,13 +630,13 @@ struct StrengthExerciseDetailView: View {
                             y: .value("1RM", displayWeight(point.estimatedKg))
                         )
                         .interpolationMethod(.catmullRom)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.deltiqOrange)
 
                         PointMark(
                             x: .value("Date", point.date),
                             y: .value("1RM", displayWeight(point.estimatedKg))
                         )
-                        .foregroundStyle(selectedPoint?.id == point.id ? Color.primary : Color.accentColor)
+                        .foregroundStyle(selectedPoint?.id == point.id ? Color.primary : Color.deltiqOrange)
                         .symbolSize(selectedPoint?.id == point.id ? 100 : 36)
                     }
                 }
@@ -715,7 +715,7 @@ struct StrengthExerciseDetailView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Color(.systemGray6))
+        .background(Color.Deltiq.fill)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .padding(.horizontal, 16)
     }
@@ -756,7 +756,7 @@ struct StrengthExerciseDetailView: View {
             .font(.caption)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Color(.systemGray5))
+            .background(Color.Deltiq.fill)
             .clipShape(Capsule())
     }
 

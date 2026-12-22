@@ -177,7 +177,7 @@ public struct CardioProgressView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color(.systemGray6))
+        .background(Color.Deltiq.fill)
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
@@ -191,7 +191,7 @@ public struct CardioProgressView: View {
                         x: .value("Week", point.weekStart, unit: .weekOfYear),
                         y: .value(distanceUnit, point.runningDistanceKm * distanceFactor)
                     )
-                    .foregroundStyle(Color.accentColor.opacity(0.8))
+                    .foregroundStyle(Color.deltiqOrange.opacity(0.8))
                 }
             }
             .chartXAxis {
@@ -230,13 +230,13 @@ public struct CardioProgressView: View {
                             y: .value("Pace", pace * paceFactor)
                         )
                         .interpolationMethod(.catmullRom)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.deltiqOrange)
 
                         PointMark(
                             x: .value("Week", point.weekStart, unit: .weekOfYear),
                             y: .value("Pace", pace * paceFactor)
                         )
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.deltiqOrange)
                         .symbolSize(36)
                     }
                 }
