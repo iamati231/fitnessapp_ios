@@ -30,6 +30,14 @@ public enum SharedStore {
     /// (`StaticConfiguration(kind:)`), damit die Strings nie divergieren.
     public static let waterWidgetKind = "WaterTrackerWidget"
 
+    /// WidgetKind des Makro-Fortschritts-Widgets (P1) — gleiches Prinzip wie
+    /// `waterWidgetKind`: EINE Konstante, geteilt zwischen App
+    /// (`AddMealView.reloadMacroWidget`) und Widget-Extension
+    /// (`MacroProgressWidget`'s `StaticConfiguration(kind:)`), damit die
+    /// Strings nie divergieren (ein Tippfehler hier wuerde den
+    /// Timeline-Refresh nach dem Speichern einer Mahlzeit lautlos verfehlen).
+    public static let macroWidgetKind = "MacroProgressWidget"
+
     private static let storeFileName = "default.store"
 
     /// Ziel-URL des Stores im App-Group-Container. nil, wenn der Prozess

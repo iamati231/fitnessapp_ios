@@ -11,6 +11,8 @@ struct DeltiqWidgetsBundle: WidgetBundle {
         TimedWorkoutLiveActivity()
         // DEL-216: Interaktives Wasser-Widget (Home Screen, systemSmall/Medium).
         WaterTrackerWidget()
+        // P1: Makro-Fortschritts-Widget (Home Screen, systemSmall/Medium).
+        MacroProgressWidget()
         // Future Home-Screen widgets ("Naechstes Training", "Letzte Messung")
         // slot in here.
     }

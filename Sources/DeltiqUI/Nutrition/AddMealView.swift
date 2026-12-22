@@ -5,6 +5,9 @@ import DeltiqCore
 import DeltiqData
 import DeltiqAI
 import DeltiqFoodLookup
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 /// Feldwerte einer
 /// `MealDraft.Item`-Position fuer `AddMealView.isDirty` -- `MealDraft.Item`
@@ -1325,6 +1328,14 @@ public struct AddMealView: View {
 
     private func saveMeal() {
         let result = draft.save(into: modelContext)
+        // Unconditional, not just on `.success`: the edit path's
+        // `MealDraftItemCleanupError` failure (see `MealDraft.save` doc)
+        // already committed the date/type change + new positions BEFORE the
+        // old-items cleanup itself failed — today's macro totals changed
+        // either way. An extra reload on the few truly no-op failures
+        // (`.noItems`/`.originalMealMissing`, nothing was ever saved) just
+        // re-asks the widget to recompute the same numbers — harmless.
+        reloadMacroWidget()
         switch result {
         case .success:
             dismiss()
@@ -1357,10 +1368,25 @@ public struct AddMealView: View {
         modelContext.delete(editingMeal)
         do {
             try modelContext.save()
+            // Geloeschte Mahlzeit kann zu den heutigen Makro-Summen gehoert
+            // haben — gleiche "nur bei bestaetigtem Save"-Disziplin wie
+            // `WaterTrackerView.addEntry`/`.delete`.
+            reloadMacroWidget()
             dismiss()
         } catch {
             saveErrorMessage = String(localized: "nutrition.addMeal.saveFailed.message", bundle: .module)
         }
+    }
+
+    /// Stoesst den Timeline-Refresh des Home-Screen-Makro-Widgets an, damit
+    /// Ring/Balken sofort den neuen Stand zeigen — gleiches Prinzip wie
+    /// `WaterTrackerView.reloadWaterWidget`. Umgekehrt (kein Intent auf
+    /// diesem Widget, siehe `MacroProgressWidget`s Typ-Doku) gibt es keinen
+    /// Rueckweg zu beachten.
+    private func reloadMacroWidget() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.macroWidgetKind)
+        #endif
     }
 
     // MARK: Localization helpers
