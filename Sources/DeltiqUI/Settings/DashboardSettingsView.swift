@@ -98,10 +98,15 @@ public struct DashboardSettingsView: View {
     private var activeSection: some View {
         Section {
             if profile.activeDashboardWidgets.isEmpty {
-                Text("dashboardSettings.empty", bundle: .module)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.Deltiq.textSecondary)
-                    .listRowBackground(Color.Deltiq.surface)
+                Label {
+                    Text("dashboardSettings.empty", bundle: .module)
+                } icon: {
+                    Image(systemName: "square.grid.2x2")
+                        .foregroundStyle(Color.deltiqOrange.opacity(0.85))
+                }
+                .font(.system(size: 13))
+                .foregroundStyle(Color.Deltiq.textSecondary)
+                .listRowBackground(Color.Deltiq.surface)
             } else {
                 ForEach(profile.activeDashboardWidgets, id: \.self) { widget in
                     activeRow(widget)
@@ -223,10 +228,15 @@ public struct DashboardSettingsView: View {
     private var heroActiveSection: some View {
         Section {
             if profile.heroMetricSlots.isEmpty {
-                Text("dashboardSettings.section.hero.empty", bundle: .module)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.Deltiq.textSecondary)
-                    .listRowBackground(Color.Deltiq.surface)
+                Label {
+                    Text("dashboardSettings.section.hero.empty", bundle: .module)
+                } icon: {
+                    Image(systemName: "star")
+                        .foregroundStyle(Color.deltiqOrange.opacity(0.85))
+                }
+                .font(.system(size: 13))
+                .foregroundStyle(Color.Deltiq.textSecondary)
+                .listRowBackground(Color.Deltiq.surface)
             } else {
                 ForEach(profile.heroMetricSlots, id: \.self) { slot in
                     heroActiveRow(slot)

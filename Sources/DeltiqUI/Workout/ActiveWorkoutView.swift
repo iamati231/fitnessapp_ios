@@ -859,22 +859,14 @@ public struct ActiveWorkoutView: View {
             Button {
                 showingFinishConfirm = true
             } label: {
-                HStack {
-                    Spacer()
-                    Label {
-                        Text("active.action.save", bundle: .module)
-                    } icon: {
-                        Image(systemName: "checkmark.circle.fill")
-                    }
-                    .font(.headline)
-                    Spacer()
+                Label {
+                    Text("active.action.save", bundle: .module)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
                 }
-                .padding(.vertical, 10)
-                .background(Color.green.gradient)
-                .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.plain)
+            .deltiqButtonStyle()
 
             Button(role: .destructive) {
                 showingDiscardConfirm = true

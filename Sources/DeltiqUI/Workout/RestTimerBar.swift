@@ -10,8 +10,8 @@ import UserNotifications
 /// Sticky rest-timer bar that lives in the safe-area-inset of `ActiveWorkoutView`.
 /// Counts down from the most recent set's `restSeconds`, fires a success haptic at
 /// 0, and auto-dismisses 3 seconds later. The user can finish the rest early via
-/// the chevron-skip button (or by tapping the bar itself) — semantically "I'm
-/// already ready" rather than "abort the timer".
+/// the chevron-skip button only — semantically "I'm already ready" rather than
+/// "abort the timer".
 @available(iOS 17.0, macOS 14.0, *)
 struct RestTimerBar: View {
 
@@ -117,9 +117,6 @@ struct RestTimerBar: View {
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
-                .contentShape(Rectangle())
-                // Tap on the bar itself acts as skip — easier hit-target than the icon.
-                .onTapGesture { onDismiss(liveIsFinished ? .completed : .skipped) }
 
                 // Progress bar fills FROM EMPTY (right) to FULL (left) as time elapses,
                 // so the visual cue is "track shrinking" — analogous to a fuse burning down.
