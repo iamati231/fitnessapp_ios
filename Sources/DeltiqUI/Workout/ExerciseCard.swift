@@ -62,6 +62,11 @@ struct ExerciseCard: View {
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
     @State private var rampExpanded = false
 
+    /// P4c (Inline-Uebungsnotizen): Klapp-Status der Notizen-Sektion ganz
+    /// unten in der Karte (siehe `notesSection`). Eigenes Flag, unabhaengig
+    /// von `rampExpanded` — beide Sektionen koennen gleichzeitig offen sein.
+    @State private var notesExpanded = false
+
     /// Bugfix "Workout-GIF-Overlay": frueher war hier ein animiertes
     /// `ExerciseGifView` fix im Header eingebettet — je nach GIF-
     /// Seitenverhaeltnis hat dessen `UIImageView`-Bruecke die vorgegebene
@@ -172,6 +177,10 @@ struct ExerciseCard: View {
             }
             .buttonStyle(.plain)
             .padding(.top, 4)
+
+            Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
+                .padding(.top, 4)
+            notesSection
         }
         }
     }
@@ -580,6 +589,116 @@ struct ExerciseCard: View {
         let unit = String(localized: weightUnitRaw == "lbs" ? "unit.lbs.lower" : "unit.kg.lower", bundle: .module)
         let number = step.weightKg.formatted(.number.precision(.fractionLength(0...1)))
         return "\(number) \(unit)"
+    }
+
+    // MARK: - P4c Inline-Uebungsnotizen
+
+    /// Klapp-Sektion fuer `exercise.notes` — eine Uebungs-globale Freitext-
+    /// Notiz (gilt fuer JEDE Session dieser Uebung, nicht nur die laufende;
+    /// Bearbeiten schreibt direkt auf `exercise`, nicht auf `content`/den
+    /// Session-Snapshot). Gleiches Button+Chevron-Muster wie
+    /// `warmupRampSection` oben (eigenes Flag, kein SwiftUI-`DisclosureGroup`
+    /// — so bleiben beide Klapp-Sektionen der Karte optisch identisch).
+    /// Anders als die Warmup-Rampe ist der Inhalt hier immer direkt
+    /// editierbar, sobald ausgeklappt: `ExerciseCard` kennt (anders als z.B.
+    /// `WorkoutSummaryView`) keinen separaten Read-Only-/History-Modus — die
+    /// Karte existiert nur waehrend der laufenden, live editierbaren Session.
+    private var notesSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { notesExpanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "note.text")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text("exercise.card.notes.title", bundle: .module)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    if !notesExpanded {
+                        notesPreview
+                    }
+                    Spacer()
+                    Image(systemName: notesExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("exercise.card.notes.title", bundle: .module))
+            .accessibilityValue(Text(notesExpanded ? "exercise.card.notes.expanded" : "exercise.card.notes.collapsed", bundle: .module))
+
+            if notesExpanded {
+                notesEditor
+            }
+        }
+    }
+
+    /// Einzeilige Vorschau rechts neben dem Header-Label, solange die
+    /// Sektion eingeklappt ist. Zeigt entweder den vorhandenen Notiztext
+    /// (sekundaer, auf eine Zeile gekuerzt) oder — wenn noch keine Notiz
+    /// existiert — den Platzhalter in grau/kursiv. Task-7-Verifikation:
+    /// der Platzhalter muss klar ALS Platzhalter/Einladung erkennbar sein
+    /// (kursiv + "Notiz hinzufuegen"-Wortlaut), damit er nicht wie bereits
+    /// gespeicherter Inhalt aussieht.
+    @ViewBuilder
+    private var notesPreview: some View {
+        if let notes = exercise.notes, !notes.isEmpty {
+            Text(notes)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        } else {
+            Text("exercise.card.add.note.placeholder", bundle: .module)
+                .font(.caption.italic())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+
+    /// Editierbarer Notiz-Body, sichtbar solange `notesExpanded == true`.
+    /// Bindung schreibt direkt auf `exercise.notes` (leerer String -> nil,
+    /// gleiches Muster wie `WorkoutSummaryView.notesSection` und das
+    /// Notiz-Feld in `ExerciseEditorView`) und speichert bei JEDER Aenderung
+    /// sofort via `saveNotes()` statt den Save auf einen spaeteren
+    /// Checkpoint zu verschieben (so wie es die beiden genannten Stellen
+    /// tun) — diese Karte hat keinen Cancel-/Discard-Pfad, ueber den ein
+    /// verzoegerter Save sonst nachgeholt werden koennte.
+    private var notesEditor: some View {
+        TextField(
+            text: Binding(
+                get: { exercise.notes ?? "" },
+                set: { newValue in
+                    exercise.notes = newValue.isEmpty ? nil : newValue
+                    saveNotes()
+                }
+            ),
+            prompt: Text("exercise.card.add.note.placeholder", bundle: .module),
+            axis: .vertical
+        ) {
+            Text("exercise.card.notes.title", bundle: .module)
+        }
+        .font(.callout)
+        .foregroundStyle(.primary)
+        .lineLimit(1...4)
+        .padding(.leading, 20)
+    }
+
+    /// Gleiches Fehler-Display wie `logSet`/`unlogSet`/`addSet`/`removeSet`
+    /// unten (`saveErrorMessage`, gerendert einmal zentral in `body`) —
+    /// kein eigener Undo-Pfad noetig: `exercise.notes` steht zu diesem
+    /// Zeitpunkt bereits auf dem neuen Wert, ein fehlgeschlagener Save zeigt
+    /// nur den Hinweis; der naechste erfolgreiche Save (z. B. `logSet`)
+    /// nimmt den Wert automatisch mit.
+    private func saveNotes() {
+        saveErrorMessage = nil
+        do {
+            try modelContext.save()
+        } catch {
+            saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
+        }
     }
 
     // MARK: Actions
