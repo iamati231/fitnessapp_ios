@@ -313,6 +313,78 @@
           }
         }
       }
+    },
+    "Pause": {
+      "comment": "PauseWorkoutIntent.title (DeltiqActivities) — VoiceOver-Label des Pause-Knopfs in der Live Activity/Dynamic Island; Widget-Extension-Target hat kein SPM-Bundle fuer DeltiqActivities, Catalog-Key ist der bisherige englische Quelltext (Review-Fix 6: Knopf war bisher immer Englisch, unabhaengig von der Geraetesprache, siehe Datei-Kopfkommentar in TimedWorkoutLiveActivity.swift).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duraklat"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "comment": "ResumeWorkoutIntent.title (DeltiqActivities) — siehe \"Pause\"-Kommentar oben, identischer Grund.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devam et"
+          }
+        }
+      }
+    },
+    "Skip Rest": {
+      "comment": "SkipPhaseIntent.title (DeltiqActivities) — siehe \"Pause\"-Kommentar oben, identischer Grund.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause überspringen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip rest"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molayı atla"
+          }
+        }
+      }
     }
   }
 }

@@ -33,11 +33,15 @@ import DeltiqCore
 ///
 /// Die Uhren zaehlt das System (`Text(timerInterval:)`, `Text(_, style: .timer)`,
 /// `ProgressView(timerInterval:)`), es braucht kein Update pro Sekunde. Alle Texte
-/// kommen fertig uebersetzt aus der App (`TimedWorkoutLiveTexts`): Dieses Target
-/// hat keinen String-Katalog. Die drei Knopf-Titel ("Pause", "Resume", "Skip
-/// Rest") sind deshalb literale, nicht uebersetzte `LocalizedStringResource`-Werte
-/// auf den Intents selbst (`DeltiqActivities.TimedWorkoutIntents.swift`, Task 2) -
-/// zeigen in jeder Sprache englisch, bis eine spaetere Aufgabe das uebersetzt.
+/// kommen fertig uebersetzt aus der App (`TimedWorkoutLiveTexts`). Die drei
+/// Knopf-Titel ("Pause", "Resume", "Skip Rest") sind literale
+/// `LocalizedStringResource`-Werte auf den Intents selbst
+/// (`DeltiqActivities.TimedWorkoutIntents.swift`, Task 2) - dieses Target hat
+/// kein SPM-Bundle fuer `DeltiqActivities`, der Lookup laeuft deshalb ueber die
+/// Standard-`.main`-Bundle-Aufloesung, die zur Laufzeit auf DIESEN Prozess
+/// (die Extension) zeigt: `App/DeltiqWidgets/Localizable.xcstrings` traegt die
+/// drei Titel-Strings seit Review-Fix 6 als eigene Keys (gleiches Muster wie
+/// `LogWaterIntent.title`, siehe dortigen Catalog-Kommentar).
 ///
 /// **Hoehe:** iOS kuerzt eine Live Activity auf dem Sperrbildschirm ab 160 pt. Das
 /// Layout bleibt deshalb flach: Format, Tagesname, Zustand und (ab Task 4) der
@@ -439,6 +443,10 @@ private struct TimedIslandBottom: View {
                 TimedControlButtons(context: context)
             }
         }
+        // Review-Fix 5: derselbe Deckel wie `TimedLockScreenView` oben (Zeile
+        // ~298) - ohne ihn klippt diese Ansicht bei groesseren
+        // Bedienungshilfen-Textgroessen wieder, gleicher Grund wie dort.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 
