@@ -3,6 +3,9 @@ import SwiftUI
 import SwiftData
 import DeltiqCore
 import DeltiqData
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 /// Deltiq-Nutrition v1 (Task 5): Settings-Screen für die vier flachen,
 /// optionalen Tagesziel-Felder auf `UserBodyProfile`. Jedes Feld ist direkt
@@ -22,6 +25,13 @@ import DeltiqData
 public struct NutritionGoalsView: View {
 
     @Environment(\.dismiss) private var dismiss
+    /// Review-Fix 4: `MacroProgressWidget` liest `UserBodyProfile` ueber eine
+    /// EIGENE `ModelContainer`-Instanz in einem ANDEREN Prozess (siehe
+    /// `SharedStore`/`MacroProgressWidget.loadProfile`) vom selben App-Group-
+    /// Store auf der Platte - der explizite Save vor jedem Reload stellt
+    /// sicher, dass das Widget nicht die alten Werte liest, bevor SwiftDatas
+    /// eigenes Autosave dazu kommt.
+    @Environment(\.modelContext) private var modelContext
 
     @Query private var profiles: [UserBodyProfile]
 
@@ -71,6 +81,16 @@ public struct NutritionGoalsView: View {
             if tdeeWeightKg == nil {
                 tdeeWeightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
             }
+        }
+        // Review-Fix 4: die vier Ziel-Felder in `goalsCard` sind direkte
+        // Live-Bindings ohne eigenen "Speichern"-Knopf - ein Reload bei JEDEM
+        // Tastenanschlag waere unnoetig geschwaetzig, beim Verlassen des
+        // Screens (jeder Ausstiegspfad: Zurueck-Chevron wie auch Swipe-Back)
+        // ist der Eintrag dagegen immer abgeschlossen. `adoptFromTDEE` deckt
+        // sich selbst zusaetzlich sofort ab (eigener Knopf, klarer
+        // Abschlusspunkt).
+        .onDisappear {
+            saveAndReloadMacroWidget()
         }
     }
 
@@ -189,6 +209,16 @@ public struct NutritionGoalsView: View {
         profile.dailyProteinGoalG = proteinG
         profile.dailyFatGoalG = fatG
         profile.dailyCarbGoalG = carbG
+        saveAndReloadMacroWidget()
+    }
+
+    /// Review-Fix 4: siehe `modelContext`-Kommentar oben - erst speichern,
+    /// dann reloaden, gleiches Muster wie `AddMealView.reloadMacroWidget()`.
+    private func saveAndReloadMacroWidget() {
+        try? modelContext.save()
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.macroWidgetKind)
+        #endif
     }
 
     // MARK: Field helpers (DEL-106-Muster, identisch zu TDEEView/CardioGoalEditorView)
