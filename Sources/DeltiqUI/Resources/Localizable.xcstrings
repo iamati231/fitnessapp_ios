@@ -70495,19 +70495,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save & to dashboard"
+            "value": "To dashboard"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichern & zum Dashboard"
+            "value": "Zum Dashboard"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaydet ve Panele Dön"
+            "value": "Panele dön"
           }
         }
       }
