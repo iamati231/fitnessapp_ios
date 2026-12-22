@@ -74,9 +74,16 @@ final class PlansListIconsAccessibilityTests: XCTestCase {
     }
 
     func testEmptyStateHeroIconIsHiddenFromVoiceOver() throws {
+        // `emptyState` now delegates its icon to the shared `DashboardEmptyState`
+        // component (see d66b438a), which applies `.accessibilityHidden(true)` to
+        // its own `Image(systemName:)` internally — so there is no longer a literal
+        // `Image(systemName: "list.bullet.rectangle.portrait")` call to find here.
         let cleaned = Self.stripLineComments(try source)
         let body = try indentedBlock(cleaned[...], signature: "private var emptyState: some View {")
-        assertIconHidden(in: body, icon: "Image(systemName: \"list.bullet.rectangle.portrait\")")
+        XCTAssertTrue(
+            body.contains("DashboardEmptyState(") && body.contains("icon: \"list.bullet.rectangle.portrait\""),
+            "emptyState must pass its hero icon through DashboardEmptyState, which hides it from VoiceOver"
+        )
     }
 
     func testPlanRowIconsAreHiddenFromVoiceOver() throws {
