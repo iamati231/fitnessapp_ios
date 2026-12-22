@@ -526,8 +526,16 @@ final class WorkoutIntentRelayBridge {
             // `subscribe()`-Anmeldung - z.B. "Training fortsetzen" - hat diese hier
             // ueberholt): `task` muss trotzdem leer werden, sonst haelt der Guard
             // oben eine spaetere Rueckkehr auf den Tab faelschlich fuer "noch
-            // angemeldet" und meldet nie neu an.
-            self?.task = nil
+            // angemeldet" und meldet nie neu an. Nur wenn DIESER Task selbst nicht
+            // abgebrochen wurde: `stop()` setzt `task` schon synchron auf nil und
+            // ruft `cancel()` - laeuft diese Closure danach noch bis hierher
+            // (kooperatives Cancellation, kein Sofort-Stopp) UND hat ein
+            // zwischenzeitliches `start()` bereits einen neuen Task eingetragen,
+            // wuerde ein bedingungsloses `self?.task = nil` diesen neueren,
+            // weiterhin laufenden Task faelschlich "vergessen".
+            if !Task.isCancelled {
+                self?.task = nil
+            }
         }
     }
 
