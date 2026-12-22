@@ -5,6 +5,12 @@ import DeltiqActivities
 import DeltiqCore
 import DeltiqData
 
+// Gleicher Marken-Ton wie RestTimerLiveActivity.deltiqOrange — DeltiqWidgets
+// kann DeltiqUI/Theme.swift nicht importieren, daher lokale Konstante statt
+// Color.deltiqOrange. War vorher System-.orange: sah neben jedem anderen
+// Fitness-Tracker-Widget gleich aus (siehe Design-Audit).
+private let deltiqOrange = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+
 // P1: Makro-Fortschritts-Widget (Home Screen, systemSmall/systemMedium).
 //
 // Gleiches Daten-/Lese-Prinzip wie WaterTrackerWidget (siehe dortige Doku):
@@ -197,7 +203,7 @@ struct MacroWidgetEntryView: View {
 
     private var mediumLayout: some View {
         HStack(alignment: .top, spacing: 10) {
-            macroColumn(value: entry.kcal, target: entry.targetKcal, label: "Kalorien", color: .orange)
+            macroColumn(value: entry.kcal, target: entry.targetKcal, label: "Kalorien", color: deltiqOrange)
             macroColumn(value: entry.protein, target: entry.targetProtein, label: "Protein", color: .red)
             macroColumn(value: entry.carbs, target: entry.targetCarbs, label: "Kohlenhydrate", color: .blue)
             macroColumn(value: entry.fat, target: entry.targetFat, label: "Fett", color: .yellow)
@@ -221,7 +227,7 @@ struct MacroWidgetEntryView: View {
                 .trim(from: 0, to: CGFloat(progress))
                 .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .foregroundStyle(progress >= 1.0 ? Color.green : Color.orange)
+                .foregroundStyle(progress >= 1.0 ? Color.green : deltiqOrange)
             VStack(spacing: 0) {
                 Text("\(Int(entry.kcal))")
                     .font(.system(size: size * 0.22, weight: .bold).monospacedDigit())
