@@ -349,7 +349,7 @@ struct CircuitPlayerView: View {
                 // bestehenden Baende (Checkbox/"Runde beenden") bleiben laut
                 // Design auch waehrend der Pause bedienbar.
                 if pauseStart != nil, restEndDate == nil, !isFinished {
-                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                    TimedWorkoutPausedBanner { handleIntentCommand(.resume) }
                 }
                 if prerollRemaining > 0 {
                     timedWorkoutPrerollStartBar { finishPreroll() }

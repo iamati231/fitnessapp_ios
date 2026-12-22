@@ -560,9 +560,38 @@ final class WorkoutIntentRelayBridge {
 /// weiter bedienbar (siehe z.B. `CircuitPlayerView.completeCurrentRound()`s
 /// Kommentar) - ein Ersatz der jeweiligen Bar haette das fuer den Pausen-Zeitraum
 /// stillschweigend wieder eingeschraenkt.
+/// Ab den Bedienungshilfe-Schriftgroessen steht der Button unter dem Label
+/// (HIG, `typography.md` "Supporting Dynamic Type": gestapeltes Layout statt
+/// Quetschen/Silbentrennung in der schmalen Zeile), sonst nebeneinander wie
+/// gewohnt.
 @available(iOS 17.0, macOS 14.0, *)
-func timedWorkoutPausedBanner(onResume: @escaping () -> Void) -> some View {
-    HStack(spacing: 12) {
+struct TimedWorkoutPausedBanner: View {
+    let onResume: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    label
+                    resumeButton
+                }
+            } else {
+                HStack(spacing: 12) {
+                    label
+                    Spacer()
+                    resumeButton
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color.Deltiq.surface)
+        .accessibilityIdentifier("timedWorkout.pausedBanner")
+    }
+
+    private var label: some View {
         Label {
             Text("timedWorkout.enduranceIntervals.paused", bundle: .module)
         } icon: {
@@ -571,9 +600,9 @@ func timedWorkoutPausedBanner(onResume: @escaping () -> Void) -> some View {
         .font(.subheadline.weight(.bold))
         .foregroundStyle(Color.Deltiq.textSecondary)
         .accessibilityIdentifier("timedWorkout.pausedBanner.label")
+    }
 
-        Spacer()
-
+    private var resumeButton: some View {
         Button(action: onResume) {
             Text("timedWorkout.enduranceIntervals.resume", bundle: .module)
                 .font(.subheadline.weight(.bold))
@@ -585,10 +614,6 @@ func timedWorkoutPausedBanner(onResume: @escaping () -> Void) -> some View {
         .background(Color.Deltiq.primaryGradient, in: Capsule())
         .accessibilityIdentifier("timedWorkout.pausedBanner.resume")
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .background(Color.Deltiq.surface)
-    .accessibilityIdentifier("timedWorkout.pausedBanner")
 }
 
 // MARK: - AMRAP
@@ -973,7 +998,7 @@ private struct AMRAPPlayerView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if pauseStart != nil {
-                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                    TimedWorkoutPausedBanner { handleIntentCommand(.resume) }
                 }
                 if prerollRemaining > 0 {
                     timedWorkoutPrerollStartBar { finishPreroll() }
@@ -1723,7 +1748,7 @@ private struct EMOMPlayerView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if pauseStart != nil {
-                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                    TimedWorkoutPausedBanner { handleIntentCommand(.resume) }
                 }
                 if prerollRemaining > 0 {
                     timedWorkoutPrerollStartBar { finishPreroll() }
@@ -2434,7 +2459,7 @@ private struct ForTimePlayerView: View {
                 // einer laufenden Pause bedienbar (siehe `toggleRound()`-Kommentar
                 // weiter unten), ein Ersatz haette das stillschweigend gesperrt.
                 if pauseStart != nil, finishedElapsedSeconds == nil {
-                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                    TimedWorkoutPausedBanner { handleIntentCommand(.resume) }
                 }
                 if prerollRemaining > 0 {
                     timedWorkoutPrerollStartBar { finishPreroll() }
