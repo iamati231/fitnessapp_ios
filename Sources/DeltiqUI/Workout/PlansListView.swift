@@ -359,24 +359,11 @@ public struct PlansListView: View {
     @ViewBuilder
     private var emptyState: some View {
         VStack(spacing: 14) {
-            Image(systemName: "list.bullet.rectangle.portrait")
-                .font(.system(size: 44, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange.opacity(0.85))
-                .padding(.top, 4)
-                .accessibilityHidden(true)
-
-            VStack(spacing: 6) {
-                Text("plans.empty.title", bundle: .module)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color.primary)
-                    .multilineTextAlignment(.center)
-                Text("plans.empty.hint", bundle: .module)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.Deltiq.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            DashboardEmptyState(
+                icon: "list.bullet.rectangle.portrait",
+                title: "plans.empty.title",
+                description: "plans.empty.hint"
+            )
 
             VStack(spacing: 8) {
                 // Vorher `rectangle.stack.fill.badge.plus` — das

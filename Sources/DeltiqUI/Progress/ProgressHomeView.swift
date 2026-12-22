@@ -99,10 +99,10 @@ public struct ProgressHomeView: View {
                 .font(.headline)
 
             if sessionsInPeriod.isEmpty && measurementsInPeriod.isEmpty {
-                ContentUnavailableView(
-                    String(localized: "progress.review.title", bundle: .module),
-                    systemImage: "chart.bar",
-                    description: Text("progress.empty.subtitle", bundle: .module)
+                DashboardEmptyState(
+                    icon: "chart.bar",
+                    title: "progress.review.title",
+                    description: "progress.empty.subtitle"
                 )
             } else {
                 if !sessionsInPeriod.isEmpty {
