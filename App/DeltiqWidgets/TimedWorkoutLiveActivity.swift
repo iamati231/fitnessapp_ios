@@ -19,9 +19,10 @@ import DeltiqCore
 ///      Apples eigene Gestaltungsrichtlinien (Human Interface Guidelines, "Live
 ///      Activities") sehen interaktive Elemente (Button/Toggle) nur in der
 ///      expandierten Ansicht und auf dem Sperrbildschirm vor, nicht in
-///      kompakt/minimal. Das ist eine Gestaltungsempfehlung, keine von Apple
-///      technisch erzwungene Beschraenkung der API - hier trotzdem befolgt, mit
-///      dem Verweis als Beleg, nicht als Beweis einer harten Grenze. Expandiert:
+///      kompakt/minimal. Das ist eine Gestaltungsempfehlung; ob die API das auch
+///      technisch erzwingt, ist nicht geprueft - hier trotzdem befolgt, mit dem
+///      Verweis als Beleg fuer die Empfehlung, nicht als Beweis einer harten
+///      Grenze. Expandiert:
 ///      Format, Zaehler, Uhr, beim EMOM NUR die laufende Uebung (ohne die
 ///      naechste - siehe `TimedIslandBottom`/`TimedExerciseLines`, Platzgrund),
 ///      dazu derselbe Knopf wie der Sperrbildschirm.
@@ -51,15 +52,23 @@ import DeltiqCore
 /// der naechsten Minute. Die neue EMOM-Reserve bis 160 pt ist durch den Knopf etwas
 /// knapper geworden - bei groesseren Dynamic-Type-Stufen noch nicht nachgemessen.
 ///
-/// Dieses 160-pt-Budget gilt fuer den SPERRBILDSCHIRM. Die Dynamic-Island-
-/// Erweiterung (`TimedIslandBottom`) hat ihr eigenes, enger bemessenes Budget fuer
-/// die untere Region - nicht dasselbe Problem, nur dieselbe Groessenordnung: Mit
-/// dem neuen Knopf (Task 4) wurde dort beim EMOM (Uhr + zwei Uebungszeilen +
-/// Knopf) sichtbar zu knapp, der Knopf wurde am unteren Rand abgeschnitten
-/// (per Screenshot-Vergleich mit AMRAP gefunden, zweimal reproduziert). Behoben
-/// durch `TimedExerciseLines(..., showNext: false)` (nur die laufende Uebung,
-/// nicht auch die naechste) und engeren VStack-Abstand, beides NUR in
+/// Dieses 160-pt-Budget gilt fuer den SPERRBILDSCHIRM. Nach Apples eigener
+/// HIG-Tabelle (von einem Reviewer nachgeschlagen) gilt fuer die Dynamic-Island-
+/// Erweiterung auf diesem Geraet derselbe 84-160-pt-Bereich wie fuer den
+/// Sperrbildschirm - kein eigenes, engeres Budget. Der Unterschied liegt im
+/// Layout, nicht im Budget: Der Sperrbildschirm setzt den Knopf in die ohnehin
+/// vorhandene Kopfzeile (siehe oben), die Dynamic-Island-Erweiterung
+/// (`TimedIslandBottom`) haengt ihn stattdessen als ZUSAETZLICHE Zeile unten an
+/// Uhr + Uebungszeilen an - das kostet mehr von demselben Budget. Mit dem neuen
+/// Knopf (Task 4) wurde das beim EMOM (Uhr + zwei Uebungszeilen + Knopf)
+/// sichtbar zu knapp, der Knopf wurde am unteren Rand abgeschnitten (per
+/// Screenshot-Vergleich mit AMRAP gefunden, zweimal reproduziert). Behoben durch
+/// `TimedExerciseLines(..., showNext: false)` (nur die laufende Uebung, nicht
+/// auch die naechste) und engeren VStack-Abstand, beides NUR in
 /// `TimedIslandBottom` - der Sperrbildschirm zeigt weiterhin beide Uebungen.
+/// Gemessen (Screenshot, 3x-Skalierung, siehe Task-4-Fix-Bericht): EMOM-Karte
+/// danach rund 150 pt, AMRAP rund 137 pt - beide unter 160 pt, aber beim EMOM
+/// mit nur rund 10 pt Reserve.
 ///
 /// **Veraltet:** Bleibt das Update aus (App beendet, Hintergrund-Audio aus),
 /// markiert iOS den Inhalt zum `staleDate` als veraltet (`context.isStale`). Dann
