@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
+import Combine
 import DeltiqCore
 import DeltiqData
 import DeltiqActivities
@@ -49,6 +50,9 @@ struct CircuitPlayerView: View {
     /// gleichzeitig gilt.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Review-Fix 3: siehe `AMRAPPlayerView.relayBridge`
+    /// (TimedWorkoutPlayerView.swift) - identisches Muster.
+    @State private var relayBridge = WorkoutIntentRelayBridge()
 
     /// `.fixedReps`: welche Uebungen der LAUFENDEN Runde schon abgehakt
     /// sind. Anders als `ForTimePlayerView.checkedRounds` (kumulativ ueber
@@ -267,6 +271,7 @@ struct CircuitPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
@@ -283,13 +288,13 @@ struct CircuitPlayerView: View {
         .onDisappear {
             guard navigation.selectedTab == .plan else { return }
             background.end()
+            relayBridge.stop()
         }
-        // Live-Activity-Pause-Feature: siehe `AMRAPPlayerView`s identische
-        // `.task`-Anmeldung (TimedWorkoutPlayerView.swift).
-        .task {
-            for await cmd in WorkoutIntentRelay.shared.subscribe() {
-                handleIntentCommand(cmd)
-            }
+        // Live-Activity-Pause-Feature (Review-Fix 3): siehe `AMRAPPlayerView`s
+        // identisches `.onReceive` statt eines rohen `.task {}`
+        // (TimedWorkoutPlayerView.swift).
+        .onReceive(relayBridge.commands) { cmd in
+            handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
@@ -338,14 +343,23 @@ struct CircuitPlayerView: View {
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
-            if prerollRemaining > 0 {
-                timedWorkoutPrerollStartBar { finishPreroll() }
-            } else if restEndDate != nil {
-                restSkipBar
-            } else if circuitMode == .toFailure {
-                roundActionBar
-            } else {
-                fixedRepsProgressBar
+            VStack(spacing: 0) {
+                // Review-Fix 1: mirrors syncBackground's own `.paused`-Bedingung
+                // 1:1 (pauseStart-Kommentar oben) - Banner statt Bar-Ersatz, die
+                // bestehenden Baende (Checkbox/"Runde beenden") bleiben laut
+                // Design auch waehrend der Pause bedienbar.
+                if pauseStart != nil, restEndDate == nil, !isFinished {
+                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                }
+                if prerollRemaining > 0 {
+                    timedWorkoutPrerollStartBar { finishPreroll() }
+                } else if restEndDate != nil {
+                    restSkipBar
+                } else if circuitMode == .toFailure {
+                    roundActionBar
+                } else {
+                    fixedRepsProgressBar
+                }
             }
         }
         .confirmationDialog(
@@ -376,7 +390,7 @@ struct CircuitPlayerView: View {
         let exercises = self.exercises
 
         DeltiqContextRow([
-            DeltiqContextItem(String(localized: "timedWorkout.running.label", bundle: .module), style: .accent),
+            DeltiqContextItem(String(localized: pauseStart != nil ? "timedWorkout.enduranceIntervals.paused" : "timedWorkout.running.label", bundle: .module), style: .accent),
             DeltiqContextItem(roundContextText, style: .accent)
         ])
 
@@ -512,7 +526,8 @@ struct CircuitPlayerView: View {
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
-            prCelebrationsEnabled: prCelebrationsEnabled
+            prCelebrationsEnabled: prCelebrationsEnabled,
+            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }

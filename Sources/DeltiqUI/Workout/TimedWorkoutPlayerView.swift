@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
+import Combine
 import DeltiqCore
 import DeltiqData
 import DeltiqActivities
@@ -88,13 +89,23 @@ func finishTimedSession(
     healthKit: HealthKitController,
     prNotifications: PRNotificationCenter,
     navigation: AppNavigation,
-    prCelebrationsEnabled: Bool
+    prCelebrationsEnabled: Bool,
+    // Fix 2 (Review, Live-Activity-Pause-Feature): die rohe Wanduhr-Differenz
+    // zaehlt jede Live-Activity-Pause mit, obwohl die aktive Trainingszeit
+    // kuerzer war - vor diesem Branch gab es bei AMRAP/EMOM/ForTime/Circuit
+    // ueberhaupt kein Pausen-Konzept, Wanduhr-Zeit war also immer schon aktive
+    // Zeit. Caller uebergeben `pauseOffset` (Summe aller BEENDETEN Pausen) PLUS
+    // eine evtl. noch laufende Pause (`pauseStart` != nil - Speichern WAEHREND
+    // einer Pause ist moeglich, siehe je Player-`saveNow()`), nicht nur
+    // `pauseOffset` allein.
+    pausedSeconds: TimeInterval = 0
 ) -> Bool {
     DeltiqHaptics.notify(.success)
 
     let endTime = Date()
     session.endTime = endTime
-    session.durationMinutes = max(0, Int(endTime.timeIntervalSince(session.startTime) / 60))
+    let activeSeconds = max(0, endTime.timeIntervalSince(session.startTime) - pausedSeconds)
+    session.durationMinutes = max(0, Int(activeSeconds / 60))
     // P8 Stufe-2: kein erneuter capture-Aufruf — siehe
     // ActiveWorkoutView.finishWorkout für die Begründung. Gilt für alle vier
     // Zeitformate (AMRAP/EMOM/Auf Zeit/Circuit), die diese Funktion teilen.
@@ -474,6 +485,104 @@ func timedWorkoutPrerollStartBar(onStart: @escaping () -> Void) -> some View {
     .background(Color.Deltiq.surface.ignoresSafeArea(edges: .bottom))
 }
 
+// MARK: - Live-Activity-Pause-Feature: In-App-Resume (Review-Fix 1 + 3)
+
+/// Review-Fix 3: `.task { for await cmd in WorkoutIntentRelay.shared.subscribe() {
+/// handleIntentCommand(cmd) } }` wird von SwiftUI abgebrochen, sobald `onDisappear`
+/// feuert - bei einem reinen Tab-Wechsel (die Session laeuft laut `onDisappear`-Guard
+/// dort bewusst weiter, siehe `background`) blieb die Live-Activity-Bedienung dadurch
+/// unbemerkt tot: ein Pause-/Weiter-/Ueberspringen-Tipp kam nie mehr an, sobald der
+/// User nicht mehr auf dem Tab war, der den Player hostet.
+///
+/// Dieser Typ loest die Relay-Anmeldung von der View-Sichtbarkeit: sein eigener `Task`
+/// laeuft unabhaengig von `onAppear`/`onDisappear` weiter (gehalten als `@State`, wie
+/// `TimedWorkoutBackgroundRun`), und wird erst beim ECHTEN Session-Ende abgebrochen
+/// (`stop()`, in `onDisappear` direkt neben `background.end()` gerufen - nicht bei
+/// jedem Tab-Wechsel).
+///
+/// `[weak self]` im Task ist kein Stil-Detail: ein starkes `self`-Capture wuerde diese
+/// Bridge am Leben halten, selbst wenn die View verschwindet UND DANACH zerstoert wird,
+/// ohne dass `onDisappear` ein zweites Mal laeuft (z.B. "Verwerfen & starten", waehrend
+/// die View auf einem anderen Tab unsichtbar ist - siehe `TimedWorkoutBackgroundRun`s
+/// Doku zu genau diesem Fall). Kommandos laufen ueber ein `PassthroughSubject`, das
+/// jede View per `.onReceive` konsumiert - dasselbe Grundmuster wie der bestehende
+/// `tick`-Timer (`Timer.publish(...).autoconnect()` + `.onReceive(tick)`), der aus
+/// demselben Grund schon heute ueber einen Tab-Wechsel hinweg weiterlaeuft.
+@available(iOS 17.0, macOS 14.0, *)
+final class WorkoutIntentRelayBridge {
+    let commands = PassthroughSubject<WorkoutIntentRelay.Command, Never>()
+    private var task: Task<Void, Never>?
+
+    /// No-op, wenn schon angemeldet - `onAppear` ruft das bei JEDER Rueckkehr auf
+    /// den Tab erneut auf (siehe Player-`body`), nicht nur beim allerersten Mount.
+    @MainActor
+    func start() {
+        guard task == nil else { return }
+        task = Task { [weak self] in
+            for await cmd in WorkoutIntentRelay.shared.subscribe() {
+                self?.commands.send(cmd)
+            }
+            // Stream endete, OHNE abgebrochen zu werden (eine neuere
+            // `subscribe()`-Anmeldung - z.B. "Training fortsetzen" - hat diese hier
+            // ueberholt): `task` muss trotzdem leer werden, sonst haelt der Guard
+            // oben eine spaetere Rueckkehr auf den Tab faelschlich fuer "noch
+            // angemeldet" und meldet nie neu an.
+            self?.task = nil
+        }
+    }
+
+    @MainActor
+    func stop() {
+        task?.cancel()
+        task = nil
+    }
+
+    deinit {
+        task?.cancel()
+    }
+}
+
+/// Review-Fix 1: der Pause-Knopf der Live Activity ist die EINZIGE Stelle, die
+/// bisher `.resume` ausloeste - wird die Live Activity weggewischt (oder ist (kein
+/// Dynamic Island) gar nicht sichtbar, waehrend die App vorne ist), gab es keinen
+/// In-App-Weg mehr zurueck: das Training blieb bis zum Verwerfen/vorzeitigen
+/// Speichern eingefroren. Banner statt Bar-Ersatz (siehe Aufrufer): die
+/// bestehenden In-App-Bedienelemente (Haekchen, "Runde beenden", "Speichern" je
+/// nach Format) bleiben waehrend einer Live-Activity-Pause laut bestehendem Design
+/// weiter bedienbar (siehe z.B. `CircuitPlayerView.completeCurrentRound()`s
+/// Kommentar) - ein Ersatz der jeweiligen Bar haette das fuer den Pausen-Zeitraum
+/// stillschweigend wieder eingeschraenkt.
+@available(iOS 17.0, macOS 14.0, *)
+func timedWorkoutPausedBanner(onResume: @escaping () -> Void) -> some View {
+    HStack(spacing: 12) {
+        Label {
+            Text("timedWorkout.enduranceIntervals.paused", bundle: .module)
+        } icon: {
+            Image(systemName: "pause.circle.fill")
+        }
+        .font(.subheadline.weight(.bold))
+        .foregroundStyle(Color.Deltiq.textSecondary)
+        .accessibilityIdentifier("timedWorkout.pausedBanner.label")
+
+        Spacer()
+
+        Button(action: onResume) {
+            Text("timedWorkout.enduranceIntervals.resume", bundle: .module)
+                .font(.subheadline.weight(.bold))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color.Deltiq.primaryGradient, in: Capsule())
+        .accessibilityIdentifier("timedWorkout.pausedBanner.resume")
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 10)
+    .background(Color.Deltiq.surface)
+    .accessibilityIdentifier("timedWorkout.pausedBanner")
+}
+
 // MARK: - AMRAP
 
 @available(iOS 17.0, macOS 14.0, *)
@@ -521,6 +630,10 @@ private struct AMRAPPlayerView: View {
     /// zu frueh erreicht und die Live Activity liefe der In-App-Anzeige voraus.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Review-Fix 3: eigenes Objekt statt eines rohen `.task {}`, siehe
+    /// `WorkoutIntentRelayBridge`-Doku - haengt wie `background` an der
+    /// Lebensdauer des Players, nicht an der Sichtbarkeit.
+    @State private var relayBridge = WorkoutIntentRelayBridge()
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
     /// zerstoert, waehrend er nicht sichtbar ist (anderer Tab, dann App-Reset oder
@@ -720,7 +833,7 @@ private struct AMRAPPlayerView: View {
                     // + "Speichern"), "LÄUFT" waere dann selbst die
                     // Falschmeldung.
                     DeltiqContextRow(
-                        (isFinished ? [] : [DeltiqContextItem(String(localized: "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
+                        (isFinished ? [] : [DeltiqContextItem(String(localized: pauseStart != nil ? "timedWorkout.enduranceIntervals.paused" : "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
                         DeltiqContextItem(roundsContextText, style: .accent),
                         DeltiqContextItem(
                             String(format: String(localized: "timedWorkout.amrap.capContext", bundle: .module), (session.contentSnapshotTimeCapMinutes ?? 15)).uppercased(),
@@ -787,6 +900,7 @@ private struct AMRAPPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
@@ -803,14 +917,13 @@ private struct AMRAPPlayerView: View {
         .onDisappear {
             guard navigation.selectedTab == .plan else { return }
             background.end()
+            relayBridge.stop()
         }
-        // Live-Activity-Pause-Feature: eine Session lang EINE Anmeldung beim
-        // Relay - `WorkoutIntentRelay.subscribe()` beendet selbst eine aeltere
-        // Anmeldung, falls diese Task je neu startet (siehe dortige Doku).
-        .task {
-            for await cmd in WorkoutIntentRelay.shared.subscribe() {
-                handleIntentCommand(cmd)
-            }
+        // Live-Activity-Pause-Feature (Review-Fix 3): `.onReceive` statt eines
+        // rohen `.task {}` - ueberlebt einen Tab-Wechsel wie der bestehende
+        // `tick`-Timer (siehe `WorkoutIntentRelayBridge`-Doku).
+        .onReceive(relayBridge.commands) { cmd in
+            handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
@@ -850,12 +963,17 @@ private struct AMRAPPlayerView: View {
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
-            if prerollRemaining > 0 {
-                timedWorkoutPrerollStartBar { finishPreroll() }
-            } else if isFinished {
-                finishBar
-            } else {
-                roundBar
+            VStack(spacing: 0) {
+                if pauseStart != nil {
+                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                }
+                if prerollRemaining > 0 {
+                    timedWorkoutPrerollStartBar { finishPreroll() }
+                } else if isFinished {
+                    finishBar
+                } else {
+                    roundBar
+                }
             }
         }
         .confirmationDialog(
@@ -919,7 +1037,8 @@ private struct AMRAPPlayerView: View {
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
-            prCelebrationsEnabled: prCelebrationsEnabled
+            prCelebrationsEnabled: prCelebrationsEnabled,
+            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
@@ -1262,6 +1381,8 @@ private struct EMOMPlayerView: View {
     /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Review-Fix 3: siehe `AMRAPPlayerView.relayBridge` - identisches Muster.
+    @State private var relayBridge = WorkoutIntentRelayBridge()
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
     /// zerstoert, waehrend er nicht sichtbar ist (anderer Tab, dann App-Reset oder
@@ -1440,7 +1561,7 @@ private struct EMOMPlayerView: View {
                         // `isFinished` (Deckel erreicht, `finishBar` wartet auf
                         // "Speichern") waere sie selbst die Falschmeldung.
                         DeltiqContextRow(
-                            (isFinished ? [] : [DeltiqContextItem(String(localized: "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
+                            (isFinished ? [] : [DeltiqContextItem(String(localized: pauseStart != nil ? "timedWorkout.enduranceIntervals.paused" : "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
                             DeltiqContextItem(
                                 String(format: String(localized: "timedWorkout.emom.completedPill", bundle: .module), completedMinutes.count).uppercased(),
                                 style: .accent
@@ -1516,6 +1637,7 @@ private struct EMOMPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
@@ -1536,13 +1658,12 @@ private struct EMOMPlayerView: View {
             // alten Players loescht nicht die Signale eines neueren Laufs).
             guard navigation.selectedTab == .plan else { return }
             background.end()
+            relayBridge.stop()
         }
-        // Live-Activity-Pause-Feature: siehe `AMRAPPlayerView`s identische
-        // `.task`-Anmeldung.
-        .task {
-            for await cmd in WorkoutIntentRelay.shared.subscribe() {
-                handleIntentCommand(cmd)
-            }
+        // Live-Activity-Pause-Feature (Review-Fix 3): siehe `AMRAPPlayerView`s
+        // identisches `.onReceive` statt eines rohen `.task {}`.
+        .onReceive(relayBridge.commands) { cmd in
+            handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
@@ -1592,12 +1713,17 @@ private struct EMOMPlayerView: View {
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
-            if prerollRemaining > 0 {
-                timedWorkoutPrerollStartBar { finishPreroll() }
-            } else if isFinished {
-                finishBar
-            } else {
-                doneBar
+            VStack(spacing: 0) {
+                if pauseStart != nil {
+                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                }
+                if prerollRemaining > 0 {
+                    timedWorkoutPrerollStartBar { finishPreroll() }
+                } else if isFinished {
+                    finishBar
+                } else {
+                    doneBar
+                }
             }
         }
         .confirmationDialog(
@@ -1656,7 +1782,8 @@ private struct EMOMPlayerView: View {
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
-            prCelebrationsEnabled: prCelebrationsEnabled
+            prCelebrationsEnabled: prCelebrationsEnabled,
+            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
@@ -1956,6 +2083,8 @@ private struct ForTimePlayerView: View {
     /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Review-Fix 3: siehe `AMRAPPlayerView.relayBridge` - identisches Muster.
+    @State private var relayBridge = WorkoutIntentRelayBridge()
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
     /// `TimedWorkoutBackground`. Haengt an der Lebensdauer des Players: Wird er
     /// zerstoert, waehrend er nicht sichtbar ist (anderer Tab, dann App-Reset oder
@@ -2171,7 +2300,7 @@ private struct ForTimePlayerView: View {
                     // `isFinished` (Pensum/Deckel erreicht, "Geschafft!" steht
                     // schon in der Karte) waere sie selbst die Falschmeldung.
                     DeltiqContextRow(
-                        (isFinished ? [] : [DeltiqContextItem(String(localized: "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
+                        (isFinished ? [] : [DeltiqContextItem(String(localized: pauseStart != nil ? "timedWorkout.enduranceIntervals.paused" : "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
                         DeltiqContextItem(
                             String(
                                 format: String(localized: "timedWorkout.forTime.progressContext", bundle: .module),
@@ -2237,6 +2366,7 @@ private struct ForTimePlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
@@ -2253,13 +2383,12 @@ private struct ForTimePlayerView: View {
         .onDisappear {
             guard navigation.selectedTab == .plan else { return }
             background.end()
+            relayBridge.stop()
         }
-        // Live-Activity-Pause-Feature: siehe `AMRAPPlayerView`s identische
-        // `.task`-Anmeldung.
-        .task {
-            for await cmd in WorkoutIntentRelay.shared.subscribe() {
-                handleIntentCommand(cmd)
-            }
+        // Live-Activity-Pause-Feature (Review-Fix 3): siehe `AMRAPPlayerView`s
+        // identisches `.onReceive` statt eines rohen `.task {}`.
+        .onReceive(relayBridge.commands) { cmd in
+            handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
             if prerollRemaining > 0 {
@@ -2291,10 +2420,19 @@ private struct ForTimePlayerView: View {
             syncBackground(resend: true)
         }
         .safeAreaInset(edge: .bottom) {
-            if prerollRemaining > 0 {
-                timedWorkoutPrerollStartBar { finishPreroll() }
-            } else {
-                finishBar
+            VStack(spacing: 0) {
+                // Review-Fix 1: Banner statt Bar-Ersatz - `finishBar` (Haekchen-
+                // Zusammenfassung + "Speichern") bleibt laut Design auch waehrend
+                // einer laufenden Pause bedienbar (siehe `toggleRound()`-Kommentar
+                // weiter unten), ein Ersatz haette das stillschweigend gesperrt.
+                if pauseStart != nil, finishedElapsedSeconds == nil {
+                    timedWorkoutPausedBanner { handleIntentCommand(.resume) }
+                }
+                if prerollRemaining > 0 {
+                    timedWorkoutPrerollStartBar { finishPreroll() }
+                } else {
+                    finishBar
+                }
             }
         }
         .confirmationDialog(
@@ -2358,7 +2496,8 @@ private struct ForTimePlayerView: View {
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
-            prCelebrationsEnabled: prCelebrationsEnabled
+            prCelebrationsEnabled: prCelebrationsEnabled,
+            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
