@@ -830,6 +830,29 @@
         }
       }
     },
+    "active.restTimer.sessionRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training läuft"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout in progress"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antrenman devam ediyor"
+          }
+        }
+      }
+    },
     "active.restTimer.setLabel": {
       "extractionState": "manual",
       "localizations": {

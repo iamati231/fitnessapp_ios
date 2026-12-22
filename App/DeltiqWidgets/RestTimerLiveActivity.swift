@@ -5,30 +5,43 @@ import DeltiqActivities
 
 private let deltiqOrange = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
 
-/// Live Activity for the in-workout rest timer.
+/// Live Activity for the active workout session — the rest timer, AND
+/// (since the session-wide activity) the "logging" phase in between rests.
 ///
 /// Renders three surfaces driven by the same `RestTimerAttributes` declared in
 /// `DeltiqActivities`:
-///   1. Lock Screen / Banner: full-width card with exercise name, set number,
-///      countdown, and an auto-updating `ProgressView`. **PR-celebration mode**
-///      replaces the timer surface with a trophy headline.
-///   2. Dynamic Island (compact): timer icon + remaining time. In celebration
-///      mode the trophy + short PR string takes over.
-///   3. Dynamic Island (expanded): exercise name, set X/Y, prominent countdown.
-///      In celebration mode the bottom region shows the headline.
+///   1. Lock Screen / Banner: full-width card. **Resting**: exercise name, set
+///      number, countdown, auto-updating `ProgressView`. **Logging**: exercise
+///      name, set label, elapsed session duration (count-up). **PR-celebration
+///      mode** replaces either surface with a trophy headline.
+///   2. Dynamic Island (compact): resting shows a timer icon + remaining time;
+///      logging shows a dumbbell icon + elapsed time. Celebration mode shows
+///      the trophy + short PR string.
+///   3. Dynamic Island (expanded): exercise name, set X/Y, prominent countdown
+///      (resting) or elapsed time (logging). Celebration mode takes over the
+///      bottom region.
 ///
-/// Self-updating timers (`Text(timerInterval:)`, `ProgressView(timerInterval:)`)
-/// run on the OS side — no per-second push from the app needed.
+/// Self-updating timers (`Text(timerInterval:countsDown:)` for resting,
+/// `Text(_:style: .timer)` for logging's count-up) run on the OS side — no
+/// per-second push from the app needed.
+///
+/// Crash-safety: `Date()...context.state.endDate` traps if `endDate` is in
+/// the past (`lower > upper`). `endDate` is a dummy value while
+/// `phase == .logging` — every branch below checks `phase`/`isFinished`
+/// BEFORE building such a range.
 struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
             // Lock Screen / Banner
             LockScreenTimerView(context: context)
         } dynamicIsland: { context in
+            let isLogging = context.state.phase == .logging && !context.state.isFinished
+                && context.state.prMessage == nil
+
             DynamicIsland {
                 // Expanded UI (long-press / press-and-hold on the Island).
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(context.attributes.exerciseName)
+                    Text(context.state.exerciseName)
                         .font(.headline)
                         .lineLimit(1)
                 }
@@ -44,6 +57,8 @@ struct RestTimerLiveActivity: Widget {
                         Text(context.state.texts.personalRecordTitle)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.yellow)
+                    } else if isLogging {
+                        EmptyView()
                     } else {
                         Text(context.state.isFinished ? context.state.texts.pauseOver : context.state.texts.pauseRunning)
                             .font(.caption)
@@ -57,6 +72,11 @@ struct RestTimerLiveActivity: Widget {
                             .foregroundStyle(.yellow)
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
+                    } else if isLogging {
+                        Text(context.attributes.workoutStartDate, style: .timer)
+                            .font(.system(size: 36, weight: .bold, design: .monospaced))
+                            .foregroundStyle(deltiqOrange)
+                            .multilineTextAlignment(.center)
                     } else if context.state.isFinished {
                         Text("0:00")
                             .font(.system(size: 36, weight: .bold, design: .monospaced))
@@ -71,7 +91,7 @@ struct RestTimerLiveActivity: Widget {
                 }
             } compactLeading: {
                 let isPR = context.state.prMessage != nil
-                Image(systemName: isPR ? "trophy.fill" : (context.state.isFinished ? "checkmark.circle.fill" : "timer"))
+                Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (context.state.isFinished ? "checkmark.circle.fill" : "timer")))
                     .foregroundStyle(isPR ? .yellow : (context.state.isFinished ? Color.green : deltiqOrange))
             } compactTrailing: {
                 if let prMessage = context.state.prMessage {
@@ -80,6 +100,10 @@ struct RestTimerLiveActivity: Widget {
                         .foregroundStyle(.yellow)
                         .lineLimit(1)
                         .frame(maxWidth: 120)
+                } else if isLogging {
+                    Text(context.attributes.workoutStartDate, style: .timer)
+                        .monospacedDigit()
+                        .frame(width: 44)
                 } else if context.state.isFinished {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.green)
@@ -91,7 +115,7 @@ struct RestTimerLiveActivity: Widget {
                 }
             } minimal: {
                 let isPR = context.state.prMessage != nil
-                Image(systemName: isPR ? "trophy.fill" : (context.state.isFinished ? "checkmark.circle.fill" : "timer"))
+                Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (context.state.isFinished ? "checkmark.circle.fill" : "timer")))
                     .foregroundStyle(isPR ? .yellow : (context.state.isFinished ? Color.green : deltiqOrange))
             }
             // Tap → opens the app at fitnessapp://workout/active.
@@ -110,6 +134,8 @@ private struct LockScreenTimerView: View {
     var body: some View {
         if let prMessage = context.state.prMessage {
             celebrationLayout(prMessage: prMessage)
+        } else if context.state.phase == .logging && !context.state.isFinished {
+            loggingLayout
         } else {
             timerLayout
         }
@@ -153,12 +179,40 @@ private struct LockScreenTimerView: View {
         .activitySystemActionForegroundColor(.white)
     }
 
+    // MARK: Logging variant — session running, no rest in progress.
+
+    private var loggingLayout: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(context.state.exerciseName)
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer()
+                Text(context.state.texts.setLabelShort)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack {
+                Text(context.state.texts.sessionRunning)
+                    .font(.subheadline)
+                Spacer()
+                Text(context.attributes.workoutStartDate, style: .timer)
+                    .font(.system(.title, design: .monospaced, weight: .bold))
+                    .foregroundStyle(deltiqOrange)
+            }
+        }
+        .padding()
+        .activityBackgroundTint(Color.black.opacity(0.85))
+        .activitySystemActionForegroundColor(.white)
+    }
+
     // MARK: Default rest-timer variant.
 
     private var timerLayout: some View {
         VStack(spacing: 8) {
             HStack {
-                Text(context.attributes.exerciseName)
+                Text(context.state.exerciseName)
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()

@@ -114,6 +114,13 @@ public struct ActiveWorkoutView: View {
     /// without needing the `exercise`/`entry`/`setIndex` that produced it.
     @State private var restTimerNotificationTitle: String?
     @State private var restTimerNotificationBody: String?
+    /// Letzte Uebung/Satz-Position, waehrend derer eine Pause lief - erlaubt
+    /// `continueLoggingAfterRest()`, die Session-Live-Activity beim
+    /// Pausen-Ende auf die Logging-Anzeige zurueckzuschalten, ohne die
+    /// Uebung erneut uebergeben zu bekommen.
+    @State private var restTimerExerciseName: String?
+    @State private var restTimerSetNumber: Int = 1
+    @State private var restTimerTotalSets: Int = 1
     /// Drives the fullscreen `RestTimerOverlay` hero-moment (P4b) —
     /// deliberately separate from `restTimerEnd` so the persistent
     /// `RestTimerBar` (gated on `restTimerEnd` alone, see `.safeAreaInset`
@@ -212,6 +219,22 @@ public struct ActiveWorkoutView: View {
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
+        // Session-weite Live Activity (Logging-Phase) - laeuft die ganze
+        // Session ueber, nicht nur waehrend Pausen (vorher gab es
+        // ausserhalb von Pausen gar keine Live Activity). Idempotent:
+        // "Fortsetzen" baut diese View neu auf und ruft .onAppear erneut,
+        // `beginSession` adoptiert dann die schon laufende Activity statt
+        // eine zweite anzulegen.
+        .onAppear {
+            restTimerActivity.beginSession(
+                sessionKey: session.backgroundSessionKey,
+                workoutStartDate: session.startTime,
+                exerciseName: session.day?.displayName ?? "",
+                setNumber: 1,
+                totalSets: 1,
+                texts: restTimerLiveTexts(setNumber: 1, totalSets: 1)
+            )
+        }
         // Wenn ein Halte-Timer-Set startet, killt das den Rest-
         // Timer sofort. Rationale — ein laufender Pausen-Timer waehrend
         // einer aktiven Plank ist semantisch widerspruechlich (User
@@ -222,7 +245,7 @@ public struct ActiveWorkoutView: View {
             if restTimerEnd != nil {
                 restTimerEnd = nil
                 cancelRestTimerNotification()
-                restTimerActivity.endRestTimer(reason: .skipped)
+                continueLoggingAfterRest()
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -230,16 +253,16 @@ public struct ActiveWorkoutView: View {
                 RestTimerBar(
                     endDate: end,
                     originalSeconds: restTimerOriginalSeconds,
-                    onDismiss: { reason in
+                    onDismiss: { _ in
                         restTimerEnd = nil
                         // Bei .completed im Vordergrund hat die
                         // Notification nie gefeuert (Foreground-Suppression)
                         // — pending + delivered abräumen ist in beiden
-                        // Fällen das Richtige.
+                        // Fällen das Richtige. Reason wird nicht mehr
+                        // gebraucht: beide Faelle schalten jetzt gleich auf
+                        // Logging um statt die Activity zu beenden.
                         cancelRestTimerNotification()
-                        restTimerActivity.endRestTimer(
-                            reason: reason == .completed ? .completed : .skipped
-                        )
+                        continueLoggingAfterRest()
                     },
                     onAdjust: { adjustRestTimer(by: $0) }
                 )
@@ -388,7 +411,7 @@ public struct ActiveWorkoutView: View {
                             // see cancelRestTimerNotification()'s doc comment.
                             restTimerEnd = nil
                             cancelRestTimerNotification()
-                            restTimerActivity.endRestTimer(reason: .skipped)
+                            continueLoggingAfterRest()
                         }
                     }
                 )
@@ -998,7 +1021,8 @@ public struct ActiveWorkoutView: View {
             pauseRunning: String(localized: "rest.timer.label.active", bundle: .module),
             pauseOver: String(localized: "rest.timer.label.finished", bundle: .module),
             personalRecordTitle: String(localized: "active.restTimer.personalRecordTitle", bundle: .module),
-            viewInTrophyRoom: String(localized: "active.restTimer.viewInTrophyRoom", bundle: .module)
+            viewInTrophyRoom: String(localized: "active.restTimer.viewInTrophyRoom", bundle: .module),
+            sessionRunning: String(localized: "active.restTimer.sessionRunning", bundle: .module)
         )
     }
 
@@ -1045,7 +1069,12 @@ public struct ActiveWorkoutView: View {
         // after this flips back to false (own gate is restTimerEnd alone).
         showRestTimerOverlay = true
 
+        restTimerExerciseName = exercise.name
+        restTimerSetNumber = setIndex + 1
+        restTimerTotalSets = entry.sets
         restTimerActivity.startRestTimer(
+            sessionKey: session.backgroundSessionKey,
+            workoutStartDate: session.startTime,
             exerciseName: exercise.name,
             setNumber: setIndex + 1,
             totalSets: entry.sets,
@@ -1076,6 +1105,25 @@ public struct ActiveWorkoutView: View {
                 )
             }
         }
+    }
+
+    /// Schaltet die Session-Live-Activity nach Pausen-Ende zurueck auf die
+    /// Logging-Anzeige, statt sie zu beenden - die Activity laeuft jetzt die
+    /// ganze Session ueber. Faellt defensiv auf ein hartes Ende zurueck,
+    /// falls aus irgendeinem Grund keine gespeicherte Uebung vorliegt
+    /// (sollte praktisch nie eintreten, `startRestTimer` setzt sie immer
+    /// zuerst).
+    private func continueLoggingAfterRest() {
+        guard let name = restTimerExerciseName else {
+            restTimerActivity.endRestTimer(reason: .skipped)
+            return
+        }
+        restTimerActivity.switchToLogging(
+            exerciseName: name,
+            setNumber: restTimerSetNumber,
+            totalSets: restTimerTotalSets,
+            texts: restTimerLiveTexts(setNumber: restTimerSetNumber, totalSets: restTimerTotalSets)
+        )
     }
 
     /// +15s/-15s buttons in `RestTimerBar`. Re-flows the new end time to the
@@ -1457,6 +1505,11 @@ public struct ActiveWorkoutView: View {
               !session.isCompleted,
               session.logs.isEmpty
         else { return }
+        // Die Session-Live-Activity laeuft seit `beginSession` (onAppear)
+        // schon hier - ohne diesen Call bliebe sie nach dem Delete unten
+        // verwaist auf dem Lock-Screen stehen (siehe `discardWorkout()`,
+        // das denselben Call schon fuer den expliziten Verwerfen-Pfad hat).
+        restTimerActivity.endRestTimer(reason: .skipped)
         let day = session.day
         modelContext.delete(session)
         if let day { modelContext.delete(day) }

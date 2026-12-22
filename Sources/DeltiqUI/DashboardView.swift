@@ -2,6 +2,7 @@
 import SwiftUI
 import SwiftData
 import Charts
+import DeltiqActivities
 import DeltiqCore
 import DeltiqData
 import DeltiqHealth
@@ -30,6 +31,11 @@ public struct DashboardView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppNavigation.self) private var navigation
+    /// Dieselbe Instanz, die RootView injiziert (`.environment(restTimerActivity)`) -
+    /// gebraucht, um eine Live Activity einer per Konflikt-Dialog
+    /// verworfenen, fremden offenen Session zu beenden (die laeuft seit der
+    /// Session-weiten Activity ggf. auch ausserhalb von Pausen).
+    @Environment(RestTimerActivityController.self) private var restTimerActivity
     /// HealthKit-Controller fuer Hero-Metric-Slots
     /// `.restingHR` + `.stepsToday`. Wird in RootView injected; falls
     /// nicht vorhanden (extrem unwahrscheinlich), bleiben die HK-Cards
@@ -2324,6 +2330,12 @@ public struct DashboardView: View {
     /// Verwirft alle ANDEREN offenen Sessions + startet eine neue. Wird vom
     /// ConfirmationDialog im Conflict-Path aufgerufen.
     private func discardOtherOpenSessionsAndStartNew() {
+        // Eine der verworfenen Sessions kann seit ihrem `beginSession`
+        // (ActiveWorkoutView.onAppear) eine Live Activity fuehren, auch
+        // wenn sie gerade nicht angezeigt wird (die Activity ueberlebt
+        // Navigation weg von der View) - ohne diesen Call bliebe sie
+        // verwaist auf dem Lock-Screen stehen.
+        restTimerActivity.endRestTimer(reason: .skipped)
         for open in openSessions {
             modelContext.delete(open)
         }
