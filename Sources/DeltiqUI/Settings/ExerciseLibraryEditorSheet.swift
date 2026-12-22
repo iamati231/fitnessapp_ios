@@ -2,6 +2,7 @@
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
+import PhotosUI
 import DeltiqCore
 import DeltiqData
 #if canImport(AVKit)
@@ -41,6 +42,8 @@ struct ExerciseLibraryEditorSheet: View {
     @State private var youtubeURL: String?
     @State private var showVideoImporter = false
     @State private var showGifImporter = false
+    @State private var showPhotosPicker = false
+    @State private var photosPickerItem: PhotosPickerItem?
     @State private var showYouTubeAlert = false
     @State private var youtubeInput = ""
     @State private var mediaError: String?
@@ -162,6 +165,18 @@ struct ExerciseLibraryEditorSheet: View {
                     : CustomExerciseMediaStore.videoTypes
             ) { result in
                 handleImport(result: result)
+            }
+            .photosPicker(
+                isPresented: $showPhotosPicker,
+                selection: $photosPickerItem,
+                matching: .videos
+            )
+            .onChange(of: photosPickerItem) { _, item in
+                guard let item else { return }
+                Task { @MainActor in
+                    await handlePhotosPickerItem(item)
+                    photosPickerItem = nil
+                }
             }
             .alert(
                 String(localized: "customExercise.media.youTubePromptTitle", bundle: .module),
@@ -290,6 +305,19 @@ struct ExerciseLibraryEditorSheet: View {
 
         Button {
             mediaError = nil
+            showPhotosPicker = true
+        } label: {
+            Label {
+                Text("customExercise.media.addVideoFromPhotos", bundle: .module)
+            } icon: {
+                Image(systemName: "photo.on.rectangle.angled")
+            }
+        }
+        .foregroundStyle(Color.deltiqOrange)
+        .listRowBackground(Color.Deltiq.surface)
+
+        Button {
+            mediaError = nil
             showGifImporter = true
         } label: {
             Label {
@@ -340,6 +368,11 @@ struct ExerciseLibraryEditorSheet: View {
                     Label {
                         Text("customExercise.media.addVideo", bundle: .module)
                     } icon: { Image(systemName: "video.badge.plus") }
+                }
+                Button { showPhotosPicker = true } label: {
+                    Label {
+                        Text("customExercise.media.addVideoFromPhotos", bundle: .module)
+                    } icon: { Image(systemName: "photo.on.rectangle.angled") }
                 }
                 Button { showGifImporter = true } label: {
                     Label {
@@ -663,6 +696,28 @@ struct ExerciseLibraryEditorSheet: View {
     }
 
     // MARK: - Helpers
+
+    @MainActor
+    private func handlePhotosPickerItem(_ item: PhotosPickerItem) async {
+        mediaError = nil
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self) else {
+                mediaError = String(localized: "customExercise.media.importError", bundle: .module)
+                return
+            }
+            let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "mp4"
+            let newFilename = try CustomExerciseMediaStore.importFromData(data, preferredExt: ext)
+            if let old = mediaFilename, old != existing?.customMediaFilename {
+                CustomExerciseMediaStore.delete(filename: old)
+            }
+            mediaFilename = newFilename
+            youtubeURL = nil
+        } catch let err as CustomMediaError {
+            mediaError = err.errorDescription
+        } catch {
+            mediaError = String(localized: "customExercise.media.importError", bundle: .module)
+        }
+    }
 
     private func handleImport(result: Result<URL, Error>) {
         switch result {

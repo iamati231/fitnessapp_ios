@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 
 /// README 2.20 "Plan bauen": rechnet aus mehreren Trainingsarten eine
 /// Wochen-Struktur, statt sie aus einer festen `ProgramTemplate` zu
@@ -515,18 +515,21 @@ public enum PlanGenerator {
                 } else {
                     fillerOrder = dayMuscleOrder
                 }
-                let q = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
-                                               daysPerWeek: selection.daysPerWeek, focus: focus)
+                let region = focus.region!
+                // All muscles in the focus region: focus muscles first, then remaining region muscles.
+                let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
+                    + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
+                let rawQ = FocusQuota.focusSlots(exerciseCount: exerciseCount, dayType: dayType,
+                                                  daysPerWeek: selection.daysPerWeek, focus: focus)
+                // Cap to muscles with actual exercises: prevents cursor wrap from double-picking same muscle
+                let availableFocusMuscleCount = focusMuscleOrder.filter { !(byMuscle[$0]?.isEmpty ?? true) }.count
+                let q = min(rawQ, availableFocusMuscleCount)
                 if q == 0 {
                     pick(from: fillerOrder, target: exerciseCount)
                 } else {
-                    let region = focus.region!
-                    let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
-                        + muscleOrder.filter { MuscleRegion($0) == region && !focus.focusMuscles.contains($0) }
-                    // Fokus-Muskeln immer zuerst: Budget-Bypass greift nur beim ersten Pick;
-                    // FocusQuota steuert das Volumen (Fokustag ~83%, Gegentag 1-2 Slots).
                     pick(from: focusMuscleOrder, target: q)
-                    pick(from: fillerOrder, target: exerciseCount)
+                    let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
+                    pick(from: fillerExcludingFocusPicked, target: exerciseCount)
                 }
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
@@ -922,7 +925,11 @@ public enum PlanGenerator {
             days[position.day].hardness -= strengthHardness(oldTemplate, sets: old.sets, experience: experience)
         }
         days[position.day].hardness += strengthHardness(replacement, sets: old.sets, experience: experience)
-        usedNames.remove(old.name)
+        // Inter-Tag-Duplikat: weeklyNames ist nur Soft-Penalty, dieselbe Uebung kann in zwei Tagen
+        // vorkommen. usedNames.remove nur wenn old.name danach wirklich nirgends mehr im Plan steht.
+        if !days.contains(where: { $0.exercises.contains(where: { $0.name == old.name }) }) {
+            usedNames.remove(old.name)
+        }
         usedNames.insert(replacement.name)
     }
 
@@ -1469,7 +1476,8 @@ public enum PlanGenerator {
             switch muscle {
             case .chest, .shoulders, .triceps: self = .push
             case .back, .biceps:               self = .pull
-            case .quads, .hamstrings, .glutes, .calves: self = .legs
+            case .quads, .hamstrings, .glutes, .calves,
+                 .adductors, .abductors:    self = .legs
             case .core:                        self = .core
             }
         }

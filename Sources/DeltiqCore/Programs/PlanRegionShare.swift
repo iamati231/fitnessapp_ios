@@ -9,7 +9,8 @@ public enum MuscleRegion: String, Sendable, CaseIterable {
 
     public init(_ muscle: MuscleGroup) {
         switch muscle {
-        case .quads, .hamstrings, .glutes, .calves:
+        case .quads, .hamstrings, .glutes, .calves,
+             .adductors, .abductors:
             self = .lower
         case .chest, .back, .shoulders, .biceps, .triceps:
             self = .upper

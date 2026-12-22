@@ -307,7 +307,7 @@ final class ExerciseLegacyNamesTests: XCTestCase {
         ("Frontheben", [.triceps]),
         ("Reverse Flyes (KH)", [.back]),
         ("Shrug (KH)", [.back]),
-        ("Goblet Squat", [.hamstrings, .glutes, .calves]),
+        ("Goblet Squat", [.hamstrings, .glutes]),
         ("Ausfallschritte (KH)", [.glutes, .quads, .hamstrings, .calves]),
         ("Bulgarische Kniebeuge (KH)", [.glutes, .hamstrings, .calves]),
         ("Rumänisches Kreuzheben (KH)", [.glutes, .back]),

@@ -37,7 +37,8 @@ public struct BaselineBands: Sendable, Equatable, Codable, Hashable {
         switch muscle {
         case .chest, .shoulders, .triceps: return push
         case .back, .biceps:              return pull
-        case .quads, .hamstrings, .glutes, .calves: return legs
+        case .quads, .hamstrings, .glutes, .calves,
+             .adductors, .abductors:         return legs
         case .core:                       return core
         }
     }

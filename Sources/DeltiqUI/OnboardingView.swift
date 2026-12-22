@@ -7,21 +7,20 @@ import DeltiqHealth
 import DeltiqActivities
 import UniformTypeIdentifiers
 
-/// First-launch profile setup as a three-step wizard:
-///   1. **Apple Health verbinden** — optional Pre-Fill von Alter / Geschlecht /
-///      Größe / Gewicht aus dem HK-Profil. User kann komplett überspringen.
-///   2. **Persönliche Daten** — Sex / Geburtsdatum / Größe / aktuelles Gewicht
-///      (Pflicht) / Zielgewicht. Werte sind vorbefüllt aus
-///      Schritt 1, soweit HealthKit was lieferte.
-///   3. **Präferenzen + Startplan** — Toggle für Wasser- und Mess-Reminder
-///      (opt-in für Local Notifications) und Auswahl eines Trainingsplan-
-///      Templates (optional, "Später" möglich).
+/// First-launch profile setup (5–6 Schritte je nach Ziel):
+///   1. **Persönliche Daten** — Sex / Geburtsdatum / Größe / Gewicht (Pflicht)
+///      / Zielgewicht; optionaler HealthKit-Pre-Fill und Backup-Import.
+///   2. **Trainingsort + Ausstattung** — Gym / Home-Gym / kein Equipment.
+///   3. **Coaching-Stil** — Ziel + Coaching-Ton.
+///   4. **Ausdauerform** — nur bei Ausdauer-/Hybrid-Ziel.
+///   5. **Trainingshistorie** — Erfahrungslevel, Pausen-Dauer.
+///   6. **Präferenzen + Startplan** — Planauswahl (Template / Generator / Skip).
 ///
 /// Am Ende:
 ///   - `UserBodyProfile` wird inserted
 ///   - Initial `BodyMeasurement` mit dem aktuellen Gewicht (+ derived metrics)
-///   - Reminder-Präferenzen in `@AppStorage`; Notification-Permission wird
-///     angefragt, wenn mindestens ein Toggle aktiv
+///   - Reminder-Präferenzen werden mit Defaults (beide `true`) in `UserDefaults`
+///     geschrieben; Notification-Permission wird angefragt
 ///   - Wenn ein Plan gewählt: `ProgramInstantiator` materialisiert ihn als
 ///     aktiven `TrainingPlan`
 ///
@@ -40,7 +39,6 @@ public struct OnboardingView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     enum Step: Int, CaseIterable {
-        case healthConnect
         case personalInfo
         case coachingStyle
         // P4.1 (Doc01 "gemeinsames Onboarding mit Hybrid-Ausdauerwahl und
@@ -50,7 +48,6 @@ public struct OnboardingView: View {
         case enduranceModality
         case trainingHistory
         case equipmentPreferences
-        case baselineCheck
         case preferencesAndPlan
     }
 
@@ -58,7 +55,7 @@ public struct OnboardingView: View {
         trainingGoal == .hybrid || trainingGoal == .endurance
     }
 
-    @State private var step: Step = .healthConnect
+    @State private var step: Step = .personalInfo
 
     @State private var profileSex: BodyFormulaProfile = .male
     @State private var birthDate: Date = Self.defaultBirthDate
@@ -84,6 +81,7 @@ public struct OnboardingView: View {
 
     @State private var trainingGoal: TrainingGoal = .hybrid
     @State private var coachingTone: CoachingTone = .analytical
+    @State private var trainingFocus: TrainingFocus = .balanced
 
     /// Wochenziel jetzt schon im Onboarding wählbar —
     /// der Kalender-Streak zählt ab Tag 1 gegen dieses Ziel. Default 3 =
@@ -246,13 +244,11 @@ public struct OnboardingView: View {
 
                 Group {
                     switch step {
-                    case .healthConnect:        healthConnectStep
                     case .personalInfo:         personalInfoStep
                     case .coachingStyle:        coachingStyleStep
                     case .enduranceModality:    enduranceModalityStep
                     case .trainingHistory:      trainingHistoryStep
                     case .equipmentPreferences: equipmentPreferencesStep
-                    case .baselineCheck:        baselineCheckStep
                     case .preferencesAndPlan:   preferencesAndPlanStep
                     }
                 }
@@ -299,7 +295,8 @@ public struct OnboardingView: View {
                         experienceTrack: resolvedExperienceTrack,
                         firstWeekIntensity: onboardingFirstWeekIntensity,
                         isEquipmentAssumption: equipmentPlanningContext.isAssumption,
-                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) }
+                        baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+                        trainingFocus: trainingFocus
                     ) { selection in
                         // Adopt finalisiert die Plan-Wahl noch nicht
                         // direkt — stattdessen oeffnet sich der DayPicker,
@@ -415,6 +412,7 @@ public struct OnboardingView: View {
                 }
             }
         }
+        .onChange(of: profileSex) { trainingFocus = TrainingFocus.suggested(for: profileSex) }
     }
 
     // MARK: - Progress indicator
@@ -434,55 +432,6 @@ public struct OnboardingView: View {
                     .fill(s.rawValue <= step.rawValue ? Color.accentColor : Color.secondary.opacity(0.2))
                     .frame(height: 4)
             }
-        }
-    }
-
-    // MARK: - Step 1: HealthKit-Connect
-
-    @ViewBuilder
-    private var healthConnectStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Image(systemName: "heart.text.square.fill")
-                    .font(.system(size: 64))
-                    .foregroundStyle(.pink)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 24)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("onboarding.health.title", bundle: .module)
-                        .font(.title2.weight(.bold))
-                    Text("onboarding.health.intro", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                if !healthKit.isAvailable {
-                    Label {
-                        Text("onboarding.health.unavailable", bundle: .module)
-                    } icon: {
-                        Image(systemName: "heart.slash")
-                    }
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .padding()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.secondary.opacity(0.10))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                } else {
-                    healthKitActionRow
-                }
-
-                Spacer(minLength: 24)
-
-                // Dezenter Backup-Import-Einstieg für bestehende
-                // Nutzer. Bewusst unaufdringlich am unteren Rand — Neu-User
-                // ignorieren es, Wiederkehrer finden ihren Shortcut.
-                backupImportEntry
-
-                Spacer(minLength: 16)
-            }
-            .padding(.horizontal)
         }
     }
 
@@ -606,8 +555,7 @@ public struct OnboardingView: View {
         }
     }
 
-    @ViewBuilder
-    private var healthKitActionRow: some View {
+    @ViewBuilder private var healthKitActionRow: some View {
         switch healthKit.authorizationStatus {
         case .sharingAuthorized:
             VStack(alignment: .leading, spacing: 12) {
@@ -655,12 +603,11 @@ public struct OnboardingView: View {
                     }
                 }
             } label: {
-                Label {
-                    Text("onboarding.health.title", bundle: .module)
-                } icon: {
+                HStack(spacing: 8) {
                     Image(systemName: "heart.fill")
+                    Text("onboarding.health.title", bundle: .module)
                 }
-                    .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -688,6 +635,21 @@ public struct OnboardingView: View {
     @ViewBuilder
     private var personalInfoStep: some View {
         Form {
+            if healthKit.isAvailable {
+                Section {
+                    Image(systemName: "heart.text.square.fill")
+                        .font(.system(size: 64))
+                        .foregroundStyle(.pink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    healthKitActionRow
+                } header: {
+                    Text("onboarding.health.title", bundle: .module)
+                }
+            }
+
             // Vorname-Section ZUERST. Bewusst eigene Section + ganz
             // oben — der Name macht das Onboarding persoenlicher, signal-
             // isiert dem User "wir sehen dich als Person, nicht als Datenset".
@@ -761,6 +723,40 @@ public struct OnboardingView: View {
             } header: {
                 Text("onboarding.section.goals", bundle: .module)
             }
+
+            Section {
+                if backupImportRunning {
+                    Label {
+                        Text("onboarding.import.running", bundle: .module)
+                    } icon: { ProgressView() }
+                    .foregroundStyle(.secondary)
+                } else {
+                    Button {
+                        showingBackupImporter = true
+                    } label: {
+                        Label {
+                            Text("onboarding.import.button", bundle: .module)
+                        } icon: {
+                            Image(systemName: "square.and.arrow.down")
+                        }
+                    }
+                    .tint(Color.deltiqOrange)
+                }
+                if let err = backupImportError {
+                    Text(err).font(.caption).foregroundStyle(.red)
+                }
+            } header: {
+                Text("onboarding.import.prompt", bundle: .module)
+            }
+            #if os(iOS)
+            .fileImporter(
+                isPresented: $showingBackupImporter,
+                allowedContentTypes: [UTType.zip],
+                allowsMultipleSelection: false
+            ) { result in
+                handleBackupImport(result)
+            }
+            #endif
         }
     }
 
@@ -784,7 +780,8 @@ public struct OnboardingView: View {
                             .foregroundStyle(.secondary)
                     }
                     VStack(spacing: 10) {
-                        ForEach(TrainingGoal.currentlySelectableInUI, id: \.self) { goal in
+                        strengthGoalCard
+                        ForEach([TrainingGoal.hybrid, .weightLoss, .functional], id: \.self) { goal in
                             coachingCard(
                                 title: String(localized: goal.localizedName),
                                 description: String(localized: goal.localizedBlurb),
@@ -848,6 +845,11 @@ public struct OnboardingView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
+        }
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [.clear, Color(.systemBackground)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 56)
+                .allowsHitTesting(false)
         }
     }
 
@@ -1244,6 +1246,7 @@ public struct OnboardingView: View {
         equipmentProfileConfirmedComplete = true
     }
 
+
     // MARK: - Start-Check (Optionaler "Wo stehst du heute?"-Check)
 
     /// Platzierung laut Epic: nach Trainingshistorie/Equipment, vor
@@ -1398,7 +1401,59 @@ public struct OnboardingView: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder
+    @ViewBuilder private var strengthGoalCard: some View {
+        let isSelected = trainingGoal == .hypertrophy || trainingGoal == .strength
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if !isSelected { trainingGoal = .hypertrophy }
+            } label: {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: "figure.strengthtraining.traditional")
+                        .font(.title2)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                        .frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("planBuilder.goal.strengthHypertrophy.title", bundle: .module)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        if !isSelected {
+                            Text("planBuilder.goal.strengthHypertrophy.blurb", bundle: .module)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Color.deltiqOrange)
+                            .font(.title3)
+                    }
+                }
+                .padding(14)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            if isSelected {
+                Divider().padding(.horizontal, 14)
+                Picker(String(localized: "planBuilder.goal.strengthFocus.label", bundle: .module), selection: Binding(
+                    get: { trainingGoal == .strength ? TrainingGoal.strength : .hypertrophy },
+                    set: { trainingGoal = $0 }
+                )) {
+                    Text("planBuilder.goal.strengthFocus.hypertrophy", bundle: .module).tag(TrainingGoal.hypertrophy)
+                    Text("planBuilder.goal.strengthFocus.strength", bundle: .module).tag(TrainingGoal.strength)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.secondary.opacity(isSelected ? 0.10 : 0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(isSelected ? Color.deltiqOrange : Color.secondary.opacity(0.25), lineWidth: isSelected ? 1.5 : 1))
+    }
+
     private func coachingCard(
         title: String,
         description: String? = nil,
@@ -1548,6 +1603,22 @@ public struct OnboardingView: View {
                     .font(.footnote)
             }
 
+            if baselineAssessmentResult == nil {
+                Section {
+                    Button {
+                        baselineEntryMode = .selfAssessment
+                        showingBaselineCheck = true
+                    } label: {
+                        Label {
+                            Text("baseline.step.cta.compactLink", bundle: .module)
+                        } icon: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+
             // P0 Onboarding-Planempfehlung: bewusstes Ueberspringen. Ohne diese Zeile uebernimmt "Fertig" IMMER die
             // Empfehlung (Vorlage oder eigener Plan) - es gaebe keinen Weg mehr, das Onboarding ohne Plan abzuschliessen.
             Section {
@@ -1577,27 +1648,6 @@ public struct OnboardingView: View {
                 .accessibilityAddTraits(planSkipped ? [.isSelected] : [])
             }
 
-            Section {
-                Toggle(isOn: $enableWaterReminder) {
-                    Label {
-                        Text("onboarding.notif.water", bundle: .module)
-                    } icon: {
-                        Image(systemName: "drop.fill")
-                    }
-                }
-                Toggle(isOn: $enableMeasurementReminder) {
-                    Label {
-                        Text("onboarding.notif.measurement", bundle: .module)
-                    } icon: {
-                        Image(systemName: "scalemass.fill")
-                    }
-                }
-            } header: {
-                Text("onboarding.notif.section", bundle: .module)
-            } footer: {
-                Text("onboarding.notif.footnote", bundle: .module)
-                    .font(.footnote)
-            }
         }
     }
 
@@ -1848,7 +1898,8 @@ public struct OnboardingView: View {
             enduranceModality: enduranceModality,
             baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
             firstWeekIntensity: onboardingFirstWeekIntensity,
-            useMaximumTrainingDays: frequencyChoice == .maximum
+            useMaximumTrainingDays: frequencyChoice == .maximum,
+            trainingFocus: trainingFocus
         )
     }
 
@@ -1881,7 +1932,8 @@ public struct OnboardingView: View {
         let bands = baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) } ?? .conservative
         let resolved = PlanSelectionResolver.resolve(
             template: template, profile: profile,
-            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+            context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+            focus: trainingFocus
         ).withBaselineSubstitution(bands: bands)
             .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
         let report = PlanQualityAnalyzer.analyze(
@@ -2160,7 +2212,7 @@ public struct OnboardingView: View {
     @ViewBuilder
     private var stepNavigationBar: some View {
         HStack {
-            if step != .healthConnect {
+            if step != .personalInfo {
                 Button {
                     goToPreviousStep()
                 } label: {
@@ -2193,9 +2245,6 @@ public struct OnboardingView: View {
 
     private var canAdvance: Bool {
         switch step {
-        case .healthConnect:
-            // HealthKit ist optional — immer weiter erlaubt.
-            return true
         case .personalInfo:
             return validatePersonalInfo()
         case .coachingStyle:
@@ -2219,10 +2268,6 @@ public struct OnboardingView: View {
             // Phase 3: nie ein Gate — "Später einrichten" ist eine
             // gleichwertig gueltige Antwort, keine Luecke.
             return true
-        case .baselineCheck:
-            // Start-Check-Epic: "nie ein Gate" — Test, Selbsteinschaetzung
-            // und "Spaeter" sind alle gleichwertig gueltige Abschluesse.
-            return true
         case .preferencesAndPlan:
             // Plan + Reminder sind beide optional — fertig ist erlaubt, ausser ein Konflikt ohne jeden Plan ist noch
             // ungeloest (P0 Onboarding-Planempfehlung): dann waehlt der Nutzer bewusst einen Weg (mehr Tage, anderes
@@ -2244,7 +2289,7 @@ public struct OnboardingView: View {
                 confirmEquipmentStepIfNeeded()
             }
             goToNextStep()
-        case .healthConnect, .personalInfo, .coachingStyle, .enduranceModality, .trainingHistory, .baselineCheck:
+        case .personalInfo, .coachingStyle, .enduranceModality, .trainingHistory:
             goToNextStep()
         case .preferencesAndPlan:
             finishOnboarding()
@@ -2315,6 +2360,7 @@ public struct OnboardingView: View {
         case .female:  profileSex = .female
         case .other, .notSet: break
         }
+        trainingFocus = TrainingFocus.suggested(for: profileSex)
         if heightCm == nil, let hc = snapshot.heightCm { heightCm = hc }
         if currentWeightKg == nil, let wk = snapshot.weightKg { currentWeightKg = wk }
 
@@ -2379,7 +2425,9 @@ public struct OnboardingView: View {
         // nicht verloren, nur die aeltere `equipmentPreferences`-Spalte oben
         // bleibt bis zur Bestaetigung bewusst leer.
         profile.equipmentProfile = individualEquipmentProfile
+        profile.trainingFocus = trainingFocus
         profile.equipmentProfileConfirmedComplete = equipmentProfileConfirmedComplete
+        profile.trainingFocus = trainingFocus
         profile.weeklyWorkoutGoal = weeklyGoal
         if let track = resolvedExperienceTrack {
             profile.experienceTrack = track
@@ -2457,12 +2505,10 @@ public struct OnboardingView: View {
             profileDidSave = true
         } catch {
             profileDidSave = false
-            // Audit B7: ein beabsichtigter Plan entfaellt hier still (beide Zweige unten haengen
-            // an `profileDidSave`) - der Nutzer bekommt denselben Dashboard-Hinweis wie bei einem
-            // Plan-Speicherfehler.
-            if selectedTemplate != nil || customPlanInput != nil || recommendedTemplate != nil {
-                OnboardingPlanCreationNotice.markFailed()
-            }
+            // Audit-Fix B7a: Deadlock loesen — Nutzer kann "Fertig" erneut tippen.
+            isFinishingOnboarding = false
+            // Audit-Fix B7b: Dashboard-Hinweis auch ohne geplanten Plan (vorher nur mit).
+            OnboardingPlanCreationNotice.markFailed()
         }
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
@@ -2498,7 +2544,8 @@ public struct OnboardingView: View {
             } else {
                 freshSelection = PlanSelectionResolver.resolve(
                     template: template, profile: currentEffectiveProfile,
-                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack)
+                    context: SubstitutionContext(goal: trainingGoal, experienceTrack: resolvedExperienceTrack),
+                    focus: trainingFocus
                 ).withBaselineSubstitution(bands: bands ?? .conservative)
                     .withReturnerDosing(for: resolvedExperienceTrack, firstWeekIntensity: onboardingFirstWeekIntensity, bands: bands)
             }

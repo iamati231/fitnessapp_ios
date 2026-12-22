@@ -3318,6 +3318,118 @@
           "amountGrams": 60
         }
       ]
+    },
+    {
+      "id": "chicken_buckwheat_bowl",
+      "nameKey": "recipe.chicken_buckwheat_bowl.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [],
+      "allergens": [],
+      "allergenVerified": true,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "chicken_breast_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "buckwheat_cooked",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "spinach_cooked",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "buckwheat_veggie_bowl",
+      "nameKey": "recipe.buckwheat_veggie_bowl.name",
+      "mealTypes": [
+        "lunch",
+        "dinner"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "vegan",
+        "pescetarian"
+      ],
+      "allergens": [],
+      "allergenVerified": true,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 20,
+      "ingredients": [
+        {
+          "ingredientID": "buckwheat_cooked",
+          "amountGrams": 160
+        },
+        {
+          "ingredientID": "broccoli_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "bell_pepper_raw",
+          "amountGrams": 80
+        },
+        {
+          "ingredientID": "cheese_feta",
+          "amountGrams": 50
+        },
+        {
+          "ingredientID": "olive_oil",
+          "amountGrams": 10
+        }
+      ]
+    },
+    {
+      "id": "buckwheat_breakfast_bowl",
+      "nameKey": "recipe.buckwheat_breakfast_bowl.name",
+      "mealTypes": [
+        "breakfast"
+      ],
+      "dietaryTags": [
+        "vegetarian",
+        "pescetarian"
+      ],
+      "allergens": [
+        "lactose"
+      ],
+      "allergenVerified": true,
+      "halalVerifiedBy": null,
+      "servings": 1,
+      "prepMinutes": 5,
+      "ingredients": [
+        {
+          "ingredientID": "buckwheat_cooked",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "yogurt_greek",
+          "amountGrams": 150
+        },
+        {
+          "ingredientID": "apple",
+          "amountGrams": 100
+        },
+        {
+          "ingredientID": "honey",
+          "amountGrams": 15
+        },
+        {
+          "ingredientID": "walnuts",
+          "amountGrams": 20
+        }
+      ]
     }
   ]
 }

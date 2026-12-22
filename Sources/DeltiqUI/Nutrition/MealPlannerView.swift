@@ -504,27 +504,20 @@ public struct MealPlannerView: View {
                             .overlay { ProgressView() }
                     }
                 }
-                // Achse wird EINMALIG beim ersten onChanged dieser Geste
-                // entschieden und dann gesperrt (cardDragIsHorizontal), statt
-                // bei jedem Tick neu geprueft: ein reiner Vertical-Scroll-Drag
-                // konkurrierte sonst ueber die ganze Touch-Dauer mit der
-                // ScrollView (Bug-Report: Liste liess sich nur ueber Luecken
-                // zwischen Karten scrollen, nie direkt auf einer Karte).
-                // minimumDistance 20 statt 10 gibt der Achsen-Entscheidung mehr
-                // Bewegung zum Auswerten, bevor ueberhaupt ein Tick ankommt.
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: 20)
+                    DragGesture(minimumDistance: 15)
                         .onChanged { value in
+                            // Lock drag axis on first movement to avoid blocking vertical scroll
                             if cardDragIsHorizontal[assignmentID] == nil {
-                                let isHorizontal = abs(value.translation.width) > abs(value.translation.height)
-                                cardDragIsHorizontal[assignmentID] = isHorizontal
-                                if isHorizontal {
-                                    cardSwipeStart[assignmentID] = cardSwipeOffset[assignmentID] ?? 0
-                                    for key in cardSwipeOffset.keys where key != assignmentID {
-                                        withAnimation(.spring(response: 0.3)) { cardSwipeOffset[key] = 0 }
-                                        cardSwipeStart.removeValue(forKey: key)
-                                        cardDragIsHorizontal.removeValue(forKey: key)
-                                    }
+                                cardDragIsHorizontal[assignmentID] = abs(value.translation.width) > abs(value.translation.height)
+                            }
+                            guard cardDragIsHorizontal[assignmentID] == true else { return }
+                            if cardSwipeStart[assignmentID] == nil {
+                                cardSwipeStart[assignmentID] = cardSwipeOffset[assignmentID] ?? 0
+                                for key in cardSwipeOffset.keys where key != assignmentID {
+                                    withAnimation(.spring(response: 0.3)) { cardSwipeOffset[key] = 0 }
+                                    cardSwipeStart.removeValue(forKey: key)
+                                    cardDragIsHorizontal.removeValue(forKey: key)
                                 }
                             }
                             guard cardDragIsHorizontal[assignmentID] == true else { return }
@@ -532,9 +525,10 @@ public struct MealPlannerView: View {
                             cardSwipeOffset[assignmentID] = max(min(start + value.translation.width, 0), -120)
                         }
                         .onEnded { _ in
-                            defer { cardDragIsHorizontal.removeValue(forKey: assignmentID) }
-                            guard cardDragIsHorizontal[assignmentID] == true else { return }
+                            let wasHorizontal = cardDragIsHorizontal[assignmentID] == true
+                            cardDragIsHorizontal.removeValue(forKey: assignmentID)
                             cardSwipeStart.removeValue(forKey: assignmentID)
+                            guard wasHorizontal else { return }
                             let currentOffset = cardSwipeOffset[assignmentID] ?? 0
                             let target: CGFloat = currentOffset <= -50 ? -80 : 0
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {

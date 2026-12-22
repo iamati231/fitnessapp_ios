@@ -56,6 +56,28 @@ enum CustomExerciseMediaStore {
 
     static let maxBytes = 100_000_000
 
+    /// Imports from raw Data (PhotosPicker path — no security scope needed).
+    /// Writes a temp file for duration validation, then copies to storage.
+    static func importFromData(_ data: Data, preferredExt: String) throws -> String {
+        guard data.count <= maxBytes else { throw CustomMediaError.fileTooLarge }
+        let ext = preferredExt.isEmpty ? "mp4" : preferredExt
+        let dir = directory
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let filename = UUID().uuidString + "." + ext
+
+        #if canImport(AVFoundation)
+        if ext != "gif" {
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + ext)
+            try data.write(to: tmp)
+            defer { try? FileManager.default.removeItem(at: tmp) }
+            try validateDuration(AVURLAsset(url: tmp).duration)
+        }
+        #endif
+
+        try data.write(to: dir.appendingPathComponent(filename))
+        return filename
+    }
+
     /// Opens security-scoped URL, copies file to storage, returns filename.
     /// Throws `CustomMediaError` on failure.
     static func `import`(from url: URL) throws -> String {

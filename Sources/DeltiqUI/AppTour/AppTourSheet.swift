@@ -2,22 +2,19 @@
 import SwiftUI
 import DeltiqCore
 
-/// Kombiniertes Sheet für die optionale App-Einführungstour.
-///
-/// Startet optional mit einer Einladungsseite (Post-Onboarding-Pfad) oder
-/// direkt beim ersten Schritt (Einstellungen-Neustart). Keine fixen UI-Koordinaten
-/// oder fragile Element-Highlights — robuste Erklärungsansichten mit Icon, Titel
-/// und Beschreibung. Änderungen an Nutzerdaten finden nicht statt.
+/// App-Tour: kleines Bottom-Sheet (medium Detent), das bei jedem Schritt
+/// den aktiven Tab wechselt — der Nutzer sieht die echten Tab-Inhalte
+/// während die Tour erklärt.
 @available(iOS 17.0, macOS 14.0, *)
 public struct AppTourSheet: View {
 
-    /// ob die Einladungsseite vor Schritt 1 gezeigt wird (Post-Onboarding)
-    /// oder direkt mit Schritt 0 begonnen wird (Neustart via Einstellungen).
     let showInvitation: Bool
     let onDismiss: () -> Void
 
     @State private var phase: Phase = .invitation
+    @State private var selectedDetent: PresentationDetent = .large
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppNavigation.self) private var navigation
 
     public init(showInvitation: Bool, onDismiss: @escaping () -> Void) {
         self.showInvitation = showInvitation
@@ -50,6 +47,17 @@ public struct AppTourSheet: View {
                         Text("tour.skip", bundle: .module)
                             .foregroundStyle(Color.Deltiq.textSecondary)
                     }
+                }
+            }
+        }
+        .presentationDetents([.large, .height(260)], selection: $selectedDetent)
+        .presentationBackgroundInteraction(.enabled(upThrough: .height(260)))
+        .presentationDragIndicator(.visible)
+        .onChange(of: phase) { _, newPhase in
+            if case .step(let index) = newPhase {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    selectedDetent = .height(260)
+                    navigation.selectedTab = TourContent.steps[index].tab
                 }
             }
         }
@@ -115,100 +123,84 @@ public struct AppTourSheet: View {
         #endif
     }
 
-    // MARK: - Tourschritt
+    // MARK: - Tourschritt (kompaktes Layout für Medium-Detent)
 
     private func stepPage(index: Int) -> some View {
         let step = TourContent.steps[index]
         return VStack(spacing: 0) {
             // Fortschrittsbalken
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 ForEach(0..<stepCount, id: \.self) { i in
                     Capsule()
                         .fill(i <= index ? Color.deltiqOrange : Color.secondary.opacity(0.2))
-                        .frame(height: 4)
+                        .frame(height: 3)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
 
-            Spacer()
-
-            VStack(spacing: 28) {
+            // Icon + Text nebeneinander (kompakt)
+            HStack(alignment: .top, spacing: 14) {
                 Image(systemName: step.systemImage)
-                    .font(.system(size: 60))
+                    .font(.system(size: 30))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Color.deltiqOrange)
+                    .frame(width: 36)
 
-                VStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(step.titleKey, bundle: .module)
-                        .font(.title2.weight(.bold))
-                        .multilineTextAlignment(.center)
-
+                        .font(.headline)
                     Text(step.descriptionKey, bundle: .module)
-                        .font(.body)
+                        .font(.subheadline)
                         .foregroundStyle(Color.Deltiq.textSecondary)
-                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, 20)
 
-            Spacer()
+            Spacer(minLength: 12)
 
-            // Schrittanzeige und Navigation
-            VStack(spacing: 16) {
-                Text(
-                    String(
-                        format: String(localized: "tour.step.progress", bundle: .module),
-                        index + 1,
-                        stepCount
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(Color.Deltiq.textSecondary)
-
-                HStack(spacing: 16) {
-                    if index > 0 {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                phase = .step(index - 1)
-                            }
-                        } label: {
-                            Text("tour.step.back", bundle: .module)
-                                .frame(maxWidth: .infinity)
+            // Navigation
+            HStack(spacing: 12) {
+                if index > 0 {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            phase = .step(index - 1)
                         }
-                        .buttonStyle(.bordered)
+                    } label: {
+                        Text("tour.step.back", bundle: .module)
+                            .frame(maxWidth: .infinity)
                     }
-
-                    if index < stepCount - 1 {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                phase = .step(index + 1)
-                            }
-                        } label: {
-                            Text("tour.step.next", bundle: .module)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Color.deltiqOrange)
-                    } else {
-                        Button {
-                            handleDismiss()
-                        } label: {
-                            Text("tour.step.finish", bundle: .module)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Color.deltiqOrange)
-                    }
+                    .buttonStyle(.bordered)
                 }
-                .frame(maxWidth: .infinity)
+
+                if index < stepCount - 1 {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            phase = .step(index + 1)
+                        }
+                    } label: {
+                        Text("tour.step.next", bundle: .module)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.deltiqOrange)
+                } else {
+                    Button {
+                        handleDismiss()
+                    } label: {
+                        Text("tour.step.finish", bundle: .module)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.deltiqOrange)
+                }
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 40)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
         .background(Color.Deltiq.background.ignoresSafeArea())
         .navigationTitle("")
         #if os(iOS)
@@ -224,45 +216,46 @@ public struct AppTourSheet: View {
 
 // MARK: - Tourinhalte
 
-/// Die 6 Tour-Schritte. Erklärt nur tatsächlich vorhandene Funktionen.
+/// 5 Schritte, je ein Tab — wechselt den aktiven Tab beim Blättern.
 enum TourContent {
 
     struct Step {
         let systemImage: String
         let titleKey: LocalizedStringKey
         let descriptionKey: LocalizedStringKey
+        let tab: AppTab
     }
 
     static let steps: [Step] = [
         Step(
             systemImage: "chart.line.uptrend.xyaxis",
             titleKey: "tour.step.dashboard.title",
-            descriptionKey: "tour.step.dashboard.description"
+            descriptionKey: "tour.step.dashboard.description",
+            tab: .dashboard
         ),
         Step(
             systemImage: "list.bullet.rectangle.portrait",
             titleKey: "tour.step.training.title",
-            descriptionKey: "tour.step.training.description"
+            descriptionKey: "tour.step.training.description",
+            tab: .plan
+        ),
+        Step(
+            systemImage: "chart.bar.fill",
+            titleKey: "tour.step.progress.title",
+            descriptionKey: "tour.step.progress.description",
+            tab: .progress
         ),
         Step(
             systemImage: "fork.knife",
             titleKey: "tour.step.nutrition.title",
-            descriptionKey: "tour.step.nutrition.description"
-        ),
-        Step(
-            systemImage: "calendar.badge.plus",
-            titleKey: "tour.step.mealplan.title",
-            descriptionKey: "tour.step.mealplan.description"
-        ),
-        Step(
-            systemImage: "ruler",
-            titleKey: "tour.step.progress.title",
-            descriptionKey: "tour.step.progress.description"
+            descriptionKey: "tour.step.nutrition.description",
+            tab: .nutrition
         ),
         Step(
             systemImage: "gearshape",
             titleKey: "tour.step.settings.title",
-            descriptionKey: "tour.step.settings.description"
+            descriptionKey: "tour.step.settings.description",
+            tab: .settings
         ),
     ]
 }
@@ -273,11 +266,13 @@ enum TourContent {
 @available(iOS 17.0, macOS 14.0, *)
 #Preview("Einladung") {
     AppTourSheet(showInvitation: true) {}
+        .environment(AppNavigation())
 }
 
 @available(iOS 17.0, macOS 14.0, *)
 #Preview("Neustart (kein Einladungs-Screen)") {
     AppTourSheet(showInvitation: false) {}
+        .environment(AppNavigation())
 }
 #endif
 #endif

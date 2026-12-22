@@ -397,6 +397,7 @@ public struct PlansListView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
         // Haelt die 16pt Seitenrand, jetzt wo .contentMargins(.horizontal, 0, ...)
         // den eigenen Einzug der List oben entfernt (siehe body).
         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))

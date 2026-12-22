@@ -13,11 +13,11 @@ Erzeugt:
                                   (App-Uebungsname -> gifFile). Wird NICHT
                                   ueberschrieben, falls schon vorhanden.
   - GIF_MATCH_REPORT.md          Sicher / unsicher (Top-3) / ohne GIF.
-  - Sources/FitnessAppCore/Exercises/ExerciseGifResolution.swift
+  - Sources/DeltiqCore/Exercises/ExerciseGifResolution.swift
                                   Generierte Swift-Konstanten (Automatik-Treffer).
-  - Sources/FitnessAppCore/Exercises/ExerciseGifOverrides.swift
+  - Sources/DeltiqCore/Exercises/ExerciseGifOverrides.swift
                                   Generierte Swift-Konstanten (aus den Overrides).
-  - Sources/FitnessAppUI/ExerciseGifs/*.gif
+  - Sources/DeltiqUI/ExerciseGifs/*.gif
                                   Nur die tatsaechlich gematchten GIF-Dateien.
 
 Lauf von Repo-Root (stdlib-only, kein pip-Install noetig):
@@ -51,16 +51,16 @@ DATASET_JSON_URL_TEMPLATE = "https://raw.githubusercontent.com/hasaneyldrm/exerc
 GIF_REPO = "https://github.com/arvids-unavailable/openGym.git"
 GIF_RAW_BASE_TEMPLATE = "https://raw.githubusercontent.com/arvids-unavailable/openGym/{sha}/media/gif/"
 
-LIBRARY_SWIFT = os.path.join(ROOT, "Sources/FitnessAppCore/Programs/ExerciseLibraryData.swift")
-XCSTRINGS = os.path.join(ROOT, "Sources/FitnessAppUI/Resources/Localizable.xcstrings")
+LIBRARY_SWIFT = os.path.join(ROOT, "Sources/DeltiqCore/Programs/ExerciseLibraryData.swift")
+XCSTRINGS = os.path.join(ROOT, "Sources/DeltiqUI/Resources/Localizable.xcstrings")
 
 OVERRIDES_JSON = os.path.join(ROOT, "exercise_gif_overrides.json")
 MAP_JSON = os.path.join(ROOT, "exercise_gif_map.json")
 REPORT_MD = os.path.join(ROOT, "GIF_MATCH_REPORT.md")
 
-GEN_RESOLUTION_SWIFT = os.path.join(ROOT, "Sources/FitnessAppCore/Exercises/ExerciseGifResolution.swift")
-GEN_OVERRIDES_SWIFT = os.path.join(ROOT, "Sources/FitnessAppCore/Exercises/ExerciseGifOverrides.swift")
-GIFS_DEST_DIR = os.path.join(ROOT, "Sources/FitnessAppUI/ExerciseGifs")
+GEN_RESOLUTION_SWIFT = os.path.join(ROOT, "Sources/DeltiqCore/Exercises/ExerciseGifResolution.swift")
+GEN_OVERRIDES_SWIFT = os.path.join(ROOT, "Sources/DeltiqCore/Exercises/ExerciseGifOverrides.swift")
+GIFS_DEST_DIR = os.path.join(ROOT, "Sources/DeltiqUI/ExerciseGifs")
 
 SICHER_RATIO = 0.90
 UNSICHER_RATIO_FLOOR = 0.70

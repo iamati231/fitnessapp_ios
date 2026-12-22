@@ -1253,7 +1253,8 @@ private struct DayRow: View {
                 Text(day.displayName)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(Color.primary)
-                Text(String(format: String(localized: "plan.dayRow.exerciseCount", bundle: .module),
+                let exerciseKey = day.activeExercises.count == 1 ? "plan.dayRow.exerciseCount.one" : "plan.dayRow.exerciseCount"
+                Text(String(format: String(localized: .init(stringLiteral: exerciseKey), bundle: .module),
                             day.activeExercises.count,
                             intensityLabel(day.nextIntensity)))
                     .font(.system(size: 12))
