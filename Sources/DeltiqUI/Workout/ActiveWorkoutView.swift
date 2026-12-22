@@ -109,6 +109,11 @@ public struct ActiveWorkoutView: View {
     /// Rest-timer state. nil = no timer running.
     @State private var restTimerEnd: Date?
     @State private var restTimerOriginalSeconds: Int = 0
+    /// Formatted background-notification text, stashed at `startRestTimer`
+    /// time so `adjustRestTimer(by:)` can re-schedule after a +/-15s press
+    /// without needing the `exercise`/`entry`/`setIndex` that produced it.
+    @State private var restTimerNotificationTitle: String?
+    @State private var restTimerNotificationBody: String?
     /// Drives the fullscreen `RestTimerOverlay` hero-moment (P4b) —
     /// deliberately separate from `restTimerEnd` so the persistent
     /// `RestTimerBar` (gated on `restTimerEnd` alone, see `.safeAreaInset`
@@ -235,7 +240,8 @@ public struct ActiveWorkoutView: View {
                         restTimerActivity.endRestTimer(
                             reason: reason == .completed ? .completed : .skipped
                         )
-                    }
+                    },
+                    onAdjust: { adjustRestTimer(by: $0) }
                 )
             }
         }
@@ -1054,17 +1060,48 @@ public struct ActiveWorkoutView: View {
         // sie (kein Doppel-Feedback). Gated über dieselben Prefs wie das
         // In-App-Feedback: wer Sound UND Haptik aus hat, will auch keine
         // Banner.
+        restTimerNotificationTitle = nil
+        restTimerNotificationBody = nil
         if timerSoundEnabled || timerHapticsEnabled {
             let title = String(localized: "rest.notification.title", bundle: .module)
             let body = String(
                 format: String(localized: "rest.notification.body", bundle: .module),
                 exercise.displayName, setIndex + 2, entry.sets
             )
+            restTimerNotificationTitle = title
+            restTimerNotificationBody = body
             Task {
                 await ReminderScheduler.scheduleRestTimerEnd(
                     after: bounded, title: title, body: body
                 )
             }
+        }
+    }
+
+    /// +15s/-15s buttons in `RestTimerBar`. Re-flows the new end time to the
+    /// in-app `@State`, the background notification (re-scheduled at the new
+    /// remaining time, or cancelled outright if the press already finishes
+    /// the rest) and the Live Activity — same three places every other
+    /// rest-timer-ending path already keeps in sync (see `cancelRestTimerNotification()`'s
+    /// doc comment). Clamped so the rest can't go negative: a press that
+    /// would push it below zero just ends the rest now, same as it
+    /// naturally hitting 0.
+    private func adjustRestTimer(by delta: TimeInterval) {
+        guard let currentEnd = restTimerEnd else { return }
+        let newEnd = max(Date(), currentEnd.addingTimeInterval(delta))
+        let newOriginal = max(1, restTimerOriginalSeconds + Int(delta))
+        restTimerEnd = newEnd
+        restTimerOriginalSeconds = newOriginal
+
+        restTimerActivity.adjustRestTimer(endDate: newEnd, originalSeconds: newOriginal)
+
+        let remaining = max(0, Int(newEnd.timeIntervalSinceNow.rounded(.up)))
+        if remaining > 0, let title = restTimerNotificationTitle, let body = restTimerNotificationBody {
+            Task {
+                await ReminderScheduler.scheduleRestTimerEnd(after: remaining, title: title, body: body)
+            }
+        } else {
+            cancelRestTimerNotification()
         }
     }
 

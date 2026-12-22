@@ -63221,6 +63221,52 @@
         }
       }
     },
+    "rest.adjust.minus15": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause um 15 Sekunden verkürzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorten rest by 15 seconds"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molayı 15 saniye kısalt"
+          }
+        }
+      }
+    },
+    "rest.adjust.plus15": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause um 15 Sekunden verlängern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend rest by 15 seconds"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molayı 15 saniye uzat"
+          }
+        }
+      }
+    },
     "rest.notification.body": {
       "extractionState": "manual",
       "localizations": {

@@ -172,6 +172,38 @@ public final class RestTimerActivityController {
         #endif
     }
 
+    /// Adjusts the running activity's timing in place (+15s/-15s buttons in
+    /// `RestTimerBar`) — reuses `exerciseName`/`setNumber`/`totalSets`/`texts`
+    /// from the activity's own last-known state via `activity.update(content:)`,
+    /// same no-respawn path `performStartRestTimer`'s reuse branch already
+    /// takes, just without needing those fields passed back in from the
+    /// SwiftUI layer. No-op if no activity is running — the in-app bar still
+    /// adjusts via `restTimerEnd`; this call only keeps the Live Activity synced.
+    public func adjustRestTimer(endDate: Date, originalSeconds: Int) {
+        enqueue { [self] in
+            await performAdjustRestTimer(endDate: endDate, originalSeconds: originalSeconds)
+        }
+    }
+
+    private func performAdjustRestTimer(endDate: Date, originalSeconds: Int) async {
+        #if os(iOS)
+        guard let current, current.activityState != .ended else { return }
+        let lastState = current.content.state
+        let newState = RestTimerAttributes.ContentState(
+            endDate: endDate,
+            originalSeconds: originalSeconds,
+            setNumber: lastState.setNumber,
+            totalSets: lastState.totalSets,
+            texts: lastState.texts
+        )
+        let newContent = ActivityContent(
+            state: newState,
+            staleDate: endDate.addingTimeInterval(60)
+        )
+        await current.update(newContent)
+        #endif
+    }
+
     /// Ends the current activity with a dismissal-policy that depends on the reason.
     /// Defensiv auch fuer Skip — alle stale Activities aufraeumen,
     /// damit kein Geister-Timer auf dem Lock-Screen weiterlaeuft.

@@ -25,6 +25,10 @@ struct RestTimerBar: View {
     let endDate: Date
     let originalSeconds: Int
     let onDismiss: (DismissReason) -> Void
+    /// +15s/-15s buttons flanking the countdown. Caller owns `endDate`/
+    /// `originalSeconds` (plain `let`s here, see Audit-Fund Modul 19 above)
+    /// and re-flows the adjusted values back down, same as `onDismiss`.
+    let onAdjust: (TimeInterval) -> Void
 
     /// Dient nur noch dem einmaligen Null-Uebergang-Check
     /// (Feedback + Auto-Dismiss) - der Redraw der sichtbaren Uhr haengt
@@ -88,10 +92,18 @@ struct RestTimerBar: View {
 
                     Spacer()
 
+                    if !liveIsFinished {
+                        adjustButton(delta: -15, icon: "gobackward.15", accessibilityKey: "rest.adjust.minus15")
+                    }
+
                     Text(formatTime(liveRemaining))
                         .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(liveIsFinished ? .green : .primary)
                         .contentTransition(.numericText())
+
+                    if !liveIsFinished {
+                        adjustButton(delta: 15, icon: "goforward.15", accessibilityKey: "rest.adjust.plus15")
+                    }
 
                     Spacer()
 
@@ -145,10 +157,36 @@ struct RestTimerBar: View {
         .onAppear {
             scheduleRestEndNotification()
         }
+        // +/-15s buttons move `endDate` without remounting this view (same
+        // instance, updated `let` — see Audit-Fund Modul 19 above), so the
+        // notification scheduled in `.onAppear` would otherwise keep firing
+        // at the OLD time. Re-schedule (same identifier, so this replaces
+        // the pending request rather than stacking a second one) whenever
+        // the caller re-flows a new `endDate` down.
+        .onChange(of: endDate) {
+            scheduleRestEndNotification()
+        }
         .onDisappear {
             cancelRestEndNotification()
             pendingAutoDismiss?.cancel()
         }
+    }
+
+    private func adjustButton(delta: TimeInterval, icon: String, accessibilityKey: String.LocalizationValue) -> some View {
+        Button {
+            onAdjust(delta)
+        } label: {
+            Image(systemName: icon)
+                .font(.subheadline)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Color.deltiqOrange)
+                // Visually compact glyph, but still a real (HIG-minimum)
+                // tap target — the padding is hit-testable, not just the icon.
+                .padding(8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: accessibilityKey, bundle: .module))
     }
 
     private func formatTime(_ seconds: Int) -> String {
