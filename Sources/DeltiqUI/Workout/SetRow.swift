@@ -250,6 +250,7 @@ struct SetRow: View {
     private var compactSetRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             inputRow
+                .simultaneousGesture(swipeToLogGesture)
 
             if rirExpanded, !isCompleted {
                 rirSliderRow
@@ -1275,6 +1276,22 @@ struct SetRow: View {
     /// Cardio: speicherbar sobald Distanz ODER Dauer geparsed werden
     /// kann — User soll z.B. nur eine Dauer eintragen koennen ohne Distanz
     /// (Pace bleibt dann undefined, aber das Workout zaehlt).
+    /// P4a: Rechts-Wischen auf einer offenen Strength-Zeile loggt den Satz.
+    /// Nur horizontale Wischgesten (Breite > 60pt, klar horizontaler Anteil)
+    /// zaehlen; `simultaneousGesture` laesst Taps und vertikales Scrollen
+    /// unberuehrt. Bereits geloggte Sets und nicht gueltige Eingaben
+    /// (`canLog` false) loesen weder Haptik noch Logging aus.
+    private var swipeToLogGesture: some Gesture {
+        DragGesture(minimumDistance: 20, coordinateSpace: .local)
+            .onEnded { value in
+                guard !isCompleted, canLog,
+                      value.translation.width > 60,
+                      abs(value.translation.height) < abs(value.translation.width) else { return }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                logCurrentValues()
+            }
+    }
+
     private var canLog: Bool {
         if content.isCardio {
             let hasDistance = PaceCalculator.parseDistanceToKm(cardioDistanceText) != nil
