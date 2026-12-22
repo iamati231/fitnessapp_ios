@@ -1310,6 +1310,13 @@ public struct ActiveWorkoutView: View {
     }
 
     private func discardWorkout() {
+        // Dieselben drei Stellen wie finishWorkout() oben: In-App-State,
+        // Benachrichtigung und Live Activity muessen hier GENAUSO
+        // abgeraeumt werden wie dort - discardWorkout() rief bisher nur
+        // die Activity-Seite auf, die geplante Lokale Notification blieb
+        // stehen und feuerte dann fuer ein laengst verworfenes Training.
+        restTimerEnd = nil
+        cancelRestTimerNotification()
         restTimerActivity.endRestTimer(reason: .skipped)
         isDiscarding = true
         // Ad-Hoc-Sessions schleppen einen ephemeren TrainingDay
