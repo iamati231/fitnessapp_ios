@@ -82,6 +82,9 @@ public struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .deltiqOpenDashboard)) { _ in
             navigation.returnToDashboard()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .deltiqOpenNutrition)) { _ in
+            navigation.selectedTab = .nutrition
+        }
         .task {
             // DEL-134-Recovery: wenn der vorige Reset-Versuch mid-flight
             // crashed (sehr selten — z.B. iOS-Background-Termination kurz

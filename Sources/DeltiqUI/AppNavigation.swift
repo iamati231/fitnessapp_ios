@@ -124,8 +124,11 @@ public enum AppTab: Hashable, Sendable {
 ///     soll direkt in die laufende Session navigiert werden.
 ///   * `fitnessapp://dashboard` → `.deltiqOpenDashboard` — Tab-Swap auf
 ///     Dashboard.
+///   * `fitnessapp://nutrition` → `.deltiqOpenNutrition` — Tab-Swap auf
+///     Ernaehrung (Macro-Progress-Widget-Tap).
 public extension Notification.Name {
     static let deltiqOpenActiveWorkout = Notification.Name("Deltiq.openActiveWorkout")
     static let deltiqOpenDashboard     = Notification.Name("Deltiq.openDashboard")
+    static let deltiqOpenNutrition     = Notification.Name("Deltiq.openNutrition")
 }
 #endif

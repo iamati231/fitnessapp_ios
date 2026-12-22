@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import SwiftData
+import DeltiqActivities
 import DeltiqCore
 import DeltiqData
 
@@ -274,6 +275,10 @@ struct MacroProgressWidget: Widget {
         ) { entry in
             MacroWidgetEntryView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
+                // Tap -> fitnessapp://nutrition (Scheme in der App-Info.plist,
+                // siehe DeepLink.swift). Ohne das oeffnet ein Tap die App nur
+                // auf ihrem aktuellen Tab, nicht gezielt auf Ernaehrung.
+                .widgetURL(DeltiqDeepLink.nutrition)
         }
         .configurationDisplayName("Makro-Fortschritt")
         .description("Tägliche Kalorien- und Makro-Bilanz — direkt vom Homescreen im Blick.")
