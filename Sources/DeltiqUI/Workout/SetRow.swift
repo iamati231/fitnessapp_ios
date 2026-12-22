@@ -265,22 +265,29 @@ struct SetRow: View {
     /// (siehe `SwipeAnchorView`/`RightSwipeGestureRecognizer`-Doku). Jede
     /// Ancestor-Scrollview bekommt zusaetzlich per
     /// `panGestureRecognizer.require(toFail:)` die Weisung, auf unsere Geste
-    /// zu warten. Nur angehaengt wenn `!isCompleted`: eine bereits
-    /// abgeschlossene Zeile bekommt GAR KEINE konkurrierende Geste, damit
-    /// Wischen/Scrollen/Paging darueber uneingeschraenkt normal funktioniert.
+    /// zu warten.
+    ///
+    /// Der `.background(...)`-Anchor selbst ist IMMER angehaengt (Fix nach
+    /// Review: ein bedingtes `if isCompleted {...} else {...}` hier aenderte
+    /// SwiftUIs `_ConditionalContent`-Typ der GESAMTEN Zeile bei jedem
+    /// `isCompleted`-Wechsel — Teardown+Neuaufbau aller TextFields/Buttons/
+    /// des Checkmark-Buttons selbst, genau in dem Moment, in dem
+    /// `performCheckmarkLog` dessen Spring-Animation per `withAnimation`
+    /// startet). Ob die Geste aktuell aktiv ist, steuert stattdessen
+    /// `SwipeToLogAnchor.isEnabled` -> `UIGestureRecognizer.isEnabled`
+    /// (siehe dort): `true` nur wenn `!isCompleted`. Eine abgeschlossene
+    /// Zeile hat dadurch effektiv GAR KEINE konkurrierende Geste mehr (ein
+    /// deaktivierter Recognizer empfaengt keine Touches), ohne dass sich die
+    /// View-Hierarchie selbst veraendert.
     @ViewBuilder
     private func swipeToLogRow<RowContent: View>(_ content: RowContent) -> some View {
-        if isCompleted {
-            content
-        } else {
-            content
-                .background(
-                    SwipeToLogAnchor {
-                        guard canLog else { return }
-                        performCheckmarkLog()
-                    }
-                )
-        }
+        content
+            .background(
+                SwipeToLogAnchor(isEnabled: !isCompleted) {
+                    guard canLog else { return }
+                    performCheckmarkLog()
+                }
+            )
     }
 
     /// Korrektur post-Review (RIR strukturell statt komprimiert): Spalten-
@@ -1813,6 +1820,11 @@ final class RightSwipeGestureRecognizer: UIGestureRecognizer, UIGestureRecognize
     /// `SwipeAnchorView.init`, before the recognizer is ever attached to
     /// anything.
     weak var hitTestView: UIView?
+    /// Identities of the ancestor scroll views' own `panGestureRecognizer`s
+    /// that `SwipeAnchorView` wired via `require(toFail:)`. `shouldBeRequiredToFailBy`
+    /// below answers "yes" ONLY to these — see that method's doc for why an
+    /// unconditional "yes" is unsafe.
+    var ancestorPanGestureRecognizerIDs: Set<ObjectIdentifier> = []
 
     private var startPoint: CGPoint = .zero
     private var committedDirection = false
@@ -1932,15 +1944,18 @@ final class RightSwipeGestureRecognizer: UIGestureRecognizer, UIGestureRecognize
     }
 
     /// Defense-in-depth only: the REAL wiring is the direct
-    /// `require(toFail:)` calls in `SwipeAnchorView.didMoveToWindow()`. This
-    /// additionally answers "yes" to any ancestor that asks dynamically, in
-    /// case the superview walk ever misses one (e.g. a future extra nested
-    /// scroll container).
+    /// `require(toFail:)` calls in `SwipeAnchorView.didMoveToWindow()`. Must
+    /// NOT answer "yes" unconditionally — an earlier version did, and since
+    /// this recognizer stays in `.possible` for the whole duration a finger
+    /// is down, that made EVERY other gesture recognizer in the app (e.g.
+    /// the row's own `.contextMenu` long-press-to-delete, see `SetRow.body`)
+    /// wait on it too, risking starving long-press until finger-lift. Scoped
+    /// to only the specific ancestor scroll-view pans this was wired against.
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
         shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
-        true
+        ancestorPanGestureRecognizerIDs.contains(ObjectIdentifier(otherGestureRecognizer))
     }
 }
 
@@ -1998,6 +2013,9 @@ final class SwipeAnchorView: UIView {
         guard let innermost = ancestors.first else { return }
         innermost.addGestureRecognizer(recognizer)
         attachedScrollView = innermost
+        recognizer.ancestorPanGestureRecognizerIDs = Set(
+            ancestors.map { ObjectIdentifier($0.panGestureRecognizer) }
+        )
         for scrollView in ancestors {
             scrollView.panGestureRecognizer.require(toFail: recognizer)
         }
@@ -2014,16 +2032,29 @@ final class SwipeAnchorView: UIView {
 /// the call site in `swipeToLogRow`), never a stale one from an earlier
 /// render.
 struct SwipeToLogAnchor: UIViewRepresentable {
+    /// Fix nach Review (view-identity churn): statt diesen Anchor nur
+    /// bedingt per `if isCompleted {...} else {...}` einzuhaengen (das
+    /// aenderte SwiftUIs `_ConditionalContent`-Typ der ganzen Zeile bei
+    /// jedem `isCompleted`-Wechsel, inkl. aller TextFields/Buttons — ein
+    /// Teardown+Neuaufbau genau in dem Moment, in dem `performCheckmarkLog`
+    /// die Checkmark-Spring-Animation per `withAnimation` startet), steuert
+    /// `isEnabled` jetzt direkt den `UIGestureRecognizer` (Stock-API: "a
+    /// disabled gesture recognizer does not receive touches" — Apple-Doku).
+    /// Der Anchor selbst bleibt IMMER angehaengt; nur ob die Geste gerade
+    /// aktiv ist, aendert sich.
+    var isEnabled: Bool
     var onRightSwipe: () -> Void
 
     func makeUIView(context: Context) -> SwipeAnchorView {
         let view = SwipeAnchorView()
         view.recognizer.onRightSwipe = onRightSwipe
+        view.recognizer.isEnabled = isEnabled
         return view
     }
 
     func updateUIView(_ uiView: SwipeAnchorView, context: Context) {
         uiView.recognizer.onRightSwipe = onRightSwipe
+        uiView.recognizer.isEnabled = isEnabled
     }
 }
 #endif
