@@ -1409,6 +1409,10 @@ private struct EMOMPlayerView: View {
     /// Notification bereits abgespielt hat. Ohne dieses Flag wuerde der
     /// lange Ton beim Zurueckkehren ein zweites Mal ausgeloest.
     @State private var wasBackgroundedSinceLastResync = false
+    #if DEBUG
+    /// Issue #379 P0: steuert das Diagnostik-Export-Sheet (Dreifach-Tipp).
+    @State private var _showDiagExport = false
+    #endif
     @State private var saveErrorMessage: String?
     /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.pauseOffset`/
     /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
@@ -1712,6 +1716,14 @@ private struct EMOMPlayerView: View {
             // kein Minutenwechsel-Check, kein Pieps, kein Resend.
             guard pauseStart == nil else { return }
             guard !isFinished else { return }
+            #if DEBUG
+            // Issue #379 P0: Heartbeat alle 10s statt jede Sekunde - beweist,
+            // ob der Tick im Hintergrund wirklich durchlaeuft, ohne den
+            // Ringpuffer in einem 15-45min-Lauf zu sprengen.
+            if totalElapsedSeconds % 10 == 0 {
+                TimedWorkoutBackgroundDiagnostics.recordTick(minute: currentMinute, isPastCap: isPastCap)
+            }
+            #endif
             // Zehn Signaltoene ab 0:10 (Nutzerwunsch, vorher nur die letzten
             // drei) - kuendigt den bevorstehenden Minutenwechsel deutlich
             // frueher an, Blick bleibt auf der Hantel.
@@ -1745,6 +1757,23 @@ private struct EMOMPlayerView: View {
             }
             syncBackground(resend: true)
         }
+        #if DEBUG
+        // Issue #379 P0: Dreifach-Tippen exportiert den Diagnose-Ringpuffer als
+        // Share-Sheet - nach einem Repro mit gesperrtem Bildschirm laesst sich
+        // Console.app nicht live mitlesen, die Datei schon.
+        .onTapGesture(count: 3) {
+            TimedWorkoutBackgroundDiagnostics.triggerExport()
+            _showDiagExport = true
+        }
+        .sheet(isPresented: $_showDiagExport) {
+            if let url = TimedWorkoutBackgroundDiagnostics.diagnosticsFileURL {
+                ShareLink(item: url, subject: Text("Issue #379 Diagnostics")) {
+                    Label("Diagnostik exportieren", systemImage: "square.and.arrow.up")
+                        .padding()
+                }
+            }
+        }
+        #endif
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if pauseStart != nil {
@@ -2007,8 +2036,15 @@ private struct EMOMPlayerView: View {
         // `secondsIntoMinute <= 2`: nur ein LIVE erlebter Uebergang bekommt den Ton. Kehrt
         // die App erst spaeter zurueck (Hintergrund-Audio durch einen Anruf unterbrochen,
         // App angehalten), waere ein verspaeteter Ton falsch - dann bleibt es still.
-        if currentMinute == lastKnownMinute + 1, timerSoundEnabled, !wasBackgroundedSinceLastResync,
-           secondsIntoMinute <= 2 {
+        let liveTone = currentMinute == lastKnownMinute + 1 && timerSoundEnabled
+            && !wasBackgroundedSinceLastResync && secondsIntoMinute <= 2
+        #if DEBUG
+        TimedWorkoutBackgroundDiagnostics.recordMinuteTransition(
+            from: lastKnownMinute, to: currentMinute, liveTone: liveTone,
+            backgroundedSinceResync: wasBackgroundedSinceLastResync
+        )
+        #endif
+        if liveTone {
             TimerSoundPlayer.shared.playLong()
         }
         lastKnownMinute = currentMinute
