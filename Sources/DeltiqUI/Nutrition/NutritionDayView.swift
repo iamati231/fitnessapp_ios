@@ -526,8 +526,8 @@ public struct NutritionDayView: View {
 
     /// Identifies "the facts the insight is about" — `.task(id:)` re-runs
     /// `loadInsight()` only when one of these actually changes (new day,
-    /// a meal added/edited/removed, or a goal changed), never on every
-    /// unrelated re-render.
+    /// a meal added/edited/removed, a goal changed, or the app's language
+    /// changed), never on every unrelated re-render.
     private struct InsightContext: Equatable {
         let day: Date
         let total: NutrientValues
@@ -535,6 +535,13 @@ public struct NutritionDayView: View {
         let proteinGoal: Double?
         let carbGoal: Double?
         let fatGoal: Double?
+        /// Bug-Report ("KI-Analyse bleibt nach Sprachwechsel in der alten
+        /// Sprache"): without this, switching the app's language while
+        /// already on this screen left `.task(id:)`'s id unchanged (day/
+        /// totals/goals didn't change), so `loadInsight()` never re-ran and
+        /// the stale, wrong-language `insightText` from before the switch
+        /// just stayed on screen.
+        let languageCode: String
     }
 
     private var insightContext: InsightContext {
@@ -545,18 +552,26 @@ public struct NutritionDayView: View {
             calorieGoal: profile?.dailyCalorieGoalKcal,
             proteinGoal: profile?.dailyProteinGoalG,
             carbGoal: profile?.dailyCarbGoalG,
-            fatGoal: profile?.dailyFatGoalG
+            fatGoal: profile?.dailyFatGoalG,
+            languageCode: locale.language.languageCode?.identifier ?? "en"
         )
     }
 
     // Bump the version suffix when prompt or model changes to invalidate cached results.
+    //
+    // Bug-Report ("KI-Analyse bleibt nach Sprachwechsel in der alten Sprache"):
+    // der Key enthielt nur Tag/Werte/Ziele, nie die Sprache - bei gleichen
+    // Tageswerten lieferte ein App-Sprachwechsel denselben Key, also den alten
+    // (falschsprachigen) Cache-Treffer statt einer Neugenerierung.
+    // `ctx.languageCode` unten macht jeden Sprachwechsel automatisch zu einem
+    // Cache-Miss.
     private func insightCacheKey(_ ctx: InsightContext) -> String {
         let day = Int(ctx.day.timeIntervalSinceReferenceDate)
         let kcal = Int(ctx.total.kcal.value ?? -1)
         let prot = Int(ctx.total.proteinG.value ?? -1)
         let carb = Int(ctx.total.carbsG.value ?? -1)
         let fat  = Int(ctx.total.fatG.value ?? -1)
-        return "nut_insight_v3_\(day)_\(kcal)_\(prot)_\(carb)_\(fat)_\(ctx.calorieGoal ?? -1)_\(Int(ctx.proteinGoal ?? -1))_\(Int(ctx.carbGoal ?? -1))_\(Int(ctx.fatGoal ?? -1))"
+        return "nut_insight_v3_\(ctx.languageCode)_\(day)_\(kcal)_\(prot)_\(carb)_\(fat)_\(ctx.calorieGoal ?? -1)_\(Int(ctx.proteinGoal ?? -1))_\(Int(ctx.carbGoal ?? -1))_\(Int(ctx.fatGoal ?? -1))"
     }
 
     /// Computes the deterministic percent-of-goal/remaining fact for one

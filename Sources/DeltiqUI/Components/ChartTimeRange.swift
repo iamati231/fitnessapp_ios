@@ -94,9 +94,11 @@ enum ChartTimeRange: String, CaseIterable, Identifiable, Sendable {
             daysOfMonth = [1]
             rangeStart = c
         case .max:
-            let fallback = calendar.date(byAdding: .weekOfYear, value: -26, to: now) ?? now
-            daysOfMonth = [1]
-            rangeStart = oldestDataDate ?? fallback
+            // Spannweite variabel (Monate bis Jahre) - ein fester Tick pro
+            // Monat waere bei langer Historie zu dicht (Labels ueberlappen/
+            // werden abgeschnitten, Bug-Report). .automatic(desiredCount:)
+            // im Aufrufer passt sich stattdessen an die echte Chart-Breite an.
+            return nil
         }
         return Self.calendarTicks(
             daysOfMonth: daysOfMonth,

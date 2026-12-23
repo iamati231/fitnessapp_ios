@@ -1273,6 +1273,13 @@ public enum ExerciseLibraryData {
         "pendlayRow": [
             .homeGym:     "dumbbellBentOverRow"
         ],
+        // Braucht laut equipmentRequirement eine Bank (homeProfile hat keine) —
+        // ohne kuratierten Eintrag faende der generische Home-Gym-Fallback zwar
+        // denselben Ersatz (gleiche primaryMuscle/movementPattern, bankfrei),
+        // aber explizit ist sicherer als implizit.
+        "dumbbellRowOneArm": [
+            .homeGym:     "dumbbellBentOverRow"
+        ],
 
         // ── SHOULDERS ──────────────────────────────────────────────────────
         "overheadpress": [

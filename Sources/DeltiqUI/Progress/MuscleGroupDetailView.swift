@@ -63,7 +63,7 @@ public struct MuscleGroupDetailView: View {
         // once-per-render convention already used by every other Progress
         // screen.
         let points = self.points
-        let tickDates = Self.axisTickDates(from: points.map(\.weekStart))
+        let tickDates = axisTickDates(from: points.map(\.weekStart))
         let total = points.reduce(0) { $0 + $1.sets }
         let bucket = MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0)
         VStack(spacing: 0) {
@@ -157,16 +157,6 @@ public struct MuscleGroupDetailView: View {
 
     // MARK: - Chart
 
-    /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
-    /// (z.B. .fourWeeks) mehrere identische Monat/Jahr-Labels rendern. Feste,
-    /// aus den bereits berechneten `points` abgeleitete Tick-Daten statt
-    /// dynamischer `.automatic()`-Berechnung beheben das.
-    static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
-        guard allDates.count > desiredCount else { return allDates }
-        let stride = max(1, allDates.count / desiredCount)
-        return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
-    }
-
     private func chartSection(_ points: [(weekStart: Date, sets: Int)], tickDates: [Date]) -> some View {
         DeltiqSection(loc("muscle.progress.detail.chart.title").uppercased()) {
             Chart {
@@ -179,9 +169,11 @@ public struct MuscleGroupDetailView: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: tickDates) { _ in
+                AxisMarks(values: tickDates) { value in
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
+                    if let d = value.as(Date.self) {
+                        AxisValueLabel { monthYearAxisLabel(d) }
+                    }
                 }
             }
             .chartYAxis {

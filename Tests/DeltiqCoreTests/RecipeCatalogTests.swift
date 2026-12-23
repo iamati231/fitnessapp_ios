@@ -134,35 +134,173 @@ final class RecipeCatalogTests: XCTestCase {
         }
     }
 
-    func testExactlyFiveRecipes_haveAllergenVerifiedTrue() {
-        // Allowlist aller redaktionell geprueften Rezepte (allergenVerified=true).
-        // Kriterium: ausschliesslich einfache Ganzkost-Zutaten ohne versteckte Allergene
-        // (keine Fertigsaucen, kein Sojasauce, kein Kaeseprodukt mit unklarer Herkunft).
-        // Neues Rezept hier eintragen ERST nach tatsaechlicher Pruefung jeder Zutat.
-        let verifiedIDs = RecipeCatalogData.all.filter(\.allergenVerified).map(\.id).sorted()
-        let expected = [
-            "apple_carrot_snack",
-            "banana_rice_porridge",
-            "beef_pepper_rice",
-            "buckwheat_breakfast_bowl",
-            "buckwheat_veggie_bowl",
-            "chicken_broccoli_potato",
-            "chicken_buckwheat_bowl",
-            "chicken_potato_hash",
-            "chicken_rice_bowl",
-            "cod_vegetable_plate",
-            "greek_yogurt_bowl",
-            "lamb_rice_bowl",
-            "mixed_berry_bowl",
-            "mixed_fruit_bowl",
-            "oatmeal_berry_skyr",
-            "red_lentil_soup",
-            "tuna_salad",
-            "tuna_vegetable_salad",
-            "turkey_sweet_potato_bowl",
-            "turkey_zucchini_tomato",
-        ].sorted()
-        XCTAssertEqual(verifiedIDs, expected,
-            "Nur redaktionell geprueft Rezepte duerfen allergenVerified=true haben — neue Rezepte hier eintragen.")
+    // MARK: - Allergen-Herleitung (vollstaendige Zutaten-Klassifikation)
+
+    /// Bis zu diesem Review galten nur 20 Rezepte mit ausschliesslich einfachen
+    /// Ganzkost-Zutaten als redaktionell geprueft; alle anderen blieben
+    /// `allergenVerified=false` und wurden bei jedem aktiven Allergen-Filter
+    /// sicherheitshalber ausgeschlossen, auch wenn sie den Filter-Allergen gar
+    /// nicht enthielten. Jede im Katalog verwendete ingredientID ist hier
+    /// einzeln nach EU-LMIV klassifiziert; ein Rezept-Allergene-Array ist die
+    /// Vereinigung der Allergene seiner Zutaten. Bewusst uebervorsichtig bei
+    /// mehrdeutigen Marken-/Fertigprodukten: Sojasauce → zusaetzlich gluten,
+    /// Hummus/Tahini → sesame, Sojasauce/dunkle Schokolade → soy,
+    /// Tomatensauce → celery, Rosinen/Datteln/Sauerkraut → sulfites.
+    /// Deckt KEINE Spuren/Kreuzkontamination ab, nur was laut Zutatenliste drin ist.
+    /// Neue Zutat im Katalog: hier eintragen (auch mit `[]`, falls unbedenklich),
+    /// sonst schlaegt `testEveryIngredientUsedInARecipe_isClassified` fehl.
+    private static let ingredientAllergens: [String: Set<RecipeAllergen>] = [
+        "almond_butter": [.nuts],
+        "almonds": [.nuts],
+        "apple": [],
+        "apricot": [],
+        "asparagus_raw": [],
+        "avocado": [],
+        "banana": [],
+        "beef_mince_cooked": [],
+        "beef_mince_raw": [],
+        "beef_steak_cooked": [],
+        "bell_pepper_raw": [],
+        "black_beans_cooked": [],
+        "blueberry": [],
+        "bread_wheat": [.gluten],
+        "bread_whole_grain": [.gluten],
+        "broccoli_cooked": [],
+        "broccoli_raw": [],
+        "buckwheat_cooked": [],
+        "bulgur_cooked": [.gluten],
+        "buttermilk": [.lactose],
+        "carrot_raw": [],
+        "cashews": [.nuts],
+        "cauliflower_raw": [],
+        "cheese_cream": [.lactose],
+        "cheese_feta": [.lactose],
+        "cheese_gouda": [.lactose],
+        "cheese_halloumi": [.lactose],
+        "cheese_mozzarella": [.lactose],
+        "cheese_parmesan": [.lactose],
+        "cheese_ricotta": [.lactose],
+        "chia_seeds": [],
+        "chicken_breast_cooked": [],
+        "chicken_thigh_cooked": [],
+        "chickpeas_cooked": [],
+        "chili_pepper_raw": [],
+        "coconut_oil": [],
+        "coconut_water": [],
+        "cod_cooked": [.fish],
+        "corn_cooked": [],
+        "cornflakes": [.gluten],
+        "cottage_cheese": [.lactose],
+        "couscous_cooked": [.gluten],
+        "cream_heavy": [.lactose],
+        "cucumber_raw": [],
+        "dark_chocolate": [.soy],
+        "dates_dried": [.sulfites],
+        "edamame_cooked": [.soy],
+        "egg_scrambled": [.eggs],
+        "egg_whole_cooked": [.eggs],
+        "egg_whole_raw": [.eggs],
+        "eggplant_raw": [],
+        "fig_fresh": [],
+        "flaxseed": [],
+        "garlic_raw": [],
+        "granola": [.gluten, .nuts],
+        "green_beans_raw": [],
+        "hazelnuts": [.nuts],
+        "honey": [],
+        "hummus": [.sesame],
+        "kale_raw": [],
+        "kefir": [.lactose],
+        "kidney_beans_cooked": [],
+        "kiwi": [],
+        "lamb_mince_raw": [],
+        "leek_raw": [],
+        "lemon": [],
+        "lentils_cooked": [],
+        "lettuce": [],
+        "mango": [],
+        "milk_lowfat": [.lactose],
+        "milk_whole": [.lactose],
+        "muesli": [.gluten, .nuts],
+        "mushroom_raw": [],
+        "oat_milk": [.gluten],
+        "oats": [.gluten],
+        "olive_oil": [],
+        "olives_green": [],
+        "onion_raw": [],
+        "pasta_cooked": [.gluten],
+        "peach": [],
+        "peanut_butter": [.peanuts],
+        "peas_cooked": [],
+        "pistachios": [.nuts],
+        "pita_bread": [.gluten],
+        "pomegranate": [],
+        "pork_tenderloin_cooked": [],
+        "potato_cooked": [],
+        "potato_raw": [],
+        "pumpkin_raw": [],
+        "quark_fullfat": [.lactose],
+        "quark_lowfat": [.lactose],
+        "quinoa_cooked": [],
+        "raisins": [.sulfites],
+        "raspberry": [],
+        "rice_basmati_cooked": [],
+        "rice_brown_cooked": [],
+        "rice_cakes": [],
+        "rice_noodles_cooked": [],
+        "rice_white_cooked": [],
+        "rice_white_raw": [],
+        "rye_bread": [.gluten],
+        "salmon_cooked": [.fish],
+        "salmon_raw": [.fish],
+        "salmon_smoked": [.fish],
+        "sardines_canned_oil": [.fish],
+        "sauerkraut": [.sulfites],
+        "shrimp_cooked": [.shellfish],
+        "shrimp_raw": [.shellfish],
+        "skyr": [.lactose],
+        "soy_sauce": [.gluten, .soy],
+        "spinach_cooked": [],
+        "spinach_raw": [],
+        "strawberry": [],
+        "sweet_potato_cooked": [],
+        "sweet_potato_raw": [],
+        "tahini": [.sesame],
+        "tempeh": [.soy],
+        "tofu": [.soy],
+        "tomato_raw": [],
+        "tomato_sauce": [.celery],
+        "tortilla_wheat": [.gluten],
+        "trout_raw": [.fish],
+        "tuna_canned_water": [.fish],
+        "turkey_breast_cooked": [],
+        "walnuts": [.nuts],
+        "watermelon": [],
+        "white_beans_cooked": [],
+        "yogurt_greek": [.lactose],
+        "yogurt_natural": [.lactose],
+        "zucchini_raw": [],
+    ]
+
+    func testEveryIngredientUsedInARecipe_isClassified() {
+        let usedIDs = Set(RecipeCatalogData.all.flatMap { $0.ingredients.map(\.ingredientID) })
+        let unclassified = usedIDs.subtracting(Self.ingredientAllergens.keys).sorted()
+        XCTAssertTrue(unclassified.isEmpty,
+            "Unklassifizierte Zutaten (Allergen-Risiko ungeprueft): \(unclassified) — in ingredientAllergens eintragen.")
+    }
+
+    func testRecipeAllergens_matchDerivationFromIngredients() {
+        for recipe in RecipeCatalogData.all {
+            let derived = Set(recipe.ingredients.flatMap { Self.ingredientAllergens[$0.ingredientID, default: []] })
+            let actual = Set(recipe.allergens)
+            XCTAssertEqual(actual, derived,
+                "Rezept '\(recipe.id)': allergens \(actual.map(\.rawValue).sorted()) weicht ab von aus Zutaten hergeleitet \(derived.map(\.rawValue).sorted())")
+        }
+    }
+
+    func testAllRecipes_haveAllergenVerifiedTrue() {
+        let unverified = RecipeCatalogData.all.filter { !$0.allergenVerified }.map(\.id).sorted()
+        XCTAssertTrue(unverified.isEmpty,
+            "Unverifizierte Rezepte (werden bei JEDEM Allergen-Filter ausgeschlossen, auch wenn sie das Allergen nicht enthalten): \(unverified)")
     }
 }

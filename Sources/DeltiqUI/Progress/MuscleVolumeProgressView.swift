@@ -235,9 +235,11 @@ public struct MuscleVolumeProgressView: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisMarks(values: .automatic(desiredCount: 4)) { value in
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
+                    if let d = value.as(Date.self) {
+                        AxisValueLabel { monthYearAxisLabel(d) }
+                    }
                 }
             }
             .chartYAxis {

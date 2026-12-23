@@ -555,7 +555,7 @@ struct StrengthExerciseDetailView: View {
             label: "bestSets", navID: _navIDSnapshot, durationMs: _bestSetsMs, resultCount: bestSets.count
         )
         #endif
-        let tickDates = Self.axisTickDates(from: points.map(\.date))
+        let tickDates = axisTickDates(from: points.map(\.date))
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -610,16 +610,6 @@ struct StrengthExerciseDetailView: View {
 
     // MARK: - 1RM section
 
-    /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
-    /// mehrere identische Monat/Jahr-Labels rendern. Feste, aus den bereits
-    /// berechneten `points` abgeleitete Tick-Daten statt dynamischer
-    /// `.automatic()`-Berechnung beheben das.
-    static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
-        guard allDates.count > desiredCount else { return allDates }
-        let stride = max(1, allDates.count / desiredCount)
-        return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
-    }
-
     private func oneRMSection(_ points: [StrengthProgressCalculator.OneRMPoint], tickDates: [Date]) -> some View {
         DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased()) {
             VStack(alignment: .leading, spacing: 8) {
@@ -641,9 +631,11 @@ struct StrengthExerciseDetailView: View {
                     }
                 }
                 .chartXAxis {
-                    AxisMarks(values: tickDates) { _ in
+                    AxisMarks(values: tickDates) { value in
                         AxisGridLine()
-                        AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
+                        if let d = value.as(Date.self) {
+                            AxisValueLabel { monthYearAxisLabel(d) }
+                        }
                     }
                 }
                 .chartYAxis {
