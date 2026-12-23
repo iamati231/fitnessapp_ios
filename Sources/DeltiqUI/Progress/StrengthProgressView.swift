@@ -623,9 +623,15 @@ struct StrengthExerciseDetailView: View {
     /// berechneten `points` abgeleitete Tick-Daten statt dynamischer
     /// `.automatic()`-Berechnung beheben das.
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
-        guard allDates.count > desiredCount else { return allDates }
-        let stride = max(1, allDates.count / desiredCount)
-        return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
+        guard allDates.count > desiredCount, let first = allDates.first, let last = allDates.last else { return allDates }
+        // Bug-Report: Sampling nach Array-Index (jedes n-te Element) nahm
+        // gleichverteilte Zeitabstaende an - bei echten Trainingslogs (Cluster
+        // von Sessions, dann wochenlange Luecken) landeten so fast alle Ticks
+        // im dichten Cluster, kaum einer in der Luecke (ueberlappende Labels
+        // am Anfang, fast leere Achse am Ende). Gleichmaessig ueber die
+        // tatsaechliche Zeitspanne verteilen statt ueber den Index.
+        let span = last.timeIntervalSince(first)
+        return (0..<desiredCount).map { first.addingTimeInterval(span * Double($0) / Double(desiredCount - 1)) }
     }
 
     private func oneRMSection(_ points: [StrengthProgressCalculator.OneRMPoint], tickDates: [Date]) -> some View {

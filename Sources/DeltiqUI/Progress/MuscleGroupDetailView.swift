@@ -170,9 +170,13 @@ public struct MuscleGroupDetailView: View {
     /// aus den bereits berechneten `points` abgeleitete Tick-Daten statt
     /// dynamischer `.automatic()`-Berechnung beheben das.
     static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
-        guard allDates.count > desiredCount else { return allDates }
-        let stride = max(1, allDates.count / desiredCount)
-        return Swift.stride(from: 0, to: allDates.count, by: stride).map { allDates[$0] }
+        guard allDates.count > desiredCount, let first = allDates.first, let last = allDates.last else { return allDates }
+        // Bug-Report (StrengthProgressView, identische Funktion): Sampling
+        // nach Array-Index nahm gleichverteilte Zeitabstaende an - bricht bei
+        // ungleichmaessig verteilten Daten (Cluster + lange Luecken).
+        // Gleichmaessig ueber die tatsaechliche Zeitspanne verteilen.
+        let span = last.timeIntervalSince(first)
+        return (0..<desiredCount).map { first.addingTimeInterval(span * Double($0) / Double(desiredCount - 1)) }
     }
 
     private func chartSection(_ points: [(weekStart: Date, sets: Int)], tickDates: [Date]) -> some View {
