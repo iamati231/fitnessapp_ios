@@ -10,6 +10,14 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
+/// "Dez. '26" statt "Dez. 26" - ohne Apostroph liest sich die Jahreszahl
+/// wie ein Tag (deutsche Konvention ist "26. Dez."), besonders bei den
+/// Perioden 1J/Gesamt, die echt mehrjaehrige Daten zeigen koennen.
+@available(iOS 17.0, macOS 14.0, *)
+private func monthYearAxisLabel(_ date: Date) -> Text {
+    Text(date, format: .dateTime.month(.abbreviated)) + Text(" '") + Text(date, format: .dateTime.year(.twoDigits))
+}
+
 /// Zeigt wöchentliche Arbeitssätze (gesamt + je Muskelgruppe) gefiltert nach
 /// Periode (4W/12W/1J/Gesamt). Berechnungslogik in
 /// `DeltiqCore.MuscleGroupProgressCalculator`.
@@ -235,9 +243,11 @@ public struct MuscleVolumeProgressView: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisMarks(values: .automatic(desiredCount: 4)) { value in
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
+                    if let d = value.as(Date.self) {
+                        AxisValueLabel { monthYearAxisLabel(d) }
+                    }
                 }
             }
             .chartYAxis {
