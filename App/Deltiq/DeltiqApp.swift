@@ -31,6 +31,12 @@ struct DeltiqApp: App {
     /// Hintergrund.
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Steuert das `LaunchIntroView`-Overlay beim Kaltstart. `RootView`
+    /// darunter rendert unveraendert sofort und ihr Seeding-`.task` laeuft
+    /// parallel weiter - das Overlay verdeckt nur optisch, bis es sich
+    /// selbst beendet (Animation fertig oder per Tap uebersprungen).
+    @State private var showLaunchIntro = true
+
     /// P1-Review (Issue #314): echte Bundle-Verfuegbarkeitspruefung fuer
     /// `ExerciseEligibilityGate` verdrahten -- DeltiqCore kann
     /// `ExerciseGifBundleResource` (DeltiqUI) nicht importieren, daher setzt
@@ -43,30 +49,42 @@ struct DeltiqApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                // DEL-045-Update Punkt 2: App-weite Akzentfarbe. Alle nativen
-                // SwiftUI-Komponenten (Buttons, Toggles, Slider, NavigationLink-
-                // Chevrons, TabView-Selection, Progress-Indikatoren) erben den
-                // Tint automatisch — kein Per-View-Tinting mehr noetig.
-                .tint(Color.deltiqOrange)
-                .onOpenURL { url in
-                    handleDeepLink(url)
+            ZStack {
+                RootView()
+                    // DEL-045-Update Punkt 2: App-weite Akzentfarbe. Alle nativen
+                    // SwiftUI-Komponenten (Buttons, Toggles, Slider, NavigationLink-
+                    // Chevrons, TabView-Selection, Progress-Indikatoren) erben den
+                    // Tint automatisch — kein Per-View-Tinting mehr noetig.
+                    .tint(Color.deltiqOrange)
+                    .onOpenURL { url in
+                        handleDeepLink(url)
+                    }
+                    // DEL-228: Automatisches Backup, wenn die App in den
+                    // Hintergrund geht und die letzte Sicherung mehr als einen Tag
+                    // her ist. Dieser Moment ist bewusst gewaehlt: der Datenstand
+                    // ist gerade konsistent (kein halb geloggter Satz), und ein
+                    // kurzer synchroner Schreibvorgang stoert keine laufende
+                    // Interaktion. Fehler werden im Service geschluckt — ein
+                    // fehlgeschlagenes Backup darf den Lifecycle nie stoeren, der
+                    // Zeitstempel bleibt dann ungesetzt und der naechste Wechsel
+                    // versucht es erneut.
+                    .onChange(of: scenePhase) { _, newPhase in
+                        guard newPhase == .background else { return }
+                        BackupService.runAutomaticBackupIfDue(
+                            context: Self.sharedContainer.mainContext
+                        )
+                    }
+
+                if showLaunchIntro {
+                    LaunchIntroView {
+                        withAnimation(.easeOut(duration: 0.3)) {
+                            showLaunchIntro = false
+                        }
+                    }
+                    .transition(.opacity)
+                    .zIndex(1)
                 }
-                // DEL-228: Automatisches Backup, wenn die App in den
-                // Hintergrund geht und die letzte Sicherung mehr als einen Tag
-                // her ist. Dieser Moment ist bewusst gewaehlt: der Datenstand
-                // ist gerade konsistent (kein halb geloggter Satz), und ein
-                // kurzer synchroner Schreibvorgang stoert keine laufende
-                // Interaktion. Fehler werden im Service geschluckt — ein
-                // fehlgeschlagenes Backup darf den Lifecycle nie stoeren, der
-                // Zeitstempel bleibt dann ungesetzt und der naechste Wechsel
-                // versucht es erneut.
-                .onChange(of: scenePhase) { _, newPhase in
-                    guard newPhase == .background else { return }
-                    BackupService.runAutomaticBackupIfDue(
-                        context: Self.sharedContainer.mainContext
-                    )
-                }
+            }
         }
         .modelContainer(Self.sharedContainer)
     }
