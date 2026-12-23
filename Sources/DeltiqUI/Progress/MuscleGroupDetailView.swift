@@ -8,14 +8,6 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
-/// "Dez. '26" statt "Dez. 26" - ohne Apostroph liest sich die Jahreszahl
-/// wie ein Tag (deutsche Konvention ist "26. Dez."), besonders bei den
-/// Perioden 1J/Gesamt, die echt mehrjaehrige Daten zeigen koennen.
-@available(iOS 17.0, macOS 14.0, *)
-private func monthYearAxisLabel(_ date: Date) -> Text {
-    Text(date, format: .dateTime.month(.abbreviated)) + Text(" '") + Text(date, format: .dateTime.year(.twoDigits))
-}
-
 /// Zeigt einen Balken-Chart mit wöchentlichen Arbeitssätzen + den Volume-Bucket-
 /// Hinweis. Navigation via `MuscleVolumeProgressView.selectedMuscle`.
 @available(iOS 17.0, macOS 14.0, *)
@@ -71,7 +63,7 @@ public struct MuscleGroupDetailView: View {
         // once-per-render convention already used by every other Progress
         // screen.
         let points = self.points
-        let tickDates = Self.axisTickDates(from: points.map(\.weekStart))
+        let tickDates = axisTickDates(from: points.map(\.weekStart))
         let total = points.reduce(0) { $0 + $1.sets }
         let bucket = MuscleVolumeBucket(setsThisWeek: points.last?.sets ?? 0)
         VStack(spacing: 0) {
@@ -164,20 +156,6 @@ public struct MuscleGroupDetailView: View {
     }
 
     // MARK: - Chart
-
-    /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
-    /// (z.B. .fourWeeks) mehrere identische Monat/Jahr-Labels rendern. Feste,
-    /// aus den bereits berechneten `points` abgeleitete Tick-Daten statt
-    /// dynamischer `.automatic()`-Berechnung beheben das.
-    static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
-        guard allDates.count > desiredCount, let first = allDates.first, let last = allDates.last else { return allDates }
-        // Bug-Report (StrengthProgressView, identische Funktion): Sampling
-        // nach Array-Index nahm gleichverteilte Zeitabstaende an - bricht bei
-        // ungleichmaessig verteilten Daten (Cluster + lange Luecken).
-        // Gleichmaessig ueber die tatsaechliche Zeitspanne verteilen.
-        let span = last.timeIntervalSince(first)
-        return (0..<desiredCount).map { first.addingTimeInterval(span * Double($0) / Double(desiredCount - 1)) }
-    }
 
     private func chartSection(_ points: [(weekStart: Date, sets: Int)], tickDates: [Date]) -> some View {
         DeltiqSection(loc("muscle.progress.detail.chart.title").uppercased()) {

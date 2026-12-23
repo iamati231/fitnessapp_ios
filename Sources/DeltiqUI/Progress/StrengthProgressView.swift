@@ -10,14 +10,6 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
-/// "Dez. '26" statt "Dez. 26" - ohne Apostroph liest sich die Jahreszahl
-/// wie ein Tag (deutsche Konvention ist "26. Dez."), besonders bei den
-/// Perioden 1J/Gesamt, die echt mehrjaehrige Daten zeigen koennen.
-@available(iOS 17.0, macOS 14.0, *)
-private func monthYearAxisLabel(_ date: Date) -> Text {
-    Text(date, format: .dateTime.month(.abbreviated)) + Text(" '") + Text(date, format: .dateTime.year(.twoDigits))
-}
-
 /// One atomic navigation payload for `StrengthExerciseDetailView` - bundles
 /// the tapped exercise with the exact logs snapshot it was built from (see
 /// the Root-Cause-Fix / Review-Fund comment on `exercisesSection` below).
@@ -563,7 +555,7 @@ struct StrengthExerciseDetailView: View {
             label: "bestSets", navID: _navIDSnapshot, durationMs: _bestSetsMs, resultCount: bestSets.count
         )
         #endif
-        let tickDates = Self.axisTickDates(from: points.map(\.date))
+        let tickDates = axisTickDates(from: points.map(\.date))
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: loc("strength.progress.eyebrow"),
@@ -617,22 +609,6 @@ struct StrengthExerciseDetailView: View {
     }
 
     // MARK: - 1RM section
-
-    /// Label-Fix: `.automatic(desiredCount:)` liess auf einer kurzen Domain
-    /// mehrere identische Monat/Jahr-Labels rendern. Feste, aus den bereits
-    /// berechneten `points` abgeleitete Tick-Daten statt dynamischer
-    /// `.automatic()`-Berechnung beheben das.
-    static func axisTickDates(from allDates: [Date], desiredCount: Int = 4) -> [Date] {
-        guard allDates.count > desiredCount, let first = allDates.first, let last = allDates.last else { return allDates }
-        // Bug-Report: Sampling nach Array-Index (jedes n-te Element) nahm
-        // gleichverteilte Zeitabstaende an - bei echten Trainingslogs (Cluster
-        // von Sessions, dann wochenlange Luecken) landeten so fast alle Ticks
-        // im dichten Cluster, kaum einer in der Luecke (ueberlappende Labels
-        // am Anfang, fast leere Achse am Ende). Gleichmaessig ueber die
-        // tatsaechliche Zeitspanne verteilen statt ueber den Index.
-        let span = last.timeIntervalSince(first)
-        return (0..<desiredCount).map { first.addingTimeInterval(span * Double($0) / Double(desiredCount - 1)) }
-    }
 
     private func oneRMSection(_ points: [StrengthProgressCalculator.OneRMPoint], tickDates: [Date]) -> some View {
         DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased()) {
