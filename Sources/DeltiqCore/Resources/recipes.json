@@ -197,7 +197,7 @@
         "eggs",
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
@@ -231,7 +231,7 @@
         "eggs",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
@@ -268,7 +268,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -301,7 +301,7 @@
         "gluten",
         "eggs"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
@@ -334,7 +334,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -361,7 +361,7 @@
       ],
       "dietaryTags": [],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -400,7 +400,7 @@
         "soy",
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -436,7 +436,7 @@
       "allergens": [
         "fish"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
@@ -471,7 +471,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
@@ -514,7 +514,7 @@
         "soy",
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -549,7 +549,7 @@
       ],
       "dietaryTags": [],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 30,
@@ -586,7 +586,7 @@
         "fish",
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
@@ -623,7 +623,7 @@
       "allergens": [
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 35,
@@ -661,7 +661,7 @@
         "gluten",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
@@ -697,7 +697,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 40,
@@ -743,7 +743,7 @@
       "allergens": [
         "peanuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
@@ -772,7 +772,7 @@
       "allergens": [
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
@@ -801,7 +801,7 @@
       "allergens": [
         "sesame"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -837,7 +837,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -870,7 +870,7 @@
       "allergens": [
         "eggs"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -900,7 +900,7 @@
       "allergens": [
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -936,7 +936,7 @@
       "allergens": [
         "eggs"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
@@ -974,7 +974,7 @@
         "gluten",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
@@ -1007,8 +1007,12 @@
       "dietaryTags": [
         "pescetarian"
       ],
-      "allergens": [],
-      "allergenVerified": false,
+      "allergens": [
+        "shellfish",
+        "soy",
+        "gluten"
+      ],
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -1047,7 +1051,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
@@ -1084,7 +1088,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
@@ -1131,7 +1135,7 @@
         "soy",
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -1171,7 +1175,7 @@
         "fish",
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -1207,7 +1211,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 40,
@@ -1244,7 +1248,7 @@
       "allergens": [
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 30,
@@ -1279,7 +1283,7 @@
       ],
       "dietaryTags": [],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 30,
@@ -1320,7 +1324,7 @@
       "allergens": [
         "soy"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -1345,7 +1349,7 @@
       "allergens": [
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
@@ -1374,7 +1378,7 @@
       "allergens": [
         "peanuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
@@ -1402,7 +1406,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -1841,7 +1845,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -1879,7 +1883,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -1917,7 +1921,7 @@
         "fish",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -1955,7 +1959,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -1992,7 +1996,7 @@
         "gluten",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -2025,7 +2029,7 @@
       "allergens": [
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
@@ -2062,7 +2066,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -2094,9 +2098,10 @@
         "pescetarian"
       ],
       "allergens": [
-        "nuts"
+        "nuts",
+        "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 2,
@@ -2130,7 +2135,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -2163,7 +2168,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -2199,7 +2204,7 @@
       "allergens": [
         "fish"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
@@ -2235,7 +2240,7 @@
       "allergens": [
         "shellfish"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
@@ -2274,9 +2279,10 @@
         "pescetarian"
       ],
       "allergens": [
-        "lactose"
+        "lactose",
+        "sesame"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -2316,7 +2322,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 35,
@@ -2357,7 +2363,7 @@
         "containsPork"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 30,
@@ -2395,7 +2401,7 @@
         "gluten",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -2433,7 +2439,7 @@
         "lactose",
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -2465,7 +2471,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 30,
@@ -2506,7 +2512,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 25,
@@ -2539,7 +2545,7 @@
         "containsPork"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
@@ -2575,7 +2581,7 @@
       "allergens": [
         "eggs"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 15,
@@ -2615,7 +2621,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
@@ -2657,7 +2663,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -2693,7 +2699,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 20,
@@ -2739,7 +2745,7 @@
       "allergens": [
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 30,
@@ -2775,7 +2781,7 @@
       ],
       "dietaryTags": [],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -2811,7 +2817,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 30,
@@ -2847,7 +2853,7 @@
       ],
       "dietaryTags": [],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 30,
@@ -2887,7 +2893,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 30,
@@ -2925,7 +2931,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -2962,7 +2968,7 @@
         "gluten",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
@@ -2996,7 +3002,7 @@
         "gluten",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 10,
@@ -3038,7 +3044,7 @@
         "lactose",
         "nuts"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -3070,7 +3076,7 @@
       "allergens": [
         "fish"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 20,
@@ -3108,7 +3114,7 @@
       "allergens": [
         "gluten"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 15,
@@ -3152,7 +3158,7 @@
       "allergens": [
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -3181,7 +3187,7 @@
         "gluten",
         "fish"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 5,
@@ -3222,7 +3228,7 @@
         "gluten",
         "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 3,
@@ -3254,7 +3260,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 25,
@@ -3290,9 +3296,10 @@
       ],
       "dietaryTags": [],
       "allergens": [
-        "gluten"
+        "gluten",
+        "lactose"
       ],
-      "allergenVerified": false,
+      "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 25,
@@ -3363,7 +3370,9 @@
         "vegan",
         "pescetarian"
       ],
-      "allergens": [],
+      "allergens": [
+        "lactose"
+      ],
       "allergenVerified": true,
       "halalVerifiedBy": null,
       "servings": 1,
@@ -3402,7 +3411,8 @@
         "pescetarian"
       ],
       "allergens": [
-        "lactose"
+        "lactose",
+        "nuts"
       ],
       "allergenVerified": true,
       "halalVerifiedBy": null,

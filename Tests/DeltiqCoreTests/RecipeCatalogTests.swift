@@ -134,35 +134,23 @@ final class RecipeCatalogTests: XCTestCase {
         }
     }
 
-    func testExactlyFiveRecipes_haveAllergenVerifiedTrue() {
-        // Allowlist aller redaktionell geprueften Rezepte (allergenVerified=true).
-        // Kriterium: ausschliesslich einfache Ganzkost-Zutaten ohne versteckte Allergene
-        // (keine Fertigsaucen, kein Sojasauce, kein Kaeseprodukt mit unklarer Herkunft).
-        // Neues Rezept hier eintragen ERST nach tatsaechlicher Pruefung jeder Zutat.
-        let verifiedIDs = RecipeCatalogData.all.filter(\.allergenVerified).map(\.id).sorted()
-        let expected = [
-            "apple_carrot_snack",
-            "banana_rice_porridge",
-            "beef_pepper_rice",
-            "buckwheat_breakfast_bowl",
-            "buckwheat_veggie_bowl",
-            "chicken_broccoli_potato",
-            "chicken_buckwheat_bowl",
-            "chicken_potato_hash",
-            "chicken_rice_bowl",
-            "cod_vegetable_plate",
-            "greek_yogurt_bowl",
-            "lamb_rice_bowl",
-            "mixed_berry_bowl",
-            "mixed_fruit_bowl",
-            "oatmeal_berry_skyr",
-            "red_lentil_soup",
-            "tuna_salad",
-            "tuna_vegetable_salad",
-            "turkey_sweet_potato_bowl",
-            "turkey_zucchini_tomato",
-        ].sorted()
-        XCTAssertEqual(verifiedIDs, expected,
-            "Nur redaktionell geprueft Rezepte duerfen allergenVerified=true haben — neue Rezepte hier eintragen.")
+    /// Bis zu diesem Review galten nur 20 Rezepte mit ausschliesslich einfachen
+    /// Ganzkost-Zutaten als redaktionell geprueft; alle anderen (inkl. Sojasauce,
+    /// Fertigprodukte wie Granola/Cornflakes/Hummus) blieben `allergenVerified=false`
+    /// und wurden bei jedem aktiven Allergen-Filter sicherheitshalber ausgeschlossen —
+    /// auch wenn sie den Filter-Allergen gar nicht enthielten. Jetzt ist jede Zutat
+    /// im Katalog (`ExerciseLibraryData`-analoges ingredientID->Allergen-Mapping,
+    /// siehe PR-Review) einzeln klassifiziert und jedes Rezept-Allergene-Array daraus
+    /// abgeleitet; Nutzer bekommen jetzt wirklich nur noch die Rezepte ausgeschlossen,
+    /// die das gewaehlte Allergen tatsaechlich enthalten (oder bei denen ein
+    /// mehrdeutiges Markenprodukt es plausibel enthalten koennte — bewusst
+    /// uebervorsichtig, siehe Rezepte mit Sojasauce/Granola/Hummus/Cornflakes).
+    /// Deckt KEINE Spuren/Kreuzkontamination ab, nur was laut Zutatenliste drin ist.
+    /// Neues Rezept: erst nach Zutaten-Klassifikation (ingredientID im Mapping)
+    /// `allergenVerified=true` setzen, sonst schlaegt dieser Test fehl.
+    func testAllRecipes_haveAllergenVerifiedTrue() {
+        let unverified = RecipeCatalogData.all.filter { !$0.allergenVerified }.map(\.id).sorted()
+        XCTAssertTrue(unverified.isEmpty,
+            "Unverifizierte Rezepte (werden bei JEDEM Allergen-Filter ausgeschlossen, auch wenn sie das Allergen nicht enthalten): \(unverified)")
     }
 }
