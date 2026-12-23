@@ -1758,13 +1758,10 @@ private struct EMOMPlayerView: View {
             syncBackground(resend: true)
         }
         #if DEBUG
-        // Issue #379 P0: Dreifach-Tippen exportiert den Diagnose-Ringpuffer als
-        // Share-Sheet - nach einem Repro mit gesperrtem Bildschirm laesst sich
-        // Console.app nicht live mitlesen, die Datei schon.
-        .onTapGesture(count: 3) {
-            TimedWorkoutBackgroundDiagnostics.triggerExport()
-            _showDiagExport = true
-        }
+        // Issue #379 P0: Export laeuft jetzt ueber einen Menue-Eintrag in
+        // sessionMenuAction (siehe unten) statt per Dreifach-Tipp - der war
+        // an dieser ScrollView-Ansicht (.deltiqScreen()) nie zuverlaessig
+        // erkennbar (Scroll-Gesten-Konflikt mit der Mehrfach-Tipp-Erkennung).
         .sheet(isPresented: $_showDiagExport) {
             if let url = TimedWorkoutBackgroundDiagnostics.diagnosticsFileURL {
                 ShareLink(item: url, subject: Text("Issue #379 Diagnostics")) {
@@ -1826,6 +1823,21 @@ private struct EMOMPlayerView: View {
                     Image(systemName: "xmark.circle")
                 }
             }
+            #if DEBUG
+            // Issue #379 P0: zuverlaessiger Export-Trigger - ein echter
+            // Button ausserhalb der ScrollView, statt der fruehereren
+            // Dreifach-Tipp-Geste, die hier nie sicher ankam.
+            Button {
+                TimedWorkoutBackgroundDiagnostics.triggerExport()
+                _showDiagExport = true
+            } label: {
+                Label {
+                    Text(verbatim: "Diagnostik exportieren (#379)")
+                } icon: {
+                    Image(systemName: "ladybug")
+                }
+            }
+            #endif
         })
     }
 
