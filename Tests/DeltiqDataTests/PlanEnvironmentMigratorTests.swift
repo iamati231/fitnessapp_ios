@@ -278,11 +278,14 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(row.catalogIdentity(in: context), .catalog(slug: "benchpress"),
                        "verwaiste ID identifiziert den Katalogeintrag ueber den Namen weiter eindeutig")
 
+        guard case .swap(let expected) = ExerciseLibraryData.resolveAlternative(forExerciseName: "Bench Press", targetEnvironment: .homeGym) else {
+            return XCTFail("Testaufbau: 'Bench Press' sollte fuer homeGym einen Ersatz haben")
+        }
         let result = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
 
         XCTAssertEqual(result.swapped, 1, "verwaiste ID darf nicht mehr pauschal archivieren")
         XCTAssertEqual(result.kept, 0)
-        XCTAssertEqual(day.activeExercises.map(\.name), ["Push-Up"])
+        XCTAssertEqual(day.activeExercises.map(\.name), [expected.name])
     }
 
     /// Wiederherstellungs-Pfad fuer bereits VOR diesem Fix betroffene Plaene:
@@ -309,10 +312,13 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(restored.restored, 1, "bereits archivierte Zeile muss beim Zurueckwechseln zu Gym wiederkommen")
         XCTAssertFalse(row.isArchived)
 
+        guard case .swap(let expected) = ExerciseLibraryData.resolveAlternative(forExerciseName: "Bench Press", targetEnvironment: .homeGym) else {
+            return XCTFail("Testaufbau: 'Bench Press' sollte fuer homeGym einen Ersatz haben")
+        }
         let afterFix = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
 
         XCTAssertEqual(afterFix.swapped, 1, "erneuter Wechsel zu Home Gym muss jetzt ersetzen statt wieder zu archivieren")
-        XCTAssertEqual(day.activeExercises.map(\.name), ["Push-Up"])
+        XCTAssertEqual(day.activeExercises.map(\.name), [expected.name])
     }
 
     /// Vorher: Name unbekannt -> kein Eintrag -> `.keep` -> die Uebung wurde archiviert statt ersetzt.

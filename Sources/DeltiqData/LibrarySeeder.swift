@@ -292,9 +292,15 @@ public enum LibrarySeeder {
     /// gespeicherten Wert, ohne die lebende `ExerciseTemplate`-Zeile erneut
     /// aufzuloesen. Loeschen ueberzaehliger Duplikate kann also keine
     /// bestehende Historie brechen. Sollte eine bereits adoptierte Exercise
-    /// zufaellig auf die ID eines geloeschten Duplikats zeigen, heilt
-    /// `ExerciseTemplateIDBackfill.runIfNeeded` das beim naechsten Lauf
-    /// automatisch (Konsistenz-Check dort).
+    /// zufaellig auf die ID eines geloeschten Duplikats zeigen: NICHT mehr
+    /// via `ExerciseTemplateIDBackfill.runIfNeeded` geheilt (dessen
+    /// Konsistenz-Check ist einmalig, siehe `doneKey` dort — ein Dedup-Fund
+    /// NACH gesetztem Flag wird dort nie wieder angefasst; genau dieses
+    /// Muster hat bereits `backfillExerciseEnduranceSportKindIfNeeded` hier
+    /// im File einmal lokal reparieren muessen, siehe 607922a1). Fuer den
+    /// Plan-Pfad faengt `Exercise.catalogIdentity(in:)` das stattdessen ab:
+    /// eine gesetzte, aber nicht mehr auffindbare ID faellt auf denselben
+    /// alias-faehigen Namens-Lookup zurueck wie eine Zeile ohne ID.
     ///
     /// Idempotent: nach dem ersten Durchlauf hat jede Namensgruppe genau
     /// einen Eintrag, der Gruppierungs-Schritt findet dann nichts mehr.

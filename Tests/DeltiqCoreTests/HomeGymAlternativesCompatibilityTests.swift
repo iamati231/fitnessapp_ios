@@ -44,7 +44,11 @@ final class HomeGymAlternativesCompatibilityTests: XCTestCase {
     /// for the real shipped template instead of a synthetic one.
     func testFullBodyTemplateProducesNoDuplicateNamesPerDay() {
         for day in fullBodyDays {
-            var taken: Set<String> = []
+            // Wie PlanEnvironmentMigrator: `taken` startet mit JEDEM Original-
+            // Namen des Tages, nicht erst mit den bereits verarbeiteten — sonst
+            // koennte ein frueher Ersatz einen Namen treffen, den ein spaeter im
+            // Tag folgender Original-Eintrag noch traegt.
+            var taken = Set(day)
             var resultingNames: [String] = []
             for name in day {
                 switch ExerciseLibraryData.resolveAlternative(forExerciseName: name, targetEnvironment: .homeGym, excluding: taken) {
