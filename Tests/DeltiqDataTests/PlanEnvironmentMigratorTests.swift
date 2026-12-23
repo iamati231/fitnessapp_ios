@@ -257,6 +257,64 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         return (plan, day, row)
     }
 
+    /// Realer Bug: eine Zeile mit gesetzter, aber verwaister `exerciseTemplateID`
+    /// (Vorlage z.B. von `LibrarySeeder.deduplicateTemplatesIfNeeded` geloescht)
+    /// wurde VORHER pauschal als `.custom` eingestuft — ohne `equipment` also
+    /// immer archiviert statt ersetzt, UNABHAENGIG vom tatsaechlichen
+    /// Equipment-Bedarf. Nach dem Fix identifiziert der Name-Fallback die Zeile
+    /// weiterhin als Katalog-Eintrag und der Orts-Wechsel ersetzt sie korrekt.
+    func testExerciseWithOrphanedTemplateIDIsSwappedNotArchived() throws {
+        let staleTemplate = try insertCatalogTemplate(slug: "benchpress")
+        let plan = makePlan(exercises: [("Bench Press", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        let row = try XCTUnwrap(day.exercises.first)
+        row.exerciseTemplateID = staleTemplate.id
+
+        // Simuliert einen spaeteren App-Start: deduplicateTemplatesIfNeeded
+        // loescht die Vorlage, auf die diese ID zeigt (die ID bleibt als
+        // Skalar bestehen, siehe `Exercise.exerciseTemplateID`-Doku).
+        context.delete(staleTemplate)
+        try context.save()
+        XCTAssertEqual(row.catalogIdentity(in: context), .catalog(slug: "benchpress"),
+                       "verwaiste ID identifiziert den Katalogeintrag ueber den Namen weiter eindeutig")
+
+        let result = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+
+        XCTAssertEqual(result.swapped, 1, "verwaiste ID darf nicht mehr pauschal archivieren")
+        XCTAssertEqual(result.kept, 0)
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Push-Up"])
+    }
+
+    /// Wiederherstellungs-Pfad fuer bereits VOR diesem Fix betroffene Plaene:
+    /// eine Zeile, die wegen der verwaisten ID faelschlich archiviert wurde,
+    /// muss beim Zurueckwechseln zu Gym wiederkommen — und danach, mit dem
+    /// Fix, beim erneuten Wechsel zu Home Gym den kuratierten Ersatz statt
+    /// erneuter Archivierung bekommen. Kein Nutzer-Datenverlust, auch
+    /// rueckwirkend fuer schon betroffene Plaene.
+    func testArchivedOrphanedRowIsRestoredToGymThenCorrectlySwappedOnNextHomeGymSwitch() throws {
+        let staleTemplate = try insertCatalogTemplate(slug: "benchpress")
+        let plan = makePlan(exercises: [("Bench Press", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        let row = try XCTUnwrap(day.exercises.first)
+        row.exerciseTemplateID = staleTemplate.id
+        context.delete(staleTemplate)
+        try context.save()
+
+        // Pre-Fix-Zustand nachstellen: die Zeile wurde archiviert, ohne Ersatz
+        // (der reale Bug-Zustand, den betroffene Bestandsplaene heute zeigen).
+        row.isArchived = true
+        row.archivedByEnvironmentChange = true
+
+        let restored = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        XCTAssertEqual(restored.restored, 1, "bereits archivierte Zeile muss beim Zurueckwechseln zu Gym wiederkommen")
+        XCTAssertFalse(row.isArchived)
+
+        let afterFix = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+
+        XCTAssertEqual(afterFix.swapped, 1, "erneuter Wechsel zu Home Gym muss jetzt ersetzen statt wieder zu archivieren")
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Push-Up"])
+    }
+
     /// Vorher: Name unbekannt -> kein Eintrag -> `.keep` -> die Uebung wurde archiviert statt ersetzt.
     func testCatalogRowIsSwappedViaItsTemplateEvenWhenTheStoredNameIsUnknown() throws {
         let (plan, day, row) = try makeBenchPressRowWithUnknownName()
@@ -336,7 +394,32 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(row("Gibt es nicht", template: system).catalogIdentity(in: context), .catalog(slug: "benchpress"))
         XCTAssertEqual(row("Gibt es nicht", template: withoutKey).catalogIdentity(in: context), .catalog(slug: "benchpress"), "aeltere Installation ohne Key: Name der Vorlage")
         XCTAssertEqual(row("Gibt es nicht", template: unresolvable).catalogIdentity(in: context), .catalog(slug: nil), "Katalog-Zeile ohne auffindbaren Eintrag")
-        XCTAssertEqual(row("Bench Press", templateID: UUID()).catalogIdentity(in: context), .custom, "Vorlage geloescht: defensiv eigene Uebung")
+        // Bugfix: eine ID, die auf KEINE existierende Vorlage mehr zeigt (z.B. von
+        // deduplicateTemplatesIfNeeded geloescht), faellt jetzt auf denselben
+        // alias-faehigen Namens-Lookup zurueck wie eine Zeile ganz ohne ID — vorher
+        // pauschal `.custom`, was die Zeile bei equipmentlosem `.custom` bei jedem
+        // Orts-/Equipment-Wechsel archivierte statt sie zu ersetzen.
+        XCTAssertEqual(row("Bench Press", templateID: UUID()).catalogIdentity(in: context), .catalog(slug: "benchpress"), "Vorlage geloescht: Name identifiziert den Katalogeintrag trotzdem eindeutig")
+    }
+
+    /// Bekannter, akzeptierter Seiteneffekt dieses Fixes: eine Zeile, deren eigene
+    /// Custom-Vorlage geloescht wurde, faellt — genau wie eine Zeile mit toter
+    /// Katalog-ID — auf den Namens-Lookup zurueck. Trifft der (eingefrorene)
+    /// Namens-Snapshot zufaellig einen Katalognamen, wird sie fortan als
+    /// Katalog-Eintrag behandelt statt weiter als eigene Uebung. Dieser Fall ist
+    /// selten (Custom-Vorlage geloescht UND Namenskollision mit dem Katalog) und
+    /// wiegt klar leichter als der behobene Bug (jede Zeile mit toter ID wurde
+    /// unabhaengig vom Equipment-Bedarf archiviert statt ersetzt) — solange die
+    /// eigene Vorlage noch existiert, bleibt die Zeile `.custom`
+    /// (`testCustomRowWithACatalogNameStaysCustom`), nur eine bereits geloeschte
+    /// Vorlage ist betroffen.
+    func testExerciseWithDeletedCustomTemplateFallsBackToCatalogNameMatch() throws {
+        let deletedCustomID = UUID()
+        let row = Exercise(name: "Bench Press", exerciseTemplateID: deletedCustomID, equipment: .barbell)
+        context.insert(row)
+
+        XCTAssertEqual(row.catalogIdentity(in: context), .catalog(slug: "benchpress"),
+                       "ohne erreichbare eigene Vorlage entscheidet bewusst der Name — Namenskollisionen bei geloeschten Customs sind der bekannte Seiteneffekt dieses Fixes")
     }
 }
 #endif
