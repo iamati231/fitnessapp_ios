@@ -175,6 +175,16 @@ public struct DashboardView: View {
             }
             .onEnded { _ in axisLock.wrappedValue = nil }
     }
+
+    // "15. Jan. '26" statt "15. Jan." - bei "Gesamt" (ChartTimeRange.max)
+    // kann die Historie mehrere Jahre umfassen, zwei Punkte aus
+    // verschiedenen Jahren im selben Monat waeren sonst nicht zu
+    // unterscheiden. Apostroph + 2-stellige Jahreszahl wie bei
+    // monthYearAxisLabel in den Progress-Tab-Charts, damit die Jahreszahl
+    // nicht wie ein weiterer Tag gelesen wird.
+    private func dayMonthYearAxisLabel(_ date: Date) -> Text {
+        Text(date, format: .dateTime.day().month(.abbreviated)) + Text(" '") + Text(date, format: .dateTime.year(.twoDigits))
+    }
 /// Wochen-Volume-Trend-Chart. Eigener Range, damit der User
     /// pro Chart unabhängig zoomen kann (Compound-Trend evtl. 1M, Volume
     /// langfristig 3M etc.).
@@ -1209,10 +1219,12 @@ public struct DashboardView: View {
                 }
                 .chartXScale(domain: trendXDomain)
                 .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisMarks(values: .automatic(desiredCount: 4)) { value in
                         AxisGridLine()
                         AxisTick()
-                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                        if let d = value.as(Date.self) {
+                            AxisValueLabel { dayMonthYearAxisLabel(d) }
+                        }
                     }
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
@@ -3099,10 +3111,12 @@ public struct DashboardView: View {
                             AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                         }
                     } else {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisMarks(values: .automatic(desiredCount: 4)) { value in
                             AxisGridLine()
                             AxisTick()
-                            AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                            if let d = value.as(Date.self) {
+                                AxisValueLabel { dayMonthYearAxisLabel(d) }
+                            }
                         }
                     }
                 }
@@ -3320,10 +3334,12 @@ public struct DashboardView: View {
                             AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                         }
                     } else {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisMarks(values: .automatic(desiredCount: 4)) { value in
                             AxisGridLine()
                             AxisTick()
-                            AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                            if let d = value.as(Date.self) {
+                                AxisValueLabel { dayMonthYearAxisLabel(d) }
+                            }
                         }
                     }
                 }
@@ -3693,9 +3709,13 @@ public struct DashboardView: View {
                             AxisValueLabel(format: .dateTime.month(.abbreviated).day())
                         }
                     } else {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisMarks(values: .automatic(desiredCount: 4)) { value in
                             AxisGridLine()
-                            AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                            if let d = value.as(Date.self) {
+                                AxisValueLabel {
+                                    Text(d, format: .dateTime.month(.abbreviated).day()) + Text(" '") + Text(d, format: .dateTime.year(.twoDigits))
+                                }
+                            }
                         }
                     }
                 }
