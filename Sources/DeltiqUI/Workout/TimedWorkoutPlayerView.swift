@@ -1409,10 +1409,8 @@ private struct EMOMPlayerView: View {
     /// Notification bereits abgespielt hat. Ohne dieses Flag wuerde der
     /// lange Ton beim Zurueckkehren ein zweites Mal ausgeloest.
     @State private var wasBackgroundedSinceLastResync = false
-    #if DEBUG
-    /// Issue #379 P0: steuert das Diagnostik-Export-Sheet (Dreifach-Tipp).
+    /// Issue #379 P0: steuert das Diagnostik-Export-Sheet.
     @State private var _showDiagExport = false
-    #endif
     @State private var saveErrorMessage: String?
     /// Live-Activity-Pause-Feature: siehe `AMRAPPlayerView.pauseOffset`/
     /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
@@ -1716,14 +1714,12 @@ private struct EMOMPlayerView: View {
             // kein Minutenwechsel-Check, kein Pieps, kein Resend.
             guard pauseStart == nil else { return }
             guard !isFinished else { return }
-            #if DEBUG
             // Issue #379 P0: Heartbeat alle 10s statt jede Sekunde - beweist,
             // ob der Tick im Hintergrund wirklich durchlaeuft, ohne den
             // Ringpuffer in einem 15-45min-Lauf zu sprengen.
             if totalElapsedSeconds % 10 == 0 {
                 TimedWorkoutBackgroundDiagnostics.recordTick(minute: currentMinute, isPastCap: isPastCap)
             }
-            #endif
             // Zehn Signaltoene ab 0:10 (Nutzerwunsch, vorher nur die letzten
             // drei) - kuendigt den bevorstehenden Minutenwechsel deutlich
             // frueher an, Blick bleibt auf der Hantel.
@@ -1757,8 +1753,7 @@ private struct EMOMPlayerView: View {
             }
             syncBackground(resend: true)
         }
-        #if DEBUG
-        // Issue #379 P0: Export laeuft jetzt ueber einen Menue-Eintrag in
+        // Issue #379 P0: Export laeuft ueber einen Menue-Eintrag in
         // sessionMenuAction (siehe unten) statt per Dreifach-Tipp - der war
         // an dieser ScrollView-Ansicht (.deltiqScreen()) nie zuverlaessig
         // erkennbar (Scroll-Gesten-Konflikt mit der Mehrfach-Tipp-Erkennung).
@@ -1770,7 +1765,6 @@ private struct EMOMPlayerView: View {
                 }
             }
         }
-        #endif
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if pauseStart != nil {
@@ -1823,7 +1817,6 @@ private struct EMOMPlayerView: View {
                     Image(systemName: "xmark.circle")
                 }
             }
-            #if DEBUG
             // Issue #379 P0: zuverlaessiger Export-Trigger - ein echter
             // Button ausserhalb der ScrollView, statt der fruehereren
             // Dreifach-Tipp-Geste, die hier nie sicher ankam.
@@ -1837,7 +1830,6 @@ private struct EMOMPlayerView: View {
                     Image(systemName: "ladybug")
                 }
             }
-            #endif
         })
     }
 
@@ -2050,12 +2042,10 @@ private struct EMOMPlayerView: View {
         // App angehalten), waere ein verspaeteter Ton falsch - dann bleibt es still.
         let liveTone = currentMinute == lastKnownMinute + 1 && timerSoundEnabled
             && !wasBackgroundedSinceLastResync && secondsIntoMinute <= 2
-        #if DEBUG
         TimedWorkoutBackgroundDiagnostics.recordMinuteTransition(
             from: lastKnownMinute, to: currentMinute, liveTone: liveTone,
             backgroundedSinceResync: wasBackgroundedSinceLastResync
         )
-        #endif
         if liveTone {
             TimerSoundPlayer.shared.playLong()
         }

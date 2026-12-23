@@ -110,15 +110,11 @@ public final class TimedWorkoutActivityController {
                     dismissalPolicy: .after(Date().addingTimeInterval(Self.finishedLingerSeconds))
                 )
                 endedByUs = true
-                #if DEBUG
                 TimedWorkoutBackgroundDiagnostics.recordApply(branch: "existing.end(finished)")
-                #endif
             } else {
                 await existing.update(activityContent)
                 endedByUs = false
-                #if DEBUG
                 TimedWorkoutBackgroundDiagnostics.recordApply(branch: "existing.update")
-                #endif
             }
             requestedKey = sessionKey
             return
@@ -128,9 +124,7 @@ public final class TimedWorkoutActivityController {
         if content.phase == .finished { return }
         // Weg, aber nicht von uns beendet: der Nutzer hat sie weggewischt.
         if requestedKey == sessionKey, !endedByUs {
-            #if DEBUG
             TimedWorkoutBackgroundDiagnostics.recordApply(branch: "skipped.dismissedByUser")
-            #endif
             return
         }
 
@@ -145,14 +139,10 @@ public final class TimedWorkoutActivityController {
             requestedKey = sessionKey
             endedByUs = false
             lastError = nil
-            #if DEBUG
             TimedWorkoutBackgroundDiagnostics.recordApply(branch: "request.new")
-            #endif
         } catch {
             lastError = error
-            #if DEBUG
             TimedWorkoutBackgroundDiagnostics.recordApplyError("request failed: \(error)")
-            #endif
         }
         #endif
     }

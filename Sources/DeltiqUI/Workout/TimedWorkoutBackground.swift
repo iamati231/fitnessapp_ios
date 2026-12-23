@@ -130,12 +130,10 @@ final class TimedWorkoutBackground {
     /// nachgeholt werden kann - ohne das schluckt der Vergleich unten den Inhalt.
     func sync(_ content: TimedLiveContent, token: Int, resend: Bool = false) {
         guard token == activeToken, let run else {
-            #if DEBUG
             TimedWorkoutBackgroundDiagnostics.recordSync(
                 tokenMatches: false, audioWanted: audioWanted, audioRunning: audio.isRunning,
                 contentChanged: false, resend: resend
             )
-            #endif
             return
         }
         if audioWanted {
@@ -160,12 +158,10 @@ final class TimedWorkoutBackground {
             }
         }
         let changed = content != lastSent
-        #if DEBUG
         TimedWorkoutBackgroundDiagnostics.recordSync(
             tokenMatches: true, audioWanted: audioWanted, audioRunning: audio.isRunning,
             contentChanged: changed, resend: resend
         )
-        #endif
         guard resend || changed else { return }
         lastSent = content
         activities.apply(
