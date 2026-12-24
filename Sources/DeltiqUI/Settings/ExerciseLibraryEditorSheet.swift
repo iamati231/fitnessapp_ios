@@ -354,7 +354,21 @@ struct ExerciseLibraryEditorSheet: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color.primary)
                 Button(role: .destructive) {
-                    if let f = mediaFilename { CustomExerciseMediaStore.delete(filename: f) }
+                    // Nur die bereits GESPEICHERTE Datei (== existing?.
+                    // customMediaFilename) aufschieben: `save()`s
+                    // bestehender `old != mediaFilename`-Vergleich raeumt
+                    // sie NACH einem erfolgreichen Save auf, damit ein
+                    // nachfolgendes "Verwerfen" sie nicht schon
+                    // unwiderruflich verloren hat. Eine nur GESTAGTE, nie
+                    // gespeicherte Datei (neuer Upload beim Anlegen, oder
+                    // ein Ersatz-Upload beim Bearbeiten) dagegen sofort
+                    // loeschen - unten verliert sie ihre einzige Referenz,
+                    // und weder `save()` noch `.onDisappear`/`resetFields()`
+                    // kennen diesen Zwischenwert noch, um sie spaeter doch
+                    // noch aufzuraeumen.
+                    if let current = mediaFilename, current != existing?.customMediaFilename {
+                        CustomExerciseMediaStore.delete(filename: current)
+                    }
                     mediaFilename = nil
                     mediaError = nil
                 } label: {
@@ -687,11 +701,21 @@ struct ExerciseLibraryEditorSheet: View {
     }
 
     private func resetFields() {
+        // Eine neu gestagte, aber nie gespeicherte Mediendatei vor dem
+        // Zuruecksetzen loeschen — sonst verliert `mediaFilename` ihren
+        // einzigen Verweis (es zeigt gleich wieder auf die alte/keine Datei)
+        // und `.onDisappear`s Aufraeumen kann den Unterschied danach nicht
+        // mehr erkennen: die gestagte Datei bleibt fuer immer als Orphan auf
+        // der Platte liegen.
+        let savedFile = existing?.customMediaFilename
+        if let staged = mediaFilename, staged != savedFile {
+            CustomExerciseMediaStore.delete(filename: staged)
+        }
         name = existing?.name ?? ""
         muscle = existing?.primaryMuscle ?? .chest
         equipment = existing?.equipment ?? .bodyweight
         isCompound = existing?.isSystemCompound ?? false
-        mediaFilename = existing?.customMediaFilename
+        mediaFilename = savedFile
         youtubeURL = existing?.customYouTubeURL
     }
 

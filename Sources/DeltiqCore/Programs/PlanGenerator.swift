@@ -280,13 +280,26 @@ public enum PlanGenerator {
         var alternatives: [DaySpec] = []
         var attempts = 0
         let maxAttempts = count * 8
+        // Dieselbe Ceiling wie `generate(from:)` (siehe dort) - verhindert
+        // zumindest, dass EINE Alternative fuer sich genommen schon die ganze
+        // Wochen-Obergrenze einer Muskelgruppe aufbraucht. Diese Funktion
+        // sieht laut eigenem Doc-Kommentar oben bewusst nur den einen Tag,
+        // nicht die restliche (unveraenderte) Woche - eine ueber mehrere Tage
+        // verteilte Pruefung wie in `generate` ist hier architektonisch nicht
+        // moeglich, aber das Fehlen jeder Pruefung liess eine Alternative
+        // unbegrenzt viele Saetze vorschlagen.
+        let ceilingTrack: ExperienceTrack? =
+            ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity)
+                ? .returner : input.experienceTrack
+        let ceiling = WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
 
         while alternatives.count < count, attempts < maxAttempts {
             attempts += 1
             let candidates = strengthCandidates(
                 for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
                 equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
-                firstWeekIntensity: input.firstWeekIntensity, shuffle: true
+                firstWeekIntensity: input.firstWeekIntensity, shuffle: true,
+                focus: input.trainingFocus ?? .balanced
             )
             // Phase 5: `candidates` enthaelt die Kandidaten der GANZEN
             // Woche. Ohne diesen Filter konnte die Alternative fuer einen
@@ -301,14 +314,15 @@ public enum PlanGenerator {
             let pickedNames = Set(picked.exercises.map(\.name))
             guard !pickedNames.isEmpty, !seenExerciseSets.contains(pickedNames) else { continue }
             seenExerciseSets.insert(pickedNames)
+            let capped = capWeeklyVolume([picked], ceiling: ceiling)[0]
             alternatives.append(DaySpec(
-                name: picked.name,
-                localizationKey: picked.localizationKey,
+                name: capped.name,
+                localizationKey: capped.localizationKey,
                 type: day.type,
                 sequenceIndex: day.sequenceIndex,
-                exercises: picked.exercises,
-                timeFormat: picked.timeFormat,
-                timeCapMinutes: picked.timeCapMinutes
+                exercises: capped.exercises,
+                timeFormat: capped.timeFormat,
+                timeCapMinutes: capped.timeCapMinutes
             ))
         }
 

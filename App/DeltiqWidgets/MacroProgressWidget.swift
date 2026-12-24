@@ -170,6 +170,15 @@ struct MacroWidgetEntryView: View {
         min(value / max(1, target), 1.0)
     }
 
+    /// `Int(Double)` traps on NaN/infinity/out-of-range magnitudes — `kcal`/
+    /// `protein`/`carbs`/`fat` are summed from `MealItem` snapshot fields with
+    /// no upstream finiteness guarantee. Mirrors the same guard used in
+    /// `PRCelebration.swift`/`NutritionInsightGenerator.swift`.
+    private func safeInt(_ value: Double) -> Int {
+        guard value.isFinite, abs(value) < Double(Int.max) else { return 0 }
+        return Int(value)
+    }
+
     var body: some View {
         if !entry.storeAvailable {
             unavailableView
@@ -229,7 +238,7 @@ struct MacroWidgetEntryView: View {
                 .rotationEffect(.degrees(-90))
                 .foregroundStyle(progress >= 1.0 ? Color.green : deltiqOrange)
             VStack(spacing: 0) {
-                Text("\(Int(entry.kcal))")
+                Text("\(safeInt(entry.kcal))")
                     .font(.system(size: size * 0.22, weight: .bold).monospacedDigit())
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
@@ -254,7 +263,7 @@ struct MacroWidgetEntryView: View {
     /// inferiert — exakt die vier neuen Eintraege in Localizable.xcstrings.
     private func macroColumn(value: Double, target: Double, label: LocalizedStringKey, color: Color) -> some View {
         VStack(spacing: 4) {
-            Text("\(Int(value))")
+            Text("\(safeInt(value))")
                 .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)

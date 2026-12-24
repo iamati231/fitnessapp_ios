@@ -297,9 +297,37 @@ public struct NutritionInsightGenerator: Sendable {
         return numbers
     }
 
+    /// Splitting purely on non-digit characters would break a thousands-
+    /// grouped number into two unrelated numbers that don't match the real
+    /// value — causing `onlyContainsVerifiedNumbers` to reject a correct,
+    /// non-fabricated response. `languageDirective(for:)` above can tell the
+    /// model to answer in German/Turkish ("1.850", period-grouped) OR
+    /// English ("1,850", comma-grouped) depending on the user's locale, so
+    /// both separators are checked here, not just the German/Turkish one -
+    /// a grouping separator followed by exactly three digits (not a fourth)
+    /// folds into the same number. A single comma after 1-2 digits (a
+    /// German decimal like "1,5") never matches this (needs exactly 3
+    /// digits), so it isn't mistaken for English grouping.
     private static func numbers(in text: String) -> [Int] {
-        text.split(whereSeparator: { !$0.isNumber })
-            .compactMap { Int($0) }
+        let chars = Array(text)
+        var result: [Int] = []
+        var i = 0
+        while i < chars.count {
+            guard chars[i].isNumber else { i += 1; continue }
+            var digits = ""
+            while i < chars.count, chars[i].isNumber {
+                digits.append(chars[i])
+                i += 1
+            }
+            while i + 3 < chars.count, chars[i] == "." || chars[i] == ",",
+                  chars[i + 1].isNumber, chars[i + 2].isNumber, chars[i + 3].isNumber,
+                  (i + 4 >= chars.count || !chars[i + 4].isNumber) {
+                digits.append(contentsOf: chars[(i + 1)...(i + 3)])
+                i += 4
+            }
+            if let value = Int(digits) { result.append(value) }
+        }
+        return result
     }
 
     /// Device-Bugreport ("KI-Analyse bleibt auf Englisch"): the prompt's own

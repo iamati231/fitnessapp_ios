@@ -897,6 +897,9 @@ public enum DataExportService {
             "exercise_template_id_snapshot",
             "exercise_is_cardio_snapshot", "exercise_is_time_based_snapshot",
             "exercise_cardio_equipment_snapshot",
+            "exercise_endurance_sport_kind_snapshot",
+            "exercise_role_snapshot",
+            "exercise_order_index_snapshot",
             "distance_km", "duration_seconds"
         ])
         for l in items {
@@ -917,6 +920,9 @@ public enum DataExportService {
             row.append(CSVWriter.bool(l.exerciseIsCardioSnapshot))
             row.append(CSVWriter.bool(l.exerciseIsTimeBasedSnapshot))
             row.append(l.exerciseCardioEquipmentSnapshot ?? "")
+            row.append(l.exerciseEnduranceSportKindSnapshot ?? "")
+            row.append(l.exerciseRoleSnapshot ?? "")
+            row.append(l.exerciseOrderIndexSnapshot.map(String.init) ?? "")
             row.append(CSVWriter.decimal(l.distanceKm))
             row.append(l.durationSeconds.map(String.init) ?? "")
             w.appendRow(row)

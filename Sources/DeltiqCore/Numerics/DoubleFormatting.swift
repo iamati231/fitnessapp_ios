@@ -126,15 +126,30 @@ extension Double {
     /// Precision measurement display (plate weight, distance): a whole number
     /// shown without decimals, anything else truncated to 2 decimals first
     /// (see `truncated(to:)` for why truncation, not rounding).
+    ///
+    /// `Int(self)` traps for non-finite OR too-large-for-Int64 values (same
+    /// hardening gap `Float.formattedRIR` below already guards against,
+    /// same two-part condition) - not reachable today (plate weights/
+    /// distances are always finite and small), but this is a shared,
+    /// generically-typed helper with no caller-side guarantee.
     public var formattedWholeOrTwoDecimals: String {
-        self == rounded() ? "\(Int(self))" : truncated(to: 2).formattedTwoDecimals
+        guard self.isFinite, abs(self) < Double(Int.max) else {
+            return truncated(to: 2).formattedTwoDecimals
+        }
+        return self == rounded() ? "\(Int(self))" : truncated(to: 2).formattedTwoDecimals
     }
 
     /// Formats a 0...1 fraction as a rounded whole-number percent delta, e.g.
     /// `0.083 -> "8 %"`. Shared body for the PR-improvement badges in
     /// PRHistoryView and WorkoutSummaryView.
+    ///
+    /// Same non-finite/too-large hardening as `formattedWholeOrTwoDecimals`
+    /// above - `self * 100` can itself overflow to `.infinity` for a huge
+    /// finite `self`, so the guard runs on the scaled value, not `self`.
     public var formattedPercentRounded: String {
-        "\(Int((self * 100).rounded())) %"
+        let scaled = (self * 100).rounded()
+        guard scaled.isFinite, abs(scaled) < Double(Int.max) else { return "— %" }
+        return "\(Int(scaled)) %"
     }
 }
 

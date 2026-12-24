@@ -98,11 +98,16 @@ public enum OneRMForecaster {
 
     private static func isUnreliable(points: [OneRMSample]) -> Bool {
         guard points.count >= 3 else { return false }
-        let ys = points.map { $0.oneRM }
-        let mean = ys.reduce(0, +) / Double(ys.count)
+        let mean = points.map(\.oneRM).reduce(0, +) / Double(points.count)
         guard mean > 0 else { return true }
-        let variance = ys.reduce(0.0) { acc, y in acc + (y - mean) * (y - mean) } / Double(ys.count)
-        let sd = sqrt(variance)
+        // Residuen um die Trendlinie, nicht um den flachen Mittelwert - siehe
+        // `LinearTrendProjector.residualStandardDeviation`s Doc-Kommentar.
+        // Sonst flaggt ein sauberer, aber steiler Progress (z.B. "Newbie
+        // Gains") sich selbst als unzuverlaessig, nur weil die Rohwerte weit
+        // um ihren Mittelwert streuen.
+        guard let sd = LinearTrendProjector.residualStandardDeviation(
+            points: points.map { (date: $0.date, value: $0.oneRM) }
+        ) else { return false }
         return sd / mean > unreliabilityRSD
     }
 }

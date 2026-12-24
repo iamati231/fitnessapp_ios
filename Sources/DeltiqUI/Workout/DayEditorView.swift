@@ -1509,6 +1509,25 @@ public struct DayEditorView: View {
     /// Erstellt + navigiert in eine neue Session. Wird sowohl direkt
     /// (kein Konflikt) als auch nach Recovery-Entscheidung aufgerufen.
     private func actuallyStartNewSession() {
+        // Eine noch im 3s-Undo-Gnadenfenster haengende Loeschung sofort
+        // committen: `TrainingDayContentSnapshotWriter.capture` unten liest
+        // `day.activeExercises` LIVE — die geswipte Uebung ist bis zum
+        // Ablauf des Fensters nur visuell ausgeblendet
+        // (`pendingExerciseDeleteIDs`), nicht wirklich aus dem Modell
+        // entfernt. Ohne das wuerde "Training starten" direkt nach einem
+        // Swipe-Delete die geloeschte Uebung trotzdem in den Session-
+        // Snapshot einfrieren und sie dort als "waehrend der Session
+        // entfernt" auftauchen lassen — ein Widerspruch zum expliziten
+        // Loeschen. Gleiches Muster wie `deleteExercises`s eigenes
+        // "User swiped again"-Commit oben.
+        if !pendingExercisesToDelete.isEmpty {
+            pendingExerciseDeletionTask?.cancel()
+            pendingExerciseDeletionTask = nil
+            commitExerciseDeletion(exercises: pendingExercisesToDelete, snapshot: pendingExerciseDeleteSnapshot)
+            pendingExercisesToDelete = []
+            pendingExerciseDeleteSnapshot = []
+            undoAction = nil
+        }
         // Rueckfrage nach langer Pause, VOR dem Insert. Derselbe
         // Abfang wie in DashboardView — sonst waere das Verhalten davon
         // abhaengig, von welchem Screen aus gestartet wird.
@@ -1559,6 +1578,14 @@ public struct DayEditorView: View {
     /// diesem Tag zurueck).
     private func sweepAbandonedAdHocDayIfNeeded() {
         guard day.plan == nil, !didStartSessionForAdHocDay else { return }
+        // `TrainingDay.swift` cascade-deletes its `Exercise`s — a still-
+        // pending 3s undo-grace deletion Task (`deleteExercises`) would
+        // otherwise fire ~3s later against a model whose row this sweep
+        // already removed. Cancelling here (not unconditionally in
+        // `.onDisappear`) leaves the normal, non-swept case untouched: a
+        // pending delete still commits in the background as usual when the
+        // user navigates away from a REAL day.
+        pendingExerciseDeletionTask?.cancel()
         modelContext.delete(day)
         // Siehe `ActiveWorkoutView.discardWorkout()` -
         // .onDisappear hat keinen sinnvollen Toast-Ort mehr, best-effort

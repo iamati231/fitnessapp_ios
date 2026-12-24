@@ -74,7 +74,11 @@ public struct OpenFoodFactsSearchClient: OnlineFoodSearching {
     /// - Parameter userAgent: sent verbatim as the `User-Agent` header. Open
     ///   Food Facts requires the `AppName/Version (ContactEmail)` format.
     public init(userAgent: String) {
-        self.init(userAgent: userAgent, urlSession: URLSession(configuration: .ephemeral))
+        let config = URLSessionConfiguration.ephemeral
+        // Default is 60s — a stalled connection (captive portal, dead Wi-Fi)
+        // would otherwise leave "searching…" up for a full minute.
+        config.timeoutIntervalForRequest = 10
+        self.init(userAgent: userAgent, urlSession: URLSession(configuration: config))
     }
 
     /// Test seam: lets `OnlineFoodSearchClientTests` inject a session backed

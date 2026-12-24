@@ -83,7 +83,8 @@ struct RestTimerLiveActivity: Widget {
                             .foregroundStyle(Color.green)
                             .multilineTextAlignment(.center)
                     } else {
-                        Text(timerInterval: Date()...context.state.endDate, countsDown: true)
+                        let now = Date()
+                        Text(timerInterval: now...max(now, context.state.endDate), countsDown: true)
                             .font(.system(size: 36, weight: .bold, design: .monospaced))
                             .foregroundStyle(deltiqOrange)
                             .multilineTextAlignment(.center)
@@ -109,7 +110,8 @@ struct RestTimerLiveActivity: Widget {
                         .foregroundStyle(Color.green)
                         .frame(width: 44)
                 } else {
-                    Text(timerInterval: Date()...context.state.endDate, countsDown: true)
+                    let now = Date()
+                    Text(timerInterval: now...max(now, context.state.endDate), countsDown: true)
                         .monospacedDigit()
                         .frame(width: 44)            // verhindert Wackeln beim Sekundenwechsel
                 }
@@ -235,7 +237,8 @@ private struct LockScreenTimerView: View {
                         .font(.system(.title, design: .monospaced, weight: .bold))
                         .foregroundStyle(Color.green)
                 } else {
-                    Text(timerInterval: Date()...context.state.endDate, countsDown: true)
+                    let now = Date()
+                    Text(timerInterval: now...max(now, context.state.endDate), countsDown: true)
                         .font(.system(.title, design: .monospaced, weight: .bold))
                         .foregroundStyle(deltiqOrange)
                 }
@@ -245,8 +248,9 @@ private struct LockScreenTimerView: View {
                 ProgressView(value: 1.0)
                     .tint(Color.green)
             } else {
+                let now = Date()
                 ProgressView(
-                    timerInterval: Date()...context.state.endDate,
+                    timerInterval: now...max(now, context.state.endDate),
                     countsDown: true
                 )
                 .tint(deltiqOrange)

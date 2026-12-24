@@ -56,14 +56,20 @@ public enum PaceCalculator {
             let parts = trimmed.split(separator: ":").map(String.init)
             switch parts.count {
             case 2:
+                // Obergrenze (nicht nur >= 0) schuetzt vor einem Ueberlauf-Trap
+                // bei `m * 60`, wenn jemand einen sehr langen Ziffernstring
+                // eintippt (`Int(parts[0])` parst auch 15+-stellige Strings
+                // noch erfolgreich, solange sie in Int64 passen) - 100000 min
+                // ist fuer jede echte Eingabe laengst unplausibel genug.
                 guard let m = Int(parts[0]), let s = Int(parts[1]),
-                      m >= 0, s >= 0, s < 60
+                      m >= 0, m < 100_000, s >= 0, s < 60
                 else { return nil }
                 let total = m * 60 + s
                 return total > 0 ? total : nil
             case 3:
+                // Gleicher Ueberlauf-Schutz wie oben, diesmal fuer `h * 3600`.
                 guard let h = Int(parts[0]), let m = Int(parts[1]), let s = Int(parts[2]),
-                      h >= 0, m >= 0, s >= 0, m < 60, s < 60
+                      h >= 0, h < 1_000, m >= 0, m < 60, s >= 0, s < 60
                 else { return nil }
                 let total = h * 3600 + m * 60 + s
                 return total > 0 ? total : nil
@@ -73,7 +79,16 @@ public enum PaceCalculator {
         }
 
         let normalized = trimmed.replacingOccurrences(of: ",", with: ".")
-        guard let minutes = Double(normalized), minutes > 0 else { return nil }
+        // `.isFinite` faengt "inf"/"infinity" ab, die `Double.init?` erfolgreich
+        // parst und die `> 0`-Pruefung besteht ("nan" scheitert daran bereits,
+        // IEEE-754-Vergleiche mit NaN sind immer false) - ohne das trapt
+        // `Int(Double.infinity.rounded())` unten. `.isFinite` ALLEIN reicht
+        // aber nicht: ein Ziffernstring wie "99999999999999999999" parst zu
+        // einem endlichen, aber riesigen Double (~1e20) - `Int(...)` trapt
+        // dann trotzdem, weil der Wert Int64.max weit ueberschreitet. Dieselbe
+        // Obergrenze wie im Doppelpunkt-Zweig oben raeumt das mit auf.
+        guard let minutes = Double(normalized), minutes.isFinite, minutes > 0, minutes < 100_000
+        else { return nil }
         return Int((minutes * 60.0).rounded())
     }
 

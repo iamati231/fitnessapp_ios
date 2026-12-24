@@ -91,10 +91,13 @@ struct WaterTrackerProvider: TimelineProvider {
         let context = ModelContext(container)
         let startOfToday = Calendar.current.startOfDay(for: Date())
 
-        let entryDescriptor = FetchDescriptor<WaterEntry>(
-            predicate: #Predicate { $0.date >= startOfToday }
-        )
-        let todayMl = ((try? context.fetch(entryDescriptor)) ?? [])
+        // Bewusst KEIN `#Predicate`-Date-Cutoff hier: SwiftData's `#Predicate`
+        // ist fuer `Calendar.startOfDay`-Cutoffs nicht zuverlaessig genug
+        // (siehe `MacroProgressWidget.loadEntry`s Doc-Kommentar) — alle
+        // `WaterEntry`s laden und die Tagesgrenze in-memory filtern, gleiche
+        // Strategie wie dort.
+        let todayMl = ((try? context.fetch(FetchDescriptor<WaterEntry>())) ?? [])
+            .filter { $0.date >= startOfToday }
             .reduce(0) { $0 + $1.amountMl }
 
         // Referenzgewicht wie im WaterTrackerView: Messung → Zielgewicht → 70 kg.

@@ -3,9 +3,6 @@ import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
-#if canImport(UserNotifications)
-import UserNotifications
-#endif
 
 /// Sticky rest-timer bar that lives in the safe-area-inset of `ActiveWorkoutView`.
 /// Counts down from the most recent set's `restSeconds`, fires a success haptic at
@@ -154,20 +151,23 @@ struct RestTimerBar: View {
             pendingAutoDismiss = workItem
             DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: workItem)
         }
-        .onAppear {
-            scheduleRestEndNotification()
-        }
-        // +/-15s buttons move `endDate` without remounting this view (same
-        // instance, updated `let` — see Audit-Fund Modul 19 above), so the
-        // notification scheduled in `.onAppear` would otherwise keep firing
-        // at the OLD time. Re-schedule (same identifier, so this replaces
-        // the pending request rather than stacking a second one) whenever
-        // the caller re-flows a new `endDate` down.
         .onChange(of: endDate) {
-            scheduleRestEndNotification()
+            // `startRestTimer` (ActiveWorkoutView) clears `restTimerEnd` and
+            // reassigns it to a brand-new date within the same synchronous
+            // call, with no intervening render showing nil in between — this
+            // view's instance (and its @State) survives across that, exactly
+            // like the +/-15s case above. Without this reset, a timer that
+            // just completed naturally (hasFiredCompletionFeedback already
+            // true, pendingAutoDismiss still armed for +3s) followed by a
+            // brand-new, longer timer within that grace window would: never
+            // fire completion feedback for the new timer (the `.onReceive`
+            // guard below is already permanently false), AND have the stale
+            // auto-dismiss prematurely end the new timer a few seconds in.
+            hasFiredCompletionFeedback = false
+            pendingAutoDismiss?.cancel()
+            pendingAutoDismiss = nil
         }
         .onDisappear {
-            cancelRestEndNotification()
             pendingAutoDismiss?.cancel()
         }
     }
@@ -195,40 +195,19 @@ struct RestTimerBar: View {
         return String(format: "%d:%02d", mins, secs)
     }
 
-    /// Lokale Notification fuer den Bildschirm-gesperrt-Fall: `kSystemSoundID_Vibrate`
-    /// und `UINotificationFeedbackGenerator` funktionieren nicht zuverlaessig wenn
-    /// der Bildschirm ausgeschaltet ist. Die Notification feuert Vibration + Sound
-    /// auch im Hintergrund. Wird in `triggerEndOfRestFeedback()` sofort storniert,
-    /// sodass sie nur bei gesperrtem/Hintergrund-Bildschirm ankommt.
-    private func scheduleRestEndNotification() {
-        guard timerHapticsEnabled else { return }
-        #if canImport(UserNotifications) && canImport(UIKit) && !os(watchOS)
-        let content = UNMutableNotificationContent()
-        content.body = String(localized: "rest.timer.notification.body", bundle: .module)
-        content.sound = timerSoundEnabled ? .default : .none
-        let fireIn = max(0.5, endDate.timeIntervalSinceNow)
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: fireIn, repeats: false)
-        let request = UNNotificationRequest(
-            identifier: "deltiq.rest_timer_end",
-            content: content,
-            trigger: trigger
-        )
-        UNUserNotificationCenter.current().add(request)
-        #endif
-    }
-
-    private func cancelRestEndNotification() {
-        #if canImport(UserNotifications) && !os(watchOS)
-        UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: ["deltiq.rest_timer_end"])
-        #endif
-    }
-
     /// Sound + Haptic-Burst beim Pausen-Ende. Beides an die User-
     /// Praeferenzen aus DEL-018 gekoppelt — wer Sound/Haptics in Settings
     /// abgestellt hat, bekommt nur das jeweils andere (oder gar nichts).
+    ///
+    /// Bildschirm-gesperrt-/Hintergrund-Fall: frueher hatte diese View eine
+    /// eigene lokale Fallback-Notification (`deltiq.rest_timer_end`) fuer
+    /// genau dieses Szenario. `ActiveWorkoutView.startRestTimer` plant
+    /// seitdem ebenfalls eine Hintergrund-Notification fuer dasselbe Ereignis
+    /// (`rest.timer.end`, uebungsspezifischer Text, Gating auf Sound ODER
+    /// Haptik statt nur Haptik) — unter Standard-Einstellungen feuerten
+    /// beide gleichzeitig. Diese View verlaesst sich jetzt ausschliesslich
+    /// auf die Notification aus `ActiveWorkoutView`.
     private func triggerEndOfRestFeedback() {
-        cancelRestEndNotification()
         #if canImport(UIKit) && !os(watchOS)
         if timerHapticsEnabled {
             // prepare() notwendig — ohne es feuert der Taptic Engine im Vordergrund

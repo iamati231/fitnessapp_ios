@@ -510,6 +510,12 @@ public struct ActiveWorkoutView: View {
     /// Logik in `InterferenceDetector` (Core, pure value-type).
     private var shouldShowInterferenceWarning: Bool {
         guard !interferenceWarningDismissed else { return false }
+        // `ActiveRecoveryDay`s eigene Uebungen ("Bodyweight Squat",
+        // "Bodyweight Lunges") matchen selbst `heavyLowerBodyKeywords` -
+        // ohne diesen Ausschluss wuerde der leichteste, extra fuer
+        // Erholung gedachte Tag im Plan faelschlich eine Verletzungs-
+        // Warnung zeigen.
+        guard session.day?.localizationKey != ActiveRecoveryDay.localizationKey else { return false }
         let cutoff = Calendar.current.date(byAdding: .hour, value: -24, to: Date()) ?? Date.distantPast
         let recentCardioTuples = recentSessions
             .filter { $0.isCompleted && !$0.isRestDay && $0.endTime >= cutoff }
@@ -1047,6 +1053,12 @@ public struct ActiveWorkoutView: View {
             // Activity-Push. User soll erstmal zur Partner-Page swipen.
             return
         }
+        // Vor dem harten Reset merken, ob gerade wirklich ein Timer lief —
+        // der 0-Pausen-Zweig unten braucht das, um Aufraeumen (Notification +
+        // Live-Activity-Umschaltung) nur dann nachzuholen, wenn es wirklich
+        // einen vorherigen Timer zu beenden gibt (siehe dortiger Kommentar).
+        let hadRunningTimer = restTimerEnd != nil
+
         // ── 1) Harter Reset des aktuellen In-App-Timers ─────────────────
         // Das eigentliche "Timer-State" sitzt in restTimerEnd. Auf nil
         // setzen blendet die RestTimerBar aus + verhindert dass die alte
@@ -1059,7 +1071,23 @@ public struct ActiveWorkoutView: View {
         // P8 Stufe-2: Pausendauer kommt aus dem eingefrorenen Snapshot-
         // Eintrag, nicht mehr aus der (ggf. extern geänderten) Live-Übung.
         let raw = entry.restSeconds
-        guard raw > 0 else { return }
+        guard raw > 0 else {
+            // 0-Pause-Uebung (z.B. Superset-Partner) direkt nach einem
+            // echt laufenden Timer: der harte Reset oben hat die
+            // Notification nicht abgeraeumt und die Live-Activity nicht auf
+            // Logging umgeschaltet — ohne das faellt spaeter die Notification
+            // einer laengst beendeten Pause auf, und die Live-Activity zeigt
+            // weiter den alten Countdown. NICHT unconditional aufrufen:
+            // `continueLoggingAfterRest()` faellt ohne vorherigen Timer-Namen
+            // auf `endRestTimer(reason: .skipped)` zurueck, was beim allerersten
+            // (0-Pausen-)Satz einer Session die session-weite Live-Activity
+            // faelschlich beenden wuerde, bevor sie je gestartet war.
+            if hadRunningTimer {
+                cancelRestTimerNotification()
+                continueLoggingAfterRest()
+            }
+            return
+        }
         let bounded = min(raw, 600)
         let endDate = Date().addingTimeInterval(TimeInterval(bounded))
 
@@ -1069,13 +1097,13 @@ public struct ActiveWorkoutView: View {
         // after this flips back to false (own gate is restTimerEnd alone).
         showRestTimerOverlay = true
 
-        restTimerExerciseName = exercise.name
+        restTimerExerciseName = exercise.displayName
         restTimerSetNumber = setIndex + 1
         restTimerTotalSets = entry.sets
         restTimerActivity.startRestTimer(
             sessionKey: session.backgroundSessionKey,
             workoutStartDate: session.startTime,
-            exerciseName: exercise.name,
+            exerciseName: exercise.displayName,
             setNumber: setIndex + 1,
             totalSets: entry.sets,
             endDate: endDate,

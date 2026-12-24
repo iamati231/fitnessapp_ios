@@ -51,7 +51,11 @@ public enum ProgramInstantiator {
         case 5:  return [2, 3, 4, 5, 6]            // Mo–Fr
         case 6:  return [2, 3, 4, 5, 6, 7]         // Mo–Sa
         case 7:  return [1, 2, 3, 4, 5, 6, 7]      // jeden Tag
-        default: return Array(2...min(7, 1 + daysPerWeek))
+        default:
+            // `daysPerWeek <= 0` would make `2...min(7, 1 + daysPerWeek)` an
+            // invalid (upper < lower) `ClosedRange`, which traps.
+            guard daysPerWeek > 0 else { return [] }
+            return Array(2...min(7, 1 + daysPerWeek))
         }
     }
 

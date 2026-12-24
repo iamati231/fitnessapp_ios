@@ -154,10 +154,13 @@ public final class HealthKitController {
     // MARK: Reads
 
     /// Latest body-mass sample, in kg. Returns `nil` when HealthKit isn't authorized
-    /// or has no data — never throws (errors land in `lastError`).
+    /// or has no data — never throws (errors land in `lastError`). Does NOT gate on
+    /// `authorizationStatus` (that only reflects the WRITE-side status — see
+    /// `HealthKitAuthorizationStatus` — and would incorrectly block this read even
+    /// when weight-read was separately granted; same reasoning as `fetchExternalWorkouts`).
     public func latestWeightKg() async -> Double? {
         #if canImport(HealthKit)
-        guard let service, authorizationStatus == .sharingAuthorized else { return nil }
+        guard let service else { return nil }
         do {
             return try await service.latestWeight()?.weightKg
         } catch {
@@ -172,10 +175,11 @@ public final class HealthKitController {
     /// Letzter Ruhepuls aus HealthKit, in BPM. Identische
     /// nil-on-failure-Semantik wie die Body-Composition-Reader. Fehler
     /// landen in `lastError`, der Caller kriegt nil — die UI rendert dann
-    /// "—" als Card-Wert.
+    /// "—" als Card-Wert. Gated nicht auf `authorizationStatus` — siehe
+    /// `latestWeightKg`.
     public func latestRestingHeartRateBPM() async -> Double? {
         #if canImport(HealthKit)
-        guard let service, authorizationStatus == .sharingAuthorized else { return nil }
+        guard let service else { return nil }
         do {
             return try await service.latestRestingHeartRateBPM()
         } catch {
@@ -188,10 +192,11 @@ public final class HealthKitController {
     }
 
     /// Heutige Schritte aus HealthKit (cumulative sum
-    /// von startOfDay bis jetzt). nil-on-failure.
+    /// von startOfDay bis jetzt). nil-on-failure. Gated nicht auf
+    /// `authorizationStatus` — siehe `latestWeightKg`.
     public func stepCountToday() async -> Double? {
         #if canImport(HealthKit)
-        guard let service, authorizationStatus == .sharingAuthorized else { return nil }
+        guard let service else { return nil }
         do {
             return try await service.stepCountToday()
         } catch {
@@ -205,11 +210,12 @@ public final class HealthKitController {
 
     /// Aggregate pull used by the onboarding HealthKit-step. Fetches DOB, sex,
     /// height, and weight in parallel. Returns `OnboardingHealthSnapshot.empty`
-    /// when HealthKit is unavailable / unauthorized — caller checks individual
-    /// optionals and falls back to manual entry per field.
+    /// when HealthKit is unavailable — caller checks individual optionals and
+    /// falls back to manual entry per field. Gated nicht auf `authorizationStatus`
+    /// — siehe `latestWeightKg`.
     public func loadOnboardingSnapshot() async -> OnboardingHealthSnapshot {
         #if canImport(HealthKit)
-        guard let service, authorizationStatus == .sharingAuthorized else {
+        guard let service else {
             return .empty
         }
 

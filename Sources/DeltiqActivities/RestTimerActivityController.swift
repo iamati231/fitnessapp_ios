@@ -240,6 +240,9 @@ public final class RestTimerActivityController {
             return
         }
         isAvailable = true
+        // Crash-Schutz: siehe performAdjustRestTimer - ein endDate <= jetzt
+        // wuerde das Widget mit Date()...endDate crashen lassen.
+        guard endDate > Date() else { return }
 
         let newState = RestTimerAttributes.ContentState(
             phase: .resting,

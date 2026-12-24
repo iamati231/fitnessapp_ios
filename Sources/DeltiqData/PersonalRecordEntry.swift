@@ -61,8 +61,12 @@ public final class PersonalRecordEntry {
         cardioEquipmentRaw.flatMap(CardioEquipment.init(rawValue:)) ?? .none
     }
 
-    /// Back-link to the session in which the PR was set. Nullify (not cascade)
-    /// so deleting a session doesn't lose the record's history.
+    /// Back-link to the session in which the PR was set. The actual delete
+    /// rule lives on the owning side (`WorkoutSession.personalRecords`,
+    /// `.cascade`): deleting a session deletes every PR entry it produced
+    /// (see `WorkoutSummaryView`'s matching "PRs werden per Cascade-Delete
+    /// mitgeloescht" comment) — deleting one old workout from History
+    /// permanently destroys every Trophy-Room record set during it.
     public var session: WorkoutSession?
 
     public init(

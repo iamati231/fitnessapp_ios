@@ -87,6 +87,12 @@ public struct DataImportView: View {
     /// statt den User in einen Fehlschlag laufen zu lassen.
     @State private var preview: DataImportPreview?
     @State private var previewFailed = false
+    /// Wird bei jedem `loadPreview`-Aufruf erhoeht - schreibt das Ergebnis
+    /// nur zurueck, wenn es noch der aktuellste Aufruf ist. Ohne das koennte
+    /// eine schnelle Zweitauswahl (Datei B) von einer noch laufenden,
+    /// langsameren Erstauswahl (Datei A) ueberschrieben werden, je nachdem
+    /// welcher `Task.detached`-Parse zuerst durchlaeuft.
+    @State private var previewRequestID = 0
     /// Datensaetze, die aktuell in der App liegen — Vergleichsgroesse fuer die
     /// Vorschau. Bewusst nur die drei Zahlen, die der User wiedererkennt.
     @State private var currentRecordCount: Int = 0
@@ -650,16 +656,24 @@ public struct DataImportView: View {
         preview = nil
         previewFailed = false
         currentRecordCount = countCurrentRecords()
+        previewRequestID += 1
+        let requestID = previewRequestID
         Task {
             do {
                 let result = try await Task.detached {
                     try DataImportService.preview(zipData: try Data(contentsOf: url))
                 }.value
-                await MainActor.run { self.preview = result }
+                await MainActor.run {
+                    guard requestID == self.previewRequestID else { return }
+                    self.preview = result
+                }
             } catch {
                 // Kein Fehler-Banner: die Vorschau-Karte sagt selbst, dass die
                 // Datei nicht lesbar ist, und der Import-Button bleibt gesperrt.
-                await MainActor.run { self.previewFailed = true }
+                await MainActor.run {
+                    guard requestID == self.previewRequestID else { return }
+                    self.previewFailed = true
+                }
             }
         }
     }

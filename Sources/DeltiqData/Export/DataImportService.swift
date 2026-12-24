@@ -1915,6 +1915,9 @@ public enum DataImportService {
             log.exerciseIsCardioSnapshot = row.bool("exercise_is_cardio_snapshot") ?? false
             log.exerciseIsTimeBasedSnapshot = row.bool("exercise_is_time_based_snapshot") ?? false
             log.exerciseCardioEquipmentSnapshot = row.optionalString("exercise_cardio_equipment_snapshot")
+            log.exerciseEnduranceSportKindSnapshot = row.optionalString("exercise_endurance_sport_kind_snapshot")
+            log.exerciseRoleSnapshot = row.optionalString("exercise_role_snapshot")
+            log.exerciseOrderIndexSnapshot = row.int("exercise_order_index_snapshot")
 
             context.insert(log)
             dupSet.insert(dupKey)
