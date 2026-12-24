@@ -520,6 +520,10 @@ struct CircuitPlayerView: View {
     /// ob `isFinished` zum Zeitpunkt des Aufrufs schon (alle Runden
     /// geschafft) oder noch nicht (vorzeitig ueber das Menue) erreicht war.
     private func saveNow() {
+        // Audit-Fix Modul 20 (wie AMRAP/EMOM/ForTime in TimedWorkoutPlayerView):
+        // das Menu ist auch waehrend des Vorlaufs aktiv, der echte Lauf hat
+        // dann aber noch nicht begonnen.
+        guard prerollRemaining == 0 else { return }
         session.circuitRoundsCompleted = roundsCompleted
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .circuit

@@ -34,6 +34,13 @@ struct EnduranceIntervalPlayerView: View {
     @State private var roundsCompleted = 0
     @State private var phaseEndDate: Date?
     @State private var pausedRemainingSeconds: Int?
+    /// Kumulierte Pausendauer ueber den gesamten Lauf, analog `CircuitPlayerView.
+    /// pauseOffset`/`.pauseStart` — `pausedRemainingSeconds` haelt nur die
+    /// Restzeit der AKTUELLEN Phase fest, nicht die Gesamtpausendauer. Ohne
+    /// das floss eine Pause (z.B. eine Ampel waehrend eines Laufs) als aktive
+    /// Zeit in die geloggte/HealthKit-exportierte Dauer ein.
+    @State private var pauseOffset: TimeInterval = 0
+    @State private var pauseStart: Date?
     @State private var isFinished = false
     @State private var showingDiscardConfirm = false
     @State private var saveErrorMessage: String?
@@ -465,6 +472,17 @@ struct EnduranceIntervalPlayerView: View {
         session.endurancePhase = newPhase
         pausedRemainingSeconds = nil
         session.endurancePausedRemainingSeconds = nil
+        // "Skip" ist auch waehrend einer laufenden Pause tappbar
+        // (`pausedActionBar`) - ohne das hier zu schliessen bliebe
+        // `pauseStart` vom VERLASSENEN Abschnitt offen, waehrend die neue
+        // Phase bereits aktiv (nicht pausiert) weiterlaeuft. `saveNow()`
+        // wuerde dann bei der naechsten Pause-Berechnung die GESAMTE Zeit
+        // seit diesem laengst beendeten Pausenstart als Pausenzeit zaehlen -
+        // dieselbe Finalisierung wie in `resumePhase()`.
+        if let start = pauseStart {
+            pauseOffset += Date().timeIntervalSince(start)
+            pauseStart = nil
+        }
         if newPhase == .work {
             session.enduranceCurrentRoundNumber = currentRoundNumber
         }
@@ -542,6 +560,7 @@ struct EnduranceIntervalPlayerView: View {
         session.endurancePausedRemainingSeconds = remaining
         self.phaseEndDate = nil
         session.endurancePhaseEndDate = nil
+        pauseStart = Date()
         // Fehler sichtbar machen, Pause selbst NICHT zurueckgesetzt.
         do {
             try modelContext.save()
@@ -559,6 +578,10 @@ struct EnduranceIntervalPlayerView: View {
         session.endurancePhaseEndDate = end
         self.pausedRemainingSeconds = nil
         session.endurancePausedRemainingSeconds = nil
+        if let start = pauseStart {
+            pauseOffset += Date().timeIntervalSince(start)
+            pauseStart = nil
+        }
         // Fehler sichtbar machen, Fortsetzen selbst NICHT
         // zurueckgesetzt.
         do {
@@ -616,6 +639,10 @@ struct EnduranceIntervalPlayerView: View {
     // MARK: - Speichern/Verwerfen
 
     private func saveNow() {
+        // Audit-Fix Modul 20 (wie AMRAP/EMOM/ForTime/Circuit): das Menu ist
+        // auch waehrend des Vorlaufs aktiv, der echte Lauf hat dann aber noch
+        // nicht begonnen.
+        guard prerollRemaining == 0 else { return }
         session.endurancePhase = phase
         session.enduranceCurrentRoundNumber = currentRoundNumber
         session.enduranceRoundsCompleted = roundsCompleted
@@ -624,7 +651,8 @@ struct EnduranceIntervalPlayerView: View {
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
-            prCelebrationsEnabled: prCelebrationsEnabled
+            prCelebrationsEnabled: prCelebrationsEnabled,
+            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
