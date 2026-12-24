@@ -393,6 +393,7 @@ struct MainTabView: View {
                         }
                     }
             }
+            .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
                 Label {
                     Text("tab.progress", bundle: .module)
