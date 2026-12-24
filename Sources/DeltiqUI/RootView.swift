@@ -351,6 +351,7 @@ struct MainTabView: View {
             NavigationStack {
                 DashboardView()
             }
+            .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
                 Label {
                     Text("tab.dashboard", bundle: .module)
@@ -393,6 +394,7 @@ struct MainTabView: View {
                         }
                     }
             }
+            .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
                 Label {
                     Text("tab.progress", bundle: .module)
@@ -429,6 +431,7 @@ struct MainTabView: View {
                         }
                     }
             }
+            .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
                 Label {
                     Text("tab.nutrition", bundle: .module)
@@ -463,6 +466,7 @@ struct MainTabView: View {
                         }
                     }
             }
+            .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
                 Label {
                     Text("tab.more", bundle: .module)

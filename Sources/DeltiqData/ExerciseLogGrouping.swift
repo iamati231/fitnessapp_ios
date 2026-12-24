@@ -58,7 +58,10 @@ public enum ExerciseLogGrouping {
         let liveLogs = logs.filter { $0.exercise != nil }
         let orphanLogs = logs.filter { $0.exercise == nil }
 
-        let liveGrouped = Dictionary(grouping: liveLogs) { $0.exercise!.persistentModelID }
+        let liveGrouped: [PersistentIdentifier: [ExerciseLog]] = liveLogs.reduce(into: [:]) { dict, log in
+            guard let id = log.exercise?.persistentModelID else { return }
+            dict[id, default: []].append(log)
+        }
         let live: [ExerciseLogGroup] = liveGrouped.compactMap { (_, logs) -> ExerciseLogGroup? in
             guard let exercise = logs.first?.exercise else { return nil }
             return .live(exercise, logs.sorted { $0.setIndex < $1.setIndex })

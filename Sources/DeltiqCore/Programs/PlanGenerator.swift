@@ -1364,11 +1364,11 @@ public enum PlanGenerator {
 
         let primaryPool = dayPrimaryMuscle.map { pm in specs.filter { $0.primaryMuscle == pm } } ?? []
         let focusPool = primaryPool.isEmpty ? specs : primaryPool
-        let focus = focusPool.sorted {
+        guard let focus = focusPool.sorted(by: {
             let fa = goalFit($0, goal), fb = goalFit($1, goal)
             if fa != fb { return fa > fb }
             return $0.name < $1.name
-        }.first!
+        }).first else { return specs }
 
         var rest = specs.filter { $0.name != focus.name }
         // Exact comparison avoids the non-transitive ordering that abs(a-b)>0.04 can produce.
