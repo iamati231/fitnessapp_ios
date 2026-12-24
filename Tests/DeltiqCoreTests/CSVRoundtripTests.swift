@@ -191,18 +191,34 @@ final class CSVRoundtripTests: XCTestCase {
     /// Feld aus einem importierten, von jemand anderem erhaltenen Backup.
     /// Ein fuehrendes `'` neutralisiert das (OWASP-CSV-Injection-
     /// Standardmitigation), ohne den Wert inhaltlich zu veraendern.
+    ///
+    /// Bugfix (Audit, CSVReader.unshieldFormula): der Writer shieldet, aber
+    /// bis zu diesem Fix hatte der Reader keine Umkehrung — ein reiner
+    /// Schreib-Lese-Roundtrip (wie jeder andere Test in dieser Datei)
+    /// lieferte die rohe Wire-Form inklusive fuehrendem "'" zurueck statt
+    /// des urspruenglichen Werts. Diese Datei prueft Roundtrips (siehe
+    /// Klassenkommentar), daher prueft dieser Test jetzt BEIDE Haelften:
+    /// den rohen CSV-Text auf das Shielding (Schreib-Seite), und den
+    /// zurueckgelesenen Wert auf den unveraenderten Originalwert
+    /// (Lese-Seite).
     func testFormulaInjectionTriggerCharactersGetApostropheShielded() throws {
         var w = CSVWriter(headers: ["name"])
         w.appendRow(["=1+1"])
         w.appendRow(["+1 Satz zusaetzlich"])
         w.appendRow(["-1 Rep Max Versuch"])
         w.appendRow(["@mentioned"])
-        let reader = try CSVReader(String(data: w.data(), encoding: .utf8)!)
+        let csvText = String(data: w.data(), encoding: .utf8)!
+        XCTAssertTrue(csvText.contains("'=1+1"), "Writer muss das Formel-Trigger-Zeichen shielden")
+        XCTAssertTrue(csvText.contains("'+1 Satz zusaetzlich"))
+        XCTAssertTrue(csvText.contains("'-1 Rep Max Versuch"))
+        XCTAssertTrue(csvText.contains("'@mentioned"))
+
+        let reader = try CSVReader(csvText)
         let rows = reader.rows()
-        XCTAssertEqual(rows[0]["name"], "'=1+1")
-        XCTAssertEqual(rows[1]["name"], "'+1 Satz zusaetzlich")
-        XCTAssertEqual(rows[2]["name"], "'-1 Rep Max Versuch")
-        XCTAssertEqual(rows[3]["name"], "'@mentioned")
+        XCTAssertEqual(rows[0]["name"], "=1+1", "Reader muss das Shielding wieder aufheben, sonst bricht der Roundtrip")
+        XCTAssertEqual(rows[1]["name"], "+1 Satz zusaetzlich")
+        XCTAssertEqual(rows[2]["name"], "-1 Rep Max Versuch")
+        XCTAssertEqual(rows[3]["name"], "@mentioned")
     }
 
     /// Die Mitigation darf echte negative Zahlen (z.B. ein RIR-Override
