@@ -230,15 +230,13 @@ public final class MealDraft: ObservableObject {
         }
 
         if let originalMealID {
-            guard let meal = context.model(for: originalMealID) as? MealEntry else {
-                return .failure(MealDraftError.originalMealMissing)
-            }
-            // `model(for:)` liefert fuer eine extern bereits
-            // geloeschte Zeile kein nil/fehlschlagenden Cast, sondern ein
-            // invalidiertes Objekt - erst ein Property-Zugriff crasht. Deshalb
-            // zusaetzlich das projektweite Loeschungs-Race-Pattern pruefen,
-            // BEVOR irgendeine Property von `meal` gelesen wird.
-            guard meal.modelContext != nil else {
+            // `model(for:)` liefert auch fuer eine extern geloeschte Zeile ein
+            // Objekt samt `modelContext`, dessen erster Property-Zugriff mit
+            // `Fatal error` abstuerzt. Deshalb vorher per Fetch pruefen, ob die
+            // Zeile noch existiert.
+            guard let storedIDs = try? context.fetchIdentifiers(FetchDescriptor<MealEntry>()),
+                  storedIDs.contains(originalMealID),
+                  let meal = context.model(for: originalMealID) as? MealEntry else {
                 return .failure(MealDraftError.originalMealMissing)
             }
 

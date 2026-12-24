@@ -22,10 +22,9 @@ final class PlanBuilderGoalSeedTests: XCTestCase {
         XCTAssertEqual(PlanBuilderView.GoalCard.seeded(from: .functional), .generalFitness)
     }
 
-    /// `.weightLoss` hat keine eigene Zielkarte im Builder (siehe Typ-Doku) -
-    /// bleibt bewusst unausgewaehlt statt einer falschen/stillen Zuordnung.
-    func testWeightLossHasNoMappableCard() {
-        XCTAssertNil(PlanBuilderView.GoalCard.seeded(from: .weightLoss))
+    /// `.weightLoss` hat eine eigene Zielkarte im Builder.
+    func testWeightLossSeedsItsOwnCard() {
+        XCTAssertEqual(PlanBuilderView.GoalCard.seeded(from: .weightLoss), .weightLoss)
     }
 }
 #endif

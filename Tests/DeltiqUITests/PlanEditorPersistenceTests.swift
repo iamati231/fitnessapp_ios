@@ -321,11 +321,11 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         XCTAssertEqual(result.swapped, 0, "Custom-Exercise darf nicht über resolveAlternative gswappt werden")
     }
 
-    func testExerciseWithDeletedTemplateIsNotTreatedAsSystemExercise() throws {
-        // Regressions-Test für gelöschtes Template: exerciseTemplateID vorhanden,
-        // Template nicht mehr im Store → isSystemExercise muss false zurückgeben,
-        // nicht auf byName-Fallback zurückfallen (der die Übung fälschlich als System
-        // einordnen würde, wenn der Name im Katalog existiert).
+    func testExerciseWithDeletedTemplateAndOwnNameStaysCustom() throws {
+        // Gelöschtes Template: exerciseTemplateID vorhanden, Template nicht mehr
+        // im Store → seit PR #381 entscheidet der Name. Ein eigener Name bleibt
+        // Custom; den Katalognamen-Fall deckt `PlanEnvironmentMigratorTests` in
+        // DeltiqDataTests ab.
         let container = try makeContainer()
         let context = container.mainContext
 
@@ -335,10 +335,9 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         context.insert(plan)
         let day = TrainingDay(name: "Tag 1", weekday: 2, type: .chest, plan: plan)
         context.insert(day)
-        // "Bench Press" ist im Systemkatalog (barbell). exerciseTemplateID zeigt
-        // auf ein Template, das nicht im Store existiert.
+        // exerciseTemplateID zeigt auf ein Template, das nicht im Store existiert.
         let exercise = Exercise(
-            name: "Bench Press",
+            name: "Eigene Übung",
             orderIndex: 0,
             equipment: .bodyweight,
             day: day
@@ -350,17 +349,17 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         let result = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .noEquipment, modelContext: context)
 
         XCTAssertFalse(exercise.isArchived,
-            "Übung mit gelöschtem Template (bodyweight) muss aktiv bleiben — defensiv als Custom behandelt, nicht als System via byName")
+            "Eigene Übung mit gelöschtem Template (bodyweight) muss aktiv bleiben")
         XCTAssertEqual(result.compatible, 1)
         XCTAssertEqual(result.swapped, 0)
     }
 
     // MARK: - Deleted-Template-Tests (previewMigrateAll / previewRestoreAll / hasAnyRestorableOriginals / restoreOriginals)
-    // HINWEIS: Tests vorhanden, noch nicht auf aktuellem Commit auf macbox ausgeführt (macbox-Sync-Bug).
-    // Diese Suite ist das Merge-Gate für Issue #12, sobald macbox synchronisiert.
 
     /// Helper: Template einfügen, exerciseTemplateID setzen, Template danach löschen + speichern.
     /// Simuliert eine gelöschte Custom-Vorlage bei weiterbestehendem Plan-Exercise.
+    /// Der Default ist ein Katalogname: seit PR #381 nimmt die Zeile damit den
+    /// Katalog-Pfad. Für den Custom-Pfad einen eigenen Namen übergeben.
     private func makePlanWithDeletedTemplate(
         exerciseEquipment: Equipment?,
         exerciseName: String = "Bench Press",
@@ -388,11 +387,10 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
     }
 
     func testPreviewMigrateAllBodyweightDeletedTemplateProducesNoSwapNoArchived() throws {
-        // "Bench Press" ist Katalogname (barbell im System), aber Template gelöscht + bodyweight →
-        // isSystemExercise = false → Custom-Pfad → bodyweight kompatibel mit noEquipment → nichts archiviert.
+        // Eigener Name, Template gelöscht, bodyweight → Custom-Pfad → kompatibel mit noEquipment → nichts archiviert.
         let container = try makeContainer()
         let context = container.mainContext
-        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .bodyweight, in: context)
+        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .bodyweight, exerciseName: "Eigene Übung", in: context)
 
         let previews = PlanEnvironmentMigrator.previewMigrateAll(plans: [plan], toEnvironment: .noEquipment)
 
@@ -401,10 +399,10 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
     }
 
     func testPreviewMigrateAllBarbellDeletedTemplateAppearsInArchived() throws {
-        // Gleiche Namenskollision, aber barbell → Custom-Pfad → inkompatibel → archived.
+        // Wie oben, aber barbell → Custom-Pfad → inkompatibel → archived.
         let container = try makeContainer()
         let context = container.mainContext
-        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, in: context)
+        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, exerciseName: "Eigene Übung", in: context)
 
         let previews = PlanEnvironmentMigrator.previewMigrateAll(plans: [plan], toEnvironment: .noEquipment)
 
@@ -421,7 +419,7 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         // im restored-Feld zeigen (isArchivedExerciseCompatible → Custom-Pfad → barbell+gym → true).
         let container = try makeContainer()
         let context = container.mainContext
-        let (plan, exercise) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, in: context)
+        let (plan, exercise) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, exerciseName: "Eigene Übung", in: context)
 
         // Migrate archiviert die Exercise; Template ist zu diesem Zeitpunkt schon gelöscht.
         PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .noEquipment, modelContext: context)

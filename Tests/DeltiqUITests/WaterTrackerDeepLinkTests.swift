@@ -40,7 +40,7 @@ final class WaterTrackerDeepLinkTests: XCTestCase {
             XCTFail("applyPendingRouteIfAny() not found in RootView.swift")
             return ""
         }
-        guard let end = source.range(of: "private func configureTabBarAppearance", range: start.upperBound..<source.endIndex) else {
+        guard let end = source.range(of: "private static func configureTabBarAppearance", range: start.upperBound..<source.endIndex) else {
             XCTFail("could not find end of applyPendingRouteIfAny()")
             return ""
         }
@@ -125,16 +125,16 @@ final class WaterTrackerDeepLinkTests: XCTestCase {
             sectionBody.contains("NavigationLink(value: CalculatorsRoute.calculators)"),
             "The Werkzeuge row must push CalculatorsRoute.calculators (value-based), matching the mechanism toolsPath already uses for the water-tracker deep link."
         )
+        // Seit dem Black-Screen-Fix beim Zurueck-Swipe pushen ALLE Gruppen-Zeilen wertbasiert.
+        for route in ["libraryEquipment", "nutritionPreferences", "appExperience", "dataConnections", "helpInfo"] {
+            XCTAssertTrue(
+                sectionBody.contains("NavigationLink(value: SettingsRoute.\(route))"),
+                "The \(route) row must push its SettingsRoute (value-based)."
+            )
+        }
         XCTAssertFalse(
-            sectionBody.contains("NavigationLink {\n                CalculatorsView()"),
-            "The Werkzeuge row must not use a plain view-based NavigationLink to CalculatorsView anymore."
-        )
-        // Phase 5.0 added one view-based NavigationLink for NutritionPreferencesView (Settings → Ernährung).
-        // The count is now 5; CalculatorsView must still be value-based (asserted above).
-        let plainNavigationLinkCount = sectionBody.components(separatedBy: "NavigationLink {").count - 1
-        XCTAssertEqual(
-            plainNavigationLinkCount, 5,
-            "5 plain/view-based NavigationLinks expected (4 pre-existing + 1 NutritionPreferencesView); CalculatorsView must be value-based."
+            sectionBody.contains("NavigationLink {"),
+            "No plain view-based NavigationLink may be left in the group section."
         )
     }
 

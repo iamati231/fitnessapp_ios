@@ -150,7 +150,9 @@ final class GearEditorPersistenceTests: XCTestCase {
 
     func testNewModeClampsAndRoundsCurrentDistance() throws {
         let source = try gearListViewSource
-        guard let newCaseStart = source.range(of: "case .new:") else {
+        // Erst ab `save()` suchen: auch die Aenderungs-Pruefung davor hat ein `case .new:`.
+        guard let saveStart = source.range(of: "private func save() {"),
+              let newCaseStart = source.range(of: "case .new:", range: saveStart.upperBound..<source.endIndex) else {
             return XCTFail(".new branch not found in save()")
         }
         guard let newCaseEnd = source.range(of: "case .edit", range: newCaseStart.upperBound..<source.endIndex) else {

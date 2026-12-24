@@ -79,20 +79,31 @@ enum ExerciseNameLookup {
     /// - genau dasselbe sichere Fallback wie ein Custom-Name ohne
     /// Library-Treffer (`nil` => kein Backfill fuer diesen Namen).
     private static func buildReverseLookupCache() -> [String: String] {
-        var map: [String: String] = [:]
-        var ambiguous: Set<String> = []
+        var pairs: [(translation: String, key: String)] = []
         let locales = ["de", "en", "tr"]
         for entry in ExerciseLibraryData.all {
             guard let key = entry.localizationKey else { continue }
             for locale in locales {
                 guard let translation = lookupInLocale(key: key, locale: locale),
                       translation != entry.name else { continue }
-                if let existing = map[translation], existing != key {
-                    ambiguous.insert(translation)
-                    continue
-                }
-                map[translation] = key
+                pairs.append((translation, key))
             }
+        }
+        return unambiguousMap(pairs)
+    }
+
+    /// Eine Translation, die auf zwei verschiedene Keys zeigt, faellt raus statt
+    /// geraten zu werden. Eigene Funktion, damit die Regel auch dann getestet
+    /// bleibt, wenn der Katalog gerade keine solche Doppelung enthaelt.
+    static func unambiguousMap(_ pairs: [(translation: String, key: String)]) -> [String: String] {
+        var map: [String: String] = [:]
+        var ambiguous: Set<String> = []
+        for (translation, key) in pairs {
+            if let existing = map[translation], existing != key {
+                ambiguous.insert(translation)
+                continue
+            }
+            map[translation] = key
         }
         for translation in ambiguous {
             map.removeValue(forKey: translation)

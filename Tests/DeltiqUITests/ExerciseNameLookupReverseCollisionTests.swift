@@ -2,26 +2,29 @@
 import XCTest
 @testable import DeltiqUI
 
-/// Modul-12-Audit (Migration), Fund 1. Zwei echte Library-Eintraege teilen
-/// sich EN/TR dieselbe Translation: `exercise.name.calfPressLegPress` und
-/// `exercise.name.sledCalfPressLegPress` liefern beide "Leg Press Calf
-/// Raise". Der Reverse-Lookup-Cache liess bisher den zuletzt verarbeiteten
-/// Eintrag gewinnen (`map[translation] = key`), wodurch ein Bestandsname wie
-/// "Leg Press Calf Raise" beim Backfill IMMER auf dieselbe, moeglicherweise
-/// falsche Uebung umgeschrieben wurde. `canonicalBaseName` muss fuer einen
-/// mehrdeutigen Namen jetzt `nil` liefern (derselbe sichere Fallback wie bei
-/// einem Custom-Namen ohne Library-Treffer), waehrend ein eindeutiger
-/// Fremdsprach-Name weiterhin normal aufgeloest wird.
+/// Modul-12-Audit (Migration), Fund 1. Teilen sich zwei Library-Eintraege
+/// dieselbe Translation, liess der Reverse-Lookup-Cache frueher den zuletzt
+/// verarbeiteten gewinnen, und der Backfill schrieb Bestandsnamen auf eine
+/// moeglicherweise falsche Uebung um. Ein mehrdeutiger Name faellt jetzt aus
+/// der Map. Das damalige Beispiel "Leg Press Calf Raise" ist seit PR #338
+/// eindeutig (die Schlitten-Variante heisst "Sled Leg Press Calf Raise").
 final class ExerciseNameLookupReverseCollisionTests: XCTestCase {
     func testAmbiguousTranslationResolvesToNilInsteadOfGuessing() {
-        XCTAssertNil(
-            ExerciseNameLookup.canonicalBaseName(forStoredName: "Leg Press Calf Raise"),
-            "a translation shared by two distinct library entries must not be silently resolved to either one"
-        )
-        XCTAssertNil(
-            ExerciseNameLookup.localizationKey(forStoredName: "Leg Press Calf Raise"),
-            "the localization key lookup must degrade the same way as canonicalBaseName for an ambiguous name"
-        )
+        let map = ExerciseNameLookup.unambiguousMap([
+            (translation: "Shared", key: "exercise.name.a"),
+            (translation: "Shared", key: "exercise.name.b"),
+            (translation: "Own", key: "exercise.name.c"),
+        ])
+        XCTAssertNil(map["Shared"],
+                     "a translation shared by two distinct library entries must not be silently resolved to either one")
+        XCTAssertEqual(map["Own"], "exercise.name.c")
+    }
+
+    func testFormerlySharedNameResolvesToItsOwnEntry() {
+        XCTAssertEqual(ExerciseNameLookup.canonicalBaseName(forStoredName: "Leg Press Calf Raise"),
+                       "Leg Press Calf Raise")
+        XCTAssertEqual(ExerciseNameLookup.localizationKey(forStoredName: "Leg Press Calf Raise"),
+                       "exercise.name.calfPressLegPress")
     }
 
     func testUnambiguousForeignLocaleNameStillResolvesCorrectly() {
