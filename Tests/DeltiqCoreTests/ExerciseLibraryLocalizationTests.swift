@@ -89,6 +89,27 @@ final class ExerciseLibraryLocalizationTests: XCTestCase {
         }
     }
 
+    /// Zwei Uebungen mit demselben deutschen Namen sind im Picker nicht zu
+    /// unterscheiden (so geschehen mit "Hampelmann": Star Jump und Jumping Jack).
+    func testNoTwoLibraryEntriesShareAGermanName() throws {
+        let catalogURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/DeltiqUI/Resources/Localizable.xcstrings")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: catalogURL)) as? [String: Any])
+        let strings = try XCTUnwrap(root["strings"] as? [String: Any])
+
+        var keysByGermanName: [String: [String]] = [:]
+        for key in ExerciseLibraryData.all.compactMap(\.localizationKey) {
+            let localizations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any]
+            let unit = (localizations?["de"] as? [String: Any])?["stringUnit"] as? [String: Any]
+            let name = try XCTUnwrap(unit?["value"] as? String, "\(key) hat keinen deutschen Namen")
+            keysByGermanName[name.lowercased(), default: []].append(key)
+        }
+
+        let duplicates = keysByGermanName.filter { $0.value.count > 1 }
+        XCTAssertTrue(duplicates.isEmpty, "Doppelte deutsche Uebungsnamen: \(duplicates)")
+    }
+
     /// GIF_OVERRIDES_TASK: die 18 per GIF-Tiefensuche neu aufgenommenen
     /// Uebungen muessen denselben Vertrag erfuellen wie jeder andere
     /// Library-Eintrag — eigener Key, keine Kollision mit einem
