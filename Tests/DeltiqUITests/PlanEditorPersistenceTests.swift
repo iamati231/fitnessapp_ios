@@ -358,9 +358,11 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
 
     /// Helper: Template einfügen, exerciseTemplateID setzen, Template danach löschen + speichern.
     /// Simuliert eine gelöschte Custom-Vorlage bei weiterbestehendem Plan-Exercise.
+    /// Der Default ist ein Katalogname: seit PR #381 nimmt die Zeile damit den
+    /// Katalog-Pfad. Für den Custom-Pfad einen eigenen Namen übergeben.
     private func makePlanWithDeletedTemplate(
         exerciseEquipment: Equipment?,
-        exerciseName: String = "Eigene Übung",
+        exerciseName: String = "Bench Press",
         in context: ModelContext
     ) throws -> (plan: TrainingPlan, exercise: Exercise) {
         let template = ExerciseTemplate(name: exerciseName, equipment: .bodyweight, primaryMuscle: .chest, isCustom: true)
@@ -388,7 +390,7 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         // Eigener Name, Template gelöscht, bodyweight → Custom-Pfad → kompatibel mit noEquipment → nichts archiviert.
         let container = try makeContainer()
         let context = container.mainContext
-        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .bodyweight, in: context)
+        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .bodyweight, exerciseName: "Eigene Übung", in: context)
 
         let previews = PlanEnvironmentMigrator.previewMigrateAll(plans: [plan], toEnvironment: .noEquipment)
 
@@ -400,7 +402,7 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         // Wie oben, aber barbell → Custom-Pfad → inkompatibel → archived.
         let container = try makeContainer()
         let context = container.mainContext
-        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, in: context)
+        let (plan, _) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, exerciseName: "Eigene Übung", in: context)
 
         let previews = PlanEnvironmentMigrator.previewMigrateAll(plans: [plan], toEnvironment: .noEquipment)
 
@@ -417,7 +419,7 @@ final class PlanEnvironmentMigratorCustomExerciseTests: XCTestCase {
         // im restored-Feld zeigen (isArchivedExerciseCompatible → Custom-Pfad → barbell+gym → true).
         let container = try makeContainer()
         let context = container.mainContext
-        let (plan, exercise) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, in: context)
+        let (plan, exercise) = try makePlanWithDeletedTemplate(exerciseEquipment: .barbell, exerciseName: "Eigene Übung", in: context)
 
         // Migrate archiviert die Exercise; Template ist zu diesem Zeitpunkt schon gelöscht.
         PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .noEquipment, modelContext: context)

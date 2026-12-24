@@ -22,7 +22,7 @@ final class PlanBuilderGoalSeedTests: XCTestCase {
         XCTAssertEqual(PlanBuilderView.GoalCard.seeded(from: .functional), .generalFitness)
     }
 
-    /// `.weightLoss` hat seit dem Smart-Onboarding eine eigene Zielkarte.
+    /// `.weightLoss` hat eine eigene Zielkarte im Builder.
     func testWeightLossSeedsItsOwnCard() {
         XCTAssertEqual(PlanBuilderView.GoalCard.seeded(from: .weightLoss), .weightLoss)
     }
