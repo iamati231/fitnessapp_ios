@@ -23,43 +23,49 @@ final class ProgressChartAxisTickDatesCrashFixTests: XCTestCase {
         return (0..<count).map { base.addingTimeInterval(TimeInterval($0 * stepDays * 86_400)) }
     }
 
-    func testMuscleGroupDetailView_returnsInputUnchangedWhenAtOrBelowDesiredCount() {
-        for count in 0...4 {
-            let input = dates(count)
-            XCTAssertEqual(MuscleGroupDetailView.axisTickDates(from: input), input)
+    /// Seit PR #381 verteilt `axisTickDates` die Ticks gleichmaessig ueber die
+    /// Zeitspanne statt per Array-Index: genau 4 Ticks vom ersten bis zum
+    /// letzten Datenpunkt, die inneren muessen keine Datenpunkte mehr sein.
+    private func assertEvenlySpreadTicks(_ ticks: [Date], over input: [Date],
+                                         file: StaticString = #filePath, line: UInt = #line) {
+        let step = input[input.count - 1].timeIntervalSince(input[0]) / 3
+        XCTAssertEqual(ticks.count, 4, file: file, line: line)
+        for (index, tick) in ticks.enumerated() {
+            XCTAssertEqual(tick.timeIntervalSince(input[0]), step * Double(index), accuracy: 0.001,
+                           file: file, line: line)
         }
     }
 
-    func testMuscleGroupDetailView_thinsLargerInputToASubsetOfRealDates() {
+    func testMuscleGroupDetailView_returnsInputUnchangedWhenAtOrBelowDesiredCount() {
+        for count in 0...4 {
+            let input = dates(count)
+            XCTAssertEqual(axisTickDates(from: input), input)
+        }
+    }
+
+    func testMuscleGroupDetailView_thinsLargerInputToEvenlySpreadTicks() {
         let input = dates(12)
-        let ticks = MuscleGroupDetailView.axisTickDates(from: input)
-        XCTAssertFalse(ticks.isEmpty)
-        XCTAssertLessThanOrEqual(ticks.count, input.count)
-        XCTAssertTrue(Set(ticks).isSubset(of: Set(input)),
-                      "Every returned tick must be one of the real data points, never a fabricated date")
+        assertEvenlySpreadTicks(axisTickDates(from: input), over: input)
     }
 
     func testMuscleGroupDetailView_neverProducesMoreTicksThanInputPoints() {
         // The exact .fourWeeks regression scenario: 5 weekly points.
         let input = dates(5)
-        let ticks = MuscleGroupDetailView.axisTickDates(from: input)
+        let ticks = axisTickDates(from: input)
         XCTAssertLessThanOrEqual(ticks.count, input.count)
-        XCTAssertTrue(Set(ticks).isSubset(of: Set(input)))
+        assertEvenlySpreadTicks(ticks, over: input)
     }
 
     func testStrengthExerciseDetailView_returnsInputUnchangedWhenAtOrBelowDesiredCount() {
         for count in 0...4 {
             let input = dates(count, stepDays: 30)
-            XCTAssertEqual(StrengthExerciseDetailView.axisTickDates(from: input), input)
+            XCTAssertEqual(axisTickDates(from: input), input)
         }
     }
 
-    func testStrengthExerciseDetailView_thinsLargerInputToASubsetOfRealDates() {
+    func testStrengthExerciseDetailView_thinsLargerInputToEvenlySpreadTicks() {
         let input = dates(20, stepDays: 14)
-        let ticks = StrengthExerciseDetailView.axisTickDates(from: input)
-        XCTAssertFalse(ticks.isEmpty)
-        XCTAssertLessThanOrEqual(ticks.count, input.count)
-        XCTAssertTrue(Set(ticks).isSubset(of: Set(input)))
+        assertEvenlySpreadTicks(axisTickDates(from: input), over: input)
     }
 
     /// Pins that both charts no longer feed `.automatic(desiredCount:)` the
