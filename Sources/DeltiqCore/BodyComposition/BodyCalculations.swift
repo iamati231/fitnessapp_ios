@@ -165,15 +165,19 @@ public enum BodyCalculations {
         return ((latest.weightKg - weekAgo.weightKg) * 1_000_000).rounded() / 1_000_000
     }
 
-    /// True when recent measurements show a >2 kg standard deviation — signals the
-    /// projection is unreliable and the UI should hide it (or warn the user).
+    /// True when recent measurements scatter more than 2 kg (standard deviation) around
+    /// the trend LINE (not around their flat mean — see `LinearTrendProjector.
+    /// residualStandardDeviation`'s doc comment: a clean but steep trend has a large
+    /// raw-value spread purely from its own slope, which used to be flagged here as
+    /// "unreliable" even with zero actual scatter) — signals the projection is
+    /// unreliable and the UI should hide it (or warn the user).
     public static func isTrendUnreliable(measurements: [some WeightSample]) -> Bool {
         let points = Array(measurements.sorted { $0.date < $1.date }.suffix(6))
         guard points.count >= 3 else { return false }
-        let weights = points.map { $0.weightKg }
-        let mean = weights.reduce(0, +) / Double(weights.count)
-        let variance = weights.reduce(0.0) { $0 + ($1 - mean) * ($1 - mean) } / Double(weights.count)
-        return variance > 4.0
+        guard let sd = LinearTrendProjector.residualStandardDeviation(
+            points: points.map { (date: $0.date, value: $0.weightKg) }
+        ) else { return false }
+        return sd > 2.0
     }
 
     // MARK: Compose all derived fields

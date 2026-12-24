@@ -339,12 +339,16 @@ public enum StrengthProgressCalculator {
             exerciseKey($0) == targetKey && ($0.isTimeBased ? $0.reps > 0 : ($0.weightKg >= 0 && $0.reps > 0))
         }
 
+        // Reine Bodyweight-Saetze (weightKg == 0, z.B. Klimmzuege) haben wie
+        // isTimeBased keine aussagekraeftige "Gewicht * Wdh."-Volumenzahl
+        // (die waere immer 0) - ohne diesen Zweig landeten sie alle auf
+        // demselben Sortierwert und blieben in chronologischer statt
+        // Leistungs-Reihenfolge, statt nach Wiederholungszahl geordnet zu sein.
+        func rankValue(_ set: StrengthLog) -> Double {
+            (set.isTimeBased || set.weightKg == 0) ? Double(set.reps) : set.weightKg * Double(set.reps)
+        }
         return sets
-            .sorted {
-                let va = $0.isTimeBased ? Double($0.reps) : $0.weightKg * Double($0.reps)
-                let vb = $1.isTimeBased ? Double($1.reps) : $1.weightKg * Double($1.reps)
-                return va > vb
-            }
+            .sorted { rankValue($0) > rankValue($1) }
             .prefix(limit)
             .enumerated()
             .map { (i, log) in

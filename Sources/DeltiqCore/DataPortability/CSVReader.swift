@@ -35,7 +35,23 @@ public struct CSVRow: Sendable {
     /// The downside (typo'd column name → silent empty) is acceptable
     /// because the headers come from a fixed schema we control.
     public subscript(_ key: String) -> String {
-        fields[key] ?? ""
+        Self.unshieldFormula(fields[key] ?? "")
+    }
+
+    /// Inverse of `CSVWriter.needsFormulaShield`/`escape`: that shield
+    /// prepends `'` on export so Excel/Numbers show `=1+1` as text instead
+    /// of evaluating it, but nothing ever stripped it back off on import -
+    /// a user's custom name/note starting with `=`, `+`, `-` or `@`
+    /// permanently gained a leading apostrophe after a single export/
+    /// import round trip. Only strips when the NEXT character is one of
+    /// those trigger characters (the exact condition the writer used to
+    /// decide to shield), so a field that genuinely starts with a literal
+    /// apostrophe is left untouched.
+    private static func unshieldFormula(_ field: String) -> String {
+        guard field.first == "'" else { return field }
+        let rest = field.dropFirst()
+        guard let second = rest.first, "=+-@".contains(second) else { return field }
+        return String(rest)
     }
 }
 
