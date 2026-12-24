@@ -36,6 +36,7 @@ Bild-Asset übernommen, keine Zeilen Code.
 
 - `exercises-dataset`-Commit: `7455efae41b330c265e7cd4b78dfa848e7ce5ebd`
 - `openGym`-Commit: `c42ba6b98e3776af5981f20c05ba392238799670`
+- `3220.gif` (Jumping Jack), 2026-12-24: aus [omercotkd/exercises-gifs](https://github.com/omercotkd/exercises-gifs) @ `ebf642cd90fdf73a6c73e7127e93b607b12c229e`. `openGym` ist nicht mehr erreichbar, das Skript unten läuft daher nicht.
 - Kopiert am: 2026-10-12, mit [`.scripts/build_exercise_gif_map.py`](.scripts/build_exercise_gif_map.py)
 - Umfang: nur die GIFs, denen das Mapping-Skript eine App-Übung sicher
   zuordnen konnte (siehe [`GIF_MATCH_REPORT.md`](GIF_MATCH_REPORT.md)) —
