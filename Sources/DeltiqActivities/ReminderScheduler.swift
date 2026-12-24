@@ -50,6 +50,13 @@ public enum ReminderScheduler {
 
     private static let waterQueue = CallQueue()
     private static let measurementQueue = CallQueue()
+    /// Gleiches Audit-Fund-#250-Muster wie oben: `scheduleRestTimerEnd`/
+    /// `cancelRestTimerEnd` teilen sich den `restTimerIdentifier`-Zustand ueber
+    /// mehrere `await`-Punkte. Ein schnelles "Pause gesetzt" direkt gefolgt
+    /// von "Rest geskippt" aus zwei getrennten `Task{}`-Bloecken kann sonst
+    /// interleaven und entweder ein verwaistes "Pause vorbei"-Signal oder
+    /// gar keins hinterlassen.
+    private static let restTimerQueue = CallQueue()
 
     // MARK: - Water reminders
 
@@ -181,14 +188,26 @@ public enum ReminderScheduler {
     /// AppDelegate unterdrückt sie im Vordergrund explizit. Title/Body
     /// kommen lokalisiert vom Caller, weil dieses Modul kein eigenes
     /// String-Catalog-Bundle hat.
+    /// Duenner Wrapper: serialisiert ueber `restTimerQueue` (siehe dortiger
+    /// Kommentar), die eigentliche Arbeit steckt in `scheduleRestTimerEndBody`.
     public static func scheduleRestTimerEnd(
+        after seconds: Int,
+        title: String,
+        body: String
+    ) async {
+        await restTimerQueue.run {
+            await scheduleRestTimerEndBody(after: seconds, title: title, body: body)
+        }
+    }
+
+    private static func scheduleRestTimerEndBody(
         after seconds: Int,
         title: String,
         body: String
     ) async {
         #if canImport(UserNotifications)
         guard seconds > 0, await isAuthorized() else { return }
-        await cancelRestTimerEnd()
+        await cancelRestTimerEndBody()
 
         let content = UNMutableNotificationContent()
         content.title = title
@@ -212,8 +231,15 @@ public enum ReminderScheduler {
     /// Räumt die geplante Rest-Timer-Notification ab — sowohl pending
     /// (Timer wurde geskippt/neu gestartet) als auch delivered (Timer lief
     /// im Background ab, User kommt zurück → Banner soll nicht im
-    /// Notification-Center gammeln).
+    /// Notification-Center gammeln). Duenner Wrapper: serialisiert ueber
+    /// `restTimerQueue`, siehe `scheduleRestTimerEnd`.
     public static func cancelRestTimerEnd() async {
+        await restTimerQueue.run {
+            await cancelRestTimerEndBody()
+        }
+    }
+
+    private static func cancelRestTimerEndBody() async {
         #if canImport(UserNotifications)
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [restTimerIdentifier])
