@@ -297,7 +297,7 @@ public enum ExerciseGifOverrides {
             ("dumbbell one arm snatch", "3888.gif"),
             ("kettlebell sumo high pull", "0548.gif"),
             ("ski ergometer", "2142.gif"),
-            ("jumping jack", "3224.gif"),
+            ("jumping jack", "3220.gif"),
             ("lever seated hip abduction", "0597.gif"),
             ("lever seated hip adduction", "0598.gif"),
             ("cable hip adduction", "0168.gif"),
