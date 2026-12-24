@@ -142,17 +142,22 @@ public enum PersonalRecordSync {
     /// Returns the number of PR rows produced (useful for a confirmation toast).
     @discardableResult
     public static func rebuild(in context: ModelContext) -> Int {
-        // 1) Wipe existing PRE rows.
-        let existing = (try? context.fetch(FetchDescriptor<PersonalRecordEntry>())) ?? []
-        for row in existing { context.delete(row) }
-
-        // 2) Pull every REAL completed session (no rest-day-markers), oldest-first.
+        // 1) Pull every REAL completed session (no rest-day-markers), oldest-
+        //    first — BEFORE staging any deletion. A `(try? ...) ?? []` here
+        //    would turn "fetch failed" into "no history", and the caller's
+        //    very next save would then commit an empty Trophy Room with
+        //    nothing rebuilt to replace it. Bail out first, wipe nothing.
         var sessionDescriptor = FetchDescriptor<WorkoutSession>(
             predicate: #Predicate { $0.isCompleted == true && $0.isRestDay == false },
             sortBy: [SortDescriptor(\.startTime, order: .forward)]
         )
         sessionDescriptor.relationshipKeyPathsForPrefetching = [\.logs]
-        let sessions = (try? context.fetch(sessionDescriptor)) ?? []
+        guard let sessions = try? context.fetch(sessionDescriptor) else { return 0 }
+
+        // 2) Only now wipe existing PR rows — the sessions needed to rebuild
+        //    them are already in hand.
+        guard let existing = try? context.fetch(FetchDescriptor<PersonalRecordEntry>()) else { return 0 }
+        for row in existing { context.delete(row) }
 
         // 3) Walk chronologically, accumulating history-as-we-go.
         var historyLifts: [LiftAttempt] = []
@@ -363,10 +368,27 @@ public enum PersonalRecordSync {
         return logs
             .sorted { $0.date < $1.date }
             .compactMap { log -> LiftAttempt? in
-                guard let name = log.resolvedExerciseName,
-                      log.resolvedIsWorkingSet,
-                      let logSession = log.session,
+                // Reverted (code review): `log.session` is nullify-on-delete, so
+                // discarding an in-progress workout (`ActiveWorkoutView.
+                // discardWorkout`) orphans its logs (`session == nil`) instead
+                // of deleting them. Treating an orphaned log as implicitly
+                // PR-eligible sounded like a fix for a good set becoming
+                // invisible, but it cuts the other way for a typo'd/bad set:
+                // "Verwerfen" is the user's only undo for an in-progress
+                // workout, there's no UI anywhere that lists or edits an
+                // orphaned log (it has no session to show up under in
+                // History), so a mis-logged weight discarded this way would
+                // silently and permanently suppress a legitimate future PR
+                // with no way for the user to ever find or remove it — worse
+                // than the original gap. Requiring a live, completed session
+                // stays the safer default; the right fix (keep good sets,
+                // drop discarded ones) needs its own explicit User-Entscheidung
+                // (e.g. deleting the orphan, or discard removing its logs too),
+                // not a silent PR-eligibility change.
+                guard let logSession = log.session,
                       logSession.isCompleted,
+                      log.resolvedIsWorkingSet,
+                      let name = log.resolvedExerciseName,
                       logSession.startTime < sessionStart
                 else { return nil }
                 return LiftAttempt(

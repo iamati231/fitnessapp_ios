@@ -383,6 +383,44 @@ public enum LibrarySeeder {
             log.exerciseIsTimeBasedSnapshot = exercise.isTimeBased
             updated += 1
         }
+        updated += backfillLaterLogSnapshotsIfNeeded(in: context)
+        return updated
+    }
+
+    /// Zweiter Nachzieh-Pass fuer `exerciseRoleSnapshot`/
+    /// `exerciseEnduranceSportKindSnapshot`/`exerciseOrderIndexSnapshot` —
+    /// alle drei kamen NACH `exerciseNameSnapshot` dazu, also traegt zu
+    /// diesem Zeitpunkt praktisch JEDER Bestands-Log bereits einen
+    /// `exerciseNameSnapshot` (seit DEL-051). Das Gate oben
+    /// (`exerciseNameSnapshot == nil`) erreicht diese drei neueren Felder
+    /// deshalb nie — eigenes Gate auf `exerciseRoleSnapshot == nil` statt
+    /// dessen, das die ueberwiegende Mehrheit der betroffenen Zeilen trifft
+    /// (alle drei Felder wurden zur gleichen Zeit eingefuehrt), mit
+    /// Backfill pro Feld statt pauschal, falls eine Zeile nur eins davon
+    /// vermisst.
+    private static func backfillLaterLogSnapshotsIfNeeded(in context: ModelContext) -> Int {
+        let pendingDescriptor = FetchDescriptor<ExerciseLog>(
+            predicate: #Predicate { $0.exerciseRoleSnapshot == nil }
+        )
+        let pending = (try? context.fetch(pendingDescriptor)) ?? []
+        var updated = 0
+        for log in pending {
+            guard let exercise = log.exercise else { continue }
+            var changed = false
+            if log.exerciseRoleSnapshot == nil {
+                log.exerciseRoleSnapshot = exercise.role.rawValue
+                changed = true
+            }
+            if log.exerciseEnduranceSportKindSnapshot == nil, exercise.isCardio {
+                log.exerciseEnduranceSportKindSnapshot = exercise.enduranceSportKindRaw
+                changed = true
+            }
+            if log.exerciseOrderIndexSnapshot == nil {
+                log.exerciseOrderIndexSnapshot = exercise.orderIndex
+                changed = true
+            }
+            if changed { updated += 1 }
+        }
         return updated
     }
 
@@ -523,7 +561,13 @@ public enum LibrarySeeder {
             // Wenn der Name NICHT in der Library ist, hat der User entweder
             // umbenannt ODER eine Custom-Uebung selbst angelegt — beide Faelle
             // sollen ihren Namen in customName festhalten.
-            if !libraryNames.contains(exercise.name) {
+            //
+            // Erst kanonisieren (`ExerciseLegacyNames`, wie `renameLegacySystem-
+            // TemplatesIfNeeded` oben und `ExerciseLog.resolvedExerciseName`):
+            // ein Exercise-Row, der VOR einem Katalog-Rename instanziiert wurde,
+            // traegt sonst fuer immer den alten Namen als "User hat umbenannt",
+            // obwohl der User die Uebung nie angefasst hat.
+            if !libraryNames.contains(ExerciseLegacyNames.canonicalName(for: exercise.name)) {
                 exercise.customName = exercise.name
                 updated += 1
             }
