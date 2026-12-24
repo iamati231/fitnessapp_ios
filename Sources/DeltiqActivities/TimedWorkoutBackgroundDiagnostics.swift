@@ -1,11 +1,10 @@
+#if DEBUG
 import Foundation
 import os.log
 
 /// P0 Laufzeit-Instrumentation: Issue #379 (Live Activity bleibt bei
 /// automatischen Minuten-/Phasenuebergaengen im Hintergrund stehen).
-/// Temporaer auch in Release/TestFlight aktiv (DEBUG-Gate entfernt), um den
-/// Freeze auf einem echten gesperrten Geraet nachzuvollziehen - danach
-/// wieder hinter `#if DEBUG` zuruecknehmen.
+/// Nur in DEBUG-Builds aktiv - kein Overhead in Release.
 /// Keine personenbezogenen Trainingsdaten: nur Zaehlwerte, Zeitstempel, Flags.
 ///
 /// Zweck: der Fehler tritt nur bei gesperrtem Bildschirm ueber mehrere
@@ -96,3 +95,4 @@ public enum TimedWorkoutBackgroundDiagnostics {
         record(kind: "applyError", detail: message)
     }
 }
+#endif
