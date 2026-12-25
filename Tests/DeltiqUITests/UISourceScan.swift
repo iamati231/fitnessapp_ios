@@ -1,4 +1,4 @@
-#if canImport(SwiftUI) && canImport(UIKit)
+import Foundation
 import XCTest
 
 /// Gemeinsamer Helfer der Source-Introspection-Tests (im Repo gibt es kein SwiftUI-Render-Harness, siehe
@@ -41,4 +41,3 @@ enum UISourceScan {
         return nil
     }
 }
-#endif

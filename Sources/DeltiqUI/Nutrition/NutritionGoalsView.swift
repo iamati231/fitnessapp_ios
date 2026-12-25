@@ -41,6 +41,16 @@ public struct NutritionGoalsView: View {
     @State private var tdeeWeightKg: Double?
     @State private var tdeeActivity: ActivityLevel = .moderate
     @State private var tdeeGoalType: CalorieGoalType = .maintenance
+    /// Sehr niedriges Ziel, das noch auf die Rueckfrage wartet; das Profil ist bis dahin unveraendert.
+    @State private var pendingLowGoal: AdoptedGoals?
+
+    private struct AdoptedGoals {
+        let kcal: Int
+        let proteinG: Double
+        let fatG: Double
+        let carbG: Double
+        let minimumKcal: Int
+    }
 
     public init() {}
 
@@ -93,6 +103,32 @@ public struct NutritionGoalsView: View {
         // Swipe-Back).
         .onDisappear {
             saveAndReloadMacroWidget()
+        }
+        .alert(
+            Text("nutrition.goals.lowCalorie.title", bundle: .module),
+            isPresented: Binding(
+                get: { pendingLowGoal != nil },
+                set: { if !$0 { pendingLowGoal = nil } }
+            ),
+            presenting: pendingLowGoal
+        ) { goals in
+            Button {
+                if let profile = profiles.first { apply(goals, to: profile) }
+                pendingLowGoal = nil
+            } label: {
+                Text("nutrition.goals.lowCalorie.confirm", bundle: .module)
+            }
+            Button(role: .cancel) {
+                pendingLowGoal = nil
+            } label: {
+                Text("common.cancel", bundle: .module)
+            }
+        } message: { goals in
+            Text(String(
+                format: String(localized: "nutrition.goals.lowCalorie.message", bundle: .module),
+                goals.kcal,
+                goals.minimumKcal
+            ))
         }
     }
 
@@ -202,15 +238,28 @@ public struct NutritionGoalsView: View {
         )
         let tdee = BodyCalculations.tdee(bmr: bmr, activityFactor: tdeeActivity.factor)
         let kcal = tdeeGoalType.dailyGoalKcal(tdee: tdee)
-        profile.dailyCalorieGoalKcal = kcal
 
         // Makros: Protein pro kg Körpergewicht, Fett 25% der Kalorien, Carbs = Rest.
         let proteinG = (tdeeGoalType.proteinGPerKg * weightKg).truncated(to: 0)
         let fatG = (Double(kcal) * tdeeGoalType.fatKcalFraction / 9).truncated(to: 0)
         let carbG = max(0, (Double(kcal) - proteinG * 4 - fatG * 9) / 4).truncated(to: 0)
-        profile.dailyProteinGoalG = proteinG
-        profile.dailyFatGoalG = fatG
-        profile.dailyCarbGoalG = carbG
+        let goals = AdoptedGoals(
+            kcal: kcal, proteinG: proteinG, fatG: fatG, carbG: carbG,
+            minimumKcal: BodyCalculations.minimumCalorieGoalKcal(for: profile.profile)
+        )
+
+        if BodyCalculations.isVeryLowCalorieGoal(goalKcal: kcal, tdee: tdee, profile: profile.profile) {
+            pendingLowGoal = goals
+        } else {
+            apply(goals, to: profile)
+        }
+    }
+
+    private func apply(_ goals: AdoptedGoals, to profile: UserBodyProfile) {
+        profile.dailyCalorieGoalKcal = goals.kcal
+        profile.dailyProteinGoalG = goals.proteinG
+        profile.dailyFatGoalG = goals.fatG
+        profile.dailyCarbGoalG = goals.carbG
         saveAndReloadMacroWidget()
     }
 

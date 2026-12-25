@@ -23,8 +23,8 @@ public enum BaselineSource: String, Sendable, Codable, CaseIterable, Hashable {
 ///
 /// Dieser Typ selbst ist bewusst binaer — "nie gefragt" wird NICHT hier als
 /// dritter Fall modelliert, sondern dadurch, dass `BaselineAssessment.safetyStatus`
-/// optional ist. `nil` ("nie gefragt", z.B. Einstieg ueber "Selbst
-/// einschaetzen") muss vom Evaluator GENAUSO konservativ behandelt werden wie
+/// optional ist. `nil` ("nie gefragt", z.B. aeltere gespeicherte Checks ueber
+/// "Selbst einschaetzen") muss vom Evaluator GENAUSO konservativ behandelt werden wie
 /// `.flagged` — niemals als `.clear` angenommen werden (Modul-5-Audit:
 /// vorher wurde ein fehlender Wert an der UI-Grenze stillschweigend zu
 /// `.clear`, siehe `BaselineAssessmentEvaluator.evaluate`).

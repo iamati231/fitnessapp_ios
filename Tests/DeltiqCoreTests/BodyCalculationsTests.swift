@@ -123,6 +123,43 @@ final class BodyCalculationsTests: XCTestCase {
         XCTAssertEqual(BodyCalculations.tdee(bmr: 1780), 1780 * 1.55, accuracy: 1e-9)
     }
 
+    // MARK: Untergrenze Kalorienziel (Audit S4-04)
+
+    /// Die Beispiele aus dem Audit: Frau, 45 kg, 150 cm, 60 Jahre.
+    func testVeryLowCalorieGoalFlagsTheAuditCuts() {
+        let bmr = BodyCalculations.bmrMifflinStJeor(weightKg: 45, heightCm: 150, ageYears: 60, profile: .female)
+        for factor in [1.55, 1.2] {
+            let tdee = BodyCalculations.tdee(bmr: bmr, activityFactor: factor)
+            XCTAssertTrue(
+                BodyCalculations.isVeryLowCalorieGoal(goalKcal: Int(tdee) - 500, tdee: tdee, profile: .female),
+                "Cut bei Faktor \(factor)"
+            )
+        }
+    }
+
+    /// Ein Ziel in Höhe des Verbrauchs ist kein Defizit; ein gewöhnlicher Cut bleibt ohne Rückfrage.
+    func testVeryLowCalorieGoalIgnoresMaintenanceAndOrdinaryCuts() {
+        let small = BodyCalculations.bmrMifflinStJeor(weightKg: 45, heightCm: 150, ageYears: 60, profile: .female)
+        for factor in [1.55, 1.2] {
+            let tdee = BodyCalculations.tdee(bmr: small, activityFactor: factor)
+            XCTAssertFalse(
+                BodyCalculations.isVeryLowCalorieGoal(goalKcal: Int(tdee), tdee: tdee, profile: .female),
+                "Erhalt bei Faktor \(factor)"
+            )
+        }
+        let tdee = BodyCalculations.tdee(
+            bmr: BodyCalculations.bmrMifflinStJeor(weightKg: 80, heightCm: 180, ageYears: 30, profile: .male)
+        )
+        XCTAssertFalse(BodyCalculations.isVeryLowCalorieGoal(goalKcal: Int(tdee) - 500, tdee: tdee, profile: .male))
+    }
+
+    func testVeryLowCalorieGoalThresholdDependsOnSex() {
+        XCTAssertTrue(BodyCalculations.isVeryLowCalorieGoal(goalKcal: 1499, tdee: 2200, profile: .male))
+        XCTAssertFalse(BodyCalculations.isVeryLowCalorieGoal(goalKcal: 1500, tdee: 2200, profile: .male))
+        XCTAssertTrue(BodyCalculations.isVeryLowCalorieGoal(goalKcal: 1199, tdee: 2200, profile: .female))
+        XCTAssertFalse(BodyCalculations.isVeryLowCalorieGoal(goalKcal: 1200, tdee: 2200, profile: .female))
+    }
+
     // MARK: computeDerivedFields
 
     func testComputeDerivedFieldsPrefersKatchWhenNavyAvailable() {

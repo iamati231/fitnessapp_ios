@@ -43,9 +43,9 @@ Onboarding-Schritt "Start-Check"
 
 BaselineCheckFlowView (ein NavigationStack, EIN Sheet):
   │
-  ├─ [nur bei "Kurz testen"] Sicherheits-Karte (§4)
-  │     "Ja, los geht's"      → weiter zur Übersicht, Tests erlaubt
-  │     "Lieber ohne Test"    → weiter zur Übersicht, NUR Selbsteinschätzung
+  ├─ Sicherheits-Karte (§4), auf beiden Wegen
+  │     "Nein, beschwerdefrei" → weiter zur Übersicht, Tests erlaubt
+  │     "Ja oder unsicher"     → weiter zur Übersicht, NUR Selbsteinschätzung
   │
   ├─ Übersicht (Hub, §3)
   │     Karte "Oberkörper"  ──→ Familien-Mini-Flow (Push) ──→ zurück zur Übersicht
@@ -111,7 +111,9 @@ iPhone SE, siehe §8):
 
 `DisclosureGroup` (Standard-Komponente, kein Custom-Chevron-Dreieck) mit den
 Karten "Ziehen" und "Rumpf" — eingeklappt per Default. Label macht explizit,
-dass dies KEINE Kernstrecke ist: "Optional erweitern (Ziehen, Rumpf)".
+dass dies KEINE Kernstrecke ist: "Optional erweitern (Ziehen, Rumpf)". Die
+Karte "Rumpf" erscheint nur, wenn Belastungstests erlaubt sind (§4): Sie hat
+keine Selbsteinschätzung.
 
 ## 4. Sicherheitsgate (unaufdringlich)
 
@@ -120,11 +122,12 @@ dezente Karte mit einem neutralen Hinweis-Icon:
 
 ```
 ┌─────────────────────────────────────────────┐
-│  🩺  Heute beschwerdefrei?                    │
-│      Schmerzen, Schwindel oder Brustschmerz    │
-│      aktuell? Dann lieber ohne Belastungstest. │
+│  🩺  Kurzer Sicherheitscheck                  │
+│      Hast du aktuell Schmerzen, Schwindel,     │
+│      Brustschmerzen oder eine ärztliche        │
+│      Einschränkung für Sport?                  │
 │                                                │
-│  [ Ja, los geht's ]   [ Lieber ohne Test ]    │
+│  [ Nein, beschwerdefrei ] [ Ja oder unsicher ] │
 └─────────────────────────────────────────────┘
 ```
 
@@ -134,15 +137,16 @@ zugrundeliegende Datenmodell `SafetyStatus` ist ohnehin binär `.clear`/
 Ergebnis. Die neue 2-Options-Frage spiegelt das ehrlich, statt eine
 Scheingenauigkeit vorzutäuschen):
 
-- **"Ja, los geht's"** → `safetyStatus = .clear`, Übersicht bietet für jede
+- **"Nein, beschwerdefrei"** → `safetyStatus = .clear`, Übersicht bietet für jede
   Familie Test + Selbsteinschätzung + Überspringen an.
-- **"Lieber ohne Test"** → `safetyStatus = .flagged`, Übersicht bietet NUR
+- **"Ja oder unsicher"** → `safetyStatus = .flagged`, Übersicht bietet NUR
   Selbsteinschätzung + Überspringen an (kein Belastungstest-Button sichtbar);
   dezenter Hinweis "Bei anhaltenden Beschwerden sprich mit einer Ärztin oder
   einem Arzt" erscheint einmalig, nicht wiederholt auf jeder Karte.
 
-Wird nur gezeigt, wenn der Einstieg "Kurz testen" war — bei "Selbst
-einschätzen" entfällt sie (kein Belastungstest geplant, siehe §1).
+Die Karte kommt auf beiden Wegen ("Kurz testen" und "Selbst einschätzen").
+Ohne Antwort wertet `BaselineAssessmentEvaluator` alle Familien als "sehr
+niedrig".
 
 ## 5. Ein Test-Screen = eine Aktion
 

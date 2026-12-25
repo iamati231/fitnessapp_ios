@@ -152,6 +152,15 @@ public struct TDEEView: View {
                 resultRow(String(localized: "calc.tdee.cut", bundle: .module), value: Double(CalorieGoalType.cut.dailyGoalKcal(tdee: tdee)), secondary: true)
                 resultRow(String(localized: "calc.tdee.maintenance", bundle: .module), value: Double(CalorieGoalType.maintenance.dailyGoalKcal(tdee: tdee)), secondary: true)
                 resultRow(String(localized: "calc.tdee.bulk", bundle: .module), value: Double(CalorieGoalType.bulk.dailyGoalKcal(tdee: tdee)), secondary: true, showsDivider: false)
+
+                if BodyCalculations.isVeryLowCalorieGoal(
+                    goalKcal: CalorieGoalType.cut.dailyGoalKcal(tdee: tdee), tdee: tdee, profile: profile.profile
+                ) {
+                    hintRow(String(
+                        format: String(localized: "calc.tdee.lowCut.hint", bundle: .module),
+                        BodyCalculations.minimumCalorieGoalKcal(for: profile.profile)
+                    ))
+                }
             } else {
                 Text("calc.tdee.weightRequired", bundle: .module)
                     .foregroundStyle(Color.Deltiq.textSecondary)

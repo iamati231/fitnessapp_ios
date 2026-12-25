@@ -109,6 +109,18 @@ public enum BodyCalculations {
         bmr * activityFactor
     }
 
+    /// Untergrenze, unter der ein errechnetes Kalorienziel nur nach Rückfrage übernommen wird
+    /// (gängige Richtwerte ohne ärztliche Begleitung). Kein Deckel: der Nutzer kann bestätigen.
+    public static func minimumCalorieGoalKcal(for profile: BodyFormulaProfile) -> Int {
+        profile == .male ? 1500 : 1200
+    }
+
+    /// `true`, wenn `goalKcal` unter dem geschätzten Verbrauch UND unter der Untergrenze liegt. Ein
+    /// Ziel in Höhe des Verbrauchs ist kein Defizit und wird nicht beanstandet.
+    public static func isVeryLowCalorieGoal(goalKcal: Int, tdee: Double, profile: BodyFormulaProfile) -> Bool {
+        goalKcal < min(minimumCalorieGoalKcal(for: profile), Int(tdee.truncated(to: 0)))
+    }
+
     // MARK: Weight-trend projection (linear regression)
 
     /// Maximale plausible Gewichtsaenderung (kg/Woche) fuer die Regressions-

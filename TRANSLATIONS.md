@@ -224,10 +224,10 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | `baseline.result.safetyNote` | Du hattest oben Vorsicht angegeben — wenn Beschwerden bestehen bleiben, sprich bitte mit einer Ärztin oder einem Arzt. | You indicated caution above — if symptoms persist, please talk to a doctor first. | Yukarıda dikkatli olmanı gerektiren bir durum belirttin — şikayetlerin sürerse lütfen önce bir doktora danış. |
 | `baseline.result.title` | Dein Start-Check | Your Start Check | Başlangıç Kontrolün |
 | `baseline.safety.flaggedNote` | Alles gut — wir überspringen die Belastungstests und starten vorsichtig. Bei anhaltenden Beschwerden sprich bitte vorher mit einer Ärztin oder einem Arzt. | All good — we'll skip the exertion tests and start carefully. If symptoms persist, please talk to a doctor first. | Sorun değil — zorlayıcı testleri atlıyoruz ve dikkatli başlıyoruz. Şikayetlerin sürerse lütfen önce bir doktora danış. |
-| `baseline.safety.option.clear` | Ja, los geht's | Yes, let's go | Evet, başlayalım |
-| `baseline.safety.option.flagged` | Lieber ohne Test | I'd rather skip the test | Testsiz devam etmeyi tercih ederim |
+| `baseline.safety.option.clear` | Nein, beschwerdefrei | No, I'm fine | Hayır, şikayetim yok |
+| `baseline.safety.option.flagged` | Ja oder unsicher | Yes, or not sure | Evet ya da emin değilim |
 | `baseline.safety.question` | Hast du aktuell Schmerzen, Schwindel, Brustschmerzen oder eine ärztliche Einschränkung für Sport? | Do you currently have pain, dizziness, chest pain, or a medical restriction for exercise? | Şu anda ağrın, baş dönmen, göğüs ağrın veya spor için tıbbi bir kısıtlaman var mı? |
-| `baseline.safety.title` | Heute beschwerdefrei? | Pain-free today? | Bugün şikayetin yok mu? |
+| `baseline.safety.title` | Kurzer Sicherheitscheck | Quick safety check | Kısa güvenlik kontrolü |
 | `baseline.selfAssess.answer.canButStrenuous` | Kann ich, aber anstrengend | I can, but it's strenuous | Yapabiliyorum ama zorlayıcı |
 | `baseline.selfAssess.answer.easy` | Fühlt sich aktuell leicht an | Feels easy right now | Şu anda kolay geliyor |
 | `baseline.selfAssess.answer.skipped` | Überspringen | Skip | Atla |
