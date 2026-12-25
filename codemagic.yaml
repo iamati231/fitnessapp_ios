@@ -190,11 +190,7 @@ workflows:
 
     triggering:
       events:
-        - push
         - tag
-      branch_patterns:
-        - pattern: 'dev'
-          include: true
       tag_patterns:
         - pattern: 'v*'
           include: true
