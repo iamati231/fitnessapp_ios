@@ -67,21 +67,27 @@ final class WorkoutLogAuditTests: XCTestCase {
     func testTheRestDayViewKeepsTheTypePicker() throws {
         let editor = try UISourceScan.code(of: "Workout/DayEditorView.swift")
         XCTAssertTrue(try body("private var restDayLayout: some View {", in: editor).contains("dayTypePicker"))
-        XCTAssertTrue(try body("private var dayTypePicker: some View {", in: editor).contains("selection: $day.type"))
+        XCTAssertTrue(try body("private var dayTypePicker: some View {", in: editor).contains("selectDayType($0)"))
         XCTAssertTrue(try body("private var metaSection: some View {", in: editor).contains("dayTypePicker"))
     }
 
-    /// Der neue Typ-Waehler macht aus einem Ruhetag einen Trainingstag: der Titel darf nicht "Ruhetag" bleiben.
-    func testAConvertedRestDayLosesTheRestTitle() throws {
-        let names = try UISourceScan.code(of: "Extensions/TrainingDay+DisplayName.swift")
-        let system = try body("public var localizedSystemName: String {", in: names)
-        XCTAssertTrue(system.contains("type != .rest"))
-        XCTAssertTrue(system.contains("String(localized: type.localizedName)"))
-        XCTAssertTrue(try body("public var displayName: String {", in: names).contains("return localizedSystemName"))
+    /// Ein umgewandelter Ruhetag bekommt einen eigenen Namen: `day.name` landet in `WorkoutSession.dayName`
+    /// und ist dort Teil des Rekord-Schluessels. Verwerfen bringt den Ruhetag-Namen zurueck.
+    func testAConvertedRestDayIsRenamedAndDiscardBringsTheNameBack() throws {
+        let editor = try UISourceScan.code(of: "Workout/DayEditorView.swift")
+        XCTAssertFalse(editor.contains("selection: $day.type"))
+        let select = try body("private func selectDayType(", in: editor)
+        XCTAssertTrue(select.contains("day.changeType(to: type)"))
+        XCTAssertTrue(select.contains("day.name = snapshot.name"), "Zurueck zum Ruhetag im selben Formular")
 
-        let seeder = try UISourceScan.code(of: "../DeltiqData/LibrarySeeder.swift")
-        let backfill = try body("public static func backfillCustomNamesIfNeeded(", in: seeder)
-        XCTAssertTrue(backfill.contains("if day.name == \"Ruhetag\" { return true }"))
+        let snapshot = try body("struct TrainingDaySnapshot: Equatable {", in: editor)
+        XCTAssertTrue(snapshot.contains("day.name = name"))
+        XCTAssertTrue(snapshot.contains("day.localizationKey = localizationKey"))
+
+        let model = try UISourceScan.code(of: "../DeltiqData/TrainingDay.swift")
+        let change = try body("public func changeType(to newType: DayType) {", in: model)
+        XCTAssertTrue(change.contains("name = \"Tag \\(number)\""))
+        XCTAssertTrue(change.contains("localizationKey = nil"))
     }
 
     // MARK: - Hilfen

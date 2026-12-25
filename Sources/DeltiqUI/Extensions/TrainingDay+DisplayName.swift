@@ -1,7 +1,6 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import Foundation
 import SwiftUI
-import DeltiqCore
 import DeltiqData
 
 /// Lokalisierter Display-Name fuer SwiftData-`TrainingDay`.
@@ -17,17 +16,14 @@ extension TrainingDay {
         if let custom = customName, !custom.isEmpty {
             return custom
         }
-        return localizedSystemName
+        if let key = localizationKey, !key.isEmpty {
+            return resolveDayLocalizationKey(key)
+        }
+        return name
     }
 
     /// Nur der lokalisierte System-Name (TextField-Placeholder).
     public var localizedSystemName: String {
-        // Audit S7-02: ein zum Trainingstag gemachter Ruhetag behaelt den Ruhetag-Namen nicht.
-        let hasRestName = localizationKey == "day.restDay.title"
-            || ((localizationKey ?? "").isEmpty && name == "Ruhetag")
-        if type != .rest, hasRestName {
-            return String(localized: type.localizedName)
-        }
         if let key = localizationKey, !key.isEmpty {
             return resolveDayLocalizationKey(key)
         }

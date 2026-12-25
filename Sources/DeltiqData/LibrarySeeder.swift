@@ -613,10 +613,9 @@ public enum LibrarySeeder {
         let pendingDays = (try? context.fetch(dayDescriptor)) ?? []
         for day in pendingDays {
             // System-Defaults sind die DaySpec-Namen aus dem Template +
-            // unser Auto-Rest-Day "Ruhetag" (auch wenn der Tag inzwischen ein
-            // Trainingstag ist, Audit S7-02). Alles andere ist Custom.
+            // unser Auto-Rest-Day "Ruhetag". Alles andere ist Custom.
             let isSystemDefault: Bool = {
-                if day.name == "Ruhetag" { return true }
+                if day.type == .rest && day.name == "Ruhetag" { return true }
                 // Wizard-Tage: Name stammt aus dem generierten `DaySpec`, ein
                 // Template-Origin existiert nicht. `generatorSequenceIndex`
                 // ist der Erzeugungs-Beweis (nur `build` stempelt ihn); ohne

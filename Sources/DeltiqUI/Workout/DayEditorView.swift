@@ -140,7 +140,7 @@ public struct DayEditorView: View {
             _snapshot = State(initialValue: TrainingDaySnapshot(
                 customName: nil, weekday: 2, type: .custom, nextIntensity: .normal,
                 timeFormat: nil, timeCapMinutes: nil, circuitRounds: nil,
-                circuitRestSeconds: nil, circuitMode: nil
+                circuitRestSeconds: nil, circuitMode: nil, name: "", localizationKey: nil
             ))
             _exerciseOrderIndexAtOpen = State(initialValue: [:])
             return
@@ -534,8 +534,17 @@ public struct DayEditorView: View {
         }
     }
 
+    private func selectDayType(_ type: DayType) {
+        // Zurueck zum Ruhetag im selben Formular: auch sein Name kommt zurueck.
+        if type == .rest, snapshot.type == .rest {
+            day.name = snapshot.name
+            day.localizationKey = snapshot.localizationKey
+        }
+        day.changeType(to: type)
+    }
+
     private var dayTypePicker: some View {
-        Picker(selection: $day.type) {
+        Picker(selection: Binding(get: { day.type }, set: { selectDayType($0) })) {
             ForEach(DayType.allCases, id: \.self) { type in
                 Text(typeLabel(type)).tag(type)
             }
@@ -1883,6 +1892,9 @@ struct TrainingDaySnapshot: Equatable {
     var circuitRounds: Int?
     var circuitRestSeconds: Int?
     var circuitMode: CircuitRoundMode?
+    /// Audit S7-02: ein umgewandelter Ruhetag wird umbenannt, Verwerfen muss beides zurueckholen.
+    var name: String
+    var localizationKey: String?
 
     static func capture(from day: TrainingDay) -> TrainingDaySnapshot {
         TrainingDaySnapshot(
@@ -1894,7 +1906,9 @@ struct TrainingDaySnapshot: Equatable {
             timeCapMinutes: day.timeCapMinutes,
             circuitRounds: day.circuitRounds,
             circuitRestSeconds: day.circuitRestSeconds,
-            circuitMode: day.circuitMode
+            circuitMode: day.circuitMode,
+            name: day.name,
+            localizationKey: day.localizationKey
         )
     }
 
@@ -1908,6 +1922,8 @@ struct TrainingDaySnapshot: Equatable {
         day.circuitRounds = circuitRounds
         day.circuitRestSeconds = circuitRestSeconds
         day.circuitMode = circuitMode
+        day.name = name
+        day.localizationKey = localizationKey
     }
 }
 #endif

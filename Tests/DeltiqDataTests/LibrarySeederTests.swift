@@ -332,17 +332,6 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(plan.customName, TrainingPlan.blankPlanName)
     }
 
-    /// Audit S7-02: ein zum Trainingstag gemachter Ruhetag behaelt `name` "Ruhetag" -
-    /// er darf nicht als Nutzer-Name festgeschrieben werden.
-    func testBackfillCustomNamesIgnoresAConvertedRestDay() {
-        let day = TrainingDay(name: "Ruhetag", weekday: 3, type: .chest)
-        context.insert(day)
-
-        _ = LibrarySeeder.backfillCustomNamesIfNeeded(in: context)
-
-        XCTAssertNil(day.customName)
-    }
-
     // MARK: - Bugfix (Audit): backfillPlanLocalizationKeysIfNeeded Tag-Level-Gate
 
     /// Ein Tag kann zurueckbleiben, obwohl sein Plan laengst einen Key hat -

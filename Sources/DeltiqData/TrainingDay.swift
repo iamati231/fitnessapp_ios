@@ -127,6 +127,23 @@ public final class TrainingDay {
         ((exercises.map(\.orderIndex) + alsoUsed).max() ?? -1) + 1
     }
 
+    /// Standardname eines Ruhetags, selbst angelegt oder aus einer Vorlage.
+    private var hasRestName: Bool {
+        localizationKey == "day.restDay.title" || ((localizationKey ?? "").isEmpty && name == "Ruhetag")
+    }
+
+    /// Audit S7-02: ein zum Trainingstag gemachter Ruhetag bekommt den Namen eines neuen Tags.
+    /// `name` landet in `WorkoutSession.dayName` und ist dort Teil des Rekord-Schluessels.
+    public func changeType(to newType: DayType) {
+        type = newType
+        guard newType != .rest, hasRestName else { return }
+        let taken = Set((plan?.days ?? []).map(\.name))
+        var number = 1
+        while taken.contains("Tag \(number)") { number += 1 }
+        name = "Tag \(number)"
+        localizationKey = nil
+    }
+
     /// Inverse — alle archivierten Snapshots. Wird vom
     /// `PlanEnvironmentMigrator.restoreOriginals` durchsucht: jeder archivierte
     /// Eintrag, dessen Equipment im neuen Env wieder passt, wird reaktiviert.
