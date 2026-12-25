@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import Foundation
 import UniformTypeIdentifiers
+import DeltiqCore
 #if canImport(AVFoundation)
 import AVFoundation
 #endif
@@ -20,7 +21,7 @@ enum CustomExerciseMediaStore {
 
     static var directory: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("custom_exercise_media", isDirectory: true)
+            .appendingPathComponent(CustomExerciseMediaRules.directoryName, isDirectory: true)
     }
 
     static func url(forFilename filename: String) -> URL {

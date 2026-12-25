@@ -137,6 +137,24 @@ public enum DataImportService {
     /// gefilet — sonst frisst der Importer Daten, die er nicht versteht.
     public static let supportedMajorVersion = 1
 
+    /// App-weit laeuft hoechstens ein Import: zwei parallele Laeufe vermischen
+    /// Loeschen und Einfuegen und koennen Autosave ausgeschaltet zuruecklassen.
+    @MainActor static var isImporting = false
+
+    /// Testnaht fuer einen deterministischen Speicherfehlschlag (analog
+    /// `FourWeekReviewDueStatus.saveOverrideForTesting`). Ersetzt nur den
+    /// abschliessenden Import-Save; nur `@testable import DeltiqData` setzt sie.
+    @MainActor static var saveOverrideForTesting: ((ModelContext) throws -> Void)?
+
+    @MainActor
+    private static func commit(_ context: ModelContext) throws {
+        if let saveOverrideForTesting {
+            try saveOverrideForTesting(context)
+            return
+        }
+        try context.save()
+    }
+
     /// Hauptentry. Wirft bei strukturellen Fehlern (kaputtes ZIP, fehlendes
     /// meta.json, falsche formatVersion). Reihen-lokale Fehler landen im
     /// Result.
@@ -354,6 +372,10 @@ public enum DataImportService {
         progressHandler: (@Sendable (ImportProgress) -> Void)?
     ) async throws -> DataImportResult {
 
+        guard !isImporting else { throw ImportError.alreadyRunning }
+        isImporting = true
+        defer { isImporting = false }
+
         // Die "ein einziges save() committet Wipe+Merge atomisch"
         // Garantie unten gilt nur, wenn SwiftData zwischendurch nicht von
         // selbst autosaved — `context` ist der geteilte App-weite
@@ -361,10 +383,36 @@ public enum DataImportService {
         // `autosaveEnabled` standardmaessig `true` ist. Waehrend des
         // gesamten Wipe+Merge-Fensters (mehrsekuendig, 18 `Task.yield()`-
         // Punkte) deaktivieren, damit kein Zwischenstand vor dem finalen
-        // `context.save()` committet werden kann.
+        // Save committet werden kann.
         let wasAutosaveEnabled = context.autosaveEnabled
         context.autosaveEnabled = false
         defer { context.autosaveEnabled = wasAutosaveEnabled }
+
+        // Offene Aenderungen VOR dem Import sichern, damit der Rollback unten
+        // sie nicht verwirft.
+        try context.save()
+        do {
+            return try await mergeImport(
+                files: files, meta: meta, context: context,
+                strategy: strategy, progressHandler: progressHandler)
+        } catch {
+            // Sonst bleiben die Loeschungen vorgemerkt, und das naechste
+            // Speichern schreibt sie fest.
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// Loeschen (bei `.replace`), Einlesen und der abschliessende Save. Laeuft
+    /// nur innerhalb von `runImport`, das Sperre, Autosave und Rollback haelt.
+    @MainActor
+    private static func mergeImport(
+        files: [String: Data],
+        meta: MetaPayload,
+        context: ModelContext,
+        strategy: DataImportStrategy,
+        progressHandler: (@Sendable (ImportProgress) -> Void)?
+    ) async throws -> DataImportResult {
 
         // Ernaehrungsfilter VOR dem Wipe merken: aeltere Sicherungen haben die
         // Spalten nicht, und Ergaenzen darf die Filter nie lockern.
@@ -560,7 +608,7 @@ public enum DataImportService {
         // Wipe (Schritt 4 oben) UND den Merge in einem einzigen Save: schlug
         // irgendetwas dazwischen fehl, ist das hier der einzige Punkt, an dem
         // ueberhaupt etwas dauerhaft wird.
-        try context.save()
+        try commit(context)
 
         // `settings.csv` ERST NACH dem SwiftData-Save
         // anwenden, nicht als Tick Nr. 2 von 16 wie zuvor. `SettingsPortability.
@@ -654,6 +702,8 @@ public enum DataImportService {
         /// typisiert), oder eine entpackte Datei ist nicht lesbar — beides
         /// strukturelle Archiv-Schaeden jenseits von "meta.json fehlt ganz".
         case corruptStructure
+        /// Ein anderer Import laeuft noch.
+        case alreadyRunning
 
         // Hartcodierte deutsche Strings ersetzt. `DeltiqData`
         // hat kein Resource-Bundle (siehe Package.swift) und kann nicht
@@ -673,6 +723,8 @@ public enum DataImportService {
                 return "Format version \(v) is not supported by this app version."
             case .corruptStructure:
                 return "The archive's contents are corrupted and could not be read."
+            case .alreadyRunning:
+                return "Another import is still running."
             }
         }
     }
@@ -774,88 +826,57 @@ public enum DataImportService {
                 p.birthDate = birthDate
                 p.heightCm = height
                 p.profile = profileEnum
-                p.goalWeightKg = goalWeight
                 p.environment = envEnum
             }
-            p.firstName = row.optionalString("first_name")
-            p.coachingToneRaw = row.optionalString("coaching_tone") ?? CoachingTone.analytical.rawValue
-            p.trainingGoalRaw = row.optionalString("training_goal") ?? TrainingGoal.hybrid.rawValue
-            p.equipmentPreferencesRaw = splitMulti(row["equipment_preferences"])
-            // Additive Spalten, gleiches
-            // Prinzip wie `equipment_preferences` direkt darueber — kein
-            // headerSet-Guard noetig, weil "Spalte fehlt" (aelterer Export)
-            // und "Spalte vorhanden, aber leer" hier auf denselben Wert
-            // fuehren (alles unbekannt), anders als bei dashboard_widgets/
-            // hero_metric_slots mit ihrem abweichenden Nicht-leer-Default.
-            p.equipmentAvailableItemsRaw = splitMulti(row["equipment_available_items"])
-            p.equipmentUnavailableItemsRaw = splitMulti(row["equipment_unavailable_items"])
-            p.equipmentItemCountsRaw = splitMulti(row["equipment_item_counts"])
-            // Korrektur V5: fuenfte additive Spalte, gleiches Prinzip wie die
-            // drei direkt darueber — fehlt sie (aelteres ZIP), liefert
-            // splitMulti("") == [] (kein explizites Unknown aus dieser
-            // Zeile), identisch zum Vorher-Verhalten.
-            p.equipmentUnknownItemsRaw = splitMulti(row["equipment_unknown_items"])
-            // Phase 3, vierte additive Spalte: fehlend oder leer -> false
-            // (noch nicht bestaetigt), identisches Muster wie
-            // cardio_coaching_enabled oben.
-            p.equipmentProfileConfirmedComplete = row.bool("equipment_profile_confirmed_complete") ?? false
-            // Spalten-PRAESENZ statt Wert-Leerheit pruefen.
-            // Eine leere Liste ist ein gueltiger, bewusst vom User gewaehlter
-            // Zustand ("alle Hero-Metriken/Dashboard-Widgets ausgeblendet",
-            // siehe DashboardSettingsView) - kein Zeichen fuer "alter Export
-            // kannte diese Spalte noch nicht". `row["..."]` liefert fuer
-            // BEIDE Faelle `""` (CSVRow.subscript kennt den Unterschied
-            // nicht), `splitMulti("")` also fuer beide `[]` - der alte
-            // "nur ueberschreiben wenn nicht leer"-Guard konnte die Faelle
-            // deshalb nie unterscheiden und hat ein bewusstes Leeren nach
-            // jedem Restore stillschweigend auf den Konstruktor-Default
-            // (3 Hero-Slots / alle Widgets sichtbar) zurueckgesetzt.
-            if headerSet.contains("dashboard_widgets") {
-                p.activeDashboardWidgetsRaw = splitMulti(row["dashboard_widgets"])
+
+            // Aeltere Sicherungen kennen manche Spalten noch nicht. Nur
+            // uebernehmen, was die Datei wirklich enthaelt, sonst ersetzt sie
+            // vorhandene Werte durch leer oder Default. Ein vorhandenes, aber
+            // leeres Feld ist dagegen ein echter Wert ("nichts gesetzt",
+            // "alles ausgeblendet") und wird uebernommen.
+            func apply(_ column: String, _ update: () -> Void) {
+                if headerSet.contains(column) { update() }
             }
-            if headerSet.contains("hero_metric_slots") {
-                p.heroMetricSlotsRaw = splitMulti(row["hero_metric_slots"])
-            }
-            // Additive Spalte — ältere ZIPs ohne sie → Default 1.
-            p.weeklyWorkoutGoal = row.int("weekly_workout_goal") ?? 1
+            apply("goal_weight_kg") { p.goalWeightKg = goalWeight }
+            apply("first_name") { p.firstName = row.optionalString("first_name") }
+            apply("coaching_tone") { p.coachingToneRaw = row.optionalString("coaching_tone") ?? CoachingTone.analytical.rawValue }
+            apply("training_goal") { p.trainingGoalRaw = row.optionalString("training_goal") ?? TrainingGoal.hybrid.rawValue }
+            apply("equipment_preferences") { p.equipmentPreferencesRaw = splitMulti(row["equipment_preferences"]) }
+            apply("equipment_available_items") { p.equipmentAvailableItemsRaw = splitMulti(row["equipment_available_items"]) }
+            apply("equipment_unavailable_items") { p.equipmentUnavailableItemsRaw = splitMulti(row["equipment_unavailable_items"]) }
+            apply("equipment_item_counts") { p.equipmentItemCountsRaw = splitMulti(row["equipment_item_counts"]) }
+            apply("equipment_unknown_items") { p.equipmentUnknownItemsRaw = splitMulti(row["equipment_unknown_items"]) }
+            apply("equipment_profile_confirmed_complete") { p.equipmentProfileConfirmedComplete = row.bool("equipment_profile_confirmed_complete") ?? false }
+            apply("dashboard_widgets") { p.activeDashboardWidgetsRaw = splitMulti(row["dashboard_widgets"]) }
+            apply("hero_metric_slots") { p.heroMetricSlotsRaw = splitMulti(row["hero_metric_slots"]) }
+            apply("weekly_workout_goal") { p.weeklyWorkoutGoal = row.int("weekly_workout_goal") ?? 1 }
 
-            // Smart-Onboarding-Epic: additive Spalte — fehlt sie (aelterer Export)
-            // oder ist sie leer, liefert optionalString nil und ExperienceTrackBackfill greift erneut.
-            p.experienceTrackRaw = row.optionalString("experience_track")
-            p.trainingFocusRaw = row.optionalString("training_focus")
+            apply("experience_track") { p.experienceTrackRaw = row.optionalString("experience_track") }
+            apply("training_focus") { p.trainingFocusRaw = row.optionalString("training_focus") }
 
-            // Start-Check-Epic: 18 additive Spalten, gleiches Prinzip —
-            // fehlt eine (aelterer Export) oder ist sie leer, liefert der
-            // jeweilige Row-Accessor nil, was hier ueberall exakt "Check
-            // noch nicht durchgefuehrt" bedeutet (kein Sonderfall wie bei
-            // dashboard_widgets/hero_metric_slots noetig).
-            p.baselineDate = row.date("baseline_date")
-            p.baselineSourceRaw = row.optionalString("baseline_source")
-            p.baselineSafetyStatusRaw = row.optionalString("baseline_safety_status")
-            p.baselineVersion = row.int("baseline_version")
-            p.baselinePushUpVariantRaw = row.optionalString("baseline_push_up_variant")
-            p.baselinePushUpCleanReps = row.int("baseline_push_up_clean_reps")
-            p.baselineChairSquatCleanReps = row.int("baseline_chair_squat_clean_reps")
-            p.baselineChairSquatDurationSeconds = row.int("baseline_chair_squat_duration_seconds")
-            p.baselinePullVariantRaw = row.optionalString("baseline_pull_variant")
-            p.baselinePullCleanReps = row.int("baseline_pull_clean_reps")
-            p.baselinePullLoadKg = row.double("baseline_pull_load_kg")
-            p.baselinePullRir = row.double("baseline_pull_rir")
-            p.baselinePlankSeconds = row.int("baseline_plank_seconds")
-            p.baselineCardioAnswerRaw = row.optionalString("baseline_cardio_answer")
-            p.baselinePushSelfAssessmentRaw = row.optionalString("baseline_push_self_assessment")
-            p.baselineLegsSelfAssessmentRaw = row.optionalString("baseline_legs_self_assessment")
-            p.baselinePullSelfAssessmentRaw = row.optionalString("baseline_pull_self_assessment")
-            p.baselineDesiredFirstWeekIntensityRaw = row.optionalString("baseline_desired_first_week_intensity")
+            apply("baseline_date") { p.baselineDate = row.date("baseline_date") }
+            apply("baseline_source") { p.baselineSourceRaw = row.optionalString("baseline_source") }
+            apply("baseline_safety_status") { p.baselineSafetyStatusRaw = row.optionalString("baseline_safety_status") }
+            apply("baseline_version") { p.baselineVersion = row.int("baseline_version") }
+            apply("baseline_push_up_variant") { p.baselinePushUpVariantRaw = row.optionalString("baseline_push_up_variant") }
+            apply("baseline_push_up_clean_reps") { p.baselinePushUpCleanReps = row.int("baseline_push_up_clean_reps") }
+            apply("baseline_chair_squat_clean_reps") { p.baselineChairSquatCleanReps = row.int("baseline_chair_squat_clean_reps") }
+            apply("baseline_chair_squat_duration_seconds") { p.baselineChairSquatDurationSeconds = row.int("baseline_chair_squat_duration_seconds") }
+            apply("baseline_pull_variant") { p.baselinePullVariantRaw = row.optionalString("baseline_pull_variant") }
+            apply("baseline_pull_clean_reps") { p.baselinePullCleanReps = row.int("baseline_pull_clean_reps") }
+            apply("baseline_pull_load_kg") { p.baselinePullLoadKg = row.double("baseline_pull_load_kg") }
+            apply("baseline_pull_rir") { p.baselinePullRir = row.double("baseline_pull_rir") }
+            apply("baseline_plank_seconds") { p.baselinePlankSeconds = row.int("baseline_plank_seconds") }
+            apply("baseline_cardio_answer") { p.baselineCardioAnswerRaw = row.optionalString("baseline_cardio_answer") }
+            apply("baseline_push_self_assessment") { p.baselinePushSelfAssessmentRaw = row.optionalString("baseline_push_self_assessment") }
+            apply("baseline_legs_self_assessment") { p.baselineLegsSelfAssessmentRaw = row.optionalString("baseline_legs_self_assessment") }
+            apply("baseline_pull_self_assessment") { p.baselinePullSelfAssessmentRaw = row.optionalString("baseline_pull_self_assessment") }
+            apply("baseline_desired_first_week_intensity") { p.baselineDesiredFirstWeekIntensityRaw = row.optionalString("baseline_desired_first_week_intensity") }
 
-            // Vier additive
-            // Spalten, gleiches Prinzip — fehlen sie (aelterer Export) oder
-            // sind sie leer, liefert der jeweilige Row-Accessor nil, was
-            // hier "noch kein Ziel gesetzt" bedeutet, nie ein erfundener Wert.
-            p.dailyCalorieGoalKcal = row.int("daily_calorie_goal_kcal")
-            p.dailyProteinGoalG = row.double("daily_protein_goal_g")
-            p.dailyCarbGoalG = row.double("daily_carb_goal_g")
-            p.dailyFatGoalG = row.double("daily_fat_goal_g")
+            apply("daily_calorie_goal_kcal") { p.dailyCalorieGoalKcal = row.int("daily_calorie_goal_kcal") }
+            apply("daily_protein_goal_g") { p.dailyProteinGoalG = row.double("daily_protein_goal_g") }
+            apply("daily_carb_goal_g") { p.dailyCarbGoalG = row.double("daily_carb_goal_g") }
+            apply("daily_fat_goal_g") { p.dailyFatGoalG = row.double("daily_fat_goal_g") }
 
             if target == nil {
                 context.insert(p)
@@ -972,15 +993,28 @@ public enum DataImportService {
         // bringt, soll nur eine existieren.
         let existing = try context.fetch(FetchDescriptor<ExerciseTemplate>())
         var existingIndex: [String: ExerciseTemplate] = [:]
+        var existingByID: [UUID: ExerciseTemplate] = [:]
         for t in existing {
             existingIndex[t.name.lowercased()] = t
+            existingByID[t.id] = t
         }
 
         var errors: [RowError] = []
         var imported = 0
         var skipped  = 0
+        // Ueber die ID gilt nur der Bestand von vor diesem Lauf als Dublette.
+        var insertedIDs: Set<UUID> = []
+        // Steht eine ID mehrfach in der Datei (vom alten Import verdoppelt),
+        // sagt sie allein nicht, welche Uebung gemeint ist.
+        let rows = reader.rows()
+        var seenIDs: Set<String> = []
+        var sharedIDs: Set<String> = []
+        for row in rows {
+            guard let id = row.optionalString("template_id") else { continue }
+            if !seenIDs.insert(id).inserted { sharedIDs.insert(id) }
+        }
 
-        for row in reader.rows() {
+        for row in rows {
             let exportID = row["id"]
             // Die stabile Vorlagen-ID,
             // getrennt von der obigen Export-Lauf-lokalen `exportID`. `nil`
@@ -995,14 +1029,25 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "missing or invalid name/equipment/primary_muscle"))
                 continue
             }
-            if let dup = existingIndex[name.lowercased()] {
+            // Zuerst ueber die stabile ID, dann ueber den Namen: eine seit dem
+            // Export umbenannte Uebung darf keine zweite Vorlage mit derselben
+            // ID ergeben (Audit S2-03, die Trophaeenwand stuerzte daran ab).
+            let templateID = templateIDString.flatMap(UUID.init(uuidString:))
+            let holder = templateID.flatMap { existingByID[$0] }
+            let isShared = templateIDString.map { sharedIDs.contains($0) } ?? false
+            let idMatch = isShared && holder?.name.lowercased() != name.lowercased() ? nil : holder
+            if let dup = idMatch ?? existingIndex[name.lowercased()] {
                 if !exportID.isEmpty { idMap[exportID] = dup }
                 // Dedup-Fall: die bereits vorhandene Vorlage behaelt IHRE
                 // eigene ID — die importierte `template_id` wird trotzdem auf
                 // sie gemappt, damit exercise_template_id-Spalten weiter
                 // unten (Exercise/ExerciseLog/PersonalRecordEntry) korrekt
                 // auf die wiederverwendete Vorlage aufloesen.
-                if let templateIDString { idMap[templateIDString] = dup }
+                // Haelt der Bestand die ID, bleiben die Verweise bei ihm. Sonst
+                // nimmt ein Namenstreffer einer angelegten Uebung die ID nicht weg.
+                if let templateIDString, dup.id == templateID || (holder == nil && idMap[templateIDString] == nil) {
+                    idMap[templateIDString] = dup
+                }
                 skipped += 1
                 continue
             }
@@ -1011,8 +1056,11 @@ public enum DataImportService {
                 errors.append(.init(line: row.lineNumber, reason: "invalid difficulty_level or recovery_class"))
                 continue
             }
+            // Dieselbe ID zweimal, in der Datei oder schon im Bestand: beide
+            // behalten, die neue mit eigener ID.
+            let freeID = templateID.flatMap { holder != nil || insertedIDs.contains($0) ? nil : $0 }
             let t = ExerciseTemplate(
-                id: templateIDString.flatMap(UUID.init(uuidString:)) ?? UUID(),
+                id: freeID ?? UUID(),
                 name: name,
                 equipment: equipment,
                 primaryMuscle: muscle,
@@ -1030,10 +1078,24 @@ public enum DataImportService {
                 localizationKey: row.optionalString("localization_key"),
                 isSystemProvided: row.bool("is_system_provided") ?? false
             )
+            // Eigene Medien: nur Verweise, die die App selbst erzeugt haben
+            // kann. Die Dateien liegen nicht im Backup; auf demselben Geraet
+            // passt der Verweis wieder, sonst zeigt die UI kein Medium.
+            if let filename = row.optionalString("custom_media_filename"),
+               CustomExerciseMediaRules.isValidFilename(filename) {
+                t.customMediaFilename = filename
+            }
+            if let link = row.optionalString("custom_youtube_url"),
+               CustomExerciseMediaRules.isSupportedYouTubeURL(link) {
+                t.customYouTubeURL = link
+            }
             context.insert(t)
             existingIndex[name.lowercased()] = t
+            insertedIDs.insert(t.id)
             if !exportID.isEmpty { idMap[exportID] = t }
-            if let templateIDString { idMap[templateIDString] = t }
+            if let templateIDString, freeID != nil || (holder == nil && idMap[templateIDString] == nil) {
+                idMap[templateIDString] = t
+            }
             imported += 1
         }
         return (imported, skipped, errors)

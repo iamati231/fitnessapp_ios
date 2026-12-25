@@ -1,7 +1,7 @@
 import XCTest
 
-/// Audit-Fund: `runImport`s Kommentar verspricht, dass genau EIN `context.save()`
-/// Wipe und Merge atomisch committet ("schlaegt irgendetwas davor fehl, ist auf
+/// Audit-Fund: `runImport` verspricht, dass genau EIN `commit(context)` am Ende
+/// von `mergeImport` Wipe und Merge atomisch committet ("schlaegt irgendetwas davor fehl, ist auf
 /// der Platte nach wie vor der alte Stand") - das gilt aber nur, wenn SwiftData
 /// zwischendurch nicht von selbst autosaved. `ModelContext.autosaveEnabled` ist
 /// standardmaessig `true`, und `context` ist nachweislich der geteilte
@@ -43,24 +43,31 @@ final class DataImportAutosaveAtomicityTests: XCTestCase {
         ) else {
             return XCTFail("a defer must restore the original autosaveEnabled value right after disabling it")
         }
-        guard let wipeCallRange = source.range(
-            of: "try wipeAllUserData(context: context)",
+        // Wipe und Merge stehen in `mergeImport`; der Aufruf liegt im Fenster ohne Autosave.
+        guard let mergeCallRange = source.range(
+            of: "try await mergeImport(",
             range: deferRange.upperBound..<source.endIndex
         ) else {
-            return XCTFail("the wipeAllUserData call was not found after the autosave guard")
+            return XCTFail("mergeImport must be called after the autosave guard")
+        }
+        guard let wipeCallRange = source.range(
+            of: "try wipeAllUserData(context: context)",
+            range: mergeCallRange.upperBound..<source.endIndex
+        ) else {
+            return XCTFail("the wipeAllUserData call was not found in mergeImport")
         }
         guard let saveRange = source.range(
-            of: "\n        try context.save()\n",
+            of: "\n        try commit(context)\n",
             range: wipeCallRange.upperBound..<source.endIndex
         ) else {
-            return XCTFail("the context.save() call was not found after the wipe")
+            return XCTFail("the final commit was not found after the wipe")
         }
         XCTAssertTrue(
             disableRange.lowerBound < deferRange.lowerBound
-                && deferRange.upperBound < wipeCallRange.lowerBound
+                && deferRange.upperBound < mergeCallRange.lowerBound
                 && wipeCallRange.upperBound < saveRange.lowerBound,
             "autosave must be disabled (and its restore deferred) BEFORE the wipe, so that the whole "
-                + "wipe+merge window up to the final save() is covered - not just the .replace branch"
+                + "wipe+merge window up to the final save is covered - not just the .replace branch"
         )
     }
 }

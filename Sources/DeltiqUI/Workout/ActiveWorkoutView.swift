@@ -640,14 +640,15 @@ public struct ActiveWorkoutView: View {
         return String(format: String(localized: "active.finish.valueWithKm", bundle: .module), valueStr)
     }
 
-    /// Gewichtete Average-Pace ueber alle Cardio-Logs der Session.
+    /// Gewichtete Average-Pace ueber die Cardio-Logs der Session, ohne das
+    /// Gehen zum Auf- und Auslaufen (siehe `CardioPace`).
     /// `total_seconds / total_km` → korrekt auch bei unterschiedlichen
     /// Splits pro Set.
     private func formatAveragePace() -> String {
-        let totalKm = session.logs.compactMap(\.distanceKm).reduce(0.0, +)
-        let totalSec = session.logs.compactMap(\.durationSeconds).reduce(0, +)
-        guard totalKm > 0, totalSec > 0 else { return "—:——" }
-        let pace = PaceCalculator.minutesPerKm(distanceKm: totalKm, durationSeconds: totalSec)
+        guard let totals = CardioPace.totals(session.logs.map(\.paceSample), keepWalkingOnlySessions: true)
+        else { return "—:——" }
+        let pace = PaceCalculator.minutesPerKm(
+            distanceKm: totals.distanceKm, durationSeconds: totals.durationSeconds)
         // Wir wollen die "/km"-Suffix-Variante hier KOMPAKT — also Format
         // selbst kuerzen.
         guard let pace, pace > 0 else { return "—:——" }

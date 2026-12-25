@@ -767,7 +767,7 @@ struct ExerciseLibraryEditorSheet: View {
 
     private func commitYouTubeURL() {
         let trimmed = youtubeInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard isValidYouTube(trimmed) else {
+        guard CustomExerciseMediaRules.isSupportedYouTubeURL(trimmed) else {
             mediaError = String(localized: "customExercise.media.youTubeInvalid", bundle: .module)
             return
         }
@@ -778,13 +778,6 @@ struct ExerciseLibraryEditorSheet: View {
         youtubeURL = trimmed
         mediaFilename = nil
         mediaError = nil
-    }
-
-    private func isValidYouTube(_ s: String) -> Bool {
-        guard let url = URL(string: s),
-              let host = url.host?.lowercased(),
-              ["youtube.com", "www.youtube.com", "m.youtube.com"].contains(host) else { return false }
-        return url.path.hasPrefix("/shorts/")
     }
 }
 

@@ -23,6 +23,10 @@ public struct TrainingActivity: Sendable, Equatable {
     /// fehlende Werte sind unbekannt, nicht null).
     public let runningDistanceKm: Double?
     public let runningDurationSeconds: Int?
+    /// Strecke und Zeit nur fuer die Pace (siehe `CardioPace`); `nil` = die
+    /// Gesamtwerte oben, `0` = keine Pace bestimmbar.
+    public let runningPaceDistanceKm: Double?
+    public let runningPaceDurationSeconds: Int?
     public let isRunning: Bool
     /// Radfahren (oder ein anderer bekannter Nicht-Lauf-Ausdauersport).
     /// Niemals zu `runningDistanceKm` addiert (Ticket Teil 4.3).
@@ -55,11 +59,15 @@ public struct TrainingActivity: Sendable, Equatable {
         hasAmbiguousCardio: Bool,
         hasStrengthActivity: Bool,
         strengthSetCount: Int,
-        strengthVolumeKg: Double
+        strengthVolumeKg: Double,
+        runningPaceDistanceKm: Double? = nil,
+        runningPaceDurationSeconds: Int? = nil
     ) {
         self.date = date
         self.runningDistanceKm = runningDistanceKm
         self.runningDurationSeconds = runningDurationSeconds
+        self.runningPaceDistanceKm = runningPaceDistanceKm
+        self.runningPaceDurationSeconds = runningPaceDurationSeconds
         self.isRunning = isRunning
         self.isCrossTrainingOnly = isCrossTrainingOnly
         self.hasAmbiguousCardio = hasAmbiguousCardio
@@ -80,7 +88,9 @@ public struct TrainingActivity: Sendable, Equatable {
             isRunning: isRunning,
             isCrossTrainingOnly: isCrossTrainingOnly,
             hasAmbiguousCardio: hasAmbiguousCardio,
-            hasStrengthActivity: hasStrengthActivity
+            hasStrengthActivity: hasStrengthActivity,
+            runningPaceDistanceKm: runningPaceDistanceKm,
+            runningPaceDurationSeconds: runningPaceDurationSeconds
         )
     }
 }

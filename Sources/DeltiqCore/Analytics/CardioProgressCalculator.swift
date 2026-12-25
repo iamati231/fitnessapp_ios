@@ -74,7 +74,8 @@ public enum CardioProgressCalculator {
 
         let bestPace: Double? = running
             .compactMap { a -> Double? in
-                guard let dist = a.runningDistanceKm, let dur = a.runningDurationSeconds,
+                guard let dist = a.runningPaceDistanceKm ?? a.runningDistanceKm,
+                      let dur = a.runningPaceDurationSeconds ?? a.runningDurationSeconds,
                       dist > 0, dur > 0 else { return nil }
                 return (Double(dur) / 60.0) / dist
             }

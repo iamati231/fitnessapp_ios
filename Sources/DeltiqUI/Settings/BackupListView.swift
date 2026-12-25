@@ -40,7 +40,7 @@ public struct BackupListView: View {
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "backups.title", bundle: .module),
-                onBack: { dismiss() }
+                onBack: operation == .idle ? { dismiss() } : nil
             )
 
             VStack(alignment: .leading, spacing: 18) {
@@ -68,7 +68,7 @@ public struct BackupListView: View {
         // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
-        .deltiqSwipeBackEnabled()
+        .deltiqSwipeBackEnabled(operation == .idle)
         .task { reload() }
         .confirmationDialog(
             Text("backups.restore.confirm.title", bundle: .module),
@@ -255,6 +255,8 @@ public struct BackupListView: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
+                // Waehrend eines Laufs kein zweiter (Wiederherstellen oder Loeschen).
+                .disabled(operation != .idle)
                 // BL-05: Label MIT Datum, sonst liest VoiceOver nur "Mehr",
                 // ohne zu sagen, fuer welche Sicherung.
                 .accessibilityLabel(Text(String(

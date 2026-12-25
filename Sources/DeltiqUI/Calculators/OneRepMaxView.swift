@@ -55,7 +55,7 @@ public struct OneRepMaxView: View {
                 )
             }
             DeltiqControlRow(label: String(localized: "calc.oneRm.reps", bundle: .module), showsDivider: false) {
-                Stepper(value: $reps, in: 1...36) {
+                Stepper(value: $reps, in: 1...ExerciseCalculations.maxEstimationReps) {
                     Text("\(reps)")
                         .font(.system(size: 15))
                         .foregroundStyle(Color.primary)

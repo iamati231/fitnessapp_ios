@@ -174,24 +174,22 @@ public enum ExerciseAlternativeFinder {
         let allowedDifficulties = difficultiesAtOrBelow(bandCap)
             .intersection(difficultiesAtOrBelow(libSpec.difficultyLevel))
         // Pass 1: same muscle group, equipment in pool, baseline-accessible
-        if let alt = findAccessibleAlternative(muscle: libSpec.primaryMuscle,
+        if let alt = findAccessibleAlternative(replacing: libSpec,
                                                excluding: spec.name,
                                                bands: bands,
                                                equipment: equipmentPool,
                                                allowedDifficulties: allowedDifficulties,
-                                               movementPattern: libSpec.movementPattern,
                                                profile: profile,
                                                taken: taken) {
             return adjustedSpec(replacing: spec, with: alt)
         }
         // Pass 2: strict bodyweight fallback — only exercises needing NO physical item
-        if let alt = findAccessibleAlternative(muscle: libSpec.primaryMuscle,
+        if let alt = findAccessibleAlternative(replacing: libSpec,
                                                excluding: spec.name,
                                                bands: bands,
                                                equipment: [.bodyweight],
                                                strictBodyweight: true,
                                                allowedDifficulties: allowedDifficulties,
-                                               movementPattern: libSpec.movementPattern,
                                                profile: profile,
                                                taken: taken) {
             return adjustedSpec(replacing: spec, with: alt)
@@ -211,21 +209,38 @@ public enum ExerciseAlternativeFinder {
         }
     }
 
+    /// Wie `planPattern`; `nil`, wo der Katalog keine Bewegung kennt:
+    /// Aussenrotation und High Pull fuehrt er als Schulterdruecken, Rueckenuebungen
+    /// ohne Zugmuster (Pullover, Scapula Push-Up) als Isolation. Bewusst nur hier:
+    /// an der Einstufung haengt der Plan-Generator.
+    private static func substitutionPattern(_ spec: ExerciseTemplateSpec) -> PlanMovementPattern? {
+        let name = spec.name.lowercased()
+        let isPullOrRotator = spec.primaryMuscle == .shoulders
+            && (name.contains("rotation") || name.contains("high pull"))
+        let isUnannotatedBack = spec.primaryMuscle == .back && spec.movementPattern == nil
+        return isPullOrRotator || isUnannotatedBack ? nil : spec.planPattern
+    }
+
+    /// Der erste zugaengliche Ersatz in Katalog-Reihenfolge. Wechselt der die
+    /// Bewegung (aus Schulterdruecken wurde Schulterheben, aus Bankdruecken ein
+    /// Fliegender), gewinnt die passendste Uebung derselben Bewegung. Gibt es die
+    /// nicht in leicht, bleibt es beim selben Muskel, statt die Uebung (und
+    /// manchmal den ganzen Tag) zu streichen.
     private static func findAccessibleAlternative(
-        muscle: MuscleGroup,
+        replacing original: ExerciseTemplateSpec,
         excluding name: String,
         bands: BaselineBands,
         equipment: Set<Equipment>,
         strictBodyweight: Bool = false,
         allowedDifficulties: Set<DifficultyLevel>? = nil,
-        movementPattern: MovementPattern? = nil,
         profile: UserEquipmentProfile? = nil,
         taken: Set<String> = []
     ) -> ExerciseTemplateSpec? {
-        return ExerciseLibraryData.all.first {
+        let eligible = ExerciseLibraryData.all.filter {
             $0.name != name
                 && !taken.contains($0.name)
-                && $0.primaryMuscle == muscle
+                && $0.primaryMuscle == original.primaryMuscle
+                && (original.movementPattern == nil || $0.movementPattern == original.movementPattern)
                 && equipment.contains($0.equipment)
                 && !$0.isCardio
                 && ($0.effectiveBaselineMinBand == nil
@@ -234,9 +249,23 @@ public enum ExerciseAlternativeFinder {
                     // nil = noch nicht annotiert, NIE "keine Anforderung"
                     // (ExerciseTemplateSpec.swift equipmentRequirement-Doku)
                     || ($0.equipmentRequirement.map(\.requiresNoPhysicalItem) ?? false))
-                && (movementPattern == nil || $0.movementPattern == movementPattern)
                 && ExerciseEligibilityGate.isEligible($0, equipmentProfile: profile, allowedDifficulties: allowedDifficulties)
         }
+        let pattern = substitutionPattern(original)
+        let sameMovement = { (spec: ExerciseTemplateSpec) in
+            pattern != nil && substitutionPattern(spec) == pattern
+                // Ein Druecken ueber Kopf mit Koerpergewicht (Pike Push-up) laesst
+                // sich nicht leichter machen als das, was es ersetzen soll.
+                && !(spec.planPattern == .verticalPush && spec.equipment == .bodyweight)
+        }
+        guard let first = eligible.first, !sameMovement(first) else { return eligible.first }
+        // Gleich nah am Original: wer mit Gewicht trainiert, bekommt Gewicht, nicht
+        // Liegestuetze. `max` behaelt bei Gleichstand die Katalog-Reihenfolge.
+        let closeness = { (spec: ExerciseTemplateSpec) in
+            (rankScore(spec, replacing: original),
+             original.equipment != .bodyweight && spec.equipment != .bodyweight ? 1 : 0)
+        }
+        return eligible.filter(sameMovement).max { closeness($0) < closeness($1) } ?? first
     }
 
     /// UI-Ticket Punkt 3: Saetze/Wdh./Pause der ORIGINAL-Uebung duerfen nicht

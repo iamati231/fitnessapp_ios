@@ -209,11 +209,10 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
     // als "keine Anforderung" durchgehen (ExerciseTemplateSpec.swift: "nil =
     // noch nicht erfasst — KEIN Hinweis auf 'keine Voraussetzung'").
     // `findAccessibleAlternative` ist `private` und ueber den oeffentlichen
-    // `baselineSubstitute`-Pfad wegen der `.first`-Katalog-Reihenfolge nicht
-    // zuverlaessig isoliert testbar (mehrere unannotierte Bodyweight-
-    // Uebungen derselben Muskelgruppe stehen im Katalog VOR den hier
-    // zitierten Beispielen) - deshalb Source-Inspection, analog zum
-    // etablierten Muster fuer private Implementierungsdetails in dieser
+    // `baselineSubstitute`-Pfad nicht zuverlaessig isoliert testbar (mehrere
+    // unannotierte Bodyweight-Uebungen derselben Muskelgruppe konkurrieren
+    // mit den hier zitierten Beispielen) - deshalb Source-Inspection, analog
+    // zum etablierten Muster fuer private Implementierungsdetails in dieser
     // Codebase.
     private var alternativeFinderSource: String {
         get throws {
@@ -534,5 +533,136 @@ final class ExerciseAlternativeFinderTests: XCTestCase {
             replacing: original, with: ExerciseLibraryData.byName["Crunches"]!, alongside: siblings
         )
         XCTAssertEqual([adjusted.repsMin, adjusted.repsMax], [8, 12], "Sekunden-Vorgaben duerfen nicht als Wiederholungen uebernommen werden")
+    }
+
+    // MARK: - Audit S10-02: der leichtere Ersatz bleibt dieselbe Bewegung
+
+    private var veryLowBands: BaselineBands {
+        BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .unknown)
+    }
+
+    private func substituteAtVeryLow(_ name: String) -> ExerciseTemplateSpec? {
+        let spec = ExerciseSpec(name: name, sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+        return ExerciseAlternativeFinder.baselineSubstitute(
+            spec, bands: veryLowBands, equipmentPool: Set(Equipment.allCases))
+            .flatMap { ExerciseLibraryData.byName[$0.name] }
+    }
+
+    /// Vorher gewann die erste leichte Uebung desselben Muskels im Katalog:
+    /// Shrugs statt Schulterdruecken, Flys statt Bankdruecken.
+    func testBaselineSubstituteKeepsTheMovementWhenOneExists() {
+        var checked = 0
+        // Der High Pull ist ein Zug, und unannotierte Rueckenuebungen haben gar
+        // kein Muster: dort bleibt es bei der bisherigen Wahl.
+        for original in ExerciseLibraryData.all
+        where !original.isCardio && !original.isDeactivated && original.name != "Kettlebell Sumo High Pull"
+            && !(original.primaryMuscle == .back && original.movementPattern == nil) {
+            guard let substitute = substituteAtVeryLow(original.name), substitute.name != original.name
+            else { continue }
+            checked += 1
+            guard substitute.planPattern != original.planPattern else { continue }
+            let sameMovement = ExerciseLibraryData.all.filter {
+                $0.name != original.name && !$0.isCardio && !$0.name.contains("Rotation")
+                    && !($0.planPattern == .verticalPush && $0.equipment == .bodyweight)
+                    && $0.primaryMuscle == original.primaryMuscle && $0.planPattern == original.planPattern
+                    && (original.movementPattern == nil || $0.movementPattern == original.movementPattern)
+                    && ($0.effectiveBaselineMinBand.map { veryLowBands.band(for: original.primaryMuscle).meetsMinimum($0) } ?? true)
+                    && ExerciseEligibilityGate.isEligible($0, equipmentProfile: nil, allowedDifficulties: [.beginner])
+            }
+            XCTAssertEqual(sameMovement.map(\.name), [], "\(original.name) wird zu \(substitute.name)")
+        }
+        XCTAssertGreaterThan(checked, 0, "der Test muss echte Ersetzungen pruefen")
+    }
+
+    /// Gibt es die Bewegung nicht in leicht, bleibt es beim selben Muskel, statt
+    /// die Uebung zu streichen (Hueftbeuge ohne Last, Kettlebell-Snatch).
+    func testBaselineSubstituteFallsBackToTheSameMuscle() {
+        for name in ["Romanian Deadlift", "Kettlebell Snatch"] {
+            let original = ExerciseLibraryData.byName[name]
+            let substitute = substituteAtVeryLow(name)
+            XCTAssertNotNil(substitute, "\(name) faellt ersatzlos weg")
+            XCTAssertEqual(substitute?.primaryMuscle, original?.primaryMuscle, name)
+        }
+    }
+
+    /// Aussenrotation zaehlt im Katalog als Schulterdruecken, ersetzt aber
+    /// keins, und ein Pike Push-up ist nicht leichter als eine Presse: dann
+    /// bleibt die bisherige Wahl.
+    func testBaselineSubstituteForAPressWithoutALoadablePressKeepsThePreviousChoice() {
+        // Mit Kabelzug stand der Pike Push-up schon immer vorne im Katalog.
+        for (pool, previous) in [(Set<Equipment>([.dumbbell, .bodyweight]), "Lateral Raise"),
+                                 ([.cable, .bodyweight], "Pike Push-up")] {
+            for name in ["Dumbbell Shoulder Press", "Standing Overhead Press"] {
+                let press = ExerciseSpec(name: name, sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+                XCTAssertEqual(ExerciseAlternativeFinder.baselineSubstitute(
+                    press, bands: veryLowBands, equipmentPool: pool)?.name, previous, name)
+            }
+        }
+    }
+
+    /// Hinter `.isolation` steckt bei Rueckenuebungen ohne Zugmuster keine
+    /// gemeinsame Bewegung: aus dem Pullover wurde eine Schulterblatt-Uebung.
+    func testBaselineSubstituteForAPulloverIsNotAScapulaDrill() {
+        let pullover = ExerciseSpec(name: "Dumbbell Pullover", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+        XCTAssertEqual(ExerciseAlternativeFinder.baselineSubstitute(
+            pullover, bands: veryLowBands, equipmentPool: [.dumbbell, .bodyweight])?.name, "Dumbbell Deadlift")
+    }
+
+    func testBaselineSubstituteForAHighPullIsNotAPress() {
+        XCTAssertEqual(substituteAtVeryLow("Kettlebell Sumo High Pull")?.planPattern, .isolation)
+    }
+
+    /// Gleich nah am Original: wer mit Gewicht drueckt, bekommt eine Presse mit
+    /// Gewicht und nicht die Liegestuetze, die im Katalog weiter oben steht.
+    func testBaselineSubstituteForAGymPressKeepsExternalLoad() {
+        func substitute(_ name: String) -> String? {
+            let press = ExerciseSpec(name: name, sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+            return ExerciseAlternativeFinder.baselineSubstitute(
+                press, bands: veryLowBands, equipmentPool: Set(Equipment.allCases), profile: .gymFull)?.name
+        }
+        for name in ["Bench Press", "Dumbbell Bench Press", "Incline Bench Press"] {
+            XCTAssertEqual(substitute(name), "Machine Chest Press", name)
+        }
+        XCTAssertEqual(substitute("Push-Up"), "Knee Push-Up")
+    }
+
+    /// Die Smith Machine gehoert nicht zur Standard-Annahme fuer ein Studio.
+    func testBaselineSubstituteForAPressNeverAssumesASmithMachine() {
+        for name in ["Dumbbell Shoulder Press", "Standing Overhead Press"] {
+            let press = ExerciseSpec(name: name, sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+            XCTAssertEqual(ExerciseAlternativeFinder.baselineSubstitute(
+                press, bands: veryLowBands, equipmentPool: [.barbell, .bodyweight, .cable, .dumbbell, .machine],
+                profile: .gymAssumption)?.name, "Machine Shoulder Press", name)
+        }
+        for spec in ExerciseLibraryData.all where spec.name.contains("Smith") {
+            XCTAssertEqual(spec.equipmentRequirement?.referencedItems.contains(.smithMachine), true, spec.name)
+        }
+    }
+
+    /// Wechselt die erste Wahl die Bewegung, gewinnt die passendste Drueck-Variante
+    /// und nicht die naechste im Katalog: ein Pike Push-up laesst sich nicht
+    /// leichter machen als die Kurzhantelpresse, die er ersetzen soll.
+    func testBaselineSubstituteForAPressCanBeLoadedLighter() {
+        let substitute = substituteAtVeryLow("Dumbbell Shoulder Press")
+        XCTAssertEqual(substitute?.planPattern, .verticalPush)
+        XCTAssertNotEqual(substitute?.equipment, .bodyweight, substitute?.name ?? "-")
+    }
+
+    /// Eine Wahl, die schon dieselbe Bewegung war, bleibt wie bisher.
+    func testBaselineSubstituteKeepsAChoiceThatAlreadyFits() {
+        let squat = ExerciseSpec(name: "Back Squat", sets: 3, repsMin: 8, repsMax: 12, restSeconds: 60)
+        XCTAssertEqual(ExerciseAlternativeFinder.baselineSubstitute(
+            squat, bands: veryLowBands, equipmentPool: [.dumbbell, .bodyweight])?.name, "Goblet Squat")
+    }
+
+    /// Ein leerer Trainingstag blockiert die Uebernahme der Vorlage.
+    func testBaselineSubstitutionEmptiesNoTemplateDay() {
+        for template in ProgramTemplates.all {
+            let selection = PlanSelectionResolver.resolve(
+                template: template, profile: UserEquipmentProfile.gymFull,
+                context: SubstitutionContext(goal: .hypertrophy, experienceTrack: .starter)
+            ).withBaselineSubstitution(bands: veryLowBands)
+            XCTAssertFalse(selection.hasCriticalConflict, template.id)
+        }
     }
 }

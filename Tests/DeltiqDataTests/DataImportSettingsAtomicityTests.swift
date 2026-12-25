@@ -27,21 +27,17 @@ final class DataImportSettingsAtomicityTests: XCTestCase {
 
     func testSettingsImportRunsAfterContextSaveNotBeforeIt() throws {
         let source = try source
-        // Die praezise, zeilenverankerte Suche (statt eines blossen
-        // Substring-Matches) ist noetig, weil der Doc-Kommentar direkt
-        // darueber den Ausdruck selbst in Backticks als Prosa erwaehnt
-        // ("...das fruehere `try context.save()` direkt...") - ein
-        // einfacher `range(of: "try context.save()")` faende faelschlich
-        // diese Kommentarzeile statt der echten Anweisung.
-        guard let saveLine = source.range(of: "\n        try context.save()\n") else {
-            return XCTFail("the context.save() call was not found as a standalone statement")
+        // Zeilenverankert: gemeint ist der Abschluss-Commit von Wipe und Merge,
+        // nicht das Sichern vorheriger Aenderungen am Anfang von `runImport`.
+        guard let saveLine = source.range(of: "\n        try commit(context)\n") else {
+            return XCTFail("the final commit was not found as a standalone statement")
         }
         guard let settingsTickLine = source.range(of: "try await tick(\"settings.csv\") {") else {
             return XCTFail("the settings.csv tick was not found")
         }
         XCTAssertTrue(
             saveLine.upperBound <= settingsTickLine.lowerBound,
-            "settings.csv must be applied to UserDefaults AFTER context.save() succeeds, not before it - "
+            "settings.csv must be applied to UserDefaults AFTER the final commit succeeds, not before it - "
                 + "otherwise a later failure (chiefly context.save() itself) leaves UserDefaults already "
                 + "overwritten with the backup's values while the SwiftData side stays on the old state"
         )

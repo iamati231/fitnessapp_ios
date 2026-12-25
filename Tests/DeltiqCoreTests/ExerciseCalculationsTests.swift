@@ -63,4 +63,15 @@ final class ExerciseCalculationsTests: XCTestCase {
         XCTAssertEqual(ExerciseCalculations.suggestWeightForReps(current1RM: 100, targetReps: 5, barIncrement: 5),
                        85.0, accuracy: 1e-12)
     }
+
+    /// Audit S11-01: Bei vielen Wiederholungen laufen beide Formeln aus dem
+    /// Ruder (60 kg x 36 ergab ueber 1100 kg). Ab 16 gibt es keine Schaetzung.
+    func testNoEstimateAboveFifteenReps() {
+        XCTAssertEqual(ExerciseCalculations.estimate1RMAverage(weightKg: 60, reps: 15) ?? 0, 94.1, accuracy: 0.1)
+        for reps in [16, 20, 30, 36] {
+            XCTAssertNil(ExerciseCalculations.estimate1RM(weightKg: 60, reps: reps), "Epley \(reps)")
+            XCTAssertNil(ExerciseCalculations.estimate1RMBrzycki(weightKg: 60, reps: reps), "Brzycki \(reps)")
+            XCTAssertNil(ExerciseCalculations.estimate1RMAverage(weightKg: 60, reps: reps), "Mittel \(reps)")
+        }
+    }
 }

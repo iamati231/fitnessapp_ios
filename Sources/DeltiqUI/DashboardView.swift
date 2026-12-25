@@ -3546,18 +3546,19 @@ public struct DashboardView: View {
                 log.session?.persistentModelID
             }
             let points: [CardioPacePoint] = bySession.compactMap { (_, sessionLogs) -> CardioPacePoint? in
-                let totalKm = sessionLogs.compactMap(\.distanceKm).reduce(0.0, +)
-                let totalSec = sessionLogs.compactMap(\.durationSeconds).reduce(0, +)
+                let totals = CardioPace.totals(
+                    sessionLogs.map(\.paceSample), keepWalkingOnlySessions: true)
                 // session.startTime statt log.date — selber
                 // Bugfix-Pattern wie im Compound-Chart oben (siehe
                 // ausführlicher Kommentar dort).
                 let representativeDate = sessionLogs.first?.session?.startTime
                                        ?? sessionLogs.map(\.date).min()
-                guard totalKm > 0, totalSec > 0,
-                      let pace = PaceCalculator.minutesPerKm(distanceKm: totalKm, durationSeconds: totalSec),
+                guard let totals,
+                      let pace = PaceCalculator.minutesPerKm(
+                          distanceKm: totals.distanceKm, durationSeconds: totals.durationSeconds),
                       let date = representativeDate
                 else { return nil }
-                return CardioPacePoint(date: date, paceMinPerKm: pace, distanceKm: totalKm)
+                return CardioPacePoint(date: date, paceMinPerKm: pace, distanceKm: totals.distanceKm)
             }
             .sorted { $0.date < $1.date }
             guard points.count >= 2 else { return nil }

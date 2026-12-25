@@ -207,7 +207,8 @@ public struct PRHistoryView: View {
                 equipment: entry.cardioEquipment
             )
         }
-        let templatesByID = Dictionary(uniqueKeysWithValues: allTemplates.map { ($0.id, $0) })
+        // Doppelte IDs koennen aus frueheren Importen stammen; kein Absturz.
+        let templatesByID = Dictionary(allTemplates.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return byExercise.compactMap { (key, rows) -> ExerciseTrophyGroup? in
             guard !rows.isEmpty else { return nil }
             let sorted = rows.sorted { $0.date > $1.date }
