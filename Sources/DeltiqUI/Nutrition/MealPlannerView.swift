@@ -61,6 +61,17 @@ public struct MealPlannerView: View {
         recipeCatalog.first { $0.id == assignment.recipeID }
     }
 
+    private func restrictions(for recipe: Recipe) -> [RecipeRestriction] {
+        userProfile?.nutritionPreferences.restrictions(violatedBy: recipe) ?? []
+    }
+
+    private func recipeName(_ recipeID: String) -> String {
+        guard let recipe = recipeCatalog.first(where: { $0.id == recipeID }) else {
+            return String(localized: "nutrition.mealPlanner.recipe.unknown", bundle: .module)
+        }
+        return String(localized: String.LocalizationValue(recipe.nameKey), bundle: .module)
+    }
+
     private func nutrients(for assignment: PlannedMealAssignment) -> NutrientValues? {
         guard let r = recipe(for: assignment) else { return nil }
         if case .success(let v) = RecipeNutritionCalculator.nutrients(for: r, catalog: foodCatalog, portionMultiplier: assignment.portionMultiplier) {
@@ -423,6 +434,7 @@ public struct MealPlannerView: View {
         let swipeX = cardSwipeOffset[assignmentID] ?? 0
         let r = recipe(for: assignment)
         let n = nutrients(for: assignment)
+        let violated = r.map { restrictions(for: $0) } ?? []
         return VStack(spacing: 0) {
             ZStack(alignment: .trailing) {
                 Button {
@@ -491,6 +503,22 @@ public struct MealPlannerView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.plain)
+
+                    if !violated.isEmpty {
+                        VStack(alignment: .leading, spacing: 0) {
+                            RecipeRestrictionNotice(restrictions: violated)
+                            Button {
+                                replacingAssignment = assignment
+                            } label: {
+                                Label(String(localized: "mealPlanner.action.swap", bundle: .module), systemImage: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Color.deltiqOrange)
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 14)
+                    }
 
                     portionStepper(for: assignment)
                         .padding(.horizontal, 14)
@@ -885,11 +913,20 @@ public struct MealPlannerView: View {
                                     }
                                 }
                                 .font(.system(size: 14))
+                                restrictionDetail(for: change)
+                                if change.recipeChanged {
+                                    Text(String(
+                                        format: String(localized: "mealPlanner.optimize.replacement", bundle: .module),
+                                        recipeName(change.proposedRecipeID)
+                                    ))
+                                    .font(.system(size: 14))
+                                }
                             }
                         }
                     }
                 }
-                if !proposal.hasChanges {
+                keptViolationsSection(proposal)
+                if !proposal.hasChanges && !proposal.changes.contains(where: \.lacksReplacement) {
                     Section {
                         Text("mealPlanner.optimize.noChange", bundle: .module)
                             .font(.callout)
@@ -915,6 +952,39 @@ public struct MealPlannerView: View {
                     }
                     .disabled(!proposal.hasChanges)
                 }
+            }
+        }
+    }
+
+    /// Unpassende Rezepte ohne Ersatz und ohne sonstige Änderung bleiben sichtbar.
+    @ViewBuilder
+    private func keptViolationsSection(_ proposal: OptimizedPlanProposal) -> some View {
+        let kept = proposal.changes.filter { $0.lacksReplacement && !$0.hasChange }
+        if !kept.isEmpty {
+            Section {
+                ForEach(kept) { change in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(String(localized: String.LocalizationValue(change.mealType.localizationKey), bundle: .module))
+                            .font(.caption)
+                            .foregroundStyle(Color.Deltiq.textSecondary)
+                        restrictionDetail(for: change)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Der Hinweis gilt dem jetzigen Rezept, deshalb steht dessen Name davor.
+    @ViewBuilder
+    private func restrictionDetail(for change: OptimizedPlanProposal.SlotChange) -> some View {
+        if !change.restrictions.isEmpty {
+            Text(recipeName(change.currentRecipeID))
+                .font(.system(size: 14))
+            RecipeRestrictionNotice(restrictions: change.restrictions)
+            if change.lacksReplacement {
+                Text("mealPlanner.optimize.restriction.noAlternative", bundle: .module)
+                    .font(.caption)
+                    .foregroundStyle(Color.Deltiq.textSecondary)
             }
         }
     }

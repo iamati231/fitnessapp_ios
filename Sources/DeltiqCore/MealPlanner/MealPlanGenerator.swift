@@ -130,23 +130,7 @@ public enum MealPlanGenerator {
         preferences: UserNutritionPreferences
     ) -> [Recipe] {
         catalog.filter { recipe in
-            guard recipe.mealTypes.contains(mealType) else { return false }
-            guard !preferences.excludedRecipeIDs.contains(recipe.id) else { return false }
-            guard matchesDietaryStyle(recipe, style: preferences.dietaryStyle) else { return false }
-
-            if preferences.requiresHalal {
-                guard !recipe.dietaryTags.contains(.containsPork),
-                      !recipe.dietaryTags.contains(.containsAlcohol) else { return false }
-            }
-
-            if preferences.hasAllergenFilter {
-                // allergenVerified=false → unbekannter Status → immer ausschließen
-                guard recipe.allergenVerified else { return false }
-                for allergen in preferences.allergenExclusions {
-                    if recipe.allergens.contains(allergen) { return false }
-                }
-            }
-            return true
+            recipe.mealTypes.contains(mealType) && preferences.restrictions(violatedBy: recipe).isEmpty
         }
     }
 

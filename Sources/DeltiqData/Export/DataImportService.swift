@@ -38,8 +38,9 @@ public enum DataImportStrategy: String, Sendable, CaseIterable {
     /// natürliche Schlüssel (date+name etc.) und überspringt sie — keine
     /// bestehenden Workouts, Rekorde, Messungen oder Pläne werden gelöscht
     /// oder verändert. Ausnahmen: Profil und App-Einstellungen werden mit den
-    /// Werten aus dem Archiv überschrieben, und Pläne werden immer als neue
-    /// Pläne angelegt.
+    /// Werten aus dem Archiv überschrieben (die Ernährungsfilter dabei nie
+    /// gelockert), und Pläne werden immer als neue Pläne angelegt. Essenspläne
+    /// kommen nur für Tage dazu, die noch keine Mahlzeiten haben.
     case appendOnly
 
     /// Destruktiv. Löscht ALLE User-Daten (Profile, Workouts, Logs, Maße,
@@ -358,12 +359,16 @@ public enum DataImportService {
         // selbst autosaved — `context` ist der geteilte App-weite
         // mainContext (siehe DataImportView/BackupListView), dessen
         // `autosaveEnabled` standardmaessig `true` ist. Waehrend des
-        // gesamten Wipe+Merge-Fensters (mehrsekuendig, 16 `Task.yield()`-
+        // gesamten Wipe+Merge-Fensters (mehrsekuendig, 18 `Task.yield()`-
         // Punkte) deaktivieren, damit kein Zwischenstand vor dem finalen
         // `context.save()` committet werden kann.
         let wasAutosaveEnabled = context.autosaveEnabled
         context.autosaveEnabled = false
         defer { context.autosaveEnabled = wasAutosaveEnabled }
+
+        // Ernaehrungsfilter VOR dem Wipe merken: aeltere Sicherungen haben die
+        // Spalten nicht, und Ergaenzen darf die Filter nie lockern.
+        let previousFilters = try context.fetch(FetchDescriptor<UserBodyProfile>()).first?.nutritionFilterFields
 
         // 4) ERST JETZT — nach voll-validiertem ZIP — dürfen wir die
         //    bestehenden Daten anfassen.
@@ -391,9 +396,11 @@ public enum DataImportService {
             "periodic_checkins.csv",
             "meals.csv",
             "custom_food_catalog.csv",
+            "daily_meal_plans.csv",
             "plan_days.csv",
             "workouts.csv",
             "meal_items.csv",
+            "planned_meal_assignments.csv",
             "plan_exercises.csv",
             "workout_sets.csv",
             "personal_records.csv",
@@ -423,6 +430,9 @@ public enum DataImportService {
                 let (ok, dup, errs) = try importProfile(csv: csv, context: context)
                 imported["profile.csv"] = ok; skipped["profile.csv"] = dup
                 errorBuffer.append(file: "profile.csv", errors: errs)
+                try restoreNutritionFilters(
+                    csv: csv, previous: previousFilters,
+                    replacing: strategy == .replace, context: context)
             }
         }
         try await tick("gear.csv") {
@@ -482,6 +492,13 @@ public enum DataImportService {
                 errorBuffer.append(file: "custom_food_catalog.csv", errors: errs)
             }
         }
+        try await tick("daily_meal_plans.csv") {
+            if let csv = files["daily_meal_plans.csv"] {
+                let (ok, dup, errs) = try importDailyMealPlans(csv: csv, context: context, idMap: &idMap)
+                imported["daily_meal_plans.csv"] = ok; skipped["daily_meal_plans.csv"] = dup
+                errorBuffer.append(file: "daily_meal_plans.csv", errors: errs)
+            }
+        }
 
         // 5) PASS 2 — Objekte mit FKs in Pass-1.
         try await tick("plan_days.csv") {
@@ -503,6 +520,13 @@ public enum DataImportService {
                 let (ok, dup, errs) = try importMealItems(csv: csv, context: context, idMap: idMap)
                 imported["meal_items.csv"] = ok; skipped["meal_items.csv"] = dup
                 errorBuffer.append(file: "meal_items.csv", errors: errs)
+            }
+        }
+        try await tick("planned_meal_assignments.csv") {
+            if let csv = files["planned_meal_assignments.csv"] {
+                let (ok, dup, errs) = importPlannedMealAssignments(csv: csv, context: context, idMap: idMap)
+                imported["planned_meal_assignments.csv"] = ok; skipped["planned_meal_assignments.csv"] = dup
+                errorBuffer.append(file: "planned_meal_assignments.csv", errors: errs)
             }
         }
 
@@ -547,7 +571,7 @@ public enum DataImportService {
         // (z.B. `context.save()` selbst) unveraendert auf dem alten Stand
         // bleibt - ein inkonsistenter Mischzustand. `importSettings` haengt
         // an keinem `idMap`/`context`, die Reihenfolge relativ zu den
-        // uebrigen 15 Dateien ist beliebig.
+        // uebrigen 17 Dateien ist beliebig.
         try await tick("settings.csv") {
             if let csv = files["settings.csv"] {
                 // App-Einstellungen (Reminder, kg/lbs, Theme, ...).
@@ -841,6 +865,20 @@ public enum DataImportService {
             break
         }
         return (imported, 0, errors)
+    }
+
+    /// Setzt die Ernaehrungsfilter nach `importProfile` (erste Profil-Zeile, kein eigenes `save()`).
+    private static func restoreNutritionFilters(
+        csv: Data,
+        previous: NutritionFilterFields?,
+        replacing: Bool,
+        context: ModelContext
+    ) throws {
+        let text = String(data: csv, encoding: .utf8) ?? ""
+        guard let row = (try? CSVReader(text))?.rows().first,
+              let profile = try context.fetch(FetchDescriptor<UserBodyProfile>()).first else { return }
+        profile.nutritionFilterFields = NutritionFilterFields.afterImport(
+            previous: previous, row: row, replacing: replacing)
     }
 
     // MARK: - Pass 1: Settings
@@ -1424,6 +1462,76 @@ public enum DataImportService {
             existingIDs.insert(catalogID)
             imported += 1
         }
+        return (imported, skipped, errors)
+    }
+
+    // MARK: - Essenspläne (Plan in Pass 1, Zuweisungen in Pass 2)
+
+    private static func importDailyMealPlans(
+        csv: Data,
+        context: ModelContext,
+        idMap: inout [String: AnyObject]
+    ) throws -> (Int, Int, [RowError]) {
+        let text = String(data: csv, encoding: .utf8) ?? ""
+        let reader: CSVReader
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
+
+        // Schluessel ist der gespeicherte Zeitpunkt: Darueber findet die App den Plan.
+        var occupied: Set<Date> = []
+        var plans: [Date: DailyMealPlan] = [:]
+        for plan in try context.fetch(FetchDescriptor<DailyMealPlan>()) {
+            if plan.assignments.isEmpty { plans[plan.date] = plan } else { occupied.insert(plan.date) }
+        }
+
+        let result = MealPlanCSV.planRows(reader, occupied: occupied)
+        for row in result.rows {
+            // Ein leerer Plan desselben Zeitpunkts wird gefuellt, damit je Tag einer bleibt.
+            let plan: DailyMealPlan
+            if let existing = plans[row.date] {
+                plan = existing
+            } else {
+                plan = DailyMealPlan(date: row.date)
+                context.insert(plan)
+                plans[row.date] = plan
+            }
+            // Der Init rundet auf den Tagesbeginn der jetzigen Zeitzone - gesetzt wird danach.
+            plan.date = row.date
+            plan.generatorWarning = row.generatorWarning
+            plan.isManuallyAdjusted = row.isManuallyAdjusted
+            if !row.exportID.isEmpty { idMap[row.exportID] = plan }
+        }
+        let errors = result.issues.map { RowError(line: $0.line, reason: $0.reason) }
+        return (result.rows.count, result.skipped, errors)
+    }
+
+    private static func importPlannedMealAssignments(
+        csv: Data,
+        context: ModelContext,
+        idMap: [String: AnyObject]
+    ) -> (Int, Int, [RowError]) {
+        let text = String(data: csv, encoding: .utf8) ?? ""
+        let reader: CSVReader
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
+
+        let result = MealPlanCSV.mealRows(reader)
+        var imported = 0
+        var skipped = 0
+        for row in result.rows {
+            // Ohne Plan: der Tag war schon belegt, oder die Zuweisung ist verwaist.
+            guard let plan = idMap[row.planExportID] as? DailyMealPlan else {
+                skipped += 1
+                continue
+            }
+            let assignment = PlannedMealAssignment(
+                recipeID: row.recipeID,
+                mealType: row.mealType,
+                portionMultiplier: row.portionMultiplier
+            )
+            context.insert(assignment)
+            assignment.plan = plan
+            imported += 1
+        }
+        let errors = result.issues.map { RowError(line: $0.line, reason: $0.reason) }
         return (imported, skipped, errors)
     }
 

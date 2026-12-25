@@ -16,10 +16,14 @@ public struct OptimizedPlanProposal: Sendable, Identifiable {
         public let currentNutrients: NutrientValues?
         /// Nährwerte des vorgeschlagenen Rezepts bei vorgeschlagenem Portionsfaktor.
         public let proposedNutrients: NutrientValues?
+        /// Ernährungsfilter, gegen die das aktuelle Rezept verstößt; leer = passt.
+        public let restrictions: [RecipeRestriction]
 
         public var recipeChanged: Bool { currentRecipeID != proposedRecipeID }
         public var multiplierChanged: Bool { currentMultiplier != proposedMultiplier }
         public var hasChange: Bool { recipeChanged || multiplierChanged }
+        /// Unpassendes Rezept, für das sich kein Ersatz findet.
+        public var lacksReplacement: Bool { !restrictions.isEmpty && !recipeChanged }
     }
 
     public let changes: [SlotChange]
@@ -40,7 +44,9 @@ public enum OptimizationError: Error, Equatable {
 /// Deterministischer Tagesplan-Optimierer. Pure-function ohne SwiftData-Abhängigkeit.
 ///
 /// Passt Portionsfaktoren uniform an, um Kalorien- und Makroziele zu erreichen.
-/// Schlägt Rezeptalternativen vor, wenn ein Slot keine berechenbaren Nährwerte hat.
+/// Schlägt Rezeptalternativen vor, wenn ein Slot keine berechenbaren Nährwerte hat
+/// oder sein Rezept gegen die Ernährungsfilter verstößt. Ein unpassendes Rezept ohne
+/// Ersatz bekommt nie eine größere Portion.
 ///
 /// OFF-01: Unbekannte Nährwerte bleiben unbekannt. Sie fließen nicht als 0 in
 /// die Skalierungsberechnung ein. Fehlende Dimensionen erzeugen eine Warnung.
@@ -75,59 +81,61 @@ public enum MealPlanOptimizer {
             let mealType: MealType
             let originalMultiplier: Double
             let currentNutrients: NutrientValues?  // nil wenn original unberechenbar
+            /// Grundlage der Skalierung: bei einem Tausch wegen Filterverstoß der Ersatz,
+            /// sonst `currentNutrients`.
+            let basisNutrients: NutrientValues?
+            let restrictions: [RecipeRestriction]
+        }
+
+        func nutrients(_ recipeID: String, _ multiplier: Double) -> NutrientValues? {
+            guard let recipe = recipeByID[recipeID] else { return nil }
+            return try? RecipeNutritionCalculator.nutrients(
+                for: recipe, catalog: foodCatalog, portionMultiplier: multiplier).get()
         }
 
         var resolvedSlots: [ResolvedSlot] = []
         for a in assignments {
-            let currentNutrients: NutrientValues?
-            if let recipe = recipeByID[a.recipeID],
-               case .success(let n) = RecipeNutritionCalculator.nutrients(
-                   for: recipe, catalog: foodCatalog, portionMultiplier: a.portionMultiplier) {
-                currentNutrients = n
-            } else {
-                currentNutrients = nil
-            }
+            let currentNutrients = nutrients(a.recipeID, a.portionMultiplier)
+            let restrictions = recipeByID[a.recipeID].map { preferences.restrictions(violatedBy: $0) } ?? []
+            var swapID = a.recipeID
 
-            if currentNutrients != nil {
-                resolvedSlots.append(ResolvedSlot(
-                    originalRecipeID: a.recipeID, resolvedRecipeID: a.recipeID,
-                    mealType: a.mealType, originalMultiplier: a.portionMultiplier,
-                    currentNutrients: currentNutrients
-                ))
-            } else {
+            if currentNutrients == nil || !restrictions.isEmpty {
                 let eligible = MealPlanGenerator.eligibleRecipes(
                     in: recipeCatalog, for: a.mealType, preferences: preferences)
                     .filter { $0.id != a.recipeID }
                 let fresh = eligible.filter { !assignedIDs.contains($0.id) }
-                let pool = fresh.isEmpty ? eligible : fresh
-                var swapID = a.recipeID
-                for candidate in pool {
-                    if case .success = RecipeNutritionCalculator.nutrients(
-                        for: candidate, catalog: foodCatalog, portionMultiplier: 1.0) {
-                        swapID = candidate.id
-                        break
-                    }
+                // Wegen eines Filterverstoßes nie auf ein schon geplantes Rezept tauschen:
+                // `applyOptimization` findet die Zuweisung über (mealType, recipeID).
+                let pool = fresh.isEmpty && restrictions.isEmpty ? eligible : fresh
+                if let candidate = pool.first(where: { nutrients($0.id, 1.0) != nil }) {
+                    swapID = candidate.id
                 }
                 // Modul-17-Fix: frisch gewaehlten Swap sofort als belegt markieren,
                 // sonst schlagen zwei gleichzeitig unloesbare Slots desselben
                 // mealType dasselbe Ersatzrezept doppelt vor (vgl. MealPlanGenerator.generate()).
                 assignedIDs.insert(swapID)
-                resolvedSlots.append(ResolvedSlot(
-                    originalRecipeID: a.recipeID, resolvedRecipeID: swapID,
-                    mealType: a.mealType, originalMultiplier: a.portionMultiplier,
-                    currentNutrients: nil
-                ))
             }
+
+            // Ein unberechenbarer Slot bleibt unbekannt, auch wenn er ersetzt wird.
+            let basisNutrients = currentNutrients == nil || swapID == a.recipeID
+                ? currentNutrients
+                : nutrients(swapID, a.portionMultiplier)
+
+            resolvedSlots.append(ResolvedSlot(
+                originalRecipeID: a.recipeID, resolvedRecipeID: swapID,
+                mealType: a.mealType, originalMultiplier: a.portionMultiplier,
+                currentNutrients: currentNutrients, basisNutrients: basisNutrients,
+                restrictions: restrictions
+            ))
         }
 
         // Schritt 2: Aktuelle Tagessumme aus allen Slots. Ein unaufloesbarer
         // Slot (currentNutrients == nil) traegt als voll-unbekannter Platzhalter
         // bei statt zu entfallen - sonst wuerde er stillschweigend wie 0 gezaehlt,
         // was dem OFF-01-Vertrag oben widerspricht (Audit-Fund Modul 17).
-        let slotNutrients = resolvedSlots.map {
-            $0.currentNutrients ?? NutrientValues(kcal: .unknown, proteinG: .unknown, carbsG: .unknown, fatG: .unknown)
-        }
-        let currentTotals = NutrientValues.sum(slotNutrients)
+        let unknown = NutrientValues(kcal: .unknown, proteinG: .unknown, carbsG: .unknown, fatG: .unknown)
+        let currentTotals = NutrientValues.sum(resolvedSlots.map { $0.currentNutrients ?? unknown })
+        let basisTotals = NutrientValues.sum(resolvedSlots.map { $0.basisNutrients ?? unknown })
         let hasUnresolvableSlots = resolvedSlots.contains { $0.currentNutrients == nil }
 
         // Schritt 3: Gewichteten Skalierungsfaktor berechnen.
@@ -136,19 +144,19 @@ public enum MealPlanOptimizer {
         var hasUnknownDimensions = false
 
         if let goal = calorieGoal {
-            if let v = currentTotals.kcal.value, v > 0 { multipliers.append((Double(goal) / v, 1.0)) }
+            if let v = basisTotals.kcal.value, v > 0 { multipliers.append((Double(goal) / v, 1.0)) }
             else { hasUnknownDimensions = true }
         }
         if let goal = proteinGoal {
-            if let v = currentTotals.proteinG.value, v > 0 { multipliers.append((goal / v, 1.0)) }
+            if let v = basisTotals.proteinG.value, v > 0 { multipliers.append((goal / v, 1.0)) }
             else { hasUnknownDimensions = true }
         }
         if let goal = carbGoal {
-            if let v = currentTotals.carbsG.value, v > 0 { multipliers.append((goal / v, 0.5)) }
+            if let v = basisTotals.carbsG.value, v > 0 { multipliers.append((goal / v, 0.5)) }
             else { hasUnknownDimensions = true }
         }
         if let goal = fatGoal {
-            if let v = currentTotals.fatG.value, v > 0 { multipliers.append((goal / v, 0.5)) }
+            if let v = basisTotals.fatG.value, v > 0 { multipliers.append((goal / v, 0.5)) }
             else { hasUnknownDimensions = true }
         }
 
@@ -167,13 +175,14 @@ public enum MealPlanOptimizer {
                     currentMultiplier: slot.originalMultiplier,
                     proposedMultiplier: slot.originalMultiplier,
                     currentNutrients: slot.currentNutrients,
-                    proposedNutrients: slot.currentNutrients
+                    proposedNutrients: slot.basisNutrients,
+                    restrictions: slot.restrictions
                 )
             }
             return .success(OptimizedPlanProposal(
                 changes: unchangedChanges,
                 currentTotals: currentTotals,
-                proposedTotals: currentTotals,
+                proposedTotals: basisTotals,
                 warning: "Nährwertangaben unvollständig: Portionsskalierung nicht möglich."
             ))
         }
@@ -195,19 +204,16 @@ public enum MealPlanOptimizer {
 
         for slot in resolvedSlots {
             let rawProposed = slot.originalMultiplier * rawScaleFactor
-            let proposed = min(max((rawProposed / 0.5).rounded() * 0.5, 0.5), 5.0)
-
-            var proposedNutrients: NutrientValues? = nil
-            if let recipe = recipeByID[slot.resolvedRecipeID],
-               case .success(let n) = RecipeNutritionCalculator.nutrients(
-                   for: recipe, catalog: foodCatalog, portionMultiplier: proposed) {
-                proposedNutrients = n
+            var proposed = min(max((rawProposed / 0.5).rounded() * 0.5, 0.5), 5.0)
+            // Unpassendes Rezept ohne Ersatz: nie mehr davon vorschlagen als schon geplant.
+            if !slot.restrictions.isEmpty && slot.resolvedRecipeID == slot.originalRecipeID {
+                proposed = min(proposed, slot.originalMultiplier)
             }
+
+            let proposedNutrients = nutrients(slot.resolvedRecipeID, proposed)
             // Wie in Schritt 2: ein nicht aufloesbarer Slot traegt als
             // voll-unbekannter Platzhalter bei statt zu entfallen (Modul 17).
-            proposedComponents.append(
-                proposedNutrients ?? NutrientValues(kcal: .unknown, proteinG: .unknown, carbsG: .unknown, fatG: .unknown)
-            )
+            proposedComponents.append(proposedNutrients ?? unknown)
 
             changes.append(OptimizedPlanProposal.SlotChange(
                 mealType: slot.mealType,
@@ -216,7 +222,8 @@ public enum MealPlanOptimizer {
                 currentMultiplier: slot.originalMultiplier,
                 proposedMultiplier: proposed,
                 currentNutrients: slot.currentNutrients,
-                proposedNutrients: proposedNutrients
+                proposedNutrients: proposedNutrients,
+                restrictions: slot.restrictions
             ))
         }
 
