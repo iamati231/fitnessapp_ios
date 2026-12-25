@@ -149,11 +149,11 @@ public enum TrainingDayContentSnapshotWriter {
         return true
     }
 
-    /// Gegenstück zu `recordAdHocExerciseAdded` — entfernt GENAU den
-    /// Eintrag, dessen `orderIndex` dem der übergebenen (noch nicht
-    /// gelöschten!) `Exercise` entspricht. Aufrufer übergibt die Übung VOR
-    /// dem eigentlichen `context.delete(exercise)`. Gleiche Guards wie
-    /// `recordAdHocExerciseAdded`.
+    /// Gegenstück zu `recordAdHocExerciseAdded` — entfernt GENAU EINEN
+    /// Eintrag zur übergebenen (noch nicht gelöschten!) `Exercise`, gesucht wie im
+    /// `SessionContentResolver`: erst `instanceID`, sonst Vorlage und Position.
+    /// Aufrufer übergibt die Übung VOR dem eigentlichen `context.delete(exercise)`.
+    /// Gleiche Guards wie `recordAdHocExerciseAdded`.
     @discardableResult
     public static func recordAdHocExerciseRemoved(
         _ exercise: Exercise,
@@ -164,7 +164,14 @@ public enum TrainingDayContentSnapshotWriter {
               case .available(let existing) = session.contentSnapshotState
         else { return false }
 
-        let exercises = existing.exercises.filter { $0.orderIndex != exercise.orderIndex }
+        // Erst ueber die Identitaet: Bestand kann eine Positionsnummer doppelt tragen.
+        // Ohne Treffer (Backup-Restore vergibt neue Kennungen) Vorlage und Position.
+        var exercises = existing.exercises
+        let index = exercise.instanceID.flatMap { id in exercises.firstIndex { $0.instanceID == id } }
+            ?? exercises.firstIndex {
+                $0.orderIndex == exercise.orderIndex && $0.exerciseTemplateID == exercise.exerciseTemplateID
+            }
+        if let index { exercises.remove(at: index) }
         let updated = existing.withExercises(exercises)
         guard let json = updated.encodedJSON() else { return false }
 

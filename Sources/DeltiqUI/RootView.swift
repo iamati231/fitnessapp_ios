@@ -106,6 +106,15 @@ public struct RootView: View {
             // per Tipp auf die Live Activity geoeffnet) bleibt unberuehrt.
             TimedWorkoutBackground.shared.endOrphans()
 
+            // Audit S6-01: Pausenstaende beendeter oder verworfener Trainings wegraeumen. Nicht im
+            // Notfall-Store: dort waere "nichts offen" falsch und ein laufender Stand ginge verloren.
+            if SharedStore.health == .ok || SharedStore.health == .legacyStoreOnly,
+               let open = try? modelContext.fetch(
+                   FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.isCompleted == false })
+               ) {
+                WorkoutPauseStore.prune(keeping: open.map(\.startTime))
+            }
+
             // Refresh per-launch availability for native integrations. Both checks
             // are cheap; both are no-ops when their frameworks aren't present.
             await healthKit.refreshAuthorizationStatus()
@@ -230,21 +239,19 @@ public struct RootView: View {
     /// User hat in der Live-Activity getappt → wir wollen ihn in
     /// die laufende Session zurueck navigieren. Pfad:
     ///   1. Swap zur Plan-Tab (`selectedTab = .plan`).
-    ///   2. Wenn eine offene Session existiert (`isCompleted == false`),
-    ///      `ActiveSessionRoute` auf den workoutPath pushen — die
-    ///      Navigation-Destination in WorkoutRootView nimmt von dort uebernommen.
-    ///   3. Wenn keine offene Session da ist (z.B. App-Cold-Start aus alter
-    ///      Live-Activity nach Crash), bleiben wir auf der Plan-Liste.
+    ///   2. Wenn eine offene Session existiert (`isCompleted == false`), zu ihrem
+    ///      Player. Liegt er schon im Stapel, bleibt er stehen (Audit S1-02).
+    ///   3. Ohne offene Session (z.B. App-Cold-Start aus alter Live-Activity nach
+    ///      Crash, oder Tap kurz nach dem Abschluss) bleibt der Stapel, wie er ist.
     private func handleOpenActiveWorkout() {
         navigation.selectedTab = .plan
-        navigation.workoutPath = NavigationPath()
         var descriptor = FetchDescriptor<WorkoutSession>(
             predicate: #Predicate { $0.isCompleted == false && $0.isRestDay == false },
             sortBy: [SortDescriptor(\.startTime, order: .reverse)]
         )
         descriptor.fetchLimit = 1
         if let session = try? modelContext.fetch(descriptor).first {
-            navigation.workoutPath.append(ActiveSessionRoute(session: session))
+            navigation.showPlayer(for: session)
         }
     }
 

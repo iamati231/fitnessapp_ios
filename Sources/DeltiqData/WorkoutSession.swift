@@ -402,4 +402,15 @@ public final class WorkoutSession {
         )
     }
 }
+
+public extension WorkoutSession {
+    /// Verwerfen: `logs` ist `.nullify`, die Saetze muessen ausdruecklich mit, sonst zaehlen sie
+    /// als verwaiste Zeilen weiter (Audit S5-02). Speichert nicht.
+    func deleteWithLogs(in context: ModelContext) {
+        for log in Array(logs) {
+            context.delete(log)
+        }
+        context.delete(self)
+    }
+}
 #endif

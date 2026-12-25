@@ -37,11 +37,13 @@ extension WorkoutSession {
         // Erzeugungspfad `startAdHocWorkout`, aber jeder Pfad setzt das Flag
         // korrekt (`isAdHoc: day.plan == nil`) —, plus ein Name-Guard für
         // ganz alten Bestand, dem das Flag evtl. fehlt.
-        if isAdHoc || isLegacyAdHocName {
-            return String(localized: "session.adHoc.dayName", bundle: .module)
-        }
-        if let day {
-            return day.displayName
+        let adHocName = String(localized: "session.adHoc.dayName", bundle: .module)
+        if isAdHoc { return adHocName }
+        // Audit S1-01: nur ueber `liveDay`, `day` kann auf eine geloeschte Zeile zeigen.
+        let live = liveDay
+        if isLegacyAdHocName(liveDayName: live?.name) { return adHocName }
+        if let live {
+            return live.displayName
         }
         if let snapshot = dayName, !snapshot.isEmpty {
             return snapshot
@@ -51,9 +53,9 @@ extension WorkoutSession {
 
     /// Fängt ganz alten Bestand ab, dessen `isAdHoc`-Flag evtl. nicht
     /// gesetzt ist, der aber den hartcodierten DE-Ad-hoc-Namen trägt.
-    private var isLegacyAdHocName: Bool {
+    private func isLegacyAdHocName(liveDayName: String?) -> Bool {
         let legacy: Set<String> = ["Spontanes Workout", "Spontanes Training"]
-        if let n = day?.name, legacy.contains(n) { return true }
+        if let n = liveDayName, legacy.contains(n) { return true }
         if let n = dayName, legacy.contains(n) { return true }
         return false
     }

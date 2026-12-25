@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
+import SwiftData
 import DeltiqCore
 import DeltiqData
 
@@ -17,7 +18,22 @@ import DeltiqData
 @Observable
 public final class AppNavigation {
     public var selectedTab: AppTab = .dashboard
-    public var workoutPath = NavigationPath()
+    /// Mit eigenem Setter: faellt der gemerkte Player aus dem Stapel (Zurueck, Reset,
+    /// Neuaufbau), wird er vergessen.
+    public var workoutPath: NavigationPath {
+        get { storedWorkoutPath }
+        set {
+            if newValue.count < playerDepth {
+                playerSession = nil
+                playerDepth = 0
+            }
+            storedWorkoutPath = newValue
+        }
+    }
+    private var storedWorkoutPath = NavigationPath()
+    /// Audit S1-02: das Training, dessen Player im Stapel liegt, und seine Position darin.
+    @ObservationIgnored private var playerSession: WorkoutSession?
+    @ObservationIgnored private var playerDepth = 0
 
     /// DEL-212, main-navigation Plan Task 3 (2026-10-22): NavigationPath der
     /// Settings-("Mehr")-Tab-NavigationStack, unter der `CalculatorsView`
@@ -36,6 +52,23 @@ public final class AppNavigation {
 
     public func triggerScrollToTop(for tab: AppTab) {
         scrollToTopTrigger[tab] = UUID()
+    }
+
+    /// Vom Player-Ziel in `WorkoutRootView` gerufen.
+    func playerDidAppear(_ session: WorkoutSession) {
+        playerSession = session
+        playerDepth = storedWorkoutPath.count
+    }
+
+    /// Zum Player dieses Trainings. Liegt er schon im Stapel, bleibt er stehen - ein Neuaufbau
+    /// verloere Satzpause, Pausenstand und Teilrunde. `parents` sind die Ziele darunter.
+    func showPlayer(for session: WorkoutSession, parents: (inout NavigationPath) -> Void = { _ in }) {
+        selectedTab = .plan
+        if let shown = playerSession,
+           shown === session || shown.persistentModelID == session.persistentModelID { return }
+        workoutPath = NavigationPath()
+        parents(&workoutPath)
+        workoutPath.append(ActiveSessionRoute(session: session))
     }
 
     /// Pop the workout stack to its root and switch to the dashboard. Used by

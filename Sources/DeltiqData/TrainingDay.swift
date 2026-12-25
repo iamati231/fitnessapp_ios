@@ -121,6 +121,12 @@ public final class TrainingDay {
         exercises.filter { !$0.isArchived }
     }
 
+    /// Freie Positionsnummer fuer eine neue Uebung. `activeExercises.count` ist keine: nach dem
+    /// Entfernen aus der Mitte gab es die Nummer schon (Audit S5-05).
+    public func nextOrderIndex(alsoUsed: [Int] = []) -> Int {
+        ((exercises.map(\.orderIndex) + alsoUsed).max() ?? -1) + 1
+    }
+
     /// Inverse — alle archivierten Snapshots. Wird vom
     /// `PlanEnvironmentMigrator.restoreOriginals` durchsucht: jeder archivierte
     /// Eintrag, dessen Equipment im neuen Env wieder passt, wird reaktiviert.

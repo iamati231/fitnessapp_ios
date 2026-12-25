@@ -59,7 +59,7 @@ public enum ProgressionApplicator {
         in context: ModelContext,
         defaults: UserDefaults = .standard
     ) -> [ProgressionOutcome] {
-        guard let day = session.day else { return [] }
+        guard let day = session.liveDay else { return [] }
         let gate = SessionGate(session: session, defaults: defaults)
         var outcomes: [ProgressionOutcome] = []
 
@@ -109,7 +109,7 @@ public enum ProgressionApplicator {
         for session: WorkoutSession,
         defaults: UserDefaults = .standard
     ) -> [ProgressionOutcome] {
-        guard let day = session.day else { return [] }
+        guard let day = session.liveDay else { return [] }
         let gate = SessionGate(session: session, defaults: defaults)
         var outcomes: [ProgressionOutcome] = []
         for exercise in day.activeExercises {

@@ -52,7 +52,7 @@ enum HealthWorkoutWriter {
 
         // Zeitformate haben nie Logs; nur der (noch vorhandene) Tag verraet, ob
         // es ein reiner Cardio-Tag war.
-        let dayIsAllCardio: Bool? = session.day.map { day in
+        let dayIsAllCardio: Bool? = session.liveDay.map { day in
             let active = day.activeExercises
             let working = active.filter { $0.role == .workingSet }
             let relevant = working.isEmpty ? active : working
@@ -115,7 +115,7 @@ enum HealthWorkoutWriter {
             return names
         }
 
-        if let day = session.day {
+        if let day = session.liveDay {
             let active = day.activeExercises
             let working = active.filter { $0.role == .workingSet }
             for exercise in (working.isEmpty ? active : working).sorted(by: { $0.orderIndex < $1.orderIndex }) {

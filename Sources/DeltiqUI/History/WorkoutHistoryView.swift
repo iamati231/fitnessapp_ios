@@ -212,7 +212,7 @@ struct HistorySessionRow: View {
             .frame(width: 44, height: 44)
             .background(Color.deltiqOrange.gradient)
             .clipShape(RoundedRectangle(cornerRadius: 8))
-        } else if session.day?.type == .rest {
+        } else if session.liveDay?.type == .rest {
             VStack {
                 Image(systemName: "bed.double.fill")
                     .font(.title2)

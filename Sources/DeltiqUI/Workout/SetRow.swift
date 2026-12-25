@@ -90,6 +90,9 @@ struct SetRow: View {
 
     @State private var holdState: HoldState = .idle
     @State private var holdTimer: Timer?
+    /// Audit S5-04: die Haltedauer kommt aus der Uhrzeit, nicht aus gezaehlten Takten - im
+    /// Hintergrund und bei gesperrtem Bildschirm steht der Takt.
+    @State private var holdClock = PausableTimerState()
 
     @AppStorage("pref_timer_sound") private var timerSoundEnabled: Bool = true
     @AppStorage("pref_timer_haptics") private var timerHapticsEnabled: Bool = true
@@ -221,6 +224,11 @@ struct SetRow: View {
             timeBasedSetView
                 .onAppear { initializeOnce() }
                 .onDisappear {
+                    // Audit S5-04: die Uhr anhalten, sonst zaehlt die Abwesenheit als Haltezeit.
+                    holdClock.pause()
+                    if case .holding = holdState {
+                        holdState = .holding(elapsedSeconds: heldSeconds())
+                    }
                     invalidateHoldTimer()
                     // Ohne dies bleibt `activeTimedSet` fuer
                     // den Rest der Session auf dieser Zeile stehen, wenn sie
@@ -1067,10 +1075,11 @@ struct SetRow: View {
         // Tests), wollen wir den Lock-Check trotzdem haben.
         guard !isBlockedByOtherTimedExercise else { return }
         activeTimedSet = myTimedSetID
+        setIdleTimer(disabled: true)
         holdState = .countingDown(secondsLeft: 3)
         playCountdownBeep()
         holdTimer?.invalidate()
-        holdTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
+        let countdown = Timer(timeInterval: 1.0, repeats: true) { timer in
             Task { @MainActor in
                 guard case .countingDown(let left) = holdState else {
                     timer.invalidate()
@@ -1088,32 +1097,50 @@ struct SetRow: View {
                 }
             }
         }
+        // `.common`, damit der Takt auch waehrend des Scrollens laeuft.
+        RunLoop.main.add(countdown, forMode: .common)
+        holdTimer = countdown
     }
 
     private func startHolding() {
         holdState = .holding(elapsedSeconds: 0)
+        holdClock.start()
         let target = targetHoldSeconds
         var didFireFinishedFeedback = false
         holdTimer?.invalidate()
-        holdTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
+        let tick = Timer(timeInterval: 0.2, repeats: true) { timer in
             Task { @MainActor in
-                guard case .holding(let elapsed) = holdState else {
+                guard case .holding(let shown) = holdState else {
                     timer.invalidate()
                     return
                 }
-                let next = elapsed + 1
-                holdState = .holding(elapsedSeconds: next)
-                if next == target && !didFireFinishedFeedback {
+                let held = heldSeconds()
+                if held != shown {
+                    holdState = .holding(elapsedSeconds: held)
+                }
+                if held >= target && !didFireFinishedFeedback {
                     didFireFinishedFeedback = true
-                    triggerHoldCompleteFeedback()
+                    // Nach langer Abwesenheit kaeme das Signal nur noch ohne Anlass.
+                    if held - target <= 2 {
+                        triggerHoldCompleteFeedback()
+                    }
                 }
             }
         }
+        RunLoop.main.add(tick, forMode: .common)
+        holdTimer = tick
+    }
+
+    /// Ganze Sekunden seit dem Start des Haltens.
+    private func heldSeconds() -> Int {
+        max(0, Int(holdClock.elapsed()))
     }
 
     private func stopHoldAndLog() {
         invalidateHoldTimer()
-        guard case .holding(let elapsed) = holdState else { return }
+        guard case .holding = holdState else { return }
+        // Aus der Uhr, nicht aus der Anzeige: die haengt bis zu einen Takt zurueck.
+        let elapsed = heldSeconds()
         // Ein Tap direkt nach "GO!" (elapsed == 0, vor
         // dem ersten Timer-Tick) ist ein Abbruch, kein abgeschlossener Satz
         // mit 0 Sekunden - sonst belegt ein Fehl-Tap den Slot dauerhaft als
@@ -1157,6 +1184,17 @@ struct SetRow: View {
     private func invalidateHoldTimer() {
         holdTimer?.invalidate()
         holdTimer = nil
+        // Nur die Zeile mit laufendem Countdown oder Halten gibt die Sperre wieder frei.
+        if holdState != .idle {
+            setIdleTimer(disabled: false)
+        }
+    }
+
+    /// Waehrend Countdown und Halten soll der Bildschirm nicht von selbst sperren.
+    private func setIdleTimer(disabled: Bool) {
+        #if os(iOS)
+        UIApplication.shared.isIdleTimerDisabled = disabled
+        #endif
     }
 
     // MARK: - Audio + Haptic Helpers

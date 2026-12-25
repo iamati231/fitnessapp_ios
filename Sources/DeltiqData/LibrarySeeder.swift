@@ -613,9 +613,10 @@ public enum LibrarySeeder {
         let pendingDays = (try? context.fetch(dayDescriptor)) ?? []
         for day in pendingDays {
             // System-Defaults sind die DaySpec-Namen aus dem Template +
-            // unser Auto-Rest-Day "Ruhetag". Alles andere ist Custom.
+            // unser Auto-Rest-Day "Ruhetag" (auch wenn der Tag inzwischen ein
+            // Trainingstag ist, Audit S7-02). Alles andere ist Custom.
             let isSystemDefault: Bool = {
-                if day.type == .rest && day.name == "Ruhetag" { return true }
+                if day.name == "Ruhetag" { return true }
                 // Wizard-Tage: Name stammt aus dem generierten `DaySpec`, ein
                 // Template-Origin existiert nicht. `generatorSequenceIndex`
                 // ist der Erzeugungs-Beweis (nur `build` stempelt ihn); ohne
@@ -713,15 +714,18 @@ public enum LibrarySeeder {
     /// Returns: Anzahl der reparierten Sessions.
     @discardableResult
     public static func backfillAdHocDayLocalizationIfNeeded(in context: ModelContext) -> Int {
-        let descriptor = FetchDescriptor<WorkoutSession>(
-            predicate: #Predicate { $0.isAdHoc == true }
+        // Von den Tagen aus, nicht von den Sessions: eine verwaiste Tag-Referenz wuerde hier bei
+        // jedem Start zum Absturz fuehren (Audit S1-01).
+        let descriptor = FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.localizationKey == nil }
         )
-        let sessions = (try? context.fetch(descriptor)) ?? []
+        let days = (try? context.fetch(descriptor)) ?? []
         var updated = 0
-        for session in sessions {
-            guard let day = session.day, day.localizationKey == nil else { continue }
-            if day.name == "Spontanes Workout" || day.name == "Spontanes Training" {
-                day.localizationKey = "session.adHoc.dayName"
+        for day in days where day.name == "Spontanes Workout" || day.name == "Spontanes Training" {
+            let sessions = day.sessions.filter(\.isAdHoc)
+            guard !sessions.isEmpty else { continue }
+            day.localizationKey = "session.adHoc.dayName"
+            for session in sessions {
                 session.dayName = nil
                 updated += 1
             }

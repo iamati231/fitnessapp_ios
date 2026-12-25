@@ -86,6 +86,9 @@ struct ExerciseDetailView: View {
     /// Namens-Treffer eine andere Uebung faelschlich mit-anzeigen).
     private var logs: [ExerciseLog] {
         allLogs.filter { log in
+            // Audit S5-02: nur abgeschlossene Trainings. Frueher verworfene Saetze liegen noch
+            // ohne Session im Store und zaehlten hier mit.
+            guard log.session?.isCompleted == true else { return false }
             if let logTemplateID = log.resolvedExerciseTemplateID {
                 return logTemplateID == exerciseTemplateID
             }
@@ -222,7 +225,7 @@ struct ExerciseDetailView: View {
                             .foregroundStyle(Color.Deltiq.textSecondary)
                     }
                     Spacer()
-                    Text(formatWeight(pr.value))
+                    Text(formatRecord(pr))
                         .font(.subheadline.weight(.bold).monospacedDigit())
                 }
             }
@@ -255,7 +258,7 @@ struct ExerciseDetailView: View {
                         Text(cardioLogText(log))
                             .font(.subheadline.monospacedDigit())
                     } else {
-                        Text("\(formatWeight(log.weight)) × \(log.reps)")
+                        Text(recentSetText(log))
                             .font(.subheadline.monospacedDigit())
                         Text("RIR \(log.rir.formatted(.number.precision(.fractionLength(0...1))))")
                             .font(.caption.monospacedDigit())
@@ -302,6 +305,40 @@ struct ExerciseDetailView: View {
         let hours = seconds / 3600
         let minutes = (seconds % 3600) / 60
         return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"
+    }
+
+    /// Audit S5-01: die Einheit eines Rekords haengt an seiner Art (kg, Wdh, Sekunden, km,
+    /// min/km, Runden).
+    private func formatRecord(_ pr: PersonalRecordEntry) -> String {
+        guard let kind = pr.kind else { return pr.value.formattedWholeOrTwoDecimals }
+        switch kind {
+        case .estimated1RM, .heaviestWeight:
+            return formatWeight(pr.value)
+        case .bestSet:
+            return "\(formatWeight(pr.weightKg)) × \(pr.reps)"
+        case .maxReps:
+            return "\(pr.reps) \(String(localized: "unit.reps.short", bundle: .module))"
+        case .maxHoldSeconds:
+            return "\(pr.reps) \(String(localized: "unit.seconds.short", bundle: .module))"
+        case .longestDistance:
+            return formatKm(pr.value)
+        case .fastestPace:
+            return PaceCalculator.formatPace(pr.value)
+        case .mostRounds:
+            return "\(Int(pr.value)) \(String(localized: "unit.rounds.short", bundle: .module))"
+        case .fastestTime:
+            return PaceCalculator.formatDuration(Int(pr.value.rounded()))
+        }
+    }
+
+    /// Bei Haltezeit-Uebungen stehen in `reps` Sekunden, ohne Zusatzgewicht gibt es keine kg.
+    private func recentSetText(_ log: ExerciseLog) -> String {
+        if log.resolvedIsTimeBased {
+            let hold = "\(log.reps) \(String(localized: "unit.seconds.short", bundle: .module))"
+            return log.weight > 0 ? "\(formatWeight(log.weight)) × \(hold)" : hold
+        }
+        if log.weight > 0 { return "\(formatWeight(log.weight)) × \(log.reps)" }
+        return "\(log.reps) \(String(localized: "unit.reps.short", bundle: .module))"
     }
 
     private func cardioLogText(_ log: ExerciseLog) -> String {

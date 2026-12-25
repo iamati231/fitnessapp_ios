@@ -1,5 +1,6 @@
 #if canImport(SwiftData)
 import Foundation
+import SwiftData
 import DeltiqCore
 
 /// P8 Stufe-2 (Session-Inhaltsvertrag): snapshot-first lesen mit Live-
@@ -15,6 +16,21 @@ import DeltiqCore
 /// `circuitMode` seit Session-Start darf weder die Anzeige noch (bei den
 /// Playern) die tatsächliche Timer-/Rundenlogik beeinflussen.
 extension WorkoutSession {
+    /// `day`, ohne je eine verwaiste Referenz anzufassen (Audit S1-01): Builds bis 164 hatten die
+    /// Inverse nicht, ein geloeschter Tag kann noch referenziert sein. `day` selbst zu lesen ist
+    /// sicher, jede Eigenschaft darauf kann die App beenden (`docs/TESTFLIGHT_CRASH_164.md`).
+    public var liveDay: TrainingDay? {
+        guard let referenced = day else { return nil }
+        // Mit Snapshot: aus einem Build mit Inverse, die Referenz stimmt.
+        guard contentSnapshotJSON == nil, let context = modelContext else { return referenced }
+        let id = persistentModelID
+        // Noch nicht gespeichert: gerade erst angelegt, kann nicht verwaist sein.
+        if context.insertedModelsArray.contains(where: { $0.persistentModelID == id }) { return referenced }
+        // Vorwaerts von den lebenden Tagen aus suchen, wie `FourWeekReviewAssembler`.
+        let days = (try? context.fetch(FetchDescriptor<TrainingDay>())) ?? []
+        return days.first { day in day.sessions.contains { $0.persistentModelID == id } }
+    }
+
     public func contentSnapshotFirst<T>(
         _ fromSnapshot: (TrainingDayContentSnapshot) -> T?,
         liveFallback: () -> T?
@@ -27,15 +43,15 @@ extension WorkoutSession {
     }
 
     public var contentSnapshotTimeCapMinutes: Int? {
-        contentSnapshotFirst({ $0.timeCapMinutes }, liveFallback: { day?.timeCapMinutes })
+        contentSnapshotFirst({ $0.timeCapMinutes }, liveFallback: { liveDay?.timeCapMinutes })
     }
 
     public var contentSnapshotCircuitRounds: Int? {
-        contentSnapshotFirst({ $0.circuitRounds }, liveFallback: { day?.circuitRounds })
+        contentSnapshotFirst({ $0.circuitRounds }, liveFallback: { liveDay?.circuitRounds })
     }
 
     public var contentSnapshotCircuitRestSeconds: Int? {
-        contentSnapshotFirst({ $0.circuitRestSeconds }, liveFallback: { day?.circuitRestSeconds })
+        contentSnapshotFirst({ $0.circuitRestSeconds }, liveFallback: { liveDay?.circuitRestSeconds })
     }
 
     /// P8 Stufe-2-Nachbesserung (Resume-Isolation): steuert bei
@@ -44,41 +60,41 @@ extension WorkoutSession {
     /// hier mit aufgenommen, obwohl `WorkoutSummaryView` es bisher nicht
     /// brauchte.
     public var contentSnapshotCircuitMode: CircuitRoundMode? {
-        contentSnapshotFirst({ $0.circuitMode }, liveFallback: { day?.circuitMode })
+        contentSnapshotFirst({ $0.circuitMode }, liveFallback: { liveDay?.circuitMode })
     }
 
     /// Paket 2: wie die drei Zirkel-Accessor oben - steuert bei
     /// `EnduranceIntervalPlayerView` die tatsaechliche Timer-/Phasenlogik,
     /// nicht nur eine Anzeige.
     public var contentSnapshotEnduranceWarmupDurationSeconds: Int? {
-        contentSnapshotFirst({ $0.enduranceWarmupDurationSeconds }, liveFallback: { day?.enduranceWarmupDurationSeconds })
+        contentSnapshotFirst({ $0.enduranceWarmupDurationSeconds }, liveFallback: { liveDay?.enduranceWarmupDurationSeconds })
     }
 
     public var contentSnapshotEnduranceCooldownDurationSeconds: Int? {
-        contentSnapshotFirst({ $0.enduranceCooldownDurationSeconds }, liveFallback: { day?.enduranceCooldownDurationSeconds })
+        contentSnapshotFirst({ $0.enduranceCooldownDurationSeconds }, liveFallback: { liveDay?.enduranceCooldownDurationSeconds })
     }
 
     public var contentSnapshotEnduranceIntervalRounds: Int? {
-        contentSnapshotFirst({ $0.enduranceIntervalRounds }, liveFallback: { day?.enduranceIntervalRounds })
+        contentSnapshotFirst({ $0.enduranceIntervalRounds }, liveFallback: { liveDay?.enduranceIntervalRounds })
     }
 
     public var contentSnapshotEnduranceWorkDurationSeconds: Int? {
-        contentSnapshotFirst({ $0.enduranceWorkDurationSeconds }, liveFallback: { day?.enduranceWorkDurationSeconds })
+        contentSnapshotFirst({ $0.enduranceWorkDurationSeconds }, liveFallback: { liveDay?.enduranceWorkDurationSeconds })
     }
 
     public var contentSnapshotEnduranceWorkDistanceKm: Double? {
-        contentSnapshotFirst({ $0.enduranceWorkDistanceKm }, liveFallback: { day?.enduranceWorkDistanceKm })
+        contentSnapshotFirst({ $0.enduranceWorkDistanceKm }, liveFallback: { liveDay?.enduranceWorkDistanceKm })
     }
 
     public var contentSnapshotEnduranceRestDurationSeconds: Int? {
-        contentSnapshotFirst({ $0.enduranceRestDurationSeconds }, liveFallback: { day?.enduranceRestDurationSeconds })
+        contentSnapshotFirst({ $0.enduranceRestDurationSeconds }, liveFallback: { liveDay?.enduranceRestDurationSeconds })
     }
 
     /// Paket 2 (Sportart-Unterscheidung): reine Anzeige (Laufen/Radfahren-
     /// Kontext im Player/in der Historie), beeinflusst keine Timer-/
     /// Phasenlogik - gleiches Snapshot-first-Prinzip wie oben.
     public var contentSnapshotEnduranceSportKind: TrainingTypeKind? {
-        contentSnapshotFirst({ $0.enduranceSportKind }, liveFallback: { day?.enduranceSportKind })
+        contentSnapshotFirst({ $0.enduranceSportKind }, liveFallback: { liveDay?.enduranceSportKind })
     }
 
     /// P8 Stufe-2-Nachbesserung (Geräteabnahme-Befund, Block D): steuert,
@@ -99,7 +115,7 @@ extension WorkoutSession {
     public var contentSnapshotTimeFormat: WorkoutTimeFormat? {
         switch contentSnapshotState {
         case .available(let snapshot): return snapshot.timeFormat
-        case .notCaptured, .unreadable: return day?.timeFormat
+        case .notCaptured, .unreadable: return liveDay?.timeFormat
         }
     }
 }
