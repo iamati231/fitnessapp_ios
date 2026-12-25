@@ -118,6 +118,7 @@ public struct OnboardingView: View {
     // hier noch, daher lokaler State statt direkt `UserBodyProfile` —
     // `finishOnboarding()` uebertraegt beides auf das neu angelegte Profil.
     @State private var equipmentProfile: UserEquipmentProfile = UserEquipmentProfile()
+    @State private var equipmentDrafts = LocationDrafts<(equipment: UserEquipmentProfile, confirmed: Bool)>()
     @State private var equipmentProfileConfirmedComplete: Bool = false
     /// Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_ONBOARDING.md
     /// §1): steuert das optionale "Ausstattung anpassen"-Sheet im Gym-Pfad —
@@ -152,9 +153,9 @@ public struct OnboardingView: View {
     }
 
     /// Im Gym gibt es im Onboarding keine verpflichtende Erfassung: solange sie nicht ueber das optionale Sheet
-    /// abgeschlossen ist, gilt die Standardannahme. Angaben, die noch von einem frueheren Home-Gym-/Ohne-Equipment-Entwurf
-    /// stammen ("Zurueck" und Ort wechseln, `equipmentProfile` bleibt bewusst vorbelegt), sind KEINE Ausschluesse fuer
-    /// dieses Gym - der Resolver gibt ausdruecklich als nicht vorhanden gemeldete Geraete Vorrang vor der Annahme.
+    /// abgeschlossen ist, gilt die Standardannahme. Was aus einem ohne "Fertig" geschlossenen Sheet stehen blieb, ist
+    /// KEIN Ausschluss fuer das Gym - der Resolver gibt ausdruecklich als nicht vorhanden gemeldete Geraete Vorrang vor
+    /// der Annahme.
     private var individualEquipmentProfile: UserEquipmentProfile {
         environment == .gym && !equipmentProfileConfirmedComplete ? UserEquipmentProfile() : equipmentProfile
     }
@@ -267,16 +268,19 @@ public struct OnboardingView: View {
             #endif
             .keyboardDismissToolbar()
             // Smart-Onboarding-Epic Phase 6 (docs/PLAN_LOCATION_EQUIPMENT_
-            // ONBOARDING.md §1, Abschnitt 4): bei einem Ortswechsel bleibt
-            // `equipmentProfile` selbst unangetastet ("nicht automatisch
-            // loeschen oder ueberschreiben" — bisherige Angaben bleiben
-            // vorausgefuellt), aber eine bereits abgeschlossene Bestaetigung
-            // gilt NICHT automatisch fuer den neuen Ort weiter ("klaeren, ob
-            // diese auch am neuen Ort gelten") — der jeweilige Equipment-
-            // Schritt (Gym-Hinweis/Home-Gym-Editor/Kein-Equipment-Kurzfrage)
-            // verlangt dadurch eine frische Bestaetigung fuer den neuen Ort.
-            .onChange(of: environment) { _, _ in
-                equipmentProfileConfirmedComplete = false
+            // ONBOARDING.md §1, Abschnitt 4): jeder Ort hat eigene Angaben
+            // (`LocationDrafts`) - Home-Gym startet ohne Kreuze statt mit der
+            // Studio-Vorbelegung, beim Zurueckwechseln steht der alte Stand
+            // samt Bestaetigung wieder da. Eine Bestaetigung gilt nie fuer
+            // einen anderen Ort.
+            .onChange(of: environment) { oldValue, newValue in
+                let next = equipmentDrafts.switchLocation(
+                    from: oldValue, to: newValue,
+                    current: (equipmentProfile, equipmentProfileConfirmedComplete),
+                    start: (UserEquipmentProfile(), false)
+                )
+                equipmentProfile = next.equipment
+                equipmentProfileConfirmedComplete = next.confirmed
             }
             // Eine andere Tagezahl oder ein anderer Verlauf ist eine neue Abweichung - die Bestaetigung gilt nicht weiter.
             .onChange(of: weeklyGoal) { _, _ in

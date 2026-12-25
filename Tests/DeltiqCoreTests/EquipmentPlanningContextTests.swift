@@ -329,4 +329,24 @@ final class EquipmentPlanningContextTests: XCTestCase {
         XCTAssertTrue(previewSelection.isStale(comparedTo: laterContext.effectiveProfile),
                       "Mit ausgeschlossener Langhantel unterscheidet sich das effektive Profil - die Vorschau ist veraltet")
     }
+
+    // MARK: - Ortswechsel: Angaben je Trainingsort
+
+    /// Nutzer-Meldung: beim Wechsel Gym -> Home-Gym blieb die komplette Studio-Auswahl angekreuzt.
+    func testHomeGymDoesNotInheritTheGymSelection() {
+        var drafts = LocationDrafts<UserEquipmentProfile>()
+        let home = drafts.switchLocation(from: .gym, to: .homeGym, current: .gymAssumption, start: UserEquipmentProfile())
+        XCTAssertEqual(home, UserEquipmentProfile())
+    }
+
+    func testEveryLocationKeepsItsOwnEntriesAcrossSwitches() {
+        var drafts = LocationDrafts<UserEquipmentProfile>()
+        var saved = UserEquipmentProfile()
+        saved.availability[.dumbbell] = .available
+
+        let gym = drafts.switchLocation(from: .homeGym, to: .gym, current: saved, start: .gymAssumption)
+        XCTAssertEqual(gym, .gymAssumption)
+        let home = drafts.switchLocation(from: .gym, to: .homeGym, current: gym, start: UserEquipmentProfile())
+        XCTAssertEqual(home, saved, "Zurueckwechseln darf die eigenen Angaben nicht verwerfen")
+    }
 }

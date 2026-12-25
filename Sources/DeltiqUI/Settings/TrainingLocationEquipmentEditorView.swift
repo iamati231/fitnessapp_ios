@@ -37,6 +37,8 @@ struct TrainingLocationEquipmentEditorView: View {
     /// darf eine vorhandene Gym-Annahme nicht ungefragt in eine volle
     /// Bestaetigung umwandeln.
     @State private var equipmentTouched = false
+    /// Angaben je Trainingsort, solange der Editor offen ist (`LocationDrafts`).
+    @State private var equipmentDrafts = LocationDrafts<(equipment: UserEquipmentProfile, touched: Bool)>()
     @State private var showingDiscardConfirm = false
     @State private var isSaving = false
     @State private var saveErrorMessage: String?
@@ -121,20 +123,29 @@ struct TrainingLocationEquipmentEditorView: View {
             // NICHT mehr (vorher setzte `.onAppear` die Beruehrung - ein unveraendertes Speichern machte aus der Annahme
             // eine "bestaetigte" Ausstattung und stufte acht Spezialgeraete als nicht vorhanden ein, woraufhin die
             // Plan-Anpassung Uebungen tauschen konnte). Bestaetigt wird nur, was der Nutzer wirklich anfasst.
-            .onChange(of: draftEnvironment) { _, newValue in
+            .onChange(of: draftEnvironment) { oldValue, newValue in
+                let start: (equipment: UserEquipmentProfile, touched: Bool)
                 switch newValue {
                 case .gym:
                     // Standardannahme zur Anzeige vorbelegen - bewusst nicht "beruehrt": sie ist keine Aussage des Nutzers.
-                    draftEquipmentProfile = .gymAssumption
-                    equipmentTouched = false
+                    start = (.gymAssumption, false)
+                case .homeGym:
+                    // Nichts angekreuzt: der Nutzer traegt ein, was er hat.
+                    start = (UserEquipmentProfile(), false)
                 case .noEquipment:
                     var bodyweight = UserEquipmentProfile()
                     bodyweight.confirmRemainingAsUnavailable()
-                    draftEquipmentProfile = bodyweight
-                    equipmentTouched = true
-                case .homeGym:
-                    break
+                    start = (bodyweight, true)
                 }
+                // Den gespeicherten, bestaetigten Ort als "beruehrt" merken: bleibt der Editor nach dem Speichern offen,
+                // speicherte ein Zurueckwechseln ihn sonst als nicht bestaetigt.
+                let leavingConfirmed = oldValue == profile.environment && profile.equipmentProfileConfirmedComplete
+                let next = equipmentDrafts.switchLocation(
+                    from: oldValue, to: newValue,
+                    current: (draftEquipmentProfile, equipmentTouched || leavingConfirmed), start: start
+                )
+                draftEquipmentProfile = next.equipment
+                equipmentTouched = next.touched
             }
             // Analog `ProfileEditorView`s `envSwap`-Dialog (siehe
             // dortige Button-Texte, hier wiederverwendet — gleiche
@@ -405,7 +416,9 @@ struct TrainingLocationEquipmentEditorView: View {
     /// Draft-Werten statt dem live gebundenen Profil — ein nicht individuell
     /// eingerichtetes Gym zeigt nie "nicht erfasst" (`EquipmentPlanningContext`).
     private var equipmentStatusText: String {
-        guard profile.equipmentProfileConfirmedComplete else {
+        // Nach einem Ortswechsel ohne neue Angaben speichert `save()` "nicht bestaetigt" - so auch anzeigen.
+        guard profile.equipmentProfileConfirmedComplete,
+              equipmentTouched || draftEnvironment == profile.environment else {
             let hasAnySelection = EquipmentItem.allCases.contains { draftEquipmentProfile.availability(for: $0) == .available }
             if hasAnySelection {
                 return String(localized: "profile.equipment.status.inProgress", bundle: .module)
@@ -447,9 +460,9 @@ struct TrainingLocationEquipmentEditorView: View {
         profile.equipmentProfile = draftEquipmentProfile
         if equipmentTouched {
             profile.confirmEquipmentProfileComplete()
-        } else if draftEnvironment == .gym, originalEnvironment != .gym {
-            // Ort gewechselt, Ausstattung nicht angefasst: eine fruehere Bestaetigung (Home-Gym/Ohne Equipment) gilt nicht
-            // fuer das Gym - es bleibt bei der Standardannahme, nie als bestaetigt gespeichert.
+        } else if draftEnvironment != originalEnvironment {
+            // Ort gewechselt, Ausstattung nicht angefasst: eine fruehere Bestaetigung gilt nicht fuer den neuen Ort
+            // (Gym: Standardannahme, Home-Gym: noch nichts erfasst) - nie als bestaetigt gespeichert.
             profile.equipmentProfileConfirmedComplete = false
         }
 
@@ -525,6 +538,9 @@ struct TrainingLocationEquipmentEditorView: View {
     /// Gibt `true` zurück, wenn mindestens ein Plan eine Equipment-Lücke hat.
     @discardableResult
     private func computeAdaptationPreview(against newProfile: UserEquipmentProfile) -> Bool {
+        // Nichts erfasst (Home-Gym ohne Kreuze) ist keine Aussage: nichts anzupassen - sonst listete das Sheet jede
+        // Geraeteuebung als offen.
+        guard !newProfile.availability.isEmpty else { return false }
         let context = SubstitutionContext(goal: profile.trainingGoal, experienceTrack: profile.experienceTrack)
         var haGap = false
         var newDrafts: [(planName: String, replacements: [(original: String, replacement: String)], unresolved: [String])] = []

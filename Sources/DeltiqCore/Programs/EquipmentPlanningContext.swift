@@ -56,6 +56,21 @@ public struct EquipmentPlanningContext: Sendable, Equatable {
     }
 }
 
+/// Angaben je Trainingsort, solange eine Erfassung offen ist. Was fuer einen Ort angekreuzt oder vorbelegt ist,
+/// gilt nicht fuer einen anderen - sonst startete das Home-Gym mit der kompletten Studio-Auswahl. Beim
+/// Zurueckwechseln stehen die Angaben des Ortes wieder da.
+public struct LocationDrafts<Draft> {
+    private var drafts: [EnvironmentType: Draft] = [:]
+
+    public init() {}
+
+    /// Merkt `current` fuer `old` und liefert den gemerkten Stand von `new`, sonst `start`.
+    public mutating func switchLocation(from old: EnvironmentType, to new: EnvironmentType, current: Draft, start: Draft) -> Draft {
+        drafts[old] = current
+        return drafts[new] ?? start
+    }
+}
+
 public enum EquipmentPlanningResolver {
     /// `individualProfile`/`confirmedComplete` sind exakt die Werte, die
     /// Onboarding und `UserBodyProfile` ohnehin schon führen — keine neuen
