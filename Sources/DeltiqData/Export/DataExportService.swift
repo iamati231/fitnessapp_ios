@@ -281,7 +281,7 @@ public enum DataExportService {
         // lesen Spalten per Name und ignorieren Unbekanntes, ältere ZIPs
         // ohne die Spalte fallen beim Import auf Default 1. Kein
         // formatVersion-Bump nötig (additiv-rückwärtskompatibel).
-        var w = CSVWriter(headers: [
+        let headers: [String] = [
             "id", "birth_date", "height_cm", "profile", "goal_weight_kg",
             "environment", "first_name", "coaching_tone", "training_goal",
             "equipment_preferences", "dashboard_widgets", "hero_metric_slots",
@@ -321,7 +321,9 @@ public enum DataExportService {
             "daily_calorie_goal_kcal", "daily_protein_goal_g",
             "daily_carb_goal_g", "daily_fat_goal_g",
             "training_focus"
-        ])
+        ]
+        // Ernaehrungsfilter (Allergene, Ernaehrungsform, Halal, gesperrte Rezepte), additiv.
+        var w = CSVWriter(headers: headers + NutritionFilterFields.csvHeaders)
         for p in profiles {
             var row: [String] = [
                 id(p),
@@ -367,6 +369,7 @@ public enum DataExportService {
                 p.dailyFatGoalG.map { CSVWriter.decimal($0) } ?? "",
                 p.trainingFocusRaw ?? ""
             ]
+            row += p.nutritionFilterFields.csvCells
             w.appendRow(row)
         }
         return w.data()
@@ -537,7 +540,9 @@ public enum DataExportService {
                 a.plan.map { id($0) } ?? "",
                 a.recipeID,
                 a.mealTypeRaw,
-                CSVWriter.decimal(a.portionMultiplier)
+                // Ungerundet: `CSVWriter.decimal` schneidet nach zwei Stellen ab, damit sänken
+                // zielskalierte Tagespläne beim Zurückspielen unter ihr Ziel.
+                String(a.portionMultiplier)
             ])
         }
         return w.data()

@@ -493,6 +493,24 @@ public final class UserBodyProfile {
         }
     }
 
+    /// Dieselben Filter in gespeicherter Form - fuer Sicherung und Wiederherstellung.
+    public var nutritionFilterFields: NutritionFilterFields {
+        get {
+            NutritionFilterFields(
+                dietaryStyleRaw: mealPlanDietaryStyleRaw,
+                requiresHalal: mealPlanRequiresHalal,
+                allergenExclusionsRaw: mealPlanAllergenExclusionsRaw,
+                excludedRecipeIDsRaw: mealPlanExcludedRecipeIDsRaw
+            )
+        }
+        set {
+            mealPlanDietaryStyleRaw = newValue.dietaryStyleRaw
+            mealPlanRequiresHalal = newValue.requiresHalal
+            mealPlanAllergenExclusionsRaw = newValue.allergenExclusionsRaw
+            mealPlanExcludedRecipeIDsRaw = newValue.excludedRecipeIDsRaw
+        }
+    }
+
     public init(
         birthDate: Date,
         heightCm: Double,
