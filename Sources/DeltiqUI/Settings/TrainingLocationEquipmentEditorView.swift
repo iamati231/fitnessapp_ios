@@ -235,7 +235,7 @@ struct TrainingLocationEquipmentEditorView: View {
                             // `saveOrRollbackPlanMutation` — restoreOriginals()
                             // loescht bestehende Ersatz-Uebungen hart, siehe
                             // dessen Doc-Kommentar fuer die Begruendung.
-                            applyEnvironmentRestoreToAllPlans(newEnv: swap.newEnv)
+                            applyEnvironmentRestoreToAllPlans(newEnv: swap.newEnv, from: swap.oldEnv)
                             pendingEnvRestore = nil
                             do {
                                 try modelContext.save()
@@ -490,13 +490,15 @@ struct TrainingLocationEquipmentEditorView: View {
         // Env-Wechsel-Dialog muss VOR dismiss() gezeigt werden — iOS kann
         // keinen neuen Dialog zeigen, waehrend das Sheet-Dismiss animiert.
         let environmentChanged = originalEnvironment != draftEnvironment
-        if environmentChanged, plans.contains(where: { $0.days.contains(where: { !$0.activeExercises.isEmpty }) }) {
+        // Auch ein Plan ohne aktive Uebung kann etwas wiederherzustellen haben.
+        let canRestore = plans.contains { PlanEnvironmentMigrator.shouldRestore(plan: $0, toEnvironment: draftEnvironment, profileMovedFrom: originalEnvironment) }
+        if environmentChanged, canRestore || plans.contains(where: { $0.days.contains(where: { !$0.activeExercises.isEmpty }) }) {
             let pending = PendingEnvSwap(oldEnv: originalEnvironment, newEnv: draftEnvironment)
             // Für die Dialog-Handler merken, ob Equipment ebenfalls geändert wurde —
             // nach dem frühen Return ist `equipmentChanged` aus dem Dialog nicht mehr zugänglich.
             equipmentChangedOnSave = equipmentChanged
-            if PlanEnvironmentMigrator.hasAnyRestorableOriginals(plans: plans, forEnvironment: draftEnvironment) {
-                envRestorePreviews = PlanEnvironmentMigrator.previewRestoreAll(plans: plans, toEnvironment: draftEnvironment)
+            if canRestore {
+                envRestorePreviews = PlanEnvironmentMigrator.previewRestoreOrMigrateAll(plans: plans, toEnvironment: draftEnvironment, profileMovedFrom: originalEnvironment)
                 pendingEnvRestore = pending
             } else {
                 envSwapPreviews = PlanEnvironmentMigrator.previewMigrateAll(plans: plans, toEnvironment: draftEnvironment)
@@ -546,12 +548,15 @@ struct TrainingLocationEquipmentEditorView: View {
         var newDrafts: [(planName: String, replacements: [(original: String, replacement: String)], unresolved: [String])] = []
         for plan in plans where plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
             guard !PlanEquipmentAdaptationApplier.check(plan: plan, against: newProfile).isAvailable else { continue }
-            haGap = true
             let draft = PlanEquipmentAdaptationApplier.preview(plan: plan, against: newProfile, context: context)
+            // Nur was `archiveUnresolved` wirklich ausblendet; Ungeklaertes und Cardio bleiben unveraendert.
+            let hidden = draft.unresolved.filter { $0.reason == .noApprovedSubstitute }.map(\.exerciseName)
+            guard !draft.replacements.isEmpty || !hidden.isEmpty else { continue }
+            haGap = true
             newDrafts.append((
                 planName: plan.name,
                 replacements: draft.replacements.map { ($0.originalName, $0.replacementName) },
-                unresolved: draft.unresolved.map { $0.exerciseName }
+                unresolved: hidden
             ))
         }
         adaptationDrafts = newDrafts
@@ -596,8 +601,10 @@ struct TrainingLocationEquipmentEditorView: View {
         _ = PlanEnvironmentMigrator.migrateAll(plans: plans, toEnvironment: newEnv, modelContext: modelContext)
     }
 
-    private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType) {
-        _ = PlanEnvironmentMigrator.restoreAll(plans: plans, toEnvironment: newEnv, modelContext: modelContext)
+    private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {
+        // Plaene ohne Original zum Zurueckholen werden angepasst, nicht nur umgestempelt.
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(
+            plans: plans, toEnvironment: newEnv, profileMovedFrom: oldEnv, modelContext: modelContext)
     }
 
     private func errorRow(_ text: String) -> some View {
@@ -630,8 +637,8 @@ private struct EquipmentAdaptationPreviewSheet: View {
                             }
                             .font(.subheadline)
                         }
-                        ForEach(d.unresolved, id: \.self) { name in
-                            Label(name, systemImage: "archivebox")
+                        ForEach(d.unresolved.indices, id: \.self) { j in
+                            Label(d.unresolved[j], systemImage: "archivebox")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.Deltiq.error)
                         }
@@ -680,7 +687,9 @@ private struct EnvChangePreviewSheet: View {
             List {
                 ForEach(previews) { preview in
                     Section(preview.planName) {
-                        ForEach(preview.swaps, id: \.original) { swap in
+                        // Ueber den Index: zwei Tage koennen denselben Uebungsnamen liefern.
+                        ForEach(preview.swaps.indices, id: \.self) { i in
+                            let swap = preview.swaps[i]
                             HStack(spacing: 6) {
                                 Text(swap.original).foregroundStyle(.secondary)
                                 Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
@@ -688,14 +697,14 @@ private struct EnvChangePreviewSheet: View {
                             }
                             .font(.subheadline)
                         }
-                        ForEach(preview.archived, id: \.self) { name in
-                            Label(name, systemImage: "archivebox")
+                        ForEach(preview.archived.indices, id: \.self) { i in
+                            Label(preview.archived[i], systemImage: "archivebox")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.Deltiq.error)
                         }
                         // .keep-archivierte Exercises, die beim Restore reaktiviert werden.
-                        ForEach(preview.restored, id: \.self) { name in
-                            Label(name, systemImage: "arrow.uturn.backward.circle")
+                        ForEach(preview.restored.indices, id: \.self) { i in
+                            Label(preview.restored[i], systemImage: "arrow.uturn.backward.circle")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.Deltiq.success)
                         }

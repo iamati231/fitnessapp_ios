@@ -1,0 +1,63 @@
+import XCTest
+
+/// Ortswechsel: welche Regel die Aufrufstellen benutzen. Die Regel selbst prueft `PlanEnvironmentMigratorTests`
+/// (nur Apple-CI); diese Quelltext-Pruefung haelt die Views daran fest.
+final class LocationRestoreCallSiteTests: XCTestCase {
+    private func body(of signature: String, in path: String) throws -> String {
+        let text = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Sources/DeltiqUI/\(path)"),
+            encoding: .utf8
+        )
+        let code = text.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                guard let comment = line.range(of: "//") else { return line }
+                return line[line.startIndex..<comment.lowerBound]
+            }
+            .joined(separator: "\n")
+        let start = try XCTUnwrap(code.range(of: signature), "\(signature) not found in \(path)")
+        let end = try XCTUnwrap(code.range(of: "\n    }", range: start.upperBound..<code.endIndex))
+        return String(code[start.upperBound..<end.lowerBound])
+    }
+
+    func testDayEditorPlanSwitchFollowsTheSharedRule() throws {
+        let body = try body(of: "private func switchPlanEnvAndAdd(conflict: PendingEquipmentConflict) {",
+                            in: "Workout/DayEditorView.swift")
+        XCTAssertTrue(body.contains("PlanEnvironmentMigrator.switchPlan("))
+        XCTAssertFalse(body.contains("plan.targetEnvironment ="), "the rule needs the old location to decide")
+        XCTAssertTrue(body.contains("broughtPick"), "a pick the restore brought back must not be added twice")
+        XCTAssertTrue(body.contains("try modelContext.save()"), "skipping the add must not skip the save")
+        XCTAssertTrue(body.contains("planEditor.result.restored"), "the toast must report restored exercises")
+    }
+
+    func testPlanEditorSyncFollowsTheSharedRule() throws {
+        let body = try body(of: "private func applyGlobalSync(newEnv: EnvironmentType) {",
+                            in: "Workout/PlanEditorView.swift")
+        XCTAssertTrue(body.contains("PlanEnvironmentMigrator.restoreOrMigrateAll("))
+    }
+
+    func testPlanEditorRestoreAlsoAdaptsWhatDoesNotFit() throws {
+        let body = try body(of: "private func performEnvironmentRestore(to newEnv: EnvironmentType) {",
+                            in: "Workout/PlanEditorView.swift")
+        XCTAssertTrue(body.contains("PlanEnvironmentMigrator.restoreAndAdapt("))
+    }
+
+    func testSettingsRestoreFollowsTheSharedRule() throws {
+        let body = try body(
+            of: "private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {",
+            in: "Settings/TrainingLocationEquipmentEditorView.swift")
+        XCTAssertTrue(body.contains("PlanEnvironmentMigrator.restoreOrMigrateAll("))
+        XCTAssertTrue(body.contains("profileMovedFrom: oldEnv"), "the equipment adaptation keeps a plan's location")
+    }
+
+    func testSettingsOffersTheRestoreWhenTheProfileMoves() throws {
+        let body = try body(of: "private func save() {", in: "Settings/TrainingLocationEquipmentEditorView.swift")
+        XCTAssertTrue(body.contains(
+            "shouldRestore(plan: $0, toEnvironment: draftEnvironment, profileMovedFrom: originalEnvironment)"))
+        XCTAssertTrue(body.contains(
+            "previewRestoreOrMigrateAll(plans: plans, toEnvironment: draftEnvironment, profileMovedFrom: originalEnvironment)"))
+    }
+}

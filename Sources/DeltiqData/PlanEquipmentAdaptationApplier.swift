@@ -25,12 +25,10 @@ import DeltiqCore
 /// `ExerciseLog`-Historie per Cascade mitreissen), sondern `isArchived = true`
 /// gesetzt; die neue Ersatz-Uebung traegt `swappedFromOriginal` auf das
 /// archivierte Original. `TrainingDay.activeExercises` blendet archivierte
-/// Eintraege aus der UI aus. Es gibt (anders als bei Environment-Swaps) noch
-/// keinen Restore-Pfad hierfuer — ein Profil-Rollback auf das alte Equipment
-/// wuerde beim naechsten `check(...)` einfach wieder `.available` ergeben,
-/// ohne dass die zwischenzeitlich ersetzte Uebung automatisch zurueckspringt;
-/// das deckt sich mit der Vorgabe (reine Vorschau/Ersatzvorschlag-Pflicht,
-/// kein Restore-Vertrag gefordert).
+/// Eintraege aus der UI aus. Ein geaendertes Equipment holt nichts zurueck; ein
+/// spaeterer Ortswechsel schon (`PlanEnvironmentMigrator.restoreOriginals`):
+/// ersetzte Originale ueber den Link, ersatzlos ausgeblendete ueber
+/// `archivedByEnvironmentChange`.
 ///
 /// **`@MainActor`:** `apply(...)` nutzt `ProgramInstantiator.makeExercise`/
 /// `libraryLookupNames`/`libraryLookupSpecs` — `ProgramInstantiator` selbst
@@ -88,6 +86,12 @@ public enum PlanEquipmentAdaptationApplier {
             .sorted { ($0.generatorSequenceIndex ?? 0) < ($1.generatorSequenceIndex ?? 0) }
     }
 
+    /// Die aktiven Zeilen je Tag in Slot-Reihenfolge. Einmal VOR der ersten Aenderung aufloesen: jedes
+    /// Archivieren verschiebt sonst die Positionen der folgenden Slots.
+    private static func activeRows(of plan: TrainingPlan) -> [[Exercise]] {
+        trainingDays(of: plan).map { $0.activeExercises.sorted { $0.orderIndex < $1.orderIndex } }
+    }
+
     /// Reine Statuspruefung — kein Vorschlag, keine Mutation. Grundlage fuer
     /// "muss ueberhaupt etwas angeboten werden?" ohne die (etwas teurere)
     /// Substitutions-Simulation anzustossen.
@@ -131,6 +135,7 @@ public enum PlanEquipmentAdaptationApplier {
         modelContext: ModelContext
     ) -> Int {
         let orderedDays = trainingDays(of: plan)
+        let rows = activeRows(of: plan)
         let (timeBasedNames, compoundNames) = ProgramInstantiator.libraryLookupNames()
         let librarySpecByName = ProgramInstantiator.libraryLookupSpecs()
         var appliedCount = 0
@@ -142,13 +147,12 @@ public enum PlanEquipmentAdaptationApplier {
             else { continue }
 
             let day = orderedDays[dayIndex]
-            let activeSorted = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
             let exerciseIndex = replacement.slot.exerciseIndex
-            guard activeSorted.indices.contains(exerciseIndex),
+            guard rows[dayIndex].indices.contains(exerciseIndex),
                   draft.adaptedDays[dayIndex].exercises.indices.contains(exerciseIndex)
             else { continue }
 
-            let original = activeSorted[exerciseIndex]
+            let original = rows[dayIndex][exerciseIndex]
             // Defensive Konsistenz-Pruefung: der Slot muss noch dieselbe
             // Uebung treffen, gegen die der Entwurf berechnet wurde (der Plan
             // koennte sich zwischen `preview` und `apply` theoretisch
@@ -184,20 +188,21 @@ public enum PlanEquipmentAdaptationApplier {
         draft: PlanAdaptationDraft,
         modelContext: ModelContext
     ) -> [String] {
-        let orderedDays = trainingDays(of: plan)
+        let rows = activeRows(of: plan)
         var archivedNames: [String] = []
 
         for unresolved in draft.unresolved {
             guard case .noApprovedSubstitute = unresolved.reason else { continue }
             let dayIndex = unresolved.slot.dayIndex
             let exerciseIndex = unresolved.slot.exerciseIndex
-            guard orderedDays.indices.contains(dayIndex) else { continue }
-            let day = orderedDays[dayIndex]
-            let activeSorted = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
-            guard activeSorted.indices.contains(exerciseIndex) else { continue }
-            let exercise = activeSorted[exerciseIndex]
+            guard rows.indices.contains(dayIndex),
+                  rows[dayIndex].indices.contains(exerciseIndex)
+            else { continue }
+            let exercise = rows[dayIndex][exerciseIndex]
             guard exercise.name == unresolved.exerciseName else { continue }
             exercise.isArchived = true
+            // Gleiche Markierung wie beim Ortswechsel, damit ein passender Ort die Uebung zurueckholt.
+            exercise.archivedByEnvironmentChange = true
             archivedNames.append(exercise.name)
         }
 

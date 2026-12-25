@@ -234,6 +234,273 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(previewed.count, 3)
     }
 
+    // MARK: - Ueber zwei Ortswechsel zurueck
+
+    /// Der Heim-Ersatz (Band Curls) hat ohne Geraete keine Alternative und wird ausgeblendet.
+    func testOriginalComesBackAfterItsHomeReplacementWasHidden() throws {
+        try assertOriginalSurvivesTheRoundTrip("Barbell Curl")
+    }
+
+    /// Beide Wechsel finden einen Ersatz (Goblet Squat, dann Bodyweight Squat).
+    func testOriginalComesBackAfterTwoReplacements() throws {
+        try assertOriginalSurvivesTheRoundTrip("Back Squat")
+    }
+
+    private func assertOriginalSurvivesTheRoundTrip(_ name: String) throws {
+        let plan = makePlan(exercises: [(name, nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        let original = try XCTUnwrap(day.exercises.first)
+
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        XCTAssertTrue(original.isArchived)
+        XCTAssertTrue(PlanEnvironmentMigrator.hasRestorableOriginals(plan: plan, forEnvironment: .gym))
+        let preview = try XCTUnwrap(PlanEnvironmentMigrator.previewRestoreAll(plans: [plan], toEnvironment: .gym).first)
+        XCTAssertEqual(preview.swaps.map(\.replacement) + preview.restored, [name])
+
+        let result = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(result.restored, 1)
+        XCTAssertEqual(day.activeExercises.map(\.name), [name])
+        XCTAssertEqual(day.exercises.count, 1, "keine verwaisten Ersatz-Zeilen")
+    }
+
+    /// "Fuer alle anpassen" hin und zurueck (Audit N1-08): der andere Plan bekommt sein Original wieder.
+    func testSyncingOtherPlansRestoresThemOnTheWayBack() throws {
+        let plan = makePlan(exercises: [("Back Squat", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Bodyweight Squat"])
+
+        let outcome = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(outcome.result.restored, 1)
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Back Squat"])
+        XCTAssertEqual(plan.targetEnvironment, .gym)
+    }
+
+    /// Ein Plan, der den Ort gar nicht wechselt, holt nichts zurueck - auch nicht, was die Geraete-Anpassung ausblendete.
+    func testSyncingDoesNotRestoreAPlanThatKeepsItsLocation() throws {
+        let plan = makePlan(exercises: [("Leg Press", nil)])
+        let hidden = makeArchivedExercise(name: "Meine Curls", equipment: .dumbbell, in: plan)
+
+        XCTAssertFalse(PlanEnvironmentMigrator.shouldRestore(plan: plan, toEnvironment: .gym))
+        let outcome = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(outcome.result.restored, 0)
+        XCTAssertTrue(hidden.isArchived)
+    }
+
+    /// Ein Plan mit etwas zum Zurueckholen darf nicht dazu fuehren, dass die anderen nur umgestempelt werden.
+    func testEachPlanIsRestoredOrAdaptedOnItsOwn() throws {
+        let restorable = makePlan(exercises: [("Goblet Squat", nil)])
+        _ = PlanEnvironmentMigrator.migrateAll(plans: [restorable], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        let studio = makePlan(exercises: [("Back Squat", nil)])
+        let plans = [restorable, studio]
+
+        let previews = PlanEnvironmentMigrator.previewRestoreOrMigrateAll(plans: plans, toEnvironment: .homeGym)
+        XCTAssertEqual(previews.count, 2)
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: plans, toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(restorable.days.flatMap(\.activeExercises).map(\.name), ["Goblet Squat"])
+        XCTAssertEqual(studio.days.flatMap(\.activeExercises).map(\.name), ["Goblet Squat"])
+        XCTAssertEqual(plans.map(\.targetEnvironment), [.homeGym, .homeGym])
+    }
+
+    /// Beim Wechsel an einen schlechter ausgestatteten Ort: zurueckholen, was passt, und den Rest anpassen.
+    func testRestoringAlsoAdaptsWhatDoesNotFit() throws {
+        let plan = makePlan(exercises: [("Leg Press", nil)])
+        let curls = makeArchivedExercise(name: "Meine Curls", equipment: .dumbbell, in: plan)
+        XCTAssertTrue(PlanEnvironmentMigrator.hasRestorableOriginals(plan: plan, forEnvironment: .homeGym))
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+
+        let day = try XCTUnwrap(plan.days.first)
+        XCTAssertFalse(curls.isArchived)
+        XCTAssertFalse(day.activeExercises.map(\.name).contains("Leg Press"))
+        XCTAssertEqual(day.activeExercises.count, 2)
+    }
+
+    /// Eine im Tageseditor ohne Ortspruefung ergaenzte Geraeteuebung darf die Originale nicht blockieren.
+    func testAnExerciseThatDoesNotFitDoesNotBlockTheOriginals() throws {
+        let plan = makePlan(exercises: [("Goblet Squat", nil)])
+        plan.targetEnvironment = .homeGym
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        let day = try XCTUnwrap(plan.days.first)
+        let machine = Exercise(name: "Meine Maschine", orderIndex: 1, equipment: .machine, day: day)
+        context.insert(machine)
+        try context.save()
+
+        let preview = try XCTUnwrap(PlanEnvironmentMigrator.previewRestoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym).first)
+        XCTAssertEqual(preview.swaps.map(\.replacement), ["Goblet Squat"])
+        XCTAssertEqual(preview.archived, ["Meine Maschine"])
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Goblet Squat"])
+        XCTAssertTrue(machine.isArchived)
+        XCTAssertTrue(machine.archivedByEnvironmentChange)
+    }
+
+    /// Ohne Geraeteangabe zaehlt eine eigene Uebung beim Zurueckholen als passend: die Anpassung danach darf sie nicht
+    /// gleich wieder ausblenden.
+    func testRestoredExerciseWithoutEquipmentIsNotHiddenAgain() throws {
+        let plan = makePlan(exercises: [])
+        plan.targetEnvironment = .noEquipment
+        let own = makeArchivedExercise(name: "Eigene ohne Angabe", equipment: nil, in: plan)
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+
+        XCTAssertFalse(own.isArchived)
+    }
+
+    /// Einstellungen: Ort "beibehalten", dann die Geraete-Anpassung - der Plan bleibt als Studio gespeichert. Zurueck
+    /// ins Studio holt die Originale trotzdem, weil sich der Ort im Profil aendert.
+    func testMovingTheProfileBackRestoresAPlanAdaptedInPlace() throws {
+        let plan = makePlan(exercises: [("Back Squat", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        var kettlebellOnly = UserEquipmentProfile()
+        kettlebellOnly.availability[.kettlebell] = .available
+        kettlebellOnly.confirmRemainingAsUnavailable()
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnly,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+        XCTAssertEqual(PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context), 1)
+        try context.save()
+        XCTAssertEqual(plan.targetEnvironment, .gym, "Vorbedingung: die Anpassung aendert den Ort nicht")
+
+        let previews = PlanEnvironmentMigrator.previewRestoreOrMigrateAll(
+            plans: [plan], toEnvironment: .gym, profileMovedFrom: .homeGym)
+        XCTAssertEqual(previews.first?.swaps.map(\.replacement), ["Back Squat"])
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(
+            plans: [plan], toEnvironment: .gym, profileMovedFrom: .homeGym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Back Squat"])
+    }
+
+    /// Die geloeschte Ersatz-Zeile liegt bis zum Speichern noch im Tag: sie darf nicht wieder als Angebot auftauchen.
+    func testADeletedReplacementIsNotOfferedAgainBeforeSaving() throws {
+        let plan = makePlan(exercises: [("Barbell Bent-Over Row", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        XCTAssertTrue(day.activeExercises.isEmpty, "Vorbedingung: ohne Geraete wird ausgeblendet")
+
+        // Plan-Editor: das Wiederherstellen speichert nicht selbst.
+        _ = PlanEnvironmentMigrator.restoreAndAdapt(plan: plan, toEnvironment: .gym, modelContext: context)
+
+        XCTAssertFalse(PlanEnvironmentMigrator.hasRestorableOriginals(plan: plan, forEnvironment: .homeGym))
+    }
+
+    /// Tageseditor, "Plan umstellen": bringt das Zurueckholen die gewaehlte Uebung schon, kommt sie nicht doppelt.
+    func testSwitchingThePlanForAPickReportsThatTheRestoreBroughtIt() throws {
+        let plan = makePlan(exercises: [("Back Squat", nil), ("Barbell Curl", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+        let template = try insertCatalogTemplate(
+            slug: try XCTUnwrap(ExerciseLibraryData.byName["Back Squat"]).slug)
+
+        let outcome = PlanEnvironmentMigrator.switchPlan(
+            plan, toEnvironment: .gym, adding: template, to: day, modelContext: context)
+
+        XCTAssertTrue(outcome.broughtPick)
+        XCTAssertEqual(outcome.result.restored, 2)
+        XCTAssertEqual(plan.targetEnvironment, .gym)
+    }
+
+    /// Die gewaehlte Uebung legt der Aufrufer an: setzte der Migrator sie selbst als Ersatz ein, loeschte das spaetere
+    /// Zurueckholen die Wahl des Nutzers.
+    func testSwitchingThePlanDoesNotTurnThePickIntoASubstitute() throws {
+        let plan = makePlan(exercises: [("Back Squat", nil)])
+        plan.targetEnvironment = .noEquipment
+        let day = try XCTUnwrap(plan.days.first)
+        let goblet = try insertCatalogTemplate(slug: try XCTUnwrap(ExerciseLibraryData.byName["Goblet Squat"]).slug)
+
+        let outcome = PlanEnvironmentMigrator.switchPlan(
+            plan, toEnvironment: .homeGym, adding: goblet, to: day, modelContext: context)
+
+        XCTAssertFalse(outcome.broughtPick)
+        XCTAssertFalse(day.activeExercises.contains { $0.name == "Goblet Squat" })
+        XCTAssertEqual(plan.targetEnvironment, .homeGym)
+    }
+
+    /// Dasselbe auf dem Weg ueber das Wiederherstellen.
+    func testSwitchingWithARestoreDoesNotTurnThePickIntoASubstitute() throws {
+        let plan = makePlan(exercises: [("Back Squat", nil), ("Dumbbell Curl", nil)])
+        plan.targetEnvironment = .noEquipment
+        let day = try XCTUnwrap(plan.days.first)
+        let curl = try XCTUnwrap(day.exercises.first { $0.name == "Dumbbell Curl" })
+        curl.isArchived = true
+        curl.archivedByEnvironmentChange = true
+        let goblet = try insertCatalogTemplate(slug: try XCTUnwrap(ExerciseLibraryData.byName["Goblet Squat"]).slug)
+
+        let outcome = PlanEnvironmentMigrator.switchPlan(
+            plan, toEnvironment: .homeGym, adding: goblet, to: day, modelContext: context)
+
+        XCTAssertEqual(outcome.result.restored, 1)
+        XCTAssertFalse(curl.isArchived)
+        XCTAssertFalse(outcome.broughtPick)
+        XCTAssertFalse(day.activeExercises.contains { $0.name == "Goblet Squat" })
+    }
+
+    /// Eine Wahl, die die Umstellung nicht selbst bringt, legt der Aufrufer weiterhin an - auch wenn sie schon da war.
+    func testSwitchingThePlanForANewPickLeavesAddingToTheCaller() throws {
+        let plan = makePlan(exercises: [("Goblet Squat", nil)])
+        plan.targetEnvironment = .homeGym
+        let day = try XCTUnwrap(plan.days.first)
+        let press = try insertCatalogTemplate(slug: try XCTUnwrap(ExerciseLibraryData.byName["Leg Press"]).slug)
+        let goblet = try insertCatalogTemplate(slug: try XCTUnwrap(ExerciseLibraryData.byName["Goblet Squat"]).slug)
+
+        XCTAssertFalse(PlanEnvironmentMigrator.switchPlan(
+            plan, toEnvironment: .gym, adding: press, to: day, modelContext: context).broughtPick)
+        XCTAssertFalse(PlanEnvironmentMigrator.switchPlan(
+            plan, toEnvironment: .gym, adding: goblet, to: day, modelContext: context).broughtPick)
+    }
+
+    /// Ein "nur dieses Training"-Austausch verweist auf die Ersatz-Zeile, die der Restore loescht.
+    func testRestoreRelinksAWorkoutOnlySwapToTheReturningExercise() throws {
+        let plan = makePlan(exercises: [("Leg Press", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        let original = try XCTUnwrap(day.exercises.first)
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+        let replacement = try XCTUnwrap(day.activeExercises.first)
+        let workoutOnly = Exercise(
+            name: "Bodyweight Squat",
+            orderIndex: replacement.orderIndex,
+            isArchived: true,
+            swappedFromOriginal: replacement,
+            day: day
+        )
+        context.insert(workoutOnly)
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Leg Press"])
+        XCTAssertTrue(workoutOnly.swappedFromOriginal === original)
+        XCTAssertTrue(workoutOnly.isArchived)
+    }
+
     // MARK: - Issue 336: Zuordnung ueber die stabile Vorlage statt ueber den Namen
 
     /// Katalog-Vorlage wie vom `LibrarySeeder` angelegt (Key aus dem Katalog).

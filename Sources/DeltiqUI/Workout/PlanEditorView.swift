@@ -393,15 +393,14 @@ public struct PlanEditorView: View {
     /// Stage 2 vom DEL-050-Flow: Nachdem der globale Sync-Pfad entschieden
     /// wurde (silent oder via Dialog), entscheidet diese Methode zwischen
     /// dem DEL-049-Restore- und dem DEL-022-Adapt-Prompt fuer DIESEN Plan.
-    /// Leere Plaene skipen den Prompt.
+    /// Ein leerer Plan skippt den Adapt-Prompt, nicht den Restore-Prompt:
+    /// seine Uebungen koennen alle ausgeblendet sein.
     private func continueWithAdaptOrRestorePrompt(_ swap: PendingEnvironmentSwap) {
-        guard plan.days.contains(where: { !$0.activeExercises.isEmpty })
-        else { return }
         if PlanEnvironmentMigrator.hasRestorableOriginals(
             plan: plan, forEnvironment: swap.newEnv
         ) {
             pendingEnvironmentRestore = swap
-        } else {
+        } else if plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
             pendingEnvironmentSwap = swap
         }
     }
@@ -426,15 +425,16 @@ public struct PlanEditorView: View {
 
     /// User hat "Fuer alle anpassen" gewaehlt → globaler Trainingsort UND
     /// alle anderen aktiven Plaene werden synchron mitgezogen. Der Migrator
-    /// laeuft auf den anderen Plaenen direkt durch (Adapt-Pfad), damit
-    /// derEx-Bestand auch dort konsistent wird. Toast meldet das Ergebnis.
+    /// laeuft auf den anderen Plaenen direkt durch (wiederherstellen, wo das
+    /// geht, sonst anpassen), damit der Ex-Bestand auch dort konsistent wird.
+    /// Toast meldet das Ergebnis.
     private func applyGlobalSync(newEnv: EnvironmentType) {
         if let profile = userProfiles.first {
             profile.environment = newEnv
         }
         let others = otherActivePlans
         guard !others.isEmpty else { return }
-        let outcome = PlanEnvironmentMigrator.migrateAll(
+        let outcome = PlanEnvironmentMigrator.restoreOrMigrateAll(
             plans: others,
             toEnvironment: newEnv,
             modelContext: modelContext
@@ -443,7 +443,9 @@ public struct PlanEditorView: View {
         // der durch den Folge-Dialog gleich noch eigene Counts erzeugt).
         var parts: [String] = []
         parts.append(String(format: String(localized: "planEditor.sync.plansCount", bundle: .module), outcome.plansTouched))
+        if outcome.result.restored > 0 { parts.append(String(format: String(localized: "planEditor.result.restored", bundle: .module), outcome.result.restored)) }
         if outcome.result.swapped > 0 { parts.append(String(format: String(localized: "planEditor.result.swapped", bundle: .module), outcome.result.swapped)) }
+        if outcome.result.kept > 0 { parts.append(String(format: String(localized: "planEditor.result.noAlternative", bundle: .module), outcome.result.kept)) }
         let message = parts.joined(separator: " · ")
         showTransientToast(message)
     }
@@ -1206,9 +1208,10 @@ public struct PlanEditorView: View {
     }
 
     /// Gegen-Operation zu `performEnvironmentSwap`. Reaktiviert die
-    /// archivierten Originale und entsorgt die Urlaubs-Modus-Ersatzuebungen.
+    /// archivierten Originale, entsorgt die Urlaubs-Modus-Ersatzuebungen und
+    /// passt an, was am neuen Ort immer noch nicht geht.
     private func performEnvironmentRestore(to newEnv: EnvironmentType) {
-        let result = PlanEnvironmentMigrator.restoreOriginals(
+        let result = PlanEnvironmentMigrator.restoreAndAdapt(
             plan: plan,
             toEnvironment: newEnv,
             modelContext: modelContext

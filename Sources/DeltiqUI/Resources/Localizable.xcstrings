@@ -55724,19 +55724,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wir haben gespeicherte Original-Übungen aus einem früheren Equipment-Wechsel gefunden. Möchtest du diese wiederherstellen (inkl. der letzten Arbeitsgewichte aus der Historie), statt das aktuelle Setup neu anzupassen?"
+            "value": "Wir haben gespeicherte Original-Übungen aus einem früheren Equipment-Wechsel gefunden. Möchtest du diese wiederherstellen (inkl. der letzten Arbeitsgewichte aus der Historie), statt das aktuelle Setup neu anzupassen? Was am neuen Trainingsort nicht geht, wird dabei angepasst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We found saved original exercises from a previous equipment change. Restore them (with the last working weights from history) instead of re-adapting the current setup?"
+            "value": "We found saved original exercises from a previous equipment change. Restore them (with the last working weights from history) instead of re-adapting the current setup? Anything that doesn't work at the new location gets adapted."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Önceki bir ekipman değişikliğinden orijinal hareketler bulduk. Mevcut kurulumu yeniden uyarlamak yerine bunları (geçmişten son çalışma ağırlıklarıyla) geri yüklemek ister misin?"
+            "value": "Önceki bir ekipman değişikliğinden orijinal hareketler bulduk. Mevcut kurulumu yeniden uyarlamak yerine bunları (geçmişten son çalışma ağırlıklarıyla) geri yüklemek ister misin? Yeni antrenman yerinde yapılamayan hareketler bu sırada uyarlanır."
           }
         }
       }
@@ -55793,19 +55793,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sollen die Übungen an deinen neuen Trainingsort angepasst werden? Übungen ohne passende Alternative bleiben im Plan und brauchen manuelle Anpassung."
+            "value": "Sollen die Übungen an deinen neuen Trainingsort angepasst werden? Übungen ohne passende Alternative werden im Plan ausgeblendet."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adapt exercises to the new training location? Exercises without a matching alternative stay in the plan and need manual adjustment."
+            "value": "Adapt exercises to the new training location? Exercises without a matching alternative are hidden from the plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hareketler yeni antrenman yerine uyarlansın mı? Uygun alternatifi olmayan hareketler planda kalır ve manuel ayarlama gerektirir."
+            "value": "Hareketler yeni antrenman yerine uyarlansın mı? Uygun alternatifi olmayan hareketler planda gizlenir."
           }
         }
       }

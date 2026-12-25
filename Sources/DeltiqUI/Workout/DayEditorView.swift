@@ -1122,31 +1122,46 @@ public struct DayEditorView: View {
         }
     }
 
-    /// User waehlt "Plan umstellen". Wir setzen das neue Env auf
-    /// dem Plan UND lassen den `PlanEnvironmentMigrator` ueber die bereits
-    /// vorhandenen Uebungen drueberlaufen (damit z.B. eine KH-Variante nicht
-    /// neben einer auf einmal hinfaelligen BW-Variante stehen bleibt). Dann
-    /// adden wir die ausloesende Uebung als ganz normale neue Exercise.
+    /// User waehlt "Plan umstellen". Der `PlanEnvironmentMigrator` stellt den
+    /// Plan um (wiederherstellen, wo das geht, sonst anpassen) - damit z.B. eine
+    /// KH-Variante nicht neben einer auf einmal hinfaelligen BW-Variante stehen
+    /// bleibt. Dann adden wir die ausloesende Uebung als ganz normale neue Exercise.
     private func switchPlanEnvAndAdd(conflict: PendingEquipmentConflict) {
         guard let plan = day.plan else {
             addExercise(from: conflict.template)
             return
         }
-        plan.targetEnvironment = conflict.requiredEnv
-        let r = PlanEnvironmentMigrator.migrate(
-            plan: plan,
+        // Gleiche Regel wie Einstellungen und Plan-Editor. Sie setzt auch den neuen Ort und braucht dafuer den alten.
+        let outcome = PlanEnvironmentMigrator.switchPlan(
+            plan,
             toEnvironment: conflict.requiredEnv,
+            adding: conflict.template,
+            to: day,
             modelContext: modelContext
         )
-        // Eigentliche neue Uebung adden (NACH dem Migrator, sonst wird sie
-        // selber gleich umsortiert/ersetzt).
-        addExercise(from: conflict.template)
+        let r = outcome.result
+        if outcome.broughtPick {
+            // Die Wahl ist mit dem Zurueckholen wieder da: nicht noch einmal anlegen, aber speichern.
+            do {
+                try modelContext.save()
+            } catch {
+                showTransientToast(String(localized: "day.editor.save.failed", bundle: .module))
+                return
+            }
+        } else {
+            // Eigentliche neue Uebung adden (NACH dem Migrator, sonst wird sie
+            // selber gleich umsortiert/ersetzt).
+            addExercise(from: conflict.template)
+        }
 
         var parts: [String] = []
         parts.append(
             String(localized: "day.editor.switchPlan.toast.environment", bundle: .module)
                 .replacingOccurrences(of: "%1$@", with: environmentLabel(conflict.requiredEnv))
         )
+        if r.restored > 0 {
+            parts.append(String(format: String(localized: "planEditor.result.restored", bundle: .module), r.restored))
+        }
         if r.swapped > 0 {
             parts.append(
                 String(localized: "day.editor.switchPlan.toast.swapped", bundle: .module)

@@ -122,6 +122,30 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
         XCTAssertNil(stillThere.swappedFromOriginal, "Die bereits kompatible Uebung darf nie als 'ersetzt' markiert werden")
     }
 
+    // MARK: - archiveUnresolved(...)
+
+    /// Mehrere Luecken am selben Tag: jede wird ausgeblendet, nicht nur die erste, und ein passender
+    /// Ortswechsel holt alles zurueck.
+    func testEveryUnresolvedExerciseOfADayIsHiddenAndCanComeBack() throws {
+        let names = ["Leg Extension", "Back Squat", "Leg Press", "Cable Pulldown"]
+        let plan = makePlan(exercises: names.map { (name: $0, repsMax: 12) })
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+
+        PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context)
+        let hidden = PlanEquipmentAdaptationApplier.archiveUnresolved(plan: plan, draft: draft, modelContext: context)
+
+        XCTAssertEqual(hidden, ["Leg Extension", "Leg Press", "Cable Pulldown"])
+        let day = try XCTUnwrap(plan.days.first)
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Goblet Squat"])
+
+        PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }.map(\.name), names)
+    }
+
     func testApplyDoesNothingWhenEverythingIsAlreadyAvailable() throws {
         let plan = makePlan(exercises: [(name: "Goblet Squat", repsMax: 12)])
         let profile = kettlebellOnlyProfile

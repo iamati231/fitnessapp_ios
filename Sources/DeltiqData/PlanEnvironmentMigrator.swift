@@ -97,7 +97,9 @@ public enum PlanEnvironmentMigrator {
     public static func migrate(
         plan: TrainingPlan,
         toEnvironment newEnv: EnvironmentType,
-        modelContext: ModelContext
+        modelContext: ModelContext,
+        reserving pick: (day: TrainingDay, name: String)? = nil,
+        leaving isLeftAsIs: (Exercise) -> Bool = { _ in false }
     ) -> PlanEnvironmentSwapResult {
         var swapped = 0
         var kept = 0
@@ -112,7 +114,10 @@ public enum PlanEnvironmentMigrator {
             // Namen im Tag (Originale und schon gewaehlte Ersatzuebungen): kein Ersatz darf eine Dublette erzeugen.
             // Katalog-Zeilen zaehlen mit ihrem kanonischen Namen, sonst blockiert eine Zeile mit altem Namen ihren Ersatz nicht.
             var taken = Set(zip(snapshot, identities).map { $1.catalogName ?? $0.name })
+            // "Plan umstellen" legt die gewaehlte Uebung danach selbst an: kein Ersatz darf sie vorwegnehmen.
+            if let pick, pick.day === day { taken.insert(pick.name) }
             for (exercise, identity) in zip(snapshot, identities) {
+                if isLeftAsIs(exercise) { continue }
                 if case .catalog(let slug) = identity {
                     switch ExerciseLibraryData.resolveAlternative(
                         forSlug: slug,
@@ -207,58 +212,56 @@ public enum PlanEnvironmentMigrator {
 
     // MARK: - DEL-049 Restore
 
-    /// Iteriert ueber alle aktiven Uebungen in `plan.days` und
-    /// reaktiviert jene Originale (`swappedFromOriginal`), deren Equipment
-    /// im neuen Env wieder kompatibel ist. Die Ersatz-Uebung wird hart
-    /// geloescht (sie war ein Urlaubs-Modus-Provisorium; ihre Logs gehen
-    /// per cascade mit weg — das ist OK, denn Urlaubs-BW-Logs wollte der
-    /// User vermutlich nicht in der Gym-Bestleistung-Tabelle haben).
-    ///
-    /// Algorithmus pro Uebung:
-    ///   * Nur aktive Uebungen (`!isArchived`) werden betrachtet.
-    ///   * `swappedFromOriginal == nil` → skip (war kein Swap-Result).
-    ///   * Original-Uebung im neuen Env inkompatibel → skip (Restore wuerde
-    ///     ja sofort einen neuen Konflikt erzeugen).
-    ///   * Sonst: original.isArchived = false, original.orderIndex = aktueller
-    ///     orderIndex, current → modelContext.delete.
+    /// Holt zurueck, was im neuen Env wieder passt (Regel: `ExerciseRestorePlanner`): je Platz die aelteste
+    /// passende Uebung der Ersatz-Kette, auch ueber mehrere Ortswechsel hinweg, sowie ersatzlos ausgeblendete
+    /// Uebungen (`archivedByEnvironmentChange`). Die dadurch ueberfluessigen Ersatz-Uebungen werden geloescht,
+    /// ihre Logs bleiben erhalten (`.nullify`).
     @discardableResult
     public static func restoreOriginals(
         plan: TrainingPlan,
         toEnvironment newEnv: EnvironmentType,
         modelContext: ModelContext
     ) -> PlanEnvironmentSwapResult {
-        var restored = 0
-        for day in plan.days {
-            // Snapshot — wir modifizieren day.exercises in der Iteration.
-            let snapshot = day.activeExercises
-
-            // Pfad A: Swap-Restore (swappedFromOriginal-Link vorhanden)
-            for current in snapshot {
-                guard let original = current.swappedFromOriginal,
-                      isOriginalCompatible(original, with: newEnv)
-                else { continue }
-                original.isArchived = false
-                original.orderIndex = current.orderIndex
-                modelContext.delete(current)
-                restored += 1
+        let steps = restoreSteps(for: plan, in: newEnv)
+        let rows = plan.days.flatMap(\.exercises)
+        for step in steps {
+            step.restore.isArchived = false
+            step.restore.archivedByEnvironmentChange = false
+            step.restore.orderIndex = step.current.orderIndex
+            // `swappedFromOriginal` hat keine Gegenrichtung: ein Verweis auf eine geloeschte Zeile (etwa ein
+            // "nur dieses Training"-Austausch) wuerde sonst ins Leere zeigen.
+            let obsolete = Set(step.obsolete.map(\.persistentModelID))
+            for row in rows where row.swappedFromOriginal.map({ obsolete.contains($0.persistentModelID) }) ?? false {
+                row.swappedFromOriginal = row === step.restore ? nil : step.restore
             }
-
-            // Pfad B: Issue #12 — .keep-archivierte Exercises reaktivieren.
-            // Kein swappedFromOriginal-Link, aber archivedByEnvironmentChange=true.
-            // Nur reaktivieren wenn jetzt kompatibel.
-            let archivedByEnv = day.archivedExercises.filter { $0.archivedByEnvironmentChange && $0.swappedFromOriginal == nil }
-            for exercise in archivedByEnv {
-                guard isArchivedExerciseCompatible(exercise, with: newEnv) else { continue }
-                exercise.isArchived = false
+            for exercise in step.obsolete {
+                // Bis zum Speichern bleibt die Zeile in `day.exercises`: archiviert zaehlt sie nicht mehr als aktiv, und
+                // ohne die Markierung wird sie auch nicht wieder zum Zurueckholen angeboten.
+                exercise.isArchived = true
                 exercise.archivedByEnvironmentChange = false
-                restored += 1
+                modelContext.delete(exercise)
             }
         }
-        return PlanEnvironmentSwapResult(restored: restored)
+        return PlanEnvironmentSwapResult(restored: steps.count)
     }
 
-    /// Bulk-Restore fuer DEL-047/049: setzt `plan.targetEnvironment` UND
-    /// restored fuer alle Plaene das Original-Setup.
+    /// Holt zurueck, was passt, und passt danach an, was immer noch nicht passt (dieselbe Regel "passt" wie beim
+    /// Zurueckholen). So blockiert eine unpassende Uebung nicht das Zurueckholen der anderen.
+    @discardableResult
+    public static func restoreAndAdapt(
+        plan: TrainingPlan,
+        toEnvironment newEnv: EnvironmentType,
+        modelContext: ModelContext,
+        reserving pick: (day: TrainingDay, name: String)? = nil
+    ) -> PlanEnvironmentSwapResult {
+        restoreOriginals(plan: plan, toEnvironment: newEnv, modelContext: modelContext)
+            + migrate(plan: plan, toEnvironment: newEnv, modelContext: modelContext, reserving: pick) {
+                isOriginalCompatible($0, with: newEnv)
+            }
+    }
+
+    /// Bulk-Restore fuer DEL-047/049: setzt `plan.targetEnvironment`, holt das Original-Setup zurueck und passt den
+    /// Rest an.
     @discardableResult
     public static func restoreAll(
         plans: [TrainingPlan],
@@ -270,11 +273,71 @@ public enum PlanEnvironmentMigrator {
         for plan in plans {
             let beforeRestoreCount = plan.days.reduce(0) { $0 + $1.archivedExercises.count }
             plan.targetEnvironment = newEnv
-            let r = restoreOriginals(plan: plan, toEnvironment: newEnv, modelContext: modelContext)
+            let r = restoreAndAdapt(plan: plan, toEnvironment: newEnv, modelContext: modelContext)
             aggregate = aggregate + r
-            if r.restored > 0 || beforeRestoreCount > 0 {
+            if r.hadAnyChange || beforeRestoreCount > 0 {
                 touched += 1
             }
+        }
+        return (touched, aggregate)
+    }
+
+    /// Wiederherstellen statt anpassen: nur, wenn sich der Ort wirklich aendert und es etwas zurueckzuholen gibt.
+    /// Die Einstellungen geben den bisherigen Ort des Profils als `previousEnv` mit: die Geraete-Anpassung laesst den
+    /// Ort im Plan stehen, fuer den Nutzer aendert er sich trotzdem.
+    public static func shouldRestore(
+        plan: TrainingPlan,
+        toEnvironment newEnv: EnvironmentType,
+        profileMovedFrom previousEnv: EnvironmentType? = nil
+    ) -> Bool {
+        (plan.targetEnvironment != newEnv || (previousEnv ?? newEnv) != newEnv)
+            && hasRestorableOriginals(plan: plan, forEnvironment: newEnv)
+    }
+
+    /// Tageseditor, "Plan umstellen": stellt den Plan um und meldet, ob das die gewaehlte Uebung schon in den Tag
+    /// gebracht hat - dann legt der Aufrufer sie nicht noch einmal an.
+    public static func switchPlan(
+        _ plan: TrainingPlan,
+        toEnvironment newEnv: EnvironmentType,
+        adding template: ExerciseTemplate,
+        to day: TrainingDay,
+        modelContext: ModelContext
+    ) -> (result: PlanEnvironmentSwapResult, broughtPick: Bool) {
+        // Zeilen ohne Vorlagen-ID koennen noch einen frueheren Namen tragen: dafuer der Katalog-Eintrag.
+        let slug = template.isCustom ? nil : template.catalogSlug
+        func dayHasPick() -> Bool {
+            day.activeExercises.contains { row in
+                row.exerciseTemplateID == template.id || row.name == template.name
+                    || (slug != nil && row.catalogIdentity(in: modelContext) == .catalog(slug: slug))
+            }
+        }
+        let had = dayHasPick()
+        let restores = shouldRestore(plan: plan, toEnvironment: newEnv)
+        plan.targetEnvironment = newEnv
+        let pick = (day: day, name: slug.flatMap { ExerciseLibraryData.bySlug[$0]?.name } ?? template.name)
+        let result = restores
+            ? restoreAndAdapt(plan: plan, toEnvironment: newEnv, modelContext: modelContext, reserving: pick)
+            : migrate(plan: plan, toEnvironment: newEnv, modelContext: modelContext, reserving: pick)
+        return (result, !had && dayHasPick())
+    }
+
+    /// Fuer mehrere Plaene auf einmal ohne Rueckfrage je Plan (Einstellungen: alle, Plan-Editor: die anderen):
+    /// je Plan wiederherstellen (`shouldRestore`), sonst anpassen.
+    @discardableResult
+    public static func restoreOrMigrateAll(
+        plans: [TrainingPlan],
+        toEnvironment newEnv: EnvironmentType,
+        profileMovedFrom previousEnv: EnvironmentType? = nil,
+        modelContext: ModelContext
+    ) -> (plansTouched: Int, result: PlanEnvironmentSwapResult) {
+        var aggregate = PlanEnvironmentSwapResult()
+        var touched = 0
+        for plan in plans {
+            let outcome = shouldRestore(plan: plan, toEnvironment: newEnv, profileMovedFrom: previousEnv)
+                ? restoreAll(plans: [plan], toEnvironment: newEnv, modelContext: modelContext)
+                : migrateAll(plans: [plan], toEnvironment: newEnv, modelContext: modelContext)
+            aggregate = aggregate + outcome.result
+            touched += outcome.plansTouched
         }
         return (touched, aggregate)
     }
@@ -287,34 +350,66 @@ public enum PlanEnvironmentMigrator {
     ) -> [EnvSwapPlanPreview] {
         plans.compactMap { plan -> EnvSwapPlanPreview? in
             guard plan.days.contains(where: { !$0.activeExercises.isEmpty }) else { return nil }
-            var swaps: [EnvSwapPlanPreview.Swap] = []
-            var archived: [String] = []
-            for day in plan.days {
-                let active = day.activeExercises.sorted(by: { $0.orderIndex < $1.orderIndex })
-                let identities = active.map { $0.catalogIdentity() }
-                var taken = Set(zip(active, identities).map { $1.catalogName ?? $0.name })
-                for (exercise, identity) in zip(active, identities) {
-                    if case .catalog(let slug) = identity {
-                        switch ExerciseLibraryData.resolveAlternative(forSlug: slug, targetEnvironment: newEnv, excluding: taken) {
-                        case .swap(let spec):
-                            swaps.append(.init(original: exercise.name, replacement: spec.name))
-                            taken.insert(spec.name)
-                        case .keep:
-                            archived.append(exercise.name)
-                        case .stayCompatible:
-                            break
-                        }
-                    } else {
-                        // Custom-Exercise. nil equipment → konservativ inkompatibel (konsistent mit migrate()).
-                        let compatible = exercise.equipment.map {
-                            ExerciseLibraryData.isEquipment($0, compatibleWith: newEnv)
-                        } ?? false
-                        if !compatible { archived.append(exercise.customName ?? exercise.name) }
+            let changes = previewAdaptation(of: plan, toEnvironment: newEnv)
+            guard !changes.swaps.isEmpty || !changes.archived.isEmpty else { return nil }
+            return EnvSwapPlanPreview(planName: plan.name, swaps: changes.swaps, archived: changes.archived)
+        }
+    }
+
+    /// Was `migrate` an einem Plan aendern wuerde. Mit `restore` (auch leer) so, wie `restoreAndAdapt` es danach
+    /// vorfindet: ersetzte Zeilen sind weg, die zurueckkommenden belegen ihren Namen, Passendes bleibt.
+    private static func previewAdaptation(
+        of plan: TrainingPlan,
+        toEnvironment newEnv: EnvironmentType,
+        after restore: [RestoreStep]? = nil
+    ) -> (swaps: [EnvSwapPlanPreview.Swap], archived: [String]) {
+        let steps = restore ?? []
+        let leaving = Set(steps.flatMap { [$0.current] + $0.obsolete }.map(\.persistentModelID))
+        let returning = Set(steps.map { $0.restore.persistentModelID })
+        var swaps: [EnvSwapPlanPreview.Swap] = []
+        var archived: [String] = []
+        for day in plan.days {
+            let active = day.activeExercises
+                .filter { !leaving.contains($0.persistentModelID) }
+                .sorted(by: { $0.orderIndex < $1.orderIndex })
+            let identities = active.map { $0.catalogIdentity() }
+            let coming = day.exercises.filter { returning.contains($0.persistentModelID) }
+            var taken = Set(zip(active, identities).map { $1.catalogName ?? $0.name })
+            taken.formUnion(coming.map { $0.catalogIdentity().catalogName ?? $0.name })
+            for (exercise, identity) in zip(active, identities) {
+                if restore != nil && isOriginalCompatible(exercise, with: newEnv) { continue }
+                if case .catalog(let slug) = identity {
+                    switch ExerciseLibraryData.resolveAlternative(forSlug: slug, targetEnvironment: newEnv, excluding: taken) {
+                    case .swap(let spec):
+                        swaps.append(.init(original: exercise.name, replacement: spec.name))
+                        taken.insert(spec.name)
+                    case .keep:
+                        archived.append(exercise.name)
+                    case .stayCompatible:
+                        break
                     }
+                } else {
+                    // Custom-Exercise. nil equipment → konservativ inkompatibel (konsistent mit migrate()).
+                    let compatible = exercise.equipment.map {
+                        ExerciseLibraryData.isEquipment($0, compatibleWith: newEnv)
+                    } ?? false
+                    if !compatible { archived.append(exercise.customName ?? exercise.name) }
                 }
             }
-            guard !swaps.isEmpty || !archived.isEmpty else { return nil }
-            return EnvSwapPlanPreview(planName: plan.name, swaps: swaps, archived: archived)
+        }
+        return (swaps, archived)
+    }
+
+    /// Vorschau zu `restoreOrMigrateAll`, Plan fuer Plan nach derselben Regel.
+    public static func previewRestoreOrMigrateAll(
+        plans: [TrainingPlan],
+        toEnvironment newEnv: EnvironmentType,
+        profileMovedFrom previousEnv: EnvironmentType? = nil
+    ) -> [EnvSwapPlanPreview] {
+        plans.flatMap { plan in
+            shouldRestore(plan: plan, toEnvironment: newEnv, profileMovedFrom: previousEnv)
+                ? previewRestoreAll(plans: [plan], toEnvironment: newEnv)
+                : previewMigrateAll(plans: [plan], toEnvironment: newEnv)
         }
     }
 
@@ -324,22 +419,20 @@ public enum PlanEnvironmentMigrator {
         toEnvironment newEnv: EnvironmentType
     ) -> [EnvSwapPlanPreview] {
         plans.compactMap { plan -> EnvSwapPlanPreview? in
+            let steps = restoreSteps(for: plan, in: newEnv)
             var swaps: [EnvSwapPlanPreview.Swap] = []
             var restored: [String] = []
-            for day in plan.days {
-                for current in day.activeExercises {
-                    guard let original = current.swappedFromOriginal,
-                          isOriginalCompatible(original, with: newEnv) else { continue }
-                    swaps.append(.init(original: current.name, replacement: original.name))
-                }
-                for exercise in day.archivedExercises where exercise.archivedByEnvironmentChange && exercise.swappedFromOriginal == nil {
-                    if isArchivedExerciseCompatible(exercise, with: newEnv) {
-                        restored.append(exercise.customName ?? exercise.name)
-                    }
+            for step in steps {
+                if step.current.isArchived {
+                    restored.append(step.restore.customName ?? step.restore.name)
+                } else {
+                    swaps.append(.init(original: step.current.name, replacement: step.restore.name))
                 }
             }
-            guard !swaps.isEmpty || !restored.isEmpty else { return nil }
-            return EnvSwapPlanPreview(planName: plan.name, swaps: swaps, archived: [], restored: restored)
+            let adapted = previewAdaptation(of: plan, toEnvironment: newEnv, after: steps)
+            swaps += adapted.swaps
+            guard !swaps.isEmpty || !restored.isEmpty || !adapted.archived.isEmpty else { return nil }
+            return EnvSwapPlanPreview(planName: plan.name, swaps: swaps, archived: adapted.archived, restored: restored)
         }
     }
 
@@ -350,16 +443,7 @@ public enum PlanEnvironmentMigrator {
         plan: TrainingPlan,
         forEnvironment env: EnvironmentType
     ) -> Bool {
-        for day in plan.days {
-            for current in day.activeExercises {
-                guard let original = current.swappedFromOriginal else { continue }
-                if isOriginalCompatible(original, with: env) { return true }
-            }
-            for exercise in day.archivedExercises where exercise.archivedByEnvironmentChange && exercise.swappedFromOriginal == nil {
-                if isArchivedExerciseCompatible(exercise, with: env) { return true }
-            }
-        }
-        return false
+        !restoreSteps(for: plan, in: env).isEmpty
     }
 
     public static func hasAnyRestorableOriginals(
@@ -370,6 +454,33 @@ public enum PlanEnvironmentMigrator {
     }
 
     // MARK: - Helpers
+
+    private typealias RestoreStep = (current: Exercise, restore: Exercise, obsolete: [Exercise])
+
+    /// Die eine Antwort fuer Rueckfrage, Vorschau und Restore: `current` steht jetzt am Platz (aktiv oder
+    /// ausgeblendet), `restore` kommt zurueck, `obsolete` wird geloescht.
+    private static func restoreSteps(
+        for plan: TrainingPlan,
+        in env: EnvironmentType
+    ) -> [RestoreStep] {
+        let exercises = plan.days.flatMap(\.exercises).sorted { $0.orderIndex < $1.orderIndex }
+        let byID = Dictionary(exercises.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        let rows = exercises.map {
+            ExerciseRestorePlanner.Row(
+                id: $0.persistentModelID,
+                originalID: $0.swappedFromOriginal?.persistentModelID,
+                isArchived: $0.isArchived,
+                isHiddenByChange: $0.archivedByEnvironmentChange
+            )
+        }
+        let restores = ExerciseRestorePlanner.plan(rows: rows) { id in
+            byID[id].map { isOriginalCompatible($0, with: env) } ?? false
+        }
+        return restores.compactMap { step in
+            guard let current = byID[step.current], let restore = byID[step.restore] else { return nil }
+            return (current, restore, step.obsolete.compactMap { byID[$0] })
+        }
+    }
 
     /// Prüft ob eine Swap-Original-Exercise im Ziel-Env kompatibel ist.
     /// Katalog-Exercises: ExerciseLibraryData über den Slug (inkl. equipmentRequirement); Zuordnung siehe
@@ -385,15 +496,6 @@ public enum PlanEnvironmentMigrator {
             // Nil equipment = unbekannt → als kompatibel werten (kein stiller Datenverlust).
             return exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? true
         }
-    }
-
-    /// Prüft ob eine via .keep archivierte Custom-/System-Exercise im neuen Env reaktivierbar ist
-    /// (gleiche Regel wie beim Swap-Original; nil equipment = Legacy-Archiv wiederherstellen).
-    private static func isArchivedExerciseCompatible(
-        _ exercise: Exercise,
-        with env: EnvironmentType
-    ) -> Bool {
-        isOriginalCompatible(exercise, with: env)
     }
 }
 #endif
