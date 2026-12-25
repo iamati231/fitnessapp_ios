@@ -18,6 +18,7 @@ public struct WeekPlannerView: View {
     @Environment(\.modelContext) private var modelContext
 
     @Query private var allPlans: [DailyMealPlan]
+    @Query private var profiles: [UserBodyProfile]
 
     @State private var weekStart: Date = WeekPlannerView.currentWeekMonday()
 
@@ -69,6 +70,16 @@ public struct WeekPlannerView: View {
         }
         let total = NutrientValues.sum(values)
         return (total, hasIssue || total.partiallyKnown)
+    }
+
+    /// Enthält der Plan des Tages ein Rezept, das gegen die Ernährungsfilter verstößt?
+    private func hasRestrictedRecipe(on day: Date) -> Bool {
+        guard let preferences = profiles.first?.nutritionPreferences else { return false }
+        let normalized = Calendar.current.startOfDay(for: day)
+        let planned = Set(allPlans.first { $0.date == normalized }?.assignments.map(\.recipeID) ?? [])
+        return recipeCatalog.contains {
+            planned.contains($0.id) && !preferences.restrictions(violatedBy: $0).isEmpty
+        }
     }
 
     // MARK: - Body
@@ -212,6 +223,16 @@ public struct WeekPlannerView: View {
                                     // iOS-Minimum von 11pt (typography.md).
                                     .font(.system(size: 11))
                                     .foregroundStyle(Color.Deltiq.textSecondary)
+                            }
+                            if hasRestrictedRecipe(on: day) {
+                                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .accessibilityHidden(true)
+                                    Text("mealPlanner.restriction.week", bundle: .module)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .font(.system(size: 11))
+                                .foregroundStyle(Color.Deltiq.error)
                             }
                         }
                     } else {

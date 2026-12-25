@@ -27,6 +27,8 @@ public struct RecipeDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
+    @Query private var profiles: [UserBodyProfile]
+
     private let recipeCatalog: [Recipe] = RecipeCatalogData.all
     private let foodCatalog: [FoodCatalogItem] = FoodCatalogData.all
 
@@ -40,6 +42,11 @@ public struct RecipeDetailView: View {
     // MARK: - Derived state
 
     private var recipe: Recipe? { recipeCatalog.first { $0.id == recipeID } }
+
+    private var restrictions: [RecipeRestriction] {
+        guard let recipe, let preferences = profiles.first?.nutritionPreferences else { return [] }
+        return preferences.restrictions(violatedBy: recipe)
+    }
 
     private var nutrients: NutrientValues? {
         guard let r = recipe else { return nil }
@@ -66,6 +73,10 @@ public struct RecipeDetailView: View {
                 onBack: { dismiss() }
             )
             VStack(alignment: .leading, spacing: 18) {
+                if !restrictions.isEmpty {
+                    RecipeRestrictionNotice(restrictions: restrictions)
+                        .padding(.horizontal, 14)
+                }
                 portionSection
                 if let n = nutrients {
                     nutritionSection(n)
