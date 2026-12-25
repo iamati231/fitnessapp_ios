@@ -510,6 +510,11 @@ public enum HealthWorkoutPlanner {
         return modalityByKey[key] != nil
     }
 
+    /// Ist dieser System-Name eine Geh-Uebung (Aufwaermen, Auslaufen, Laufband-Gehen)?
+    public static func isWalking(exerciseName: String) -> Bool {
+        keyByName[exerciseName].flatMap { modalityByKey[$0] }?.group == .walking
+    }
+
     private static func modality(for log: HealthWorkoutLogInput) -> Modality {
         let byName: Modality? = keyByName[log.exerciseName].flatMap { modalityByKey[$0] }
         // Das vom Nutzer gesetzte Geraet schlaegt den Namen.

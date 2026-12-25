@@ -25,6 +25,7 @@ public enum TrainingActivityExtractor {
 
             let runningDistances = runningLogs.compactMap(\.distanceKm)
             let runningDurations = runningLogs.compactMap(\.durationSeconds)
+            let pace = CardioPace.totals(runningLogs.map(\.paceSample), keepWalkingOnlySessions: false)
 
             let strengthSets = session.workingSetLogs
                 .filter { !$0.resolvedIsCardio }
@@ -40,9 +41,19 @@ public enum TrainingActivityExtractor {
                 hasAmbiguousCardio: !ambiguousLogs.isEmpty,
                 hasStrengthActivity: session.containsStrengthWork,
                 strengthSetCount: strengthTotals.setCount,
-                strengthVolumeKg: strengthTotals.volumeKg
+                strengthVolumeKg: strengthTotals.volumeKg,
+                runningPaceDistanceKm: pace?.distanceKm ?? 0,
+                runningPaceDurationSeconds: pace?.durationSeconds ?? 0
             )
         }
+    }
+}
+
+extension ExerciseLog {
+    /// Eingabe fuer `CardioPace`.
+    public var paceSample: CardioPace.Sample {
+        CardioPace.Sample(
+            exerciseName: resolvedExerciseName, distanceKm: distanceKm, durationSeconds: durationSeconds)
     }
 }
 #endif

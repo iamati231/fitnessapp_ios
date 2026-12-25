@@ -375,10 +375,10 @@ struct HistorySessionRow: View {
     }
 
     private var averagePaceText: String {
-        let totalKm = session.workingSetLogs.compactMap(\.distanceKm).reduce(0.0, +)
-        let totalSec = session.workingSetLogs.compactMap(\.durationSeconds).reduce(0, +)
-        guard totalKm > 0, totalSec > 0,
-              let pace = PaceCalculator.minutesPerKm(distanceKm: totalKm, durationSeconds: totalSec)
+        guard let totals = CardioPace.totals(
+                  session.workingSetLogs.map(\.paceSample), keepWalkingOnlySessions: true),
+              let pace = PaceCalculator.minutesPerKm(
+                  distanceKm: totals.distanceKm, durationSeconds: totals.durationSeconds)
         else { return "—:——" }
         let total = Int((pace * 60.0).rounded())
         return String(format: "%d:%02d /km", total / 60, total % 60)

@@ -39,6 +39,35 @@ final class PRDetectorTests: XCTestCase {
         XCTAssertTrue(prs.isEmpty)
     }
 
+    // MARK: Saetze ueber der Schaetzgrenze (mehr als 15 Wdh)
+
+    /// Audit S11-01: ein solcher Satz hat keine Schaetzung, ist aber keine 0.
+    /// Sonst waere jeder leichtere Satz ein 1RM-Rekord "vorher 0 kg".
+    func testWeakerSetAfterHighRepHistoryIsNoRecord() {
+        let prs = PRDetector.detectPRs(
+            sessionLifts: [bench(40, 10)],
+            history: [bench(40, 20, weekAgo)]
+        )
+        XCTAssertTrue(prs.isEmpty, "\(prs.map(\.kind))")
+    }
+
+    func testHighRepSetStillCountsNextToAnEstimableOne() {
+        let prs = PRDetector.detectPRs(
+            sessionLifts: [bench(40, 10)],
+            history: [bench(40, 20, weekAgo), bench(30, 10, weekAgo)]
+        )
+        XCTAssertFalse(prs.contains { $0.kind == .estimated1RM })
+    }
+
+    func testRealProgressAfterHighRepHistoryIsARecordAboveThatHistory() {
+        let prs = PRDetector.detectPRs(
+            sessionLifts: [bench(60, 8)],
+            history: [bench(40, 20, weekAgo)]
+        )
+        let oneRM = prs.first { $0.kind == .estimated1RM }
+        XCTAssertGreaterThan(oneRM?.previousValue ?? 0, 40)
+    }
+
     // MARK: Strict greater-than (no ties)
 
     func testTiedHeaviestWeightIsNotAPR() {

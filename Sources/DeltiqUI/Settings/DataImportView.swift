@@ -52,6 +52,8 @@ extension Error {
             )
         case .corruptStructure:
             return String(localized: "settings.dataImport.error.corruptStructure", bundle: .module)
+        case .alreadyRunning:
+            return String(localized: "settings.dataImport.error.alreadyRunning", bundle: .module)
         }
     }
 }
@@ -106,12 +108,18 @@ public struct DataImportView: View {
 
     public init() {}
 
+    /// Waehrend des Laufs darf der Bildschirm nicht verlassen werden.
+    private var isImporting: Bool {
+        if case .importing = phase { return true }
+        return false
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
                 eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
                 title: String(localized: "settings.dataImport.title", bundle: .module),
-                onBack: { dismiss() }
+                onBack: isImporting ? nil : { dismiss() }
             )
 
             VStack(alignment: .leading, spacing: 18) {
@@ -139,7 +147,7 @@ public struct DataImportView: View {
         // .navigationBarBackButtonHidden(true) nimmt auf iOS die
         // Swipe-Back-Geste als Nebenwirkung mit runter - siehe
         // deltiqSwipeBackEnabled()-Dokumentation in Theme.swift.
-        .deltiqSwipeBackEnabled()
+        .deltiqSwipeBackEnabled(!isImporting)
         .fileImporter(
             isPresented: $showFilePicker,
             allowedContentTypes: [UTType.zip],
@@ -742,17 +750,26 @@ public struct DataImportView: View {
         let ctx = modelContext
         Task {
             do {
-                // Restore-Point VOR jedem Import — auch bei
-                // appendOnly. Der Rueckweg fehlte genau in dem Vorfall, der
-                // diesem Ticket zugrunde liegt: der Import loeschte den
-                // Bestand und es gab keinen Stand von gestern. `try?`, weil
-                // ein fehlgeschlagener Restore-Point den Import nicht
-                // blockieren soll — dann steht in der Vorschau-Notiz zwar ein
-                // Versprechen, das nicht eingehalten wurde, aber ein
-                // erzwungener Abbruch waere fuer den User schlimmer als ein
-                // Import ohne Netz. Settings-Epic Phase 5: `createBackupAsync`
-                // haelt den Main-Thread waehrend ZIP-Kompression responsiv.
-                _ = try? await BackupService.createBackupAsync(context: ctx, reason: .preImport)
+                // Restore-Point VOR jedem Import — auch bei appendOnly.
+                // Beim Ersetzen ist er der einzige Rueckweg: schlaegt er fehl,
+                // wird nichts geloescht. Ergaenzen loescht nichts und laeuft
+                // weiter. `createBackupAsync` haelt den Main-Thread waehrend
+                // der ZIP-Kompression responsiv.
+                do {
+                    _ = try await BackupService.createBackupAsync(context: ctx, reason: .preImport)
+                } catch {
+                    if strategy == .replace {
+                        await MainActor.run {
+                            self.errorMessage = String(
+                                format: String(localized: "settings.dataImport.error.backupFailed", bundle: .module),
+                                error.localizedDescription
+                            )
+                            self.phase = .ready
+                            self.pickedURL = nil
+                        }
+                        return
+                    }
+                }
 
                 // Reines Datei-I/O auf der bereits lokal kopierten ZIP —
                 // sicher per `Task.detached`.

@@ -1008,7 +1008,8 @@ public enum DataExportService {
             "localization_key", "is_system_provided",
             "systemic_fatigue_factor", "local_muscle_damage_factor",
             "cns_demand_factor", "axial_load_factor",
-            "technical_complexity_factor", "recovery_class"
+            "technical_complexity_factor", "recovery_class",
+            "custom_media_filename", "custom_youtube_url"
         ])
         for t in items {
             w.appendRow([
@@ -1034,7 +1035,9 @@ public enum DataExportService {
                 CSVWriter.decimal(t.cnsDemandFactor),
                 CSVWriter.decimal(t.axialLoadFactor),
                 CSVWriter.decimal(t.technicalComplexityFactor),
-                t.recoveryClassRaw
+                t.recoveryClassRaw,
+                t.customMediaFilename ?? "",
+                t.customYouTubeURL ?? ""
             ])
         }
         return w.data()

@@ -317,4 +317,22 @@ final class BodyCalculationsTests: XCTestCase {
         ]
         XCTAssertFalse(BodyCalculations.isTrendUnreliable(measurements: samples))
     }
+
+    // MARK: weeklyWeightDelta - Hoechstalter (Audit S12-09)
+
+    private func samples(daysAgo: [Double]) -> [StubSample] {
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        return daysAgo.enumerated().map { index, days in
+            StubSample(date: now.addingTimeInterval(-days * 24 * 3600), weightKg: 80 - Double(index))
+        }
+    }
+
+    func testWeeklyDeltaIgnoresReferencesOlderThanTenDays() {
+        XCTAssertNil(BodyCalculations.weeklyWeightDelta(measurements: samples(daysAgo: [0, 30])))
+        XCTAssertNil(BodyCalculations.weeklyWeightDelta(measurements: samples(daysAgo: [0, 11])))
+        XCTAssertNotNil(BodyCalculations.weeklyWeightDelta(measurements: samples(daysAgo: [0, 10])))
+        XCTAssertEqual(
+            BodyCalculations.weeklyWeightDelta(measurements: samples(daysAgo: [0, 8, 30])) ?? 0,
+            1, accuracy: 1e-9)
+    }
 }

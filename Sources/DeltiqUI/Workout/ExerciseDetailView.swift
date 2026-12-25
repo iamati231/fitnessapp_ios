@@ -152,11 +152,9 @@ struct ExerciseDetailView: View {
                     )
                     statTile(
                         labelKey: "exercise.detail.stats.bestE1RM",
-                        value: formatWeight(
-                            logs.compactMap {
-                                ExerciseCalculations.estimate1RMAverage(weightKg: $0.weight, reps: $0.reps)
-                            }.max() ?? 0
-                        )
+                        value: logs.compactMap {
+                            ExerciseCalculations.estimate1RMAverage(weightKg: $0.weight, reps: $0.reps)
+                        }.max().map(formatWeight) ?? "—"
                     )
                 }
             }

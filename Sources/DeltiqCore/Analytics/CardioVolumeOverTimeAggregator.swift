@@ -21,6 +21,10 @@ public enum CardioVolumeOverTimeAggregator {
         /// `nil`, wenn keine Lauf-Distanz bekannt ist (nicht dasselbe wie 0).
         public let runningDistanceKm: Double?
         public let runningDurationSeconds: Int?
+        /// Strecke und Zeit nur fuer die Pace (siehe `CardioPace`); `nil` = die
+        /// Gesamtwerte oben, `0` = keine Pace bestimmbar.
+        public let runningPaceDistanceKm: Double?
+        public let runningPaceDurationSeconds: Int?
         public let isRunning: Bool
         public let isCrossTrainingOnly: Bool
         public let hasAmbiguousCardio: Bool
@@ -33,11 +37,15 @@ public enum CardioVolumeOverTimeAggregator {
             isRunning: Bool,
             isCrossTrainingOnly: Bool,
             hasAmbiguousCardio: Bool,
-            hasStrengthActivity: Bool
+            hasStrengthActivity: Bool,
+            runningPaceDistanceKm: Double? = nil,
+            runningPaceDurationSeconds: Int? = nil
         ) {
             self.date = date
             self.runningDistanceKm = runningDistanceKm
             self.runningDurationSeconds = runningDurationSeconds
+            self.runningPaceDistanceKm = runningPaceDistanceKm
+            self.runningPaceDurationSeconds = runningPaceDurationSeconds
             self.isRunning = isRunning
             self.isCrossTrainingOnly = isCrossTrainingOnly
             self.hasAmbiguousCardio = hasAmbiguousCardio
@@ -77,10 +85,12 @@ public enum CardioVolumeOverTimeAggregator {
                 if let km = session.runningDistanceKm {
                     bucket.runningDistanceKm += km
                     bucket.longestRunKm = max(bucket.longestRunKm ?? 0, km)
-                    if let seconds = session.runningDurationSeconds {
-                        bucket.paceWeightedDurationSeconds += seconds
-                        bucket.paceWeightedDistanceKm += km
-                    }
+                }
+                let paceKm = session.runningPaceDistanceKm ?? session.runningDistanceKm
+                let paceSeconds = session.runningPaceDurationSeconds ?? session.runningDurationSeconds
+                if let paceKm, let paceSeconds, paceKm > 0, paceSeconds > 0 {
+                    bucket.paceWeightedDurationSeconds += paceSeconds
+                    bucket.paceWeightedDistanceKm += paceKm
                 }
             }
             if session.isCrossTrainingOnly { bucket.crossTrainingSessionCount += 1 }

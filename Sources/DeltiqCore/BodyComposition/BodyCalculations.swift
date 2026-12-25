@@ -142,13 +142,13 @@ public enum BodyCalculations {
         )
     }
 
-    /// Weight delta vs. the most recent measurement at least 6 days older than
+    /// Weight delta vs. the most recent measurement 6 to 10 days older than
     /// the latest one. Returns nil when no such reference exists (only one
-    /// measurement, or all measurements within a week of the latest).
+    /// measurement, all within a few days of the latest, or the previous one
+    /// much older: the badge says "per week", so a gap of months would lie).
     ///
-    /// Six-day threshold (rather than strict 7) is intentional — users don't
-    /// measure on the dot. Any reasonably-spaced "last week" sample counts.
-    /// Used by `DashboardView`'s "+0.40 kg / Wo." badge.
+    /// The window (rather than a strict 7 days) is intentional — users don't
+    /// measure on the dot. Used by `DashboardView`'s "+0.40 kg / Wo." badge.
     ///
     /// Das Ergebnis wird auf sechs Nachkommastellen gerundet. Die
     /// Subtraktion zweier Dezimalgewichte hinterlaesst Rauschen von mehreren
@@ -161,7 +161,8 @@ public enum BodyCalculations {
         let sorted = measurements.sorted { $0.date > $1.date }
         guard let latest = sorted.first else { return nil }
         let cutoff = latest.date.addingTimeInterval(-6 * 24 * 3600)
-        guard let weekAgo = sorted.first(where: { $0.date <= cutoff }) else { return nil }
+        let oldest = latest.date.addingTimeInterval(-10 * 24 * 3600)
+        guard let weekAgo = sorted.first(where: { $0.date <= cutoff }), weekAgo.date >= oldest else { return nil }
         return ((latest.weightKg - weekAgo.weightKg) * 1_000_000).rounded() / 1_000_000
     }
 

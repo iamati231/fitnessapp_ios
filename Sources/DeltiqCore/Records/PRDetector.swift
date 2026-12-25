@@ -334,7 +334,13 @@ public enum PRDetector {
         exerciseName: String,
         exerciseTemplateID: UUID?
     ) -> PersonalRecord? {
-        let prevBest = history.compactMap(estimated1RM).max() ?? 0
+        // Saetze ueber der Schaetzgrenze zaehlen im Verlauf wie mit genau dieser
+        // Wdh-Zahl (Untergrenze). Als 0 gewertet, waere jeder leichtere Satz ein
+        // Rekord "vorher 0 kg".
+        let prevBest = history.compactMap { lift in
+            ExerciseCalculations.estimate1RMAverage(
+                weightKg: lift.weightKg, reps: min(lift.reps, ExerciseCalculations.maxEstimationReps))
+        }.max() ?? 0
         let nowCandidates = attempts.compactMap { lift -> (LiftAttempt, Double)? in
             guard let oneRM = estimated1RM(lift) else { return nil }
             return (lift, oneRM)

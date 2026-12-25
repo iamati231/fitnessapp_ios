@@ -115,9 +115,14 @@ public struct SettingsView: View {
             titleVisibility: .visible
         ) {
             Button(role: .destructive) {
-                Task { await resetApp() }
+                Task { await resetApp(removingFiles: false) }
             } label: {
                 Text("settings.confirm.reset.action", bundle: .module)
+            }
+            Button(role: .destructive) {
+                Task { await resetApp(removingFiles: true) }
+            } label: {
+                Text("settings.confirm.reset.actionWithFiles", bundle: .module)
             }
             Button(role: .cancel) {} label: {
                 Text("common.cancel", bundle: .module)
@@ -368,15 +373,41 @@ public struct SettingsView: View {
     /// Neue `@Model`-Typen MUESSEN nach `UserDataWipe` (falls der Reset-Umfang
     /// mit dem Replace-Import uebereinstimmt) oder hier direkt (falls nicht) —
     /// sonst "Geist"-Daten nach dem vermeintlichen Reset.
-    private func resetApp() async {
-        do {
-            _ = try await BackupService.createBackupAsync(context: modelContext, reason: .preReset)
-        } catch {
-            resetErrorMessage = String(
-                format: String(localized: "settings.reset.backupFailed", bundle: .module),
-                error.localizedDescription
-            )
-            return
+    private func resetApp(removingFiles: Bool) async {
+        if removingFiles {
+            // Auf dem Ersatz-Speicher traefe das die Sicherungen, aber nicht die
+            // aktuellen Daten. Der andere Weg scheitert hier an der Sicherung.
+            if case .fellBackAfterGroupStoreFailure = SharedStore.health {
+                resetErrorMessage = String(localized: "backups.unhealthy.description", bundle: .module)
+                return
+            }
+            // „Auch Sicherungen“: keine neue Vorab-Sicherung. Die Dateien
+            // zuerst, damit ein Fehlschlag keinen halben Reset hinterlaesst.
+            do {
+                let files = FileManager.default
+                try UserFileWipe.remove(
+                    documents: files.urls(for: .documentDirectory, in: .userDomainMask)[0],
+                    caches: files.urls(for: .cachesDirectory, in: .userDomainMask)[0],
+                    applicationSupport: files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0],
+                    removingOldStore: SharedStore.health == .ok
+                )
+            } catch {
+                resetErrorMessage = String(
+                    format: String(localized: "settings.reset.filesFailed", bundle: .module),
+                    error.localizedDescription
+                )
+                return
+            }
+        } else {
+            do {
+                _ = try await BackupService.createBackupAsync(context: modelContext, reason: .preReset)
+            } catch {
+                resetErrorMessage = String(
+                    format: String(localized: "settings.reset.backupFailed", bundle: .module),
+                    error.localizedDescription
+                )
+                return
+            }
         }
 
         // isResetting-Gate. Vorher konnten Views, die zwischen

@@ -5482,19 +5482,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gültig für 1-36 Reps. Bei sehr hohen Reps wird die Schätzung unzuverlässig — die Formeln liefern nur für den Hypertrophie- bis Kraft-Bereich (~1-12 Reps) brauchbare Werte."
+            "value": "Gültig für 1-15 Reps. Am genauesten sind die Formeln bei bis zu etwa 12 Reps."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valid for 1-36 reps. Estimates get unreliable at very high reps — formulas work best in the hypertrophy-to-strength range (~1-12 reps)."
+            "value": "Valid for 1-15 reps. The formulas are most accurate up to about 12 reps."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "1-36 tekrar için geçerli. Çok yüksek tekrarlarda tahmin güvenilmez olur — formüller hipertrofi-güç aralığında (~1-12 tekrar) en iyi sonucu verir."
+            "value": "1-15 tekrar için geçerli. Formüller yaklaşık 12 tekrara kadar en doğru sonucu verir."
           }
         }
       }
@@ -64628,19 +64628,42 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete everything"
+            "value": "Delete data, keep backups"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles löschen"
+            "value": "Daten löschen, Sicherungen behalten"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Her şeyi sil"
+            "value": "Verileri sil, yedekleri tut"
+          }
+        }
+      }
+    },
+    "settings.confirm.reset.actionWithFiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles löschen, auch Sicherungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything, backups too"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedekler dahil her şeyi sil"
           }
         }
       }
@@ -64651,19 +64674,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profile, all measurements, plans, and workouts will be IRRECOVERABLY lost. The app will start in onboarding."
+            "value": "Profile, measurements, plans and workouts are deleted and the app restarts in onboarding. If you keep your backups, you can restore from them; only the five most recent are kept. If you delete them too, the app also removes its backups, exports and your exercise media. This cannot be undone. Copies you saved yourself stay."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profil, alle Messungen, Pläne und Trainings-Sessions gehen UNWIDERRUFLICH verloren. Die App startet danach im Onboarding."
+            "value": "Profil, Messungen, Pläne und Trainings werden gelöscht, danach startet die App im Onboarding. Behältst du die Sicherungen, kannst du daraus wiederherstellen; aufbewahrt werden nur die fünf neuesten. Löschst du sie mit, entfernt die App auch ihre Sicherungen, Exporte und deine Übungsmedien. Das lässt sich nicht rückgängig machen, selbst gespeicherte Kopien bleiben."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profil, tüm ölçümler, planlar ve antrenman oturumları GERİ ALINAMAZ şekilde silinecek. Uygulama ardından tekrar onboarding'den başlayacak."
+            "value": "Profil, ölçümler, planlar ve antrenmanlar silinir, uygulama onboarding ile yeniden başlar. Yedekleri tutarsan onlardan geri yükleyebilirsin; yalnızca en son beş yedek saklanır. Yedekleri de silersen uygulama kendi yedeklerini, dışa aktarımlarını ve egzersiz medyalarını da kaldırır. Bu geri alınamaz; kendin kaydettiğin kopyalar kalır."
           }
         }
       }
@@ -64881,19 +64904,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Löscht Profil, Messungen, Pläne, Trainings-Templates und Trainings-Sessions vollständig. Die Apple-Health-Daten bleiben erhalten — die löscht du in der Health-App selber."
+            "value": "Löscht Profil, Messungen, Pläne, Trainings-Templates und Trainings-Sessions. Sicherungen und eigene Übungsmedien bleiben, außer du wählst „Alles löschen, auch Sicherungen“. Die Apple-Health-Daten bleiben immer erhalten — die löscht du in der Health-App selber."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deletes profile, measurements, plans, training templates, and workout sessions completely. Apple Health data is preserved — delete that from the Health app."
+            "value": "Deletes profile, measurements, plans, training templates, and workout sessions. Backups and your own exercise media stay unless you choose “Delete everything, backups too”. Apple Health data is always preserved — delete that from the Health app."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Profil, ölçümler, planlar, antrenman şablonları ve antrenman oturumlarını tamamen siler. Apple Health verileri korunur — onları Health uygulamasından silersin."
+            "value": "Profil, ölçümler, planlar, antrenman şablonları ve antrenman oturumlarını siler. “Yedekler dahil her şeyi sil” seçeneğini seçmezsen yedekler ve kendi egzersiz medyaların kalır. Apple Health verileri her zaman korunur — onları Health uygulamasından silersin."
           }
         }
       }
@@ -69287,6 +69310,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sıfırlamadan önceki yedekleme başarısız oldu: %@. Hiçbir şey silinmedi."
+          }
+        }
+      }
+    },
+    "settings.reset.filesFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherungen und Dateien konnten nicht vollständig gelöscht werden: %@. Deine Daten wurden noch nicht zurückgesetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backups and files could not be fully deleted: %@. Your data has not been reset yet."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedekler ve dosyalar tamamen silinemedi: %@. Verilerin henüz sıfırlanmadı."
           }
         }
       }
@@ -76759,6 +76805,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arşivde meta.json yok — yanlış format mı?"
+          }
+        }
+      }
+    },
+    "settings.dataImport.error.alreadyRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es läuft bereits ein Import. Warte, bis er fertig ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another import is already running. Wait until it has finished."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaten bir içe aktarma sürüyor. Bitmesini bekle."
+          }
+        }
+      }
+    },
+    "settings.dataImport.error.backupFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sicherung vor dem Ersetzen ist fehlgeschlagen: %@. Es wurde nichts gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup before replacing failed: %@. Nothing was deleted."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değiştirmeden önceki yedekleme başarısız oldu: %@. Hiçbir şey silinmedi."
           }
         }
       }
