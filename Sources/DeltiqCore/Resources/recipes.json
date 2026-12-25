@@ -698,7 +698,7 @@
         "pescetarian"
       ],
       "allergens": [],
-      "allergenVerified": true,
+      "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 2,
       "prepMinutes": 40,
@@ -1285,7 +1285,7 @@
       ],
       "dietaryTags": [],
       "allergens": [],
-      "allergenVerified": true,
+      "allergenVerified": false,
       "halalVerifiedBy": null,
       "servings": 1,
       "prepMinutes": 30,

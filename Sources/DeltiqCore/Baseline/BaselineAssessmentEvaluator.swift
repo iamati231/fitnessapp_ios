@@ -19,7 +19,7 @@ public enum BaselineAssessmentEvaluator {
     /// erlaubt die normale Band-Herleitung. Bei `.flagged` lief kein
     /// Belastungstest (Epic: "Ja/Unsicher -> keinen Belastungstest, direkt
     /// zur Selbsteinschaetzung und konservativem Plan"); `nil` ("Frage nie
-    /// gestellt", z.B. Einstieg ueber "Selbst einschaetzen") wird GENAUSO
+    /// gestellt", z.B. aeltere gespeicherte Checks) wird GENAUSO
     /// behandelt — fail-safe statt fail-open (Modul-5-Audit: ein fehlender
     /// Wert darf nie wie ein unauffaelliges Ergebnis durchgereicht werden).
     /// In beiden Faellen fallen alle fuenf Baender auf `.veryLow`,

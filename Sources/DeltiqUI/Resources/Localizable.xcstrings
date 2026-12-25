@@ -4470,19 +4470,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ja, los geht's"
+            "value": "Nein, beschwerdefrei"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yes, let's go"
+            "value": "No, I'm fine"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Evet, başlayalım"
+            "value": "Hayır, şikayetim yok"
           }
         }
       }
@@ -4493,19 +4493,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lieber ohne Test"
+            "value": "Ja oder unsicher"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I'd rather skip the test"
+            "value": "Yes, or not sure"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Testsiz devam etmeyi tercih ederim"
+            "value": "Evet ya da emin değilim"
           }
         }
       }
@@ -4539,19 +4539,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heute beschwerdefrei?"
+            "value": "Kurzer Sicherheitscheck"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pain-free today?"
+            "value": "Quick safety check"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugün şikayetin yok mu?"
+            "value": "Kısa güvenlik kontrolü"
           }
         }
       }
@@ -6438,6 +6438,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boy"
+          }
+        }
+      }
+    },
+    "calc.tdee.lowCut.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Cut-Wert liegt unter %lld kcal am Tag. So wenig solltest du nur mit ärztlicher Begleitung essen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cut value is below %lld kcal a day. Only eat this little with medical supervision."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut değeri günde %lld kcal'nin altında. Bu kadar az yalnızca doktor gözetiminde beslenmelisin."
           }
         }
       }
@@ -44099,6 +44122,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yağ (g)"
+          }
+        }
+      }
+    },
+    "nutrition.goals.lowCalorie.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use it anyway"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yine de kullan"
+          }
+        }
+      }
+    },
+    "nutrition.goals.lowCalorie.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kcal am Tag liegen unter %2$lld kcal. So wenig solltest du nur mit ärztlicher Begleitung essen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kcal a day is below %2$lld kcal. Only eat this little with medical supervision."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günde %1$lld kcal, %2$lld kcal'nin altında. Bu kadar az yalnızca doktor gözetiminde beslenmelisin."
+          }
+        }
+      }
+    },
+    "nutrition.goals.lowCalorie.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr niedriges Kalorienziel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very low calorie target"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok düşük kalori hedefi"
           }
         }
       }

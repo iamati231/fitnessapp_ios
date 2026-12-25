@@ -21,7 +21,8 @@ struct BaselineCheckFlowView: View {
 
     /// Wie der Check betreten wurde — identisch zur 3-Wege-Wahl im
     /// Onboarding-Schritt, minus "Spaeter" (das oeffnet dieses Sheet gar
-    /// nicht erst). `.selfAssessment` ueberspringt JEDE gefuehrte
+    /// nicht erst). Die Sicherheitsfrage kommt auf beiden Wegen zuerst.
+    /// `.selfAssessment` ueberspringt JEDE gefuehrte
     /// Test-Ansicht und zeigt direkt die Selbsteinschaetzung je Familie —
     /// derselbe Pfad, den auch Erfahrene ueber ihren kompakten Link nehmen,
     /// und den ein `.flagged`-Sicherheitsergebnis erzwingt
@@ -185,7 +186,7 @@ struct BaselineCheckFlowView: View {
 
     @ViewBuilder
     private var rootContent: some View {
-        if entryMode == .guidedTest && safetyStatus == nil {
+        if safetyStatus == nil {
             safetyGateScreen
         } else {
             overviewScreen
@@ -298,7 +299,7 @@ struct BaselineCheckFlowView: View {
         let button = Button {
             safetyStatus = status
             if status == .flagged {
-                // "Lieber ohne Test" erzwingt JEDE Familie auf Selbstein-
+                // "Ja oder unsicher" erzwingt JEDE Familie auf Selbstein-
                 // schaetzung (siehe `isGuidedTestAllowed`) — ohne diese
                 // Synchronisierung bliebe `pushMode`/`legsMode`/`pullMode`
                 // auf ihrem `.test`-Init-Default stehen, obwohl die Detail-
@@ -362,7 +363,10 @@ struct BaselineCheckFlowView: View {
                 DisclosureGroup {
                     VStack(spacing: 10) {
                         familyOverviewRow(.pull)
-                        familyOverviewRow(.core)
+                        // Der Rumpf-Check ist ein Belastungstest ohne Selbsteinschaetzung.
+                        if isGuidedTestAllowed {
+                            familyOverviewRow(.core)
+                        }
                     }
                     .padding(.top, 8)
                 } label: {
@@ -1034,7 +1038,9 @@ struct BaselineCheckFlowView: View {
                         resultDetailRow(.push)
                         resultDetailRow(.legs)
                         resultDetailRow(.pull)
-                        resultDetailRow(.core)
+                        if isGuidedTestAllowed {
+                            resultDetailRow(.core)
+                        }
                         if showsCardioStep {
                             resultDetailRow(.cardio)
                         }
@@ -1107,17 +1113,15 @@ struct BaselineCheckFlowView: View {
         // Uebrige Faelle (Test-Modus ohne Bestaetigung oder ohne jegliches
         // Pull-Equipment, oder explizites Skip) -> beide Felder bleiben nil.
 
-        let plank = coreSeconds.map { PlankAssessment(seconds: $0) }
+        let plank = isGuidedTestAllowed ? coreSeconds.map { PlankAssessment(seconds: $0) } : nil
         let cardio = (showsCardioStep ? cardioAnswer : nil).map { CardioBaseline(answer: $0) }
 
         return BaselineAssessment(
             date: Date(),
             source: entryMode == .guidedTest ? .guidedTest : .selfAssessment,
-            // NIE auf `.clear` erzwingen - fuer den
-            // `.selfAssessment`-Einstieg wird die Sicherheitsfrage nie
-            // gestellt (siehe `rootContent`), `nil` muss das auch bleiben,
-            // sonst liest `BaselineAssessmentEvaluator` ein ungestelltes
-            // Sicherheits-Gate faelschlich als "unbedenklich".
+            // NIE auf `.clear` erzwingen - ohne Antwort muss es `nil`
+            // bleiben, sonst liest `BaselineAssessmentEvaluator` ein
+            // ungestelltes Sicherheits-Gate faelschlich als "unbedenklich".
             safetyStatus: safetyStatus,
             pushUp: pushUp,
             chairSquat: chairSquat,

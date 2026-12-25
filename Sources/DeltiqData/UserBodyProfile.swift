@@ -242,7 +242,7 @@ public final class UserBodyProfile {
     /// vorliegen, sonst gibt es keinen sinnvollen teil-rekonstruierten
     /// Check. `safetyStatus` gehoert bewusst NICHT dazu (Modul-5-Audit):
     /// `nil` ist dort ein legitimer Zustand ("Frage nie gestellt", z.B.
-    /// Selbsteinschaetzungs-Einstieg), kein Zeichen fuer einen unvollstaendig
+    /// aeltere gespeicherte Checks), kein Zeichen fuer einen unvollstaendig
     /// gespeicherten Check — gleiches Muster wie `experienceTrack` oben.
     public var baselineAssessment: BaselineAssessment? {
         get {

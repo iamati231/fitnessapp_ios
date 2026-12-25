@@ -298,9 +298,26 @@ final class RecipeCatalogTests: XCTestCase {
         }
     }
 
-    func testAllRecipes_haveAllergenVerifiedTrue() {
+    /// Den beiden Currys fehlt die Würzmischung in der Zutatenliste; Currypulver und -paste können
+    /// Senf, Sellerie oder Krebstiere enthalten. Bis die Zutat erfasst ist, gelten sie als ungeprüft
+    /// (Audit S12-01).
+    private static let unverifiedRecipeIDs = ["chicken_sweet_potato_curry", "lentil_sweet_potato_curry"]
+
+    func testOnlyTheCurryRecipesAreUnverified() {
         let unverified = RecipeCatalogData.all.filter { !$0.allergenVerified }.map(\.id).sorted()
-        XCTAssertTrue(unverified.isEmpty,
-            "Unverifizierte Rezepte (werden bei JEDEM Allergen-Filter ausgeschlossen, auch wenn sie das Allergen nicht enthalten): \(unverified)")
+        XCTAssertEqual(unverified, Self.unverifiedRecipeIDs,
+            "Unverifizierte Rezepte werden bei JEDEM Allergen-Filter ausgeschlossen, auch wenn sie das Allergen nicht enthalten.")
+    }
+
+    func testAllergenExclusionRemovesBothCurries() {
+        for allergen in [RecipeAllergen.mustard, .celery, .shellfish] {
+            let prefs = UserNutritionPreferences(allergenExclusions: [allergen])
+            for mealType in [MealType.lunch, .dinner] {
+                let eligible = MealPlanGenerator.eligibleRecipes(in: RecipeCatalogData.all, for: mealType, preferences: prefs)
+                XCTAssertFalse(eligible.isEmpty, "\(allergen.rawValue)/\(mealType.rawValue): kein Rezept mehr")
+                XCTAssertTrue(Set(eligible.map(\.id)).isDisjoint(with: Self.unverifiedRecipeIDs),
+                              "\(allergen.rawValue)/\(mealType.rawValue): Curry trotz Ausschluss wählbar")
+            }
+        }
     }
 }
