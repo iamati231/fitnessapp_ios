@@ -166,7 +166,8 @@ public struct OnboardingView: View {
     /// Smart-Onboarding-Epic Phase 5.4 (PLAN_SUBSTITUTION_ENGINE.md Abschnitt
     /// 4): die exakte, in der Vorschau gezeigte Auswahl (Basis/Variante,
     /// ggf. mit Substitutionen) — `finishOnboarding()` instanziiert GENAU
-    /// das hier, nie eine neu abgeleitete Variante.
+    /// das hier, nie eine neu abgeleitete Variante. Ausnahme: ein spaeterer
+    /// Start-Check verwirft sie (`applyStartCheck`).
     @State private var resolvedPlanSelection: ResolvedPlanSelection?
 
     /// Tap auf einen Template-Row oeffnet eine Detail-Vorschau in
@@ -407,7 +408,7 @@ public struct OnboardingView: View {
                     equipmentPreferences: equipmentPlanningContext.builderEquipmentPreferences
                 ) { result in
                     if let result {
-                        baselineAssessmentResult = result
+                        applyStartCheck(result)
                     }
                 }
             }
@@ -2329,6 +2330,23 @@ public struct OnboardingView: View {
         resolvedPlanSelection = nil
         selectedWeekdays = []
         planSkipped = false
+    }
+
+    /// Der Start-Check-Link liegt unten auf der Plan-Seite, der Check kann also NACH der Planwahl kommen. Die Wahl
+    /// bleibt, aber was ohne Check berechnet wurde, folgt jetzt dem Check: die gewaehlte Vorlage loest
+    /// `finishOnboarding()` neu auf (`ResolvedPlanSelection.isStale` sieht nur das Equipment), ein Baukasten-Plan wird
+    /// hier neu gerechnet. Verloere er dabei Tage oder Uebungen eines Tags ganz, faellt er weg und es gilt wieder die
+    /// Empfehlung.
+    private func applyStartCheck(_ result: BaselineAssessment) {
+        baselineAssessmentResult = result
+        resolvedPlanSelection = nil
+        guard let input = customPlanInput, let plan = customPlanResult else { return }
+        if let checked = PlanGenerator.applyingStartCheck(result, to: plan, input: input) {
+            customPlanInput = checked.input
+            customPlanResult = checked.result
+        } else {
+            clearCustomPlan()
+        }
     }
 
     // MARK: - Validation
