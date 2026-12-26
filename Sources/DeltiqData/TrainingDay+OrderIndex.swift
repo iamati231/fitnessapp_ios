@@ -5,9 +5,22 @@ import SwiftData
 /// Zwei sichtbare Uebungen mit derselben Positionsnummer teilen sich im Workout eine Kennung, und "Uebung tauschen"
 /// trifft dann die falsche.
 extension TrainingDay {
+    /// Sichtbare Zeilen, die zwischen zwei Partnern eines Supersatzes stehen, ohne dazuzugehoeren.
+    var rowsBetweenSupersetPartners: [(ObjectIdentifier, UUID)] {
+        let sorted = activeExercises.sorted { ($0.orderIndex, $0.name) < ($1.orderIndex, $1.name) }
+        return sorted.indices.compactMap { index in
+            let after = sorted[(index + 1)...]
+            guard sorted[index].supersetId == nil,
+                  let id = sorted[..<index].reversed().compactMap(\.supersetId)
+                      .first(where: { id in after.contains { $0.supersetId == id } }) else { return nil }
+            return (ObjectIdentifier(sorted[index]), id)
+        }
+    }
+
     /// Nach dem Zurueckholen: `returning` (eben noch ausgeblendet) behaelt seine Nummer, die uebrigen weichen auf die
-    /// naechsten freien. Ein Supersatz bleibt zusammen, auch wenn eine Zeile dafuer ihre Nummer abgibt.
-    func shiftDuplicateOrderIndices(keeping returning: [Exercise]) {
+    /// naechsten freien. Ein Supersatz bleibt zusammen, auch wenn eine Zeile dafuer ihre Nummer abgibt; in ihm bleibt
+    /// nur, was nach `between` schon vorher zwischen den Partnern stand.
+    func shiftDuplicateOrderIndices(keeping returning: [Exercise], between: [ObjectIdentifier: UUID]) {
         let rows = activeExercises
         func isReturning(_ row: Exercise) -> Bool { returning.contains { $0 === row } }
         var used = Set<Int>()
@@ -18,12 +31,10 @@ extension TrainingDay {
         var ordered: [Exercise] = []
         for row in sorted where !ordered.contains(where: { $0 === row }) {
             guard let id = row.supersetId else { ordered.append(row); continue }
-            // Vom ersten bis zum letzten Mitglied. Der Ersatz eines Mitglieds (auch der Ersatz eines Ersatzes) gehoert
-            // nicht selbst zum Supersatz, bleibt aber, wo er dazwischen steht.
+            // Vom ersten bis zum letzten Mitglied.
             let members = sorted.indices.filter { sorted[$0].supersetId == id }
-            ordered += sorted[members[0]...members[members.count - 1]].filter { other in
-                other.supersetId == id || (other.supersetId == nil
-                    && sequence(first: other, next: { $0.swappedFromOriginal }).contains { $0.supersetId == id })
+            ordered += sorted[members[0]...members[members.count - 1]].filter {
+                $0.supersetId == id || ($0.supersetId == nil && between[ObjectIdentifier($0)] == id)
             }
         }
         var next = Int.min

@@ -829,6 +829,38 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(rows.map(\.name), ["Oben", "Unten", "Maschine"])
     }
 
+    /// Der Nutzer hat eine Uebung zwischen die Partner gezogen: dort steht sie auch nach dem Hin und Zurueck.
+    func testARowBetweenSupersetPartnersStaysThereAcrossARoundTrip() throws {
+        let plan = makePlan(exercises: [("Push-Up", .bodyweight), ("Leg Press", nil), ("Plank", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Push-Up", "Plank")
+
+        for env in [EnvironmentType.noEquipment, .gym] {
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: env, modelContext: context)
+            try context.save()
+        }
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Push-Up", "Leg Press", "Plank"])
+        XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2])
+    }
+
+    /// Kommt ein Partner an seine alte Nummer zurueck, rutscht dadurch nichts Fremdes in den Supersatz.
+    func testAReturningPartnerPullsNothingIntoItsSuperset() throws {
+        let plan = makePlan(exercises: [("Oben", .bodyweight), ("Rudern", .bodyweight), ("Maschine", .machine)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Rudern", "Maschine")
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        try drag(day, into: ["Rudern", "Oben"])
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Rudern", "Maschine", "Oben"])
+    }
+
     private func link(_ day: TrainingDay, _ names: String...) {
         let superset = UUID()
         for exercise in day.exercises where names.contains(exercise.name) { exercise.supersetId = superset }
