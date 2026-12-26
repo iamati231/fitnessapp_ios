@@ -87,9 +87,9 @@ struct CircuitPlayerView: View {
     /// `AMRAPPlayerView.init` - "Training fortsetzen" erzeugt eine
     /// komplett neue View-Instanz fuer dieselbe Session, jedes `@State`
     /// faellt auf seinen Default zurueck. `session.circuitRoundsCompleted`
-    /// ist `nil`, bis `finishPreroll()` es beim ALLERERSTEN echten Start auf
-    /// 0 setzt - ein Nicht-nil-Wert beweist also "Vorlauf schon
-    /// durchlaufen". Stellt zusaetzlich wieder her, ob gerade eine Pause
+    /// ist `nil` bis zum ALLERERSTEN echten Start (`finishPreroll`, bei
+    /// Vorlauf "Aus" `startWithoutPrerollIfNeeded`) - ein Nicht-nil-Wert
+    /// beweist also "schon gestartet". Stellt zusaetzlich wieder her, ob gerade eine Pause
     /// lief (`circuitRestEndDate`) und welche Uebungen der laufenden Runde
     /// schon abgehakt waren (`circuitCurrentRoundCheckedRaw`).
     init(session: WorkoutSession) {

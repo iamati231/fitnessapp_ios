@@ -734,10 +734,10 @@ private struct AMRAPPlayerView: View {
     /// Vorlauf fing deshalb von neuem an UND `finishPreroll()` haette
     /// `session.startTime` ein zweites Mal auf "jetzt" gesetzt (die bereits
     /// verstrichene Cap-Zeit waere verschluckt worden).
-    /// `session.roundsCompleted` ist `nil`, bis `finishPreroll()` es beim
-    /// ALLERERSTEN echten Start auf 0 setzt (siehe dort) - ein Nicht-nil-Wert
-    /// beweist also zuverlaessig "diese Session hat den Vorlauf schon einmal
-    /// durchlaufen", ganz ohne neues Schema-Feld. Vorlauf wird in diesem
+    /// `session.roundsCompleted` ist `nil` bis zum ALLERERSTEN echten Start
+    /// (`finishPreroll`, bei Vorlauf "Aus" `startWithoutPrerollIfNeeded`) - ein
+    /// Nicht-nil-Wert beweist also zuverlaessig "diese Session hat schon
+    /// begonnen", ganz ohne neues Schema-Feld. Vorlauf wird in diesem
     /// Fall komplett uebersprungen, `roundsCompleted` aus der Session
     /// wiederhergestellt.
     init(session: WorkoutSession) {
@@ -1499,9 +1499,10 @@ private struct EMOMPlayerView: View {
     /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem ("Training fortsetzen"
     /// erzeugt eine komplett neue View-Instanz fuer dieselbe Session),
-    /// identische Loesung. `session.completedMinuteCount` ist `nil`, bis
-    /// `finishPreroll()` es beim allerersten echten Start auf 0 setzt - ein
-    /// Nicht-nil-Wert beweist also "Vorlauf schon durchlaufen".
+    /// identische Loesung. `session.completedMinuteCount` ist `nil` bis zum
+    /// allerersten echten Start (`finishPreroll`, bei Vorlauf "Aus"
+    /// `startWithoutPrerollIfNeeded`) - ein Nicht-nil-Wert beweist also "schon
+    /// gestartet".
     /// Persistiert ist nur die ANZAHL, nicht welche konkreten Minuten
     /// abgehakt wurden - "die ersten N Minuten" rekonstruiert das bei der
     /// ueblichen sequentiellen Abhak-Reihenfolge exakt; bei uebersprungenen
@@ -2277,9 +2278,9 @@ private struct ForTimePlayerView: View {
 
     /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem, analoge Loesung.
-    /// `session.forTimeCheckedRoundsRaw` ist `nil`, bis `finishPreroll()`
-    /// es beim allerersten echten Start auf den "-"-Platzhalter setzt - ein
-    /// Nicht-nil-Wert beweist also "Vorlauf schon durchlaufen". Die Exercise-Liste wird
+    /// `session.forTimeCheckedRoundsRaw` ist `nil` bis zum allerersten echten
+    /// Start (`finishPreroll`, bei Vorlauf "Aus" `startWithoutPrerollIfNeeded`) -
+    /// ein Nicht-nil-Wert beweist also "schon gestartet". Die Exercise-Liste wird
     /// hier ueber den PARAMETER `session` (nicht `self`) berechnet, um
     /// `decodeCheckedRounds` aufrufen zu koennen, bevor alle Stored
     /// Properties gesetzt sind - `self.exercises` waere an dieser Stelle
