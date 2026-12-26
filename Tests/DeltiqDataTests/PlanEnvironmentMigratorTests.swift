@@ -330,7 +330,9 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         try context.save()
 
         XCTAssertEqual(outcome.result.kept, 0)
-        XCTAssertEqual(day.activeExercises.map(\.name), ["Smith Machine Leg Press", "Eigene ohne Angabe"])
+        // SwiftData liefert die Beziehung ohne feste Reihenfolge, die steht in orderIndex.
+        XCTAssertEqual(day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }.map(\.name),
+                       ["Smith Machine Leg Press", "Eigene ohne Angabe"])
         XCTAssertEqual(plan.targetEnvironment, .gym)
     }
 
