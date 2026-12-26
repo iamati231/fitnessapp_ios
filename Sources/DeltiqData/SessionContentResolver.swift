@@ -58,20 +58,24 @@ public enum SessionContentResolver {
     /// anders als `orderIndex` selbst); fehlt sie (Snapshot vor diesem Feld
     /// aufgenommen, oder das Live-Gegenstück trägt selbst keine) oder
     /// findet sich keine Übereinstimmung, Fallback auf
-    /// `exerciseTemplateID`+`orderIndex` — das bisherige, bestmögliche
-    /// Verhalten für Altbestand. Eine Live-`Exercise`, die NICHT im
-    /// Snapshot vorkommt (extern seit Session-Start hinzugefügt), taucht
-    /// hier nie auf — allein durch die Konstruktion (iteriert wird über
-    /// `snapshot.exercises`, nie über `liveExercises`).
+    /// `exerciseTemplateID`+`orderIndex`+Name — nur unter Zeilen, deren
+    /// Kennung kein Eintrag dieses Snapshots trägt. Sonst übernähme der
+    /// Eintrag einer gelöschten Übung die nachgerückte Zeile und schriebe
+    /// seine Sätze dorthin. Eine Live-`Exercise`, die NICHT im Snapshot
+    /// vorkommt (extern seit Session-Start hinzugefügt), taucht hier nie
+    /// als eigener Eintrag auf (iteriert wird über `snapshot.exercises`,
+    /// nie über `liveExercises`).
     public static func resolve(
         snapshot: TrainingDayContentSnapshot,
         liveExercises: [Exercise]
     ) -> [ResolvedSessionExercise] {
-        snapshot.exercises
+        let claimed = Set(snapshot.exercises.compactMap(\.instanceID))
+        let unclaimed = liveExercises.filter { row in row.instanceID.map { !claimed.contains($0) } ?? true }
+        return snapshot.exercises
             .sorted { $0.orderIndex < $1.orderIndex }
             .map { entry in
                 if let exercise = matchByInstanceID(entry, in: liveExercises)
-                    ?? matchByTemplateAndOrderIndex(entry, in: liveExercises) {
+                    ?? matchByTemplateAndOrderIndex(entry, in: unclaimed) {
                     return .live(entry: entry, exercise: exercise)
                 }
                 return .removedFromLiveDay(entry: entry)
@@ -100,6 +104,9 @@ public enum SessionContentResolver {
         in rows: [Exercise]
     ) -> Exercise? {
         if let row = matchByInstanceID(entry, in: rows) { return row }
+        // Traegt die ersetzte Zeile noch ihre Kennung, war es kein Restore: die Ersatz-Zeile wurde geloescht. Sonst
+        // uebernaehme eine liegengebliebene gleichnamige Zeile den Eintrag.
+        if rows.contains(where: { $0.instanceID == entry.replacesInstanceID }) { return nil }
         let slot = rows.filter {
             $0.orderIndex == entry.orderIndex && $0.exerciseTemplateID == entry.exerciseTemplateID
                 && isNamed($0, like: entry)
@@ -131,18 +138,19 @@ public enum SessionContentResolver {
     /// Bestmöglicher Fallback für Snapshots, die vor `instanceID`
     /// aufgenommen wurden, und für wiederhergestellte Backups (neue
     /// `instanceID` je Zeile). Unsicher nach externen Umsortierungen.
-    /// Original und "nur diese Session"-Ersatz teilen sich den Platz, ohne
-    /// Vorlage auch die ID (`nil`): dann entscheidet der Name, und ein
-    /// Austausch-Eintrag bekommt nie ersatzweise eine anders benannte Zeile.
+    /// Der Name muss passen: ohne Vorlage ist die ID `nil`, am selben Platz
+    /// kann nach Löschen oder Ortsumstellung eine fremde Übung stehen.
+    /// `Exercise.name` bleibt beim Umbenennen gleich (nur `customName`).
+    /// Original und "nur diese Session"-Ersatz teilen sich den Platz.
     private static func matchByTemplateAndOrderIndex(
         _ entry: TrainingDayContentSnapshot.ExerciseEntry,
         in liveExercises: [Exercise]
     ) -> Exercise? {
-        let slot = liveExercises.filter {
+        let named = liveExercises.filter {
             $0.orderIndex == entry.orderIndex && $0.exerciseTemplateID == entry.exerciseTemplateID
+                && isNamed($0, like: entry)
         }
-        let named = slot.filter { isNamed($0, like: entry) }
-        guard entry.replacesInstanceID != nil else { return named.first ?? slot.first }
+        guard entry.replacesInstanceID != nil else { return named.first }
         return named.first(where: \.isArchived) ?? named.first
     }
 }
