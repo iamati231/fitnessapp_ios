@@ -54,6 +54,28 @@ public struct EquipmentPlanningContext: Sendable, Equatable {
     public var builderEquipmentPreferences: Set<Equipment> {
         effectiveProfile.legacyEquipmentPreferences
     }
+
+    /// Das Profil fuer den Abgleich bestehender Plaene. Ein Home-Gym, in dem noch nichts angekreuzt ist, heisst
+    /// "nicht erfasst", nicht "nichts vorhanden": `nil`, sonst schriebe Neuberechnen die Plaene auf Koerpergewicht um.
+    /// Bei "Kein Equipment" sagt ein leeres Profil genau das.
+    public func statedProfile(at environment: EnvironmentType) -> UserEquipmentProfile? {
+        environment == .homeGym && source == .unconfirmed && effectiveProfile.statesNothing ? nil : effectiveProfile
+    }
+}
+
+/// Angaben je Trainingsort, solange eine Erfassung offen ist. Was fuer einen Ort angekreuzt oder vorbelegt ist,
+/// gilt nicht fuer einen anderen - sonst startete das Home-Gym mit der kompletten Studio-Auswahl. Beim
+/// Zurueckwechseln stehen die Angaben des Ortes wieder da.
+public struct LocationDrafts<Draft> {
+    private var drafts: [EnvironmentType: Draft] = [:]
+
+    public init() {}
+
+    /// Merkt `current` fuer `old` und liefert den gemerkten Stand von `new`, sonst `start`.
+    public mutating func switchLocation(from old: EnvironmentType, to new: EnvironmentType, current: Draft, start: Draft) -> Draft {
+        drafts[old] = current
+        return drafts[new] ?? start
+    }
 }
 
 public enum EquipmentPlanningResolver {

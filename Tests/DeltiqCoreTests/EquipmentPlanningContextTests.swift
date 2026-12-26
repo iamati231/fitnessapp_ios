@@ -10,6 +10,29 @@ final class EquipmentPlanningContextTests: XCTestCase {
 
     /// §4 der Vorgabe: nur die als "üblich" dokumentierten Items, Kettlebell
     /// und Widerstandsband bewusst NICHT angenommen.
+    /// Ein Home-Gym, in dem noch nichts angekreuzt ist, sagt nichts ueber die Ausstattung: Neuberechnen und Luecken-
+    /// Warnung duerfen es nicht als "nichts vorhanden" lesen. Bei "Kein Equipment" heisst leer genau das.
+    func testAnUntouchedHomeGymStatesNoProfile() {
+        func stated(_ environment: EnvironmentType, _ profile: UserEquipmentProfile, confirmed: Bool = false) -> UserEquipmentProfile? {
+            EquipmentPlanningResolver.resolve(environment: environment, individualProfile: profile, confirmedComplete: confirmed)
+                .statedProfile(at: environment)
+        }
+        let empty = UserEquipmentProfile()
+        var dumbbells = empty
+        dumbbells.availability[.dumbbell] = .available
+
+        // So liest sich "Weiß ich nicht" aus dem gespeicherten Profil zurueck: ein Eintrag ohne Aussage.
+        var unsure = empty
+        unsure.availability[.flatBench] = .unknown
+
+        XCTAssertNil(stated(.homeGym, empty))
+        XCTAssertNil(stated(.homeGym, unsure))
+        XCTAssertEqual(stated(.homeGym, dumbbells), dumbbells)
+        XCTAssertEqual(stated(.homeGym, empty, confirmed: true), empty)
+        XCTAssertEqual(stated(.noEquipment, empty), empty)
+        XCTAssertEqual(stated(.gym, empty), .gymAssumption)
+    }
+
     func testGymDefaultAssumesOnlyTheDocumentedStandardItems() {
         let profile = UserEquipmentProfile.gymDefault
         for item: EquipmentItem in [.dumbbell, .barbell, .adjustableBench, .rack, .cableStation, .machineStation, .pullUpBar] {
@@ -328,5 +351,25 @@ final class EquipmentPlanningContextTests: XCTestCase {
         XCTAssertEqual(laterContext.effectiveProfile.availability(for: .barbell), .unavailable)
         XCTAssertTrue(previewSelection.isStale(comparedTo: laterContext.effectiveProfile),
                       "Mit ausgeschlossener Langhantel unterscheidet sich das effektive Profil - die Vorschau ist veraltet")
+    }
+
+    // MARK: - Ortswechsel: Angaben je Trainingsort
+
+    /// Nutzer-Meldung: beim Wechsel Gym -> Home-Gym blieb die komplette Studio-Auswahl angekreuzt.
+    func testHomeGymDoesNotInheritTheGymSelection() {
+        var drafts = LocationDrafts<UserEquipmentProfile>()
+        let home = drafts.switchLocation(from: .gym, to: .homeGym, current: .gymAssumption, start: UserEquipmentProfile())
+        XCTAssertEqual(home, UserEquipmentProfile())
+    }
+
+    func testEveryLocationKeepsItsOwnEntriesAcrossSwitches() {
+        var drafts = LocationDrafts<UserEquipmentProfile>()
+        var saved = UserEquipmentProfile()
+        saved.availability[.dumbbell] = .available
+
+        let gym = drafts.switchLocation(from: .homeGym, to: .gym, current: saved, start: .gymAssumption)
+        XCTAssertEqual(gym, .gymAssumption)
+        let home = drafts.switchLocation(from: .gym, to: .homeGym, current: gym, start: UserEquipmentProfile())
+        XCTAssertEqual(home, saved, "Zurueckwechseln darf die eigenen Angaben nicht verwerfen")
     }
 }

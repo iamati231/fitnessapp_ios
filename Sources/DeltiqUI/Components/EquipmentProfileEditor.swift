@@ -12,11 +12,12 @@ private protocol ChoiceOption {
 /// PLAN_LOCATION_EQUIPMENT_ONBOARDING.md §5: mappt auf die ZWEI
 /// unabhaengigen `EquipmentItem`-Faelle, nicht auf ein neues Modell-Feld.
 private enum BenchChoice: CaseIterable, ChoiceOption {
-    case none, flat, adjustable, unknown
+    // Nicht `none` nennen: in `BenchChoice?` waere `.none` `Optional.none`, also "nichts markiert".
+    case noBench, flat, adjustable, unknown
 
     var titleKey: String {
         switch self {
-        case .none:       return "equipmentEditor.bench.none"
+        case .noBench:    return "equipmentEditor.bench.none"
         case .flat:       return "equipmentEditor.bench.flat"
         case .adjustable: return "equipmentEditor.bench.adjustable"
         case .unknown:    return "equipmentEditor.bench.unknown"
@@ -25,7 +26,7 @@ private enum BenchChoice: CaseIterable, ChoiceOption {
 
     var iconName: String {
         switch self {
-        case .none:       return "xmark.circle"
+        case .noBench:    return "xmark.circle"
         case .flat:       return "rectangle"
         case .adjustable: return "slider.horizontal.3"
         case .unknown:    return "questionmark.circle"
@@ -36,13 +37,15 @@ private enum BenchChoice: CaseIterable, ChoiceOption {
     /// (z.B. aus einem alten, vor Phase 6 angelegten Profil) `.available`
     /// sein, gewinnt "Verstellbare Bank" — sie deckt die flache Nutzung mit
     /// ab (bestehende Core-Konvention), ist also die praezisere Aussage.
-    static func current(in profile: UserEquipmentProfile) -> BenchChoice {
+    static func current(in profile: UserEquipmentProfile) -> BenchChoice? {
+        // Nie angefasst: keine Option markiert - "weiß ich nicht" ist eine Antwort, kein Ausgangszustand.
+        guard profile.availability[.flatBench] != nil || profile.availability[.adjustableBench] != nil else { return nil }
         let flat = profile.availability(for: .flatBench)
         let adjustable = profile.availability(for: .adjustableBench)
         if adjustable == .available { return .adjustable }
         if flat == .available { return .flat }
         if flat == .unknown && adjustable == .unknown { return .unknown }
-        return .none
+        return .noBench
     }
 
     /// "Verstellbare Bank" setzt NUR `adjustableBench` — `flatBench` bleibt
@@ -59,7 +62,7 @@ private enum BenchChoice: CaseIterable, ChoiceOption {
     /// nie angefasstes Item danach zu `.unavailable` wird.
     func apply(to profile: inout UserEquipmentProfile) {
         switch self {
-        case .none:
+        case .noBench:
             profile.availability[.flatBench] = .unavailable
             profile.availability[.adjustableBench] = .unavailable
         case .flat:
@@ -97,11 +100,12 @@ private enum TriStateChoice: CaseIterable, ChoiceOption {
         }
     }
 
-    static func current(for item: EquipmentItem, in profile: UserEquipmentProfile) -> TriStateChoice {
-        switch profile.availability(for: item) {
+    static func current(for item: EquipmentItem, in profile: UserEquipmentProfile) -> TriStateChoice? {
+        switch profile.availability[item] {
         case .available:   return .yes
         case .unavailable: return .no
         case .unknown:     return .unknown
+        case nil:          return nil // nie angefasst: keine Option markiert
         }
     }
 
