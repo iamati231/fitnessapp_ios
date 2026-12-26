@@ -54,6 +54,13 @@ public struct EquipmentPlanningContext: Sendable, Equatable {
     public var builderEquipmentPreferences: Set<Equipment> {
         effectiveProfile.legacyEquipmentPreferences
     }
+
+    /// Das Profil fuer den Abgleich bestehender Plaene. Ein Home-Gym, in dem noch nichts angekreuzt ist, heisst
+    /// "nicht erfasst", nicht "nichts vorhanden": `nil`, sonst schriebe Neuberechnen die Plaene auf Koerpergewicht um.
+    /// Bei "Kein Equipment" sagt ein leeres Profil genau das.
+    public func statedProfile(at environment: EnvironmentType) -> UserEquipmentProfile? {
+        environment == .homeGym && source == .unconfirmed && effectiveProfile.availability.isEmpty ? nil : effectiveProfile
+    }
 }
 
 /// Angaben je Trainingsort, solange eine Erfassung offen ist. Was fuer einen Ort angekreuzt oder vorbelegt ist,

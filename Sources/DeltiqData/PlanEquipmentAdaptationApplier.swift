@@ -92,6 +92,15 @@ public enum PlanEquipmentAdaptationApplier {
         trainingDays(of: plan).map { $0.activeExercises.sorted { $0.orderIndex < $1.orderIndex } }
     }
 
+    /// Die Zeile eines Slots. Gleiche orderIndex-Werte haben keine feste Reihenfolge (nach einem Ersetzen oder
+    /// Zurueckholen): die gemeinte Zeile kann dann an anderer Stelle derselben Gruppe stehen.
+    private static func row(_ rows: [Exercise], at index: Int, named name: String) -> Exercise? {
+        guard rows.indices.contains(index) else { return nil }
+        let order = rows[index].orderIndex
+        let fits = { (row: Exercise) in !row.isArchived && row.name == name }
+        return fits(rows[index]) ? rows[index] : rows.first { $0.orderIndex == order && fits($0) }
+    }
+
     /// Reine Statuspruefung — kein Vorschlag, keine Mutation. Grundlage fuer
     /// "muss ueberhaupt etwas angeboten werden?" ohne die (etwas teurere)
     /// Substitutions-Simulation anzustossen.
@@ -135,6 +144,7 @@ public enum PlanEquipmentAdaptationApplier {
         modelContext: ModelContext
     ) -> Int {
         let orderedDays = trainingDays(of: plan)
+        orderedDays.forEach(PlanEnvironmentMigrator.retireHiddenCopies)
         let rows = activeRows(of: plan)
         let (timeBasedNames, compoundNames) = ProgramInstantiator.libraryLookupNames()
         let librarySpecByName = ProgramInstantiator.libraryLookupSpecs()
@@ -148,16 +158,11 @@ public enum PlanEquipmentAdaptationApplier {
 
             let day = orderedDays[dayIndex]
             let exerciseIndex = replacement.slot.exerciseIndex
-            guard rows[dayIndex].indices.contains(exerciseIndex),
-                  draft.adaptedDays[dayIndex].exercises.indices.contains(exerciseIndex)
+            // Der Slot muss noch dieselbe Uebung treffen, gegen die der Entwurf berechnet wurde (der Plan koennte sich
+            // zwischen `preview` und `apply` veraendert haben, z.B. durch eine parallele Bearbeitung).
+            guard draft.adaptedDays[dayIndex].exercises.indices.contains(exerciseIndex),
+                  let original = row(rows[dayIndex], at: exerciseIndex, named: replacement.originalName)
             else { continue }
-
-            let original = rows[dayIndex][exerciseIndex]
-            // Defensive Konsistenz-Pruefung: der Slot muss noch dieselbe
-            // Uebung treffen, gegen die der Entwurf berechnet wurde (der Plan
-            // koennte sich zwischen `preview` und `apply` theoretisch
-            // veraendert haben, z.B. durch eine parallele Bearbeitung).
-            guard original.name == replacement.originalName else { continue }
 
             let newSpec = draft.adaptedDays[dayIndex].exercises[exerciseIndex]
             let originalOrderIndex = original.orderIndex
@@ -188,6 +193,7 @@ public enum PlanEquipmentAdaptationApplier {
         draft: PlanAdaptationDraft,
         modelContext: ModelContext
     ) -> [String] {
+        trainingDays(of: plan).forEach(PlanEnvironmentMigrator.retireHiddenCopies)
         let rows = activeRows(of: plan)
         var archivedNames: [String] = []
 
@@ -196,10 +202,8 @@ public enum PlanEquipmentAdaptationApplier {
             let dayIndex = unresolved.slot.dayIndex
             let exerciseIndex = unresolved.slot.exerciseIndex
             guard rows.indices.contains(dayIndex),
-                  rows[dayIndex].indices.contains(exerciseIndex)
+                  let exercise = row(rows[dayIndex], at: exerciseIndex, named: unresolved.exerciseName)
             else { continue }
-            let exercise = rows[dayIndex][exerciseIndex]
-            guard exercise.name == unresolved.exerciseName else { continue }
             exercise.isArchived = true
             // Gleiche Markierung wie beim Ortswechsel, damit ein passender Ort die Uebung zurueckholt.
             exercise.archivedByEnvironmentChange = true

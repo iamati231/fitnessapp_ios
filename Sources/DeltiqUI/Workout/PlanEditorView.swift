@@ -486,7 +486,7 @@ public struct PlanEditorView: View {
         do {
             // Audit A4: auch der aktuelle Start-Check und Erfahrungs-Track fliessen ein (`nil` = unveraendert).
             let summary = try PlanGeneratorInstantiator.recalculate(
-                plan, in: modelContext, equipmentProfile: equipmentPlanningContext?.effectiveProfile,
+                plan, in: modelContext, equipmentProfile: statedEquipmentProfile,
                 baselineBands: userProfiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) },
                 experienceTrack: userProfiles.first?.experienceTrack
             )
@@ -873,9 +873,16 @@ public struct PlanEditorView: View {
         )
     }
 
+    /// `nil` auch bei einem Home-Gym, in dem noch nichts angekreuzt ist: Neuberechnen behaelt dann die Vorgabe des
+    /// Plans, und es gibt keine Luecken-Warnung.
+    private var statedEquipmentProfile: UserEquipmentProfile? {
+        userProfiles.first.flatMap { equipmentPlanningContext?.statedProfile(at: $0.environment) }
+    }
+
     private var equipmentGapReport: PlanEquipmentReport? {
-        guard let context = equipmentPlanningContext, !context.isAssumption else { return nil }
-        return SavedPlanEquipmentCheck.report(for: plan, against: context.effectiveProfile)
+        guard let context = equipmentPlanningContext, !context.isAssumption,
+              let profile = statedEquipmentProfile else { return nil }
+        return SavedPlanEquipmentCheck.report(for: plan, against: profile)
     }
 
     @ViewBuilder

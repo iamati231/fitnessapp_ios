@@ -10,6 +10,24 @@ final class EquipmentPlanningContextTests: XCTestCase {
 
     /// §4 der Vorgabe: nur die als "üblich" dokumentierten Items, Kettlebell
     /// und Widerstandsband bewusst NICHT angenommen.
+    /// Ein Home-Gym, in dem noch nichts angekreuzt ist, sagt nichts ueber die Ausstattung: Neuberechnen und Luecken-
+    /// Warnung duerfen es nicht als "nichts vorhanden" lesen. Bei "Kein Equipment" heisst leer genau das.
+    func testAnUntouchedHomeGymStatesNoProfile() {
+        func stated(_ environment: EnvironmentType, _ profile: UserEquipmentProfile, confirmed: Bool = false) -> UserEquipmentProfile? {
+            EquipmentPlanningResolver.resolve(environment: environment, individualProfile: profile, confirmedComplete: confirmed)
+                .statedProfile(at: environment)
+        }
+        let empty = UserEquipmentProfile()
+        var dumbbells = empty
+        dumbbells.availability[.dumbbell] = .available
+
+        XCTAssertNil(stated(.homeGym, empty))
+        XCTAssertEqual(stated(.homeGym, dumbbells), dumbbells)
+        XCTAssertEqual(stated(.homeGym, empty, confirmed: true), empty)
+        XCTAssertEqual(stated(.noEquipment, empty), empty)
+        XCTAssertEqual(stated(.gym, empty), .gymAssumption)
+    }
+
     func testGymDefaultAssumesOnlyTheDocumentedStandardItems() {
         let profile = UserEquipmentProfile.gymDefault
         for item: EquipmentItem in [.dumbbell, .barbell, .adjustableBench, .rack, .cableStation, .machineStation, .pullUpBar] {

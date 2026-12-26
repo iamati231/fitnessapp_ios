@@ -45,6 +45,18 @@ final class LocationRestoreCallSiteTests: XCTestCase {
         XCTAssertTrue(body.contains("PlanEnvironmentMigrator.restoreAndAdapt("))
     }
 
+    /// Ein noch leeres Home-Gym darf beim Neuberechnen und in der Luecken-Warnung nicht als "nichts vorhanden" zaehlen.
+    func testPlanEditorIgnoresAnUntouchedHomeGym() throws {
+        let path = "Workout/PlanEditorView.swift"
+        let stated = try body(of: "private var statedEquipmentProfile: UserEquipmentProfile? {", in: path)
+        XCTAssertTrue(stated.contains("statedProfile(at: $0.environment)"))
+        let recalculate = try body(of: "private func recalculateFromGenerator() {", in: path)
+        XCTAssertTrue(recalculate.contains("equipmentProfile: statedEquipmentProfile,"))
+        let gaps = try body(of: "private var equipmentGapReport: PlanEquipmentReport? {", in: path)
+        XCTAssertTrue(gaps.contains("let profile = statedEquipmentProfile"))
+        XCTAssertTrue(gaps.contains("against: profile)"))
+    }
+
     func testSettingsRestoreFollowsTheSharedRule() throws {
         let body = try body(
             of: "private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {",

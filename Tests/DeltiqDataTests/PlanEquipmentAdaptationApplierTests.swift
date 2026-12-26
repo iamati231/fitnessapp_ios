@@ -146,6 +146,59 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
         XCTAssertEqual(day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }.map(\.name), names)
     }
 
+    /// Frueher ausgeblendet, von Hand neu angelegt und erneut ersetzt: zurueck kommt eine, nicht beide Zeilen.
+    func testReplacingAReaddedExerciseForgetsTheOlderHiddenCopy() throws {
+        try assertOnlyOneCopyReturns("Back Squat", expectedActive: ["Goblet Squat"]) { plan, draft in
+            PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context)
+        }
+    }
+
+    /// Dasselbe, wenn es fuer die neue Zeile keinen Ersatz gibt.
+    func testHidingAReaddedExerciseForgetsTheOlderHiddenCopy() throws {
+        try assertOnlyOneCopyReturns("Leg Press", expectedActive: []) { plan, draft in
+            PlanEquipmentAdaptationApplier.archiveUnresolved(plan: plan, draft: draft, modelContext: context)
+        }
+    }
+
+    private func assertOnlyOneCopyReturns(
+        _ name: String, expectedActive: [String], adapt: (TrainingPlan, PlanAdaptationDraft) -> Void
+    ) throws {
+        let plan = makePlan(exercises: [(name: name, repsMax: 12)])
+        let day = try XCTUnwrap(plan.days.first)
+        let older = try XCTUnwrap(day.exercises.first)
+        older.isArchived = true
+        older.archivedByEnvironmentChange = true
+        context.insert(Exercise(name: name, sets: 3, repsMin: 8, repsMax: 12, orderIndex: 0, day: day))
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+
+        adapt(plan, draft)
+        XCTAssertEqual(day.activeExercises.map(\.name), expectedActive)
+        try context.save()
+        PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.map(\.name), [name])
+    }
+
+    /// Nach dem Zurueckholen koennen zwei Zeilen dieselbe Reihenfolge-Nummer tragen: auch dann verschwindet, was
+    /// als "wird ausgeblendet" gelistet war.
+    func testTiedOrderNumbersDoNotLeaveAListedExerciseVisible() throws {
+        let plan = makePlan(exercises: [(name: "Back Squat", repsMax: 12), (name: "Leg Press", repsMax: 12)])
+        let day = try XCTUnwrap(plan.days.first)
+        day.exercises.forEach { $0.orderIndex = 0 }
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+
+        XCTAssertEqual(PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context), 1)
+        let hidden = PlanEquipmentAdaptationApplier.archiveUnresolved(plan: plan, draft: draft, modelContext: context)
+
+        XCTAssertEqual(hidden, ["Leg Press"])
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Goblet Squat"])
+    }
+
     func testApplyDoesNothingWhenEverythingIsAlreadyAvailable() throws {
         let plan = makePlan(exercises: [(name: "Goblet Squat", repsMax: 12)])
         let profile = kettlebellOnlyProfile
