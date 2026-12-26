@@ -374,8 +374,43 @@ public enum PlanGenerator {
         return []
     }
 
-    /// Der waehlbare Uebungspool einer Kraft-Selection: Equipment-Kategorie,
-    /// Schwierigkeit, Deaktivierung und `equipmentRequirement` laufen ueber das
+    /// Langhantel-Grunduebungen, die auch Anfaengern und "sehr niedrig" angeboten werden - nur als Lueckenfueller, wenn
+    /// eine reine Langhantel-Auswahl sonst eine Muskelgruppe oder ein Grundmuster verliert (der Katalog hat fuer die
+    /// Langhantel keine Anfaengeruebung fuer Brust, Ruecken und Beine; uebrig blieben nur Arme und Schultern).
+    /// Bewusste Lockerung von Issue #51 R3 (Nutzerentscheidung), dafuer mit einer Wiederholung mehr Reserve.
+    static let barbellBasicNames: Set<String> = [
+        "Back Squat", "Bench Press", "Standing Overhead Press", "Barbell Bent-Over Row", "Romanian Deadlift"
+    ]
+
+    /// Der Uebungspool einer Kraft-Selection: regulaer gefiltert plus Lueckenfueller.
+    /// `internal`: `PlanQualityAnalyzer` bewertet gegen genau diesen Pool.
+    static func strengthPool(
+        for selection: PlanGeneratorTypeSelection, baselineBands: BaselineBands?,
+        equipmentProfile: UserEquipmentProfile?
+    ) -> [ExerciseTemplateSpec] {
+        let regular = gatedStrengthPool(for: selection, baselineBands: baselineBands, equipmentProfile: equipmentProfile)
+        return regular + barbellGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
+    }
+
+    /// Die `barbellBasicNames`, die dem regulaeren Pool fehlen. Nur wenn die Auswahl allein die Langhantel ist (mit
+    /// weiterem Geraet bleibt die Schutzregel), und ein leerer Pool bleibt leer (siehe `applyingStartCheck`).
+    /// Ausstattung und Deaktivierung gelten wie sonst auch.
+    private static func barbellGapFillers(
+        for selection: PlanGeneratorTypeSelection, regular: [ExerciseTemplateSpec],
+        equipmentProfile: UserEquipmentProfile?
+    ) -> [ExerciseTemplateSpec] {
+        guard strengthEquipmentPool(for: selection) == [.barbell], !regular.isEmpty else { return [] }
+        let muscles = Set(regular.map(\.primaryMuscle))
+        let patterns = Set(regular.map(\.planPattern))
+        return ExerciseLibraryData.all.filter {
+            barbellBasicNames.contains($0.name)
+                && (!muscles.contains($0.primaryMuscle) || !patterns.contains($0.planPattern))
+                && ExerciseEligibilityGate.isEligible(
+                    $0, equipmentProfile: equipmentProfile, allowedDifficulties: difficultiesAtOrBelow(.intermediate))
+        }
+    }
+
+    /// Equipment-Kategorie, Schwierigkeit, Deaktivierung und `equipmentRequirement` laufen ueber das
     /// gemeinsame Gate (PR-#316-Review Punkt 3, Issue #314 - GIF-Bedingungen
     /// vorerst wirkungslos, siehe `ExerciseEligibilityGate.isStrictGateActive`),
     /// danach das Baseline-Band.
@@ -385,8 +420,7 @@ public enum PlanGenerator {
     /// Koerpergewicht-Nutzern gewaehlt werden), und Konditionierungsdrills
     /// (Burpees, Hampelmann ...) bleiben nur fuer Muskelgruppen im Pool, die
     /// sonst GAR keine Krafttrainings-Uebung haben (z.B. Kurzhantel-Core).
-    /// `internal`: `PlanQualityAnalyzer` bewertet gegen genau diesen Pool.
-    static func strengthPool(
+    private static func gatedStrengthPool(
         for selection: PlanGeneratorTypeSelection, baselineBands: BaselineBands?,
         equipmentProfile: UserEquipmentProfile?
     ) -> [ExerciseTemplateSpec] {
@@ -423,7 +457,9 @@ public enum PlanGenerator {
     ) -> [Candidate] {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
-        let pool = strengthPool(for: selection, baselineBands: baselineBands, equipmentProfile: equipmentProfile)
+        let regular = gatedStrengthPool(for: selection, baselineBands: baselineBands, equipmentProfile: equipmentProfile)
+        let fillers = barbellGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
+        let pool = regular + fillers
         guard !pool.isEmpty else { return [] }
 
         let byMuscle = groupedByMuscle(pool, shuffle: shuffle)
@@ -599,9 +635,14 @@ public enum PlanGenerator {
         // `generate`, `targetedAlternatives` und damit Vorschau, Speichern, Neu rechnen und Alternativen. Wer schon
         // im ganzen Plan dosiert wird (`strengthVolume`), bekommt die Regel nie ein zweites Mal.
         if !ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity) {
+            // Lueckenfueller auch ohne "sehr niedrig" vorsichtig: eine Wiederholung mehr Reserve. Die Saetze bleiben,
+            // sonst bekaemen die Grunduebungen weniger Volumen als die Curls daneben. Nie doppelt.
+            let gapFillers = Set(fillers.map(\.name))
             for index in result.indices where result[index].timeFormat == nil {
                 result[index].exercises = result[index].exercises.map {
-                    ReturnerDosing.applyingBaseline(to: $0, bands: baselineBands)
+                    let dosed = ReturnerDosing.applyingBaseline(to: $0, bands: baselineBands)
+                    guard dosed == $0, gapFillers.contains($0.name), $0.role == .workingSet else { return dosed }
+                    return $0.withTargetRir(ReturnerDosing.reserve($0.targetRir))
                 }
             }
         }

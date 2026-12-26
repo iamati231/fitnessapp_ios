@@ -106,8 +106,11 @@ final class ReturnerDosingTests: XCTestCase {
         /// Hoechste Satzzahl + RIR-Werte eines Plans. Die RIR ist im ganzen Plan einheitlich. Die Satzzahl nicht ganz:
         /// Zusatz-Uebungen der Muskel-Abdeckung bekommen bei knappem Zeitbudget 2 Saetze - die Basis-Uebungen tragen aber
         /// immer die volle Zahl, und die ist das Maximum (das Budget entscheidet nur, WELCHE Uebungen dazukommen).
-        func summary(_ days: [DaySpec]) -> String {
-            let working = days.flatMap(\.exercises).filter { !$0.isCardio && $0.role == .workingSet }
+        func summary(_ days: [DaySpec], withoutBasics: Bool = false) -> String {
+            let working = days.flatMap(\.exercises).filter {
+                !$0.isCardio && $0.role == .workingSet
+                    && !(withoutBasics && PlanGenerator.barbellBasicNames.contains($0.name))
+            }
             XCTAssertEqual(Set(working.map(\.targetRir)).count, 1, "eine einheitliche Reserve je Plan")
             return "max \(working.map(\.sets).max() ?? 0) Saetze, RIR \(Set(working.map(\.targetRir)).sorted())"
         }
@@ -122,8 +125,13 @@ final class ReturnerDosingTests: XCTestCase {
                     equipmentSnapshot: UserEquipmentProfile()
                 ).withReturnerDosing(for: .returner)
 
-                XCTAssertEqual(summary(template.days), summary(generatorReturner), "\(experience)/\(goal)")
-                XCTAssertNotEqual(summary(template.days), summary(normal), "\(experience)/\(goal): die Dosierung veraendert etwas")
+                // Langhantel-Anfaenger bekommen die Grunduebungen schon ungedrosselt mit einer Wiederholung mehr
+                // Reserve (Lueckenfueller): dort zeigen die uebrigen die Plan-Dosis. Der Generatorplan zaehlt ganz.
+                let beginner = experience == .beginner
+                let templateDose = summary(template.days, withoutBasics: beginner)
+                XCTAssertEqual(templateDose, summary(generatorReturner), "\(experience)/\(goal)")
+                XCTAssertNotEqual(templateDose, summary(normal, withoutBasics: beginner),
+                                  "\(experience)/\(goal): die Dosierung veraendert etwas")
                 compared += 1
             }
         }
