@@ -186,5 +186,103 @@ final class SessionContentResolverTests: XCTestCase {
         }
         XCTAssertTrue(exercise === fixture.bench)
     }
+
+    // MARK: - Zeilen ohne Vorlagen-ID (Generator, Vorlage)
+
+    /// Planzeilen aus Generator und Vorlage tragen keine `exerciseTemplateID` (`ProgramInstantiator.makeExercise`).
+    private struct GeneratedDay {
+        let container: ModelContainer
+        let context: ModelContext
+        let day: TrainingDay
+        let session: WorkoutSession
+        let rows: [Exercise]
+    }
+
+    private func makeGeneratedDay(_ names: [String]) throws -> GeneratedDay {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Plan", programType: "custom", isActive: true)
+        context.insert(plan)
+        let day = TrainingDay(name: "Tag A", weekday: 2, type: .chest, plan: plan)
+        context.insert(day)
+        let rows = names.enumerated().map { Exercise(name: $0.element, orderIndex: $0.offset, day: day) }
+        rows.forEach { context.insert($0) }
+        let session = WorkoutSession(startTime: Date(), endTime: Date(), isCompleted: false, day: day)
+        context.insert(session)
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: session, in: context))
+        return GeneratedDay(container: container, context: context, day: day, session: session, rows: rows)
+    }
+
+    /// Wie `DayEditorView.commitExerciseDeletion`: Zeile hart löschen, den Rest lückenlos neu nummerieren.
+    private func deleteRenumbering(_ row: Exercise, in fixture: GeneratedDay) throws {
+        fixture.context.delete(row)
+        for (index, remaining) in fixture.rows.filter({ $0 !== row }).enumerated() {
+            remaining.orderIndex = index
+        }
+        try fixture.context.save()
+    }
+
+    /// Löst auf wie `ActiveWorkoutView` beim Fortsetzen.
+    private func resume(_ fixture: GeneratedDay) throws -> [ResolvedSessionExercise] {
+        guard case .available(let snapshot) = fixture.session.contentSnapshotState else {
+            XCTFail("Snapshot muss lesbar bleiben")
+            return []
+        }
+        return SessionContentResolver.resolve(
+            snapshot: snapshot,
+            liveExercises: SessionContentResolver.liveExercises(for: fixture.day, snapshot: snapshot)
+        )
+    }
+
+    func testDeletedExerciseDoesNotTakeOverTheRowThatMovedUp() throws {
+        let fixture = try makeGeneratedDay(["Back Squat", "Bench Press", "Barbell Curl"])
+        try deleteRenumbering(fixture.rows[0], in: fixture)
+
+        let resumed = try resume(fixture)
+
+        guard resumed.count == 3 else { return XCTFail("kein Eintrag verschwindet still: \(resumed)") }
+        XCTAssertNil(resumed[0].exercise, "gelöschte Übung ist nur lesbar, keine Sätze an der nachgerückten Zeile")
+        XCTAssertTrue(resumed[1].exercise === fixture.rows[1])
+        XCTAssertTrue(resumed[2].exercise === fixture.rows[2])
+    }
+
+    func testDeletedExerciseDoesNotTakeOverItsNamesakeThatMovedUp() throws {
+        let fixture = try makeGeneratedDay(["Bench Press", "Bench Press"])
+        try deleteRenumbering(fixture.rows[0], in: fixture)
+
+        let resumed = try resume(fixture)
+
+        guard resumed.count == 2 else { return XCTFail("beide Einträge bleiben sichtbar: \(resumed)") }
+        XCTAssertNil(resumed[0].exercise, "die nachgerückte Zeile gehört dem zweiten Eintrag")
+        XCTAssertTrue(resumed[1].exercise === fixture.rows[1])
+    }
+
+    /// Trainingsort-Umstellung während des Trainings (`PlanEnvironmentMigrator`): Original archiviert, neue Übung
+    /// am selben Platz.
+    func testArchivedExerciseDoesNotTakeOverTheRowThatReplacedIt() throws {
+        let fixture = try makeGeneratedDay(["Back Squat"])
+        fixture.rows[0].isArchived = true
+        fixture.context.insert(Exercise(name: "Bulgarian Split Squat", orderIndex: 0, day: fixture.day))
+        try fixture.context.save()
+
+        let resumed = try resume(fixture)
+
+        XCTAssertEqual(resumed.count, 1)
+        XCTAssertNil(resumed.first?.exercise)
+    }
+
+    /// Gegenprobe: nach einem Backup-Restore hat jede Zeile eine neue Kennung, Platz und Name müssen weiter reichen.
+    func testRowsWithNewInstanceIDsStillResolveByPositionAndName() throws {
+        let fixture = try makeGeneratedDay(["Back Squat", "Bench Press"])
+        fixture.rows.forEach { $0.instanceID = UUID() }
+        try fixture.context.save()
+
+        let resumed = try resume(fixture)
+
+        guard resumed.count == 2 else { return XCTFail("beide Einträge bleiben sichtbar: \(resumed)") }
+        XCTAssertTrue(resumed[0].exercise === fixture.rows[0])
+        XCTAssertTrue(resumed[1].exercise === fixture.rows[1])
+    }
 }
 #endif
