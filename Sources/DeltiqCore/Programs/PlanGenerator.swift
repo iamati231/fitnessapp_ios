@@ -378,13 +378,15 @@ public enum PlanGenerator {
         return []
     }
 
-    /// Langhantel-Grunduebungen, die auch Anfaengern und "sehr niedrig" angeboten werden - nur als Lueckenfueller, wenn
-    /// eine reine Langhantel-Auswahl sonst eine Muskelgruppe oder ein Grundmuster verliert (der Katalog hat fuer die
-    /// Langhantel keine Anfaengeruebung fuer Brust, Ruecken und Beine; uebrig blieben nur Arme und Schultern).
-    /// Bewusste Lockerung von Issue #51 R3 (Nutzerentscheidung), dafuer mit einer Wiederholung mehr Reserve.
+    /// Grunduebungen, die auch Anfaengern und "sehr niedrig" angeboten werden - nur als Lueckenfueller, wenn eine
+    /// Auswahl aus genau diesem Geraet sonst eine Muskelgruppe oder ein Grundmuster verliert. Der Katalog hat keine
+    /// Anfaengeruebung mit der Langhantel fuer Brust, Ruecken und Beine und keine mit der Kettlebell fuer Brust,
+    /// Ruecken und Gesaess. Bewusste Lockerung von Issue #51 R3 (Nutzerentscheidung), dafuer mit einer Wiederholung
+    /// mehr Reserve. Der Swing, die einzige Kettlebell-Hueftbeuge, gehoert auf Nutzerwunsch nicht dazu.
     static let barbellBasicNames: Set<String> = [
         "Back Squat", "Bench Press", "Standing Overhead Press", "Barbell Bent-Over Row", "Romanian Deadlift"
     ]
+    static let kettlebellBasicNames: Set<String> = ["Kettlebell Single-Arm Row", "Kettlebell One Arm Floor Press"]
 
     /// Der Uebungspool einer Kraft-Selection: regulaer gefiltert plus Lueckenfueller.
     /// `internal`: `PlanQualityAnalyzer` bewertet gegen genau diesen Pool.
@@ -393,21 +395,27 @@ public enum PlanGenerator {
         equipmentProfile: UserEquipmentProfile?
     ) -> [ExerciseTemplateSpec] {
         let regular = gatedStrengthPool(for: selection, baselineBands: baselineBands, equipmentProfile: equipmentProfile)
-        return regular + barbellGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
+        return regular + basicGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
     }
 
-    /// Die `barbellBasicNames`, die dem regulaeren Pool fehlen. Nur wenn die Auswahl allein die Langhantel ist (mit
-    /// weiterem Geraet bleibt die Schutzregel), und ein leerer Pool bleibt leer (siehe `applyingStartCheck`).
-    /// Ausstattung und Deaktivierung gelten wie sonst auch.
-    private static func barbellGapFillers(
+    /// Die Grunduebungen des Geraets, die dem regulaeren Pool fehlen. Nur wenn allein die Langhantel oder allein die
+    /// Kettlebell gewaehlt ist (mit weiterem Geraet bleibt die Schutzregel), und ein leerer Pool bleibt leer (siehe
+    /// `applyingStartCheck`). Ausstattung und Deaktivierung gelten wie sonst auch.
+    private static func basicGapFillers(
         for selection: PlanGeneratorTypeSelection, regular: [ExerciseTemplateSpec],
         equipmentProfile: UserEquipmentProfile?
     ) -> [ExerciseTemplateSpec] {
-        guard strengthEquipmentPool(for: selection) == [.barbell], !regular.isEmpty else { return [] }
+        let basics: Set<String>
+        switch strengthEquipmentPool(for: selection) {
+        case [.barbell]: basics = barbellBasicNames
+        case [.kettlebell]: basics = kettlebellBasicNames
+        default: return []
+        }
+        guard !regular.isEmpty else { return [] }
         let muscles = Set(regular.map(\.primaryMuscle))
         let patterns = Set(regular.map(\.planPattern))
         return ExerciseLibraryData.all.filter {
-            barbellBasicNames.contains($0.name)
+            basics.contains($0.name)
                 && (!muscles.contains($0.primaryMuscle) || !patterns.contains($0.planPattern))
                 && ExerciseEligibilityGate.isEligible(
                     $0, equipmentProfile: equipmentProfile, allowedDifficulties: difficultiesAtOrBelow(.intermediate))
@@ -462,7 +470,7 @@ public enum PlanGenerator {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
         let regular = gatedStrengthPool(for: selection, baselineBands: baselineBands, equipmentProfile: equipmentProfile)
-        let fillers = barbellGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
+        let fillers = basicGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
         let pool = regular + fillers
         guard !pool.isEmpty else { return [] }
 
@@ -504,7 +512,8 @@ public enum PlanGenerator {
             // gleich zu behandeln.
             if selection.kind == .kettlebell, selection.daysPerWeek >= 3, dayIndex == selection.daysPerWeek - 1 {
                 result.append(kettlebellEmomCandidate(
-                    pool: pool, muscleOrder: muscleOrder, kindLabel: kindLabel, kindKey: kindKey,
+                    // Ohne Lueckenfueller: im EMOM greift keine Dosierung.
+                    pool: regular, muscleOrder: muscleOrder, kindLabel: kindLabel, kindKey: kindKey,
                     isMixedEquipment: isMixedEquipment,
                     sessionDurationMinutes: selection.sessionDurationMinutes,
                     shuffle: shuffle,
