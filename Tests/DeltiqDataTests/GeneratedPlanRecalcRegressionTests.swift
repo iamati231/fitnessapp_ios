@@ -315,6 +315,26 @@ final class GeneratedPlanRecalcRegressionTests: XCTestCase {
         XCTAssertEqual(plan.generatorInput?.experienceTrack, .experienced)
     }
 
+    // MARK: - Schwerpunkt bleibt im gespeicherten Input
+
+    /// `build` hielt das Profil fest, indem es den Input feldweise neu aufbaute, und liess dabei den Schwerpunkt weg.
+    /// Der Zweig laeuft nur bei vollstaendig entschiedenem Profil - das leere Profil der anderen Tests trifft ihn nie.
+    func testBuildWithADecidedProfileKeepsTheTrainingFocusInTheStoredInput() throws {
+        var profile = UserEquipmentProfile.gymFull
+        profile.confirmRemainingAsUnavailable()
+        let planInput = PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingFocus: .lowerBody
+        )
+
+        let plan = try XCTUnwrap(PlanGeneratorInstantiator.build(
+            from: planInput, in: context, environment: .gym, equipmentProfile: profile
+        ))
+
+        XCTAssertEqual(plan.generatorInput?.equipmentProfile, profile, "Voraussetzung: das entschiedene Profil wurde festgehalten")
+        XCTAssertEqual(plan.generatorInput?.trainingFocus, .lowerBody)
+    }
+
     // MARK: - Audit A7: ueberzaehlige Wunsch-Wochentage
 
     func testSurplusFixedWeekdaysKeepTheFirstChosenDaysInsteadOfFallingBackToDefaults() throws {
