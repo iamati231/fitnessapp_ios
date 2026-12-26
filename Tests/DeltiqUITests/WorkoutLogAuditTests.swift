@@ -98,6 +98,24 @@ final class WorkoutLogAuditTests: XCTestCase {
         XCTAssertTrue(change.contains("localizationKey = nil"))
     }
 
+    /// Nur der Titel weicht ab: `name` bleibt, damit Verlauf und Rekorde denselben Schluessel behalten.
+    func testPlanViewsTitleARestDayPlaceholderAsRestDay() throws {
+        let editor = try UISourceScan.code(of: "Workout/DayEditorView.swift")
+        XCTAssertTrue(editor.contains(": day.planTitle,"), "Kopfzeile")
+        XCTAssertTrue(try body("private var restDayLayout: some View {", in: editor).contains("day.planTitle"))
+        XCTAssertTrue(try UISourceScan.code(of: "Workout/PlanEditorView.swift").contains("Text(day.planTitle)"))
+        XCTAssertTrue(try UISourceScan.code(of: "DashboardView.swift").contains("let displayName = day.planTitle"))
+
+        let names = try UISourceScan.code(of: "Extensions/TrainingDay+DisplayName.swift")
+        let title = try body("public var planTitle: String {", in: names)
+        XCTAssertTrue(title.contains("RestDayTitle.replacesPlaceholder("))
+        XCTAssertTrue(title.contains("resolveDayLocalizationKey(\"day.restDay.title\")"))
+
+        // Der Verlauf zeigt Trainings: dort darf der Tag nicht "Ruhetag" heissen.
+        let history = try UISourceScan.code(of: "Extensions/WorkoutSession+DisplayName.swift")
+        XCTAssertTrue(history.contains("return live.displayName"))
+    }
+
     // MARK: - Hilfen
 
     private func body(_ marker: String, in source: String) throws -> String {

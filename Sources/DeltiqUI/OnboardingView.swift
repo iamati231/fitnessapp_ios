@@ -2203,8 +2203,11 @@ public struct OnboardingView: View {
         customPlanEnduranceModality = nil
     }
 
+    /// Die Auswahl aus der Vorschau gehoert zur Vorlage: bliebe sie stehen, instanziierte "Fertig" die
+    /// Top-Empfehlung mit ihr.
     private func clearSelectedTemplate() {
         selectedTemplate = nil
+        resolvedPlanSelection = nil
     }
 
     // MARK: - Navigation buttons

@@ -169,7 +169,7 @@ public struct DayEditorView: View {
             // unmittelbare Aufrufer PlanEditorView ist.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
-                title: day.name.isEmpty ? String(localized: "day.editor.untitled", bundle: .module) : day.displayName,
+                title: day.name.isEmpty ? String(localized: "day.editor.untitled", bundle: .module) : day.planTitle,
                 onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                 actions: headerActions
             )
@@ -448,7 +448,7 @@ public struct DayEditorView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 28))
 
             VStack(spacing: 8) {
-                Text(day.name.isEmpty ? String(localized: "day.restDay.title", bundle: .module) : day.displayName)
+                Text(day.name.isEmpty ? String(localized: "day.restDay.title", bundle: .module) : day.planTitle)
                     .font(.title.weight(.bold))
                 Text("day.restDay.heroMessage", bundle: .module)
                     .font(.callout)

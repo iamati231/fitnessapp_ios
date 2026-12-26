@@ -1250,7 +1250,7 @@ private struct DayRow: View {
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(day.displayName)
+                Text(day.planTitle)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(Color.primary)
                 let exerciseKey = day.activeExercises.count == 1 ? "plan.dayRow.exerciseCount.one" : "plan.dayRow.exerciseCount"
