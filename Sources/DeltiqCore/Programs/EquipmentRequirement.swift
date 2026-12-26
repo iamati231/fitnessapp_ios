@@ -141,6 +141,13 @@ public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
         availability.values.allSatisfy { $0 == .unknown }
     }
 
+    /// Ob Speichern diese Liste als vollstaendig bestaetigen darf. Im Home-Gym ist eine Liste ohne jede Aussage (nur
+    /// "Weiß ich noch nicht", oder an- und wieder abgewaehlt) keine Erfassung: als bestaetigt zaehlten alle uebrigen
+    /// Geraete als nicht vorhanden. Im Gym und ohne Equipment darf auch eine leere Liste bestaetigt werden.
+    public func canBeConfirmed(at environment: EnvironmentType) -> Bool {
+        environment != .homeGym || !statesNothing
+    }
+
     public func count(for item: EquipmentItem) -> Int? {
         counts[item]
     }

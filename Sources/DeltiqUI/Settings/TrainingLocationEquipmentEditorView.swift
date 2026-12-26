@@ -416,9 +416,11 @@ struct TrainingLocationEquipmentEditorView: View {
     /// Draft-Werten statt dem live gebundenen Profil — ein nicht individuell
     /// eingerichtetes Gym zeigt nie "nicht erfasst" (`EquipmentPlanningContext`).
     private var equipmentStatusText: String {
-        // Nach einem Ortswechsel ohne neue Angaben speichert `save()` "nicht bestaetigt" - so auch anzeigen.
+        // Speichert `save()` "nicht bestaetigt" (Ortswechsel ohne neue Angaben, Home-Gym ohne jede Aussage), so auch
+        // anzeigen.
         guard profile.equipmentProfileConfirmedComplete,
-              equipmentTouched || draftEnvironment == profile.environment else {
+              equipmentTouched ? draftEquipmentProfile.canBeConfirmed(at: draftEnvironment)
+                  : draftEnvironment == profile.environment else {
             let hasAnySelection = EquipmentItem.allCases.contains { draftEquipmentProfile.availability(for: $0) == .available }
             if hasAnySelection {
                 return String(localized: "profile.equipment.status.inProgress", bundle: .module)
@@ -458,11 +460,12 @@ struct TrainingLocationEquipmentEditorView: View {
 
         profile.environment = draftEnvironment
         profile.equipmentProfile = draftEquipmentProfile
-        if equipmentTouched {
+        if equipmentTouched, draftEquipmentProfile.canBeConfirmed(at: draftEnvironment) {
             profile.confirmEquipmentProfileComplete()
-        } else if draftEnvironment != originalEnvironment {
-            // Ort gewechselt, Ausstattung nicht angefasst: eine fruehere Bestaetigung gilt nicht fuer den neuen Ort
-            // (Gym: Standardannahme, Home-Gym: noch nichts erfasst) - nie als bestaetigt gespeichert.
+        } else if equipmentTouched || draftEnvironment != originalEnvironment {
+            // Ort gewechselt ohne neue Angaben, oder im Home-Gym nichts Konkretes angegeben: eine fruehere
+            // Bestaetigung gilt nicht (Gym: Standardannahme, Home-Gym: noch nichts erfasst) - nie als bestaetigt
+            // gespeichert.
             profile.equipmentProfileConfirmedComplete = false
         }
 
@@ -509,7 +512,7 @@ struct TrainingLocationEquipmentEditorView: View {
         }
 
         // Ab hier IMMER `profile.equipmentProfile` verwenden, nie mehr den
-        // lokalen `draftEquipmentProfile` — bei `equipmentTouched` hat
+        // lokalen `draftEquipmentProfile` — beim Bestaetigen hat
         // `confirmEquipmentProfileComplete()` oben jedes noch unberuehrte
         // Item von `.unknown` auf `.unavailable` gezogen (Pflicht-Test 6).
         // `PlanEquipmentChecker`/`ExerciseSubstitutionEngine` ersetzen aber

@@ -372,4 +372,30 @@ final class EquipmentPlanningContextTests: XCTestCase {
         let home = drafts.switchLocation(from: .gym, to: .homeGym, current: gym, start: UserEquipmentProfile())
         XCTAssertEqual(home, saved, "Zurueckwechseln darf die eigenen Angaben nicht verwerfen")
     }
+
+    // MARK: - Was als bestaetigte Liste gilt
+
+    func testAHomeGymListWithoutAStatementCannotBeConfirmed() {
+        var notSure = UserEquipmentProfile()
+        notSure.availability[.pullUpBar] = .unknown
+        XCTAssertFalse(notSure.canBeConfirmed(at: .homeGym), "only \"not sure yet\"")
+        XCTAssertFalse(UserEquipmentProfile().canBeConfirmed(at: .homeGym), "ticked and unticked again")
+    }
+
+    /// Ein Kreuz ist eine Aussage, "nicht vorhanden" auch ("Nur Körpergewicht", "Keine Bank").
+    func testAHomeGymListWithAStatementCanBeConfirmed() {
+        var oneTick = UserEquipmentProfile()
+        oneTick.availability[.dumbbell] = .available
+        XCTAssertTrue(oneTick.canBeConfirmed(at: .homeGym))
+
+        var noBench = UserEquipmentProfile()
+        noBench.availability[.flatBench] = .unavailable
+        XCTAssertTrue(noBench.canBeConfirmed(at: .homeGym))
+    }
+
+    /// Im Gym bleibt das Abwaehlen aller Geraete eine Angabe: unbestaetigt gespeichert griffe wieder die Studio-Annahme.
+    func testAnEmptiedListCanStillBeConfirmedElsewhere() {
+        XCTAssertTrue(UserEquipmentProfile().canBeConfirmed(at: .gym))
+        XCTAssertTrue(UserEquipmentProfile().canBeConfirmed(at: .noEquipment))
+    }
 }

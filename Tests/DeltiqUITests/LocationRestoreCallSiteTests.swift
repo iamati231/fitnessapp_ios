@@ -63,6 +63,17 @@ final class LocationRestoreCallSiteTests: XCTestCase {
         XCTAssertTrue(body.contains("guard !newProfile.statesNothing else { return false }"))
     }
 
+    /// Speichern und Statuszeile benutzen dieselbe Regel, sonst meldet der Hinweis "bestaetigt" fuer eine unbestaetigt
+    /// gespeicherte Liste.
+    func testSettingsConfirmOnlyAListThatCanBeConfirmed() throws {
+        let path = "Settings/TrainingLocationEquipmentEditorView.swift"
+        let save = try body(of: "private func save() {", in: path)
+        XCTAssertTrue(save.contains("if equipmentTouched, draftEquipmentProfile.canBeConfirmed(at: draftEnvironment) {"))
+        XCTAssertTrue(save.contains("} else if equipmentTouched || draftEnvironment != originalEnvironment {"))
+        let status = try body(of: "private var equipmentStatusText: String {", in: path)
+        XCTAssertTrue(status.contains("draftEquipmentProfile.canBeConfirmed(at: draftEnvironment)"))
+    }
+
     func testSettingsRestoreFollowsTheSharedRule() throws {
         let body = try body(
             of: "private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {",
