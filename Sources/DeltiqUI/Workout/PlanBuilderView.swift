@@ -2350,7 +2350,7 @@ public struct PlanBuilderView: View {
     }
 
     private var weeklyTotalTimeLabel: String {
-        let totalMinutes = currentInput.selections.reduce(0) { $0 + $1.daysPerWeek * $1.sessionDurationMinutes }
+        let totalMinutes = currentInput.weeklyTrainingMinutes
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
         return String(format: "%lld:%02lld", hours, minutes)

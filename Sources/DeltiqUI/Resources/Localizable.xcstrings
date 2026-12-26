@@ -4332,19 +4332,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Check ist gespeichert. Neue Pläne wählen die Kraftübungen danach aus. Für Ausdauereinheiten spielt er keine Rolle."
+            "value": "Dein Check ist gespeichert. Neue Pläne wählen die Kraftübungen danach aus. Hast du Beschwerden angegeben oder kannst du bisher nur zügig gehen, bleiben Läufe und Radeinheiten locker und höchstens 20 Minuten lang – außer bei Zeitformaten wie AMRAP, die du selbst wählst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your check is saved. New plans use it to choose strength exercises. Endurance sessions don't take it into account."
+            "value": "Your check is saved. New plans use it to choose strength exercises. If you reported complaints or can only walk briskly so far, runs and rides stay easy and no longer than 20 minutes – except for time formats like AMRAP that you pick yourself."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrolün kaydedildi. Yeni planlar kuvvet egzersizlerini buna göre seçer. Dayanıklılık antrenmanlarında ise rol oynamaz."
+            "value": "Kontrolün kaydedildi. Yeni planlar kuvvet egzersizlerini buna göre seçer. Bir şikayet belirttiysen ya da şimdilik sadece tempolu yürüyebiliyorsan koşular ve bisiklet antrenmanları hafif kalır ve en fazla 20 dakika sürer; kendin seçtiğin AMRAP gibi süre formatları bunun dışındadır."
           }
         }
       }
@@ -54265,6 +54265,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "İleri"
+          }
+        }
+      }
+    },
+    "planBuilder.rationale.cardio.gentle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganz locker im Gesprächstempo, Pausen und Gehen sind in Ordnung. Bei Schmerzen, Schwindel oder Brustschmerzen brich ab und sprich mit einer Ärztin oder einem Arzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep it very easy, at a pace where you can still talk. Breaks and walking are fine. If you feel pain, dizziness or chest pain, stop and talk to a doctor."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşabileceğin, çok rahat bir tempoda kal; mola vermek ve yürümek sorun değil. Ağrı, baş dönmesi veya göğüs ağrısı hissedersen dur ve bir doktora danış."
           }
         }
       }
