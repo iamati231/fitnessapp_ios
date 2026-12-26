@@ -211,6 +211,30 @@ final class PlayerTimingAuditTests: XCTestCase {
         XCTAssertFalse(row.contains("HStack(spacing: 6)"))
     }
 
+    // MARK: - Auf Zeit: "fertig" ueberlebt den Player
+
+    /// Nach dem letzten Haekchen steht die Zeit. Ging man ohne Speichern zurueck, lief die Uhr nach "Training
+    /// fortsetzen" weiter, und gespeichert wurde eine zu lange Zielzeit mit `completedTarget = false`.
+    func testForTimeStoresTheFrozenTimeWithTheCheckmark() throws {
+        let forTime = try XCTUnwrap(try players().first { $0.name == "ForTime" }).source
+        let toggle = try body("private func toggleRound(", in: forTime)
+        let unfinished = try XCTUnwrap(toggle.range(of: "isFinished = false"))
+        let stored = try XCTUnwrap(toggle.range(of: "session.finishTimeSeconds = finishedElapsedSeconds"))
+        let saved = try XCTUnwrap(toggle.range(of: "try modelContext.save()"))
+        XCTAssertLessThan(unfinished.lowerBound, stored.lowerBound, "erst nach dem Uebergang steht die Zeit fest")
+        XCTAssertLessThan(stored.lowerBound, saved.lowerBound, "ungespeichert fehlt sie nach einem Kaltstart")
+    }
+
+    func testForTimeResumeRestoresTheFinishedState() throws {
+        let forTime = try XCTUnwrap(try players().first { $0.name == "ForTime" }).source
+        let function = try body("init(session: WorkoutSession) {", in: forTime)
+        XCTAssertTrue(function.contains("ForTimeResume.finishedSeconds("))
+        XCTAssertTrue(function.contains("storedSeconds: session.finishTimeSeconds"))
+        XCTAssertTrue(function.contains("pause.elapsedSeconds(since: session.startTime)"), "Pausen zaehlen nicht mit")
+        XCTAssertTrue(function.contains("_finishedElapsedSeconds = State(initialValue:"))
+        XCTAssertTrue(function.contains("_isFinished = State(initialValue:"))
+    }
+
     // MARK: - Hilfen
 
     private func body(_ marker: String, in source: String) throws -> String {
