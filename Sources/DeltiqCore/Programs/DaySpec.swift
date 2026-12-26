@@ -106,18 +106,9 @@ extension DaySpec {
     /// Returns a copy of this day with a different exercise list, preserving
     /// all other fields (time format, circuit config, endurance params, etc.).
     public func withExercises(_ newExercises: [ExerciseSpec]) -> DaySpec {
-        copy(name: name, localizationKey: localizationKey, exercises: newExercises)
-    }
-
-    /// Returns a copy of this day with a different title (name and its localization key belong together).
-    public func withTitle(_ newName: String, localizationKey newKey: String?) -> DaySpec {
-        copy(name: newName, localizationKey: newKey, exercises: exercises)
-    }
-
-    private func copy(name: String, localizationKey: String?, exercises: [ExerciseSpec]) -> DaySpec {
         DaySpec(
             name: name, localizationKey: localizationKey, type: type,
-            sequenceIndex: sequenceIndex, exercises: exercises,
+            sequenceIndex: sequenceIndex, exercises: newExercises,
             timeFormat: timeFormat, timeCapMinutes: timeCapMinutes,
             circuitRounds: circuitRounds, circuitRestSeconds: circuitRestSeconds,
             circuitMode: circuitMode,
@@ -132,7 +123,7 @@ extension DaySpec {
     }
 
     /// Kopie unter anderem Titel, sonst unveraendert.
-    func renamed(_ newName: String, localizationKey newKey: String) -> DaySpec {
+    func renamed(_ newName: String, localizationKey newKey: String?) -> DaySpec {
         DaySpec(
             name: newName, localizationKey: newKey, type: type,
             sequenceIndex: sequenceIndex, exercises: exercises,

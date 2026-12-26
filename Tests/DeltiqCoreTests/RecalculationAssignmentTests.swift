@@ -173,12 +173,14 @@ final class RecalculationAssignmentTests: XCTestCase {
             ("Wiedereinstieg", { $0.refreshing(baselineBands: nil, experienceTrack: .returner) }),
             ("Kurzhanteln", { $0.withEquipmentProfile(Self.profile([.dumbbell, .flatBench, .adjustableBench, .pullUpBar])) }),
             ("nur Bänder", { $0.withEquipmentProfile(Self.profile([.resistanceBand])) }),
-            ("ohne Geräte", { $0.withEquipmentProfile(Self.profile([])) })
+            ("ohne Geräte", { $0.withEquipmentProfile(Self.profile([])) }),
+            ("Ausdauer sehr niedrig", { $0.refreshing(baselineBands: BaselineBands(
+                push: .high, legs: .high, pull: .high, core: .high, cardio: .veryLow), experienceTrack: nil) })
         ]
         var failures: [String] = []
         for kind in [TrainingTypeKind.barbell, .dumbbell, .kettlebell] {
             for days in 2...6 {
-                for running in 0...1 {
+                for running in 0...2 {
                     var selections = [PlanGeneratorTypeSelection(
                         kind: kind, daysPerWeek: days, sessionDurationMinutes: 45, experience: .intermediate)]
                     if running > 0 {

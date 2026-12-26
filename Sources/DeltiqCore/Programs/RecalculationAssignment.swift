@@ -97,6 +97,6 @@ public enum RecalculationAssignment {
         }
         let tokens = isNumbered ? (1...26).map(String.init) : "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)
         guard let token = tokens.first(where: { !used.contains(bare("\(stem) \($0)")) }) else { return spec }
-        return spec.withTitle("\(stem) \(token)", localizationKey: keyStem.map { "\($0)#\(token)" })
+        return spec.renamed("\(stem) \(token)", localizationKey: keyStem.map { "\($0)#\(token)" })
     }
 }
