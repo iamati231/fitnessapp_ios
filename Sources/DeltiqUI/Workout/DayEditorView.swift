@@ -1130,6 +1130,9 @@ public struct DayEditorView: View {
             addExercise(from: conflict.template)
             return
         }
+        // Der Wechsel loescht und ersetzt Zeilen: eine per Wischen wartende Loeschung gilt ab jetzt, sonst trifft ihr
+        // Timer danach auf geloeschte Zeilen und nimmt das zurueckgeholte Original mit.
+        commitPendingExerciseDeletion()
         let hadUnsavedOrder = isExerciseOrderDirty
         // Gleiche Regel wie Einstellungen und Plan-Editor. Sie setzt auch den neuen Ort und braucht dafuer den alten.
         let outcome = PlanEnvironmentMigrator.switchPlan(
@@ -1464,6 +1467,18 @@ public struct DayEditorView: View {
         pendingExerciseDeletionTask = task
     }
 
+    /// Fuehrt eine noch im 3-s-Fenster wartende Loeschung sofort aus. Bis dahin ist die Zeile nur ausgeblendet: wer den
+    /// Tag liest oder umbaut, ruft das zuerst auf.
+    private func commitPendingExerciseDeletion() {
+        guard !pendingExercisesToDelete.isEmpty else { return }
+        pendingExerciseDeletionTask?.cancel()
+        pendingExerciseDeletionTask = nil
+        commitExerciseDeletion(exercises: pendingExercisesToDelete, snapshot: pendingExerciseDeleteSnapshot)
+        pendingExercisesToDelete = []
+        pendingExerciseDeleteSnapshot = []
+        undoAction = nil
+    }
+
     private func commitExerciseDeletion(exercises: [Exercise], snapshot: [Exercise]) {
         let deletedIDs = Set(exercises.map(\.persistentModelID))
         for exercise in exercises {
@@ -1523,25 +1538,9 @@ public struct DayEditorView: View {
     /// Erstellt + navigiert in eine neue Session. Wird sowohl direkt
     /// (kein Konflikt) als auch nach Recovery-Entscheidung aufgerufen.
     private func actuallyStartNewSession() {
-        // Eine noch im 3s-Undo-Gnadenfenster haengende Loeschung sofort
-        // committen: `TrainingDayContentSnapshotWriter.capture` unten liest
-        // `day.activeExercises` LIVE — die geswipte Uebung ist bis zum
-        // Ablauf des Fensters nur visuell ausgeblendet
-        // (`pendingExerciseDeleteIDs`), nicht wirklich aus dem Modell
-        // entfernt. Ohne das wuerde "Training starten" direkt nach einem
-        // Swipe-Delete die geloeschte Uebung trotzdem in den Session-
-        // Snapshot einfrieren und sie dort als "waehrend der Session
-        // entfernt" auftauchen lassen — ein Widerspruch zum expliziten
-        // Loeschen. Gleiches Muster wie `deleteExercises`s eigenes
-        // "User swiped again"-Commit oben.
-        if !pendingExercisesToDelete.isEmpty {
-            pendingExerciseDeletionTask?.cancel()
-            pendingExerciseDeletionTask = nil
-            commitExerciseDeletion(exercises: pendingExercisesToDelete, snapshot: pendingExerciseDeleteSnapshot)
-            pendingExercisesToDelete = []
-            pendingExerciseDeleteSnapshot = []
-            undoAction = nil
-        }
+        // `TrainingDayContentSnapshotWriter.capture` unten liest `day.activeExercises` live: eine noch wartende
+        // Loeschung wuerde mit eingefroren und dort als "waehrend der Session entfernt" erscheinen.
+        commitPendingExerciseDeletion()
         // Rueckfrage nach langer Pause, VOR dem Insert. Derselbe
         // Abfang wie in DashboardView — sonst waere das Verhalten davon
         // abhaengig, von welchem Screen aus gestartet wird.

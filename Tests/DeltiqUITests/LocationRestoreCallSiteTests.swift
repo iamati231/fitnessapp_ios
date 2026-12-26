@@ -33,6 +33,28 @@ final class LocationRestoreCallSiteTests: XCTestCase {
         XCTAssertTrue(body.contains("planEditor.result.restored"), "the toast must report restored exercises")
     }
 
+    /// Der Wechsel loescht und ersetzt Zeilen: eine per Wischen wartende Loeschung muss vorher ausgefuehrt sein, sonst
+    /// liest der 3-s-Timer eine geloeschte Zeile und nimmt das zurueckgeholte Original mit.
+    func testDayEditorCommitsAPendingSwipeDeleteBeforeSwitchingThePlan() throws {
+        let path = "Workout/DayEditorView.swift"
+        let switching = try body(of: "private func switchPlanEnvAndAdd(conflict: PendingEquipmentConflict) {", in: path)
+        let commit = try XCTUnwrap(switching.range(of: "commitPendingExerciseDeletion()"))
+        // Vor der Umsortier-Pruefung: wie nach Ablauf der 3 Sekunden, egal wie schnell getippt wird.
+        let dirty = try XCTUnwrap(switching.range(of: "let hadUnsavedOrder = isExerciseOrderDirty"))
+        let migrate = try XCTUnwrap(switching.range(of: "PlanEnvironmentMigrator.switchPlan("))
+        XCTAssertLessThan(commit.upperBound, dirty.lowerBound)
+        XCTAssertLessThan(commit.upperBound, migrate.lowerBound)
+
+        let helper = try body(of: "private func commitPendingExerciseDeletion() {", in: path)
+        for step in ["pendingExerciseDeletionTask?.cancel()",
+                     "commitExerciseDeletion(exercises: pendingExercisesToDelete, snapshot: pendingExerciseDeleteSnapshot)",
+                     "pendingExercisesToDelete = []", "pendingExerciseDeleteSnapshot = []", "undoAction = nil"] {
+            XCTAssertTrue(helper.contains(step), step)
+        }
+        let start = try body(of: "private func actuallyStartNewSession() {", in: path)
+        XCTAssertTrue(start.contains("commitPendingExerciseDeletion()"))
+    }
+
     func testPlanEditorSyncFollowsTheSharedRule() throws {
         let body = try body(of: "private func applyGlobalSync(newEnv: EnvironmentType) {",
                             in: "Workout/PlanEditorView.swift")
