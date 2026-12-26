@@ -100,7 +100,7 @@ struct CircuitPlayerView: View {
             _prerollRemaining = State(initialValue: 0)
             return
         }
-        // Vorlauf "Aus" setzt keinen Marker (`finishPreroll` laeuft nie), die Uhr laeuft trotzdem.
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
         if session.circuitRoundsCompleted != nil || storedPrerollSeconds() == 0 {
             // Audit S6-01: ohne den gespeicherten Stand zaehlten beendete Pausen wieder mit.
             let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
@@ -293,6 +293,7 @@ struct CircuitPlayerView: View {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 startBackground()
             }
         }
@@ -568,6 +569,14 @@ struct CircuitPlayerView: View {
             saveErrorMessage: $saveErrorMessage,
             markStarted: { session.circuitRoundsCompleted = 0 },
             afterSave: { startBackground() }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.circuitRoundsCompleted == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.circuitRoundsCompleted = 0 }
         )
     }
 

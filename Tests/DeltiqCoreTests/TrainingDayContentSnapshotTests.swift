@@ -69,6 +69,54 @@ final class TrainingDayContentSnapshotTests: XCTestCase {
         XCTAssertEqual(decoded.schemaVersion, TrainingDayContentSnapshot.currentSchemaVersion)
     }
 
+    // MARK: - Eintrag zu einer Live-Übung (Änderungen innerhalb der Session)
+
+    func testEntryIndexPrefersTheInstanceIDOverTemplateAndPosition() {
+        let id = UUID()
+        let template = UUID()
+        let snapshot = makeSnapshot(exercises: [
+            makeExercise(orderIndex: 0, templateID: template),
+            makeExercise(orderIndex: 1, instanceID: id)
+        ])
+        XCTAssertEqual(snapshot.entryIndex(instanceID: id, exerciseTemplateID: template, orderIndex: 0), 1)
+    }
+
+    /// Nach einem Backup-Restore trägt der Snapshot noch die alten Kennungen.
+    func testEntryIndexFallsBackToTemplateAndPositionForANewInstanceID() {
+        let template = UUID()
+        let snapshot = makeSnapshot(exercises: [
+            makeExercise(orderIndex: 0, templateID: template),
+            makeExercise(orderIndex: 1, templateID: template)
+        ])
+        XCTAssertEqual(snapshot.entryIndex(instanceID: UUID(), exerciseTemplateID: template, orderIndex: 1), 1)
+    }
+
+    func testEntryIndexRejectsAnotherExerciseAtTheSamePosition() {
+        let snapshot = makeSnapshot(exercises: [makeExercise(orderIndex: 0)])
+        XCTAssertNil(snapshot.entryIndex(instanceID: UUID(), exerciseTemplateID: UUID(), orderIndex: 0))
+    }
+
+    func testEntryIndexMatchesDataWithoutInstanceIDByPositionAlone() {
+        let snapshot = makeSnapshot(exercises: [
+            makeExercise(orderIndex: 0),
+            makeExercise(orderIndex: 1, instanceID: nil)
+        ])
+        // Eintrag ohne Kennung.
+        XCTAssertEqual(snapshot.entryIndex(instanceID: UUID(), exerciseTemplateID: UUID(), orderIndex: 1), 1)
+        // Live-Zeile ohne Kennung.
+        XCTAssertEqual(snapshot.entryIndex(instanceID: nil, exerciseTemplateID: UUID(), orderIndex: 0), 0)
+    }
+
+    /// Altbestand kann eine Positionsnummer doppelt tragen: dann entscheidet die Vorlage.
+    func testEntryIndexPrefersTheTemplateWhenAPositionIsTakenTwice() {
+        let squat = UUID()
+        let snapshot = makeSnapshot(exercises: [
+            makeExercise(orderIndex: 1, instanceID: nil),
+            makeExercise(orderIndex: 1, instanceID: nil, templateID: squat)
+        ])
+        XCTAssertEqual(snapshot.entryIndex(instanceID: nil, exerciseTemplateID: squat, orderIndex: 1), 1)
+    }
+
     // MARK: - Reihenfolge + mehrfach vorkommende gleiche Übungen
 
     func testDuplicateNamedExercisesAtDifferentOrderIndexAreBothPreservedDistinctly() {

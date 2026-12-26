@@ -197,6 +197,17 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
         self.exercises = exercises
     }
 
+    /// Index in `exercises` des Eintrags zu einer Live-Übung, wie `SessionContentResolver`: erst die
+    /// Kennung, sonst Vorlage und Position (ein Backup-Restore vergibt neue Kennungen). Fehlt die Kennung
+    /// auf einer Seite (Altbestand), genügt am Ende die Position allein.
+    public func entryIndex(instanceID: UUID?, exerciseTemplateID: UUID?, orderIndex: Int) -> Int? {
+        if let instanceID, let index = exercises.firstIndex(where: { $0.instanceID == instanceID }) {
+            return index
+        }
+        return exercises.firstIndex { $0.orderIndex == orderIndex && $0.exerciseTemplateID == exerciseTemplateID }
+            ?? exercises.firstIndex { $0.orderIndex == orderIndex && ($0.instanceID == nil || instanceID == nil) }
+    }
+
     /// P8 Stufe-2: Kopie mit ausgetauschter Übungsliste, alle anderen Felder
     /// unverändert. Einzig für explizite In-Session-Änderungen gedacht
     /// (`TrainingDayContentSnapshotWriter.recordAdHocExercise…`) — hängt

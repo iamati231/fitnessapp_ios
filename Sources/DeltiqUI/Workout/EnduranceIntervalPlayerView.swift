@@ -55,9 +55,9 @@ struct EnduranceIntervalPlayerView: View {
 
     /// Wie `CircuitPlayerView.init`: "Training fortsetzen" erzeugt eine
     /// komplett neue View-Instanz fuer dieselbe Session - `session.
-    /// endurancePhase` ist `nil`, bis `finishPreroll()` es beim allerersten
-    /// echten Start setzt, ein Nicht-nil-Wert beweist also "Vorlauf schon
-    /// durchlaufen".
+    /// endurancePhase` ist `nil` bis zum allerersten echten Start
+    /// (`finishPreroll`, bei Vorlauf "Aus" `startWithoutPrerollIfNeeded`), ein
+    /// Nicht-nil-Wert beweist also "schon gestartet".
     init(session: WorkoutSession) {
         self.session = session
         let isValid = session.modelContext != nil
@@ -191,6 +191,7 @@ struct EnduranceIntervalPlayerView: View {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 startBackground()
             }
         }
@@ -476,6 +477,13 @@ struct EnduranceIntervalPlayerView: View {
                 startBackground()
             }
         )
+    }
+
+    /// Vorlauf "Aus": `finishPreroll` laeuft nie, ohne das hier liefe das Aufwaermen ohne Uhr.
+    private func startWithoutPrerollIfNeeded() {
+        guard session.endurancePhase == nil else { return }
+        session.enduranceRoundsCompleted = 0
+        beginPhase(.warmup)
     }
 
     /// Startet einen Abschnitt neu: setzt die Phase, berechnet (falls
