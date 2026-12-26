@@ -139,7 +139,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// fehlender JSON-Key) behaelt das bisherige Verhalten exakt bei — nur die
     /// grobe Kategorie zaehlt, keine zusaetzliche Pruefung (siehe
     /// `PlanGenerator.strengthCandidates`-Filter).
-    public let equipmentProfile: UserEquipmentProfile?
+    public private(set) var equipmentProfile: UserEquipmentProfile?
 
     /// Phase 3 Teil 2 (Issue #310, "Erfahrung und Wiedereinstieg"): der aus dem
     /// Onboarding hergeleitete `ExperienceTrack` (Starter/Wiedereinsteiger/
@@ -204,6 +204,16 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             activeRecoveryDays: activeRecoveryDays,
             trainingFocus: trainingFocus
         )
+    }
+
+    /// Kopie, die NUR das Equipment-Profil festhaelt, gegen das der Plan gerade gebaut wurde
+    /// (`PlanGeneratorInstantiator.build`). Anders als `withEquipmentProfile` leitet sie weder Trainingsart noch
+    /// `equipmentPreferences` neu ab. Bewusst eine Kopie von `self` statt eines Neuaufbaus: der liess schon einmal
+    /// ein spaeter ergaenztes Feld weg (`trainingFocus`), und "Neu rechnen" rechnete ausgewogen.
+    public func stampingEquipmentProfile(_ profile: UserEquipmentProfile) -> PlanGeneratorInput {
+        var copy = self
+        copy.equipmentProfile = profile
+        return copy
     }
 
     /// Phase-2-Spezifikation, Punkt 10: Kopie mit einem frisch

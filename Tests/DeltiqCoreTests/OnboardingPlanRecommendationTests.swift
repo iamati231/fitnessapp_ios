@@ -879,8 +879,8 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         XCTAssertTrue(builder.contains("WeeklyLoadPolicy.shape("), "der Builder rechnet dieselbe Wochenlast-Regel wie die Empfehlung")
         XCTAssertTrue(builder.contains("activeRecoveryDays: recoveryDays"))
         XCTAssertTrue(
-            try Self.source("Sources/DeltiqData/PlanGeneratorInstantiator.swift").contains("activeRecoveryDays: input.activeRecoveryDays"),
-            "das gespeicherte generatorInput traegt die Erholungstage (Neu rechnen stellt dieselbe Woche wieder her)"
+            try Self.source("Sources/DeltiqData/PlanGeneratorInstantiator.swift").contains("input.stampingEquipmentProfile(equipmentProfile)"),
+            "das gespeicherte generatorInput ist eine Kopie des Inputs samt Erholungstagen und Schwerpunkt, kein feldweiser Neuaufbau"
         )
     }
 
