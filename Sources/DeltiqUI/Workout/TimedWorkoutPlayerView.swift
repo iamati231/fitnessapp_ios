@@ -2924,7 +2924,7 @@ private struct ForTimePlayerView: View {
                 // wuerde sonst bis zum tatsaechlichen Speichern-Tap weiterlaufen.
                 finishedElapsedSeconds = elapsedSeconds
             }
-        } else if let capSeconds, elapsedSeconds >= capSeconds {
+        } else if let capSeconds, finishedElapsedSeconds == capSeconds {
             // Zeit-Deckel hat schon beendet - ein Abhaken darf die Uhr nicht wieder starten.
         } else {
             isFinished = false

@@ -104,11 +104,15 @@ public enum SessionContentResolver {
             $0.orderIndex == entry.orderIndex && $0.exerciseTemplateID == entry.exerciseTemplateID
                 && isNamed($0, like: entry)
         }
-        // Eine aktive Zeile am Platz ist der dauerhafte Austausch selbst, dann bleibt alles Archivierte draussen.
+        let linked = slot.filter { $0.isArchived && $0.swappedFromOriginal != nil }
+        // Saetze im offenen Training gehen vor: nach einem Tausch zurueck liegt daneben das gleichnamige Original.
+        if let logged = linked.first(where: { $0.logs.contains { $0.session?.isCompleted == false } }) { return logged }
+        // Sonst ist eine aktive Zeile am Platz der dauerhafte Austausch selbst, alles Archivierte bleibt draussen.
         guard slot.allSatisfy(\.isArchived) else { return nil }
-        let linked = slot.filter { $0.swappedFromOriginal != nil }
-        return linked.first { row in row.logs.contains { $0.session?.isCompleted == false } }
-            ?? linked.first { row in !row.logs.contains { $0.session?.isCompleted == true } }
+        let unused = linked.filter { row in !row.logs.contains { $0.session?.isCompleted == true } }
+        // Ein nie genutzter Ersatz einer frueheren Einheit haengt an einer inzwischen archivierten Planzeile. Nur
+        // Identitaet vergleichen: das Ziel des Links kann geloescht sein.
+        return unused.first { row in rows.contains { !$0.isArchived && $0 === row.swappedFromOriginal } } ?? unused.first
     }
 
     private static func isNamed(_ exercise: Exercise, like entry: TrainingDayContentSnapshot.ExerciseEntry) -> Bool {
@@ -137,8 +141,9 @@ public enum SessionContentResolver {
         let slot = liveExercises.filter {
             $0.orderIndex == entry.orderIndex && $0.exerciseTemplateID == entry.exerciseTemplateID
         }
-        if let named = slot.first(where: { isNamed($0, like: entry) }) { return named }
-        return entry.replacesInstanceID == nil ? slot.first : nil
+        let named = slot.filter { isNamed($0, like: entry) }
+        guard entry.replacesInstanceID != nil else { return named.first ?? slot.first }
+        return named.first(where: \.isArchived) ?? named.first
     }
 }
 #endif

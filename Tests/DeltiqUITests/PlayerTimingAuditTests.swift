@@ -235,6 +235,14 @@ final class PlayerTimingAuditTests: XCTestCase {
         XCTAssertTrue(function.contains("_isFinished = State(initialValue:"))
     }
 
+    /// Nach dem Fortsetzen ist die Uhr oft schon ueber dem Deckel. Die wiederhergestellte Zielzeit darf dann nicht
+    /// mit offenem Kaestchen stehen bleiben: nur ein Ende durch den Deckel selbst uebersteht das Zurueck-Abhaken.
+    func testForTimeUncheckingUndoesACheckboxFinishEvenPastTheCap() throws {
+        let forTime = try XCTUnwrap(try players().first { $0.name == "ForTime" }).source
+        let toggle = try body("private func toggleRound(", in: forTime)
+        XCTAssertTrue(toggle.contains("else if let capSeconds, finishedElapsedSeconds == capSeconds"))
+    }
+
     // MARK: - Hilfen
 
     private func body(_ marker: String, in source: String) throws -> String {

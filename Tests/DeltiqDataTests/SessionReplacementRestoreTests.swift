@@ -120,6 +120,25 @@ final class SessionReplacementRestoreTests: XCTestCase {
         }
     }
 
+    /// Zurueck zur Planuebung getauscht: Original (aktiv) und Ersatz (archiviert) teilen sich Name und Platz.
+    func testSwappingBackToThePlanExerciseStaysEditableAfterARestore() async throws {
+        let f = try makeFixture()
+        let session = try startSession(f)
+        let first = try swap(f, in: session)
+        guard case .available(let snapshot) = session.contentSnapshotState else { throw TestError.noSnapshot }
+        let planSpec = try XCTUnwrap(ExerciseLibraryData.byName["Back Squat"])
+        let back = try XCTUnwrap(SessionExerciseReplacer.replace(
+            snapshot.exercises[0], liveExercise: first, with: planSpec, scope: .thisSessionOnly, in: session,
+            profile: nil, context: f.context
+        ))
+        try logSet(f, back, in: session, weight: 60)
+
+        let restored = try await restore(f, strategy: .appendOnly)
+
+        XCTAssertEqual(restored.rows[0].exercise?.isArchived, true)
+        XCTAssertEqual(restored.rows[0].exercise?.logs.map(\.weight), [60])
+    }
+
     /// Derselbe Austausch aus einer frueheren Einheit liegt als gleich aussehende archivierte Zeile am Tag.
     func testTheSameSwapOfAnEarlierSessionStaysOut() async throws {
         for hasLoggedToday in [true, false] {
@@ -141,6 +160,31 @@ final class SessionReplacementRestoreTests: XCTestCase {
                 "Saetze heute: \(hasLoggedToday)"
             )
         }
+    }
+
+    /// Gleicher Ersatz frueher nie genutzt, seither eine andere Planuebung am Platz: der heutige Ersatz gewinnt.
+    func testAnUnusedSwapAwayFromAnEarlierPlanExerciseLosesAgainstTodays() async throws {
+        let f = try makeFixture()
+        let earlier = try startSession(f, daysAgo: 7)
+        let name = try swap(f, in: earlier).name
+        earlier.isCompleted = true
+        f.original.isArchived = true
+        f.context.insert(Exercise(name: "Front Squat", sets: 4, orderIndex: 0, day: f.day))
+        try f.context.save()
+
+        let today = try startSession(f)
+        guard case .available(let snapshot) = today.contentSnapshotState else { throw TestError.noSnapshot }
+        let planRow = try XCTUnwrap(f.day.activeExercises.first { $0.name == "Front Squat" })
+        let spec = try XCTUnwrap(ExerciseLibraryData.byName[name])
+        XCTAssertNotNil(SessionExerciseReplacer.replace(
+            snapshot.exercises[0], liveExercise: planRow, with: spec, scope: .thisSessionOnly, in: today,
+            profile: nil, context: f.context
+        ))
+
+        let restored = try await restore(f, strategy: .appendOnly)
+
+        XCTAssertEqual(restored.pool.count, 3)
+        XCTAssertEqual(restored.rows[0].exercise?.swappedFromOriginal?.name, "Front Squat")
     }
 
     // MARK: - Keine andere archivierte Zeile rutscht in die Session
