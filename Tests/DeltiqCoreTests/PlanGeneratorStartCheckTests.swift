@@ -24,15 +24,52 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
     private let complaints = BaselineAssessment(
         date: Date(timeIntervalSince1970: 0), source: .selfAssessment, safetyStatus: .flagged)
 
-    /// Tests, die genau die konservativen Baender ergeben.
-    private func allLow(_ intensity: FirstWeekIntensity = .comfortablyChallenging) -> BaselineAssessment {
+    /// Wie der Check hinter dem Link auf der Plan-Seite: eine Selbsteinschaetzung, hier ausser der Sicherheitsfrage
+    /// hoechstens zum Zug beantwortet.
+    private func selfCheck(
+        pull: SelfAssessmentAnswer? = nil, intensity: FirstWeekIntensity = .comfortablyChallenging
+    ) -> BaselineAssessment {
         BaselineAssessment(
-            date: Date(timeIntervalSince1970: 0), source: .guidedTest, safetyStatus: .clear,
-            pushUp: PushUpAssessment(variant: .standard, cleanReps: 3),
-            chairSquat: ChairSquatAssessment(cleanReps: 5, durationSeconds: 30),
-            pull: PullAssessment(variant: .pullUp, cleanReps: 2),
-            plank: PlankAssessment(seconds: 15),
-            desiredFirstWeekIntensity: intensity)
+            date: Date(timeIntervalSince1970: 0), source: .selfAssessment, safetyStatus: .clear,
+            pullSelfAssessment: pull, desiredFirstWeekIntensity: intensity)
+    }
+
+    /// Eine Aenderung wie im Baukasten (`PlanBuilderView`): Entwurf aus dem erzeugten Plan, aendern, zurueck als Ergebnis.
+    private func editing(
+        _ result: PlanGenerator.Result, _ edit: (inout PlanDraft) throws -> Void
+    ) throws -> PlanGenerator.Result {
+        var draft = PlanDraft(generated: specs(result))
+        let levels = Dictionary(uniqueKeysWithValues: zip(draft.days.map(\.id), result.days.map(\.loadLevel)))
+        try edit(&draft)
+        return try XCTUnwrap(PlanDraftResultAdapter.makeResult(from: draft, loadLevels: levels, explanationKey: nil))
+    }
+
+    /// Der Uebungstausch wie im Dialog: angeboten wird nur, was die Baender des Baukastens erlauben. Getauscht wird die
+    /// erste Uebung, fuer die es ein Angebot gibt, das `wanted` erfuellt; zurueck kommt auch dessen Name.
+    private func swappingExercise(
+        in result: PlanGenerator.Result, input: PlanGeneratorInput,
+        wanted: (ExerciseTemplateSpec) -> Bool = { _ in true }
+    ) throws -> (result: PlanGenerator.Result, name: String) {
+        let experience = try XCTUnwrap(input.selections.first).experience
+        var name: String?
+        let edited = try editing(result) { draft in
+            for day in draft.days {
+                let siblings = day.exercises.map(\.spec)
+                for exercise in day.exercises {
+                    let offered = ExerciseAlternativeFinder.alternatives(
+                        for: exercise.spec.name, equipmentPool: input.equipmentPreferences,
+                        maxExperience: experience, profile: input.equipmentProfile,
+                        baselineBands: input.baselineBands, alongside: siblings)
+                    guard let alternative = offered.first(where: wanted) else { continue }
+                    let adjusted = ExerciseAlternativeFinder.adjustedSpec(
+                        replacing: exercise.spec, with: alternative, alongside: siblings, experience: experience)
+                    XCTAssertTrue(draft.replaceExercise(dayID: day.id, exerciseID: exercise.id, with: adjusted))
+                    name = alternative.name
+                    return
+                }
+            }
+        }
+        return (edited, try XCTUnwrap(name, "Der Dialog bietet keinen passenden Tausch an"))
     }
 
     private func specs(_ result: PlanGenerator.Result) -> [DaySpec] {
@@ -65,14 +102,16 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
     func testAGentleFirstWeekAloneRecalculatesToo() throws {
         let built = PlanGenerator.generate(from: builtInput)
 
-        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(allLow(.veryEasy), to: built, input: builtInput))
+        let checked = try XCTUnwrap(
+            PlanGenerator.applyingStartCheck(selfCheck(intensity: .veryEasy), to: built, input: builtInput))
 
-        XCTAssertEqual(checked.input.baselineBands, .conservative)
+        XCTAssertEqual(checked.input.firstWeekIntensity, .veryEasy)
+        XCTAssertEqual(specs(checked.result), specs(PlanGenerator.generate(from: checked.input)))
         XCTAssertNotEqual(specs(checked.result), specs(built))
     }
 
-    func testACheckThatLeavesADayWithoutExercisesYieldsNoPlan() {
-        // Netz: hier erzwungen mit einem Langhantel-Plan ohne Langhantel.
+    func testACheckOnAPlanWithoutAnyDayYieldsNoPlan() {
+        // Netz: hier erzwungen mit einem Langhantel-Plan ohne Langhantel, es entsteht gar kein Tag.
         let input = PlanGeneratorInput(
             selections: [PlanGeneratorTypeSelection(
                 kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)],
@@ -80,7 +119,7 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
             baselineBands: .conservative,
             equipmentProfile: UserEquipmentProfile(availability: [.barbell: .unavailable]))
         let generated = PlanGenerator.generate(from: input)
-        XCTAssertTrue(generated.days.isEmpty || generated.days.contains { $0.spec.exercises.isEmpty })
+        XCTAssertTrue(generated.days.isEmpty)
 
         XCTAssertNil(PlanGenerator.applyingStartCheck(complaints, to: generated, input: input))
     }
@@ -107,13 +146,60 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
         XCTAssertNil(PlanGenerator.applyingStartCheck(complaints, to: built, input: input))
     }
 
-    func testACheckThatChangesNothingKeepsTheBuiltPlanWithItsEdits() throws {
-        XCTAssertEqual(BaselineAssessmentEvaluator.evaluate(allLow()), .conservative)
-        // Eigene Aenderung im Baukasten: letzter Tag gestrichen.
-        let edited = PlanGenerator.Result(days: Array(PlanGenerator.generate(from: builtInput).days.dropLast()))
+    func testASelfCheckThatChangesNothingKeepsTheSwappedExercise() throws {
+        let built = PlanGenerator.generate(from: builtInput)
+        let edited = try swappingExercise(in: built, input: builtInput).result
+        XCTAssertNotEqual(specs(edited), specs(built))
 
-        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(allLow(), to: edited, input: builtInput))
+        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(selfCheck(), to: edited, input: builtInput))
 
         XCTAssertEqual(specs(checked.result), specs(edited))
+        // Die Werte des Checks gelten trotzdem, etwa fuer ein spaeteres "Neu rechnen".
+        XCTAssertEqual(checked.input.baselineBands, BaselineAssessmentEvaluator.evaluate(selfCheck()))
+    }
+
+    func testComplaintsKeepARunningPlanWithAMovedDay() throws {
+        // Lauf-Einheiten dosiert und filtert der Check nicht: neu gerechnet kaeme derselbe Plan ohne die Aenderung heraus.
+        let input = PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(
+                kind: .running, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .advanced)],
+            equipmentPreferences: [], usesFixedWeekdays: false, trainingGoal: .endurance,
+            baselineBands: .conservative, equipmentProfile: UserEquipmentProfile())
+        let built = PlanGenerator.generate(from: input)
+        let edited = try editing(built) { draft in
+            XCTAssertTrue(draft.moveDay(draft.days[0].id, toIndex: 2))
+        }
+        XCTAssertNotEqual(specs(edited), specs(built))
+
+        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(complaints, to: edited, input: input))
+
+        XCTAssertEqual(specs(checked.result), specs(edited))
+    }
+
+    func testASelfCheckThatExcludesASwappedExerciseRecalculates() throws {
+        // Wiedereinsteiger am Kabelzug: "Zug geht nicht" schliesst Uebungen aus, die erzeugte Woche bleibt dabei aber
+        // gleich. Eine davon hat der Nutzer selbst eingetauscht.
+        let gym = UserEquipmentProfile(
+            availability: Dictionary(uniqueKeysWithValues: EquipmentItem.allCases.map { ($0, .available) }),
+            counts: Dictionary(uniqueKeysWithValues: EquipmentItem.allCases.map { ($0, 2) }))
+        let selection = PlanGeneratorTypeSelection(
+            kind: .cable, daysPerWeek: 1, sessionDurationMinutes: 45, experience: .advanced)
+        let input = PlanGeneratorInput(
+            selections: [selection], equipmentPreferences: [.cable], usesFixedWeekdays: false, trainingGoal: .strength,
+            baselineBands: .conservative, equipmentProfile: gym, experienceTrack: .returner)
+        let check = selfCheck(pull: .unsureNoCleanRep)
+        let bands = BaselineAssessmentEvaluator.evaluate(check)
+        let built = PlanGenerator.generate(from: input)
+        XCTAssertEqual(
+            specs(PlanGenerator.generate(from: input.withStartCheck(
+                bands: bands, firstWeekIntensity: .comfortablyChallenging))),
+            specs(built))
+        let stillAllowed = Set(PlanGenerator.strengthPool(
+            for: selection, baselineBands: bands, equipmentProfile: gym).map(\.name))
+        let swapped = try swappingExercise(in: built, input: input) { !stillAllowed.contains($0.name) }
+
+        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(check, to: swapped.result, input: input))
+
+        XCTAssertFalse(specs(checked.result).flatMap(\.exercises).map(\.name).contains(swapped.name))
     }
 }

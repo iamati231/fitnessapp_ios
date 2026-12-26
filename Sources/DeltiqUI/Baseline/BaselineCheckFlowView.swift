@@ -1051,9 +1051,8 @@ struct BaselineCheckFlowView: View {
                         .font(.callout.weight(.medium))
                 }
 
-                // Bis Phase 4 (PlanAdapter existiert noch nicht) explizit
-                // klarstellen: der Check veraendert den Plan NICHT sofort
-                // automatisch.
+                // Die Seite gibt es nur im Onboarding: der Check gilt fuer den Plan, den "Fertig" anlegt
+                // (`OnboardingView.applyStartCheck`), und fuer spaetere. Der Satz muss auch bei "Ohne Plan starten" stimmen.
                 Text("baseline.result.phaseNote", bundle: .module)
                     .font(.footnote)
                     .foregroundStyle(.tertiary)

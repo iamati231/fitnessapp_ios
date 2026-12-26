@@ -4332,19 +4332,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Check ist gespeichert und fließt in künftige Anpassungen ein — dein aktueller Plan ändert sich dadurch jetzt noch nicht automatisch."
+            "value": "Dein Check ist gespeichert. Trainingspläne, die jetzt oder später für dich angelegt werden, berücksichtigen ihn."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your check is saved and will inform future adjustments — it doesn't change your current plan automatically yet."
+            "value": "Your check is saved. Training plans created for you now or later take it into account."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrolün kaydedildi ve gelecekteki ayarlamalara yansıyacak — şu an mevcut planını otomatik olarak değiştirmiyor."
+            "value": "Kontrolün kaydedildi. Senin için şimdi ya da daha sonra oluşturulan antrenman planları onu dikkate alır."
           }
         }
       }

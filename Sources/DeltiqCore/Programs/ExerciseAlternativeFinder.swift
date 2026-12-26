@@ -115,7 +115,7 @@ public enum ExerciseAlternativeFinder {
     }
 
     /// Dieselbe Pruefung wie `PlanGenerator.strengthPool` (Baseline-Filter).
-    private static func meetsBaseline(_ spec: ExerciseTemplateSpec, bands: BaselineBands?) -> Bool {
+    static func meetsBaseline(_ spec: ExerciseTemplateSpec, bands: BaselineBands?) -> Bool {
         guard let bands, let minBand = spec.effectiveBaselineMinBand else { return true }
         return bands.band(for: spec.primaryMuscle).meetsMinimum(minBand)
     }

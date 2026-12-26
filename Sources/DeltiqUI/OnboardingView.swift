@@ -2338,8 +2338,8 @@ public struct OnboardingView: View {
     /// Der Start-Check-Link liegt unten auf der Plan-Seite, der Check kann also NACH der Planwahl kommen. Die Wahl
     /// bleibt, aber was ohne Check berechnet wurde, folgt jetzt dem Check: die gewaehlte Vorlage loest
     /// `finishOnboarding()` neu auf (`ResolvedPlanSelection.isStale` sieht nur das Equipment), ein Baukasten-Plan wird
-    /// hier neu gerechnet. Verloere er dabei Tage oder Uebungen eines Tags ganz, faellt er weg und es gilt wieder die
-    /// Empfehlung.
+    /// hier neu gerechnet, wenn der Check an ihm etwas aendert. Verloere er dabei Tage oder Uebungen eines Tags ganz,
+    /// faellt er weg und es gilt wieder die Empfehlung.
     private func applyStartCheck(_ result: BaselineAssessment) {
         baselineAssessmentResult = result
         resolvedPlanSelection = nil
