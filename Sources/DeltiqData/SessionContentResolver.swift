@@ -84,10 +84,36 @@ public enum SessionContentResolver {
     /// Eintrag exakt `day.activeExercises` - jede andere archivierte Zeile (Urlaubs-Modus, Neu-Berechnen) bleibt
     /// ausgeblendet wie bisher.
     public static func liveExercises(for day: TrainingDay, snapshot: TrainingDayContentSnapshot) -> [Exercise] {
-        let replacementIDs = Set(snapshot.exercises.compactMap { $0.replacesInstanceID == nil ? nil : $0.instanceID })
+        let replacements = snapshot.exercises
+            .filter { $0.replacesInstanceID != nil }
+            .compactMap { replacementRow(for: $0, in: day.exercises) }
         return day.exercises.filter { exercise in
-            !exercise.isArchived || (exercise.instanceID.map(replacementIDs.contains) ?? false)
+            !exercise.isArchived || replacements.contains { $0 === exercise }
         }
+    }
+
+    /// Die Zeile eines Austausch-Eintrags. Nach einem Backup-Restore hat jede Zeile eine neue `instanceID` (sie steht
+    /// nicht im Backup): dann zaehlen Platz, Vorlagen-ID, Name und die mitgesicherte Herkunft `swappedFromOriginal`.
+    /// Gleich aussehende Zeilen frueherer Einheiten tragen Saetze abgeschlossener Trainings und bleiben draussen.
+    private static func replacementRow(
+        for entry: TrainingDayContentSnapshot.ExerciseEntry,
+        in rows: [Exercise]
+    ) -> Exercise? {
+        if let row = matchByInstanceID(entry, in: rows) { return row }
+        let slot = rows.filter {
+            $0.orderIndex == entry.orderIndex && $0.exerciseTemplateID == entry.exerciseTemplateID
+                && isNamed($0, like: entry)
+        }
+        // Eine aktive Zeile am Platz ist der dauerhafte Austausch selbst, dann bleibt alles Archivierte draussen.
+        guard slot.allSatisfy(\.isArchived) else { return nil }
+        let linked = slot.filter { $0.swappedFromOriginal != nil }
+        return linked.first { row in row.logs.contains { $0.session?.isCompleted == false } }
+            ?? linked.first { row in !row.logs.contains { $0.session?.isCompleted == true } }
+    }
+
+    private static func isNamed(_ exercise: Exercise, like entry: TrainingDayContentSnapshot.ExerciseEntry) -> Bool {
+        ExerciseLegacyNames.canonicalName(for: exercise.name)
+            == ExerciseLegacyNames.canonicalName(for: entry.nameSnapshot)
     }
 
     private static func matchByInstanceID(
@@ -99,16 +125,20 @@ public enum SessionContentResolver {
     }
 
     /// Bestmöglicher Fallback für Snapshots, die vor `instanceID`
-    /// aufgenommen wurden. Exakt das Verhalten vor diesem Fix — bekannt
-    /// unsicher nach externen Umsortierungen, aber nicht schlechter als der
-    /// Zustand davor, und nur für Alt-Sessions relevant.
+    /// aufgenommen wurden, und für wiederhergestellte Backups (neue
+    /// `instanceID` je Zeile). Unsicher nach externen Umsortierungen.
+    /// Original und "nur diese Session"-Ersatz teilen sich den Platz, ohne
+    /// Vorlage auch die ID (`nil`): dann entscheidet der Name, und ein
+    /// Austausch-Eintrag bekommt nie ersatzweise eine anders benannte Zeile.
     private static func matchByTemplateAndOrderIndex(
         _ entry: TrainingDayContentSnapshot.ExerciseEntry,
         in liveExercises: [Exercise]
     ) -> Exercise? {
-        liveExercises.first {
+        let slot = liveExercises.filter {
             $0.orderIndex == entry.orderIndex && $0.exerciseTemplateID == entry.exerciseTemplateID
         }
+        if let named = slot.first(where: { isNamed($0, like: entry) }) { return named }
+        return entry.replacesInstanceID == nil ? slot.first : nil
     }
 }
 #endif

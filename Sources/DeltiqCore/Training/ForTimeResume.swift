@@ -12,6 +12,8 @@ public enum ForTimeResume {
         elapsedSeconds: Int,
         capSeconds: Int?
     ) -> Int? {
-        nil
+        if totalBoxes > 0, checkedBoxes >= totalBoxes, let storedSeconds { return storedSeconds }
+        if let capSeconds, elapsedSeconds >= capSeconds { return capSeconds }
+        return nil
     }
 }
