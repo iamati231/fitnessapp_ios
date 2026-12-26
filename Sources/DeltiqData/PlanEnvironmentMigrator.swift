@@ -244,6 +244,12 @@ public enum PlanEnvironmentMigrator {
                 modelContext.delete(exercise)
             }
         }
+        // Erst jetzt: die ersetzten Zeilen zaehlen nicht mehr als sichtbar. Wurde umsortiert oder geloescht, waehrend
+        // eine Zeile ausgeblendet war, ist ihre Nummer inzwischen vergeben.
+        for day in plan.days {
+            let returning = steps.map(\.restore).filter { $0.day === day }
+            if !returning.isEmpty { day.shiftDuplicateOrderIndices(keeping: returning) }
+        }
         return PlanEnvironmentSwapResult(restored: steps.count)
     }
 
@@ -493,6 +499,10 @@ public enum PlanEnvironmentMigrator {
             guard let current = byID[step.current], let restore = byID[step.restore] else { return nil }
             return (current, restore, step.obsolete.compactMap { byID[$0] })
         }
+        // `firstDuplicate` streicht den spaeteren Schritt. Ein ausgeblendeter Ersatz steht deshalb hinten: die selbst
+        // angelegte gleiche Uebung geht ihm vor. Ein noch sichtbarer Ersatz behaelt seinen Platz in der Reihe.
+        func yields(_ step: RestoreStep) -> Bool { step.current.isArchived && step.restore.swappedFromOriginal != nil }
+        steps = steps.filter { !yields($0) } + steps.filter(yields)
         // Ein gestrichener Schritt laesst seine Zeilen stehen, die dann wieder andere sperren koennen.
         while let index = firstDuplicate(in: steps, among: exercises) { steps.remove(at: index) }
         return steps

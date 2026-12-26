@@ -106,9 +106,10 @@ public struct DayEditorView: View {
     /// dayWeekdayAtOpen`. `day.activeExercises` ist ueber den direkten
     /// `day`-Init-Parameter (kein `@Query`) schon in `init` verfuegbar.
     /// Intersection-basiert: neu hinzugefuegte/geloeschte Uebungen haben
-    /// keinen Eintrag und werden beim Verwerfen nicht angefasst — Hinzufuegen/
-    /// Loeschen bleiben eigene, sofort wirksame Aktionen ohne Save/Cancel-
-    /// Konzept (siehe `snapshot`-Doc oben).
+    /// keinen Eintrag — Hinzufuegen/Loeschen bleiben eigene, sofort wirksame
+    /// Aktionen ohne Save/Cancel-Konzept (siehe `snapshot`-Doc oben). Beim
+    /// Verwerfen behalten sie ihre Nummer, ausser sie ist dann belegt. "Plan
+    /// umstellen" setzt den Stand neu, wenn vorher nicht umsortiert wurde.
     @State private var exerciseOrderIndexAtOpen: [PersistentIdentifier: Int]
 
     /// Audit-Fund (identische Crash-Klasse wie der bereits gefixte
@@ -146,9 +147,7 @@ public struct DayEditorView: View {
             return
         }
         _snapshot = State(initialValue: TrainingDaySnapshot.capture(from: day))
-        _exerciseOrderIndexAtOpen = State(initialValue: Dictionary(
-            uniqueKeysWithValues: day.activeExercises.map { ($0.persistentModelID, $0.orderIndex) }
-        ))
+        _exerciseOrderIndexAtOpen = State(initialValue: day.activeOrderIndices)
     }
 
     public var body: some View {
@@ -1131,6 +1130,7 @@ public struct DayEditorView: View {
             addExercise(from: conflict.template)
             return
         }
+        let hadUnsavedOrder = isExerciseOrderDirty
         // Gleiche Regel wie Einstellungen und Plan-Editor. Sie setzt auch den neuen Ort und braucht dafuer den alten.
         let outcome = PlanEnvironmentMigrator.switchPlan(
             plan,
@@ -1153,6 +1153,9 @@ public struct DayEditorView: View {
             // selber gleich umsortiert/ersetzt).
             addExercise(from: conflict.template)
         }
+        // Der Wechsel ist sofort wirksam und kann Zeilen verschieben. Ohne eigenes Umsortieren davor ist das der neue
+        // Ausgangsstand, sonst stuende der Tag danach als geaendert da.
+        if !hadUnsavedOrder { exerciseOrderIndexAtOpen = day.activeOrderIndices }
 
         var parts: [String] = []
         parts.append(
@@ -1332,11 +1335,7 @@ public struct DayEditorView: View {
     /// urspruenglichen Platz — ignoriert seitdem neu hinzugefuegte/geloeschte
     /// Uebungen (siehe `exerciseOrderIndexAtOpen`-Doc).
     internal func revertExerciseOrder(usingSnapshot orderIndexAtOpen: [PersistentIdentifier: Int]) {
-        for exercise in day.activeExercises {
-            if let original = orderIndexAtOpen[exercise.persistentModelID] {
-                exercise.orderIndex = original
-            }
-        }
+        day.restoreOrderIndices(orderIndexAtOpen)
     }
 
     /// Reorder via Drag&Drop. Per `Array.move` umschichten, dann

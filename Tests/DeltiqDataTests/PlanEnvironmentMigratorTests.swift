@@ -619,6 +619,237 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(second.activeExercises.map(\.name), ["Back Squat"])
     }
 
+    /// Dieselbe Uebung als Ersatz und selbst angelegt: nach einem Umweg kommt die selbst angelegte zurueck.
+    func testTheHandAddedExerciseReturnsInsteadOfTheSubstitute() throws {
+        try assertHandAddedCopyReturns(numberedAfterTheSubstitute: 1)
+    }
+
+    /// Dasselbe mit gleicher Positionsnummer (Bestand): die Speicherreihenfolge entscheidet nichts.
+    func testTheHandAddedExerciseReturnsAlsoWithTheSameNumber() throws {
+        try assertHandAddedCopyReturns(numberedAfterTheSubstitute: 0)
+    }
+
+    private func assertHandAddedCopyReturns(numberedAfterTheSubstitute offset: Int) throws {
+        let plan = makePlan(exercises: [("Barbell Curl", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+        let substitute = try XCTUnwrap(day.activeExercises.first)
+        let own = Exercise(name: substitute.name, sets: 4, orderIndex: substitute.orderIndex + offset,
+                           equipment: substitute.equipment, day: day)
+        context.insert(own)
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        XCTAssertTrue(day.activeExercises.isEmpty, "Vorbedingung: beide ausgeblendet")
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.count, 1)
+        XCTAssertTrue(day.activeExercises.first === own)
+
+        // Der ausgeblendete Ersatz bringt im Studio weiter sein Original mit.
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+        XCTAssertEqual(day.activeExercises.map(\.name).sorted(), [own.name, "Barbell Curl"].sorted())
+    }
+
+    // MARK: - Positionsnummern
+
+    /// Ohne Dublette kommt jedes Original auf die Nummer seines Ersatzes, je Tag gezaehlt.
+    func testRestoredOriginalsTakeTheNumbersOfTheirSubstitutes() throws {
+        let plan = makePlan(exercises: [("Barbell Curl", nil), ("Back Squat", nil)])
+        let first = try XCTUnwrap(plan.days.first)
+        let second = TrainingDay(name: "Tag 2", weekday: 4, type: .legs, plan: plan)
+        context.insert(second)
+        context.insert(Exercise(name: "Barbell Curl", orderIndex: 0, day: second))
+        context.insert(Exercise(name: "Back Squat", orderIndex: 1, day: second))
+        link(first, "Barbell Curl", "Back Squat")
+        _ = PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        for day in [first, second] {
+            let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+            XCTAssertEqual(rows.map(\.name), ["Barbell Curl", "Back Squat"])
+            XCTAssertEqual(rows.map(\.orderIndex), [0, 1])
+        }
+    }
+
+    /// Waehrend die Maschine ausgeblendet war, wurde geloescht und neu nummeriert: sie behaelt ihren Platz, die
+    /// folgenden ruecken nach. Zwei Zeilen mit derselben Nummer teilten sich im Workout eine Kennung.
+    func testAHiddenExerciseKeepsItsPlaceAndTheFollowingOnesMoveUp() throws {
+        let plan = makePlan(exercises: [("Oben", .bodyweight), ("Maschine", .machine),
+                                        ("Weg", .bodyweight), ("Unten", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        // Wie das Loeschen im Tageseditor: die Uebrigen werden ab 0 neu nummeriert.
+        context.delete(try XCTUnwrap(day.exercises.first { $0.name == "Weg" }))
+        try context.save()
+        try XCTUnwrap(day.activeExercises.first { $0.name == "Unten" }).orderIndex = 1
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Oben", "Maschine", "Unten"])
+        XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2])
+    }
+
+    /// Zwei ausgeblendete Zeilen mit derselben Nummer: beide kommen zurueck, jede mit eigener Nummer.
+    func testTwoReturningExercisesNeverShareANumber() throws {
+        let plan = makePlan(exercises: [("Oben", .bodyweight)])
+        makeArchivedExercise(name: "Maschine", equipment: .machine, in: plan)
+        makeArchivedExercise(name: "Kabel", equipment: .cable, in: plan)
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let day = try XCTUnwrap(plan.days.first)
+        XCTAssertEqual(day.activeExercises.map(\.name).sorted(), ["Kabel", "Maschine", "Oben"])
+        XCTAssertEqual(Set(day.activeExercises.map(\.orderIndex)).count, 3)
+    }
+
+    /// Die inzwischen vorgerueckten Uebungen landen in ihrer Reihenfolge hinter den zurueckgeholten.
+    func testReturningRowsKeepTheirNumbersWhenFollowersMovedUp() throws {
+        let plan = makePlan(exercises: [("Maschine", .machine), ("Kabel", .cable), ("Weg", .bodyweight),
+                                        ("Oben", .bodyweight), ("Ende", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        context.delete(try XCTUnwrap(day.exercises.first { $0.name == "Weg" }))
+        try context.save()
+        try drag(day, into: ["Oben", "Ende"])
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Maschine", "Kabel", "Oben", "Ende"])
+        XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2, 3])
+    }
+
+    /// Die zurueckgeholte Maschine traegt die Nummer der zweiten Supersatz-Zeile: sie rueckt hinter den Supersatz.
+    func testAReturningRowDoesNotSplitASuperset() throws {
+        let plan = makePlan(exercises: [("Weg", .bodyweight), ("Maschine", .machine),
+                                        ("Oben", .bodyweight), ("Unten", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Oben", "Unten")
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        context.delete(try XCTUnwrap(day.exercises.first { $0.name == "Weg" }))
+        try context.save()
+        try drag(day, into: ["Oben", "Unten"])
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Oben", "Unten", "Maschine"])
+        XCTAssertEqual(Set(rows.map(\.orderIndex)).count, 3)
+    }
+
+    /// Ohne die Maschine standen beide direkt untereinander und wurden verknuepft.
+    func testAReturningRowDoesNotLandInASupersetLinkedWhileItWasHidden() throws {
+        let plan = makePlan(exercises: [("Oben", .bodyweight), ("Maschine", .machine), ("Unten", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        link(day, "Oben", "Unten")
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Oben", "Unten", "Maschine"])
+    }
+
+    private func link(_ day: TrainingDay, _ names: String...) {
+        let superset = UUID()
+        for exercise in day.exercises where names.contains(exercise.name) { exercise.supersetId = superset }
+    }
+
+    /// Tageseditor: "Plan umstellen" holt eine Uebung zurueck, dann ziehen und "Verwerfen".
+    func testRevertingAfterAReturnedExerciseLeavesNoSharedNumber() throws {
+        let plan = makePlan(exercises: [("Oben", .bodyweight), ("Maschine", .machine), ("Unten", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        // "Unten" ist nachgerueckt: dieselbe Nummer wie die ausgeblendete Maschine.
+        try drag(day, into: ["Oben", "Unten"])
+        let atOpen = day.activeOrderIndices
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+        try drag(day, into: ["Unten", "Maschine", "Oben"])
+        day.restoreOrderIndices(atOpen)
+
+        assertRevertedWithoutSharedNumber(day, atOpen: atOpen, count: 3)
+    }
+
+    /// Andere Richtung: "Plan umstellen" ersetzt eine Uebung, dann den Ersatz nach oben ziehen und "Verwerfen".
+    func testRevertingAfterASubstituteLeavesNoSharedNumber() throws {
+        let plan = makePlan(exercises: [("Goblet Squat", nil), ("Leg Press", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        // Erst gesicherte Zeilen haben eine bleibende Kennung.
+        try context.save()
+        let atOpen = day.activeOrderIndices
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+        let substitute = try XCTUnwrap(day.activeExercises.first { $0.name != "Goblet Squat" })
+        XCTAssertNotEqual(substitute.name, "Leg Press", "Vorbedingung")
+        try drag(day, into: [substitute.name, "Goblet Squat"])
+        day.restoreOrderIndices(atOpen)
+
+        assertRevertedWithoutSharedNumber(day, atOpen: atOpen, count: 2)
+    }
+
+    /// Wie das Ziehen im Tageseditor: die sichtbaren Zeilen werden ab 0 neu nummeriert.
+    private func drag(_ day: TrainingDay, into names: [String]) throws {
+        for (index, name) in names.enumerated() {
+            try XCTUnwrap(day.activeExercises.first { $0.name == name }).orderIndex = index
+        }
+    }
+
+    /// Die Zeilen vom Oeffnen stehen wieder auf ihrer Nummer, keine Nummer ist doppelt.
+    private func assertRevertedWithoutSharedNumber(_ day: TrainingDay, atOpen: [PersistentIdentifier: Int],
+                                                   count: Int, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(day.activeExercises.count, count, file: file, line: line)
+        XCTAssertEqual(Set(day.activeExercises.map(\.orderIndex)).count, count, file: file, line: line)
+        // Ohne Treffer pruefte die Schleife nichts.
+        XCTAssertTrue(day.activeExercises.contains { atOpen[$0.persistentModelID] != nil }, file: file, line: line)
+        for exercise in day.activeExercises {
+            guard let original = atOpen[exercise.persistentModelID] else { continue }
+            XCTAssertEqual(exercise.orderIndex, original, exercise.name, file: file, line: line)
+        }
+    }
+
+    /// "Verwerfen" setzt die bekannten Zeilen auf ihre Nummer zurueck. Seither dazugekommene, die jetzt dieselbe
+    /// tragen, weichen auf die naechsten freien.
+    func testRevertingMovesOnlyTheNewRowsOffAUsedNumber() throws {
+        let plan = makePlan(exercises: [("Oben", .bodyweight), ("Unten", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        try context.save()
+        let known = day.activeExercises
+        let atOpen = day.activeOrderIndices
+        let added = Exercise(name: "Neu", orderIndex: 0, day: day)
+        let another = Exercise(name: "Noch eine", orderIndex: 0, day: day)
+        context.insert(added)
+        context.insert(another)
+        try context.save()
+
+        day.restoreOrderIndices(atOpen)
+
+        XCTAssertEqual(known.map(\.orderIndex).sorted(), [0, 1])
+        XCTAssertEqual([added.orderIndex, another.orderIndex].sorted(), [2, 3])
+    }
+
     // MARK: - Issue 336: Zuordnung ueber die stabile Vorlage statt ueber den Namen
 
     /// Katalog-Vorlage wie vom `LibrarySeeder` angelegt (Key aus dem Katalog).

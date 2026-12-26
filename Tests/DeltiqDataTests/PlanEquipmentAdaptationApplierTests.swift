@@ -146,6 +146,29 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
         XCTAssertEqual(day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }.map(\.name), names)
     }
 
+    /// Was die Anpassung ausgeblendet hat, kommt auf seinen Platz zurueck, auch wenn inzwischen umsortiert wurde.
+    func testAHiddenExerciseComesBackBetweenReorderedOnes() throws {
+        let plan = makePlan(exercises: ["Leg Press", "Goblet Squat", "Kettlebell Swing"].map { (name: $0, repsMax: 12) })
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+        PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context)
+        PlanEquipmentAdaptationApplier.archiveUnresolved(plan: plan, draft: draft, modelContext: context)
+        try context.save()
+        let day = try XCTUnwrap(plan.days.first)
+        XCTAssertEqual(day.activeExercises.map(\.name).sorted(), ["Goblet Squat", "Kettlebell Swing"], "Vorbedingung")
+        // Wie ein Zug im Tageseditor: die sichtbaren Zeilen werden ab 0 neu nummeriert.
+        try XCTUnwrap(day.activeExercises.first { $0.name == "Kettlebell Swing" }).orderIndex = 0
+        try XCTUnwrap(day.activeExercises.first { $0.name == "Goblet Squat" }).orderIndex = 1
+
+        PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Leg Press", "Kettlebell Swing", "Goblet Squat"])
+        XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2])
+    }
+
     /// Frueher ausgeblendet, von Hand neu angelegt und erneut ersetzt: zurueck kommt eine, nicht beide Zeilen.
     func testReplacingAReaddedExerciseForgetsTheOlderHiddenCopy() throws {
         try assertOnlyOneCopyReturns("Back Squat", expectedActive: ["Goblet Squat"]) { plan, draft in
