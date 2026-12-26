@@ -83,6 +83,30 @@ final class PlanGeneratorEmptiedPoolTests: XCTestCase {
         XCTAssertEqual(doses(input(experience: .intermediate), basics: true), ["3x RIR 1.0"])
     }
 
+    func testThePlanBuildersBarbellOnlySelectionGetsTheBasics() {
+        let selections = GoalDrivenPlanSelectionBuilder.makeSelections(
+            goal: .strength, enduranceModality: nil, totalDaysPerWeek: 3, sessionDurationMinutes: 45,
+            experience: .beginner, equipmentPreferences: [.barbell])
+
+        let week = week(PlanGeneratorInput(
+            selections: selections, equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength))
+
+        XCTAssertTrue(PlanGenerator.barbellBasicNames.isSubset(of: names(week)), "\(names(week).sorted())")
+    }
+
+    /// In AMRAP/EMOM greift keine Dosierung - die Grunduebungen duerfen dort nicht landen.
+    func testBarbellPlansNeverGetATimeFormat() {
+        for format in WorkoutTimeFormat.allCases {
+            let selection = PlanGeneratorTypeSelection(
+                kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .beginner, timeFormat: format)
+
+            let week = week(PlanGeneratorInput(
+                selections: [selection], equipmentPreferences: [.barbell], usesFixedWeekdays: false))
+
+            XCTAssertTrue(week.allSatisfy { $0.timeFormat == nil }, "\(format)")
+        }
+    }
+
     func testWithOtherEquipmentSelectedNoBasicIsAdded() {
         for other in [Equipment.bodyweight, .dumbbell] {
             let mixed = week(input(bands: allVeryLow, equipment: [.barbell, other]))
