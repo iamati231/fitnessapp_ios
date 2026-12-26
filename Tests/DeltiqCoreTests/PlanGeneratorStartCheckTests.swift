@@ -25,13 +25,14 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
         date: Date(timeIntervalSince1970: 0), source: .selfAssessment, safetyStatus: .flagged)
 
     /// Wie der Check hinter dem Link auf der Plan-Seite: eine Selbsteinschaetzung, hier ausser der Sicherheitsfrage
-    /// hoechstens zum Zug beantwortet.
+    /// hoechstens zu Beinen oder Zug beantwortet.
     private func selfCheck(
-        pull: SelfAssessmentAnswer? = nil, intensity: FirstWeekIntensity = .comfortablyChallenging
+        legs: SelfAssessmentAnswer? = nil, pull: SelfAssessmentAnswer? = nil,
+        intensity: FirstWeekIntensity = .comfortablyChallenging
     ) -> BaselineAssessment {
         BaselineAssessment(
             date: Date(timeIntervalSince1970: 0), source: .selfAssessment, safetyStatus: .clear,
-            pullSelfAssessment: pull, desiredFirstWeekIntensity: intensity)
+            legsSelfAssessment: legs, pullSelfAssessment: pull, desiredFirstWeekIntensity: intensity)
     }
 
     /// Eine Aenderung wie im Baukasten (`PlanBuilderView`): Entwurf aus dem erzeugten Plan, aendern, zurueck als Ergebnis.
@@ -159,12 +160,13 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
     }
 
     func testComplaintsKeepARunningPlanWithAMovedDay() throws {
-        // Lauf-Einheiten dosiert und filtert der Check nicht: neu gerechnet kaeme derselbe Plan ohne die Aenderung heraus.
+        // Lauf-Einheiten dosiert und filtert der Check nicht, die Aktive Erholung dosiert er nie: neu gerechnet kaeme
+        // derselbe Plan ohne die Aenderung heraus.
         let input = PlanGeneratorInput(
             selections: [PlanGeneratorTypeSelection(
                 kind: .running, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .advanced)],
             equipmentPreferences: [], usesFixedWeekdays: false, trainingGoal: .endurance,
-            baselineBands: .conservative, equipmentProfile: UserEquipmentProfile())
+            baselineBands: .conservative, equipmentProfile: UserEquipmentProfile(), activeRecoveryDays: 1)
         let built = PlanGenerator.generate(from: input)
         let edited = try editing(built) { draft in
             XCTAssertTrue(draft.moveDay(draft.days[0].id, toIndex: 2))
@@ -174,6 +176,58 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
         let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(complaints, to: edited, input: input))
 
         XCTAssertEqual(specs(checked.result), specs(edited))
+    }
+
+    func testTheSameCheckAgainKeepsTheEditedPlan() throws {
+        // "Check wiederholen": der Baukasten rechnete schon mit diesem Check, seine Uebungen sind bereits dosiert.
+        let input = builtInput.withStartCheck(
+            bands: BaselineAssessmentEvaluator.evaluate(complaints), firstWeekIntensity: .comfortablyChallenging)
+        let built = PlanGenerator.generate(from: input)
+        let edited = try editing(built) { draft in
+            XCTAssertTrue(draft.moveDay(draft.days[0].id, toIndex: 2))
+        }
+        XCTAssertNotEqual(specs(edited), specs(built))
+
+        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(complaints, to: edited, input: input))
+
+        XCTAssertEqual(specs(checked.result), specs(edited))
+    }
+
+    func testACheckThatWouldDoseAnInsertedExerciseRecalculates() throws {
+        // Gym (unbestaetigt), Starter, 2 x 15 Minuten, Muskelaufbau: der erste Vorschlag hat keine Beinuebung.
+        let context = EquipmentPlanningResolver.resolve(
+            environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false)
+        guard case .generated(let plan) = OnboardingPlanRecommender.generate(OnboardingPlanRequest(
+            goal: .hypertrophy, track: .starter, days: 2, environment: .gym, equipmentContext: context,
+            confirmedLegacyEquipment: [], enduranceModality: nil, sessionMinutes: 15))
+        else { return XCTFail("Kein Plan") }
+        let check = selfCheck(legs: .unsureNoCleanRep)
+        let bands = BaselineAssessmentEvaluator.evaluate(check)
+        // An der erzeugten Woche aendert der Check nichts ...
+        XCTAssertEqual(
+            specs(PlanGenerator.generate(from: plan.input.withStartCheck(
+                bands: bands, firstWeekIntensity: .comfortablyChallenging))),
+            specs(plan.result))
+        // ... ein neuer Vorschlag kann aber Goblet Squat mit den normalen Saetzen bringen (hier fest eingesetzt).
+        let goblet = try XCTUnwrap(ExerciseLibraryData.byName["Goblet Squat"])
+        XCTAssertTrue(PlanGenerator.strengthPool(
+            for: plan.input.selections[0], baselineBands: plan.input.baselineBands,
+            equipmentProfile: plan.input.equipmentProfile
+        ).contains { $0.name == goblet.name })
+        XCTAssertTrue(ExerciseAlternativeFinder.meetsBaseline(goblet, bands: bands))
+        let edited = try editing(plan.result) { draft in
+            let day = draft.days[0]
+            let replaced = day.exercises[0]
+            let spec = ExerciseAlternativeFinder.adjustedSpec(
+                replacing: replaced.spec, with: goblet, alongside: day.exercises.map(\.spec), experience: .beginner)
+            XCTAssertEqual(spec.sets, 3)
+            XCTAssertEqual(spec.targetRir, 2)
+            XCTAssertTrue(draft.replaceExercise(dayID: day.id, exerciseID: replaced.id, with: spec))
+        }
+
+        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(check, to: edited, input: plan.input))
+
+        XCTAssertEqual(specs(checked.result), specs(PlanGenerator.generate(from: checked.input)))
     }
 
     func testASelfCheckThatExcludesASwappedExerciseRecalculates() throws {

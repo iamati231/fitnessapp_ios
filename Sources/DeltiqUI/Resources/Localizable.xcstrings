@@ -4332,19 +4332,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Check ist gespeichert. Trainingspläne, die jetzt oder später für dich angelegt werden, berücksichtigen ihn."
+            "value": "Dein Check ist gespeichert. Neue Pläne wählen die Kraftübungen danach aus. Für Ausdauereinheiten spielt er keine Rolle."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your check is saved. Training plans created for you now or later take it into account."
+            "value": "Your check is saved. New plans use it to choose strength exercises. Endurance sessions don't take it into account."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrolün kaydedildi. Senin için şimdi ya da daha sonra oluşturulan antrenman planları onu dikkate alır."
+            "value": "Kontrolün kaydedildi. Yeni planlar kuvvet egzersizlerini buna göre seçer. Dayanıklılık antrenmanlarında ise rol oynamaz."
           }
         }
       }
