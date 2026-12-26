@@ -1051,9 +1051,9 @@ struct BaselineCheckFlowView: View {
                         .font(.callout.weight(.medium))
                 }
 
-                // Bis Phase 4 (PlanAdapter existiert noch nicht) explizit
-                // klarstellen: der Check veraendert den Plan NICHT sofort
-                // automatisch.
+                // Die Seite gibt es nur im Onboarding. Der Satz muss in jedem Fall stimmen, auch bei "Ohne Plan starten"
+                // und reinem Laufplan: Ausdauereinheiten ignorieren den Check, und den Wunsch fuer die erste Woche
+                // bekommt nur der Plan, den "Fertig" anlegt (`OnboardingView.applyStartCheck`).
                 Text("baseline.result.phaseNote", bundle: .module)
                     .font(.footnote)
                     .foregroundStyle(.tertiary)
