@@ -6,9 +6,9 @@
 
 | Sprache | Übersetzt | Fehlt |
 |---|---|---|
-| 🇩🇪 Deutsch (DE) | **2537 / 2537** (100%) | 0 |
-| 🇬🇧 English (EN) | **2537 / 2537** (100%) | 0 |
-| 🇹🇷 Türkçe (TR) | **2537 / 2537** (100%) | 0 |
+| 🇩🇪 Deutsch (DE) | **2541 / 2541** (100%) | 0 |
+| 🇬🇧 English (EN) | **2541 / 2541** (100%) | 0 |
+| 🇹🇷 Türkçe (TR) | **2541 / 2541** (100%) | 0 |
 
 Wenn du EN/TR aktualisierst:
 - Per Xcode: öffne `Sources/DeltiqUI/Resources/Localizable.xcstrings`, Apple's String-Catalog-Editor markiert „needs translation" automatisch.

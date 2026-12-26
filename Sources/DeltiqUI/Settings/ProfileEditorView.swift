@@ -521,8 +521,8 @@ public struct ProfileEditorView: View {
         }
     }
 
-    /// Speichert sofort und stellt bei Fehlschlag den alten Check wieder her (wie `BodyDataEditorView.save()`).
-    /// Gespeicherte Plaene bleiben stehen, bis jemand "Neu rechnen" waehlt.
+    /// Speichert sofort und stellt bei Fehlschlag den alten Check wieder her; das Sheet ist dann schon zu, die Karte
+    /// meldet den Fehler. Gespeicherte Plaene bleiben stehen, bis jemand "Neu rechnen" waehlt.
     private func saveStartCheck(_ result: BaselineAssessment) {
         let previous = profile.baselineAssessment
         profile.baselineAssessment = BaselineRecheck.keepingFirstWeekWish(of: previous, in: result)
