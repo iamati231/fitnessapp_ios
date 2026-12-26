@@ -541,6 +541,30 @@ final class SessionExerciseReplacerTests: XCTestCase {
         }
     }
 
+    // MARK: - Ersatz mitten im Training geloescht
+
+    /// Eine liegengebliebene, nie genutzte Ersatz-Zeile einer frueheren Einheit gleicht der geloeschten in Platz, Vorlage
+    /// und Name. Sie darf den Eintrag nicht uebernehmen, sonst landen Saetze auf einer unsichtbaren Zeile.
+    func testADeletedReplacementStaysReadOnlyDespiteAnUnusedLookAlike() throws {
+        let f = try makeFixture()
+        let replacement = try swapExercise(f, scope: .permanentInPlan)
+        let leftover = Exercise(
+            name: replacement.name, exerciseTemplateID: replacement.exerciseTemplateID, orderIndex: 0,
+            isArchived: true, swappedFromOriginal: f.original, day: f.day
+        )
+        f.context.insert(leftover)
+        // Wie `DayEditorView.commitExerciseDeletion`: loeschen und neu nummerieren.
+        f.context.delete(replacement)
+        f.sibling.orderIndex = 0
+        try f.context.save()
+
+        let rows = try resolved(f)
+
+        guard rows.count == 2 else { return XCTFail("beide Eintraege bleiben sichtbar: \(rows)") }
+        XCTAssertNil(rows[0].exercise)
+        XCTAssertTrue(rows[1].exercise === f.sibling)
+    }
+
     // MARK: - Progression
 
     /// Die Progression laeuft auf der Zeile, die tatsaechlich trainiert wurde: nach einem dauerhaften Tausch steigt das

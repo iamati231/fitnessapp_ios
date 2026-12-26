@@ -159,9 +159,8 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
         XCTAssertEqual(checked.input.baselineBands, BaselineAssessmentEvaluator.evaluate(selfCheck()))
     }
 
-    func testComplaintsKeepARunningPlanWithAMovedDay() throws {
-        // Lauf-Einheiten dosiert und filtert der Check nicht, die Aktive Erholung dosiert er nie: neu gerechnet kaeme
-        // derselbe Plan ohne die Aenderung heraus.
+    /// Drei Lauftage und eine Aktive Erholung, der erste Tag danach im Baukasten verschoben.
+    private func runningPlanWithAMovedDay() throws -> (input: PlanGeneratorInput, edited: PlanGenerator.Result) {
         let input = PlanGeneratorInput(
             selections: [PlanGeneratorTypeSelection(
                 kind: .running, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .advanced)],
@@ -172,10 +171,27 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
             XCTAssertTrue(draft.moveDay(draft.days[0].id, toIndex: 2))
         }
         XCTAssertNotEqual(specs(edited), specs(built))
+        return (input, edited)
+    }
+
+    func testAClearCheckKeepsARunningPlanWithAMovedDay() throws {
+        let (input, edited) = try runningPlanWithAMovedDay()
+
+        let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(selfCheck(), to: edited, input: input))
+
+        XCTAssertEqual(specs(checked.result), specs(edited))
+    }
+
+    func testComplaintsRecalculateARunningPlan() throws {
+        // Die Laeufe werden entschaerft: neu gerechnet, die Aenderung am Plan geht dabei verloren wie beim Kraftplan.
+        let (input, edited) = try runningPlanWithAMovedDay()
 
         let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(complaints, to: edited, input: input))
 
-        XCTAssertEqual(specs(checked.result), specs(edited))
+        XCTAssertEqual(specs(checked.result), specs(PlanGenerator.generate(from: checked.input)))
+        let runs = specs(checked.result)
+            .filter { !ActiveRecoveryDay.isRecoveryDay($0) }.flatMap(\.exercises)
+        XCTAssertEqual(runs.map(\.name), ["Easy Run", "Easy Run", "Easy Run"])
     }
 
     func testTheSameCheckAgainKeepsTheEditedPlan() throws {

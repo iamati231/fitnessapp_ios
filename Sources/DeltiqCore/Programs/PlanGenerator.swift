@@ -112,6 +112,8 @@ public enum PlanGenerator {
         /// zur generierten `DaySpec` durchgereicht wird. `nil` fuer Kraft-
         /// und EMOM-Kandidaten.
         let enduranceSportKind: TrainingTypeKind?
+        /// Nur fuer die Reihenfolge, wenn sie nach einer anderen Haerte als `hardness` gehen soll (`GentleCardio`).
+        var spreadHardness: Double? = nil
     }
 
     /// `shuffle`: Bugfix (Nutzer-Feedback) - `generate(from:)` war komplett
@@ -135,7 +137,7 @@ public enum PlanGenerator {
                 for index in first..<candidates.count { candidates[index].unitID = selectionIndex * 100 + index - first }
             }
             if selection.kind.isCardio {
-                candidates.append(contentsOf: cardioCandidates(for: selection))
+                candidates.append(contentsOf: cardioCandidates(for: selection, baselineBands: input.baselineBands))
             } else {
                 candidates.append(contentsOf: strengthCandidates(
                     for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
@@ -179,7 +181,9 @@ public enum PlanGenerator {
                             timeCapMinutes: candidate.timeCapMinutes,
                             enduranceSportKind: candidate.enduranceSportKind
                         ),
-                        loadLevel: levels[index],
+                        // Ein entschaerfter Ausdauertag ist nie mehr als "Locker", auch neben noch leichteren Tagen.
+                        loadLevel: GentleCardio.applies(input.baselineBands)
+                            && candidate.dayType == .cardio && candidate.timeFormat == nil ? .easy : levels[index],
                         focusMuscle: candidate.focusMuscle,
                         unitID: candidate.unitID
                     )
@@ -1624,7 +1628,9 @@ public enum PlanGenerator {
         }
     }
 
-    private static func cardioCandidates(for selection: PlanGeneratorTypeSelection) -> [Candidate] {
+    private static func cardioCandidates(
+        for selection: PlanGeneratorTypeSelection, baselineBands: BaselineBands?
+    ) -> [Candidate] {
         // README 2.35: Zeitformat-Wahl im Wizard gilt nur fuer Laufen/
         // Radfahren (die vier Kraft-Arten haben keinen Format-Picker in
         // Schritt 1, siehe PlanBuilderView) - baut hier komplett anders als
@@ -1633,7 +1639,13 @@ public enum PlanGenerator {
             return timedCardioCandidates(for: selection, format: format)
         }
 
-        let durationFactor = Double(selection.sessionDurationMinutes) / 30.0
+        // Start-Check (`GentleCardio`): nur die ruhige Zone, und kuerzer.
+        let gentle = GentleCardio.applies(baselineBands)
+        let minutes = GentleCardio.minutes(for: selection, bands: baselineBands)
+        let durationFactor = Double(minutes) / 30.0
+        // Die Reihenfolge rechnet wie ohne Check (`spreadHardness`): sonst legte "Neu rechnen" eine andere Tagesart auf
+        // denselben Platz, und ein stehengelassener, schon trainierter Krafttag stuende doppelt da.
+        let plannedFactor = Double(selection.sessionDurationMinutes) / 30.0
 
         guard selection.kind == .running else {
             // Radfahren: das Dokument beschreibt die fehlende Typologie
@@ -1652,7 +1664,7 @@ public enum PlanGenerator {
                         name: "Outdoor Cycling",
                         sets: 1, repsMin: 0, repsMax: 0,
                         isCardio: true,
-                        targetDurationMinutes: selection.sessionDurationMinutes,
+                        targetDurationMinutes: minutes,
                         enduranceSportKind: .cycling
                     )],
                     timeFormat: nil,
@@ -1660,7 +1672,8 @@ public enum PlanGenerator {
                     hardness: 20 * durationFactor,
                     focusMuscle: nil,
                     dayType: .cardio,
-                    enduranceSportKind: .cycling
+                    enduranceSportKind: .cycling,
+                    spreadHardness: 20 * plannedFactor
                 )
             }
             disambiguateDuplicateNames(&result)
@@ -1671,10 +1684,10 @@ public enum PlanGenerator {
         // Tagen niemals zwei harte Einheiten (Tempo/Intervall) zusammen
         // herauskommen - "ruhig" deckt die Luecke.
         let cycle: [RunZone] = [.easy, .interval, .tempo]
-        let zones = (0..<selection.daysPerWeek).map { cycle[$0 % cycle.count] }
+        let planned = (0..<selection.daysPerWeek).map { cycle[$0 % cycle.count] }
 
         var result = (0..<selection.daysPerWeek).map { dayIndex in
-            let zone = zones[dayIndex]
+            let zone = gentle ? .easy : planned[dayIndex]
             let title = zone.germanLabel
             let exercise: ExerciseSpec
             switch zone {
@@ -1693,11 +1706,12 @@ public enum PlanGenerator {
                     name: zone.exerciseName,
                     sets: 1, repsMin: 0, repsMax: 0,
                     isCardio: true,
-                    targetDurationMinutes: selection.sessionDurationMinutes,
+                    targetDurationMinutes: minutes,
                     enduranceSportKind: .running,
-                    coachingRationale: zone == .easy
-                        ? "key:planBuilder.rationale.easy.generic"
-                        : "key:planBuilder.rationale.tempo.generic"
+                    coachingRationale: gentle ? GentleCardio.rationale
+                        : zone == .easy
+                            ? "key:planBuilder.rationale.easy.generic"
+                            : "key:planBuilder.rationale.tempo.generic"
                 )
             }
             return Candidate(
@@ -1709,7 +1723,8 @@ public enum PlanGenerator {
                 hardness: zone.baseHardness * durationFactor,
                 focusMuscle: nil,
                 dayType: .cardio,
-                enduranceSportKind: .running
+                enduranceSportKind: .running,
+                spreadHardness: planned[dayIndex].baseHardness * plannedFactor
             )
         }
         disambiguateDuplicateNames(&result)
@@ -1793,7 +1808,7 @@ public enum PlanGenerator {
     /// leichtesten Ende genommen ("Zick-Zack-Merge") - verteilt die
     /// anstrengendsten Einheiten ueber die Woche, statt sie zu clustern.
     private static func spreadByHardness(_ candidates: [Candidate]) -> [Candidate] {
-        let sorted = candidates.sorted { $0.hardness > $1.hardness }
+        let sorted = candidates.sorted { ($0.spreadHardness ?? $0.hardness) > ($1.spreadHardness ?? $1.hardness) }
         guard sorted.count > 2 else { return sorted }
 
         var result: [Candidate] = []
