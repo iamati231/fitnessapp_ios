@@ -734,6 +734,44 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2, 3])
     }
 
+    /// Wo ein Ersatz stand, ist sichtbar: das Original dort hat keinen Vorrang vor den Zeilen davor.
+    func testAReplacedRowDoesNotJumpAheadOfTheVisibleOnes() throws {
+        let plan = makePlan(exercises: [("Maschine", .machine), ("Weg", .bodyweight), ("Mitte", .bodyweight),
+                                        ("Back Squat", nil), ("Unten", .machine)])
+        let day = try XCTUnwrap(plan.days.first)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+        context.delete(try XCTUnwrap(day.exercises.first { $0.name == "Weg" }))
+        try context.save()
+        let substitute = try XCTUnwrap(day.activeExercises.first { $0.name != "Mitte" })
+        XCTAssertNotEqual(substitute.name, "Back Squat", "Vorbedingung")
+        try drag(day, into: ["Mitte", substitute.name])
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Maschine", "Mitte", "Back Squat", "Unten"])
+        XCTAssertEqual(Set(rows.map(\.orderIndex)).count, 4)
+    }
+
+    /// Der Ersatz gehoert nicht zum Supersatz, steht aber zwischen seinen Partnern: dort bleibt er.
+    func testALocationRoundTripKeepsTheOrderOfASuperset() throws {
+        let plan = makePlan(exercises: [("Push-Up", .bodyweight), ("Leg Press", nil), ("Plank", .bodyweight),
+                                        ("Eigene Hantel", .dumbbell)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Push-Up", "Leg Press", "Plank")
+
+        for env in [EnvironmentType.noEquipment, .homeGym, .gym] {
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: env, modelContext: context)
+            try context.save()
+        }
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Push-Up", "Leg Press", "Plank", "Eigene Hantel"])
+        XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2, 3])
+    }
+
     /// Die zurueckgeholte Maschine traegt die Nummer der zweiten Supersatz-Zeile: sie rueckt hinter den Supersatz.
     func testAReturningRowDoesNotSplitASuperset() throws {
         let plan = makePlan(exercises: [("Weg", .bodyweight), ("Maschine", .machine),

@@ -225,6 +225,8 @@ public enum PlanEnvironmentMigrator {
         modelContext: ModelContext
     ) -> PlanEnvironmentSwapResult {
         let steps = restoreSteps(for: plan, in: newEnv)
+        // Vor der Schleife festhalten: sie blendet die Originale ein und die Ersatzzeilen aus.
+        let wereHidden = steps.filter { $0.current.isArchived }.map(\.restore)
         let rows = plan.days.flatMap(\.exercises)
         for step in steps {
             step.restore.isArchived = false
@@ -245,10 +247,10 @@ public enum PlanEnvironmentMigrator {
             }
         }
         // Erst jetzt: die ersetzten Zeilen zaehlen nicht mehr als sichtbar. Wurde umsortiert oder geloescht, waehrend
-        // eine Zeile ausgeblendet war, ist ihre Nummer inzwischen vergeben.
-        for day in plan.days {
-            let returning = steps.map(\.restore).filter { $0.day === day }
-            if !returning.isEmpty { day.shiftDuplicateOrderIndices(keeping: returning) }
+        // eine Zeile ausgeblendet war, ist ihre Nummer inzwischen vergeben. Vorrang hat nur, was ausgeblendet war: ein
+        // ersetzter Platz war sichtbar und reiht sich mit den anderen sichtbaren ein.
+        for day in plan.days where steps.contains(where: { $0.restore.day === day }) {
+            day.shiftDuplicateOrderIndices(keeping: wereHidden.filter { $0.day === day })
         }
         return PlanEnvironmentSwapResult(restored: steps.count)
     }

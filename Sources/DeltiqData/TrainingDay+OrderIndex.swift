@@ -5,8 +5,8 @@ import SwiftData
 /// Zwei sichtbare Uebungen mit derselben Positionsnummer teilen sich im Workout eine Kennung, und "Uebung tauschen"
 /// trifft dann die falsche.
 extension TrainingDay {
-    /// Nach dem Zurueckholen: `returning` behaelt seine Nummer, die uebrigen weichen auf die naechsten freien. Ein
-    /// Supersatz bleibt zusammen, auch wenn eine Zeile dafuer ihre Nummer abgibt.
+    /// Nach dem Zurueckholen: `returning` (eben noch ausgeblendet) behaelt seine Nummer, die uebrigen weichen auf die
+    /// naechsten freien. Ein Supersatz bleibt zusammen, auch wenn eine Zeile dafuer ihre Nummer abgibt.
     func shiftDuplicateOrderIndices(keeping returning: [Exercise]) {
         let rows = activeExercises
         func isReturning(_ row: Exercise) -> Bool { returning.contains { $0 === row } }
@@ -17,7 +17,13 @@ extension TrainingDay {
         let sorted = rows.sorted { $0.orderIndex < $1.orderIndex }
         var ordered: [Exercise] = []
         for row in sorted where !ordered.contains(where: { $0 === row }) {
-            ordered += row.supersetId.map { id in sorted.filter { $0.supersetId == id } } ?? [row]
+            guard let id = row.supersetId else { ordered.append(row); continue }
+            // Vom ersten bis zum letzten Mitglied. Der Ersatz eines Mitglieds gehoert nicht selbst zum Supersatz,
+            // bleibt aber, wo er dazwischen steht.
+            let members = sorted.indices.filter { sorted[$0].supersetId == id }
+            ordered += sorted[members[0]...members[members.count - 1]].filter {
+                $0.supersetId == id || ($0.supersetId == nil && $0.swappedFromOriginal?.supersetId == id)
+            }
         }
         var next = Int.min
         for row in ordered {
