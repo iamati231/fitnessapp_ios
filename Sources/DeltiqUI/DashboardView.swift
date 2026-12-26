@@ -1345,7 +1345,7 @@ public struct DashboardView: View {
             // statt live in den verschachtelten Closures weiter unten -
             // identischer Snapshot-Ansatz wie `PlanRowContent`
             // (PlansListView.swift).
-            let displayName = day.displayName
+            let displayName = day.planTitle
             let activeExerciseItems = PlanDayExerciseItem.makeList(from: day.activeExercises)
             let isCurrentlyRunning = runningDay != nil
             // Signature-Geruest 1.4: die Plan-Karte traegt die Hauptaussage
