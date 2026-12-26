@@ -136,6 +136,11 @@ public struct UserEquipmentProfile: Sendable, Equatable, Codable, Hashable {
         availability[item] ?? .unknown
     }
 
+    /// Nichts angekreuzt: kein Eintrag oder nur "Weiß ich nicht".
+    public var statesNothing: Bool {
+        availability.values.allSatisfy { $0 == .unknown }
+    }
+
     public func count(for item: EquipmentItem) -> Int? {
         counts[item]
     }

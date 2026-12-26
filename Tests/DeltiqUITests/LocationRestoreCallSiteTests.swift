@@ -57,6 +57,12 @@ final class LocationRestoreCallSiteTests: XCTestCase {
         XCTAssertTrue(gaps.contains("against: profile)"))
     }
 
+    func testSettingsAdaptationIgnoresAProfileThatStatesNothing() throws {
+        let body = try body(of: "private func computeAdaptationPreview(against newProfile: UserEquipmentProfile) -> Bool {",
+                            in: "Settings/TrainingLocationEquipmentEditorView.swift")
+        XCTAssertTrue(body.contains("guard !newProfile.statesNothing else { return false }"))
+    }
+
     func testSettingsRestoreFollowsTheSharedRule() throws {
         let body = try body(
             of: "private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {",

@@ -542,7 +542,7 @@ struct TrainingLocationEquipmentEditorView: View {
     private func computeAdaptationPreview(against newProfile: UserEquipmentProfile) -> Bool {
         // Nichts erfasst (Home-Gym ohne Kreuze) ist keine Aussage: nichts anzupassen - sonst listete das Sheet jede
         // Geraeteuebung als offen.
-        guard !newProfile.availability.isEmpty else { return false }
+        guard !newProfile.statesNothing else { return false }
         let context = SubstitutionContext(goal: profile.trainingGoal, experienceTrack: profile.experienceTrack)
         var haGap = false
         var newDrafts: [(planName: String, replacements: [(original: String, replacement: String)], unresolved: [String])] = []

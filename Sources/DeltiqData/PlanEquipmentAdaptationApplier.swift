@@ -144,7 +144,7 @@ public enum PlanEquipmentAdaptationApplier {
         modelContext: ModelContext
     ) -> Int {
         let orderedDays = trainingDays(of: plan)
-        orderedDays.forEach(PlanEnvironmentMigrator.retireHiddenCopies)
+        orderedDays.forEach(PlanEnvironmentMigrator.retireSupersededCopies)
         let rows = activeRows(of: plan)
         let (timeBasedNames, compoundNames) = ProgramInstantiator.libraryLookupNames()
         let librarySpecByName = ProgramInstantiator.libraryLookupSpecs()
@@ -193,7 +193,8 @@ public enum PlanEquipmentAdaptationApplier {
         draft: PlanAdaptationDraft,
         modelContext: ModelContext
     ) -> [String] {
-        trainingDays(of: plan).forEach(PlanEnvironmentMigrator.retireHiddenCopies)
+        // Mit Ersetzungen lief `apply` davor und hat das zu Beginn derselben Aktion erledigt.
+        if draft.replacements.isEmpty { trainingDays(of: plan).forEach(PlanEnvironmentMigrator.retireSupersededCopies) }
         let rows = activeRows(of: plan)
         var archivedNames: [String] = []
 

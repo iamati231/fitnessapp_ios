@@ -553,6 +553,30 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(day.activeExercises.map(\.name), ["Cable Curl"])
     }
 
+    /// Ersetzt, von Hand wieder angelegt, dann noch ein Wechsel: die Uebung kommt trotzdem nur einmal zurueck. Die
+    /// Zeile einer Einheit mit Tausch "nur heute" behaelt dabei ihren Verweis.
+    func testAHandAddedCopyOfAReplacedExerciseReturnsOnce() throws {
+        let plan = makePlan(exercises: [("Barbell Curl", .barbell)])
+        let day = try XCTUnwrap(plan.days.first)
+        let older = try XCTUnwrap(day.exercises.first)
+        let todayOnly = Exercise(name: "Hammer Curl", orderIndex: 0, isArchived: true, swappedFromOriginal: older,
+                                 day: day)
+        context.insert(todayOnly)
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .homeGym, modelContext: context)
+        try context.save()
+        XCTAssertNotEqual(day.activeExercises.map(\.name), ["Barbell Curl"], "Vorbedingung")
+        context.insert(Exercise(name: "Barbell Curl", orderIndex: 1, equipment: .barbell, day: day))
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.filter { $0.name == "Barbell Curl" }.count, 1)
+        XCTAssertTrue(todayOnly.swappedFromOriginal === older)
+    }
+
     /// Ohne Zutun des Nutzers: die ausgeblendete Uebung wird spaeter Ersatz fuer eine andere. Zurueck kommt sie einmal,
     /// und im Studio steht wieder der ganze Plan.
     func testAHiddenExerciseThatBecameASubstituteReturnsOnce() throws {

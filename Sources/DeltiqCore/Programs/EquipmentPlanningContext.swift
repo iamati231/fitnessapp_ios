@@ -59,7 +59,7 @@ public struct EquipmentPlanningContext: Sendable, Equatable {
     /// "nicht erfasst", nicht "nichts vorhanden": `nil`, sonst schriebe Neuberechnen die Plaene auf Koerpergewicht um.
     /// Bei "Kein Equipment" sagt ein leeres Profil genau das.
     public func statedProfile(at environment: EnvironmentType) -> UserEquipmentProfile? {
-        environment == .homeGym && source == .unconfirmed && effectiveProfile.availability.isEmpty ? nil : effectiveProfile
+        environment == .homeGym && source == .unconfirmed && effectiveProfile.statesNothing ? nil : effectiveProfile
     }
 }
 

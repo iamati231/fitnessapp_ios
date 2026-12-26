@@ -106,7 +106,7 @@ public enum PlanEnvironmentMigrator {
         var compatible = 0
 
         for day in plan.days {
-            retireHiddenCopies(in: day)
+            retireSupersededCopies(in: day)
             // Snapshot der AKTIVEN Uebungen (archivierte rueckwirkend zu
             // beruehren waere boese — die sind absichtlich aus dem aktiven
             // Slot raus).
@@ -513,12 +513,23 @@ public enum PlanEnvironmentMigrator {
         }
     }
 
-    /// Eine ersatzlos ausgeblendete Uebung, die der Nutzer selbst wieder in den Tag gelegt hat, ist erledigt: sonst
-    /// kaeme sie nach weiteren Ortswechseln neben der neuen Zeile zurueck. Vor jedem Ausblenden oder Ersetzen aufrufen.
-    static func retireHiddenCopies(in day: TrainingDay) {
-        let addedOrOriginal = Set(day.activeExercises.filter { $0.swappedFromOriginal == nil }.map(exerciseKey))
-        for row in day.exercises where row.isArchived && row.archivedByEnvironmentChange
-            && row.swappedFromOriginal == nil && addedOrOriginal.contains(exerciseKey(row)) {
+    /// Eine Uebung, die der Nutzer selbst wieder in den Tag gelegt hat, ersetzt ihre aeltere Zeile: die verliert die
+    /// Markierung bzw. ihren Platz hinter dem Ersatz, sonst kaeme sie nach weiteren Ortswechseln daneben zurueck.
+    /// Nur zu Beginn einer Aktion aufrufen: mittendrin sieht ein halb angepasstes Paar wie neu angelegt aus.
+    static func retireSupersededCopies(in day: TrainingDay) {
+        let readded = Set(day.activeExercises.filter { $0.swappedFromOriginal == nil }.map(exerciseKey))
+        func isSuperseded(_ row: Exercise) -> Bool {
+            row.isArchived && row.swappedFromOriginal == nil && readded.contains(exerciseKey(row))
+        }
+        // Nur entlang der Ketten, die zurueckgeholt werden koennen: Zeilen aus Einheiten behalten ihren Verweis.
+        for head in day.exercises where !head.isArchived || head.archivedByEnvironmentChange {
+            var row = head
+            while let original = row.swappedFromOriginal {
+                if isSuperseded(original) { row.swappedFromOriginal = nil }
+                row = original
+            }
+        }
+        for row in day.exercises where row.archivedByEnvironmentChange && isSuperseded(row) {
             row.archivedByEnvironmentChange = false
         }
     }

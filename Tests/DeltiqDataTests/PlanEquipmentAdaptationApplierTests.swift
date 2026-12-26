@@ -160,6 +160,62 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
         }
     }
 
+    /// Die aeltere Zeile steht hinter einem Ersatz statt ausgeblendet: auch dann kommt nur eine zurueck.
+    func testReplacingAReaddedCopyOfASubstitutedExerciseKeepsOne() throws {
+        try assertOneCopyAfterReadding("Back Squat") { plan, draft in
+            PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context)
+        }
+    }
+
+    func testHidingAReaddedCopyOfASubstitutedExerciseKeepsOne() throws {
+        try assertOneCopyAfterReadding("Leg Press") { plan, draft in
+            PlanEquipmentAdaptationApplier.archiveUnresolved(plan: plan, draft: draft, modelContext: context)
+        }
+    }
+
+    /// Ersetzen und Ausblenden sind eine Aktion: ein doppelt angelegtes Paar, von dem eines ersetzt und eines
+    /// ausgeblendet wird, kommt vollstaendig zurueck.
+    func testReplacingAndHidingAreOneActionForAPair() throws {
+        let plan = makePlan(exercises: [(name: "Back Squat", repsMax: 12), (name: "Back Squat", repsMax: 12)])
+        let day = try XCTUnwrap(plan.days.first)
+        let preview = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+        let first = try XCTUnwrap(preview.replacements.first { $0.slot.exerciseIndex == 0 })
+        let draft = PlanAdaptationDraft(
+            sourceVariant: preview.sourceVariant, adaptedDays: preview.adaptedDays, replacements: [first],
+            unresolved: [UnresolvedExercise(slot: ExerciseSlot(dayIndex: 0, exerciseIndex: 1),
+                                            exerciseName: "Back Squat", reason: .noApprovedSubstitute)],
+            finalEquipmentStatus: preview.finalEquipmentStatus, validatorBlockers: [])
+
+        XCTAssertEqual(PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context), 1)
+        _ = PlanEquipmentAdaptationApplier.archiveUnresolved(plan: plan, draft: draft, modelContext: context)
+        try context.save()
+        PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.map(\.name), ["Back Squat", "Back Squat"])
+    }
+
+    private func assertOneCopyAfterReadding(_ name: String, adapt: (TrainingPlan, PlanAdaptationDraft) -> Void) throws {
+        let plan = makePlan(exercises: [(name: name, repsMax: 12)])
+        let day = try XCTUnwrap(plan.days.first)
+        let older = try XCTUnwrap(day.exercises.first)
+        older.isArchived = true
+        context.insert(Exercise(name: "Goblet Squat", orderIndex: 0, swappedFromOriginal: older, day: day))
+        context.insert(Exercise(name: name, sets: 3, repsMin: 8, repsMax: 12, orderIndex: 1, day: day))
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+
+        adapt(plan, draft)
+        try context.save()
+        PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(day.activeExercises.filter { $0.name == name }.count, 1)
+    }
+
     private func assertOnlyOneCopyReturns(
         _ name: String, expectedActive: [String], adapt: (TrainingPlan, PlanAdaptationDraft) -> Void
     ) throws {

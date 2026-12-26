@@ -21,7 +21,12 @@ final class EquipmentPlanningContextTests: XCTestCase {
         var dumbbells = empty
         dumbbells.availability[.dumbbell] = .available
 
+        // So liest sich "Weiß ich nicht" aus dem gespeicherten Profil zurueck: ein Eintrag ohne Aussage.
+        var unsure = empty
+        unsure.availability[.flatBench] = .unknown
+
         XCTAssertNil(stated(.homeGym, empty))
+        XCTAssertNil(stated(.homeGym, unsure))
         XCTAssertEqual(stated(.homeGym, dumbbells), dumbbells)
         XCTAssertEqual(stated(.homeGym, empty, confirmed: true), empty)
         XCTAssertEqual(stated(.noEquipment, empty), empty)
