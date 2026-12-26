@@ -86,14 +86,37 @@ final class RecalculateLockedDayTests: XCTestCase {
         }
     }
 
+    private var dumbbellHome: UserEquipmentProfile {
+        let ownedItems: Set<EquipmentItem> = [.dumbbell, .flatBench, .adjustableBench, .pullUpBar]
+        var profile = UserEquipmentProfile()
+        for item in EquipmentItem.allCases {
+            profile.availability[item] = ownedItems.contains(item) ? .available : .unavailable
+            if ownedItems.contains(item) && item.supportsCount { profile.counts[item] = 2 }
+        }
+        return profile
+    }
+
+    /// Nach dem ersten "Neu rechnen" steht der trainierte Tag nicht mehr an der Stelle seiner Einheit: welche er haelt,
+    /// zeigen die freien Tage.
+    func testASecondRecalculationStillFindsTheTrainedDay() throws {
+        let plan = try buildPlan(days: 4)
+        let trained = generatorDays(of: plan)[1]
+        context.insert(WorkoutSession(isCompleted: true, day: trained))
+        try PlanGeneratorInstantiator.recalculate(plan, in: context, baselineBands: weakPull)
+
+        let stored = try XCTUnwrap(plan.generatorInput)
+        let expected = PlanGenerator.generate(from: stored.withEquipmentProfile(dumbbellHome))
+        let summary = try PlanGeneratorInstantiator.recalculate(plan, in: context, equipmentProfile: dumbbellHome)
+
+        XCTAssertEqual(summary.rewrittenCount, 3)
+        let days = generatorDays(of: plan)
+        XCTAssertEqual(days.map(\.type.rawValue).sorted(), expected.days.map(\.spec.type.rawValue).sorted(),
+                       "keine Tag-Art doppelt, keine weg")
+        XCTAssertEqual(Set(days.map(\.name)).count, days.count, "kein Tag doppelt: \(days.map(\.name))")
+    }
+
     /// Anderes Equipment ordnet den 5er-Split um: der trainierte Push-Tag darf kein zweites Mal entstehen.
     func testATrainedDayIsNotRepeatedAfterAnEquipmentChange() throws {
-        let ownedItems: Set<EquipmentItem> = [.dumbbell, .flatBench, .adjustableBench, .pullUpBar]
-        var dumbbellHome = UserEquipmentProfile()
-        for item in EquipmentItem.allCases {
-            dumbbellHome.availability[item] = ownedItems.contains(item) ? .available : .unavailable
-            if ownedItems.contains(item) && item.supportsCount { dumbbellHome.counts[item] = 2 }
-        }
         let plan = try buildPlan(days: 5)
         let stored = try XCTUnwrap(plan.generatorInput)
         let expected = PlanGenerator.generate(from: stored.withEquipmentProfile(dumbbellHome))
