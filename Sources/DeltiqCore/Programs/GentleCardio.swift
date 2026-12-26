@@ -1,9 +1,8 @@
 import Foundation
 
-/// Der Start-Check entschaerft Ausdauereinheiten: bei gemeldeten Beschwerden, bei einem alten Check ohne
-/// Sicherheitsantwort oder wenn nur zuegiges Gehen geht (`BaselineBands.cardio == .veryLow`), wird aus jedem Lauf ein
-/// lockerer Lauf von hoechstens `maxMinutes`; Radfahren wird auf dieselbe Dauer gekuerzt. Selbst gewaehlte Zeitformate
-/// bleiben.
+/// Der Start-Check entschaerft Ausdauereinheiten: bei gemeldeten Beschwerden oder wenn nur zuegiges Gehen geht
+/// (`BaselineBands.cardio == .veryLow`), wird aus jedem Lauf ein lockerer Lauf von hoechstens `maxMinutes`; Radfahren
+/// wird auf dieselbe Dauer gekuerzt. Selbst gewaehlte Zeitformate bleiben.
 enum GentleCardio {
     static let maxMinutes = 20
     static let rationale = "key:planBuilder.rationale.cardio.gentle"

@@ -68,8 +68,9 @@ final class GentleCardioTests: XCTestCase {
         }
     }
 
-    func testWalkingOnlyAndAnOldCheckWithoutSafetyAnswerCountToo() {
-        for gentle in [evaluate(cardio: .canWalkBriskly10Min), evaluate(safety: nil)] {
+    /// Ein alter Check ohne Sicherheitsantwort zaehlt fuer die Ausdauer mit seiner Cardio-Antwort.
+    func testWalkingOnlyCountsTooAlsoInAnOldCheckWithoutSafetyAnswer() {
+        for gentle in [evaluate(cardio: .canWalkBriskly10Min), evaluate(safety: nil, cardio: .canWalkBriskly10Min)] {
             XCTAssertEqual(exercises(input([.running], bands: gentle)).map(\.name), ["Easy Run", "Easy Run", "Easy Run"])
         }
     }
@@ -77,7 +78,8 @@ final class GentleCardioTests: XCTestCase {
     func testEveryOtherCheckKeepsTheThreeZones() {
         let others: [BaselineBands?] = [
             nil, .conservative, evaluate(cardio: .canJogEasy10Min), evaluate(cardio: .runsRegularly),
-            evaluate(cardio: .unsure),
+            evaluate(cardio: .unsure), evaluate(safety: nil), evaluate(safety: nil, cardio: .canJogEasy10Min),
+            evaluate(safety: nil, cardio: .runsRegularly), evaluate(safety: nil, cardio: .unsure),
         ]
         for other in others {
             let runs = exercises(input([.running], bands: other))

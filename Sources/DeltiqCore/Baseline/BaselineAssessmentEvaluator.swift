@@ -19,16 +19,20 @@ public enum BaselineAssessmentEvaluator {
     /// erlaubt die normale Band-Herleitung. Bei `.flagged` lief kein
     /// Belastungstest (Epic: "Ja/Unsicher -> keinen Belastungstest, direkt
     /// zur Selbsteinschaetzung und konservativem Plan"); `nil` ("Frage nie
-    /// gestellt", z.B. aeltere gespeicherte Checks) wird GENAUSO
+    /// gestellt", z.B. aeltere gespeicherte Checks) wird bei der Kraft GENAUSO
     /// behandelt — fail-safe statt fail-open (Modul-5-Audit: ein fehlender
     /// Wert darf nie wie ein unauffaelliges Ergebnis durchgereicht werden).
-    /// In beiden Faellen fallen alle fuenf Baender auf `.veryLow`,
+    /// In beiden Faellen fallen die vier Kraft-Baender auf `.veryLow`,
     /// UNABHAENGIG von eventuell trotzdem vorhandenen Testwerten. Die UI soll
     /// ohnehin keinen Test anbieten, der Evaluator verlaesst sich darauf aber
     /// nicht selbst.
+    /// Ausdauer: bei `.flagged` ebenfalls `.veryLow`; bei `nil` zaehlt die
+    /// Cardio-Antwort (Nutzerentscheidung 2026-12-26, siehe `GentleCardio`).
     public static func evaluate(_ assessment: BaselineAssessment) -> BaselineBands {
         guard assessment.safetyStatus == .clear else {
-            return BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: .veryLow)
+            return BaselineBands(
+                push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow,
+                cardio: assessment.safetyStatus == nil ? evaluateCardio(assessment) : .veryLow)
         }
         return BaselineBands(
             push: evaluatePush(assessment),
