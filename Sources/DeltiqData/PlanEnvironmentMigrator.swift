@@ -250,6 +250,8 @@ public enum PlanEnvironmentMigrator {
         // eine Zeile ausgeblendet war, ist ihre Nummer inzwischen vergeben. Vorrang hat nur, was ausgeblendet war: ein
         // ersetzter Platz war sichtbar und reiht sich mit den anderen sichtbaren ein.
         for day in plan.days where steps.contains(where: { $0.restore.day === day }) {
+            // Erst die Verweise auf von Hand neu angelegte Uebungen loesen, sonst zaehlt ihr Ersatz noch zum Supersatz.
+            retireSupersededCopies(in: day)
             day.shiftDuplicateOrderIndices(keeping: wereHidden.filter { $0.day === day })
         }
         return PlanEnvironmentSwapResult(restored: steps.count)

@@ -921,6 +921,25 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
                        ["Dips", "Back Squat", "Push-Up"])
     }
 
+    /// Legt man die ersetzte Uebung von Hand wieder an, ist ihr Ersatz kein Mitglied mehr: er rueckt hinter den Supersatz.
+    func testAnUnlinkedSubstituteMovesBehindTheSuperset() throws {
+        let plan = makePlan(exercises: [("Back Squat", .barbell), ("Cable Crossover", .cable), ("Plank", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Back Squat", "Cable Crossover", "Plank")
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+        let substitute = try XCTUnwrap(day.activeExercises.first { $0.swappedFromOriginal?.name == "Cable Crossover" })
+        context.insert(Exercise(name: "Cable Crossover", orderIndex: 3, equipment: .cable, day: day))
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertNil(substitute.swappedFromOriginal, "Vorbedingung: der Ersatz steht fuer sich")
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Back Squat", "Plank", substitute.name, "Cable Crossover"])
+    }
+
     private func link(_ day: TrainingDay, _ names: String...) {
         let superset = UUID()
         for exercise in day.exercises where names.contains(exercise.name) { exercise.supersetId = superset }
