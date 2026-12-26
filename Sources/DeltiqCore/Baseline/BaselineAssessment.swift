@@ -24,10 +24,11 @@ public enum BaselineSource: String, Sendable, Codable, CaseIterable, Hashable {
 /// Dieser Typ selbst ist bewusst binaer — "nie gefragt" wird NICHT hier als
 /// dritter Fall modelliert, sondern dadurch, dass `BaselineAssessment.safetyStatus`
 /// optional ist. `nil` ("nie gefragt", z.B. aeltere gespeicherte Checks ueber
-/// "Selbst einschaetzen") muss vom Evaluator GENAUSO konservativ behandelt werden wie
-/// `.flagged` — niemals als `.clear` angenommen werden (Modul-5-Audit:
+/// "Selbst einschaetzen") muss vom Evaluator bei der Kraft GENAUSO konservativ behandelt
+/// werden wie `.flagged` — niemals als `.clear` angenommen werden (Modul-5-Audit:
 /// vorher wurde ein fehlender Wert an der UI-Grenze stillschweigend zu
-/// `.clear`, siehe `BaselineAssessmentEvaluator.evaluate`).
+/// `.clear`, siehe `BaselineAssessmentEvaluator.evaluate`). Fuer die Ausdauer zaehlt bei `nil`
+/// die Cardio-Antwort.
 public enum SafetyStatus: String, Sendable, Codable, CaseIterable, Hashable {
     case clear
     case flagged
@@ -155,7 +156,7 @@ public enum FirstWeekIntensity: String, Sendable, Codable, CaseIterable, Hashabl
 /// getestet, Rest uebersprungen). `safetyStatus` ist `nil`, wenn die
 /// Sicherheitsfrage nie gestellt wurde (siehe `SafetyStatus`-Doc) — das ist
 /// KEIN fehlender/korrupter Wert, sondern ein eigener, vom Evaluator
-/// konservativ behandelter Zustand. Liefert NIE eine medizinische Diagnose,
+/// (bei der Kraft) konservativ behandelter Zustand. Liefert NIE eine medizinische Diagnose,
 /// keinen 1RM, keine Fitnessnote — nur Rohdaten fuer
 /// `BaselineAssessmentEvaluator`.
 ///

@@ -1052,8 +1052,9 @@ struct BaselineCheckFlowView: View {
                 }
 
                 // Die Seite gibt es nur im Onboarding. Der Satz muss in jedem Fall stimmen, auch bei "Ohne Plan starten"
-                // und reinem Laufplan: Ausdauereinheiten ignorieren den Check, und den Wunsch fuer die erste Woche
-                // bekommt nur der Plan, den "Fertig" anlegt (`OnboardingView.applyStartCheck`).
+                // und reinem Laufplan: Ausdauereinheiten entschaerft der Check nur bei Beschwerden oder wenn bisher nur
+                // zuegiges Gehen geht (`GentleCardio`), und den Wunsch fuer die erste Woche bekommt nur der Plan, den
+                // "Fertig" anlegt (`OnboardingView.applyStartCheck`).
                 Text("baseline.result.phaseNote", bundle: .module)
                     .font(.footnote)
                     .foregroundStyle(.tertiary)

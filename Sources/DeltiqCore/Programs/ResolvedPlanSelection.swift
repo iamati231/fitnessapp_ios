@@ -98,6 +98,7 @@ extension ResolvedPlanSelection {
     /// replaced (or removed when no accessible alternative exists).
     /// Conflicts are tracked in `baselineConflicts` on the returned selection — a
     /// non-rest day that loses all exercises is also recorded as a conflict.
+    /// Runs are made easy and short when the start check asks for it (`GentleCardio`).
     public func withBaselineSubstitution(bands: BaselineBands) -> ResolvedPlanSelection {
         var pool = Set<Equipment>(days.flatMap { day in
             day.exercises.compactMap { ExerciseLibraryData.byName[$0.name]?.equipment }
@@ -129,7 +130,8 @@ extension ResolvedPlanSelection {
                     exerciseName: "⚠️ Trainingstag leer nach Baseline-Filterung",
                     isCritical: true))
             }
-            return day.withExercises(adjusted)
+            let substituted = day.withExercises(adjusted)
+            return GentleCardio.applies(bands) ? GentleCardio.gentled(substituted) : substituted
         }
         return ResolvedPlanSelection(
             templateID: templateID, variantProfile: variantProfile,
