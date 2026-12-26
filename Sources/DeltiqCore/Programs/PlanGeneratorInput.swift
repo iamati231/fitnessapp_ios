@@ -298,6 +298,24 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         )
     }
 
+    /// Kopie mit den beiden Werten, die der Plan-Builder selbst aus einem Start-Check uebernimmt - fuer einen Check, der
+    /// erst nach dem Bauen kommt (`PlanGenerator.applyingStartCheck`). Anders als `refreshing` ersetzt sie immer beide.
+    public func withStartCheck(bands: BaselineBands, firstWeekIntensity newIntensity: FirstWeekIntensity) -> PlanGeneratorInput {
+        PlanGeneratorInput(
+            selections: selections,
+            equipmentPreferences: equipmentPreferences,
+            usesFixedWeekdays: usesFixedWeekdays,
+            fixedWeekdays: fixedWeekdays,
+            trainingGoal: trainingGoal,
+            baselineBands: bands,
+            equipmentProfile: equipmentProfile,
+            experienceTrack: experienceTrack,
+            firstWeekIntensity: newIntensity,
+            activeRecoveryDays: activeRecoveryDays,
+            trainingFocus: trainingFocus
+        )
+    }
+
     /// Audit B5: "Feste Wochentage" ist erst dann eine vollstaendige Antwort, wenn genau so viele Tage
     /// gewaehlt sind, wie der Plan Trainingstage hat. Sonst verwirft `ProgramInstantiator` die gesamte
     /// Auswahl still und nimmt Standardtage.

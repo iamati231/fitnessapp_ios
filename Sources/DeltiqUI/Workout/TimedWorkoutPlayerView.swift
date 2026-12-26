@@ -2294,9 +2294,10 @@ private struct ForTimePlayerView: View {
             return
         }
         // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
+        var pause = WorkoutPauseStore.Pause()
         if session.forTimeCheckedRoundsRaw != nil || storedPrerollSeconds() == 0 {
             // Audit S6-01: ohne den gespeicherten Stand zaehlten beendete Pausen wieder mit.
-            let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
+            pause = WorkoutPauseStore.load(sessionStart: session.startTime)
             _pauseOffset = State(initialValue: pause.offset)
             _pauseStart = State(initialValue: pause.since)
         }
@@ -2308,7 +2309,18 @@ private struct ForTimePlayerView: View {
             // waere) - schuetzt `decodeCheckedRounds` davor, nach einer
             // externen Umsortierung des Tages die falsche Uebung zu treffen.
             let exercisesAtInit = Self.resolvedExercises(for: session)
-            _checkedRounds = State(initialValue: Self.decodeCheckedRounds(raw, exercises: exercisesAtInit))
+            let checked = Self.decodeCheckedRounds(raw, exercises: exercisesAtInit)
+            _checkedRounds = State(initialValue: checked)
+            // "Fertig" lebt nur im View-State: ohne das lief die Uhr nach "Training fortsetzen" weiter.
+            let finished = ForTimeResume.finishedSeconds(
+                checkedBoxes: checked.values.reduce(0, +),
+                totalBoxes: exercisesAtInit.reduce(0) { $0 + max($1.entry.sets, 1) },
+                storedSeconds: session.finishTimeSeconds,
+                elapsedSeconds: pause.elapsedSeconds(since: session.startTime),
+                capSeconds: session.contentSnapshotTimeCapMinutes.map { $0 * 60 }
+            )
+            _finishedElapsedSeconds = State(initialValue: finished)
+            _isFinished = State(initialValue: finished != nil)
         } else {
             let stored = storedPrerollSeconds()
             prerollTotal = stored
@@ -2876,14 +2888,6 @@ private struct ForTimePlayerView: View {
         // `context.save()` uebersteht keinen echten Kaltstart (siehe
         // `completeRound()`-Doku, identisches Muster).
         session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
-        // Fehler sichtbar machen, die bereits abgehakte Runde
-        // aber NICHT zurueckdrehen (real geschafft, siehe AMRAPs
-        // `completeRound()`-Begruendung).
-        do {
-            try modelContext.save()
-        } catch {
-            showTimedWorkoutSaveErrorToast($saveErrorMessage)
-        }
         DeltiqHaptics.notify(.success)
         if checkedBoxes == totalBoxes {
             // Review-Fund (Live-Activity-Pause-Feature, Task 3): wie Circuits
@@ -2920,11 +2924,21 @@ private struct ForTimePlayerView: View {
                 // wuerde sonst bis zum tatsaechlichen Speichern-Tap weiterlaufen.
                 finishedElapsedSeconds = elapsedSeconds
             }
-        } else if let capSeconds, elapsedSeconds >= capSeconds {
+        } else if let capSeconds, finishedElapsedSeconds == capSeconds {
             // Zeit-Deckel hat schon beendet - ein Abhaken darf die Uhr nicht wieder starten.
         } else {
             isFinished = false
             finishedElapsedSeconds = nil
+        }
+        // Die eingefrorene Zeit zusammen mit dem Haekchen speichern: `init` braucht sie bei "Training fortsetzen".
+        session.finishTimeSeconds = finishedElapsedSeconds
+        // Fehler sichtbar machen, die bereits abgehakte Runde
+        // aber NICHT zurueckdrehen (real geschafft, siehe AMRAPs
+        // `completeRound()`-Begruendung).
+        do {
+            try modelContext.save()
+        } catch {
+            showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
         syncBackground()
     }
