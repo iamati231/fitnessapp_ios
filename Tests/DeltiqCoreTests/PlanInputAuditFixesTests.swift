@@ -34,6 +34,26 @@ final class PlanInputAuditFixesTests: XCTestCase {
         XCTAssertEqual(refreshed.equipmentPreferences, stored.equipmentPreferences)
     }
 
+    /// `PlanGeneratorInstantiator.build` haelt am gespeicherten Input das Profil fest, gegen das gebaut wurde. Dabei
+    /// ging durch einen feldweisen Neuaufbau der Schwerpunkt verloren - "Neu rechnen" rechnete dann ausgewogen.
+    func testStampingAnEquipmentProfileKeepsEveryOtherField() {
+        // Jedes Feld abweichend vom Default, sonst faellt sein Verlust nicht auf. `.kettlebell` ohne Pool, weil
+        // `withEquipmentProfile` genau das bei `gymFull` umschreibt - hier muss die Art des Nutzers stehen bleiben.
+        func fullInput(profile: UserEquipmentProfile?) -> PlanGeneratorInput {
+            PlanGeneratorInput(
+                selections: [PlanGeneratorTypeSelection(kind: .kettlebell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)],
+                equipmentPreferences: [.kettlebell], usesFixedWeekdays: true, fixedWeekdays: [2, 4, 6],
+                trainingGoal: .strength, baselineBands: .conservative, equipmentProfile: profile,
+                experienceTrack: .returner, firstWeekIntensity: .veryEasy, activeRecoveryDays: 2, trainingFocus: .lowerBody
+            )
+        }
+
+        let stamped = fullInput(profile: nil).stampingEquipmentProfile(.gymFull)
+
+        XCTAssertEqual(stamped.trainingFocus, .lowerBody)
+        XCTAssertEqual(stamped, fullInput(profile: .gymFull))
+    }
+
     func testAnUntestedUserKeepsTheStoredConservativeBandsOnRecalculation() {
         // Kein gespeicherter Start-Check im Profil -> der Aufrufer uebergibt nil.
         let stored = input(bands: .conservative)
