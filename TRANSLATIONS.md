@@ -1,6 +1,6 @@
 # Deltiq — Translation Source-of-Truth
 
-**Gesamt: 2537 Keys im String Catalog + 0 noch hartkodierte Strings im Code.**
+**Gesamt: 2541 Keys im String Catalog + 0 noch hartkodierte Strings im Code.**
 
 ## Coverage-Status (Catalog)
 
@@ -2245,10 +2245,14 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | `pr.previousShort` | vorher | prev | önceki |
 | `pr.volumeSuffix` | kg-Vol | kg-vol | kg-hac |
 
-## `profile.*`  (100 Keys)
+## `profile.*`  (104 Keys)
 
 | Key | Deutsch (DE) | English (EN) | Türkçe (TR) |
 |---|---|---|---|
+| `profile.baseline.footer` | Neue Pläne richten sich danach. Gespeicherte Pläne ändern sich erst mit „Neu rechnen“. | New plans take it into account. Saved plans only change when you tap “Recalculate”. | Yeni planlar buna göre hazırlanır. Kayıtlı planlar ancak “Yeniden Hesapla” ile değişir. |
+| `profile.baseline.status.missing` | Noch nicht gemacht | Not done yet | Henüz yapılmadı |
+| `profile.baseline.status.recorded` | Erfasst am %@ | Recorded on %@ | %@ tarihinde kaydedildi |
+| `profile.baseline.status.redo` | Bitte neu machen | Please redo it | Lütfen tekrar yap |
 | `profile.body.heightPlaceholder` | z.B. 180 | e.g. 180 | örn. 180 |
 | `profile.bodyData.goalWeight.label.lbs` | Zielgewicht (lbs, optional) | Goal Weight (lbs, optional) | Hedef Kilo (lbs, opsiyonel) |
 | `profile.bodyData.summary.footer` | Größe, aktuelles Gewicht und Zielgewicht an einem Ort. | Height, current weight and goal weight in one place. | Boy, güncel kilo ve hedef kilo tek yerde. |

@@ -35,6 +35,11 @@ public struct ProfileEditorView: View {
     @State private var showingBodyDataEditor = false
     @State private var showingTrainingLocationEditor = false
 
+    /// Gesetzt, solange der Start-Check offen ist (Wert = gewaehlter Einstieg).
+    @State private var startCheckEntry: BaselineCheckFlowView.EntryMode?
+    @State private var showingStartCheckChoice = false
+    @State private var startCheckSaveFailed = false
+
     @Query(sort: \BodyMeasurement.date, order: .reverse)
     private var bodyMeasurements: [BodyMeasurement]
 
@@ -62,6 +67,7 @@ public struct ProfileEditorView: View {
                 personCard
                 bodyDataCard
                 trainingLocationCard
+                startCheckCard
                 weeklyGoalCard
                 coachingCard
                 healthCard
@@ -429,6 +435,103 @@ public struct ProfileEditorView: View {
         }
         let isBodyweightOnly = EquipmentItem.allCases.allSatisfy { profile.equipmentProfile.availability(for: $0) == .unavailable }
         return String(localized: isBodyweightOnly ? "profile.equipment.status.bodyweightOnly" : "profile.equipment.status.confirmed", bundle: .module)
+    }
+
+    // MARK: - Start-Check
+
+    /// Nachholen oder Korrigieren des Start-Checks aus dem Onboarding.
+    private var startCheckCard: some View {
+        DeltiqSection(String(localized: "baseline.flow.title", bundle: .module).uppercased()) {
+            DeltiqRow(
+                icon: "checklist",
+                label: String(localized: "baseline.flow.title", bundle: .module),
+                value: startCheckStatusText,
+                showsChevron: true,
+                showsDivider: false
+            ) {
+                openStartCheck()
+            }
+            if startCheckSaveFailed {
+                Text("day.editor.save.failed", bundle: .module)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.Deltiq.error)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 4)
+            }
+            hintRow(String(localized: "profile.baseline.footer", bundle: .module))
+        }
+        .confirmationDialog(
+            Text("baseline.flow.title", bundle: .module),
+            isPresented: $showingStartCheckChoice,
+            titleVisibility: .visible
+        ) {
+            Button {
+                startCheckEntry = .guidedTest
+            } label: {
+                Text("baseline.step.cta.test", bundle: .module)
+            }
+            Button {
+                startCheckEntry = .selfAssessment
+            } label: {
+                Text("baseline.step.cta.selfAssess", bundle: .module)
+            }
+            Button(role: .cancel) {} label: {
+                Text("common.cancel", bundle: .module)
+            }
+        }
+        .sheet(item: $startCheckEntry) { entry in
+            BaselineCheckFlowView(
+                entryMode: entry,
+                goal: profile.trainingGoal,
+                equipmentPreferences: EquipmentPlanningResolver.resolve(
+                    environment: profile.environment,
+                    individualProfile: profile.equipmentProfile,
+                    confirmedComplete: profile.equipmentProfileConfirmedComplete
+                ).builderEquipmentPreferences,
+                isRecheck: true
+            ) { result in
+                if let result {
+                    saveStartCheck(result)
+                }
+            }
+        }
+    }
+
+    private var startCheckStatusText: String {
+        switch BaselineRecheck.status(of: profile.baselineAssessment) {
+        case .missing:
+            return String(localized: "profile.baseline.status.missing", bundle: .module)
+        case .recorded(let date):
+            return String(
+                format: String(localized: "profile.baseline.status.recorded", bundle: .module),
+                date.formatted(date: .numeric, time: .omitted)
+            )
+        case .needsRedo:
+            return String(localized: "profile.baseline.status.redo", bundle: .module)
+        }
+    }
+
+    /// Wie im Onboarding: Erfahrene gehen direkt zur Selbsteinschaetzung, alle anderen waehlen den Weg.
+    private func openStartCheck() {
+        startCheckSaveFailed = false
+        if BaselineRecheck.offersGuidedTest(for: profile.experienceTrack) {
+            showingStartCheckChoice = true
+        } else {
+            startCheckEntry = .selfAssessment
+        }
+    }
+
+    /// Speichert sofort und stellt bei Fehlschlag den alten Check wieder her (wie `BodyDataEditorView.save()`).
+    /// Gespeicherte Plaene bleiben stehen, bis jemand "Neu rechnen" waehlt.
+    private func saveStartCheck(_ result: BaselineAssessment) {
+        let previous = profile.baselineAssessment
+        profile.baselineAssessment = BaselineRecheck.keepingFirstWeekWish(of: previous, in: result)
+        do {
+            try modelContext.save()
+        } catch {
+            profile.baselineAssessment = previous
+            startCheckSaveFailed = true
+        }
     }
 
     /// Wochenziel für den Trainings-Streak. Stepper 1-7 —
