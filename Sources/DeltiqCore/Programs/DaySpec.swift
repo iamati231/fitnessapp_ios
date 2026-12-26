@@ -121,4 +121,22 @@ extension DaySpec {
             enduranceSportKind: enduranceSportKind
         )
     }
+
+    /// Kopie unter anderem Titel, sonst unveraendert.
+    func renamed(_ newName: String, localizationKey newKey: String) -> DaySpec {
+        DaySpec(
+            name: newName, localizationKey: newKey, type: type,
+            sequenceIndex: sequenceIndex, exercises: exercises,
+            timeFormat: timeFormat, timeCapMinutes: timeCapMinutes,
+            circuitRounds: circuitRounds, circuitRestSeconds: circuitRestSeconds,
+            circuitMode: circuitMode,
+            enduranceWarmupDurationSeconds: enduranceWarmupDurationSeconds,
+            enduranceCooldownDurationSeconds: enduranceCooldownDurationSeconds,
+            enduranceIntervalRounds: enduranceIntervalRounds,
+            enduranceWorkDurationSeconds: enduranceWorkDurationSeconds,
+            enduranceWorkDistanceKm: enduranceWorkDistanceKm,
+            enduranceRestDurationSeconds: enduranceRestDurationSeconds,
+            enduranceSportKind: enduranceSportKind
+        )
+    }
 }

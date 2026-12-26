@@ -2008,16 +2008,18 @@ public struct OnboardingView: View {
     /// (volle Tag-fuer-Tag-Uebungsliste, bewusst NICHT "kompakt"). Diese
     /// Zeile zeigt ALLE Trainingstage auf einen Blick, OHNE Uebungen — nur
     /// Tag-Nummer + Tagtyp (`DaySpec.displayName`, bereits lokalisiert). Nutzt
-    /// `template.days` (Basis-Variante) statt der equipment-aufgeloesten
+    /// `template.previewDays` (Basis-Variante) statt der equipment-aufgeloesten
     /// `ResolvedPlanSelection`: eine Substitution ersetzt ausschliesslich
     /// Uebungen INNERHALB eines Tages, nie dessen Typ/Reihenfolge — fuer eine
     /// reine Tagtyp-Vorschau macht das keinen Unterschied, spart hier aber den
-    /// vollen Substitutions-Resolve nur fuers Teaser-Rendering. `LazyVGrid`
+    /// vollen Substitutions-Resolve nur fuers Teaser-Rendering. Nur die Namen
+    /// entschaerfter Lauftage aendert der Start-Check. `LazyVGrid`
     /// statt horizontalem `ScrollView`, damit keine verschachtelte
     /// Scroll-Geste innerhalb des tappbaren Karten-`Button` entsteht.
     @ViewBuilder
     private func firstWeekPreview(_ template: ProgramTemplate) -> some View {
-        firstWeekPreview(days: template.days)
+        firstWeekPreview(days: template.previewDays(
+            for: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) }))
     }
 
     /// P0 Onboarding-Planempfehlung: dieselbe Tagesraster-Zeile fuer jede Tagesliste - Vorlage ODER erzeugter Plan.

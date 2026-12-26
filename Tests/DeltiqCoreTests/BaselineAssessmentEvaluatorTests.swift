@@ -77,8 +77,9 @@ final class BaselineAssessmentEvaluatorTests: XCTestCase {
 
     /// Modul-5-Audit: `nil` ("Sicherheitsfrage nie gestellt", z.B. Einstieg
     /// ueber "Selbst einschaetzen") darf NIE wie `.clear` behandelt werden —
-    /// fail-safe statt fail-open, exakt wie bei `.flagged` oben.
-    func testNilSafetyStatusForcesVeryLowEverywhereJustLikeFlagged() {
+    /// fail-safe statt fail-open, bei der Kraft exakt wie bei `.flagged` oben.
+    /// Bei der Ausdauer zaehlt die Cardio-Antwort (Nutzerentscheidung 2026-12-26).
+    func testNilSafetyStatusForcesVeryLowStrengthButKeepsTheCardioAnswer() {
         let assessment = makeAssessment(
             safetyStatus: nil,
             pushUp: PushUpAssessment(variant: .standard, cleanReps: 30),
@@ -92,7 +93,11 @@ final class BaselineAssessmentEvaluatorTests: XCTestCase {
         XCTAssertEqual(bands.legs, .veryLow)
         XCTAssertEqual(bands.pull, .veryLow)
         XCTAssertEqual(bands.core, .veryLow)
-        XCTAssertEqual(bands.cardio, .veryLow)
+        XCTAssertEqual(bands.cardio, .high)
+
+        let walkOnly = makeAssessment(safetyStatus: nil, cardio: CardioBaseline(answer: .canWalkBriskly10Min))
+        XCTAssertEqual(BaselineAssessmentEvaluator.evaluate(walkOnly).cardio, .veryLow)
+        XCTAssertEqual(BaselineAssessmentEvaluator.evaluate(makeAssessment(safetyStatus: nil)).cardio, .unknown)
     }
 
     // MARK: Test 4 — Ein niedriger Push-Score veraendert nur Push
