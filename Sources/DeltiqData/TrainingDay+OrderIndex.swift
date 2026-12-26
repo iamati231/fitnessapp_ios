@@ -18,11 +18,12 @@ extension TrainingDay {
         var ordered: [Exercise] = []
         for row in sorted where !ordered.contains(where: { $0 === row }) {
             guard let id = row.supersetId else { ordered.append(row); continue }
-            // Vom ersten bis zum letzten Mitglied. Der Ersatz eines Mitglieds gehoert nicht selbst zum Supersatz,
-            // bleibt aber, wo er dazwischen steht.
+            // Vom ersten bis zum letzten Mitglied. Der Ersatz eines Mitglieds (auch der Ersatz eines Ersatzes) gehoert
+            // nicht selbst zum Supersatz, bleibt aber, wo er dazwischen steht.
             let members = sorted.indices.filter { sorted[$0].supersetId == id }
-            ordered += sorted[members[0]...members[members.count - 1]].filter {
-                $0.supersetId == id || ($0.supersetId == nil && $0.swappedFromOriginal?.supersetId == id)
+            ordered += sorted[members[0]...members[members.count - 1]].filter { other in
+                other.supersetId == id || (other.supersetId == nil
+                    && sequence(first: other, next: { $0.swappedFromOriginal }).contains { $0.supersetId == id })
             }
         }
         var next = Int.min

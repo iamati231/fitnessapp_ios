@@ -772,6 +772,28 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2, 3])
     }
 
+    /// Gym -> Home-Gym -> ohne Equipment traegt der Platz zwei Ersatzzeilen hintereinander. Auch der Ersatz des
+    /// Ersatzes bleibt zwischen den Partnern, wenn am Tag etwas anderes zurueckkommt.
+    func testASubstituteOfASubstituteStaysBetweenItsPartners() throws {
+        let plan = makePlan(exercises: [("Push-Up", .bodyweight), ("Back Squat", .barbell), ("Plank", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Push-Up", "Back Squat", "Plank")
+        for env in [EnvironmentType.homeGym, .noEquipment] {
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: env, modelContext: context)
+            try context.save()
+        }
+        _ = makeArchivedExercise(name: "Dips", equipment: .bodyweight, in: plan)
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.count, 4)
+        XCTAssertEqual(rows.dropFirst().first?.swappedFromOriginal?.swappedFromOriginal?.name, "Back Squat")
+        XCTAssertEqual(rows.map(\.name).last, "Dips")
+    }
+
     /// Die zurueckgeholte Maschine traegt die Nummer der zweiten Supersatz-Zeile: sie rueckt hinter den Supersatz.
     func testAReturningRowDoesNotSplitASuperset() throws {
         let plan = makePlan(exercises: [("Weg", .bodyweight), ("Maschine", .machine),
