@@ -229,7 +229,7 @@ public struct ActiveWorkoutView: View {
             restTimerActivity.beginSession(
                 sessionKey: session.backgroundSessionKey,
                 workoutStartDate: session.startTime,
-                exerciseName: session.day?.displayName ?? "",
+                exerciseName: session.liveDay?.displayName ?? "",
                 setNumber: 1,
                 totalSets: 1,
                 texts: restTimerLiveTexts(setNumber: 1, totalSets: 1)
@@ -429,7 +429,7 @@ public struct ActiveWorkoutView: View {
     /// immer da und haengt am bereits existierenden Discard-Dialog.
     private var headerActions: [DeltiqHeaderAction] {
         var actions: [DeltiqHeaderAction] = []
-        if session.isAdHoc, let day = session.day, !day.activeExercises.isEmpty {
+        if session.isAdHoc, let day = session.liveDay, !day.activeExercises.isEmpty {
             actions.append(DeltiqHeaderAction(systemImage: "plus", accessibilityLabel: String(localized: "common.add", bundle: .module)) {
                 showingAdHocPicker = true
             })
@@ -515,7 +515,7 @@ public struct ActiveWorkoutView: View {
         // ohne diesen Ausschluss wuerde der leichteste, extra fuer
         // Erholung gedachte Tag im Plan faelschlich eine Verletzungs-
         // Warnung zeigen.
-        guard session.day?.localizationKey != ActiveRecoveryDay.localizationKey else { return false }
+        guard session.liveDay?.localizationKey != ActiveRecoveryDay.localizationKey else { return false }
         let cutoff = Calendar.current.date(byAdding: .hour, value: -24, to: Date()) ?? Date.distantPast
         let recentCardioTuples = recentSessions
             .filter { $0.isCompleted && !$0.isRestDay && $0.endTime >= cutoff }
@@ -745,7 +745,7 @@ public struct ActiveWorkoutView: View {
                 content: entry,
                 session: session,
                 current5kReferenceSeconds: nil,
-                isGeneratorPlan: (session.day?.plan?.generationSource).map { $0 != .manual } ?? false,
+                isGeneratorPlan: (session.liveDay?.plan?.generationSource).map { $0 != .manual } ?? false,
                 activeTimedSet: $activeTimedSet,
                 onSetLogged: { setIndex in
                     startRestTimer(for: exercise, entry: entry, setIndex: setIndex)
@@ -953,7 +953,7 @@ public struct ActiveWorkoutView: View {
     /// Übungsliste/-reihenfolge/-Rollenfilter bezieht (ersetzt die frühere,
     /// direkt live lesende Verwendung von `orderedExercises(in:)`).
     private var resolvedExercises: [ResolvedSessionExercise] {
-        guard let day = session.day else { return [] }
+        guard let day = session.liveDay else { return [] }
         let resolved: [ResolvedSessionExercise]
         switch session.contentSnapshotState {
         case .available(let snapshot):
@@ -1232,7 +1232,7 @@ public struct ActiveWorkoutView: View {
         let priorTotalSets = session.totalSets
         let priorTotalVolumeKg = session.totalVolumeKg
         let priorExerciseCount = session.exerciseCount
-        let priorSuggestedWeights = (session.day?.activeExercises ?? []).map { ($0, $0.suggestedWeight) }
+        let priorSuggestedWeights = (session.liveDay?.activeExercises ?? []).map { ($0, $0.suggestedWeight) }
         let priorInsertedIDs = Set(modelContext.insertedModelsArray.map(\.persistentModelID))
 
         // Ende und Dauer: live aufgezeichnet = Wanduhr; nachgetragen (z.B. ein Lauf,
@@ -1351,8 +1351,8 @@ public struct ActiveWorkoutView: View {
         // Ad-Hoc-Sessions schleppen einen ephemeren TrainingDay
         // mit sich — der muss bei Discard mit weg, sonst bleibt ein
         // verwaister Tag mit `plan: nil` im Store zurueck.
-        let adHocDay = session.isAdHoc ? session.day : nil
-        modelContext.delete(session)
+        let adHocDay = session.isAdHoc ? session.liveDay : nil
+        session.deleteWithLogs(in: modelContext)
         if let adHocDay {
             modelContext.delete(adHocDay)
         }
@@ -1373,7 +1373,7 @@ public struct ActiveWorkoutView: View {
     /// sobald der `day.activeExercises`-Array wieder non-empty ist —
     /// SwiftData reactivity macht den Rest.
     private func addAdHocExercise(from template: ExerciseTemplate) {
-        guard let day = session.day else { return }
+        guard let day = session.liveDay else { return }
         // Library-Base-Name (deutsche Anker-Form) statt
         // template.displayName. Begruendung siehe DayEditorView.addExercise.
         // Der locale-aware Display-Lookup laeuft beim Render-Pfad ueber die
@@ -1384,7 +1384,7 @@ public struct ActiveWorkoutView: View {
             // ueberlebt ein spaeteres Umbenennen der Vorlage.
             exerciseTemplateID: template.id,
             sets: (template.isCardio || template.isTimeBased) ? 1 : 3,
-            orderIndex: day.activeExercises.count,
+            orderIndex: nextAdHocOrderIndex(day),
             isCardio: template.isCardio,
             isTimeBased: template.isTimeBased,
             isCompound: template.isSystemCompound,
@@ -1423,12 +1423,19 @@ public struct ActiveWorkoutView: View {
         session.recomputeTotals(exerciseCount: resolvedExercises.count)
     }
 
+    /// Freie Positionsnummer, auch gegenueber dem Snapshot: ein gescheiterter Save beim
+    /// Hinzufuegen kann dort einen Eintrag ohne Uebung hinterlassen.
+    private func nextAdHocOrderIndex(_ day: TrainingDay) -> Int {
+        guard case .available(let snapshot) = session.contentSnapshotState else { return day.nextOrderIndex() }
+        return day.nextOrderIndex(alsoUsed: snapshot.exercises.map(\.orderIndex))
+    }
+
     /// Custom-Uebung im Ad-Hoc-Flow — analog zu `DayEditorView.addCustomExercise`.
     /// Legt ein neues `ExerciseTemplate` (`isCustom: true`) in der Library
     /// an, damit die Uebung beim naechsten Picker-Open auswaehlbar bleibt.
     private func addAdHocCustomExercise(_ draft: CustomExerciseDraft) {
         let trimmed = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let day = session.day else { return }
+        guard !trimmed.isEmpty, let day = session.liveDay else { return }
 
         let loadFactors = ExerciseTemplate.customLoadFactors(isCompound: draft.isCompound)
         let template = ExerciseTemplate(
@@ -1448,7 +1455,7 @@ public struct ActiveWorkoutView: View {
 
         let exercise = Exercise(
             name: trimmed,
-            orderIndex: day.activeExercises.count,
+            orderIndex: nextAdHocOrderIndex(day),
             isCompound: draft.isCompound,
             primaryMuscle: draft.primaryMuscle,
             equipment: draft.equipment,
@@ -1546,7 +1553,7 @@ public struct ActiveWorkoutView: View {
         // verwaist auf dem Lock-Screen stehen (siehe `discardWorkout()`,
         // das denselben Call schon fuer den expliziten Verwerfen-Pfad hat).
         restTimerActivity.endRestTimer(reason: .skipped)
-        let day = session.day
+        let day = session.liveDay
         modelContext.delete(session)
         if let day { modelContext.delete(day) }
         // Siehe discardWorkout() - .onDisappear hat

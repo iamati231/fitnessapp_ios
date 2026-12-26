@@ -713,15 +713,18 @@ public enum LibrarySeeder {
     /// Returns: Anzahl der reparierten Sessions.
     @discardableResult
     public static func backfillAdHocDayLocalizationIfNeeded(in context: ModelContext) -> Int {
-        let descriptor = FetchDescriptor<WorkoutSession>(
-            predicate: #Predicate { $0.isAdHoc == true }
+        // Von den Tagen aus, nicht von den Sessions: eine verwaiste Tag-Referenz wuerde hier bei
+        // jedem Start zum Absturz fuehren (Audit S1-01).
+        let descriptor = FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.localizationKey == nil }
         )
-        let sessions = (try? context.fetch(descriptor)) ?? []
+        let days = (try? context.fetch(descriptor)) ?? []
         var updated = 0
-        for session in sessions {
-            guard let day = session.day, day.localizationKey == nil else { continue }
-            if day.name == "Spontanes Workout" || day.name == "Spontanes Training" {
-                day.localizationKey = "session.adHoc.dayName"
+        for day in days where day.name == "Spontanes Workout" || day.name == "Spontanes Training" {
+            let sessions = day.sessions.filter(\.isAdHoc)
+            guard !sessions.isEmpty else { continue }
+            day.localizationKey = "session.adHoc.dayName"
+            for session in sessions {
                 session.dayName = nil
                 updated += 1
             }

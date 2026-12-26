@@ -539,8 +539,7 @@ public struct DashboardView: View {
                 // Datums-Stempel und Day-Name (Reihenfolge bleibt in
                 // EN/TR identisch — sicherheitshalber positional).
                 let stamp = open.startTime.formatted(.relative(presentation: .named))
-                let dayName = open.dayName
-                    ?? String(localized: "dashboard.openSession.dayName.unknown", bundle: .module)
+                let dayName = open.displayDayName
                 let template = String(localized: "dashboard.openSession.message.withInfo", bundle: .module)
                 Text(template
                         .replacingOccurrences(of: "%1$@", with: stamp)
@@ -1317,7 +1316,7 @@ public struct DashboardView: View {
             //   2. Sonst (kein Workout aktiv, oder aktiv auf einem anderen
             //      Plan) → Zeige den planmaessig naechsten Tag wie bisher.
             let runningDay: TrainingDay? = openSessions.first.flatMap { open in
-                guard let sessionDay = open.day,
+                guard let sessionDay = open.liveDay,
                       sessionDay.plan?.persistentModelID == plan.persistentModelID
                 else { return nil }
                 return sessionDay
@@ -1346,7 +1345,7 @@ public struct DashboardView: View {
             // statt live in den verschachtelten Closures weiter unten -
             // identischer Snapshot-Ansatz wie `PlanRowContent`
             // (PlansListView.swift).
-            let displayName = day.displayName
+            let displayName = day.planTitle
             let activeExerciseItems = PlanDayExerciseItem.makeList(from: day.activeExercises)
             let isCurrentlyRunning = runningDay != nil
             // Signature-Geruest 1.4: die Plan-Karte traegt die Hauptaussage
@@ -2350,13 +2349,12 @@ public struct DashboardView: View {
 
     /// Navigiert in die existing offene Session, OHNE eine neue zu erstellen.
     private func resumeSession(_ session: WorkoutSession, plan: TrainingPlan) {
-        navigation.workoutPath = NavigationPath()
-        navigation.workoutPath.append(plan)
-        if let day = session.day {
-            navigation.workoutPath.append(day)
+        navigation.showPlayer(for: session) { path in
+            path.append(plan)
+            if let day = session.liveDay {
+                path.append(day)
+            }
         }
-        navigation.workoutPath.append(ActiveSessionRoute(session: session))
-        navigation.selectedTab = .plan
     }
 
     /// Verwirft alle ANDEREN offenen Sessions + startet eine neue. Wird vom
@@ -2369,7 +2367,7 @@ public struct DashboardView: View {
         // verwaist auf dem Lock-Screen stehen.
         restTimerActivity.endRestTimer(reason: .skipped)
         for open in openSessions {
-            modelContext.delete(open)
+            open.deleteWithLogs(in: modelContext)
         }
         // Bei einem Fehlschlag
         // NICHT `pendingNewStart?()` ausfuehren - der User soll nicht
@@ -2414,13 +2412,11 @@ public struct DashboardView: View {
     /// Risiko, schliesst es aber nicht aus (eine liegengelassene offene
     /// Session kann beliebig lange bestehen bleiben).
     private func resumeAnyOpenFromConflict() {
-        guard let open = openSessions.first else { return }
-        let allPlans = (try? modelContext.fetch(FetchDescriptor<TrainingPlan>())) ?? []
-        let plan = Self.owningPlan(forSessionID: open.persistentModelID, in: allPlans) ?? activePlans.first
-        if let plan {
-            resumeSession(open, plan: plan)
-        }
         pendingNewStart = nil
+        guard let open = openSessions.first else { return }
+        // Audit S1-08: derselbe Weg wie die Resume-Tile. Ein fremder Plan unter einem
+        // spontanen Training liess dessen Tag beim Zurueckgehen loeschen.
+        resumeOpenSession(open)
     }
 
     // MARK: - DEL-215 Resume-Tile (spontane / planfremde offene Sessions)
@@ -2493,9 +2489,7 @@ public struct DashboardView: View {
         if let plan = Self.owningPlan(forSessionID: session.persistentModelID, in: allPlans) {
             resumeSession(session, plan: plan)
         } else {
-            navigation.workoutPath = NavigationPath()
-            navigation.workoutPath.append(ActiveSessionRoute(session: session))
-            navigation.selectedTab = .plan
+            navigation.showPlayer(for: session)
         }
     }
 

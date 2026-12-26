@@ -149,11 +149,10 @@ public enum TrainingDayContentSnapshotWriter {
         return true
     }
 
-    /// Gegenstück zu `recordAdHocExerciseAdded` — entfernt GENAU den
-    /// Eintrag, dessen `orderIndex` dem der übergebenen (noch nicht
-    /// gelöschten!) `Exercise` entspricht. Aufrufer übergibt die Übung VOR
-    /// dem eigentlichen `context.delete(exercise)`. Gleiche Guards wie
-    /// `recordAdHocExerciseAdded`.
+    /// Gegenstück zu `recordAdHocExerciseAdded` — entfernt GENAU EINEN
+    /// Eintrag zur übergebenen (noch nicht gelöschten!) `Exercise` (siehe `entryIndex(of:in:)`).
+    /// Aufrufer übergibt die Übung VOR dem eigentlichen `context.delete(exercise)`.
+    /// Gleiche Guards wie `recordAdHocExerciseAdded`.
     @discardableResult
     public static func recordAdHocExerciseRemoved(
         _ exercise: Exercise,
@@ -164,7 +163,8 @@ public enum TrainingDayContentSnapshotWriter {
               case .available(let existing) = session.contentSnapshotState
         else { return false }
 
-        let exercises = existing.exercises.filter { $0.orderIndex != exercise.orderIndex }
+        var exercises = existing.exercises
+        if let index = entryIndex(of: exercise, in: existing) { exercises.remove(at: index) }
         let updated = existing.withExercises(exercises)
         guard let json = updated.encodedJSON() else { return false }
 
@@ -185,8 +185,8 @@ public enum TrainingDayContentSnapshotWriter {
     /// denselben Editor auch für reguläre Plan-Übungen UND unabhängig von
     /// einer offenen Session öffnet; ein Aufruf von dort wäre exakt die
     /// verbotene "nachträgliche Vermischung mit externen Änderungen").
-    /// Ersetzt GENAU den Eintrag, dessen Identität (`instanceID`, Fallback
-    /// `orderIndex`) der übergebenen `Exercise` entspricht, durch ihre
+    /// Ersetzt GENAU den Eintrag zur übergebenen `Exercise` (siehe
+    /// `entryIndex(of:in:)`) durch ihre
     /// AKTUELLEN Feldwerte — liest nicht erneut den ganzen Live-Tag, kann
     /// also auch keine zwischenzeitliche externe Änderung an einer ANDEREN
     /// Übung aufnehmen. Gibt `false` zurück und ändert NICHTS bei denselben
@@ -201,15 +201,9 @@ public enum TrainingDayContentSnapshotWriter {
         in context: ModelContext
     ) -> Bool {
         guard !session.isCompleted, session.isAdHoc,
-              case .available(let existing) = session.contentSnapshotState
+              case .available(let existing) = session.contentSnapshotState,
+              let index = entryIndex(of: exercise, in: existing)
         else { return false }
-
-        guard let index = existing.exercises.firstIndex(where: { entry in
-            if let instanceID = entry.instanceID, let liveID = exercise.instanceID {
-                return instanceID == liveID
-            }
-            return entry.orderIndex == exercise.orderIndex
-        }) else { return false }
 
         var exercises = existing.exercises
         exercises[index] = snapshotEntry(for: exercise)
@@ -235,8 +229,8 @@ public enum TrainingDayContentSnapshotWriter {
     /// ausschließlich als Steuerelement auf der Karte DIESER laufenden
     /// Session. Deshalb — anders als `recordAdHocExercise…` — KEIN
     /// `session.isAdHoc`-Guard hier. Aktualisiert chirurgisch NUR das
-    /// `sets`-Feld des passenden Eintrags (Matching: `instanceID`, Fallback
-    /// `orderIndex`) — NICHT per vollem `snapshotEntry(for:)`-Rebuild, damit
+    /// `sets`-Feld des passenden Eintrags (siehe
+    /// `entryIndex(of:in:)`) — NICHT per vollem `snapshotEntry(for:)`-Rebuild, damit
     /// ein zwischenzeitlich auf einem ANDEREN Weg (DayEditorView) verändertes
     /// Feld derselben Übung nicht unbemerkt huckepack mit übernommen wird.
     /// Gibt `false` zurück und ändert NICHTS, wenn `session.isCompleted`,
@@ -249,15 +243,9 @@ public enum TrainingDayContentSnapshotWriter {
         context: ModelContext
     ) -> Bool {
         guard !session.isCompleted,
-              case .available(let existing) = session.contentSnapshotState
+              case .available(let existing) = session.contentSnapshotState,
+              let index = entryIndex(of: exercise, in: existing)
         else { return false }
-
-        guard let index = existing.exercises.firstIndex(where: { entry in
-            if let instanceID = entry.instanceID, let liveID = exercise.instanceID {
-                return instanceID == liveID
-            }
-            return entry.orderIndex == exercise.orderIndex
-        }) else { return false }
 
         var exercises = existing.exercises
         let entry = exercises[index]
@@ -341,6 +329,15 @@ public enum TrainingDayContentSnapshotWriter {
             return false
         }
         return true
+    }
+
+    /// Eintrag zur Live-Übung, siehe `TrainingDayContentSnapshot.entryIndex`.
+    private static func entryIndex(of exercise: Exercise, in snapshot: TrainingDayContentSnapshot) -> Int? {
+        snapshot.entryIndex(
+            instanceID: exercise.instanceID,
+            exerciseTemplateID: exercise.exerciseTemplateID,
+            orderIndex: exercise.orderIndex
+        )
     }
 
     /// Reihenfolge wie `TrainingDay.currentContentFingerprint`

@@ -50,6 +50,9 @@ struct CircuitPlayerView: View {
     /// gleichzeitig gilt.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Audit Z4-01: nach dem Speichern liegt die Summary ueber dem Player - Takt, App-Status
+    /// und Live-Activity-Knoepfe duerfen dann nichts mehr veraendern.
+    @State private var hasSaved = false
     /// Review-Fix 3: siehe `AMRAPPlayerView.relayBridge`
     /// (TimedWorkoutPlayerView.swift) - identisches Muster.
     @State private var relayBridge = WorkoutIntentRelayBridge()
@@ -84,9 +87,9 @@ struct CircuitPlayerView: View {
     /// `AMRAPPlayerView.init` - "Training fortsetzen" erzeugt eine
     /// komplett neue View-Instanz fuer dieselbe Session, jedes `@State`
     /// faellt auf seinen Default zurueck. `session.circuitRoundsCompleted`
-    /// ist `nil`, bis `finishPreroll()` es beim ALLERERSTEN echten Start auf
-    /// 0 setzt - ein Nicht-nil-Wert beweist also "Vorlauf schon
-    /// durchlaufen". Stellt zusaetzlich wieder her, ob gerade eine Pause
+    /// ist `nil` bis zum ALLERERSTEN echten Start (`finishPreroll`, bei
+    /// Vorlauf "Aus" `startWithoutPrerollIfNeeded`) - ein Nicht-nil-Wert
+    /// beweist also "schon gestartet". Stellt zusaetzlich wieder her, ob gerade eine Pause
     /// lief (`circuitRestEndDate`) und welche Uebungen der laufenden Runde
     /// schon abgehakt waren (`circuitCurrentRoundCheckedRaw`).
     init(session: WorkoutSession) {
@@ -96,6 +99,13 @@ struct CircuitPlayerView: View {
             prerollTotal = 0
             _prerollRemaining = State(initialValue: 0)
             return
+        }
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
+        if session.circuitRoundsCompleted != nil || storedPrerollSeconds() == 0 {
+            // Audit S6-01: ohne den gespeicherten Stand zaehlten beendete Pausen wieder mit.
+            let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
+            _pauseOffset = State(initialValue: pause.offset)
+            _pauseStart = State(initialValue: pause.since)
         }
         if let existingRounds = session.circuitRoundsCompleted {
             prerollTotal = 0
@@ -131,6 +141,12 @@ struct CircuitPlayerView: View {
             prerollTotal = stored
             _prerollRemaining = State(initialValue: stored)
         }
+    }
+
+    /// Audit S6-01: nach jeder Aenderung an `pauseStart`/`pauseOffset` rufen, sonst geht der
+    /// Pausenstand mit dem Player verloren.
+    private func storePause() {
+        WorkoutPauseStore.save(.init(offset: pauseOffset, since: pauseStart), sessionStart: session.startTime)
     }
 
     internal var isSessionStillValid: Bool { session.modelContext != nil }
@@ -184,7 +200,7 @@ struct CircuitPlayerView: View {
     /// Statisch, damit `init` sie vor dem Setzen aller Stored Properties
     /// aufrufen kann (`self.resolvedExercises` wäre dort nicht erlaubt).
     private static func resolvedExercises(for session: WorkoutSession) -> [(entry: TrainingDayContentSnapshot.ExerciseEntry, exercise: Exercise)] {
-        guard let day = session.day else { return [] }
+        guard let day = session.liveDay else { return [] }
         switch session.contentSnapshotState {
         case .available(let snapshot):
             return SessionContentResolver.resolve(snapshot: snapshot, liveExercises: day.activeExercises)
@@ -271,11 +287,13 @@ struct CircuitPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            guard !hasSaved else { return }
             relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 startBackground()
             }
         }
@@ -297,6 +315,7 @@ struct CircuitPlayerView: View {
             handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
+            guard !hasSaved else { return }
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
                 if prerollRemaining == 0 {
@@ -332,7 +351,7 @@ struct CircuitPlayerView: View {
         // Hintergrund statt bis zum naechsten Tick zu warten - gleiches
         // Muster wie bei den anderen drei Playern.
         .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
+            guard newPhase == .active, !hasSaved else { return }
             // Live-Activity-Pause-Feature: wie bei AMRAP - der Pausen-Check
             // bleibt waehrend einer laufenden Pause aus (kann laut Zirkel-
             // Design ohnehin nur in der Arbeitsphase gelten, `remainingRest-
@@ -524,6 +543,7 @@ struct CircuitPlayerView: View {
         // das Menu ist auch waehrend des Vorlaufs aktiv, der echte Lauf hat
         // dann aber noch nicht begonnen.
         guard prerollRemaining == 0 else { return }
+        guard !hasSaved else { return }
         session.circuitRoundsCompleted = roundsCompleted
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .circuit
@@ -534,6 +554,8 @@ struct CircuitPlayerView: View {
             pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        } else {
+            hasSaved = true
         }
     }
 
@@ -547,6 +569,14 @@ struct CircuitPlayerView: View {
             saveErrorMessage: $saveErrorMessage,
             markStarted: { session.circuitRoundsCompleted = 0 },
             afterSave: { startBackground() }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.circuitRoundsCompleted == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.circuitRoundsCompleted = 0 }
         )
     }
 
@@ -610,15 +640,18 @@ struct CircuitPlayerView: View {
     /// Skip-Rest-Funktion `endRest()` auf.
     @MainActor
     private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        guard !hasSaved else { return }
         switch cmd {
         case .pause:
             guard pauseStart == nil, prerollRemaining == 0, !isFinished, restEndDate == nil else { return }
             pauseStart = Date()
+            storePause()
             syncBackground()
         case .resume:
             guard let start = pauseStart else { return }
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
+            storePause()
             syncBackground()
         case .skipPhase:
             // Das Widget zeigt den Skip-Knopf nur waehrend `.rest`; ein
@@ -685,6 +718,7 @@ struct CircuitPlayerView: View {
         if let start = pauseStart {
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
+            storePause()
         }
         roundsCompleted += 1
         session.circuitRoundsCompleted = roundsCompleted

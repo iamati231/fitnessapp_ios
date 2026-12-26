@@ -302,6 +302,137 @@ final class TrainingDayContentSnapshotWriterTests: XCTestCase {
         XCTAssertEqual(snapshot.exercises.first?.orderIndex, 1, "der zweite (ebenfalls 'Bankdrücken') bleibt erhalten")
     }
 
+    /// Audit S5-05: zwei Uebungen mit derselben Positionsnummer (Bestand) duerfen beim
+    /// Entfernen nicht beide aus dem Snapshot fallen.
+    func testRemovingOneOfTwoExercisesWithTheSameOrderIndexKeepsTheOther() throws {
+        let fixture = try makeFixture(exerciseCount: 0)
+        fixture.session.isAdHoc = true
+        let context = fixture.context
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
+
+        let first = Exercise(name: "Bench Press", orderIndex: 1, day: fixture.day)
+        let second = Exercise(name: "Squat", orderIndex: 1, day: fixture.day)
+        context.insert(first)
+        context.insert(second)
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(first, to: fixture.session, in: context))
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(second, to: fixture.session, in: context))
+
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseRemoved(first, from: fixture.session, in: context))
+
+        guard case .available(let snapshot) = fixture.session.contentSnapshotState else {
+            return XCTFail("Snapshot muss weiterhin lesbar sein")
+        }
+        XCTAssertEqual(snapshot.exercises.map(\.instanceID), [second.instanceID])
+    }
+
+    /// Nach einem Backup-Restore traegt der Snapshot noch die alten Kennungen.
+    func testRemovingAfterARestoreFallsBackToTemplateAndPosition() throws {
+        let fixture = try makeFixture(exerciseCount: 0)
+        fixture.session.isAdHoc = true
+        let context = fixture.context
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
+
+        let templateID = UUID()
+        let exercise = Exercise(name: "Bench Press", exerciseTemplateID: templateID, orderIndex: 0, day: fixture.day)
+        context.insert(exercise)
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(exercise, to: fixture.session, in: context))
+
+        exercise.instanceID = UUID()
+        try context.save()
+
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseRemoved(exercise, from: fixture.session, in: context))
+
+        guard case .available(let snapshot) = fixture.session.contentSnapshotState else {
+            return XCTFail("Snapshot muss weiterhin lesbar sein")
+        }
+        XCTAssertTrue(snapshot.exercises.isEmpty)
+    }
+
+    /// Nach einem Backup-Restore traegt der Snapshot noch die alten Kennungen.
+    func testRecordSetCountChangeAfterARestoreFallsBackToTemplateAndPosition() throws {
+        let fixture = try makeFixture(exerciseCount: 1)
+        let context = fixture.context
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
+
+        let exercise = fixture.day.activeExercises[0]
+        exercise.instanceID = UUID()
+        exercise.sets += 1
+        try context.save()
+
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordSetCountChange(for: exercise, in: fixture.session, context: context))
+
+        guard case .available(let snapshot) = fixture.session.contentSnapshotState else {
+            return XCTFail("Snapshot muss weiterhin lesbar sein")
+        }
+        XCTAssertEqual(snapshot.exercises.first?.sets, exercise.sets)
+    }
+
+    func testRecordAdHocExerciseEditedAfterARestoreFallsBackToTemplateAndPosition() throws {
+        let fixture = try makeFixture(exerciseCount: 0)
+        fixture.session.isAdHoc = true
+        let context = fixture.context
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
+
+        let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), sets: 3, orderIndex: 0, day: fixture.day)
+        context.insert(exercise)
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(exercise, to: fixture.session, in: context))
+
+        exercise.instanceID = UUID()
+        exercise.sets = 5
+        try context.save()
+
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseEdited(exercise, within: fixture.session, in: context))
+
+        guard case .available(let snapshot) = fixture.session.contentSnapshotState else {
+            return XCTFail("Snapshot muss weiterhin lesbar sein")
+        }
+        XCTAssertEqual(snapshot.exercises.map(\.sets), [5])
+        XCTAssertEqual(snapshot.exercises.map(\.instanceID), [exercise.instanceID])
+    }
+
+    /// Altbestand ohne Kennung: allein die Position, auch wenn die Vorlage seither neu zugeordnet wurde.
+    func testRemovingAnExerciseWithoutInstanceIDMatchesByPosition() throws {
+        let fixture = try makeFixture(exerciseCount: 0)
+        fixture.session.isAdHoc = true
+        let context = fixture.context
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: fixture.session, in: context))
+
+        let exercise = Exercise(name: "Bench Press", exerciseTemplateID: UUID(), orderIndex: 0, day: fixture.day)
+        exercise.instanceID = nil
+        context.insert(exercise)
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseAdded(exercise, to: fixture.session, in: context))
+
+        exercise.exerciseTemplateID = UUID()
+        try context.save()
+
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.recordAdHocExerciseRemoved(exercise, from: fixture.session, in: context))
+
+        guard case .available(let snapshot) = fixture.session.contentSnapshotState else {
+            return XCTFail("Snapshot muss weiterhin lesbar sein")
+        }
+        XCTAssertTrue(snapshot.exercises.isEmpty)
+    }
+
+    /// Audit S5-05: nach dem Entfernen aus der Mitte ist die Anzahl keine freie Nummer.
+    func testNextOrderIndexSkipsNumbersThatAreTaken() throws {
+        let fixture = try makeFixture(exerciseCount: 2)
+        let context = fixture.context
+        context.delete(try XCTUnwrap(fixture.day.exercises.first { $0.orderIndex == 0 }))
+        try context.save()
+
+        XCTAssertEqual(fixture.day.nextOrderIndex(), 2)
+        XCTAssertEqual(fixture.day.nextOrderIndex(alsoUsed: [4]), 5)
+    }
+
     // MARK: - Explizite In-Session-Änderung ("+ Satz" auf der Karte, JEDE Session)
 
     /// Anders als `recordAdHocExercise*` gilt `recordSetCountChange` auch

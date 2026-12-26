@@ -118,7 +118,7 @@ func finishTimedSession(
     // extern veränderten Live-Tag — gleiches Prinzip wie
     // `ActiveWorkoutView.finishWorkout`s `resolvedExercises.count`.
     session.exerciseCount = {
-        guard let day = session.day else { return 0 }
+        guard let day = session.liveDay else { return 0 }
         switch session.contentSnapshotState {
         case .available(let snapshot):
             return SessionContentResolver.resolve(snapshot: snapshot, liveExercises: day.activeExercises)
@@ -147,6 +147,7 @@ func finishTimedSession(
     } catch {
         return false
     }
+    WorkoutPauseStore.clear(sessionStart: session.startTime)
 
     // pushLive/Celebration sind externe, nicht
     // wiederholbare Seiteneffekte - muessen NACH dem erfolgreichen Save
@@ -188,7 +189,8 @@ func finishTimedSession(
 @MainActor
 @discardableResult
 func discardTimedSession(_ session: WorkoutSession, modelContext: ModelContext, dismiss: DismissAction) -> Bool {
-    let orphanedAdHocDay = session.isAdHoc ? session.day : nil
+    let orphanedAdHocDay = session.isAdHoc ? session.liveDay : nil
+    let sessionStart = session.startTime
     modelContext.delete(session)
     if let orphanedAdHocDay {
         modelContext.delete(orphanedAdHocDay)
@@ -202,6 +204,7 @@ func discardTimedSession(_ session: WorkoutSession, modelContext: ModelContext, 
     } catch {
         return false
     }
+    WorkoutPauseStore.clear(sessionStart: sessionStart)
     dismiss()
     return true
 }
@@ -242,6 +245,24 @@ func finishTimedWorkoutPreroll(
     }
     playPrerollTone(remaining: 0, enabled: timerSoundEnabled)
     afterSave()
+}
+
+/// Gegenstueck fuer Vorlauf "Aus" (`finishPreroll` laeuft dann nie): nur den "schon gestartet"-Marker setzen
+/// und speichern. `startTime` bleibt stehen - sie ist der Schluessel im `WorkoutPauseStore`, und ein laufendes
+/// Training darf seine Uhr nicht verlieren.
+@available(iOS 17.0, macOS 14.0, *)
+@MainActor
+func storeTimedWorkoutStartMarker(
+    modelContext: ModelContext,
+    saveErrorMessage: Binding<String?>,
+    markStarted: () -> Void
+) {
+    markStarted()
+    do {
+        try modelContext.save()
+    } catch {
+        showTimedWorkoutSaveErrorToast(saveErrorMessage)
+    }
 }
 
 /// Gemeinsamer Toast-Helper fuer
@@ -663,6 +684,9 @@ private struct AMRAPPlayerView: View {
     /// zu frueh erreicht und die Live Activity liefe der In-App-Anzeige voraus.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Audit Z4-01: nach dem Speichern liegt die Summary ueber dem Player - Takt, App-Status
+    /// und Live-Activity-Knoepfe duerfen dann nichts mehr veraendern.
+    @State private var hasSaved = false
     /// Review-Fix 3: eigenes Objekt statt eines rohen `.task {}`, siehe
     /// `WorkoutIntentRelayBridge`-Doku - haengt wie `background` an der
     /// Lebensdauer des Players, nicht an der Sichtbarkeit.
@@ -710,10 +734,10 @@ private struct AMRAPPlayerView: View {
     /// Vorlauf fing deshalb von neuem an UND `finishPreroll()` haette
     /// `session.startTime` ein zweites Mal auf "jetzt" gesetzt (die bereits
     /// verstrichene Cap-Zeit waere verschluckt worden).
-    /// `session.roundsCompleted` ist `nil`, bis `finishPreroll()` es beim
-    /// ALLERERSTEN echten Start auf 0 setzt (siehe dort) - ein Nicht-nil-Wert
-    /// beweist also zuverlaessig "diese Session hat den Vorlauf schon einmal
-    /// durchlaufen", ganz ohne neues Schema-Feld. Vorlauf wird in diesem
+    /// `session.roundsCompleted` ist `nil` bis zum ALLERERSTEN echten Start
+    /// (`finishPreroll`, bei Vorlauf "Aus" `startWithoutPrerollIfNeeded`) - ein
+    /// Nicht-nil-Wert beweist also zuverlaessig "diese Session hat schon
+    /// begonnen", ganz ohne neues Schema-Feld. Vorlauf wird in diesem
     /// Fall komplett uebersprungen, `roundsCompleted` aus der Session
     /// wiederhergestellt.
     init(session: WorkoutSession) {
@@ -724,6 +748,13 @@ private struct AMRAPPlayerView: View {
             _prerollRemaining = State(initialValue: 0)
             return
         }
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
+        if session.roundsCompleted != nil || storedPrerollSeconds() == 0 {
+            // Audit S6-01: ohne den gespeicherten Stand zaehlten beendete Pausen wieder mit.
+            let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
+            _pauseOffset = State(initialValue: pause.offset)
+            _pauseStart = State(initialValue: pause.since)
+        }
         if let existingRounds = session.roundsCompleted {
             prerollTotal = 0
             _prerollRemaining = State(initialValue: 0)
@@ -733,6 +764,12 @@ private struct AMRAPPlayerView: View {
             prerollTotal = stored
             _prerollRemaining = State(initialValue: stored)
         }
+    }
+
+    /// Audit S6-01: nach jeder Aenderung an `pauseStart`/`pauseOffset` rufen, sonst geht der
+    /// Pausenstand mit dem Player verloren.
+    private func storePause() {
+        WorkoutPauseStore.save(.init(offset: pauseOffset, since: pauseStart), sessionStart: session.startTime)
     }
 
     private var isSessionStillValid: Bool { session.modelContext != nil }
@@ -749,7 +786,7 @@ private struct AMRAPPlayerView: View {
     /// Übung, es gibt also keinen "neu loggen"-Fall, der eine sichtbare
     /// Markierung bräuchte.
     private var resolvedExercises: [(entry: TrainingDayContentSnapshot.ExerciseEntry, exercise: Exercise)] {
-        guard let day = session.day else { return [] }
+        guard let day = session.liveDay else { return [] }
         switch session.contentSnapshotState {
         case .available(let snapshot):
             return SessionContentResolver.resolve(snapshot: snapshot, liveExercises: day.activeExercises)
@@ -933,11 +970,13 @@ private struct AMRAPPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            guard !hasSaved else { return }
             relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 startBackground()
             }
         }
@@ -959,6 +998,7 @@ private struct AMRAPPlayerView: View {
             handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
+            guard !hasSaved else { return }
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
                 if prerollRemaining == 0 {
@@ -983,7 +1023,7 @@ private struct AMRAPPlayerView: View {
         // ist schon korrekt (Wanduhr-basiert), es geht nur darum, `isFinished`
         // nicht erst mit bis zu 1s Verzoegerung nachzuziehen.
         .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
+            guard newPhase == .active, !hasSaved else { return }
             // Live-Activity-Pause-Feature: die Checks bleiben waehrend der
             // Pause aus (sie koennten sonst faelschlich "fertig" auswerten,
             // siehe `onReceive(tick)`) - der Resend selbst bleibt aber immer
@@ -1061,6 +1101,7 @@ private struct AMRAPPlayerView: View {
         // Audit-Fix Modul 20: das Menu ist auch waehrend des Vorlaufs aktiv,
         // finishPreroll() hat den echten Start dann aber noch nicht gesetzt.
         guard prerollRemaining == 0 else { return }
+        guard !hasSaved else { return }
         session.roundsCompleted = roundsCompleted
         session.partialReps = partialReps
         session.partialRepsExerciseName = partialReps > 0 ? partialRepsExercise?.displayName : nil
@@ -1074,6 +1115,8 @@ private struct AMRAPPlayerView: View {
             pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        } else {
+            hasSaved = true
         }
     }
 
@@ -1092,6 +1135,14 @@ private struct AMRAPPlayerView: View {
             saveErrorMessage: $saveErrorMessage,
             markStarted: { session.roundsCompleted = 0 },
             afterSave: { startBackground() }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.roundsCompleted == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.roundsCompleted = 0 }
         )
     }
 
@@ -1148,6 +1199,7 @@ private struct AMRAPPlayerView: View {
     /// Hintergrund-Start).
     @MainActor
     private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        guard !hasSaved else { return }
         switch cmd {
         case .pause:
             // Waehrend des Vorlaufs gibt es noch keinen `session.startTime`-
@@ -1156,11 +1208,13 @@ private struct AMRAPPlayerView: View {
             // sollte dort laut Widget-Design (Task 4) gar nicht mehr erscheinen.
             guard pauseStart == nil, prerollRemaining == 0, !isFinished else { return }
             pauseStart = Date()
+            storePause()
             syncBackground()
         case .resume:
             guard let start = pauseStart else { return }
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
+            storePause()
             syncBackground()
         case .skipPhase:
             break   // Kein Phasenwechsel bei AMRAP - nur der Zirkel-Player kennt das.
@@ -1418,6 +1472,9 @@ private struct EMOMPlayerView: View {
     /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Audit Z4-01: nach dem Speichern liegt die Summary ueber dem Player - Takt, App-Status
+    /// und Live-Activity-Knoepfe duerfen dann nichts mehr veraendern.
+    @State private var hasSaved = false
     /// Review-Fix 3: siehe `AMRAPPlayerView.relayBridge` - identisches Muster.
     @State private var relayBridge = WorkoutIntentRelayBridge()
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
@@ -1442,9 +1499,10 @@ private struct EMOMPlayerView: View {
     /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem ("Training fortsetzen"
     /// erzeugt eine komplett neue View-Instanz fuer dieselbe Session),
-    /// identische Loesung. `session.completedMinuteCount` ist `nil`, bis
-    /// `finishPreroll()` es beim allerersten echten Start auf 0 setzt - ein
-    /// Nicht-nil-Wert beweist also "Vorlauf schon durchlaufen".
+    /// identische Loesung. `session.completedMinuteCount` ist `nil` bis zum
+    /// allerersten echten Start (`finishPreroll`, bei Vorlauf "Aus"
+    /// `startWithoutPrerollIfNeeded`) - ein Nicht-nil-Wert beweist also "schon
+    /// gestartet".
     /// Persistiert ist nur die ANZAHL, nicht welche konkreten Minuten
     /// abgehakt wurden - "die ersten N Minuten" rekonstruiert das bei der
     /// ueblichen sequentiellen Abhak-Reihenfolge exakt; bei uebersprungenen
@@ -1462,18 +1520,31 @@ private struct EMOMPlayerView: View {
             _prerollRemaining = State(initialValue: 0)
             return
         }
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
+        if session.completedMinuteCount != nil || storedPrerollSeconds() == 0 {
+            // Audit S6-01: gespeicherte Pausen zaehlen nicht zur laufenden Minute.
+            let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
+            _pauseOffset = State(initialValue: pause.offset)
+            _pauseStart = State(initialValue: pause.since)
+            let totalMinutesAtInit = max(1, session.contentSnapshotTimeCapMinutes ?? 12)
+            let elapsedAtInit = pause.elapsedSeconds(since: session.startTime)
+            _lastKnownMinute = State(initialValue: min(elapsedAtInit / 60 + 1, totalMinutesAtInit))
+        }
         if let existingCount = session.completedMinuteCount {
             prerollTotal = 0
             _prerollRemaining = State(initialValue: 0)
             _completedMinutes = State(initialValue: existingCount > 0 ? Set(1...existingCount) : [])
-            let totalMinutesAtInit = max(1, session.contentSnapshotTimeCapMinutes ?? 12)
-            let elapsedAtInit = max(0, Int(Date().timeIntervalSince(session.startTime)))
-            _lastKnownMinute = State(initialValue: min(elapsedAtInit / 60 + 1, totalMinutesAtInit))
         } else {
             let stored = storedPrerollSeconds()
             prerollTotal = stored
             _prerollRemaining = State(initialValue: stored)
         }
+    }
+
+    /// Audit S6-01: nach jeder Aenderung an `pauseStart`/`pauseOffset` rufen, sonst geht der
+    /// Pausenstand mit dem Player verloren.
+    private func storePause() {
+        WorkoutPauseStore.save(.init(offset: pauseOffset, since: pauseStart), sessionStart: session.startTime)
     }
 
     private var isSessionStillValid: Bool { session.modelContext != nil }
@@ -1484,7 +1555,7 @@ private struct EMOMPlayerView: View {
     /// extern geänderte Übungszahl würde sonst verschieben, WELCHE Übung in
     /// welcher Minute dran ist.
     private var resolvedExercises: [(entry: TrainingDayContentSnapshot.ExerciseEntry, exercise: Exercise)] {
-        guard let day = session.day else { return [] }
+        guard let day = session.liveDay else { return [] }
         switch session.contentSnapshotState {
         case .available(let snapshot):
             return SessionContentResolver.resolve(snapshot: snapshot, liveExercises: day.activeExercises)
@@ -1674,11 +1745,13 @@ private struct EMOMPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            guard !hasSaved else { return }
             relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 scheduleBackgroundSignals(audioRunning: startBackground())
             }
         }
@@ -1703,6 +1776,7 @@ private struct EMOMPlayerView: View {
             handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
+            guard !hasSaved else { return }
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
                 if prerollRemaining == 0 {
@@ -1741,6 +1815,7 @@ private struct EMOMPlayerView: View {
         // kurzen Hintergrund-Ausflugs nicht mit einem echten Live-Uebergang
         // verwechselt (siehe `wasBackgroundedSinceLastResync`).
         .onChange(of: scenePhase) { _, newPhase in
+            guard !hasSaved else { return }
             if newPhase == .background {
                 // Nur ohne Hintergrund-Audio kann eine Benachrichtigung den Ton schon
                 // gespielt haben - mit Audio gibt es keine, und der naechste Tick spielt
@@ -1850,6 +1925,7 @@ private struct EMOMPlayerView: View {
         // Audit-Fix Modul 20: das Menu ist auch waehrend des Vorlaufs aktiv,
         // finishPreroll() hat den echten Start dann aber noch nicht gesetzt.
         guard prerollRemaining == 0 else { return }
+        guard !hasSaved else { return }
         session.completedMinuteCount = completedMinutes.count
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .emom
@@ -1860,6 +1936,8 @@ private struct EMOMPlayerView: View {
             pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        } else {
+            hasSaved = true
         }
     }
 
@@ -1878,6 +1956,14 @@ private struct EMOMPlayerView: View {
             saveErrorMessage: $saveErrorMessage,
             markStarted: { session.completedMinuteCount = 0 },
             afterSave: { scheduleBackgroundSignals(audioRunning: startBackground()) }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.completedMinuteCount == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.completedMinuteCount = 0 }
         )
     }
 
@@ -1941,16 +2027,19 @@ private struct EMOMPlayerView: View {
     /// bei laufendem Hintergrund-Audio / deaktiviertem Ton ohnehin ein No-op.
     @MainActor
     private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        guard !hasSaved else { return }
         switch cmd {
         case .pause:
             guard pauseStart == nil, prerollRemaining == 0, !isFinished else { return }
             pauseStart = Date()
+            storePause()
             Task { await ReminderScheduler.cancelEMOMSignals() }
             syncBackground()
         case .resume:
             guard let start = pauseStart else { return }
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
+            storePause()
             scheduleBackgroundSignals(audioRunning: TimedWorkoutBackground.shared.isAudioRunning)
             syncBackground()
         case .skipPhase:
@@ -2164,6 +2253,9 @@ private struct ForTimePlayerView: View {
     /// `.pauseStart` fuer die volle Begruendung - identisches Muster.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Audit Z4-01: nach dem Speichern liegt die Summary ueber dem Player - Takt, App-Status
+    /// und Live-Activity-Knoepfe duerfen dann nichts mehr veraendern.
+    @State private var hasSaved = false
     /// Review-Fix 3: siehe `AMRAPPlayerView.relayBridge` - identisches Muster.
     @State private var relayBridge = WorkoutIntentRelayBridge()
     /// Hintergrund-Lauf (stilles Audio + Live Activity), siehe
@@ -2186,9 +2278,9 @@ private struct ForTimePlayerView: View {
 
     /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem, analoge Loesung.
-    /// `session.forTimeCheckedRoundsRaw` ist `nil`, bis `finishPreroll()`
-    /// es beim allerersten echten Start auf den "-"-Platzhalter setzt - ein
-    /// Nicht-nil-Wert beweist also "Vorlauf schon durchlaufen". Die Exercise-Liste wird
+    /// `session.forTimeCheckedRoundsRaw` ist `nil` bis zum allerersten echten
+    /// Start (`finishPreroll`, bei Vorlauf "Aus" `startWithoutPrerollIfNeeded`) -
+    /// ein Nicht-nil-Wert beweist also "schon gestartet". Die Exercise-Liste wird
     /// hier ueber den PARAMETER `session` (nicht `self`) berechnet, um
     /// `decodeCheckedRounds` aufrufen zu koennen, bevor alle Stored
     /// Properties gesetzt sind - `self.exercises` waere an dieser Stelle
@@ -2200,6 +2292,13 @@ private struct ForTimePlayerView: View {
             prerollTotal = 0
             _prerollRemaining = State(initialValue: 0)
             return
+        }
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
+        if session.forTimeCheckedRoundsRaw != nil || storedPrerollSeconds() == 0 {
+            // Audit S6-01: ohne den gespeicherten Stand zaehlten beendete Pausen wieder mit.
+            let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
+            _pauseOffset = State(initialValue: pause.offset)
+            _pauseStart = State(initialValue: pause.since)
         }
         if let raw = session.forTimeCheckedRoundsRaw {
             prerollTotal = 0
@@ -2215,6 +2314,12 @@ private struct ForTimePlayerView: View {
             prerollTotal = stored
             _prerollRemaining = State(initialValue: stored)
         }
+    }
+
+    /// Audit S6-01: nach jeder Aenderung an `pauseStart`/`pauseOffset` rufen, sonst geht der
+    /// Pausenstand mit dem Player verloren.
+    private func storePause() {
+        WorkoutPauseStore.save(.init(offset: pauseOffset, since: pauseStart), sessionStart: session.startTime)
     }
 
     private var isSessionStillValid: Bool { session.modelContext != nil }
@@ -2286,7 +2391,7 @@ private struct ForTimePlayerView: View {
     /// Wert nutzen, nicht den live ggf. durch externe Umsortierung
     /// verschobenen).
     private static func resolvedExercises(for session: WorkoutSession) -> [(entry: TrainingDayContentSnapshot.ExerciseEntry, exercise: Exercise)] {
-        guard let day = session.day else { return [] }
+        guard let day = session.liveDay else { return [] }
         switch session.contentSnapshotState {
         case .available(let snapshot):
             return SessionContentResolver.resolve(snapshot: snapshot, liveExercises: day.activeExercises)
@@ -2447,11 +2552,13 @@ private struct ForTimePlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            guard !hasSaved else { return }
             relayBridge.start()
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 startBackground()
             }
         }
@@ -2472,6 +2579,7 @@ private struct ForTimePlayerView: View {
             handleIntentCommand(cmd)
         }
         .onReceive(tick) { _ in
+            guard !hasSaved else { return }
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
                 if prerollRemaining == 0 {
@@ -2492,7 +2600,7 @@ private struct ForTimePlayerView: View {
         // Hintergrund statt bis zum naechsten Tick zu warten - gleiches
         // Muster wie bei AMRAP.
         .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
+            guard newPhase == .active, !hasSaved else { return }
             // Live-Activity-Pause-Feature: wie bei AMRAP - der Deckel-Check
             // bleibt waehrend der Pause aus, der Resend laeuft immer.
             if pauseStart == nil {
@@ -2571,6 +2679,7 @@ private struct ForTimePlayerView: View {
         // Audit-Fix Modul 20: das Menu ist auch waehrend des Vorlaufs aktiv,
         // finishPreroll() hat den echten Start dann aber noch nicht gesetzt.
         guard prerollRemaining == 0 else { return }
+        guard !hasSaved else { return }
         session.finishTimeSeconds = resultElapsedSeconds
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .forTime
@@ -2581,6 +2690,8 @@ private struct ForTimePlayerView: View {
             pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        } else {
+            hasSaved = true
         }
     }
 
@@ -2602,6 +2713,16 @@ private struct ForTimePlayerView: View {
                 session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
             },
             afterSave: { startBackground() }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.forTimeCheckedRoundsRaw == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: {
+                session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
+            }
         )
     }
 
@@ -2657,15 +2778,18 @@ private struct ForTimePlayerView: View {
     /// fuer das Grundmuster.
     @MainActor
     private func handleIntentCommand(_ cmd: WorkoutIntentRelay.Command) {
+        guard !hasSaved else { return }
         switch cmd {
         case .pause:
             guard pauseStart == nil, prerollRemaining == 0, !isFinished else { return }
             pauseStart = Date()
+            storePause()
             syncBackground()
         case .resume:
             guard let start = pauseStart else { return }
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
+            storePause()
             syncBackground()
         case .skipPhase:
             break   // Kein Phasenwechsel bei Auf Zeit - nur der Zirkel-Player kennt das.
@@ -2711,7 +2835,8 @@ private struct ForTimePlayerView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Color.Deltiq.textSecondary)
             }
-            HStack(spacing: 6) {
+            // Audit S6-02: in einer Zeile ragten die Kaestchen ab etwa sieben Runden aus dem Bild.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44, maximum: 44), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(0..<rounds, id: \.self) { roundIndex in
                     Button {
                         toggleRound(roundIndex, for: exercise)
@@ -2778,6 +2903,7 @@ private struct ForTimePlayerView: View {
             if let start = pauseStart {
                 pauseOffset += Date().timeIntervalSince(start)
                 pauseStart = nil
+                storePause()
             }
             isFinished = true
             if let capSeconds, elapsedSeconds >= capSeconds {
