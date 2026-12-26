@@ -41,6 +41,9 @@ struct EnduranceIntervalPlayerView: View {
     /// Zeit in die geloggte/HealthKit-exportierte Dauer ein.
     @State private var pauseOffset: TimeInterval = 0
     @State private var pauseStart: Date?
+    /// Audit Z4-01: nach dem Speichern liegt die Summary ueber dem Player - Takt und
+    /// App-Status duerfen dann nichts mehr veraendern.
+    @State private var hasSaved = false
     @State private var isFinished = false
     @State private var showingDiscardConfirm = false
     @State private var saveErrorMessage: String?
@@ -71,11 +74,21 @@ struct EnduranceIntervalPlayerView: View {
             _roundsCompleted = State(initialValue: session.enduranceRoundsCompleted ?? 0)
             _phaseEndDate = State(initialValue: session.endurancePhaseEndDate)
             _pausedRemainingSeconds = State(initialValue: session.endurancePausedRemainingSeconds)
+            // Audit S6-01: eine laufende Pause nur uebernehmen, wenn die Session pausiert ist.
+            let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
+            _pauseOffset = State(initialValue: pause.offset)
+            _pauseStart = State(initialValue: session.endurancePausedRemainingSeconds == nil ? nil : pause.since)
         } else {
             let stored = storedPrerollSeconds()
             prerollTotal = stored
             _prerollRemaining = State(initialValue: stored)
         }
+    }
+
+    /// Audit S6-01: nach jeder Aenderung an `pauseStart`/`pauseOffset` rufen, sonst geht der
+    /// Pausenstand mit dem Player verloren.
+    private func storePause() {
+        WorkoutPauseStore.save(.init(offset: pauseOffset, since: pauseStart), sessionStart: session.startTime)
     }
 
     /// Gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
@@ -173,6 +186,7 @@ struct EnduranceIntervalPlayerView: View {
         // gesture; re-enable it. See deltiqSwipeBackEnabled() in Theme.swift.
         .deltiqSwipeBackEnabled()
         .onAppear {
+            guard !hasSaved else { return }
             if prerollRemaining > 0 {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
@@ -187,6 +201,7 @@ struct EnduranceIntervalPlayerView: View {
             background.end()
         }
         .onReceive(tick) { _ in
+            guard !hasSaved else { return }
             if prerollRemaining > 0 {
                 prerollRemaining -= 1
                 if prerollRemaining == 0 {
@@ -204,7 +219,7 @@ struct EnduranceIntervalPlayerView: View {
             syncBackground()
         }
         .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
+            guard newPhase == .active, !hasSaved else { return }
             checkPhaseElapsed()
             syncBackground(resend: true)
         }
@@ -482,6 +497,7 @@ struct EnduranceIntervalPlayerView: View {
         if let start = pauseStart {
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
+            storePause()
         }
         if newPhase == .work {
             session.enduranceCurrentRoundNumber = currentRoundNumber
@@ -561,6 +577,7 @@ struct EnduranceIntervalPlayerView: View {
         self.phaseEndDate = nil
         session.endurancePhaseEndDate = nil
         pauseStart = Date()
+        storePause()
         // Fehler sichtbar machen, Pause selbst NICHT zurueckgesetzt.
         do {
             try modelContext.save()
@@ -581,6 +598,7 @@ struct EnduranceIntervalPlayerView: View {
         if let start = pauseStart {
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
+            storePause()
         }
         // Fehler sichtbar machen, Fortsetzen selbst NICHT
         // zurueckgesetzt.
@@ -643,6 +661,7 @@ struct EnduranceIntervalPlayerView: View {
         // auch waehrend des Vorlaufs aktiv, der echte Lauf hat dann aber noch
         // nicht begonnen.
         guard prerollRemaining == 0 else { return }
+        guard !hasSaved else { return }
         session.endurancePhase = phase
         session.enduranceCurrentRoundNumber = currentRoundNumber
         session.enduranceRoundsCompleted = roundsCompleted
@@ -655,6 +674,8 @@ struct EnduranceIntervalPlayerView: View {
             pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        } else {
+            hasSaved = true
         }
     }
 }

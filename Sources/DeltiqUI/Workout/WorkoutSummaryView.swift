@@ -1616,7 +1616,7 @@ public struct WorkoutSummaryView: View {
                     )
                 }
         case .notCaptured:
-            return (session.day?.activeExercises ?? [])
+            return (session.liveDay?.activeExercises ?? [])
                 .sorted { $0.orderIndex < $1.orderIndex }
                 .map {
                     TimedFormatDisplayExercise(

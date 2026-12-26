@@ -140,7 +140,7 @@ public struct DayEditorView: View {
             _snapshot = State(initialValue: TrainingDaySnapshot(
                 customName: nil, weekday: 2, type: .custom, nextIntensity: .normal,
                 timeFormat: nil, timeCapMinutes: nil, circuitRounds: nil,
-                circuitRestSeconds: nil, circuitMode: nil
+                circuitRestSeconds: nil, circuitMode: nil, name: "", localizationKey: nil
             ))
             _exerciseOrderIndexAtOpen = State(initialValue: [:])
             return
@@ -169,14 +169,14 @@ public struct DayEditorView: View {
             // unmittelbare Aufrufer PlanEditorView ist.
             DeltiqHeader(
                 eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
-                title: day.name.isEmpty ? String(localized: "day.editor.untitled", bundle: .module) : day.displayName,
+                title: day.name.isEmpty ? String(localized: "day.editor.untitled", bundle: .module) : day.planTitle,
                 onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                 actions: headerActions
             )
 
             if isRestDay {
                 // Ruhetag bekommt eine drastisch reduzierte Layout-Variante
-                // — keine Picker, keine Übungen-Section, nur Hero-
+                // — nur der Typ-Picker, keine Übungen-Section, Hero-
                 // Icon + Skip-Button. Vermeidet die irritierenden "0 Übungen"-
                 // und "Intensität: Keine"-Eintraege.
                 restDayLayout
@@ -433,7 +433,8 @@ public struct DayEditorView: View {
 
     /// Hero-Card-Layout fuer Ruhetage: grosses Sofa-Icon, klare Botschaft,
     /// prominenter "Abschliessen"-Button. Versteckt alle Editor-Metadaten,
-    /// die fuer einen "Tag-ohne-Training" sinnlos sind.
+    /// die fuer einen "Tag-ohne-Training" sinnlos sind, bis auf den Tagestyp:
+    /// ohne ihn kaeme man aus "Ruhetag" nicht mehr heraus (Audit S7-02).
     @ViewBuilder
     private var restDayLayout: some View {
         VStack(spacing: 24) {
@@ -447,7 +448,7 @@ public struct DayEditorView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 28))
 
             VStack(spacing: 8) {
-                Text(day.name.isEmpty ? String(localized: "day.restDay.title", bundle: .module) : day.displayName)
+                Text(day.name.isEmpty ? String(localized: "day.restDay.title", bundle: .module) : day.planTitle)
                     .font(.title.weight(.bold))
                 Text("day.restDay.heroMessage", bundle: .module)
                     .font(.callout)
@@ -455,6 +456,16 @@ public struct DayEditorView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
             }
+
+            // Ausserhalb einer List blendet der Menu-Picker sein Label aus.
+            LabeledContent {
+                dayTypePicker.labelsHidden()
+            } label: {
+                Text("day.editor.field.type", bundle: .module)
+            }
+            .padding()
+            .background(Color.Deltiq.surface, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal)
 
             Spacer()
 
@@ -523,6 +534,26 @@ public struct DayEditorView: View {
         }
     }
 
+    private func selectDayType(_ type: DayType) {
+        // Zurueck zum Ruhetag im selben Formular: auch sein Name kommt zurueck.
+        if type == .rest, snapshot.type == .rest {
+            day.name = snapshot.name
+            day.localizationKey = snapshot.localizationKey
+        }
+        day.changeType(to: type)
+    }
+
+    private var dayTypePicker: some View {
+        Picker(selection: Binding(get: { day.type }, set: { selectDayType($0) })) {
+            ForEach(DayType.allCases, id: \.self) { type in
+                Text(typeLabel(type)).tag(type)
+            }
+        } label: {
+            Text("day.editor.field.type", bundle: .module)
+        }
+        .disabled(isReadOnly)
+    }
+
     private var metaSection: some View {
         Section {
             TextField(
@@ -547,15 +578,8 @@ public struct DayEditorView: View {
             .disabled(isReadOnly)
             .listRowBackground(Color.Deltiq.surface)
 
-            Picker(selection: $day.type) {
-                ForEach(DayType.allCases, id: \.self) { type in
-                    Text(typeLabel(type)).tag(type)
-                }
-            } label: {
-                Text("day.editor.field.type", bundle: .module)
-            }
-            .disabled(isReadOnly)
-            .listRowBackground(Color.Deltiq.surface)
+            dayTypePicker
+                .listRowBackground(Color.Deltiq.surface)
 
             Picker(selection: $day.nextIntensity) {
                 Text("day_intensity.light", bundle: .module).tag(DayIntensity.light)
@@ -1210,7 +1234,7 @@ public struct DayEditorView: View {
             // (eine Distanz-/Dauer- bzw. Halte-Zeile). Die Standard-3-Saetze
             // ergeben fuer einen Lauf/Plank keinen Sinn. Strength bleibt 3.
             sets: (template.isCardio || template.isTimeBased) ? 1 : 3,
-            orderIndex: day.activeExercises.count,
+            orderIndex: day.nextOrderIndex(),
             // Picker-Pick einer Cardio-Uebung (z.B. "Outdoor Run") soll
             // direkt mit `isCardio = true` im Plan landen — sonst kriegt
             // der User die falsche SetRow-UI.
@@ -1280,7 +1304,7 @@ public struct DayEditorView: View {
 
         let exercise = Exercise(
             name: trimmed,
-            orderIndex: day.activeExercises.count,
+            orderIndex: day.nextOrderIndex(),
             isCompound: draft.isCompound,
             primaryMuscle: draft.primaryMuscle,
             equipment: draft.equipment,
@@ -1577,7 +1601,9 @@ public struct DayEditorView: View {
     /// Session ist davon nichts "echt" (kein anderer Weg fuehrt je wieder zu
     /// diesem Tag zurueck).
     private func sweepAbandonedAdHocDayIfNeeded() {
-        guard day.plan == nil, !didStartSessionForAdHocDay else { return }
+        // Audit S1-08: ein Tag mit Training darunter ist nicht verwaist, auch wenn dieser
+        // Editor es nicht selbst gestartet hat.
+        guard day.plan == nil, !didStartSessionForAdHocDay, day.sessions.isEmpty else { return }
         // `TrainingDay.swift` cascade-deletes its `Exercise`s — a still-
         // pending 3s undo-grace deletion Task (`deleteExercises`) would
         // otherwise fire ~3s later against a model whose row this sweep
@@ -1617,7 +1643,9 @@ public struct DayEditorView: View {
         }
         let now = Date()
         open.endTime = now
-        open.durationMinutes = max(0, Int(now.timeIntervalSince(open.startTime) / 60))
+        // Audit S6-01: die Pausen eines Zeit-Trainings zaehlen nicht zur Dauer.
+        let paused = WorkoutPauseStore.load(sessionStart: open.startTime).total(now: now)
+        open.durationMinutes = max(0, Int((now.timeIntervalSince(open.startTime) - paused) / 60))
         // Aggregate ueber den einen Schreiber. `exerciseCount` bleibt
         // hier absichtlich unangetastet — die Session traegt den Wert, den sie
         // beim Start bekommen hat.
@@ -1637,11 +1665,11 @@ public struct DayEditorView: View {
             showTransientToast(String(localized: "day.editor.save.failed", bundle: .module))
             return
         }
+        WorkoutPauseStore.clear(sessionStart: open.startTime)
         actuallyStartNewSession()
     }
 
-    /// DEL-042 "Verwerfen": lösche die alte Session inkl. ihrer Logs
-    /// (cascade) und starte neu.
+    /// DEL-042 "Verwerfen": lösche die alte Session samt ihrer Logs und starte neu.
     private func discardOpenSessionAndStartNew() {
         guard let open = openSessions.first else {
             actuallyStartNewSession()
@@ -1651,7 +1679,7 @@ public struct DayEditorView: View {
         // dieselbe Session-weite Live Activity kann hier verwaist
         // zurueckbleiben, wenn sie nicht explizit beendet wird.
         restTimerActivity.endRestTimer(reason: .skipped)
-        modelContext.delete(open)
+        open.deleteWithLogs(in: modelContext)
         // Gleiches Muster wie
         // `completeOpenSessionAndStartNew` oben - kein stilles Weitermachen,
         // kein Rollback des bereits vorgemerkten Deletes.
@@ -1864,6 +1892,9 @@ struct TrainingDaySnapshot: Equatable {
     var circuitRounds: Int?
     var circuitRestSeconds: Int?
     var circuitMode: CircuitRoundMode?
+    /// Audit S7-02: ein umgewandelter Ruhetag wird umbenannt, Verwerfen muss beides zurueckholen.
+    var name: String
+    var localizationKey: String?
 
     static func capture(from day: TrainingDay) -> TrainingDaySnapshot {
         TrainingDaySnapshot(
@@ -1875,7 +1906,9 @@ struct TrainingDaySnapshot: Equatable {
             timeCapMinutes: day.timeCapMinutes,
             circuitRounds: day.circuitRounds,
             circuitRestSeconds: day.circuitRestSeconds,
-            circuitMode: day.circuitMode
+            circuitMode: day.circuitMode,
+            name: day.name,
+            localizationKey: day.localizationKey
         )
     }
 
@@ -1889,6 +1922,8 @@ struct TrainingDaySnapshot: Equatable {
         day.circuitRounds = circuitRounds
         day.circuitRestSeconds = circuitRestSeconds
         day.circuitMode = circuitMode
+        day.name = name
+        day.localizationKey = localizationKey
     }
 }
 #endif

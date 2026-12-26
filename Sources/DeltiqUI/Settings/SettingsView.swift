@@ -449,6 +449,7 @@ public struct SettingsView: View {
         for key in ["deload_until", "lastDataExportAt",
                     AbsenceDeload.lastAppliedKey, AbsenceDeload.suppressedUntilGapKey,
                     AbsenceDeload.declaredPauseKey,
+                    WorkoutPauseStore.defaultsKey,
                     AppTourStatus.initialInvitationHandledKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }

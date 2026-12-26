@@ -14,6 +14,16 @@ enum UISourceScan {
         return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
     }
 
+    /// Wie `contents`, aber ohne `//`-Kommentare und mit `\n` als Zeilenende: fuer Tests, die
+    /// Code suchen und nicht ueber Woerter in Kommentaren stolpern duerfen.
+    static func code(of relativePath: String, file: StaticString = #filePath) throws -> String {
+        try contents(of: relativePath, file: file)
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .components(separatedBy: "\n")
+            .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? line }
+            .joined(separator: "\n")
+    }
+
     /// Rumpf der ersten Funktion, deren Signatur mit `marker` beginnt (`marker` darf vor der oeffnenden
     /// Klammer enden, wenn die Parameterliste ueber mehrere Zeilen laeuft). `nil`, wenn nicht gefunden.
     static func functionBody(startingAt marker: String, in source: String) -> String? {

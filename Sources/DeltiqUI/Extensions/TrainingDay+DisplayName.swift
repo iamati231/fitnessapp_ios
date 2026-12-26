@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import Foundation
 import SwiftUI
+import DeltiqCore
 import DeltiqData
 
 /// Lokalisierter Display-Name fuer SwiftData-`TrainingDay`.
@@ -20,6 +21,16 @@ extension TrainingDay {
             return resolveDayLocalizationKey(key)
         }
         return name
+    }
+
+    /// Titel des Tags in Plan, Editor und Dashboard. Der Verlauf nimmt `displayName`:
+    /// dort stehen Trainings, kein Ruhetag.
+    public var planTitle: String {
+        RestDayTitle.replacesPlaceholder(
+            type: type, name: name, customName: customName, localizationKey: localizationKey
+        )
+            ? resolveDayLocalizationKey("day.restDay.title")
+            : displayName
     }
 
     /// Nur der lokalisierte System-Name (TextField-Placeholder).

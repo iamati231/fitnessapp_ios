@@ -33,11 +33,15 @@ public struct WorkoutRootView: View {
                     // ein externer Formatwechsel am Tag darf bei einer
                     // offenen/wiederaufgenommenen Session nicht den
                     // falschen Player öffnen.
-                    if route.session.contentSnapshotTimeFormat != nil {
-                        TimedWorkoutPlayerView(session: route.session)
-                    } else {
-                        ActiveWorkoutView(session: route.session)
+                    Group {
+                        if route.session.contentSnapshotTimeFormat != nil {
+                            TimedWorkoutPlayerView(session: route.session)
+                        } else {
+                            ActiveWorkoutView(session: route.session)
+                        }
                     }
+                    // Audit S1-02: merken, welches Training schon offen liegt.
+                    .onAppear { navigation.playerDidAppear(route.session) }
                 }
                 .navigationDestination(for: SummaryRoute.self) { route in
                     WorkoutSummaryView(session: route.session, isReadOnly: route.isReadOnly)
