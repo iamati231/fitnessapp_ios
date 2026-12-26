@@ -106,9 +106,26 @@ final class GentleCardioTests: XCTestCase {
 
     func testSelfChosenTimeFormatsStay() {
         for format in [WorkoutTimeFormat.amrap, .emom, .forTime] {
-            XCTAssertEqual(
-                days(input([.running], format: format, bands: bands(cardio: .veryLow))),
-                days(input([.running], format: format, bands: .conservative)), "\(format)")
+            let gentle = PlanGenerator.generate(from: input([.running], format: format, bands: bands(cardio: .veryLow))).days
+            let normal = PlanGenerator.generate(from: input([.running], format: format, bands: .conservative)).days
+            XCTAssertEqual(gentle.map(\.spec), normal.map(\.spec), "\(format)")
+            XCTAssertEqual(gentle.map(\.loadLevel), normal.map(\.loadLevel), "\(format)")
+        }
+    }
+
+    /// Auch Rad neben Laufen und eine reine Ausdauerwoche: ein entschaerfter Tag steht nie ueber "Locker", und Laeufe und
+    /// Fahrten bleiben auf ihren Plaetzen.
+    func testAGentleEnduranceDayIsNeverShownAboveEasy() {
+        let mixes: [[TrainingTypeKind]] = [[.running], [.cycling], [.running, .cycling], [.barbell, .running, .cycling]]
+        for kinds in mixes {
+            for count in 1...3 {
+                let gentle = PlanGenerator.generate(from: input(kinds, days: count, bands: bands(cardio: .veryLow))).days
+                let normal = PlanGenerator.generate(from: input(kinds, days: count, bands: .conservative)).days
+                let levels = gentle.filter { $0.spec.type == .cardio }.map(\.loadLevel)
+                XCTAssertEqual(levels, Array(repeating: .easy, count: levels.count), "\(kinds) \(count)")
+                XCTAssertEqual(
+                    gentle.map(\.spec.enduranceSportKind), normal.map(\.spec.enduranceSportKind), "\(kinds) \(count)")
+            }
         }
     }
 
@@ -229,6 +246,19 @@ final class GentleCardioTests: XCTestCase {
             XCTAssertEqual(
                 resolved(template, bands: bands(cardio: .high)).days,
                 resolved(template, bands: .conservative).days, template.id)
+        }
+    }
+
+    /// Die Wochen-Vorschau im Onboarding nennt dieselben Tage wie der uebernommene Plan.
+    func testTheWeekPreviewNamesTheDaysOfTheAdoptedPlan() {
+        for template in ProgramTemplates.all {
+            for check in [nil, bands(cardio: .veryLow), bands(cardio: .high)] {
+                let preview = template.previewDays(for: check)
+                let adopted = resolved(template, bands: check ?? .conservative).days
+                XCTAssertEqual(preview.map(\.name), adopted.map(\.name), template.id)
+                XCTAssertEqual(preview.map(\.localizationKey), adopted.map(\.localizationKey), template.id)
+                XCTAssertEqual(preview.map(\.sequenceIndex), adopted.map(\.sequenceIndex), template.id)
+            }
         }
     }
 

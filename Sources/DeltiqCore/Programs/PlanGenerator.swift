@@ -171,7 +171,9 @@ public enum PlanGenerator {
                             timeCapMinutes: candidate.timeCapMinutes,
                             enduranceSportKind: candidate.enduranceSportKind
                         ),
-                        loadLevel: levels[index],
+                        // Ein entschaerfter Ausdauertag ist nie mehr als "Locker", auch neben noch leichteren Tagen.
+                        loadLevel: GentleCardio.applies(input.baselineBands)
+                            && candidate.dayType == .cardio && candidate.timeFormat == nil ? .easy : levels[index],
                         focusMuscle: candidate.focusMuscle
                     )
                 case .recovery:

@@ -42,6 +42,13 @@ enum GentleCardio {
     }
 }
 
+public extension ProgramTemplate {
+    /// Die Tage mit den Namen, die der uebernommene Plan traegt - fuer die Wochen-Vorschau ohne Substitutions-Lauf.
+    func previewDays(for bands: BaselineBands?) -> [DaySpec] {
+        GentleCardio.applies(bands) ? days.map(GentleCardio.gentled) : days
+    }
+}
+
 public extension PlanGeneratorInput {
     /// Geplante Trainingszeit je Woche in Minuten.
     var weeklyTrainingMinutes: Int {

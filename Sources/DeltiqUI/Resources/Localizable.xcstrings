@@ -50457,19 +50457,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorsichtiger Einstieg: Bei Übungen für Muskelgruppen, bei denen dein Start-Check die einfachsten Varianten ergeben hat, ist ein Satz weniger geplant (mindestens zwei) und eine Wiederholung mehr Reserve. Alle anderen Übungen bleiben unverändert. Das gilt für den ganzen Plan; die Sätze kannst du im Plan jederzeit anpassen."
+            "value": "Vorsichtiger Einstieg: Bei Übungen für Muskelgruppen, bei denen dein Start-Check die einfachsten Varianten ergeben hat, ist ein Satz weniger geplant (mindestens zwei) und eine Wiederholung mehr Reserve. Alle anderen Kraftübungen bleiben unverändert. Das gilt für den ganzen Plan; die Sätze kannst du im Plan jederzeit anpassen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Careful start: for exercises that train muscle groups where your Start Check pointed to the simplest variants, one set fewer is planned (at least two) and one more rep in reserve. All other exercises stay as they are. This applies to the whole plan; you can adjust the sets in the plan at any time."
+            "value": "Careful start: for exercises that train muscle groups where your Start Check pointed to the simplest variants, one set fewer is planned (at least two) and one more rep in reserve. All other strength exercises stay as they are. This applies to the whole plan; you can adjust the sets in the plan at any time."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temkinli başlangıç: Başlangıç Kontrolü'nün en basit varyantları işaret ettiği kas gruplarını çalıştıran egzersizlerde bir set az (en az iki) ve bir tekrar fazla rezerv planlandı. Diğer tüm egzersizler olduğu gibi kalır. Bu, planın tamamı için geçerlidir; setleri planda istediğin zaman değiştirebilirsin."
+            "value": "Temkinli başlangıç: Başlangıç Kontrolü'nün en basit varyantları işaret ettiği kas gruplarını çalıştıran egzersizlerde bir set az (en az iki) ve bir tekrar fazla rezerv planlandı. Diğer tüm kuvvet egzersizleri olduğu gibi kalır. Bu, planın tamamı için geçerlidir; setleri planda istediğin zaman değiştirebilirsin."
           }
         }
       }
