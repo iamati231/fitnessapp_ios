@@ -146,6 +146,17 @@ final class RecalculationAssignmentTests: XCTestCase {
         }
     }
 
+    /// Eine Kennung muss überall dieselbe Tag-Art meinen - sonst hielte ein gesperrter Tag die falsche Einheit, und die
+    /// Prüfung der Kennungen allein sähe die doppelte Tag-Art nicht. Einzige Ausnahme: der EMOM-Finisher hat ohne
+    /// Kettlebell kein Gegenstück, an seiner Stelle steht dann ein Split-Tag.
+    private func assertSameTypes(_ first: [Day], _ second: [Day], _ message: String) {
+        let finisher = Set((first + second).filter { $0.spec.timeFormat != nil }.map(\.unitID))
+        func types(_ days: [Day]) -> [Int: DayType] {
+            Dictionary(uniqueKeysWithValues: days.filter { !finisher.contains($0.unitID) }.map { ($0.unitID, $0.spec.type) })
+        }
+        XCTAssertEqual(types(first), types(second), message)
+    }
+
     private func isWholeWeek(_ week: Week, of next: [Day]) -> Bool {
         func titles(_ specs: [DaySpec]) -> Int { Set(specs.map { $0.name.components(separatedBy: " · ").last }).count }
         let newTitlesAreUnique = titles(next.map(\.spec)) == next.count
@@ -161,6 +172,7 @@ final class RecalculationAssignmentTests: XCTestCase {
                 push: .high, legs: .high, pull: .veryLow, core: .high, cardio: .unknown), experienceTrack: nil) }),
             ("Wiedereinstieg", { $0.refreshing(baselineBands: nil, experienceTrack: .returner) }),
             ("Kurzhanteln", { $0.withEquipmentProfile(Self.profile([.dumbbell, .flatBench, .adjustableBench, .pullUpBar])) }),
+            ("nur Bänder", { $0.withEquipmentProfile(Self.profile([.resistanceBand])) }),
             ("ohne Geräte", { $0.withEquipmentProfile(Self.profile([])) })
         ]
         var failures: [String] = []
@@ -183,11 +195,16 @@ final class RecalculationAssignmentTests: XCTestCase {
                         let next = PlanGenerator.generate(from: changed).days
                         guard next.count == previous.count else { continue }
                         let later = changes.map { ($0.0, PlanGenerator.generate(from: $0.1(changed)).days) }
+                        let configuration = "\(kind) \(days)+\(running) \(label)"
+                        assertSameTypes(previous, next, configuration)
+                        for (laterLabel, after) in later where after.count == next.count {
+                            assertSameTypes(next, after, "\(configuration), dann \(laterLabel)")
+                        }
                         for first in previous.indices {
                             for second in previous.indices where second >= first {
                                 let locked: Set<Int> = [first, second]
                                 let week = recalculated(original, locked: locked, previous: previous, next: next)
-                                let context = "\(kind) \(days)+\(running) \(label) gesperrt \(locked.sorted())"
+                                let context = "\(configuration) gesperrt \(locked.sorted())"
                                 if !isWholeWeek(week, of: next) { failures.append("\(context): \(week.map(\.spec.name))") }
 
                                 for (laterLabel, after) in later where after.count == previous.count {
