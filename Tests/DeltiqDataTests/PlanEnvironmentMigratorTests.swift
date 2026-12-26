@@ -861,6 +861,68 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(rows.map(\.name), ["Rudern", "Maschine", "Oben"])
     }
 
+    /// Auch wenn ein Partner oder beide ersetzt waren: was zwischen ihnen stand, bleibt dort.
+    func testARowBetweenReplacedPartnersStaysThereAcrossARoundTrip() throws {
+        let seconds: [(name: String, equipment: Equipment?)] = [("Push-Up", .bodyweight), ("Bench Press", nil)]
+        for second in seconds {
+            let plan = makePlan(exercises: [("Back Squat", .barbell), ("Plank", .bodyweight), second])
+            let day = try XCTUnwrap(plan.days.first)
+            link(day, "Back Squat", second.name)
+
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .noEquipment, modelContext: context)
+            try context.save()
+            XCTAssertEqual(day.activeExercises.count, 3, "Vorbedingung: \(second.name) bleibt sichtbar")
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+            try context.save()
+
+            let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+            XCTAssertEqual(rows.map(\.name), ["Back Squat", "Plank", second.name], second.name)
+            XCTAssertEqual(rows.map(\.orderIndex), [0, 1, 2], second.name)
+        }
+    }
+
+    /// Bleibt ein Mitglied beim Zwischenschritt ersetzt, gehoert der Ersatz weiter an seinen Platz im Supersatz.
+    func testAReplacedMemberKeepsItsPlaceWhenAPartnerReturns() throws {
+        let plan = makePlan(exercises: [("Eigene Hantel", .dumbbell), ("Leg Press", nil), ("Push-Up", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Eigene Hantel", "Leg Press", "Push-Up")
+
+        for env in [EnvironmentType.noEquipment, .homeGym] {
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: env, modelContext: context)
+            try context.save()
+        }
+        var rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertFalse(rows.contains { $0.name == "Leg Press" }, "Vorbedingung")
+        XCTAssertEqual(rows.map { $0.swappedFromOriginal?.name ?? $0.name }, ["Eigene Hantel", "Leg Press", "Push-Up"])
+
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+        rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map(\.name), ["Eigene Hantel", "Leg Press", "Push-Up"])
+    }
+
+    /// Auch der Ersatz eines Ersatzes zaehlt zum Supersatz, wenn der Partner davor zurueckkommt.
+    func testASubstituteOfASubstituteKeepsItsPlaceWhenAPartnerReturns() throws {
+        let plan = makePlan(exercises: [("Dips", .bodyweight), ("Back Squat", .barbell), ("Push-Up", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Dips", "Back Squat", "Push-Up")
+        for env in [EnvironmentType.homeGym, .noEquipment] {
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: env, modelContext: context)
+            try context.save()
+        }
+        let dips = try XCTUnwrap(day.exercises.first { $0.name == "Dips" })
+        dips.isArchived = true
+        dips.archivedByEnvironmentChange = true
+        try context.save()
+
+        _ = PlanEnvironmentMigrator.restoreOriginals(plan: plan, toEnvironment: .noEquipment, modelContext: context)
+        try context.save()
+
+        let rows = day.activeExercises.sorted { $0.orderIndex < $1.orderIndex }
+        XCTAssertEqual(rows.map { $0.swappedFromOriginal?.swappedFromOriginal?.name ?? $0.name },
+                       ["Dips", "Back Squat", "Push-Up"])
+    }
+
     private func link(_ day: TrainingDay, _ names: String...) {
         let superset = UUID()
         for exercise in day.exercises where names.contains(exercise.name) { exercise.supersetId = superset }

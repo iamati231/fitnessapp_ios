@@ -227,11 +227,8 @@ public enum PlanEnvironmentMigrator {
         let steps = restoreSteps(for: plan, in: newEnv)
         // Vor der Schleife festhalten: sie blendet die Originale ein und die Ersatzzeilen aus.
         let wereHidden = steps.filter { $0.current.isArchived }.map(\.restore)
-        var between = Dictionary(uniqueKeysWithValues: plan.days.flatMap(\.rowsBetweenSupersetPartners))
         let rows = plan.days.flatMap(\.exercises)
         for step in steps {
-            // Wer den Platz uebernimmt, steht auch zwischen denselben Partnern.
-            between[ObjectIdentifier(step.restore)] = between[ObjectIdentifier(step.current)]
             step.restore.isArchived = false
             step.restore.archivedByEnvironmentChange = false
             step.restore.orderIndex = step.current.orderIndex
@@ -253,7 +250,7 @@ public enum PlanEnvironmentMigrator {
         // eine Zeile ausgeblendet war, ist ihre Nummer inzwischen vergeben. Vorrang hat nur, was ausgeblendet war: ein
         // ersetzter Platz war sichtbar und reiht sich mit den anderen sichtbaren ein.
         for day in plan.days where steps.contains(where: { $0.restore.day === day }) {
-            day.shiftDuplicateOrderIndices(keeping: wereHidden.filter { $0.day === day }, between: between)
+            day.shiftDuplicateOrderIndices(keeping: wereHidden.filter { $0.day === day })
         }
         return PlanEnvironmentSwapResult(restored: steps.count)
     }

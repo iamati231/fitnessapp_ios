@@ -5,24 +5,14 @@ import SwiftData
 /// Zwei sichtbare Uebungen mit derselben Positionsnummer teilen sich im Workout eine Kennung, und "Uebung tauschen"
 /// trifft dann die falsche.
 extension TrainingDay {
-    /// Sichtbare Zeilen, die zwischen zwei Partnern eines Supersatzes stehen, ohne dazuzugehoeren.
-    var rowsBetweenSupersetPartners: [(ObjectIdentifier, UUID)] {
-        let sorted = activeExercises.sorted { ($0.orderIndex, $0.name) < ($1.orderIndex, $1.name) }
-        return sorted.indices.compactMap { index in
-            let after = sorted[(index + 1)...]
-            guard sorted[index].supersetId == nil,
-                  let id = sorted[..<index].reversed().compactMap(\.supersetId)
-                      .first(where: { id in after.contains { $0.supersetId == id } }) else { return nil }
-            return (ObjectIdentifier(sorted[index]), id)
-        }
-    }
-
     /// Nach dem Zurueckholen: `returning` (eben noch ausgeblendet) behaelt seine Nummer, die uebrigen weichen auf die
     /// naechsten freien. Ein Supersatz bleibt zusammen, auch wenn eine Zeile dafuer ihre Nummer abgibt; in ihm bleibt
-    /// nur, was nach `between` schon vorher zwischen den Partnern stand.
-    func shiftDuplicateOrderIndices(keeping returning: [Exercise], between: [ObjectIdentifier: UUID]) {
+    /// nur, was schon vorher zwischen den Partnern stand.
+    func shiftDuplicateOrderIndices(keeping returning: [Exercise]) {
         let rows = activeExercises
         func isReturning(_ row: Exercise) -> Bool { returning.contains { $0 === row } }
+        // Die Plaetze von vorher: ohne die eben eingeblendeten und vor dem Umnummerieren.
+        let between = Self.rowsBetweenPartners(rows.filter { !isReturning($0) })
         var used = Set<Int>()
         Self.takeFreeOrderIndices(rows.filter(isReturning), used: &used)
         Self.takeFreeOrderIndices(rows.filter { !isReturning($0) }, used: &used)
@@ -34,7 +24,7 @@ extension TrainingDay {
             // Vom ersten bis zum letzten Mitglied.
             let members = sorted.indices.filter { sorted[$0].supersetId == id }
             ordered += sorted[members[0]...members[members.count - 1]].filter {
-                $0.supersetId == id || ($0.supersetId == nil && between[ObjectIdentifier($0)] == id)
+                (Self.supersetOfSlot($0) ?? between[ObjectIdentifier($0)]) == id
             }
         }
         var next = Int.min
@@ -42,6 +32,24 @@ extension TrainingDay {
             if row.orderIndex < next { row.orderIndex = next }
             next = row.orderIndex + 1
         }
+    }
+
+    /// Supersatz eines Platzes. Ersatzzeilen tragen selbst keinen, er steht beim Original dahinter. Die Kette ist
+    /// begrenzt, damit ein Verweiskreis nicht haengt.
+    private static func supersetOfSlot(_ row: Exercise) -> UUID? {
+        sequence(first: row, next: { $0.swappedFromOriginal }).prefix(16).first { $0.supersetId != nil }?.supersetId
+    }
+
+    /// Zeilen ohne Supersatz, die zwischen zwei Plaetzen desselben Supersatzes stehen.
+    private static func rowsBetweenPartners(_ rows: [Exercise]) -> [ObjectIdentifier: UUID] {
+        let sorted = rows.sorted { ($0.orderIndex, $0.name) < ($1.orderIndex, $1.name) }
+        let slots = sorted.map(supersetOfSlot)
+        var between: [ObjectIdentifier: UUID] = [:]
+        for index in sorted.indices where slots[index] == nil {
+            between[ObjectIdentifier(sorted[index])] = slots[..<index].reversed()
+                .compactMap { $0 }.first { slots[(index + 1)...].contains($0) }
+        }
+        return between
     }
 
     /// Positionsnummer je sichtbarer Uebung, der Ausgangsstand fuer "Verwerfen".
