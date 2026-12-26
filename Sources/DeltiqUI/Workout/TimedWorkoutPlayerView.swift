@@ -247,6 +247,24 @@ func finishTimedWorkoutPreroll(
     afterSave()
 }
 
+/// Gegenstueck fuer Vorlauf "Aus" (`finishPreroll` laeuft dann nie): nur den "schon gestartet"-Marker setzen
+/// und speichern. `startTime` bleibt stehen - sie ist der Schluessel im `WorkoutPauseStore`, und ein laufendes
+/// Training darf seine Uhr nicht verlieren.
+@available(iOS 17.0, macOS 14.0, *)
+@MainActor
+func storeTimedWorkoutStartMarker(
+    modelContext: ModelContext,
+    saveErrorMessage: Binding<String?>,
+    markStarted: () -> Void
+) {
+    markStarted()
+    do {
+        try modelContext.save()
+    } catch {
+        showTimedWorkoutSaveErrorToast(saveErrorMessage)
+    }
+}
+
 /// Gemeinsamer Toast-Helper fuer
 /// AMRAP/EMOM/ForTime (diese Datei) - `CircuitPlayerView`/
 /// `EnduranceIntervalPlayerView` haben je ihr eigenes, identisches Pendant
@@ -716,10 +734,10 @@ private struct AMRAPPlayerView: View {
     /// Vorlauf fing deshalb von neuem an UND `finishPreroll()` haette
     /// `session.startTime` ein zweites Mal auf "jetzt" gesetzt (die bereits
     /// verstrichene Cap-Zeit waere verschluckt worden).
-    /// `session.roundsCompleted` ist `nil`, bis `finishPreroll()` es beim
-    /// ALLERERSTEN echten Start auf 0 setzt (siehe dort) - ein Nicht-nil-Wert
-    /// beweist also zuverlaessig "diese Session hat den Vorlauf schon einmal
-    /// durchlaufen", ganz ohne neues Schema-Feld. Vorlauf wird in diesem
+    /// `session.roundsCompleted` ist `nil` bis zum ALLERERSTEN echten Start
+    /// (`finishPreroll`, bei Vorlauf "Aus" `startWithoutPrerollIfNeeded`) - ein
+    /// Nicht-nil-Wert beweist also zuverlaessig "diese Session hat schon
+    /// begonnen", ganz ohne neues Schema-Feld. Vorlauf wird in diesem
     /// Fall komplett uebersprungen, `roundsCompleted` aus der Session
     /// wiederhergestellt.
     init(session: WorkoutSession) {
@@ -730,7 +748,7 @@ private struct AMRAPPlayerView: View {
             _prerollRemaining = State(initialValue: 0)
             return
         }
-        // Vorlauf "Aus" setzt keinen Marker (`finishPreroll` laeuft nie), die Uhr laeuft trotzdem.
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
         if session.roundsCompleted != nil || storedPrerollSeconds() == 0 {
             // Audit S6-01: ohne den gespeicherten Stand zaehlten beendete Pausen wieder mit.
             let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
@@ -958,6 +976,7 @@ private struct AMRAPPlayerView: View {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 startBackground()
             }
         }
@@ -1116,6 +1135,14 @@ private struct AMRAPPlayerView: View {
             saveErrorMessage: $saveErrorMessage,
             markStarted: { session.roundsCompleted = 0 },
             afterSave: { startBackground() }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.roundsCompleted == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.roundsCompleted = 0 }
         )
     }
 
@@ -1472,9 +1499,10 @@ private struct EMOMPlayerView: View {
     /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem ("Training fortsetzen"
     /// erzeugt eine komplett neue View-Instanz fuer dieselbe Session),
-    /// identische Loesung. `session.completedMinuteCount` ist `nil`, bis
-    /// `finishPreroll()` es beim allerersten echten Start auf 0 setzt - ein
-    /// Nicht-nil-Wert beweist also "Vorlauf schon durchlaufen".
+    /// identische Loesung. `session.completedMinuteCount` ist `nil` bis zum
+    /// allerersten echten Start (`finishPreroll`, bei Vorlauf "Aus"
+    /// `startWithoutPrerollIfNeeded`) - ein Nicht-nil-Wert beweist also "schon
+    /// gestartet".
     /// Persistiert ist nur die ANZAHL, nicht welche konkreten Minuten
     /// abgehakt wurden - "die ersten N Minuten" rekonstruiert das bei der
     /// ueblichen sequentiellen Abhak-Reihenfolge exakt; bei uebersprungenen
@@ -1492,7 +1520,7 @@ private struct EMOMPlayerView: View {
             _prerollRemaining = State(initialValue: 0)
             return
         }
-        // Vorlauf "Aus" setzt keinen Marker (`finishPreroll` laeuft nie), die Uhr laeuft trotzdem.
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
         if session.completedMinuteCount != nil || storedPrerollSeconds() == 0 {
             // Audit S6-01: gespeicherte Pausen zaehlen nicht zur laufenden Minute.
             let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
@@ -1723,6 +1751,7 @@ private struct EMOMPlayerView: View {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 scheduleBackgroundSignals(audioRunning: startBackground())
             }
         }
@@ -1927,6 +1956,14 @@ private struct EMOMPlayerView: View {
             saveErrorMessage: $saveErrorMessage,
             markStarted: { session.completedMinuteCount = 0 },
             afterSave: { scheduleBackgroundSignals(audioRunning: startBackground()) }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.completedMinuteCount == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: { session.completedMinuteCount = 0 }
         )
     }
 
@@ -2241,9 +2278,9 @@ private struct ForTimePlayerView: View {
 
     /// Siehe ausfuehrliche Begruendung bei
     /// `AMRAPPlayerView.init` - identisches Problem, analoge Loesung.
-    /// `session.forTimeCheckedRoundsRaw` ist `nil`, bis `finishPreroll()`
-    /// es beim allerersten echten Start auf den "-"-Platzhalter setzt - ein
-    /// Nicht-nil-Wert beweist also "Vorlauf schon durchlaufen". Die Exercise-Liste wird
+    /// `session.forTimeCheckedRoundsRaw` ist `nil` bis zum allerersten echten
+    /// Start (`finishPreroll`, bei Vorlauf "Aus" `startWithoutPrerollIfNeeded`) -
+    /// ein Nicht-nil-Wert beweist also "schon gestartet". Die Exercise-Liste wird
     /// hier ueber den PARAMETER `session` (nicht `self`) berechnet, um
     /// `decodeCheckedRounds` aufrufen zu koennen, bevor alle Stored
     /// Properties gesetzt sind - `self.exercises` waere an dieser Stelle
@@ -2256,7 +2293,7 @@ private struct ForTimePlayerView: View {
             _prerollRemaining = State(initialValue: 0)
             return
         }
-        // Vorlauf "Aus" setzt keinen Marker (`finishPreroll` laeuft nie), die Uhr laeuft trotzdem.
+        // Vorlauf "Aus" auch ohne Marker: Sessions von vor `startWithoutPrerollIfNeeded` haben keinen.
         if session.forTimeCheckedRoundsRaw != nil || storedPrerollSeconds() == 0 {
             // Audit S6-01: ohne den gespeicherten Stand zaehlten beendete Pausen wieder mit.
             let pause = WorkoutPauseStore.load(sessionStart: session.startTime)
@@ -2521,6 +2558,7 @@ private struct ForTimePlayerView: View {
                 playPrerollTone(remaining: prerollRemaining, enabled: timerSoundEnabled)
                 background.beginPreroll(soundEnabled: timerSoundEnabled)
             } else {
+                startWithoutPrerollIfNeeded()
                 startBackground()
             }
         }
@@ -2675,6 +2713,16 @@ private struct ForTimePlayerView: View {
                 session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
             },
             afterSave: { startBackground() }
+        )
+    }
+
+    private func startWithoutPrerollIfNeeded() {
+        guard session.forTimeCheckedRoundsRaw == nil else { return }
+        storeTimedWorkoutStartMarker(
+            modelContext: modelContext, saveErrorMessage: $saveErrorMessage,
+            markStarted: {
+                session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
+            }
         )
     }
 

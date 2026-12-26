@@ -16,10 +16,18 @@ final class WorkoutLogAuditTests: XCTestCase {
 
     func testRemovingAnAdHocExerciseMatchesTheInstanceFirst() throws {
         let writer = try UISourceScan.code(of: "../DeltiqData/TrainingDayContentSnapshotWriter.swift")
+        // Die Reihenfolge (Kennung, sonst Vorlage und Position) pruefen die Tests zu `entryIndex` im Kern.
+        for marker in [
+            "public static func recordAdHocExerciseRemoved(",
+            "public static func recordAdHocExerciseEdited(",
+            "public static func recordSetCountChange(",
+        ] {
+            XCTAssertTrue(try body(marker, in: writer).contains("entryIndex(of: exercise"), marker)
+        }
+        let helper = try body("private static func entryIndex(of exercise: Exercise", in: writer)
+        XCTAssertTrue(helper.contains("instanceID: exercise.instanceID"))
+        XCTAssertTrue(helper.contains("exerciseTemplateID: exercise.exerciseTemplateID"))
         let remove = try body("public static func recordAdHocExerciseRemoved(", in: writer)
-        XCTAssertTrue(remove.contains("instanceID"))
-        // Nach einem Backup-Restore traegt die Uebung eine neue Kennung: dann Vorlage und Position.
-        XCTAssertTrue(remove.contains("exerciseTemplateID"))
         XCTAssertTrue(remove.contains("exercises.remove(at: index)"), "genau ein Eintrag")
     }
 

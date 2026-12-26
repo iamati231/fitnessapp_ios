@@ -129,6 +129,77 @@ final class PlayerTimingAuditTests: XCTestCase {
         XCTAssertTrue(try UISourceScan.code(of: "RootView.swift").contains("WorkoutPauseStore.prune("))
     }
 
+    // MARK: - Vorlauf "Aus": Start beim ersten Erscheinen
+
+    /// Ohne Vorlauf laeuft `finishPreroll` nie. Der Marker fehlte dann bis zur ersten Runde (Endurance: das
+    /// Aufwaermen lief ohne Uhr): Haekchen der ersten Zirkel-Runde gingen beim Zurueckgehen verloren, und eine
+    /// geaenderte Vorlauf-Einstellung setzte Pausenstand oder gelaufene Zeit zurueck.
+    func testEveryPlayerStartsOnFirstAppearanceWithoutPreroll() throws {
+        let markers = [
+            "AMRAP": "session.roundsCompleted",
+            "EMOM": "session.completedMinuteCount",
+            "ForTime": "session.forTimeCheckedRoundsRaw",
+            "Circuit": "session.circuitRoundsCompleted",
+            "Endurance": "session.endurancePhase",
+        ]
+        for (name, source) in try players() {
+            let marker = try XCTUnwrap(markers[name], name)
+            let disappear = try XCTUnwrap(source.range(of: ".onDisappear {"), name)
+            let appearStart = try XCTUnwrap(
+                source.range(of: ".onAppear {", options: .backwards, range: source.startIndex..<disappear.lowerBound),
+                name
+            )
+            let appear = source[appearStart.lowerBound..<disappear.lowerBound]
+            let noPreroll = try XCTUnwrap(appear.range(of: "} else {"), name)
+            let start = try XCTUnwrap(
+                appear.range(of: "startWithoutPrerollIfNeeded()"), "\(name): beim Erscheinen"
+            )
+            let background = try XCTUnwrap(appear.range(of: "startBackground()"), name)
+            XCTAssertLessThan(noPreroll.lowerBound, start.lowerBound, "\(name): nur ohne Vorlauf")
+            XCTAssertLessThan(start.lowerBound, background.lowerBound, "\(name): vor dem Hintergrund-Start")
+
+            let function = try body("private func startWithoutPrerollIfNeeded() {", in: source)
+            // `.onAppear` kommt bei jeder Rueckkehr auf den Tab: nur ein Training ohne Marker beginnt.
+            XCTAssertTrue(function.contains("guard \(marker) == nil else { return }"), name)
+            XCTAssertFalse(function.contains("startTime"), "\(name): die Uhr laeuft weiter")
+        }
+    }
+
+    func testTheStartWithoutPrerollSetsTheSameMarkerAsThePreroll() throws {
+        let players = Dictionary(uniqueKeysWithValues: try players().map { ($0.name, $0.source) })
+        let markers = [
+            "AMRAP": "session.roundsCompleted = 0",
+            "EMOM": "session.completedMinuteCount = 0",
+            "ForTime": "session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(",
+            "Circuit": "session.circuitRoundsCompleted = 0",
+        ]
+        for (name, assignment) in markers {
+            let source = try XCTUnwrap(players[name], name)
+            let function = try body("private func startWithoutPrerollIfNeeded() {", in: source)
+            let store = try XCTUnwrap(function.range(of: "storeTimedWorkoutStartMarker("), name)
+            let set = try XCTUnwrap(function.range(of: assignment), name)
+            XCTAssertLessThan(store.lowerBound, set.lowerBound, "\(name): gespeichert statt nur gesetzt")
+        }
+
+        // Endurance: `beginPhase` setzt die Phase (= Marker), stellt die Uhr und speichert.
+        let endurance = try body(
+            "private func startWithoutPrerollIfNeeded() {", in: try XCTUnwrap(players["Endurance"])
+        )
+        let rounds = try XCTUnwrap(endurance.range(of: "session.enduranceRoundsCompleted = 0"))
+        let warmup = try XCTUnwrap(endurance.range(of: "beginPhase(.warmup)"))
+        XCTAssertLessThan(rounds.lowerBound, warmup.lowerBound)
+    }
+
+    func testStoringTheStartMarkerSavesAndKeepsTheClock() throws {
+        let source = try UISourceScan.code(of: "Workout/TimedWorkoutPlayerView.swift")
+        let function = try body("func storeTimedWorkoutStartMarker(", in: source)
+        let marked = try XCTUnwrap(function.range(of: "markStarted()"))
+        let saved = try XCTUnwrap(function.range(of: "try modelContext.save()"))
+        XCTAssertLessThan(marked.lowerBound, saved.lowerBound)
+        XCTAssertTrue(function.contains("showTimedWorkoutSaveErrorToast(saveErrorMessage)"))
+        XCTAssertFalse(function.contains("startTime"), "`startTime` ist der Schluessel des Pausenspeichers")
+    }
+
     // MARK: - S6-02: Runden-Kaestchen brechen um
 
     func testForTimeRoundBoxesWrap() throws {
