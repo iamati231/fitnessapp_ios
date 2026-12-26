@@ -345,18 +345,7 @@ public enum PlanGeneratorInstantiator {
         // `.unknown` ist nie `.isSatisfied`) - eine reine Testvoraussetzung ohne jede Equipment-Aussage
         // wuerde so faelschlich zur schaerfsten moeglichen Restriktion.
         plan.generatorInput = equipmentProfile.isFullyDecided
-            ? PlanGeneratorInput(
-                selections: input.selections,
-                equipmentPreferences: input.equipmentPreferences,
-                usesFixedWeekdays: input.usesFixedWeekdays,
-                fixedWeekdays: input.fixedWeekdays,
-                trainingGoal: input.trainingGoal,
-                baselineBands: input.baselineBands,
-                equipmentProfile: equipmentProfile,
-                experienceTrack: input.experienceTrack,
-                firstWeekIntensity: input.firstWeekIntensity,
-                activeRecoveryDays: input.activeRecoveryDays
-            )
+            ? input.stampingEquipmentProfile(equipmentProfile)
             : input
         plan.generationSource = generationSource
 
