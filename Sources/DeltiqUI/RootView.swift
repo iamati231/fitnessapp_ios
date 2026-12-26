@@ -187,6 +187,9 @@ public struct RootView: View {
             // MUSS NACH ExerciseTemplateIDBackfill laufen — nur dann sind
             // exerciseTemplateIDs auf Altbestand vorhanden.
             LibrarySeeder.backfillExerciseEnduranceSportKindIfNeeded(in: modelContext)
+            // Kennung fuer `Exercise`-Zeilen aus Builds ohne `instanceID`, damit ein offenes Training sie
+            // nach dem Loeschen einer Uebung wiederfindet. Idempotent.
+            ExerciseInstanceIDBackfill.runIfNeeded(in: modelContext)
             // Ad-Hoc-Workout-Titel-Repair. Spontane Sessions, deren
             // ephemerer TrainingDay noch ohne localizationKey gespeichert
             // wurde, bekommen `session.adHoc.dayName` nachgezogen — damit
