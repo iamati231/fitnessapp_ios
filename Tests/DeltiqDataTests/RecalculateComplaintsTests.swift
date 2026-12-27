@@ -32,11 +32,12 @@ final class RecalculateComplaintsTests: XCTestCase {
         let input = PlanGeneratorInput(
             selections: [PlanGeneratorTypeSelection(
                 kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .beginner)],
-            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength,
-            baselineBands: .conservative
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength
         )
+        // Derselbe Speicherweg wie in der App (mit Vorschau und `generatorGoal`).
         let plan = try XCTUnwrap(PlanGeneratorInstantiator.build(
-            from: input, in: context, environment: .gym, equipmentProfile: UserEquipmentProfile()
+            from: input, in: context, environment: .gym, equipmentProfile: .gymFull,
+            result: PlanGenerator.generate(from: input), generatorGoal: .strength
         ))
         func names() -> Set<String> { Set(plan.days.flatMap(\.activeExercises).map(\.name)) }
         XCTAssertFalse(names().isDisjoint(with: basics), "ohne Start-Check mit Grunduebungen")
