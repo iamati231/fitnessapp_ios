@@ -1,9 +1,10 @@
 import XCTest
 @testable import DeltiqCore
 
-/// Meldet jemand im Start-Check Beschwerden (`SafetyStatus.flagged`), kommen die Langhantel-Grunduebungen nicht als
-/// Lueckenfueller in den Plan (Nutzerentscheidung). Die Baender allein sagen das nicht: "sehr niedrig" entsteht auch aus
-/// schwachen Testwerten und aus alten Checks ohne die Sicherheitsfrage - dort bleibt alles wie bisher.
+/// Meldet jemand im Start-Check Beschwerden (`SafetyStatus.flagged`), kommen die Grunduebungen mit Langhantel und
+/// Kettlebell nicht als Lueckenfueller in den Plan (Nutzerentscheidung). Die Baender allein sagen das nicht: "sehr
+/// niedrig" entsteht auch aus schwachen Testwerten und aus alten Checks ohne die Sicherheitsfrage - dort bleibt alles
+/// wie bisher.
 final class PlanGeneratorComplaintsTests: XCTestCase {
 
     /// Ein Check, der in jeder Familie "sehr niedrig" ergibt, gleich wie die Sicherheitsfrage beantwortet ist.
@@ -14,17 +15,20 @@ final class PlanGeneratorComplaintsTests: XCTestCase {
             pullSelfAssessment: .unsureNoCleanRep)
     }
 
-    /// Wie der Builder ohne Start-Check, nur mit der Langhantel.
-    private func builderInput(_ experience: DifficultyLevel = .beginner, days: Int = 3) -> PlanGeneratorInput {
+    /// Wie der Builder ohne Start-Check, mit nur einem Geraet.
+    private func builderInput(
+        _ experience: DifficultyLevel = .beginner, days: Int = 3, kind: TrainingTypeKind = .barbell
+    ) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: [PlanGeneratorTypeSelection(
-                kind: .barbell, daysPerWeek: days, sessionDurationMinutes: 45, experience: experience)],
-            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength,
-            baselineBands: .conservative)
+                kind: kind, daysPerWeek: days, sessionDurationMinutes: 45, experience: experience)],
+            equipmentPreferences: [kind == .kettlebell ? .kettlebell : .barbell], usesFixedWeekdays: false,
+            trainingGoal: .strength, baselineBands: .conservative)
     }
 
     private func basics(_ result: PlanGenerator.Result) -> Set<String> {
-        PlanGenerator.barbellBasicNames.intersection(result.days.flatMap(\.spec.exercises).map(\.name))
+        PlanGenerator.barbellBasicNames.union(PlanGenerator.kettlebellBasicNames)
+            .intersection(result.days.flatMap(\.spec.exercises).map(\.name))
     }
 
     func testReportedComplaintsTakeTheBarbellBasicsOutOfABuiltPlan() throws {
@@ -128,16 +132,33 @@ final class PlanGeneratorComplaintsTests: XCTestCase {
             "\(missing.map(\.id))")
     }
 
-    /// Die Entscheidung betrifft die Langhantel: Kettlebell-Rudern und -Bodendruecken bleiben.
-    func testTheKettlebellBasicsAreNotAffected() {
-        let input = PlanGeneratorInput(
-            selections: [PlanGeneratorTypeSelection(
-                kind: .kettlebell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .beginner)],
-            equipmentPreferences: [.kettlebell], usesFixedWeekdays: false, trainingGoal: .strength,
-            baselineBands: BaselineAssessmentEvaluator.evaluate(check(.flagged)), baselineSafetyStatus: .flagged)
+    /// Dieselbe Ausnahme gilt fuer Kettlebell-Rudern und -Bodendruecken (Nutzerentscheidung).
+    func testReportedComplaintsTakeTheKettlebellBasicsOutToo() throws {
+        let cases: [(DifficultyLevel, Int)] = [
+            (.beginner, 1), (.beginner, 3), (.beginner, 4), (.intermediate, 3), (.advanced, 4),
+        ]
+        for (experience, days) in cases {
+            let input = builderInput(experience, days: days, kind: .kettlebell)
+            let built = PlanGenerator.generate(from: input)
+            XCTAssertFalse(basics(built).isEmpty, "\(experience), \(days) Tage")
 
-        let names = Set(PlanGenerator.generate(from: input).days.flatMap(\.spec.exercises).map(\.name))
+            let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(check(.flagged), to: built, input: input))
 
-        XCTAssertTrue(PlanGenerator.kettlebellBasicNames.isSubset(of: names), "\(names.sorted())")
+            XCTAssertEqual(basics(checked.result), [], "\(experience), \(days) Tage")
+            for _ in 0..<10 {
+                XCTAssertEqual(basics(PlanGenerator.generate(from: checked.input, shuffle: true)), [])
+            }
+        }
+    }
+
+    func testVeryLowWithoutAReportKeepsTheKettlebellBasics() throws {
+        for safety in [nil, .clear] as [SafetyStatus?] {
+            let input = builderInput(kind: .kettlebell)
+
+            let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(
+                check(safety), to: PlanGenerator.generate(from: input), input: input))
+
+            XCTAssertEqual(basics(checked.result), PlanGenerator.kettlebellBasicNames, "\(String(describing: safety))")
+        }
     }
 }

@@ -384,8 +384,8 @@ public enum PlanGenerator {
     /// Auswahl aus genau diesem Geraet sonst eine Muskelgruppe oder ein Grundmuster verliert. Der Katalog hat keine
     /// Anfaengeruebung mit der Langhantel fuer Brust, Ruecken und Beine und keine mit der Kettlebell fuer Brust,
     /// Ruecken und Gesaess. Bewusste Lockerung von Issue #51 R3 (Nutzerentscheidung), dafuer mit einer Wiederholung
-    /// mehr Reserve. Der Swing, die einzige Kettlebell-Hueftbeuge, gehoert auf Nutzerwunsch nicht dazu. Die
-    /// Langhantel-Grunduebungen entfallen, wenn im Start-Check Beschwerden gemeldet wurden (Nutzerentscheidung).
+    /// mehr Reserve. Der Swing, die einzige Kettlebell-Hueftbeuge, gehoert auf Nutzerwunsch nicht dazu. Wurden im
+    /// Start-Check Beschwerden gemeldet, gibt es die Lockerung nicht (Nutzerentscheidung).
     static let barbellBasicNames: Set<String> = [
         "Back Squat", "Bench Press", "Standing Overhead Press", "Barbell Bent-Over Row", "Romanian Deadlift"
     ]
@@ -411,11 +411,11 @@ public enum PlanGenerator {
     ) -> [ExerciseTemplateSpec] {
         let basics: Set<String>
         switch strengthEquipmentPool(for: selection) {
-        case [.barbell] where safetyStatus != .flagged: basics = barbellBasicNames
+        case [.barbell]: basics = barbellBasicNames
         case [.kettlebell]: basics = kettlebellBasicNames
         default: return []
         }
-        guard !regular.isEmpty else { return [] }
+        guard safetyStatus != .flagged, !regular.isEmpty else { return [] }
         let muscles = Set(regular.map(\.primaryMuscle))
         let patterns = Set(regular.map(\.planPattern))
         return ExerciseLibraryData.all.filter {

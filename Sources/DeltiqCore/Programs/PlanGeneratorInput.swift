@@ -130,7 +130,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     public let baselineBands: BaselineBands?
 
     /// Antwort auf die Sicherheitsfrage des Start-Checks, aus dem die Baender stammen: die Baender allein sagen nicht,
-    /// ob "sehr niedrig" von Beschwerden kommt. Bei `.flagged` fuellt der Generator keine Langhantel-Grunduebungen auf.
+    /// ob "sehr niedrig" von Beschwerden kommt. Bei `.flagged` fuellt der Generator keine Grunduebungen auf.
     /// `nil` (nie gefragt, kein Check, Bestandsplaene, fehlender JSON-Key) = wie bisher.
     public let baselineSafetyStatus: SafetyStatus?
 

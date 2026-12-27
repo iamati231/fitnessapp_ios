@@ -18,7 +18,7 @@ extension PlanGenerator {
         let unchecked = generate(from: input)
         // `current` kann Uebungen enthalten, die in keiner der beiden Erzeugungen vorkommen (getauscht oder aus einem
         // neuen Vorschlag). Die darf der Check weder ausschliessen ... (Was der Generator trotz Check selbst waehlt -
-        // die Lueckenfueller fuer Langhantel (nicht bei Beschwerden) und Kettlebell - schliesst er nicht aus.)
+        // die Lueckenfueller fuer Langhantel und Kettlebell, die es bei Beschwerden nicht gibt - schliesst er nicht aus.)
         let stillOffered = Set(checked.selections.flatMap {
             strengthPool(
                 for: $0, baselineBands: bands, safetyStatus: checked.baselineSafetyStatus,
