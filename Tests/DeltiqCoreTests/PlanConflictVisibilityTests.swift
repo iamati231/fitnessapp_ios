@@ -135,7 +135,8 @@ final class PlanConflictVisibilityTests: XCTestCase {
         let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try XCTUnwrap(root["strings"] as? [String: Any])
         let keys = ["plan.coverageNotice.title", "plan.coverageNotice.catalog", "plan.coverageNotice.time",
-                    "plan.coverageNotice.template", "plan.coverageNotice.indirect", "onboarding.plan.coverageNotice.hint"]
+                    "plan.coverageNotice.template", "plan.coverageNotice.indirect", "onboarding.plan.coverageNotice.hint",
+                    "plan.coverageNotice.catalogFlagged"]
             + PlanMovementPattern.fundamentals.map { "plan.pattern." + $0.rawValue }
         for key in keys {
             let entry = try XCTUnwrap(strings[key] as? [String: Any], "\(key) fehlt im String-Katalog")

@@ -81914,6 +81914,29 @@
         }
       }
     },
+    "plan.coverageNotice.catalogFlagged": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Mit deiner Ausstattung und der vorsichtigeren Auswahl wegen deiner angegebenen Beschwerden gibt es dafür keine passende Übung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: With your equipment and the more careful selection because you reported complaints, there is no suitable exercise."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Ekipmanınla ve şikayet belirttiğin için daha dikkatli yapılan seçimle bunun için uygun bir hareket yok."
+          }
+        }
+      }
+    },
     "plan.coverageNotice.time": {
       "extractionState": "manual",
       "localizations": {

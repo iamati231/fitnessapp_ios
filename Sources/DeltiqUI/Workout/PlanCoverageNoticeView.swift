@@ -44,6 +44,7 @@ struct PlanCoverageNoticeView: View {
         let key: String
         switch notice.cause {
         case .catalog:  key = "plan.coverageNotice.catalog"
+        case .catalogFlagged: key = "plan.coverageNotice.catalogFlagged"
         case .time:     key = "plan.coverageNotice.time"
         case .template: key = "plan.coverageNotice.template"
         case .indirect: key = "plan.coverageNotice.indirect"

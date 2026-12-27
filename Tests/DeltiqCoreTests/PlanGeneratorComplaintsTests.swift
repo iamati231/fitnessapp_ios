@@ -126,10 +126,28 @@ final class PlanGeneratorComplaintsTests: XCTestCase {
 
         XCTAssertEqual(result.days.count, 3)
         XCTAssertEqual(PlanQualityAnalyzer.analyze(result, input: input).issues.map(\.code), [])
-        let missing = PlanCoverageNotice.notices(for: result, input: input).filter { $0.cause == .catalog }
+        let missing = PlanCoverageNotice.notices(for: result, input: input).filter { $0.cause == .catalogFlagged }
         XCTAssertTrue(
             [.chest, .back, .quads].allSatisfy { muscle in missing.contains { $0.subject == .muscle(muscle) } },
             "\(missing.map(\.id))")
+    }
+
+    /// Der Lueckenhinweis schiebt eine Luecke bei gemeldeten Beschwerden nicht allein auf die Ausstattung
+    /// (eigene Ursache, eigener Text). Ohne Meldung bleibt der bisherige Hinweis.
+    func testGapNoticesNameReportedComplaints() throws {
+        for kind in [TrainingTypeKind.barbell, .kettlebell] {
+            for safety in [nil, .clear, .flagged] as [SafetyStatus?] {
+                let input = builderInput(kind: kind)
+                let checked = try XCTUnwrap(PlanGenerator.applyingStartCheck(
+                    check(safety), to: PlanGenerator.generate(from: input), input: input))
+
+                let notices = PlanCoverageNotice.notices(for: checked.result, input: checked.input)
+
+                XCTAssertEqual(
+                    Set(notices.map(\.cause)), safety == .flagged ? [.catalogFlagged] : [.catalog],
+                    "\(kind), \(String(describing: safety))")
+            }
+        }
     }
 
     /// Dieselbe Ausnahme gilt fuer Kettlebell-Rudern und -Bodendruecken (Nutzerentscheidung).
