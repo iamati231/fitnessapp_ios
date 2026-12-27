@@ -150,6 +150,20 @@ final class PlanGeneratorComplaintsTests: XCTestCase {
         }
     }
 
+    /// Die Karte nennt alle Luecken dieses Plans in einer Zeile statt den langen Satz je Luecke zu wiederholen.
+    func testTheReducedPlanNamesAllGapsInOneLine() {
+        let input = builderInput().withStartCheck(
+            bands: BaselineAssessmentEvaluator.evaluate(check(.flagged)), safetyStatus: .flagged,
+            firstWeekIntensity: .comfortablyChallenging)
+        let notices = PlanCoverageNotice.notices(for: PlanGenerator.generate(from: input), input: input)
+
+        let lines = PlanCoverageNotice.lines(notices)
+
+        XCTAssertGreaterThan(notices.count, 1)
+        XCTAssertEqual(lines.map(\.cause), [.catalogFlagged])
+        XCTAssertEqual(lines.first?.subjects, notices.map(\.subject))
+    }
+
     /// Dieselbe Ausnahme gilt fuer Kettlebell-Rudern und -Bodendruecken (Nutzerentscheidung).
     func testReportedComplaintsTakeTheKettlebellBasicsOutToo() throws {
         let cases: [(DifficultyLevel, Int)] = [

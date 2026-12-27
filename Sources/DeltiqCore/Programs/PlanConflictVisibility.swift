@@ -96,6 +96,23 @@ public struct PlanCoverageNotice: Sendable, Hashable, Identifiable {
         return result
     }
 
+    /// Eine Zeile der Hinweis-Karte: alle Gegenstaende mit derselben Ursache.
+    public struct Line: Sendable, Hashable, Identifiable {
+        public let cause: Cause
+        public let subjects: [Subject]
+        public var id: Cause { cause }
+    }
+
+    /// Je Ursache eine Zeile, damit sich ihr Satz nicht je Luecke wiederholt. Ursachen und Gegenstaende bleiben in
+    /// der Reihenfolge der Hinweise.
+    public static func lines(_ notices: [PlanCoverageNotice]) -> [Line] {
+        var causes: [Cause] = []
+        for notice in notices where !causes.contains(notice.cause) { causes.append(notice.cause) }
+        return causes.map { cause in
+            Line(cause: cause, subjects: notices.filter { $0.cause == cause }.map(\.subject))
+        }
+    }
+
     /// Builder-Ergebnis (`PlanBuilderView`) und Empfehlung im Onboarding: dieselbe Analyse wie die Testmatrix. Bei
     /// gemeldeten Beschwerden wird aus `catalog` die Ursache `catalogFlagged`.
     public static func notices(for result: PlanGenerator.Result, input: PlanGeneratorInput) -> [PlanCoverageNotice] {
