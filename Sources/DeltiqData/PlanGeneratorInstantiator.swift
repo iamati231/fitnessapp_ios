@@ -671,6 +671,7 @@ public enum PlanGeneratorInstantiator {
         in context: ModelContext,
         equipmentProfile: UserEquipmentProfile? = nil,
         baselineBands: BaselineBands? = nil,
+        baselineSafetyStatus: SafetyStatus? = nil,
         experienceTrack: ExperienceTrack? = nil
     ) throws -> RecalculateSummary {
         guard let storedInput = plan.generatorInput else {
@@ -697,8 +698,10 @@ public enum PlanGeneratorInstantiator {
             input = storedInput
         }
         // Audit A4: Baseline und Erfahrungs-Track wurden nie aufgefrischt - ein seit der Erzeugung neu
-        // gemachter Start-Check blieb fuer "Neu rechnen" unsichtbar. `nil` laesst den Stand stehen.
-        input = input.refreshing(baselineBands: baselineBands, experienceTrack: experienceTrack)
+        // gemachter Start-Check blieb fuer "Neu rechnen" unsichtbar. `nil` laesst den Stand stehen. Die
+        // Sicherheitsantwort kommt aus demselben Check wie die Baender und gilt nur zusammen mit ihnen.
+        input = input.refreshing(
+            baselineBands: baselineBands, baselineSafetyStatus: baselineSafetyStatus, experienceTrack: experienceTrack)
 
         // `recalculate` bleibt bewusst auf dem
         // geteilten Context (siehe Typ-Doku Punkt 1) - ein ERFOLGREICHER Save wuerde deshalb

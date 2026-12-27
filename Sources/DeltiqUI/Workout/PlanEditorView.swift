@@ -486,6 +486,7 @@ public struct PlanEditorView: View {
             let summary = try PlanGeneratorInstantiator.recalculate(
                 plan, in: modelContext, equipmentProfile: equipmentPlanningContext?.effectiveProfile,
                 baselineBands: userProfiles.first?.baselineAssessment.map { BaselineAssessmentEvaluator.evaluate($0) },
+                baselineSafetyStatus: userProfiles.first?.baselineAssessment?.safetyStatus,
                 experienceTrack: userProfiles.first?.experienceTrack
             )
             // Unabhaengiges Review PR #309 ("Equipment-Wechsel bei Recalculate", Issue #308):

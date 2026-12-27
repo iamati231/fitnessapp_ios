@@ -168,7 +168,8 @@ public enum PlanQualityAnalyzer {
         var seenNames = Set<String>()
         for selection in selections {
             for spec in PlanGenerator.strengthPool(
-                for: selection, baselineBands: input.baselineBands, equipmentProfile: input.equipmentProfile
+                for: selection, baselineBands: input.baselineBands, safetyStatus: input.baselineSafetyStatus,
+                equipmentProfile: input.equipmentProfile
             ) where seenNames.insert(spec.name).inserted {
                 pool.append(spec)
             }

@@ -131,7 +131,8 @@ public enum PlanGenerator {
             } else {
                 candidates.append(contentsOf: strengthCandidates(
                     for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
-                    equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
+                    safetyStatus: input.baselineSafetyStatus, equipmentProfile: input.equipmentProfile,
+                    experienceTrack: input.experienceTrack,
                     firstWeekIntensity: input.firstWeekIntensity, shuffle: shuffle,
                     focus: input.trainingFocus ?? .balanced
                 ))
@@ -301,7 +302,8 @@ public enum PlanGenerator {
             attempts += 1
             let candidates = strengthCandidates(
                 for: selection, goal: input.trainingGoal ?? .functional, baselineBands: input.baselineBands,
-                equipmentProfile: input.equipmentProfile, experienceTrack: input.experienceTrack,
+                safetyStatus: input.baselineSafetyStatus, equipmentProfile: input.equipmentProfile,
+                experienceTrack: input.experienceTrack,
                 firstWeekIntensity: input.firstWeekIntensity, shuffle: true,
                 focus: input.trainingFocus ?? .balanced
             )
@@ -382,7 +384,8 @@ public enum PlanGenerator {
     /// Auswahl aus genau diesem Geraet sonst eine Muskelgruppe oder ein Grundmuster verliert. Der Katalog hat keine
     /// Anfaengeruebung mit der Langhantel fuer Brust, Ruecken und Beine und keine mit der Kettlebell fuer Brust,
     /// Ruecken und Gesaess. Bewusste Lockerung von Issue #51 R3 (Nutzerentscheidung), dafuer mit einer Wiederholung
-    /// mehr Reserve. Der Swing, die einzige Kettlebell-Hueftbeuge, gehoert auf Nutzerwunsch nicht dazu.
+    /// mehr Reserve. Der Swing, die einzige Kettlebell-Hueftbeuge, gehoert auf Nutzerwunsch nicht dazu. Die
+    /// Langhantel-Grunduebungen entfallen, wenn im Start-Check Beschwerden gemeldet wurden (Nutzerentscheidung).
     static let barbellBasicNames: Set<String> = [
         "Back Squat", "Bench Press", "Standing Overhead Press", "Barbell Bent-Over Row", "Romanian Deadlift"
     ]
@@ -392,10 +395,11 @@ public enum PlanGenerator {
     /// `internal`: `PlanQualityAnalyzer` bewertet gegen genau diesen Pool.
     static func strengthPool(
         for selection: PlanGeneratorTypeSelection, baselineBands: BaselineBands?,
-        equipmentProfile: UserEquipmentProfile?
+        safetyStatus: SafetyStatus? = nil, equipmentProfile: UserEquipmentProfile?
     ) -> [ExerciseTemplateSpec] {
         let regular = gatedStrengthPool(for: selection, baselineBands: baselineBands, equipmentProfile: equipmentProfile)
-        return regular + basicGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
+        return regular + basicGapFillers(
+            for: selection, regular: regular, safetyStatus: safetyStatus, equipmentProfile: equipmentProfile)
     }
 
     /// Die Grunduebungen des Geraets, die dem regulaeren Pool fehlen. Nur wenn allein die Langhantel oder allein die
@@ -403,11 +407,11 @@ public enum PlanGenerator {
     /// `applyingStartCheck`). Ausstattung und Deaktivierung gelten wie sonst auch.
     private static func basicGapFillers(
         for selection: PlanGeneratorTypeSelection, regular: [ExerciseTemplateSpec],
-        equipmentProfile: UserEquipmentProfile?
+        safetyStatus: SafetyStatus?, equipmentProfile: UserEquipmentProfile?
     ) -> [ExerciseTemplateSpec] {
         let basics: Set<String>
         switch strengthEquipmentPool(for: selection) {
-        case [.barbell]: basics = barbellBasicNames
+        case [.barbell] where safetyStatus != .flagged: basics = barbellBasicNames
         case [.kettlebell]: basics = kettlebellBasicNames
         default: return []
         }
@@ -463,14 +467,15 @@ public enum PlanGenerator {
 
     private static func strengthCandidates(
         for selection: PlanGeneratorTypeSelection, goal: TrainingGoal, baselineBands: BaselineBands?,
-        equipmentProfile: UserEquipmentProfile?, experienceTrack: ExperienceTrack?,
+        safetyStatus: SafetyStatus?, equipmentProfile: UserEquipmentProfile?, experienceTrack: ExperienceTrack?,
         firstWeekIntensity: FirstWeekIntensity?, shuffle: Bool,
         focus: TrainingFocus = .balanced
     ) -> [Candidate] {
         let equipmentSet = strengthEquipmentPool(for: selection)
         guard !equipmentSet.isEmpty else { return [] }
         let regular = gatedStrengthPool(for: selection, baselineBands: baselineBands, equipmentProfile: equipmentProfile)
-        let fillers = basicGapFillers(for: selection, regular: regular, equipmentProfile: equipmentProfile)
+        let fillers = basicGapFillers(
+            for: selection, regular: regular, safetyStatus: safetyStatus, equipmentProfile: equipmentProfile)
         let pool = regular + fillers
         guard !pool.isEmpty else { return [] }
 

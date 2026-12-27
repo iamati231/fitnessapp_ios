@@ -379,6 +379,7 @@ public struct OnboardingView: View {
                 preseededGoal: trainingGoal,
                 preseededDaysPerWeek: weeklyGoal,
                 preseededBaselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+                preseededBaselineSafetyStatus: baselineAssessmentResult?.safetyStatus,
                 preseededExperience: (resolvedExperienceTrack ?? .experienced).asExperienceLevel.asDifficultyLevel,
                 preseededEquipmentProfile: equipmentPlanningContext.effectiveProfile,
                 preseededExperienceTrack: resolvedExperienceTrack,
@@ -1898,6 +1899,7 @@ public struct OnboardingView: View {
             equipmentContext: equipmentPlanningContext, confirmedLegacyEquipment: derivedLegacyEquipment,
             enduranceModality: enduranceModality,
             baselineBands: baselineAssessmentResult.map { BaselineAssessmentEvaluator.evaluate($0) },
+            baselineSafetyStatus: baselineAssessmentResult?.safetyStatus,
             firstWeekIntensity: onboardingFirstWeekIntensity,
             useMaximumTrainingDays: frequencyChoice == .maximum,
             trainingFocus: trainingFocus

@@ -32,6 +32,24 @@ final class PlanBuilderStartCheckWiringTests: XCTestCase {
         XCTAssertEqual(count("?? .conservative", in: builder), 1, "kein zweiter Rueckfall, der den gespeicherten Start-Check ueberspringt")
     }
 
+    /// Die Sicherheitsantwort (`PlanGeneratorInput.baselineSafetyStatus`) kommt ueberall aus demselben Start-Check wie die
+    /// Baender - sonst bekaeme jemand mit gemeldeten Beschwerden auf diesem Weg doch die Langhantel-Grunduebungen.
+    func testEveryPathFromTheStartCheckPassesTheSafetyAnswerAlongWithTheBands() throws {
+        let builder = try Self.source("Sources/DeltiqUI/Workout/PlanBuilderView.swift")
+        XCTAssertEqual(
+            count("baselineSafetyStatus: preseededBaselineBands != nil\n                ? preseededBaselineSafetyStatus : profiles.first?.baselineAssessment?.safetyStatus,", in: builder), 1,
+            "die Antwort gehoert zu den Baendern, die oben gewinnen"
+        )
+        let onboarding = try Self.source("Sources/DeltiqUI/OnboardingView.swift")
+        XCTAssertEqual(count("preseededBaselineSafetyStatus: baselineAssessmentResult?.safetyStatus,", in: onboarding), 1)
+        XCTAssertEqual(count("\n            baselineSafetyStatus: baselineAssessmentResult?.safetyStatus,", in: onboarding), 1)
+        let editor = try Self.source("Sources/DeltiqUI/Workout/PlanEditorView.swift")
+        XCTAssertEqual(
+            count("baselineSafetyStatus: userProfiles.first?.baselineAssessment?.safetyStatus,", in: editor), 1,
+            "\"Neu rechnen\" nimmt den aktuellen Start-Check"
+        )
+    }
+
     /// Die Planliste uebergibt dem Builder keine Baender - allein die Rueckfallkette im Builder entscheidet. Wer der Liste
     /// Baender mitgibt, muss diesen Test bewusst anfassen.
     func testThePlanListOpensTheBuilderWithoutBandsSoTheFallbackDecides() throws {

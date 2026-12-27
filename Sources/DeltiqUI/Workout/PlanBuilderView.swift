@@ -106,6 +106,8 @@ public struct PlanBuilderView: View {
     /// Baseline bands evaluated from the onboarding assessment,
     /// threaded into currentInput so the FIRST generated plan already respects them.
     private let preseededBaselineBands: BaselineBands?
+    /// Sicherheitsantwort aus demselben Start-Check wie `preseededBaselineBands`.
+    private let preseededBaselineSafetyStatus: SafetyStatus?
 
     /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
     /// Issue #308): das aufgeloeste `UserEquipmentProfile` des Nutzers (gleiche
@@ -170,6 +172,7 @@ public struct PlanBuilderView: View {
         preseededGoal: TrainingGoal? = nil,
         preseededDaysPerWeek: Int? = nil,
         preseededBaselineBands: BaselineBands? = nil,
+        preseededBaselineSafetyStatus: SafetyStatus? = nil,
         preseededExperience: DifficultyLevel? = nil,
         preseededEquipmentProfile: UserEquipmentProfile? = nil,
         preseededExperienceTrack: ExperienceTrack? = nil,
@@ -187,6 +190,7 @@ public struct PlanBuilderView: View {
         self.onGenerated = onGenerated
         self.onEnduranceModalityChosen = onEnduranceModalityChosen
         self.preseededBaselineBands = preseededBaselineBands
+        self.preseededBaselineSafetyStatus = preseededBaselineSafetyStatus
         self.preseededEquipmentProfile = preseededEquipmentProfile
         self.preseededExperienceTrack = preseededExperienceTrack
         self.preseededFirstWeekIntensity = preseededFirstWeekIntensity
@@ -1480,6 +1484,8 @@ public struct PlanBuilderView: View {
             // Issue #51 P2: use conservative bands when no baseline test was done,
             // so an untested user does not silently receive .moderate-gated exercises.
             baselineBands: preseededBaselineBands ?? storedBands ?? .conservative,
+            baselineSafetyStatus: preseededBaselineBands != nil
+                ? preseededBaselineSafetyStatus : profiles.first?.baselineAssessment?.safetyStatus,
             equipmentProfile: planningEquipmentProfile,
             experienceTrack: preseededExperienceTrack ?? profiles.first?.experienceTrack,
             firstWeekIntensity: preseededFirstWeekIntensity,
