@@ -151,7 +151,9 @@ public enum PlanGenerator {
             focusForSpread == .balanced ? spreadByHardness(candidates) : candidates,
             ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
         ))
-        let levels = loadLevels(for: ordered.map(\.hardness))
+        // Die Badges rechnen wie die Reihenfolge ohne Check: sonst rueckt neben entschaerften Laeufen ein unveraenderter
+        // Krafttag auf.
+        let levels = loadLevels(for: ordered.map { $0.spreadHardness ?? $0.hardness })
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
         // `WeeklyLoadPolicy`). Ohne sie ist `layout` die Identitaet - Reihenfolge und `sequenceIndex` wie bisher.
         let recoveryDays = max(input.activeRecoveryDays ?? 0, 0)

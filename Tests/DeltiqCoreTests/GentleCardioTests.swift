@@ -115,6 +115,27 @@ final class GentleCardioTests: XCTestCase {
         }
     }
 
+    /// Die Badges rechnen relativ zur Woche: entschaerfte Laeufe duerfen einen unveraenderten Krafttag nicht aufruecken
+    /// lassen. Sichtbar wird das, wenn der Krafttag leichter ist als die geplanten Intervalle.
+    func testGentleRunsDoNotRaiseTheBadgeOfAStrengthDay() {
+        let strengthDays = { (experience: DifficultyLevel, cardio: BaselineBand) -> [PlanGenerator.Result.GeneratedDay] in
+            let selections = [(TrainingTypeKind.bodyweight, 1), (.running, 2)].map {
+                PlanGeneratorTypeSelection(
+                    kind: $0.0, daysPerWeek: $0.1, sessionDurationMinutes: 60, experience: experience)
+            }
+            let bands = BaselineBands(push: .veryLow, legs: .veryLow, pull: .veryLow, core: .veryLow, cardio: cardio)
+            return PlanGenerator.generate(from: PlanGeneratorInput(
+                selections: selections, equipmentPreferences: [.barbell], usesFixedWeekdays: false,
+                trainingGoal: .endurance, baselineBands: bands, equipmentProfile: .gymFull
+            )).days.filter { $0.spec.type != .cardio }
+        }
+        for experience in DifficultyLevel.allCases {
+            let gentle = strengthDays(experience, .veryLow)
+            XCTAssertEqual(gentle.count, 1, "\(experience)")
+            XCTAssertEqual(gentle.map(\.loadLevel), strengthDays(experience, .high).map(\.loadLevel), "\(experience)")
+        }
+    }
+
     /// Auch Rad neben Laufen und eine reine Ausdauerwoche: ein entschaerfter Tag steht nie ueber "Locker", und Laeufe und
     /// Fahrten bleiben auf ihren Plaetzen.
     func testAGentleEnduranceDayIsNeverShownAboveEasy() {
