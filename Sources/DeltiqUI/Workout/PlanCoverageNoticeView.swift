@@ -17,8 +17,8 @@ struct PlanCoverageNoticeView: View {
             Label(String(localized: "plan.coverageNotice.title", bundle: .module), systemImage: "info.circle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.blue)
-            ForEach(notices) { notice in
-                Text("• " + Self.text(for: notice))
+            ForEach(PlanCoverageNotice.lines(notices)) { line in
+                Text("• " + Self.text(for: line))
                     .font(.caption)
                     .foregroundStyle(Color.Deltiq.textSecondary)
             }
@@ -30,25 +30,30 @@ struct PlanCoverageNoticeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "<Gegenstand>: <Grund>" - Gegenstand ist der lokalisierte Muskel- bzw. Bewegungsmuster-Name.
-    static func text(for notice: PlanCoverageNotice) -> String {
-        let subject: String
-        switch notice.subject {
-        case let .muscle(muscle):
-            subject = String(localized: muscle.localizedName)
-        case let .pattern(pattern):
-            // Erst ein String, dann LocalizationValue: ein interpolierter Literal direkt darin waere der Schluessel "plan.pattern.%@".
-            let patternKey = "plan.pattern.\(pattern.rawValue)"
-            subject = String(localized: String.LocalizationValue(patternKey), bundle: .module)
-        }
+    /// "<Gegenstaende>: <Grund>" - die lokalisierten Muskel- bzw. Bewegungsmuster-Namen, durch Komma getrennt. Die
+    /// Saetze im Katalog stimmen deshalb fuer einen wie fuer mehrere Namen.
+    static func text(for line: PlanCoverageNotice.Line) -> String {
+        let subjects = line.subjects.map { name(of: $0) }.joined(separator: ", ")
         let key: String
-        switch notice.cause {
+        switch line.cause {
         case .catalog:  key = "plan.coverageNotice.catalog"
+        case .catalogFlagged: key = "plan.coverageNotice.catalogFlagged"
         case .time:     key = "plan.coverageNotice.time"
         case .template: key = "plan.coverageNotice.template"
         case .indirect: key = "plan.coverageNotice.indirect"
         }
-        return String(format: String(localized: String.LocalizationValue(key), bundle: .module), subject)
+        return String(format: String(localized: String.LocalizationValue(key), bundle: .module), subjects)
+    }
+
+    private static func name(of subject: PlanCoverageNotice.Subject) -> String {
+        switch subject {
+        case let .muscle(muscle):
+            return String(localized: muscle.localizedName)
+        case let .pattern(pattern):
+            // Erst ein String, dann LocalizationValue: ein interpolierter Literal direkt darin waere der Schluessel "plan.pattern.%@".
+            let patternKey = "plan.pattern.\(pattern.rawValue)"
+            return String(localized: String.LocalizationValue(patternKey), bundle: .module)
+        }
     }
 }
 #endif

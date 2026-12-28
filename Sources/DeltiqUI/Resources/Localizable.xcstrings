@@ -82001,7 +82001,30 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Ekipmanınla bunun için uygun bir hareket yok."
+            "value": "%@: Ekipmanınla uygun bir hareket yok."
+          }
+        }
+      }
+    },
+    "plan.coverageNotice.catalogFlagged": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Mit deiner Ausstattung und der vorsichtigeren Auswahl wegen deiner angegebenen Beschwerden gibt es dafür keine passende Übung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: With your equipment and the more careful selection because you reported complaints, there is no suitable exercise."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Ekipmanınla ve şikayet belirttiğin için daha dikkatli yapılan seçimle uygun bir hareket yok."
           }
         }
       }
@@ -82012,13 +82035,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Passt nicht mehr in deine Einheitsdauer."
+            "value": "%@: Dafür reicht deine Einheitsdauer nicht mehr."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: No longer fits into your session length."
+            "value": "%@: Not enough time left in your session."
           }
         },
         "tr": {
@@ -82035,19 +82058,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Wird in diesem Plan nicht trainiert."
+            "value": "%@: In diesem Plan nicht trainiert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: This plan does not train it."
+            "value": "%@: Not trained in this plan."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Bu plan bunu çalıştırmıyor."
+            "value": "%@: Bu planda çalıştırılmıyor."
           }
         }
       }
@@ -82058,19 +82081,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Wird in diesem Plan nur indirekt mittrainiert, nicht gezielt."
+            "value": "%@: In diesem Plan nur indirekt mittrainiert, nicht gezielt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: This plan only works it indirectly, not on purpose."
+            "value": "%@: Only worked indirectly in this plan, not on purpose."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: Bu plan bunu yalnızca dolaylı olarak çalıştırıyor, hedefli değil."
+            "value": "%@: Bu planda yalnızca dolaylı olarak çalıştırılıyor, hedefli değil."
           }
         }
       }

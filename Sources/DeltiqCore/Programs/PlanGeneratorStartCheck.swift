@@ -11,15 +11,19 @@ extension PlanGenerator {
         _ assessment: BaselineAssessment, to current: Result, input: PlanGeneratorInput
     ) -> (input: PlanGeneratorInput, result: Result)? {
         let bands = BaselineAssessmentEvaluator.evaluate(assessment)
-        let checked = input.withStartCheck(bands: bands, firstWeekIntensity: assessment.desiredFirstWeekIntensity)
+        let checked = input.withStartCheck(
+            bands: bands, safetyStatus: assessment.safetyStatus, firstWeekIntensity: assessment.desiredFirstWeekIntensity)
         let result = generate(from: checked)
         guard !result.days.isEmpty else { return nil }
         let unchecked = generate(from: input)
         // `current` kann Uebungen enthalten, die in keiner der beiden Erzeugungen vorkommen (getauscht oder aus einem
         // neuen Vorschlag). Die darf der Check weder ausschliessen ... (Was der Generator trotz Check selbst waehlt -
-        // die Lueckenfueller fuer Langhantel und Kettlebell - schliesst er nicht aus.)
+        // die Lueckenfueller fuer Langhantel und Kettlebell, die es bei Beschwerden nicht gibt - schliesst er nicht aus.)
         let stillOffered = Set(checked.selections.flatMap {
-            strengthPool(for: $0, baselineBands: bands, equipmentProfile: checked.equipmentProfile).map(\.name)
+            strengthPool(
+                for: $0, baselineBands: bands, safetyStatus: checked.baselineSafetyStatus,
+                equipmentProfile: checked.equipmentProfile
+            ).map(\.name)
         })
         let excludesAnExercise = current.days.flatMap(\.spec.exercises).contains { exercise in
             guard !exercise.isCardio, !stillOffered.contains(exercise.name),

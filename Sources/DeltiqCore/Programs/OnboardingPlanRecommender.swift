@@ -19,6 +19,8 @@ public struct OnboardingPlanRequest: Sendable, Equatable {
     public let sessionMinutes: Int?
     /// Ausgewerteter Start-Check; `nil` = keiner gemacht (der generierte Plan rechnet dann mit `.conservative`).
     public let baselineBands: BaselineBands?
+    /// Sicherheitsantwort aus demselben Check, siehe `PlanGeneratorInput.baselineSafetyStatus`.
+    public let baselineSafetyStatus: SafetyStatus?
     public let firstWeekIntensity: FirstWeekIntensity?
     /// Der Nutzer hat bewusst die HOECHSTZAHL harter Tage statt der Empfehlung gewaehlt (`WeeklyLoadPolicy`); sonst gilt
     /// die Empfehlung. Wird in der Onboarding-Auswahl der Frequenz bestaetigt.
@@ -30,7 +32,8 @@ public struct OnboardingPlanRequest: Sendable, Equatable {
         goal: TrainingGoal, track: ExperienceTrack?, days: Int, environment: EnvironmentType,
         equipmentContext: EquipmentPlanningContext, confirmedLegacyEquipment: Set<Equipment>,
         enduranceModality: EnduranceModality?, sessionMinutes: Int? = nil,
-        baselineBands: BaselineBands? = nil, firstWeekIntensity: FirstWeekIntensity? = nil,
+        baselineBands: BaselineBands? = nil, baselineSafetyStatus: SafetyStatus? = nil,
+        firstWeekIntensity: FirstWeekIntensity? = nil,
         useMaximumTrainingDays: Bool = false,
         trainingFocus: TrainingFocus = .balanced
     ) {
@@ -43,6 +46,7 @@ public struct OnboardingPlanRequest: Sendable, Equatable {
         self.enduranceModality = enduranceModality
         self.sessionMinutes = sessionMinutes
         self.baselineBands = baselineBands
+        self.baselineSafetyStatus = baselineSafetyStatus
         self.firstWeekIntensity = firstWeekIntensity
         self.useMaximumTrainingDays = useMaximumTrainingDays
         self.trainingFocus = trainingFocus
@@ -157,6 +161,7 @@ public enum OnboardingPlanRecommender {
             usesFixedWeekdays: false,
             trainingGoal: request.goal,
             baselineBands: request.baselineBands ?? .conservative,
+            baselineSafetyStatus: request.baselineSafetyStatus,
             equipmentProfile: request.equipmentContext.effectiveProfile,
             experienceTrack: request.track,
             firstWeekIntensity: request.firstWeekIntensity,

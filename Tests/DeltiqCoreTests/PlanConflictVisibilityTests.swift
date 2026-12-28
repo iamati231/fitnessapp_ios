@@ -62,6 +62,26 @@ final class PlanConflictVisibilityTests: XCTestCase {
         XCTAssertEqual(Set(notices.map(\.id)).count, notices.count)
     }
 
+    func testNoticesWithTheSameCauseShareOneLine() {
+        let findings: [PlanQualityReport.Finding] = [
+            .init(code: "poolLacksMuscle", detail: "back", subject: .muscle(.back)),
+            .init(code: "timeTooShortForPattern", detail: "verticalPull", subject: .pattern(.verticalPull)),
+            .init(code: "templateLacksMuscle", detail: "core", subject: .muscle(.core)),
+            .init(code: "templateIndirectOnlyMuscle", detail: "glutes", subject: .muscle(.glutes)),
+            .init(code: "poolLacksPattern", detail: "horizontalPull", subject: .pattern(.horizontalPull)),
+        ]
+
+        let lines = PlanCoverageNotice.lines(PlanCoverageNotice.notices(from: findings))
+
+        // Verschiedene Ursachen bleiben getrennt, in der Reihenfolge ihres ersten Auftretens.
+        XCTAssertEqual(lines.map(\.cause), [.catalog, .time, .template, .indirect])
+        XCTAssertEqual(lines.map(\.subjects), [
+            [.muscle(.back), .pattern(.horizontalPull)], [.pattern(.verticalPull)], [.muscle(.core)], [.muscle(.glutes)],
+        ])
+        XCTAssertEqual(Set(lines.map(\.id)).count, lines.count)
+        XCTAssertEqual(PlanCoverageNotice.lines([]), [])
+    }
+
     func testEveryRealCoverageLimitationBecomesANotice() {
         // Echte Plaene (Builder, kein Equipment, kurze Einheit): jeder Abdeckungs-Befund hat einen Gegenstand
         // UND taucht als Hinweis auf - sonst waere er fuer den Nutzer unsichtbar.
@@ -122,6 +142,7 @@ final class PlanConflictVisibilityTests: XCTestCase {
 
         // Jede Ursache hat in der Hinweis-Karte einen Fall UND einen Schluessel (ein neuer Fall ohne Text waere unsichtbar).
         let noticeView = try Self.source("Sources/DeltiqUI/Workout/PlanCoverageNoticeView.swift")
+        XCTAssertTrue(noticeView.contains("ForEach(PlanCoverageNotice.lines(notices))"), "je Ursache eine Zeile")
         for cause in PlanCoverageNotice.Cause.allCases {
             XCTAssertTrue(noticeView.contains("case .\(cause.rawValue):"), "\(cause): kein Fall in PlanCoverageNoticeView")
             XCTAssertTrue(noticeView.contains("\"plan.coverageNotice.\(cause.rawValue)\""), "\(cause): Schluessel fehlt als Literal (Dead-Catalog-Audit)")
@@ -135,7 +156,8 @@ final class PlanConflictVisibilityTests: XCTestCase {
         let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try XCTUnwrap(root["strings"] as? [String: Any])
         let keys = ["plan.coverageNotice.title", "plan.coverageNotice.catalog", "plan.coverageNotice.time",
-                    "plan.coverageNotice.template", "plan.coverageNotice.indirect", "onboarding.plan.coverageNotice.hint"]
+                    "plan.coverageNotice.template", "plan.coverageNotice.indirect", "onboarding.plan.coverageNotice.hint",
+                    "plan.coverageNotice.catalogFlagged"]
             + PlanMovementPattern.fundamentals.map { "plan.pattern." + $0.rawValue }
         for key in keys {
             let entry = try XCTUnwrap(strings[key] as? [String: Any], "\(key) fehlt im String-Katalog")
@@ -146,8 +168,11 @@ final class PlanConflictVisibilityTests: XCTestCase {
             }
         }
         for key in PlanCoverageNotice.Cause.allCases.map({ "plan.coverageNotice." + $0.rawValue }) {
-            let value = ((((strings[key] as? [String: Any])?["localizations"] as? [String: Any])?["de"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
-            XCTAssertTrue(value?.contains("%@") ?? false, "\(key): Platzhalter fuer den Gegenstand fehlt")
+            let localizations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any]
+            for language in ["de", "en", "tr"] {
+                let value = ((localizations?[language] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
+                XCTAssertTrue(value?.contains("%@") ?? false, "\(key), \(language): Platzhalter fuer die Gegenstaende fehlt")
+            }
         }
     }
 

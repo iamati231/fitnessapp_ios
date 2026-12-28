@@ -61,6 +61,9 @@ public struct PlanCoverageNotice: Sendable, Hashable, Identifiable {
     public enum Cause: String, Sendable, Hashable, CaseIterable {
         /// Der Katalog hat fuer Equipment/Stufe/Baseline keine Uebung dafuer.
         case catalog
+        /// Wie `catalog`, aber im Start-Check wurden Beschwerden gemeldet: die Auswahl ist dann vorsichtiger, der
+        /// Hinweis darf die Luecke also nicht allein der Ausstattung zuschreiben.
+        case catalogFlagged
         /// Das Zeitbudget einer Einheit reicht nicht fuer volle Abdeckung.
         case time
         /// Ein kuratierter Plan trainiert es von sich aus GAR nicht.
@@ -93,9 +96,29 @@ public struct PlanCoverageNotice: Sendable, Hashable, Identifiable {
         return result
     }
 
-    /// Builder-Ergebnis (`PlanBuilderView`): dieselbe Analyse wie die Testmatrix.
+    /// Eine Zeile der Hinweis-Karte: alle Gegenstaende mit derselben Ursache.
+    public struct Line: Sendable, Hashable, Identifiable {
+        public let cause: Cause
+        public let subjects: [Subject]
+        public var id: Cause { cause }
+    }
+
+    /// Je Ursache eine Zeile, damit sich ihr Satz nicht je Luecke wiederholt. Ursachen und Gegenstaende bleiben in
+    /// der Reihenfolge der Hinweise.
+    public static func lines(_ notices: [PlanCoverageNotice]) -> [Line] {
+        var causes: [Cause] = []
+        for notice in notices where !causes.contains(notice.cause) { causes.append(notice.cause) }
+        return causes.map { cause in
+            Line(cause: cause, subjects: notices.filter { $0.cause == cause }.map(\.subject))
+        }
+    }
+
+    /// Builder-Ergebnis (`PlanBuilderView`) und Empfehlung im Onboarding: dieselbe Analyse wie die Testmatrix. Bei
+    /// gemeldeten Beschwerden wird aus `catalog` die Ursache `catalogFlagged`.
     public static func notices(for result: PlanGenerator.Result, input: PlanGeneratorInput) -> [PlanCoverageNotice] {
-        notices(from: PlanQualityAnalyzer.analyze(result, input: input).limitations)
+        let found = notices(from: PlanQualityAnalyzer.analyze(result, input: input).limitations)
+        guard input.baselineSafetyStatus == .flagged else { return found }
+        return found.map { $0.cause == .catalog ? PlanCoverageNotice(subject: $0.subject, cause: .catalogFlagged) : $0 }
     }
 
     /// Vorlage (`TemplatePreviewView`/Onboarding-Karte): dieselbe Analyse wie die Testmatrix,

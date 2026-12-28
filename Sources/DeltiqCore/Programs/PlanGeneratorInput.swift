@@ -129,6 +129,11 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// key decodes to `nil` automatically — backward compatible.
     public let baselineBands: BaselineBands?
 
+    /// Antwort auf die Sicherheitsfrage des Start-Checks, aus dem die Baender stammen: die Baender allein sagen nicht,
+    /// ob "sehr niedrig" von Beschwerden kommt. Bei `.flagged` fuellt der Generator keine Grunduebungen auf.
+    /// `nil` (nie gefragt, kein Check, Bestandsplaene, fehlender JSON-Key) = wie bisher.
+    public let baselineSafetyStatus: SafetyStatus?
+
     /// Unabhaengiges Review PR #309 ("Generator ignoriert EquipmentRequirements",
     /// Issue #308): das aufgeloeste, feinkoernige Nutzerprofil (dasselbe, das
     /// `PlanMatchmaker`/`PlanSelectionResolver` fuer den Katalog-Pfad schon immer
@@ -171,6 +176,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         fixedWeekdays: [Int] = [],
         trainingGoal: TrainingGoal? = nil,
         baselineBands: BaselineBands? = nil,
+        baselineSafetyStatus: SafetyStatus? = nil,
         equipmentProfile: UserEquipmentProfile? = nil,
         experienceTrack: ExperienceTrack? = nil,
         firstWeekIntensity: FirstWeekIntensity? = nil,
@@ -183,6 +189,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.fixedWeekdays = fixedWeekdays
         self.trainingGoal = trainingGoal
         self.baselineBands = baselineBands
+        self.baselineSafetyStatus = baselineSafetyStatus
         self.equipmentProfile = equipmentProfile
         self.experienceTrack = experienceTrack
         self.firstWeekIntensity = firstWeekIntensity
@@ -198,6 +205,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
             baselineBands: bands,
+            baselineSafetyStatus: baselineSafetyStatus,
             equipmentProfile: equipmentProfile,
             experienceTrack: experienceTrack,
             firstWeekIntensity: firstWeekIntensity,
@@ -270,6 +278,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
             baselineBands: baselineBands,
+            baselineSafetyStatus: baselineSafetyStatus,
             equipmentProfile: profile,
             experienceTrack: experienceTrack,
             firstWeekIntensity: firstWeekIntensity,
@@ -281,8 +290,11 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// Audit A4: Kopie mit dem AKTUELLEN Baseline-/Erfahrungsstand des Nutzers. `nil` heisst "keine neue
     /// Aussage" und laesst den gespeicherten Wert stehen (nie ein Zuruecksetzen) - ohne diese Auffrischung
     /// ignorierte "Neu rechnen" einen seit der Erzeugung neu gemachten Start-Check und einen geaenderten
-    /// Track dauerhaft.
-    public func refreshing(baselineBands newBands: BaselineBands?, experienceTrack newTrack: ExperienceTrack?) -> PlanGeneratorInput {
+    /// Track dauerhaft. Die Antwort auf die Sicherheitsfrage gehoert zu den Baendern: kommen neue, gilt ihre, auch `nil`.
+    public func refreshing(
+        baselineBands newBands: BaselineBands?, baselineSafetyStatus newStatus: SafetyStatus? = nil,
+        experienceTrack newTrack: ExperienceTrack?
+    ) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: selections,
             equipmentPreferences: equipmentPreferences,
@@ -290,6 +302,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
             baselineBands: newBands ?? baselineBands,
+            baselineSafetyStatus: newBands == nil ? baselineSafetyStatus : newStatus,
             equipmentProfile: equipmentProfile,
             experienceTrack: newTrack ?? experienceTrack,
             firstWeekIntensity: firstWeekIntensity,
@@ -298,9 +311,11 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         )
     }
 
-    /// Kopie mit den beiden Werten, die der Plan-Builder selbst aus einem Start-Check uebernimmt - fuer einen Check, der
-    /// erst nach dem Bauen kommt (`PlanGenerator.applyingStartCheck`). Anders als `refreshing` ersetzt sie immer beide.
-    public func withStartCheck(bands: BaselineBands, firstWeekIntensity newIntensity: FirstWeekIntensity) -> PlanGeneratorInput {
+    /// Kopie mit den Werten, die der Plan-Builder selbst aus einem Start-Check uebernimmt - fuer einen Check, der
+    /// erst nach dem Bauen kommt (`PlanGenerator.applyingStartCheck`). Anders als `refreshing` ersetzt sie alle immer.
+    public func withStartCheck(
+        bands: BaselineBands, safetyStatus: SafetyStatus?, firstWeekIntensity newIntensity: FirstWeekIntensity
+    ) -> PlanGeneratorInput {
         PlanGeneratorInput(
             selections: selections,
             equipmentPreferences: equipmentPreferences,
@@ -308,6 +323,7 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
             fixedWeekdays: fixedWeekdays,
             trainingGoal: trainingGoal,
             baselineBands: bands,
+            baselineSafetyStatus: safetyStatus,
             equipmentProfile: equipmentProfile,
             experienceTrack: experienceTrack,
             firstWeekIntensity: newIntensity,

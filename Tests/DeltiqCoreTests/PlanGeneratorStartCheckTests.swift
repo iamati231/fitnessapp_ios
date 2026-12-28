@@ -90,6 +90,7 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
             fixedWeekdays: [2, 4, 6],
             trainingGoal: .strength,
             baselineBands: BaselineAssessmentEvaluator.evaluate(complaints),
+            baselineSafetyStatus: .flagged,
             equipmentProfile: UserEquipmentProfile(),
             experienceTrack: .starter,
             firstWeekIntensity: .comfortablyChallenging,
@@ -197,7 +198,8 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
     func testTheSameCheckAgainKeepsTheEditedPlan() throws {
         // "Check wiederholen": der Baukasten rechnete schon mit diesem Check, seine Uebungen sind bereits dosiert.
         let input = builtInput.withStartCheck(
-            bands: BaselineAssessmentEvaluator.evaluate(complaints), firstWeekIntensity: .comfortablyChallenging)
+            bands: BaselineAssessmentEvaluator.evaluate(complaints), safetyStatus: .flagged,
+            firstWeekIntensity: .comfortablyChallenging)
         let built = PlanGenerator.generate(from: input)
         let edited = try editing(built) { draft in
             XCTAssertTrue(draft.moveDay(draft.days[0].id, toIndex: 2))
@@ -222,7 +224,7 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
         // An der erzeugten Woche aendert der Check nichts ...
         XCTAssertEqual(
             specs(PlanGenerator.generate(from: plan.input.withStartCheck(
-                bands: bands, firstWeekIntensity: .comfortablyChallenging))),
+                bands: bands, safetyStatus: .clear, firstWeekIntensity: .comfortablyChallenging))),
             specs(plan.result))
         // ... ein neuer Vorschlag kann aber Goblet Squat mit den normalen Saetzen bringen (hier fest eingesetzt).
         let goblet = try XCTUnwrap(ExerciseLibraryData.byName["Goblet Squat"])
@@ -283,7 +285,7 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
         let built = PlanGenerator.generate(from: input)
         XCTAssertEqual(
             specs(PlanGenerator.generate(from: input.withStartCheck(
-                bands: bands, firstWeekIntensity: .comfortablyChallenging))),
+                bands: bands, safetyStatus: .clear, firstWeekIntensity: .comfortablyChallenging))),
             specs(built))
         let stillAllowed = Set(PlanGenerator.strengthPool(
             for: selection, baselineBands: bands, equipmentProfile: gym).map(\.name))
