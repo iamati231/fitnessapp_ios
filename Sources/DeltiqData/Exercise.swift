@@ -232,9 +232,10 @@ public final class Exercise {
     /// zurueckfuehren, statt sich auf den inzwischen verschobenen
     /// `orderIndex` zu verlassen. Immer frisch per `UUID()` im `init`
     /// erzeugt, nie vom Aufrufer gesetzt oder nachtraeglich veraendert.
-    /// `nil` nur fuer Alt-Zeilen vor diesem Feld — `SessionContentResolver`
-    /// faellt dort auf die bisherige `exerciseTemplateID`+`orderIndex`-
-    /// Bestmoeglichkeit zurueck.
+    /// `nil` nur fuer Alt-Zeilen vor diesem Feld, bis
+    /// `ExerciseInstanceIDBackfill` sie beim App-Start einmalig setzt.
+    /// Snapshot-Eintraege ohne Kennung loest `SessionContentResolver` weiter
+    /// ueber `exerciseTemplateID`+`orderIndex`+Name auf.
     public var instanceID: UUID?
 
     /// `persistentModelID` ist NICHT ueber eine Objekt-Lebenszeit hinweg

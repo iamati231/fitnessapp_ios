@@ -37,6 +37,8 @@ struct TrainingLocationEquipmentEditorView: View {
     /// darf eine vorhandene Gym-Annahme nicht ungefragt in eine volle
     /// Bestaetigung umwandeln.
     @State private var equipmentTouched = false
+    /// Angaben je Trainingsort, solange der Editor offen ist (`LocationDrafts`).
+    @State private var equipmentDrafts = LocationDrafts<(equipment: UserEquipmentProfile, touched: Bool)>()
     @State private var showingDiscardConfirm = false
     @State private var isSaving = false
     @State private var saveErrorMessage: String?
@@ -121,20 +123,29 @@ struct TrainingLocationEquipmentEditorView: View {
             // NICHT mehr (vorher setzte `.onAppear` die Beruehrung - ein unveraendertes Speichern machte aus der Annahme
             // eine "bestaetigte" Ausstattung und stufte acht Spezialgeraete als nicht vorhanden ein, woraufhin die
             // Plan-Anpassung Uebungen tauschen konnte). Bestaetigt wird nur, was der Nutzer wirklich anfasst.
-            .onChange(of: draftEnvironment) { _, newValue in
+            .onChange(of: draftEnvironment) { oldValue, newValue in
+                let start: (equipment: UserEquipmentProfile, touched: Bool)
                 switch newValue {
                 case .gym:
                     // Standardannahme zur Anzeige vorbelegen - bewusst nicht "beruehrt": sie ist keine Aussage des Nutzers.
-                    draftEquipmentProfile = .gymAssumption
-                    equipmentTouched = false
+                    start = (.gymAssumption, false)
+                case .homeGym:
+                    // Nichts angekreuzt: der Nutzer traegt ein, was er hat.
+                    start = (UserEquipmentProfile(), false)
                 case .noEquipment:
                     var bodyweight = UserEquipmentProfile()
                     bodyweight.confirmRemainingAsUnavailable()
-                    draftEquipmentProfile = bodyweight
-                    equipmentTouched = true
-                case .homeGym:
-                    break
+                    start = (bodyweight, true)
                 }
+                // Den gespeicherten, bestaetigten Ort als "beruehrt" merken: bleibt der Editor nach dem Speichern offen,
+                // speicherte ein Zurueckwechseln ihn sonst als nicht bestaetigt.
+                let leavingConfirmed = oldValue == profile.environment && profile.equipmentProfileConfirmedComplete
+                let next = equipmentDrafts.switchLocation(
+                    from: oldValue, to: newValue,
+                    current: (draftEquipmentProfile, equipmentTouched || leavingConfirmed), start: start
+                )
+                draftEquipmentProfile = next.equipment
+                equipmentTouched = next.touched
             }
             // Analog `ProfileEditorView`s `envSwap`-Dialog (siehe
             // dortige Button-Texte, hier wiederverwendet — gleiche
@@ -224,7 +235,7 @@ struct TrainingLocationEquipmentEditorView: View {
                             // `saveOrRollbackPlanMutation` — restoreOriginals()
                             // loescht bestehende Ersatz-Uebungen hart, siehe
                             // dessen Doc-Kommentar fuer die Begruendung.
-                            applyEnvironmentRestoreToAllPlans(newEnv: swap.newEnv)
+                            applyEnvironmentRestoreToAllPlans(newEnv: swap.newEnv, from: swap.oldEnv)
                             pendingEnvRestore = nil
                             do {
                                 try modelContext.save()
@@ -405,7 +416,11 @@ struct TrainingLocationEquipmentEditorView: View {
     /// Draft-Werten statt dem live gebundenen Profil — ein nicht individuell
     /// eingerichtetes Gym zeigt nie "nicht erfasst" (`EquipmentPlanningContext`).
     private var equipmentStatusText: String {
-        guard profile.equipmentProfileConfirmedComplete else {
+        // Speichert `save()` "nicht bestaetigt" (Ortswechsel ohne neue Angaben, Home-Gym ohne jede Aussage), so auch
+        // anzeigen.
+        guard profile.equipmentProfileConfirmedComplete,
+              equipmentTouched ? draftEquipmentProfile.canBeConfirmed(at: draftEnvironment)
+                  : draftEnvironment == profile.environment else {
             let hasAnySelection = EquipmentItem.allCases.contains { draftEquipmentProfile.availability(for: $0) == .available }
             if hasAnySelection {
                 return String(localized: "profile.equipment.status.inProgress", bundle: .module)
@@ -445,11 +460,12 @@ struct TrainingLocationEquipmentEditorView: View {
 
         profile.environment = draftEnvironment
         profile.equipmentProfile = draftEquipmentProfile
-        if equipmentTouched {
+        if equipmentTouched, draftEquipmentProfile.canBeConfirmed(at: draftEnvironment) {
             profile.confirmEquipmentProfileComplete()
-        } else if draftEnvironment == .gym, originalEnvironment != .gym {
-            // Ort gewechselt, Ausstattung nicht angefasst: eine fruehere Bestaetigung (Home-Gym/Ohne Equipment) gilt nicht
-            // fuer das Gym - es bleibt bei der Standardannahme, nie als bestaetigt gespeichert.
+        } else if equipmentTouched || draftEnvironment != originalEnvironment {
+            // Ort gewechselt ohne neue Angaben, oder im Home-Gym nichts Konkretes angegeben: eine fruehere
+            // Bestaetigung gilt nicht (Gym: Standardannahme, Home-Gym: noch nichts erfasst) - nie als bestaetigt
+            // gespeichert.
             profile.equipmentProfileConfirmedComplete = false
         }
 
@@ -477,13 +493,15 @@ struct TrainingLocationEquipmentEditorView: View {
         // Env-Wechsel-Dialog muss VOR dismiss() gezeigt werden — iOS kann
         // keinen neuen Dialog zeigen, waehrend das Sheet-Dismiss animiert.
         let environmentChanged = originalEnvironment != draftEnvironment
-        if environmentChanged, plans.contains(where: { $0.days.contains(where: { !$0.activeExercises.isEmpty }) }) {
+        // Auch ein Plan ohne aktive Uebung kann etwas wiederherzustellen haben.
+        let canRestore = plans.contains { PlanEnvironmentMigrator.shouldRestore(plan: $0, toEnvironment: draftEnvironment, profileMovedFrom: originalEnvironment) }
+        if environmentChanged, canRestore || plans.contains(where: { $0.days.contains(where: { !$0.activeExercises.isEmpty }) }) {
             let pending = PendingEnvSwap(oldEnv: originalEnvironment, newEnv: draftEnvironment)
             // Für die Dialog-Handler merken, ob Equipment ebenfalls geändert wurde —
             // nach dem frühen Return ist `equipmentChanged` aus dem Dialog nicht mehr zugänglich.
             equipmentChangedOnSave = equipmentChanged
-            if PlanEnvironmentMigrator.hasAnyRestorableOriginals(plans: plans, forEnvironment: draftEnvironment) {
-                envRestorePreviews = PlanEnvironmentMigrator.previewRestoreAll(plans: plans, toEnvironment: draftEnvironment)
+            if canRestore {
+                envRestorePreviews = PlanEnvironmentMigrator.previewRestoreOrMigrateAll(plans: plans, toEnvironment: draftEnvironment, profileMovedFrom: originalEnvironment)
                 pendingEnvRestore = pending
             } else {
                 envSwapPreviews = PlanEnvironmentMigrator.previewMigrateAll(plans: plans, toEnvironment: draftEnvironment)
@@ -494,7 +512,7 @@ struct TrainingLocationEquipmentEditorView: View {
         }
 
         // Ab hier IMMER `profile.equipmentProfile` verwenden, nie mehr den
-        // lokalen `draftEquipmentProfile` — bei `equipmentTouched` hat
+        // lokalen `draftEquipmentProfile` — beim Bestaetigen hat
         // `confirmEquipmentProfileComplete()` oben jedes noch unberuehrte
         // Item von `.unknown` auf `.unavailable` gezogen (Pflicht-Test 6).
         // `PlanEquipmentChecker`/`ExerciseSubstitutionEngine` ersetzen aber
@@ -525,17 +543,23 @@ struct TrainingLocationEquipmentEditorView: View {
     /// Gibt `true` zurück, wenn mindestens ein Plan eine Equipment-Lücke hat.
     @discardableResult
     private func computeAdaptationPreview(against newProfile: UserEquipmentProfile) -> Bool {
+        // Nichts erfasst (Home-Gym ohne Kreuze) ist keine Aussage: nichts anzupassen - sonst listete das Sheet jede
+        // Geraeteuebung als offen.
+        guard !newProfile.statesNothing else { return false }
         let context = SubstitutionContext(goal: profile.trainingGoal, experienceTrack: profile.experienceTrack)
         var haGap = false
         var newDrafts: [(planName: String, replacements: [(original: String, replacement: String)], unresolved: [String])] = []
         for plan in plans where plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
             guard !PlanEquipmentAdaptationApplier.check(plan: plan, against: newProfile).isAvailable else { continue }
-            haGap = true
             let draft = PlanEquipmentAdaptationApplier.preview(plan: plan, against: newProfile, context: context)
+            // Nur was `archiveUnresolved` wirklich ausblendet; Ungeklaertes und Cardio bleiben unveraendert.
+            let hidden = draft.unresolved.filter { $0.reason == .noApprovedSubstitute }.map(\.exerciseName)
+            guard !draft.replacements.isEmpty || !hidden.isEmpty else { continue }
+            haGap = true
             newDrafts.append((
                 planName: plan.name,
                 replacements: draft.replacements.map { ($0.originalName, $0.replacementName) },
-                unresolved: draft.unresolved.map { $0.exerciseName }
+                unresolved: hidden
             ))
         }
         adaptationDrafts = newDrafts
@@ -580,8 +604,10 @@ struct TrainingLocationEquipmentEditorView: View {
         _ = PlanEnvironmentMigrator.migrateAll(plans: plans, toEnvironment: newEnv, modelContext: modelContext)
     }
 
-    private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType) {
-        _ = PlanEnvironmentMigrator.restoreAll(plans: plans, toEnvironment: newEnv, modelContext: modelContext)
+    private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {
+        // Plaene ohne Original zum Zurueckholen werden angepasst, nicht nur umgestempelt.
+        _ = PlanEnvironmentMigrator.restoreOrMigrateAll(
+            plans: plans, toEnvironment: newEnv, profileMovedFrom: oldEnv, modelContext: modelContext)
     }
 
     private func errorRow(_ text: String) -> some View {
@@ -614,8 +640,8 @@ private struct EquipmentAdaptationPreviewSheet: View {
                             }
                             .font(.subheadline)
                         }
-                        ForEach(d.unresolved, id: \.self) { name in
-                            Label(name, systemImage: "archivebox")
+                        ForEach(d.unresolved.indices, id: \.self) { j in
+                            Label(d.unresolved[j], systemImage: "archivebox")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.Deltiq.error)
                         }
@@ -664,7 +690,9 @@ private struct EnvChangePreviewSheet: View {
             List {
                 ForEach(previews) { preview in
                     Section(preview.planName) {
-                        ForEach(preview.swaps, id: \.original) { swap in
+                        // Ueber den Index: zwei Tage koennen denselben Uebungsnamen liefern.
+                        ForEach(preview.swaps.indices, id: \.self) { i in
+                            let swap = preview.swaps[i]
                             HStack(spacing: 6) {
                                 Text(swap.original).foregroundStyle(.secondary)
                                 Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
@@ -672,14 +700,14 @@ private struct EnvChangePreviewSheet: View {
                             }
                             .font(.subheadline)
                         }
-                        ForEach(preview.archived, id: \.self) { name in
-                            Label(name, systemImage: "archivebox")
+                        ForEach(preview.archived.indices, id: \.self) { i in
+                            Label(preview.archived[i], systemImage: "archivebox")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.Deltiq.error)
                         }
                         // .keep-archivierte Exercises, die beim Restore reaktiviert werden.
-                        ForEach(preview.restored, id: \.self) { name in
-                            Label(name, systemImage: "arrow.uturn.backward.circle")
+                        ForEach(preview.restored.indices, id: \.self) { i in
+                            Label(preview.restored[i], systemImage: "arrow.uturn.backward.circle")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.Deltiq.success)
                         }

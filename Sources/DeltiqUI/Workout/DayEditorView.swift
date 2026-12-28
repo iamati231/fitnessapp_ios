@@ -106,9 +106,10 @@ public struct DayEditorView: View {
     /// dayWeekdayAtOpen`. `day.activeExercises` ist ueber den direkten
     /// `day`-Init-Parameter (kein `@Query`) schon in `init` verfuegbar.
     /// Intersection-basiert: neu hinzugefuegte/geloeschte Uebungen haben
-    /// keinen Eintrag und werden beim Verwerfen nicht angefasst — Hinzufuegen/
-    /// Loeschen bleiben eigene, sofort wirksame Aktionen ohne Save/Cancel-
-    /// Konzept (siehe `snapshot`-Doc oben).
+    /// keinen Eintrag — Hinzufuegen/Loeschen bleiben eigene, sofort wirksame
+    /// Aktionen ohne Save/Cancel-Konzept (siehe `snapshot`-Doc oben). Beim
+    /// Verwerfen behalten sie ihre Nummer, ausser sie ist dann belegt. "Plan
+    /// umstellen" setzt den Stand neu, wenn vorher nicht umsortiert wurde.
     @State private var exerciseOrderIndexAtOpen: [PersistentIdentifier: Int]
 
     /// Audit-Fund (identische Crash-Klasse wie der bereits gefixte
@@ -146,9 +147,7 @@ public struct DayEditorView: View {
             return
         }
         _snapshot = State(initialValue: TrainingDaySnapshot.capture(from: day))
-        _exerciseOrderIndexAtOpen = State(initialValue: Dictionary(
-            uniqueKeysWithValues: day.activeExercises.map { ($0.persistentModelID, $0.orderIndex) }
-        ))
+        _exerciseOrderIndexAtOpen = State(initialValue: day.activeOrderIndices)
     }
 
     public var body: some View {
@@ -1146,31 +1145,53 @@ public struct DayEditorView: View {
         }
     }
 
-    /// User waehlt "Plan umstellen". Wir setzen das neue Env auf
-    /// dem Plan UND lassen den `PlanEnvironmentMigrator` ueber die bereits
-    /// vorhandenen Uebungen drueberlaufen (damit z.B. eine KH-Variante nicht
-    /// neben einer auf einmal hinfaelligen BW-Variante stehen bleibt). Dann
-    /// adden wir die ausloesende Uebung als ganz normale neue Exercise.
+    /// User waehlt "Plan umstellen". Der `PlanEnvironmentMigrator` stellt den
+    /// Plan um (wiederherstellen, wo das geht, sonst anpassen) - damit z.B. eine
+    /// KH-Variante nicht neben einer auf einmal hinfaelligen BW-Variante stehen
+    /// bleibt. Dann adden wir die ausloesende Uebung als ganz normale neue Exercise.
     private func switchPlanEnvAndAdd(conflict: PendingEquipmentConflict) {
         guard let plan = day.plan else {
             addExercise(from: conflict.template)
             return
         }
-        plan.targetEnvironment = conflict.requiredEnv
-        let r = PlanEnvironmentMigrator.migrate(
-            plan: plan,
+        // Der Wechsel loescht und ersetzt Zeilen: eine per Wischen wartende Loeschung gilt ab jetzt, sonst trifft ihr
+        // Timer danach auf geloeschte Zeilen und nimmt das zurueckgeholte Original mit.
+        commitPendingExerciseDeletion()
+        let hadUnsavedOrder = isExerciseOrderDirty
+        // Gleiche Regel wie Einstellungen und Plan-Editor. Sie setzt auch den neuen Ort und braucht dafuer den alten.
+        let outcome = PlanEnvironmentMigrator.switchPlan(
+            plan,
             toEnvironment: conflict.requiredEnv,
+            adding: conflict.template,
+            to: day,
             modelContext: modelContext
         )
-        // Eigentliche neue Uebung adden (NACH dem Migrator, sonst wird sie
-        // selber gleich umsortiert/ersetzt).
-        addExercise(from: conflict.template)
+        let r = outcome.result
+        if outcome.broughtPick {
+            // Die Wahl ist mit dem Zurueckholen wieder da: nicht noch einmal anlegen, aber speichern.
+            do {
+                try modelContext.save()
+            } catch {
+                showTransientToast(String(localized: "day.editor.save.failed", bundle: .module))
+                return
+            }
+        } else {
+            // Eigentliche neue Uebung adden (NACH dem Migrator, sonst wird sie
+            // selber gleich umsortiert/ersetzt).
+            addExercise(from: conflict.template)
+        }
+        // Der Wechsel ist sofort wirksam und kann Zeilen verschieben. Ohne eigenes Umsortieren davor ist das der neue
+        // Ausgangsstand, sonst stuende der Tag danach als geaendert da.
+        if !hadUnsavedOrder { exerciseOrderIndexAtOpen = day.activeOrderIndices }
 
         var parts: [String] = []
         parts.append(
             String(localized: "day.editor.switchPlan.toast.environment", bundle: .module)
                 .replacingOccurrences(of: "%1$@", with: environmentLabel(conflict.requiredEnv))
         )
+        if r.restored > 0 {
+            parts.append(String(format: String(localized: "planEditor.result.restored", bundle: .module), r.restored))
+        }
         if r.swapped > 0 {
             parts.append(
                 String(localized: "day.editor.switchPlan.toast.swapped", bundle: .module)
@@ -1341,11 +1362,7 @@ public struct DayEditorView: View {
     /// urspruenglichen Platz — ignoriert seitdem neu hinzugefuegte/geloeschte
     /// Uebungen (siehe `exerciseOrderIndexAtOpen`-Doc).
     internal func revertExerciseOrder(usingSnapshot orderIndexAtOpen: [PersistentIdentifier: Int]) {
-        for exercise in day.activeExercises {
-            if let original = orderIndexAtOpen[exercise.persistentModelID] {
-                exercise.orderIndex = original
-            }
-        }
+        day.restoreOrderIndices(orderIndexAtOpen)
     }
 
     /// Reorder via Drag&Drop. Per `Array.move` umschichten, dann
@@ -1474,6 +1491,18 @@ public struct DayEditorView: View {
         pendingExerciseDeletionTask = task
     }
 
+    /// Fuehrt eine noch im 3-s-Fenster wartende Loeschung sofort aus. Bis dahin ist die Zeile nur ausgeblendet: wer den
+    /// Tag liest oder umbaut, ruft das zuerst auf.
+    private func commitPendingExerciseDeletion() {
+        guard !pendingExercisesToDelete.isEmpty else { return }
+        pendingExerciseDeletionTask?.cancel()
+        pendingExerciseDeletionTask = nil
+        commitExerciseDeletion(exercises: pendingExercisesToDelete, snapshot: pendingExerciseDeleteSnapshot)
+        pendingExercisesToDelete = []
+        pendingExerciseDeleteSnapshot = []
+        undoAction = nil
+    }
+
     private func commitExerciseDeletion(exercises: [Exercise], snapshot: [Exercise]) {
         let deletedIDs = Set(exercises.map(\.persistentModelID))
         for exercise in exercises {
@@ -1533,25 +1562,9 @@ public struct DayEditorView: View {
     /// Erstellt + navigiert in eine neue Session. Wird sowohl direkt
     /// (kein Konflikt) als auch nach Recovery-Entscheidung aufgerufen.
     private func actuallyStartNewSession() {
-        // Eine noch im 3s-Undo-Gnadenfenster haengende Loeschung sofort
-        // committen: `TrainingDayContentSnapshotWriter.capture` unten liest
-        // `day.activeExercises` LIVE — die geswipte Uebung ist bis zum
-        // Ablauf des Fensters nur visuell ausgeblendet
-        // (`pendingExerciseDeleteIDs`), nicht wirklich aus dem Modell
-        // entfernt. Ohne das wuerde "Training starten" direkt nach einem
-        // Swipe-Delete die geloeschte Uebung trotzdem in den Session-
-        // Snapshot einfrieren und sie dort als "waehrend der Session
-        // entfernt" auftauchen lassen — ein Widerspruch zum expliziten
-        // Loeschen. Gleiches Muster wie `deleteExercises`s eigenes
-        // "User swiped again"-Commit oben.
-        if !pendingExercisesToDelete.isEmpty {
-            pendingExerciseDeletionTask?.cancel()
-            pendingExerciseDeletionTask = nil
-            commitExerciseDeletion(exercises: pendingExercisesToDelete, snapshot: pendingExerciseDeleteSnapshot)
-            pendingExercisesToDelete = []
-            pendingExerciseDeleteSnapshot = []
-            undoAction = nil
-        }
+        // `TrainingDayContentSnapshotWriter.capture` unten liest `day.activeExercises` live: eine noch wartende
+        // Loeschung wuerde mit eingefroren und dort als "waehrend der Session entfernt" erscheinen.
+        commitPendingExerciseDeletion()
         // Rueckfrage nach langer Pause, VOR dem Insert. Derselbe
         // Abfang wie in DashboardView — sonst waere das Verhalten davon
         // abhaengig, von welchem Screen aus gestartet wird.

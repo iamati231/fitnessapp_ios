@@ -528,19 +528,13 @@ public enum PlanGeneratorInstantiator {
     /// `generationFingerprint` noch exakt seinem `currentContentFingerprint`
     /// entspricht; alles andere ist ein User-Edit und bleibt stehen.
     ///
-    /// Matching generierter <-> bestehender Tage laeuft NICHT positional,
-    /// sondern ueber den bei der Erzeugung gestempelten
-    /// `TrainingDay.generatorSequenceIndex`. Ein frueherer Entwurf sortierte
-    /// die Trainings-Tage Montag-first und griff per Listen-Index in
-    /// `result.days` - das bricht, sobald der User ueber `DayEditorView`
-    /// den Wochentag EINES Tages aendert oder einen Tag zum Ruhetag macht:
-    /// die Montag-first-Position verschiebt sich fuer alle NACHFOLGENDEN
-    /// Tage, obwohl die als unangetastet gelten und ueberschrieben werden
-    /// sollten - mit dem Inhalt des FALSCHEN generierten Tages. Der
-    /// `generatorSequenceIndex` bleibt dagegen stabil, ganz gleich wie oft
-    /// Wochentag/Typ seither editiert wurden (beide sind zusaetzlich Teil
-    /// von `currentContentFingerprint`, schuetzen einen so geaenderten Tag
-    /// also ohnehin vor dem Ueberschreiben).
+    /// Matching generierter <-> bestehender Tage laeuft NICHT ueber die
+    /// Montag-first-Liste (die verschiebt sich, sobald der User ueber
+    /// `DayEditorView` einen Wochentag aendert oder einen Tag zum Ruhetag
+    /// macht), sondern ueber `RecalculationAssignment`: jeder Tag wird in der
+    /// Erzeugung aus dem gespeicherten Input wiedergefunden. Trainierte und
+    /// geaenderte Tage behalten ihre Einheit, die uebrigen neuen fuellen die
+    /// freien Tage in neuer Reihenfolge.
     ///
     /// Fehlerfall fuer `recalculate` — die
     /// Sicherheitspruefung gegen Sessions konnte nicht durchgefuehrt werden
@@ -756,9 +750,23 @@ public enum PlanGeneratorInstantiator {
         // behebt.
         let daysWithAnySession = Set(allSessions.compactMap { $0.day?.persistentModelID })
 
-        let result = PlanGenerator.generate(from: input)
-        let generatedBySequenceIndex = Dictionary(
-            uniqueKeysWithValues: result.days.map { ($0.spec.sequenceIndex, $0.spec) }
+        // Ein Tag ohne `generatorSequenceIndex` entstand nie ueber den Generator und bleibt aussen vor.
+        let generatorDays = plan.days
+            .compactMap { day in day.generatorSequenceIndex.map { (day: day, sequenceIndex: $0) } }
+            .sorted { $0.sequenceIndex < $1.sequenceIndex }
+        let units = RecalculationAssignment.assign(
+            generatorDays.map { day, sequenceIndex in
+                RecalculationAssignment.StoredDay(
+                    sequenceIndex: sequenceIndex,
+                    isLocked: day.generationFingerprint != day.currentContentFingerprint
+                        || daysWithAnySession.contains(day.persistentModelID),
+                    isRecovery: day.localizationKey == ActiveRecoveryDay.localizationKey,
+                    name: day.name,
+                    exerciseNames: Set(day.activeExercises.map(\.name))
+                )
+            },
+            previous: PlanGenerator.generate(from: storedInput).days,
+            next: PlanGenerator.generate(from: input).days
         )
 
         let (timeBasedNames, compoundNames) = ProgramInstantiator.libraryLookupNames()
@@ -774,16 +782,7 @@ public enum PlanGeneratorInstantiator {
         // actionable Information).
         var skippedDueToUnresolvableEquipment = 0
         var snapshots: [DayMutationSnapshot] = []
-        for day in plan.days {
-            // `daysPerWeek` kann sich seit der Erzeugung veraendert haben
-            // (andere `input`-Selektion nach erneutem Wizard-Durchlauf waere
-            // ein Zukunfts-Feature - heute unveraendert, aber die Anzahl der
-            // Tage kann trotzdem abweichen); ein Tag ohne eigenen `sequenceIndex`
-            // entstand nie ueber den Generator (z.B. ein manuell angelegter Tag)
-            // und wird hier defensiv komplett uebersprungen - unveraendert
-            // gegenueber vor diesem Review.
-            guard let sequenceIndex = day.generatorSequenceIndex else { continue }
-
+        for ((day, _), generatedSpec) in zip(generatorDays, units) {
             guard day.generationFingerprint != nil,
                   day.generationFingerprint == day.currentContentFingerprint else {
                 // Fall "fixierte Trainingstage": ein manuell editierter Tag wird NIE
@@ -808,19 +807,19 @@ public enum PlanGeneratorInstantiator {
                 skippedDueToHistory += 1
                 continue
             }
-            guard let generatedSpec = generatedBySequenceIndex[sequenceIndex] else {
+            guard let generatedSpec else {
                 // Fall "nicht ausfuehrbare Trainingstage": dieser Tag WAERE faellig fuers
                 // Ueberschreiben (Fingerprint passt, keine Historie) - aber die (ggf. neu
                 // abgeleitete, siehe `PlanGeneratorInput.withEquipmentProfile`) Selection hat
-                // fuer seinen `sequenceIndex` keinen Kandidaten mehr geliefert. Vorher ein
+                // keine Einheit mehr fuer ihn geliefert. Vorher ein
                 // stilles `continue` ohne jede Zaehlung - genau die vom Review benannte
                 // "alte Trainingstage werden einfach uebersprungen"-Luecke.
                 skippedDueToUnresolvableEquipment += 1
                 continue
             }
-            // `type` gehoert zum Inhalt: die Haerte-Reihenfolge (`spreadByHardness`) kann bei geaendertem Profil/Start-Check
-            // andere Tag-Arten auf denselben `sequenceIndex` legen - ohne `targetType` bliebe der Tag z.B. `.push`, trueg
-            // aber Zug-Inhalt. Nur unberuehrte Tage kommen hier an (Fingerprint enthaelt `type`), nie ein manuell geaenderter.
+            // `type` gehoert zum Inhalt: die neue Einheit kann eine andere Tag-Art haben als die bisherige dieses Tages - ohne
+            // `targetType` bliebe der Tag z.B. `.push`, trueg aber Zug-Inhalt. Nur unberuehrte Tage kommen hier an
+            // (Fingerprint enthaelt `type`), nie ein manuell geaenderter.
             snapshots.append(apply(
                 generatedSpec,
                 to: day,

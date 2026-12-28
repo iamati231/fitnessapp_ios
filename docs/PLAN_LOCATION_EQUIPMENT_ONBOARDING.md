@@ -315,10 +315,11 @@ abgesichert, nicht durch einen automatisierten UI-Test.
 - Keine Dip-Barren/Ringe-Schlingentrainer — kein `EquipmentItem` dafür
   vorhanden, kein Toggle ohne Matching-Wirkung (Abschnitt 6).
 - Ortswechsel: keine eigene "gilt das noch?"-Abfrage gebaut. Stattdessen
-  setzt `.onChange(of: environment)` nur `equipmentProfileConfirmedComplete`
-  zurück (Daten bleiben erhalten, verlangen aber frische Bestätigung für den
-  neuen Ort) — proportional zur Vorgabe ("ohne getrennte Ortsprofile"),
-  keine zusätzliche Dialog-UI für einen seltenen Onboarding-Edge-Case.
+  hält die offene Erfassung die Angaben je Ort getrennt (`LocationDrafts`):
+  Home-Gym startet ohne jedes Kreuz (Nutzer-Meldung: die Studio-Vorbelegung
+  wanderte mit), beim Zurückwechseln stehen die eigenen Angaben wieder da.
+  Eine Bestätigung gilt nur für den Ort, an dem sie gegeben wurde.
+  Gespeichert wird weiterhin nur ein Profil.
 - Kein Umbau der Ersatzübungs-Engine (Phase 5 bleibt unverändert) und keine
   Änderung an bestehenden, bereits instanziierten Nutzerplänen — beides
   explizit aus dem Scope ausgeschlossen, auch so eingehalten.

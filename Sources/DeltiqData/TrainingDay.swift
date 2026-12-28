@@ -77,7 +77,8 @@ public final class TrainingDay {
     /// Tag zu Ruhetag machen) - danach stimmt die Montag-first-sortierte
     /// Position eines Tages nicht mehr mit seinem urspruenglichen
     /// `sequenceIndex` ueberein. `PlanGeneratorInstantiator.recalculate`
-    /// matcht deshalb ueber DIESEN Wert statt ueber die Listenposition.
+    /// findet die Einheit eines Tages deshalb ueber diesen Wert und seine
+    /// Uebungen (`RecalculationAssignment`), nicht ueber die Listenposition.
     public var generatorSequenceIndex: Int?
 
     /// Phase B (Laufcoaching Dual-Path, Task 5): permanenter Herkunfts-
