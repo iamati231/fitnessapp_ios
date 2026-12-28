@@ -3,8 +3,9 @@ import SwiftUI
 import DeltiqCore
 
 /// Eigenstaendiger Sub-Wizard als Sheet fuer den optionalen Start-Check
-/// "Dein Startpunkt" (siehe `OnboardingView.baselineCheckStep`, der einzige
-/// Aufrufer). UX-Fix "Konzept statt linearer Kette" (`docs/
+/// "Dein Startpunkt". Aufrufer: `OnboardingView.baselineCheckStep` und, zum
+/// Nachholen oder Korrigieren (`isRecheck`), `ProfileEditorView`.
+/// UX-Fix "Konzept statt linearer Kette" (`docs/
 /// BASELINE_CHECK_UX.md`): Hub-and-Spoke-Navigation statt einer erzwungenen
 /// Schrittkette — eine Uebersicht mit frei waehlbarer Reihenfolge, EIN
 /// NavigationStack mit Push/Pop fuer die einzelnen Familien-Mini-Flows.
@@ -12,7 +13,8 @@ import DeltiqCore
 /// Liefert dem Aufrufer nur per `onFinish` ein fertiges `BaselineAssessment`
 /// zurueck (oder `nil` bei Abbruch) — legt selbst NICHTS in SwiftData an und
 /// kennt kein `UserBodyProfile`. `OnboardingView.finishOnboarding()` schreibt
-/// das Ergebnis erst zusammen mit dem restlichen Profil.
+/// das Ergebnis erst zusammen mit dem restlichen Profil, das Profil speichert
+/// es sofort.
 ///
 /// Nie ein Gate (Epic-Vorgabe): die Uebersicht ist ab dem ersten Rendern
 /// weiter-klickbar, jede Bewegungsfamilie einzeln ueberspringbar.
@@ -27,9 +29,11 @@ struct BaselineCheckFlowView: View {
     /// derselbe Pfad, den auch Erfahrene ueber ihren kompakten Link nehmen,
     /// und den ein `.flagged`-Sicherheitsergebnis erzwingt
     /// (siehe `isGuidedTestAllowed`).
-    enum EntryMode: Sendable {
+    enum EntryMode: Sendable, Identifiable {
         case guidedTest
         case selfAssessment
+
+        var id: Self { self }
     }
 
     /// Wie eine einzelne Bewegungsfamilie in diesem Durchlauf behandelt
@@ -62,6 +66,8 @@ struct BaselineCheckFlowView: View {
     let entryMode: EntryMode
     let goal: TrainingGoal
     let equipmentPreferences: Set<Equipment>
+    /// Nachholen oder Korrigieren im Profil: eigene Ergebnisseite, keine Frage zur ersten Woche, Cardio immer.
+    let isRecheck: Bool
     let onFinish: (BaselineAssessment?) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -121,11 +127,13 @@ struct BaselineCheckFlowView: View {
         entryMode: EntryMode,
         goal: TrainingGoal,
         equipmentPreferences: Set<Equipment>,
+        isRecheck: Bool = false,
         onFinish: @escaping (BaselineAssessment?) -> Void
     ) {
         self.entryMode = entryMode
         self.goal = goal
         self.equipmentPreferences = equipmentPreferences
+        self.isRecheck = isRecheck
         self.onFinish = onFinish
         let initialMode: FamilyMode = entryMode == .selfAssessment ? .selfAssess : .test
         _pushMode = State(initialValue: initialMode)
@@ -202,7 +210,8 @@ struct BaselineCheckFlowView: View {
         case .core:      coreDetailScreen
         case .cardio:    cardioDetailScreen
         case .intensity: intensityDetailScreen
-        case .result:    resultDetailScreen
+        case .result:
+            if isRecheck { recheckResultScreen } else { resultDetailScreen }
         }
     }
 
@@ -215,9 +224,11 @@ struct BaselineCheckFlowView: View {
     /// genau das urspruenglich gemeinte "Lauf-Ziel" direkt — ohne diesen
     /// Fall haette ein `.endurance`-Nutzer den Cardio-Schritt gar nicht
     /// mehr gesehen, obwohl die Vorgabe hier wortwoertlich "Lauf-/Hybrid-
-    /// Ziel" nennt.
+    /// Ziel" nennt. Beim Nachholen immer: ein neuer Check ersetzt den alten
+    /// ganz, sonst fiele eine gespeicherte Cardio-Antwort bei reinem
+    /// Kraftziel still weg.
     private var showsCardioStep: Bool {
-        goal == .hybrid || goal == .endurance
+        isRecheck || goal == .hybrid || goal == .endurance
     }
 
     /// Entrypoint `.selfAssessment` (Erfahrene oder "Selbst einschaetzen")
@@ -379,7 +390,7 @@ struct BaselineCheckFlowView: View {
         }
         .safeAreaInset(edge: .bottom) {
             bottomActionBar("onboarding.nav.next") {
-                path.append(.intensity)
+                path.append(isRecheck ? .result : .intensity)
             }
         }
     }
@@ -999,14 +1010,7 @@ struct BaselineCheckFlowView: View {
         let bands = BaselineAssessmentEvaluator.evaluate(assembled)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 48))
-                    .foregroundStyle(Color.deltiqOrange)
-                    .frame(maxWidth: .infinity)
-
-                Text("baseline.result.title", bundle: .module)
-                    .font(.title2.weight(.bold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                resultHeader
 
                 // Epic Punkt 5: maximal 2 Aussagen, keine Kategorie/Score.
                 VStack(alignment: .leading, spacing: 10) {
@@ -1020,17 +1024,7 @@ struct BaselineCheckFlowView: View {
                 }
 
                 if assembled.safetyStatus == .flagged {
-                    Label {
-                        Text("baseline.result.safetyNote", bundle: .module)
-                    } icon: {
-                        Image(systemName: "cross.case.fill")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.orange.opacity(0.10))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    resultSafetyNote
                 }
 
                 DisclosureGroup {
@@ -1067,6 +1061,60 @@ struct BaselineCheckFlowView: View {
                 commitAndFinish()
             }
         }
+    }
+
+    /// Ergebnis beim Nachholen im Profil: ohne "Plan ansehen" und ohne die Saetze aus dem Onboarding.
+    @ViewBuilder
+    private var recheckResultScreen: some View {
+        let assembled = assembleBaselineAssessment()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                resultHeader
+                Text(overallSummaryText(for: BaselineAssessmentEvaluator.evaluate(assembled)))
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                if assembled.safetyStatus == .flagged {
+                    resultSafetyNote
+                }
+                Text("profile.baseline.footer", bundle: .module)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+        .safeAreaInset(edge: .bottom) {
+            bottomActionBar("common.save") {
+                commitAndFinish()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var resultHeader: some View {
+        Image(systemName: "checkmark.seal.fill")
+            .font(.system(size: 48))
+            .foregroundStyle(Color.deltiqOrange)
+            .frame(maxWidth: .infinity)
+
+        Text("baseline.result.title", bundle: .module)
+            .font(.title2.weight(.bold))
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var resultSafetyNote: some View {
+        Label {
+            Text("baseline.result.safetyNote", bundle: .module)
+        } icon: {
+            Image(systemName: "cross.case.fill")
+        }
+        .font(.footnote)
+        .foregroundStyle(.orange)
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private func resultDetailRow(_ route: Route) -> some View {
