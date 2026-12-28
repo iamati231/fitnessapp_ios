@@ -144,6 +144,12 @@ final class DosingExplanationTests: XCTestCase {
         }
     }
 
+    /// An welcher Uebung sich die Dosis eines ungedrosselten Plans ablesen laesst: nicht Cardio und, bei
+    /// Langhantel-Anfaengern, keine Grunduebung - die kommt als Lueckenfueller mit einer Wiederholung mehr Reserve.
+    private func showsPlanDose(_ spec: ExerciseSpec, _ experience: DifficultyLevel) -> Bool {
+        !spec.isCardio && !(experience == .beginner && PlanGenerator.barbellBasicNames.contains(spec.name))
+    }
+
     /// Der Wiedereinstiegs-Satz ("ein Satz weniger, mindestens zwei, und eine Wiederholung mehr Reserve") gilt fuer
     /// jede Erfahrung und jedes Ziel des Generators.
     func testTheComebackSentenceDescribesTheGeneratorsReturnerDosing() {
@@ -152,11 +158,14 @@ final class DosingExplanationTests: XCTestCase {
                 let normal = PlanGenerator.generate(from: input(goal: goal, experience: experience)).days.flatMap(\.spec.exercises)
                 let returner = PlanGenerator.generate(from: input(goal: goal, track: .returner, experience: experience)).days.flatMap(\.spec.exercises)
                 let label = "\(experience)/\(goal)"
-                guard let normalFirst = normal.first(where: { !$0.isCardio }), let returnerFirst = returner.first(where: { !$0.isCardio }) else {
+                guard let normalFirst = normal.first(where: { showsPlanDose($0, experience) }),
+                      let returnerFirst = returner.first(where: { !$0.isCardio }) else {
                     return XCTFail("\(label): kein Kraft-Plan")
                 }
                 XCTAssertEqual(returnerFirst.sets, max(2, normalFirst.sets - 1), "\(label): Saetze")
                 XCTAssertEqual(returnerFirst.targetRir, min(4.0, normalFirst.targetRir + 1.0), "\(label): RIR")
+                XCTAssertEqual(Set(returner.filter { !$0.isCardio }.map(\.targetRir)), [returnerFirst.targetRir],
+                               "\(label): eine Reserve, nie doppelt")
             }
         }
     }
@@ -169,10 +178,12 @@ final class DosingExplanationTests: XCTestCase {
                 let label = "\(experience)/\(goal)"
                 let normal = PlanGenerator.generate(from: input(goal: goal, experience: experience)).days.flatMap(\.spec.exercises)
                 let gentle = PlanGenerator.generate(from: input(goal: goal, experience: experience, intensity: .veryEasy)).days.flatMap(\.spec.exercises)
-                let normalFirst = try XCTUnwrap(normal.first { !$0.isCardio }, "\(label): kein Kraft-Plan")
+                let normalFirst = try XCTUnwrap(normal.first { showsPlanDose($0, experience) }, "\(label): kein Kraft-Plan")
                 let gentleFirst = try XCTUnwrap(gentle.first { !$0.isCardio }, "\(label): kein Kraft-Plan")
                 XCTAssertEqual(gentleFirst.sets, max(2, normalFirst.sets - 1), "\(label): Saetze")
                 XCTAssertEqual(gentleFirst.targetRir, min(4.0, normalFirst.targetRir + 1.0), "\(label): RIR")
+                XCTAssertEqual(Set(gentle.filter { !$0.isCardio }.map(\.targetRir)), [gentleFirst.targetRir],
+                               "\(label): eine Reserve, nie doppelt")
             }
         }
     }

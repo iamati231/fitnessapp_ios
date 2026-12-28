@@ -246,6 +246,27 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
         XCTAssertEqual(specs(checked.result), specs(PlanGenerator.generate(from: checked.input)))
     }
 
+    func testACheckKeepsAnEditedBarbellPlanThatTrainsTheBasics() throws {
+        // Wiedereinsteiger, nur Langhantel: die Grunduebungen (`barbellBasicNames`) waehlt der Generator auch bei
+        // "Beine sehr niedrig" - der Check schliesst sie nicht aus, die Aenderung am Plan bleibt.
+        let input = PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(
+                kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .beginner)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingGoal: .strength,
+            baselineBands: .conservative, experienceTrack: .returner)
+        let built = PlanGenerator.generate(from: input)
+        XCTAssertTrue(specs(built).flatMap(\.exercises).contains { $0.name == "Back Squat" })
+        let edited = try editing(built) { draft in
+            XCTAssertTrue(draft.moveDay(draft.days[0].id, toIndex: 2))
+        }
+        XCTAssertNotEqual(specs(edited), specs(built))
+
+        let checked = try XCTUnwrap(
+            PlanGenerator.applyingStartCheck(selfCheck(legs: .unsureNoCleanRep), to: edited, input: input))
+
+        XCTAssertEqual(specs(checked.result), specs(edited))
+    }
+
     func testASelfCheckThatExcludesASwappedExerciseRecalculates() throws {
         // Wiedereinsteiger am Kabelzug: "Zug geht nicht" schliesst Uebungen aus, die erzeugte Woche bleibt dabei aber
         // gleich. Eine davon hat der Nutzer selbst eingetauscht.

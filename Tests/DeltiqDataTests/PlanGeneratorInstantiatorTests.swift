@@ -118,6 +118,27 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         XCTAssertEqual(plan.generationSource, .manual)
     }
 
+    /// Nur Langhantel, Anfaenger: die Grunduebungen fuellen die Luecken (`PlanGenerator.barbellBasicNames`). Der
+    /// Speicherweg der App (mit `generatorGoal`) uebernimmt sie samt Dosis wie in der Vorschau.
+    func testBuildKeepsTheBasicsOfABarbellOnlyBeginnerPlanAsPreviewed() throws {
+        let barbellInput = PlanGeneratorInput(
+            selections: [selection(.barbell, days: 3, experience: .beginner)], equipmentPreferences: [.barbell],
+            usesFixedWeekdays: false, trainingGoal: .strength
+        )
+        let preview = PlanGenerator.generate(from: barbellInput)
+
+        let plan = try XCTUnwrap(buildPlan(
+            from: barbellInput, equipmentProfile: .gymFull, result: preview, generatorGoal: .strength
+        ))
+
+        let saved = plan.days.filter { $0.type != .rest }.flatMap(\.activeExercises)
+        XCTAssertEqual(
+            saved.map { "\($0.name) \($0.sets)x RIR \($0.targetRir)" }.sorted(),
+            preview.days.flatMap(\.spec.exercises).map { "\($0.name) \($0.sets)x RIR \($0.targetRir)" }.sorted()
+        )
+        XCTAssertTrue(saved.contains { $0.name == "Back Squat" })
+    }
+
     /// Bugfix (Nutzer-Feedback, "Neu rechnen"-Shuffle): `build` darf einen
     /// bereits berechneten `PlanGenerator.Result` nicht verwerfen und
     /// stattdessen `input` erneut (und damit wieder deterministisch) neu

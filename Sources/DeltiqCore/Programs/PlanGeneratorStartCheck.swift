@@ -16,9 +16,15 @@ extension PlanGenerator {
         guard !result.days.isEmpty else { return nil }
         let unchecked = generate(from: input)
         // `current` kann Uebungen enthalten, die in keiner der beiden Erzeugungen vorkommen (getauscht oder aus einem
-        // neuen Vorschlag). Die darf der Check weder ausschliessen ...
+        // neuen Vorschlag). Die darf der Check weder ausschliessen ... (Was der Generator trotz Check selbst waehlt -
+        // die Langhantel-Lueckenfueller, `barbellBasicNames` - schliesst er nicht aus.)
+        let stillOffered = Set(checked.selections.flatMap {
+            strengthPool(for: $0, baselineBands: bands, equipmentProfile: checked.equipmentProfile).map(\.name)
+        })
         let excludesAnExercise = current.days.flatMap(\.spec.exercises).contains { exercise in
-            guard !exercise.isCardio, let library = ExerciseLibraryData.byName[exercise.name] else { return false }
+            guard !exercise.isCardio, !stillOffered.contains(exercise.name),
+                  let library = ExerciseLibraryData.byName[exercise.name]
+            else { return false }
             return !ExerciseAlternativeFinder.meetsBaseline(library, bands: bands)
         }
         // ... noch neu dosieren. Was die bisherigen Baender schon dosiert haben, zaehlt nicht; die Aktive Erholung

@@ -344,12 +344,15 @@ final class PlanGeneratorTests: XCTestCase {
         }
     }
 
+    /// Einzige Ausnahme (Issue #51 R3 bewusst gelockert): die Langhantel-Grunduebungen als Lueckenfueller.
     func testBeginnerExperienceOnlyPicksBeginnerExercises() {
-        let result = PlanGenerator.generate(from: input([selection(.barbell, days: 2, experience: .beginner)]))
         let specByName = Dictionary(uniqueKeysWithValues: ExerciseLibraryData.all.map { ($0.name, $0) })
-        for day in result.days {
-            for exercise in day.spec.exercises {
-                XCTAssertEqual(specByName[exercise.name]?.difficultyLevel, .beginner)
+        for (kind, exceptions) in [(TrainingTypeKind.barbell, PlanGenerator.barbellBasicNames), (.dumbbell, [])] {
+            let result = PlanGenerator.generate(from: input([selection(kind, days: 2, experience: .beginner)]))
+            for day in result.days {
+                for exercise in day.spec.exercises where !exceptions.contains(exercise.name) {
+                    XCTAssertEqual(specByName[exercise.name]?.difficultyLevel, .beginner, exercise.name)
+                }
             }
         }
     }
@@ -724,17 +727,15 @@ final class PlanGeneratorTests: XCTestCase {
         XCTAssertEqual(names.count, Set(names).count, "no exercise should appear twice in the same day")
     }
 
-    /// Regression / honesty check: Barbell/Anfaenger has only 2 exercises in
-    /// the entire real library (one Bizeps-, one Schulter-Uebung) — this is a
-    /// genuine data ceiling, not an algorithm bug, and must stay exactly 2
-    /// regardless of duration. The fix must not invent exercises that don't
-    /// exist ("keine kuenstliche Auffuellung", Epic #3.3 acceptance).
+    /// Regression / honesty check: der Pool Langhantel/Anfaenger ist klein - sechs Arm- und Schulteruebungen plus die
+    /// fuenf Grunduebungen als Lueckenfueller. Laengere Einheiten fuellen ihn nicht kuenstlich auf ("keine
+    /// kuenstliche Auffuellung", Epic #3.3 acceptance).
     func testBeginnerBarbellStaysAtTheRealDataCeilingRegardlessOfDuration() {
-        for minutes in [15, 45, 100] {
+        for (minutes, expected) in [(15, 2), (45, 6), (100, 7)] {
             let result = PlanGenerator.generate(from: input(
                 [selection(.barbell, days: 1, minutes: minutes, experience: .beginner)]
             ))
-            XCTAssertEqual(result.days.first?.spec.exercises.count, minutes >= 45 ? 6 : 2,
+            XCTAssertEqual(result.days.first?.spec.exercises.count, expected,
                            "barbell/beginner pool at — \(minutes) min")
         }
     }
