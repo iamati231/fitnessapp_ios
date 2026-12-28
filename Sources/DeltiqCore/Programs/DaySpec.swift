@@ -123,7 +123,7 @@ extension DaySpec {
     }
 
     /// Kopie unter anderem Titel, sonst unveraendert.
-    func renamed(_ newName: String, localizationKey newKey: String) -> DaySpec {
+    func renamed(_ newName: String, localizationKey newKey: String?) -> DaySpec {
         DaySpec(
             name: newName, localizationKey: newKey, type: type,
             sequenceIndex: sequenceIndex, exercises: exercises,

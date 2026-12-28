@@ -60,11 +60,15 @@ public enum PlanGenerator {
             /// spreadByHardness, da nur die Array-Position wechselt.
             /// `nil` fuer Cardio- und EMOM-Tage.
             public let focusMuscle: MuscleGroup?
+            /// Kennung der Einheit unabhaengig von ihrer Wochenstelle: Auswahl und Tag darin, bei Aktiver Erholung
+            /// negativ. Bleibt gleich, wenn sich nur Werte aendern - daran erkennt `RecalculationAssignment` sie wieder.
+            public let unitID: Int
 
-            public init(spec: DaySpec, loadLevel: PlanLoadLevel, focusMuscle: MuscleGroup? = nil) {
+            public init(spec: DaySpec, loadLevel: PlanLoadLevel, focusMuscle: MuscleGroup? = nil, unitID: Int = 0) {
                 self.spec = spec
                 self.loadLevel = loadLevel
                 self.focusMuscle = focusMuscle
+                self.unitID = unitID
             }
         }
         public let days: [GeneratedDay]
@@ -85,6 +89,8 @@ public enum PlanGenerator {
     /// Ein noch nicht platzierter, aber inhaltlich fertiger Tag samt
     /// geschaetzter Belastung fuer die Reihenfolge-Regel.
     private struct Candidate {
+        /// Siehe `Result.GeneratedDay.unitID`.
+        var unitID = 0
         var name: String
         var localizationKey: String?
         var exercises: [ExerciseSpec]
@@ -125,7 +131,11 @@ public enum PlanGenerator {
     /// alle bisherigen Tests) exakt beim alten, deterministischen Verhalten.
     public static func generate(from input: PlanGeneratorInput, shuffle: Bool = false) -> Result {
         var candidates: [Candidate] = []
-        for selection in input.selections {
+        for (selectionIndex, selection) in input.selections.enumerated() {
+            let first = candidates.count
+            defer {
+                for index in first..<candidates.count { candidates[index].unitID = selectionIndex * 100 + index - first }
+            }
             if selection.kind.isCardio {
                 candidates.append(contentsOf: cardioCandidates(for: selection, baselineBands: input.baselineBands))
             } else {
@@ -176,10 +186,13 @@ public enum PlanGenerator {
                         // Ein entschaerfter Ausdauertag ist nie mehr als "Locker", auch neben noch leichteren Tagen.
                         loadLevel: GentleCardio.applies(input.baselineBands)
                             && candidate.dayType == .cardio && candidate.timeFormat == nil ? .easy : levels[index],
-                        focusMuscle: candidate.focusMuscle
+                        focusMuscle: candidate.focusMuscle,
+                        unitID: candidate.unitID
                     )
                 case .recovery:
-                    return Result.GeneratedDay(spec: ActiveRecoveryDay.spec(sequenceIndex: position + 1), loadLevel: .easy)
+                    // Die Stellen der Erholung haengen nur an den Anzahlen, nicht an Profil oder Start-Check.
+                    return Result.GeneratedDay(
+                        spec: ActiveRecoveryDay.spec(sequenceIndex: position + 1), loadLevel: .easy, unitID: -(position + 1))
                 }
             }
 

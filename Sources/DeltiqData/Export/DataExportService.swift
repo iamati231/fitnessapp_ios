@@ -657,7 +657,7 @@ public enum DataExportService {
         // verlor nach einem Export/Import-Roundtrip (inkl. jedem
         // BackupService-Restore) stillschweigend seinen sequenceIndex.
         // `PlanGeneratorInstantiator.recalculate` ueberspringt Tage ohne
-        // `generatorSequenceIndex` komplett (`guard let ... else { continue }`)
+        // `generatorSequenceIndex` komplett
         // - "Neu rechnen" tat danach fuer den ganzen Plan dauerhaft nichts
         // mehr, ohne jeden Fehler.
         // Nutzer-Feedback (13. August, zweite Runde): `circuit_rounds`/
