@@ -44126,6 +44126,29 @@
         }
       }
     },
+    "nutrition.goals.goalWeight.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Zielgewicht (%1$@ → %2$@): ca. %4$lld Wo. bei etwa %3$@ pro Woche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To your goal weight (%1$@ → %2$@): about %4$lld wk at roughly %3$@ per week."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef kiloya (%1$@ → %2$@): haftada yaklaşık %3$@ ile yaklaşık %4$lld hafta."
+          }
+        }
+      }
+    },
     "nutrition.goals.lowCalorie.confirm": {
       "extractionState": "manual",
       "localizations": {
