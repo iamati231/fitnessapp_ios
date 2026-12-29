@@ -46,19 +46,19 @@ final class RecalculateLockedDayTests: XCTestCase {
             .sorted { ($0.generatorSequenceIndex ?? 0) < ($1.generatorSequenceIndex ?? 0) }
     }
 
-    /// Zug "sehr niedrig": der Generator legt bei 4 Tagen Langhantel Ober, Ober, Unter, Unter statt Ober, Unter, Ober, Unter.
+    /// Zug "sehr niedrig": der Generator legt bei 4 Tagen Langhantel Ober, Unter, Unter, Ober statt Ober, Unter, Ober, Unter.
     private let weakPull = BaselineBands(push: .high, legs: .high, pull: .veryLow, core: .high, cardio: .unknown)
 
-    /// Sperrt Tag 2 (`lock`), rechnet mit `weakPull` neu und prueft die ganze Woche.
+    /// Sperrt Tag 3 (`lock`), rechnet mit `weakPull` neu und prueft die ganze Woche.
     private func assertNoDayRepeatedOrLost(
         lock: (TrainingDay) -> Void, file: StaticString = #filePath, line: UInt = #line
     ) throws {
         let plan = try buildPlan(days: 4)
         let stored = try XCTUnwrap(plan.generatorInput)
         let expected = PlanGenerator.generate(from: stored.refreshing(baselineBands: weakPull, experienceTrack: nil))
-        let locked = generatorDays(of: plan)[1]
-        XCTAssertNotEqual(locked.type, expected.days[1].spec.type,
-                          "Voraussetzung: auf Platz 2 liegt jetzt eine andere Tag-Art", file: file, line: line)
+        let locked = generatorDays(of: plan)[2]
+        XCTAssertNotEqual(locked.type, expected.days[2].spec.type,
+                          "Voraussetzung: auf Platz 3 liegt jetzt eine andere Tag-Art", file: file, line: line)
         lock(locked)
         let lockedExercises = Set(locked.activeExercises.map(\.persistentModelID))
 
@@ -100,7 +100,10 @@ final class RecalculateLockedDayTests: XCTestCase {
     /// zeigen die freien Tage.
     func testASecondRecalculationStillFindsTheTrainedDay() throws {
         let plan = try buildPlan(days: 4)
-        let trained = generatorDays(of: plan)[1]
+        let original = try XCTUnwrap(plan.generatorInput)
+        let reordered = PlanGenerator.generate(from: original.refreshing(baselineBands: weakPull, experienceTrack: nil))
+        let trained = generatorDays(of: plan)[2]
+        XCTAssertNotEqual(trained.type, reordered.days[2].spec.type, "Voraussetzung: auf Platz 3 liegt jetzt eine andere Tag-Art")
         context.insert(WorkoutSession(isCompleted: true, day: trained))
         try PlanGeneratorInstantiator.recalculate(plan, in: context, baselineBands: weakPull)
 
