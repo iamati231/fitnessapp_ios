@@ -255,6 +255,41 @@ public actor HealthKitService {
         }
     }
 
+    /// Schritte je Tag der letzten `days` abgeschlossenen Tage, ohne heute.
+    /// Tage ohne Messung fehlen.
+    public func dailyStepCounts(lastDays days: Int) async throws -> [Double] {
+        let calendar = Calendar.current
+        let end = calendar.startOfDay(for: Date())
+        guard let start = calendar.date(byAdding: .day, value: -days, to: end) else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(
+                quantityType: Self.stepCountType,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum,
+                anchorDate: start,
+                intervalComponents: DateComponents(day: 1)
+            )
+            query.initialResultsHandler = { _, collection, error in
+                if let error {
+                    continuation.resume(throwing: HealthKitError.queryFailed(
+                        reason: error.localizedDescription))
+                    return
+                }
+                var sums: [Double] = []
+                // `to` nimmt den Tag mit, in dem es liegt: eine Sekunde vor heute.
+                collection?.enumerateStatistics(from: start, to: end.addingTimeInterval(-1)) { statistics, _ in
+                    if let sum = statistics.sumQuantity()?.doubleValue(for: .count()) {
+                        sums.append(sum)
+                    }
+                }
+                continuation.resume(returning: sums)
+            }
+            store.execute(query)
+        }
+    }
+
     /// Most recent height in centimetres. Comes from manual entries in Apple
     /// Health (no device auto-measures height), so it's typically the value
     /// the user originally set in the Health-App profile and never updates.

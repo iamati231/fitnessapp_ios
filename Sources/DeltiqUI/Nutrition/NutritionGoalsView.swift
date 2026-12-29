@@ -41,7 +41,14 @@ public struct NutritionGoalsView: View {
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     @State private var tdeeWeightKg: Double?
-    @State private var tdeeActivity: ActivityLevel = .moderate
+    /// Eigene Wahl; leer, solange nie gewählt wurde.
+    @AppStorage("activity_level") private var activityRaw: String = ""
+    @State private var activitySuggestion: ActivitySuggestion?
+
+    private var tdeeActivity: ActivityLevel {
+        ActivityLevel.effective(saved: activityRaw, suggestion: activitySuggestion)
+    }
+
     @State private var tdeeGoalType: CalorieGoalType = .maintenance
     @State private var didPreselectGoalType = false
     /// Sehr niedriges Ziel, das noch auf die Rueckfrage wartet; das Profil ist bis dahin unveraendert.
@@ -81,6 +88,7 @@ public struct NutritionGoalsView: View {
             .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+        .background(ActivitySuggestionLoader(suggestion: $activitySuggestion))
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -190,14 +198,21 @@ public struct NutritionGoalsView: View {
                 )
             }
             DeltiqControlRow(
-                label: String(localized: "calc.tdee.activity", bundle: .module)
+                label: String(localized: "calc.tdee.activity", bundle: .module),
+                showsDivider: activitySuggestion == nil
             ) {
-                Picker(selection: $tdeeActivity) {
+                Picker(selection: Binding(get: { tdeeActivity }, set: { activityRaw = $0.rawValue })) {
                     ForEach(ActivityLevel.allCases, id: \.self) { level in
                         Text(level.localizedName).tag(level)
                     }
                 } label: { EmptyView() }
                 .pickerStyle(.menu)
+            }
+            if let activitySuggestion {
+                hintRow(activitySuggestion.localizedHint)
+                Rectangle()
+                    .fill(Color.Deltiq.divider)
+                    .frame(height: 1)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(String(localized: "calc.tdee.goalType", bundle: .module))

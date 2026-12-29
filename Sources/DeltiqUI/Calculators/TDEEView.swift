@@ -22,7 +22,13 @@ public struct TDEEView: View {
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     @State private var weightKg: Double?
-    @State private var activity: ActivityLevel = .moderate
+    /// Eigene Wahl; leer, solange nie gewählt wurde.
+    @AppStorage("activity_level") private var activityRaw: String = ""
+    @State private var activitySuggestion: ActivitySuggestion?
+
+    private var activity: ActivityLevel {
+        ActivityLevel.effective(saved: activityRaw, suggestion: activitySuggestion)
+    }
 
     public init() {}
 
@@ -51,6 +57,7 @@ public struct TDEEView: View {
             .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+        .background(ActivitySuggestionLoader(suggestion: $activitySuggestion))
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -100,7 +107,7 @@ public struct TDEEView: View {
                 )
             }
             DeltiqControlRow(label: String(localized: "calc.tdee.activity", bundle: .module), showsDivider: false) {
-                Picker(selection: $activity) {
+                Picker(selection: Binding(get: { activity }, set: { activityRaw = $0.rawValue })) {
                     ForEach(ActivityLevel.allCases, id: \.self) { level in
                         Text(level.localizedName).tag(level)
                     }
@@ -108,6 +115,9 @@ public struct TDEEView: View {
                 .pickerStyle(.menu)
             }
             hintRow(String(localized: activity.localizedDescription))
+            if let activitySuggestion {
+                hintRow(activitySuggestion.localizedHint)
+            }
         }
     }
 
@@ -224,24 +234,7 @@ public struct TDEEView: View {
 // MARK: - Activity levels
 
 @available(iOS 17.0, macOS 14.0, *)
-public enum ActivityLevel: String, CaseIterable, Sendable {
-    case sedentary  = "sedentary"
-    case light      = "light"
-    case moderate   = "moderate"
-    case active     = "active"
-    case veryActive = "very_active"
-
-    /// Physical Activity Level multipliers — the standard Harris/Mifflin scale.
-    public var factor: Double {
-        switch self {
-        case .sedentary:  return 1.2
-        case .light:      return 1.375
-        case .moderate:   return 1.55
-        case .active:     return 1.725
-        case .veryActive: return 1.9
-        }
-    }
-
+extension ActivityLevel {
     public var localizedName: LocalizedStringResource {
         switch self {
         case .sedentary:  LocalizedStringResource("activity.sedentary.label",  bundle: .atURL(Bundle.module.bundleURL))
