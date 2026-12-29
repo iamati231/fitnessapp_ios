@@ -31,6 +31,8 @@ public struct ProgressOverviewView: View {
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     @State private var showingNewMeasurement = false
+    @State private var selectedWeightDate: Date?
+    @State private var weightDragIsHorizontal: Bool?
 
     private let eyebrowLocKey: String
 
@@ -87,6 +89,8 @@ public struct ProgressOverviewView: View {
             .scrollContentBackground(.hidden)
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+        // Tipp ausserhalb des Charts schliesst das Werte-Kaestchen.
+        .onTapGesture { selectedWeightDate = nil }
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -234,6 +238,9 @@ public struct ProgressOverviewView: View {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
         let points: [(date: Date, weight: Double)] = measurements.reversed().map { ($0.date, unit.fromKg($0.weightKg)) }
         let seriesLabel = weightUnitRaw == "lbs" ? "Gewicht (lbs)" : "Gewicht (kg)"
+        let selected: BodyMeasurement? = selectedWeightDate.flatMap { sel in
+            measurements.min(by: { abs($0.date.timeIntervalSince(sel)) < abs($1.date.timeIntervalSince(sel)) })
+        }
         return Chart {
             ForEach(points, id: \.date) { p in
                 LineMark(
@@ -250,12 +257,43 @@ public struct ProgressOverviewView: View {
                 .foregroundStyle(Color.deltiqOrange)
                 .symbolSize(40)
             }
+            if let m = selected {
+                RuleMark(x: .value(String(localized: "chart.axis.date", bundle: .module), m.date))
+                    .foregroundStyle(Color.secondary.opacity(0.3))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .annotation(position: .top, spacing: 4,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(m.date.formatted(date: .long, time: .omitted))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            Text(formattedWeight(m.weightKg))
+                                .font(.caption.weight(.semibold))
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                        .chartCalloutBackground()
+                    }
+            }
         }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine()
                 AxisTick()
                 AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+            }
+        }
+        .chartOverlay { proxy in
+            GeometryReader { geo in
+                Color.clear.contentShape(Rectangle())
+                    // Tipp: offenes Kaestchen schliessen, sonst den naechsten Punkt zeigen.
+                    .gesture(SpatialTapGesture().onEnded { tap in
+                        selectedWeightDate = selectedWeightDate == nil
+                            ? chartDate(at: tap.location, proxy: proxy, geo: geo) : nil
+                    })
+                    .simultaneousGesture(chartScrubGesture(
+                        proxy: proxy, geo: geo, axisLock: $weightDragIsHorizontal
+                    ) { selectedWeightDate = $0 })
             }
         }
         .frame(height: 180)
