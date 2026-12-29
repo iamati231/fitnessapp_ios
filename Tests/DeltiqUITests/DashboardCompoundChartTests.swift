@@ -5,13 +5,22 @@ import XCTest
 /// Kilo trotz Pfund-Einstellung. Liest den Produktionscode direkt von Disk.
 final class DashboardCompoundChartTests: XCTestCase {
 
-    private func compoundSection() throws -> Substring {
+    private func source() throws -> String {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // DeltiqUITests
             .deletingLastPathComponent() // Tests
             .deletingLastPathComponent() // repo root
             .appendingPathComponent("Sources/DeltiqUI/DashboardView.swift")
-        let contents = try String(contentsOf: url, encoding: .utf8)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// Die Zeichen-Funktion heisst `lineSwatch`; ein alter Aufruf kompiliert nicht.
+    func testNoCallerUsesTheOldSwatchName() throws {
+        XCTAssertFalse(try source().contains("cardioSwatch("))
+    }
+
+    private func compoundSection() throws -> Substring {
+        let contents = try source()
         let start = try XCTUnwrap(contents.range(of: "private var compoundSeries"))
         let end = try XCTUnwrap(contents.range(of: "// MARK: - DEL-069", range: start.upperBound..<contents.endIndex))
         return contents[start.lowerBound..<end.lowerBound]

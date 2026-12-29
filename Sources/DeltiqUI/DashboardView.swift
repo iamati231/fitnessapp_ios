@@ -3713,7 +3713,7 @@ public struct DashboardView: View {
                                         .foregroundStyle(.secondary)
                                     ForEach(selectedCardioValues, id: \.name) { entry in
                                         HStack(spacing: 4) {
-                                            cardioSwatch(styles[entry.name])
+                                            lineSwatch(styles[entry.name])
                                             Text(entry.name)
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
@@ -3784,7 +3784,7 @@ public struct DashboardView: View {
                             }
                         } label: {
                             HStack(spacing: 4) {
-                                cardioSwatch(styles[name], dimmed: hidden)
+                                lineSwatch(styles[name], dimmed: hidden)
                                 Text(name)
                                     .font(.caption)
                                     .foregroundStyle(hidden ? .tertiary : .secondary)
