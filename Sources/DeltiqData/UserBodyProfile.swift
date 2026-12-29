@@ -125,6 +125,10 @@ public final class UserBodyProfile {
     /// Equipment-Aussage (siehe `confirmEquipmentProfileComplete`).
     public var equipmentProfileConfirmedComplete: Bool = false
 
+    /// Ausstattung der gerade nicht gewählten Trainingsorte (`StoredLocationEquipment`). Die Ausstattungsfelder oben
+    /// gelten immer für `environment`; `switchTrainingLocation(to:)` tauscht sie beim Ortswechsel aus.
+    public var equipmentByLocationRaw: [String] = []
+
     /// Wochenziel für den Trainings-Streak (1-7 Workouts/Woche).
     /// Der Kalender-Streak zählt nur Wochen, die dieses Ziel
     /// erfüllen. Default 1 = altes "mindestens ein Workout"-Verhalten —
@@ -402,6 +406,29 @@ public final class UserBodyProfile {
                 .map { "\($0.key.rawValue):\($0.value)" }
                 .sorted()
         }
+    }
+
+    /// Ausstattung eines Orts: für den gewählten aus den Feldern, für die anderen aus der Ablage.
+    public func equipment(at location: EnvironmentType) -> LocationEquipment? {
+        if location == environment {
+            return LocationEquipment(profile: equipmentProfile, confirmedComplete: equipmentProfileConfirmedComplete)
+        }
+        return StoredLocationEquipment(raw: equipmentByLocationRaw)[location]
+    }
+
+    /// Jeder Ortswechsel läuft hierüber: die Liste des alten Orts bleibt abgelegt, die des neuen wird geladen (ohne
+    /// Ablage leer und unbestätigt). `environment` direkt zu setzen gäbe dem neuen Ort die Liste des alten.
+    public func switchTrainingLocation(to newLocation: EnvironmentType) {
+        guard newLocation != environment else { return }
+        var stored = StoredLocationEquipment(raw: equipmentByLocationRaw)
+        let next = stored.switchLocation(
+            from: environment, to: newLocation,
+            leaving: LocationEquipment(profile: equipmentProfile, confirmedComplete: equipmentProfileConfirmedComplete))
+        equipmentByLocationRaw = stored.raw
+        environment = newLocation
+        equipmentProfile = next.profile
+        equipmentProfileConfirmedComplete = next.confirmedComplete
+        if next.confirmedComplete { equipmentPreferences = next.profile.legacyEquipmentPreferences }
     }
 
     /// Die "vollstaendige Bestaetigung" fuer

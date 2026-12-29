@@ -57,6 +57,7 @@ struct TrainingLocationEquipmentEditorView: View {
     @State private var preSaveEquipmentProfile: UserEquipmentProfile? = nil
     @State private var preSaveEquipmentConfirmed: Bool? = nil
     @State private var preSaveEquipmentPreferences: Set<Equipment>? = nil
+    @State private var preSaveEquipmentByLocationRaw: [String]? = nil
     /// Vollständige Vorschau-Daten für EquipmentAdaptationPreviewSheet.
     @State private var adaptationDrafts: [(planName: String, replacements: [(original: String, replacement: String)], unresolved: [String])] = []
     @State private var envSwapPreviews: [EnvSwapPlanPreview] = []
@@ -124,19 +125,8 @@ struct TrainingLocationEquipmentEditorView: View {
             // eine "bestaetigte" Ausstattung und stufte acht Spezialgeraete als nicht vorhanden ein, woraufhin die
             // Plan-Anpassung Uebungen tauschen konnte). Bestaetigt wird nur, was der Nutzer wirklich anfasst.
             .onChange(of: draftEnvironment) { oldValue, newValue in
-                let start: (equipment: UserEquipmentProfile, touched: Bool)
-                switch newValue {
-                case .gym:
-                    // Standardannahme zur Anzeige vorbelegen - bewusst nicht "beruehrt": sie ist keine Aussage des Nutzers.
-                    start = (.gymAssumption, false)
-                case .homeGym:
-                    // Nichts angekreuzt: der Nutzer traegt ein, was er hat.
-                    start = (UserEquipmentProfile(), false)
-                case .noEquipment:
-                    var bodyweight = UserEquipmentProfile()
-                    bodyweight.confirmRemainingAsUnavailable()
-                    start = (bodyweight, true)
-                }
+                // Was fuer den Ort gespeichert ist, sonst sein Standard (Gym: Annahme, Home-Gym: nichts angekreuzt).
+                let start = LocationEquipment.editorStart(at: newValue, stored: profile.equipment(at: newValue))
                 // Den gespeicherten, bestaetigten Ort als "beruehrt" merken: bleibt der Editor nach dem Speichern offen,
                 // speicherte ein Zurueckwechseln ihn sonst als nicht bestaetigt.
                 let leavingConfirmed = oldValue == profile.environment && profile.equipmentProfileConfirmedComplete
@@ -274,9 +264,11 @@ struct TrainingLocationEquipmentEditorView: View {
         let snapEquipmentProfile = profile.equipmentProfile
         let snapEquipmentConfirmed = profile.equipmentProfileConfirmedComplete
         let snapEquipmentPreferences = profile.equipmentPreferences
+        let snapEquipmentByLocationRaw = profile.equipmentByLocationRaw
 
         profile.environment = oldEnv
         draftEnvironment = oldEnv
+        if let stored = preSaveEquipmentByLocationRaw { profile.equipmentByLocationRaw = stored }
         if let ep = preSaveEquipmentProfile {
             profile.equipmentProfile = ep
             draftEquipmentProfile = ep
@@ -295,6 +287,7 @@ struct TrainingLocationEquipmentEditorView: View {
             draftEquipmentProfile = snapEquipmentProfile
             profile.equipmentProfileConfirmedComplete = snapEquipmentConfirmed
             profile.equipmentPreferences = snapEquipmentPreferences
+            profile.equipmentByLocationRaw = snapEquipmentByLocationRaw
             saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
         }
     }
@@ -418,7 +411,8 @@ struct TrainingLocationEquipmentEditorView: View {
     private var equipmentStatusText: String {
         // Speichert `save()` "nicht bestaetigt" (Ortswechsel ohne neue Angaben, Home-Gym ohne jede Aussage), so auch
         // anzeigen.
-        guard profile.equipmentProfileConfirmedComplete,
+        guard profile.equipmentProfileConfirmedComplete
+                  || profile.equipment(at: draftEnvironment)?.confirmedComplete == true,
               equipmentTouched ? draftEquipmentProfile.canBeConfirmed(at: draftEnvironment)
                   : draftEnvironment == profile.environment else {
             let hasAnySelection = EquipmentItem.allCases.contains { draftEquipmentProfile.availability(for: $0) == .available }
@@ -453,12 +447,15 @@ struct TrainingLocationEquipmentEditorView: View {
         let originalEquipmentProfile = profile.equipmentProfile
         let originalEquipmentProfileConfirmedComplete = profile.equipmentProfileConfirmedComplete
         let originalEquipmentPreferences = profile.equipmentPreferences
+        let originalEquipmentByLocationRaw = profile.equipmentByLocationRaw
 
         preSaveEquipmentProfile = originalEquipmentProfile
         preSaveEquipmentConfirmed = originalEquipmentProfileConfirmedComplete
         preSaveEquipmentPreferences = originalEquipmentPreferences
+        preSaveEquipmentByLocationRaw = originalEquipmentByLocationRaw
 
-        profile.environment = draftEnvironment
+        // Legt die Liste des alten Orts ab, bevor der Entwurf die Felder ueberschreibt.
+        profile.switchTrainingLocation(to: draftEnvironment)
         profile.equipmentProfile = draftEquipmentProfile
         if equipmentTouched, draftEquipmentProfile.canBeConfirmed(at: draftEnvironment) {
             profile.confirmEquipmentProfileComplete()
@@ -485,6 +482,7 @@ struct TrainingLocationEquipmentEditorView: View {
             profile.equipmentProfile = originalEquipmentProfile
             profile.equipmentProfileConfirmedComplete = originalEquipmentProfileConfirmedComplete
             profile.equipmentPreferences = originalEquipmentPreferences
+            profile.equipmentByLocationRaw = originalEquipmentByLocationRaw
             saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
             isSaving = false
             return

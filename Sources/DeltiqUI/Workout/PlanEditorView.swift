@@ -74,6 +74,10 @@ public struct PlanEditorView: View {
     /// Fund einer unabhaengigen Code-Review, siehe Doc-Kommentare an
     /// beiden Stellen).
     @State private var isApplyingSnapshot = false
+    /// Profil-Ort vor dem stillen Angleichen an diesen Plan: vor dem letzten Wechsel ("Abbrechen") und vor dem ersten
+    /// noch nicht uebernommenen ("Verwerfen"). Mit dem Ort kommt auch dessen Geraeteliste zurueck.
+    @State private var profileLocationBeforeChange: EnvironmentType?
+    @State private var profileLocationAtBaseline: EnvironmentType?
 
     /// Welcher ANDERE Plan beim Oeffnen aktiv war
     /// (falls dieser Plan es selbst nicht war) — noetig, um einen
@@ -232,6 +236,7 @@ public struct PlanEditorView: View {
                 return
             }
             guard oldValue != newValue else { return }
+            profileLocationBeforeChange = nil
             let pending = PendingEnvironmentSwap(oldEnv: oldValue, newEnv: newValue)
 
             // SCHRITT A — DEL-050.
@@ -241,7 +246,9 @@ public struct PlanEditorView: View {
             let others = otherActivePlans
             if others.isEmpty {
                 if let profile = userProfiles.first {
-                    profile.environment = newValue
+                    profileLocationBeforeChange = profile.environment
+                    profileLocationAtBaseline = profileLocationAtBaseline ?? profile.environment
+                    profile.switchTrainingLocation(to: newValue)
                 }
                 continueWithAdaptOrRestorePrompt(pending)
             } else {
@@ -421,6 +428,9 @@ public struct PlanEditorView: View {
             isApplyingSnapshot = true
         }
         plan.targetEnvironment = oldEnv
+        if let previous = profileLocationBeforeChange {
+            userProfiles.first?.switchTrainingLocation(to: previous)
+        }
     }
 
     /// User hat "Fuer alle anpassen" gewaehlt → globaler Trainingsort UND
@@ -430,7 +440,9 @@ public struct PlanEditorView: View {
     /// Toast meldet das Ergebnis.
     private func applyGlobalSync(newEnv: EnvironmentType) {
         if let profile = userProfiles.first {
-            profile.environment = newEnv
+            profile.switchTrainingLocation(to: newEnv)
+            // Ausdruecklich fuer alle gewaehlt: "Verwerfen" nimmt den Profil-Ort nicht mehr zurueck.
+            profileLocationAtBaseline = nil
         }
         let others = otherActivePlans
         guard !others.isEmpty else { return }
@@ -563,6 +575,9 @@ public struct PlanEditorView: View {
         if let other = planToReactivateOnDiscard(otherActivePlanIDAtOpen: otherActivePlanIDAtOpen, amongCandidates: allPlans) {
             other.isActive = true
         }
+        if let previous = profileLocationAtBaseline {
+            userProfiles.first?.switchTrainingLocation(to: previous)
+        }
         // Audit-Fix Modul 21 (Nachtrag): ohne dies kann ein zwischenzeitlicher
         // impliziter Autosave (siehe saveAndDismiss()-Doku) den eigentlich zu
         // verwerfenden Zwischenstand schon persistiert haben - der Rueckbau
@@ -603,6 +618,7 @@ public struct PlanEditorView: View {
     /// zurueckzulassen.
     private func rebaselineTargetEnvironment() {
         snapshot.targetEnvironment = plan.targetEnvironment
+        profileLocationAtBaseline = nil
     }
 
     /// Plaene sind jetzt IMMER editierbar. `plan.isTemplate` bleibt
