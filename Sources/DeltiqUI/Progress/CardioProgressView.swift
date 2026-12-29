@@ -25,6 +25,7 @@ public struct CardioProgressView: View {
 
     @State private var period: CardioProgressCalculator.Period = .twelveWeeks
     @State private var selectedPaceDate: Date?
+    @State private var paceDragIsHorizontal: Bool?
 
     public init() {}
 
@@ -95,6 +96,8 @@ public struct CardioProgressView: View {
             }
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+        // Tipp ausserhalb des Charts schliesst das Werte-Kaestchen.
+        .onTapGesture { selectedPaceDate = nil }
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -231,7 +234,8 @@ public struct CardioProgressView: View {
                             x: .value("Week", point.weekStart, unit: .weekOfYear),
                             y: .value("Pace", pace * paceFactor)
                         )
-                        .interpolationMethod(.catmullRom)
+                        // `.monotone` statt `.catmullRom`: keine Schleifen ueber die Werte hinaus.
+                        .interpolationMethod(.monotone)
                         .foregroundStyle(Color.deltiqOrange)
 
                         PointMark(
@@ -249,7 +253,9 @@ public struct CardioProgressView: View {
                         .annotation(position: .top, spacing: 4,
                                     overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(p.weekStart, style: .date)
+                                // Der Punkt fasst eine Woche zusammen — das Datum ist ihr Beginn.
+                                Text(String(format: loc("cardio.progress.chart.pace.weekOf"),
+                                            p.weekStart.formatted(date: .long, time: .omitted)))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                 Text(formattedPace(pace))
@@ -257,7 +263,7 @@ public struct CardioProgressView: View {
                             }
                             .padding(.horizontal, 6)
                             .padding(.vertical, 4)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
+                            .chartCalloutBackground()
                         }
                 }
             }
@@ -283,15 +289,14 @@ public struct CardioProgressView: View {
             .chartOverlay { proxy in
                 GeometryReader { geo in
                     Color.clear.contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 0)
-                            .onChanged { v in
-                                if let frame = proxy.plotFrame {
-                                    let x = v.location.x - geo[frame].origin.x
-                                    if let d: Date = proxy.value(atX: x, as: Date.self) { selectedPaceDate = d }
-                                }
-                            }
-                            // No onEnded: callout stays until a new point is tapped.
-                        )
+                        // Tipp: offenes Kaestchen schliessen, sonst den naechsten Punkt zeigen.
+                        .gesture(SpatialTapGesture().onEnded { tap in
+                            selectedPaceDate = selectedPaceDate == nil
+                                ? chartDate(at: tap.location, proxy: proxy, geo: geo) : nil
+                        })
+                        .simultaneousGesture(chartScrubGesture(
+                            proxy: proxy, geo: geo, axisLock: $paceDragIsHorizontal
+                        ) { selectedPaceDate = $0 })
                 }
             }
             .frame(height: 180)
@@ -323,9 +328,7 @@ public struct CardioProgressView: View {
     /// Format a value that is already in the current pace unit (min/km or min/mi).
     /// Used for Y-axis labels whose values come from chart data already multiplied by paceFactor.
     private func formatPaceLabel(_ val: Double) -> String {
-        let mins = Int(val)
-        let secs = Int((val - Double(mins)) * 60)
-        return String(format: "%d:%02d /%@", mins, secs, distanceUnit)
+        "\(PaceCalculator.truncatedClock(val)) /\(distanceUnit)"
     }
 }
 

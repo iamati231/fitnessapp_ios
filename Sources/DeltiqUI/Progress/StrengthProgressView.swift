@@ -477,6 +477,7 @@ struct StrengthExerciseDetailView: View {
     let weightUnit: String
 
     @State private var selectedPoint: StrengthProgressCalculator.OneRMPoint?
+    @State private var dragIsHorizontal: Bool?
     #if DEBUG
     @State private var _navID: UInt64 = 0
     // nonisolated(unsafe) static: render count must NOT be @State — mutating
@@ -591,6 +592,8 @@ struct StrengthExerciseDetailView: View {
             .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+        // Tipp ausserhalb des Charts schliesst die angezeigten Werte.
+        .onTapGesture { selectedPoint = nil }
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -651,26 +654,27 @@ struct StrengthExerciseDetailView: View {
                 .chartOverlay { proxy in
                     GeometryReader { geo in
                         Color.clear.contentShape(Rectangle())
-                            .gesture(DragGesture(minimumDistance: 0)
-                                .onChanged { val in
-                                    #if DEBUG
-                                    _gestureCount += 1
-                                    StrengthProgressDiagnostics.recordGesture(navID: _navID, gestureCount: _gestureCount)
-                                    #endif
-                                    if let frame = proxy.plotFrame {
-                                        let x = val.location.x - geo[frame].origin.x
-                                        if let date = proxy.value(atX: x, as: Date.self) {
-                                            // Review-Fund: reuse the `points` snapshot
-                                            // already passed into this section, instead of reading
-                                            // the `points` computed property again on every drag
-                                            // update - a fast-moving drag could otherwise re-run
-                                            // oneRMHistory dozens of times per gesture.
-                                            selectedPoint = closestPoint(to: date, in: points)
-                                        }
-                                    }
-                                }
-                                // No onEnded: callout stays visible until a new point is tapped.
-                            )
+                            // Tipp: offene Werte schliessen, sonst den naechsten Punkt zeigen.
+                            .gesture(SpatialTapGesture().onEnded { tap in
+                                selectedPoint = selectedPoint == nil
+                                    ? chartDate(at: tap.location, proxy: proxy, geo: geo)
+                                        .flatMap { closestPoint(to: $0, in: points) }
+                                    : nil
+                            })
+                            .simultaneousGesture(chartScrubGesture(
+                                proxy: proxy, geo: geo, axisLock: $dragIsHorizontal
+                            ) { date in
+                                #if DEBUG
+                                _gestureCount += 1
+                                StrengthProgressDiagnostics.recordGesture(navID: _navID, gestureCount: _gestureCount)
+                                #endif
+                                // Review-Fund: reuse the `points` snapshot
+                                // already passed into this section, instead of reading
+                                // the `points` computed property again on every drag
+                                // update - a fast-moving drag could otherwise re-run
+                                // oneRMHistory dozens of times per gesture.
+                                selectedPoint = closestPoint(to: date, in: points)
+                            })
                     }
                 }
 

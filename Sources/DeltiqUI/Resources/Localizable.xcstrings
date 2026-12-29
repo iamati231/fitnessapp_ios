@@ -76152,6 +76152,29 @@
         }
       }
     },
+    "cardio.progress.chart.pace.weekOf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week of %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woche ab %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haftası"
+          }
+        }
+      }
+    },
     "cardio.progress.noRunsTitle": {
       "extractionState": "manual",
       "localizations": {
