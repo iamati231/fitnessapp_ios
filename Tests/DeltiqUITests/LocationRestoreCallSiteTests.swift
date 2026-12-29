@@ -96,6 +96,40 @@ final class LocationRestoreCallSiteTests: XCTestCase {
         XCTAssertTrue(status.contains("draftEquipmentProfile.canBeConfirmed(at: draftEnvironment)"))
     }
 
+    /// Jeder Ortswechsel legt die Geraeteliste des alten Orts ab, sonst bekommt der neue Ort sie und sie geht verloren.
+    func testEveryLocationChangeStoresTheOldList() throws {
+        let planEditor = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Sources/DeltiqUI/Workout/PlanEditorView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertFalse(planEditor.contains("profile.environment ="))
+        XCTAssertTrue(planEditor.contains("profile.switchTrainingLocation(to: newValue)"))
+        XCTAssertTrue(planEditor.contains("profile.switchTrainingLocation(to: newEnv)"))
+
+        let save = try body(of: "private func save() {", in: "Settings/TrainingLocationEquipmentEditorView.swift")
+        let store = try XCTUnwrap(save.range(of: "profile.switchTrainingLocation(to: draftEnvironment)"))
+        let write = try XCTUnwrap(save.range(of: "profile.equipmentProfile = draftEquipmentProfile"))
+        XCTAssertLessThan(store.upperBound, write.lowerBound, "store the old list before the draft overwrites it")
+    }
+
+    /// „Abbrechen“ und „Verwerfen“ nehmen auch den still angeglichenen Profil-Ort zurueck, sonst gaelte fuer den alten
+    /// Plan die Geraeteliste des neuen Orts. Eine uebernommene Anpassung bleibt.
+    func testPlanEditorCancelAndDiscardRestoreTheProfileLocation() throws {
+        let path = "Workout/PlanEditorView.swift"
+        let cancel = try body(of: "internal func revertTargetEnvironment(to oldEnv: EnvironmentType) {", in: path)
+        XCTAssertTrue(cancel.contains("switchTrainingLocation(to: previous)"))
+        let discard = try body(of: "private func revertToSnapshot() {", in: path)
+        XCTAssertTrue(discard.contains("switchTrainingLocation(to: previous)"))
+        let adopted = try body(of: "private func rebaselineTargetEnvironment() {", in: path)
+        XCTAssertTrue(adopted.contains("profileLocationAtBaseline = nil"))
+        let forAllPlans = try body(of: "private func applyGlobalSync(newEnv: EnvironmentType) {", in: path)
+        XCTAssertTrue(forAllPlans.contains("profileLocationAtBaseline = nil"))
+    }
+
     func testSettingsRestoreFollowsTheSharedRule() throws {
         let body = try body(
             of: "private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {",

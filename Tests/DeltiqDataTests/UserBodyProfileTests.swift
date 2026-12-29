@@ -177,6 +177,42 @@ final class UserBodyProfileTests: XCTestCase {
         XCTAssertEqual(profile.baselineAssessment?.plank, PlankAssessment(seconds: 30))
     }
 
+    // MARK: - Geraeteliste je Trainingsort
+
+    /// Home-Gym speichern, Trainingsort Gym, wieder Home-Gym: dieselbe Liste wie vorher.
+    func testHomeGymListSurvivesASwitchToGymAndBack() throws {
+        let container = try makeContainer()
+        let profile = makeProfile(in: container.mainContext)
+        profile.switchTrainingLocation(to: .homeGym)
+        profile.equipmentProfile = UserEquipmentProfile(availability: [.dumbbell: .available], counts: [.dumbbell: 2])
+        profile.confirmEquipmentProfileComplete()
+        let homeList = profile.equipmentProfile
+
+        profile.switchTrainingLocation(to: .gym)
+        try container.mainContext.save()
+        XCTAssertEqual(profile.environment, .gym)
+        XCTAssertFalse(profile.equipmentProfileConfirmedComplete, "the gym does not inherit the home list")
+        XCTAssertTrue(profile.equipmentProfile.statesNothing)
+        XCTAssertEqual(profile.equipment(at: .homeGym), LocationEquipment(profile: homeList, confirmedComplete: true))
+
+        profile.switchTrainingLocation(to: .homeGym)
+        XCTAssertEqual(profile.environment, .homeGym)
+        XCTAssertEqual(profile.equipmentProfile, homeList)
+        XCTAssertTrue(profile.equipmentProfileConfirmedComplete)
+        XCTAssertEqual(profile.equipmentPreferences, homeList.legacyEquipmentPreferences)
+    }
+
+    func testSwitchingToTheSameLocationChangesNothing() throws {
+        let container = try makeContainer()
+        let profile = makeProfile(in: container.mainContext)
+        profile.confirmBodyweightOnly()
+
+        profile.switchTrainingLocation(to: .gym)
+
+        XCTAssertTrue(profile.equipmentProfileConfirmedComplete)
+        XCTAssertEqual(profile.equipmentByLocationRaw, [])
+    }
+
     // MARK: - Smart-Onboarding-Epic Phase 2: equipmentProfile get/set
 
     /// "Eine leere alte Auswahl bleibt unbekannt" — ein frisches Profil (wie

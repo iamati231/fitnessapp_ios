@@ -31,7 +31,7 @@ final class TrainingLocationEquipmentEditorRollbackTests: XCTestCase {
         guard let saveStart = source.range(of: "private func save() {") else {
             return XCTFail("save() not found at the expected signature")
         }
-        guard let mutationStart = source.range(of: "profile.environment = draftEnvironment") else {
+        guard let mutationStart = source.range(of: "profile.switchTrainingLocation(to: draftEnvironment)") else {
             return XCTFail("the mutation line was not found")
         }
         guard let catchStart = source.range(of: "} catch {", range: saveStart.lowerBound..<source.endIndex) else {
@@ -52,6 +52,7 @@ final class TrainingLocationEquipmentEditorRollbackTests: XCTestCase {
             ("originalEquipmentProfile", "equipmentProfile"),
             ("originalEquipmentProfileConfirmedComplete", "equipmentProfileConfirmedComplete"),
             ("originalEquipmentPreferences", "equipmentPreferences"),
+            ("originalEquipmentByLocationRaw", "equipmentByLocationRaw"),
         ] {
             XCTAssertTrue(
                 beforeMutation.contains("let \(snapshotName) = profile.\(propertyName)"),

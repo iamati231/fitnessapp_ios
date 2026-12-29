@@ -320,7 +320,10 @@ public enum DataExportService {
             // (noch kein Ziel gesetzt).
             "daily_calorie_goal_kcal", "daily_protein_goal_g",
             "daily_carb_goal_g", "daily_fat_goal_g",
-            "training_focus"
+            "training_focus",
+            // Geraetelisten der nicht gewaehlten Trainingsorte, additiv. Die Spalten oben gelten fuer `environment`;
+            // aeltere Sicherungen ohne diese Spalte lassen die abgelegten Listen beim Import stehen.
+            "equipment_by_location"
         ]
         // Ernaehrungsfilter (Allergene, Ernaehrungsform, Halal, gesperrte Rezepte), additiv.
         var w = CSVWriter(headers: headers + NutritionFilterFields.csvHeaders)
@@ -367,7 +370,8 @@ public enum DataExportService {
                 p.dailyProteinGoalG.map { CSVWriter.decimal($0) } ?? "",
                 p.dailyCarbGoalG.map { CSVWriter.decimal($0) } ?? "",
                 p.dailyFatGoalG.map { CSVWriter.decimal($0) } ?? "",
-                p.trainingFocusRaw ?? ""
+                p.trainingFocusRaw ?? "",
+                p.equipmentByLocationRaw.joined(separator: ";")
             ]
             row += p.nutritionFilterFields.csvCells
             w.appendRow(row)

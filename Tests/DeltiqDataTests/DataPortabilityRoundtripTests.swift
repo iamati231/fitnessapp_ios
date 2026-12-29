@@ -1624,6 +1624,98 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         }
     }
 
+    /// Die Liste eines nicht gewaehlten Orts reist mit: Home-Gym-Liste, Trainingsort Gym, sichern, zurueckspielen.
+    func testStoredLocationListSurvivesRoundtrip() async throws {
+        let source = try makeContainer()
+        let ctx = source.mainContext
+        let profile = UserBodyProfile(
+            birthDate: Date(timeIntervalSince1970: 760_000_000),
+            heightCm: 172, profile: .male, goalWeightKg: 74, environment: .homeGym
+        )
+        ctx.insert(profile)
+        profile.equipmentProfile = UserEquipmentProfile(availability: [.dumbbell: .available], counts: [.dumbbell: 2])
+        profile.confirmEquipmentProfileComplete()
+        let homeList = LocationEquipment(profile: profile.equipmentProfile, confirmedComplete: true)
+        profile.switchTrainingLocation(to: .gym)
+        try ctx.save()
+
+        let bundle = try DataExportService.makeExport(context: ctx)
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data,
+            context: target.mainContext,
+            strategy: .appendOnly
+        )
+
+        let imported = try target.mainContext.fetch(FetchDescriptor<UserBodyProfile>()).first
+        XCTAssertEqual(imported?.environment, .gym)
+        XCTAssertEqual(imported?.equipment(at: .homeGym), homeList)
+    }
+
+    /// Eine Sicherung ohne die Spalte fuer die Orte laesst die abgelegten Listen stehen.
+    func testOlderBackupKeepsTheStoredLocationLists() async throws {
+        let target = try makeContainer()
+        let profile = UserBodyProfile(
+            birthDate: Date(timeIntervalSince1970: 760_000_000),
+            heightCm: 172, profile: .male, goalWeightKg: 74, environment: .homeGym
+        )
+        target.mainContext.insert(profile)
+        profile.confirmBodyweightOnly()
+        profile.switchTrainingLocation(to: .gym)
+        try target.mainContext.save()
+        let stored = profile.equipmentByLocationRaw
+
+        _ = try await DataImportService.performImport(
+            zipData: try profileOnlyBackup(
+                "id,birth_date,height_cm,profile,environment\r\nP,1990-01-01T00:00:00.000Z,172,male,gym\r\n"),
+            context: target.mainContext, strategy: .appendOnly)
+
+        let imported = try target.mainContext.fetch(FetchDescriptor<UserBodyProfile>()).first
+        XCTAssertFalse(stored.isEmpty)
+        XCTAssertEqual(imported?.equipmentByLocationRaw, stored)
+    }
+
+    /// Eine Sicherung mit Ausstattung fuer einen anderen Ort ueberschreibt nicht die Liste des bisherigen Orts.
+    func testImportingAnotherLocationStoresTheCurrentList() async throws {
+        let target = try makeContainer()
+        let profile = UserBodyProfile(
+            birthDate: Date(timeIntervalSince1970: 760_000_000),
+            heightCm: 172, profile: .male, goalWeightKg: 74, environment: .homeGym
+        )
+        target.mainContext.insert(profile)
+        profile.equipmentProfile = UserEquipmentProfile(availability: [.dumbbell: .available])
+        profile.confirmEquipmentProfileComplete()
+        try target.mainContext.save()
+        let homeList = LocationEquipment(profile: profile.equipmentProfile, confirmedComplete: true)
+
+        _ = try await DataImportService.performImport(
+            zipData: try profileOnlyBackup(
+                "id,birth_date,height_cm,profile,environment,equipment_available_items\r\n"
+                    + "P,1990-01-01T00:00:00.000Z,172,male,gym,barbell\r\n"),
+            context: target.mainContext, strategy: .appendOnly)
+
+        let imported = try target.mainContext.fetch(FetchDescriptor<UserBodyProfile>()).first
+        XCTAssertEqual(imported?.equipment(at: .homeGym), homeList)
+        XCTAssertEqual(imported?.equipmentAvailableItemsRaw, ["barbell"])
+    }
+
+    private func profileOnlyBackup(_ csv: String) throws -> Data {
+        let files = [
+            ("meta.json", #"{"formatVersion":"1.0.0","exportedAt":"2026-11-28T00:00:00Z","appVersion":"1.0"}"#),
+            ("profile.csv", csv)
+        ]
+        let archive = try Archive(accessMode: .create)
+        for (name, text) in files {
+            let data = Data(text.utf8)
+            try archive.addEntry(
+                with: name, type: .file,
+                uncompressedSize: Int64(data.count), compressionMethod: .deflate,
+                provider: { position, size in data.subdata(in: Int(position)..<min(Int(position) + size, data.count)) }
+            )
+        }
+        return try XCTUnwrap(archive.data)
+    }
+
     // Start-Check-Epic: Core-Pflichttest 2 ("Jede Testvariante kann
     // gespeichert, exportiert und importiert werden") + 8 ("Backward
     // compatibility: bestehender User ohne Baseline bleibt unveraendert").
