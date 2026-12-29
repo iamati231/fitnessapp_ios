@@ -130,6 +130,15 @@ final class LocationRestoreCallSiteTests: XCTestCase {
         XCTAssertTrue(forAllPlans.contains("profileLocationAtBaseline = nil"))
     }
 
+    /// Oeffnen und Speichern in einem nicht bestaetigten Gym darf ausgeschlossene Geraete nicht vergessen: der Entwurf
+    /// ist die Annahme mit den Ausschluessen (`LocationEquipment.editorStart`), nie die nackte Annahme.
+    func testSettingsEditorOpensAGymWithItsExclusions() throws {
+        let initializer = try body(of: "init(profile: UserBodyProfile) {",
+                                   in: "Settings/TrainingLocationEquipmentEditorView.swift")
+        XCTAssertTrue(initializer.contains("LocationEquipment.editorStart(at: .gym, stored: profile.equipment(at: .gym))"))
+        XCTAssertFalse(initializer.contains("gymAssumption"))
+    }
+
     func testSettingsRestoreFollowsTheSharedRule() throws {
         let body = try body(
             of: "private func applyEnvironmentRestoreToAllPlans(newEnv: EnvironmentType, from oldEnv: EnvironmentType) {",
