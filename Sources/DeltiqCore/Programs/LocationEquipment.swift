@@ -78,6 +78,13 @@ public struct StoredLocationEquipment: Sendable, Equatable {
         raw = entries.sorted()
     }
 
+    /// Die Listen aus `incoming` ersetzen die aus `stored`. Orte, die `incoming` nicht nennt, behalten ihre.
+    public static func merged(_ stored: [String], with incoming: [String]) -> [String] {
+        let location: (String) -> Substring = { $0.prefix { $0 != "|" } }
+        let named = Set(incoming.map(location))
+        return (stored.filter { !named.contains(location($0)) } + incoming).sorted()
+    }
+
     /// Legt die Ausstattung des alten Orts ab und liefert die des neuen, ohne Ablage eine leere.
     public mutating func switchLocation(
         from old: EnvironmentType, to new: EnvironmentType, leaving: LocationEquipment

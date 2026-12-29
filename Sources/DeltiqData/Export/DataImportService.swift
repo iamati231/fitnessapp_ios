@@ -853,7 +853,8 @@ public enum DataImportService {
             apply("equipment_item_counts") { p.equipmentItemCountsRaw = splitMulti(row["equipment_item_counts"]) }
             apply("equipment_unknown_items") { p.equipmentUnknownItemsRaw = splitMulti(row["equipment_unknown_items"]) }
             apply("equipment_profile_confirmed_complete") { p.equipmentProfileConfirmedComplete = row.bool("equipment_profile_confirmed_complete") ?? false }
-            apply("equipment_by_location") { p.equipmentByLocationRaw = splitMulti(row["equipment_by_location"]) }
+            // Nur die Orte ersetzen, die die Sicherung nennt: die oben abgelegte Liste soll stehen bleiben.
+            apply("equipment_by_location") { p.equipmentByLocationRaw = StoredLocationEquipment.merged(p.equipmentByLocationRaw, with: splitMulti(row["equipment_by_location"])) }
             apply("dashboard_widgets") { p.activeDashboardWidgetsRaw = splitMulti(row["dashboard_widgets"]) }
             apply("hero_metric_slots") { p.heroMetricSlotsRaw = splitMulti(row["hero_metric_slots"]) }
             apply("weekly_workout_goal") { p.weeklyWorkoutGoal = row.int("weekly_workout_goal") ?? 1 }

@@ -1688,10 +1688,11 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         try target.mainContext.save()
         let homeList = LocationEquipment(profile: profile.equipmentProfile, confirmedComplete: true)
 
+        // Die Spalte fuer die Orte ist da, nennt aber keine Liste: auch dann bleibt die abgelegte stehen.
         _ = try await DataImportService.performImport(
             zipData: try profileOnlyBackup(
-                "id,birth_date,height_cm,profile,environment,equipment_available_items\r\n"
-                    + "P,1990-01-01T00:00:00.000Z,172,male,gym,barbell\r\n"),
+                "id,birth_date,height_cm,profile,environment,equipment_available_items,equipment_by_location\r\n"
+                    + "P,1990-01-01T00:00:00.000Z,172,male,gym,barbell,\r\n"),
             context: target.mainContext, strategy: .appendOnly)
 
         let imported = try target.mainContext.fetch(FetchDescriptor<UserBodyProfile>()).first

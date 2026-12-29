@@ -80,6 +80,23 @@ final class LocationEquipmentTests: XCTestCase {
         XCTAssertEqual(stored[.homeGym], smaller)
     }
 
+    /// Beim Import ersetzt die Sicherung nur die Orte, die sie selbst nennt.
+    func testMergeKeepsTheListsTheOtherSideDoesNotName() {
+        let gymList = LocationEquipment(profile: UserEquipmentProfile(availability: [.barbell: .available]))
+        var stored = StoredLocationEquipment()
+        stored.store(homeList, at: .homeGym)
+        stored.store(LocationEquipment(confirmedComplete: true), at: .gym)
+        var incoming = StoredLocationEquipment()
+        incoming.store(gymList, at: .gym)
+
+        let merged = StoredLocationEquipment(raw: StoredLocationEquipment.merged(stored.raw, with: incoming.raw))
+        XCTAssertEqual(merged[.homeGym], homeList)
+        XCTAssertEqual(merged[.gym], gymList)
+        XCTAssertEqual(
+            StoredLocationEquipment.merged(stored.raw, with: []), stored.raw,
+            "a backup without stored lists removes nothing")
+    }
+
     func testUnreadableEntriesAreSkipped() {
         let stored = StoredLocationEquipment(raw: [
             "homeGym|available|dumbbell", "homeGym|available|gone", "moon|available|rack",
