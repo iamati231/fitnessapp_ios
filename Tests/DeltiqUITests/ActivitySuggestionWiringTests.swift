@@ -37,6 +37,11 @@ final class ActivitySuggestionWiringTests: XCTestCase {
         XCTAssertTrue(contents.contains("enumerateStatistics(from: start, to: end.addingTimeInterval(-1))"))
     }
 
+    func testTheSavedPickTravelsWithABackup() throws {
+        let contents = try source("Sources/DeltiqData/Export/SettingsPortability.swift")
+        XCTAssertTrue(contents.contains("(\"activity_level\""))
+    }
+
     func testTheHealthPermissionTextNamesTheNewUse() throws {
         XCTAssertTrue(try source("App/Deltiq/Info.plist").contains("suggest your activity level"))
     }
