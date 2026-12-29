@@ -18,7 +18,16 @@ final class NutritionGoalsGoalWeightTests: XCTestCase {
     }
 
     func testThePickerIsPreselectedOnlyOnce() throws {
-        XCTAssertTrue(try source().contains("if !didPreselectGoalType {"))
+        let contents = try source()
+        XCTAssertTrue(contents.contains("if !didPreselectGoalType {"))
+        XCTAssertTrue(contents.contains("didPreselectGoalType = true"))
+        XCTAssertTrue(contents.contains("if let suggested = suggestedGoalType { tdeeGoalType = suggested }"))
+    }
+
+    /// Eingegebene Gewichte stehen im Hinweis wie im Profil. Abgeschnitten
+    /// waeren aus getippten 176 lbs (gespeichert: 79,83 kg) 175,99 geworden.
+    func testTheHintShowsWeightsLikeTheProfileDoes() throws {
+        XCTAssertTrue(try source().contains("\"\\(unit.fromKg(kg).formattedWeightInput()) \\(unit.weightLabel)\""))
     }
 
     func testTheSuggestionOnlyFillsThePickerAndNeverWritesGoals() throws {

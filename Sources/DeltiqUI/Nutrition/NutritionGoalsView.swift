@@ -102,7 +102,7 @@ public struct NutritionGoalsView: View {
             if tdeeWeightKg == nil {
                 tdeeWeightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
             }
-            // Nur beim ersten Oeffnen: eine eigene Wahl bleibt beim Zurueckkommen stehen.
+            // Einmal je Oeffnen: eine eigene Wahl bleibt stehen, solange der Screen offen ist.
             if !didPreselectGoalType {
                 didPreselectGoalType = true
                 if let suggested = suggestedGoalType { tdeeGoalType = suggested }
@@ -273,6 +273,8 @@ public struct NutritionGoalsView: View {
               let weeks = GoalWeightPace.weeks(fromKg: currentKg, toKg: goalKg, dailyKcalAdjustment: adjustment)
         else { return nil }
         let unit = WeightUnit(rawSetting: weightUnitRaw)
+        // Wie im Profil, nicht abgeschnitten: gespeichert wird in kg auf 2 Stellen,
+        // abgeschnitten stuenden getippte 176 lbs als 175,99 da.
         func text(_ kg: Double) -> String { "\(unit.fromKg(kg).formattedWeightInput()) \(unit.weightLabel)" }
         let pace = unit.fromKg(GoalWeightPace.kgPerWeek(dailyKcalAdjustment: adjustment)).truncated(to: 2)
         return String(
