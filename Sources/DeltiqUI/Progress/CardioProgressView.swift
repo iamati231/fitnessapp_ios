@@ -223,11 +223,13 @@ public struct CardioProgressView: View {
 
     private func paceChartSection(_ points: [CardioVolumeOverTimePoint]) -> some View {
         let pacePoints = points.filter { $0.averagePaceMinutesPerKm != nil }
-        // Mit `unit: .weekOfYear` steht ein Punkt in der Mitte seiner Woche, also
-        // wird auch dort gesucht — sonst waehlt ein Tipp rechts daneben die Folgewoche.
-        let halfWeek: TimeInterval = 3.5 * 86_400
+        // Gesucht wird in der Wochenmitte, wo der Punkt steht — sonst waehlt ein
+        // Tipp rechts daneben die Folgewoche.
         let selectedPoint: CardioVolumeOverTimePoint? = selectedPaceDate.flatMap { sel in
-            pacePoints.min(by: { abs($0.weekStart.timeIntervalSince(sel) + halfWeek) < abs($1.weekStart.timeIntervalSince(sel) + halfWeek) })
+            pacePoints.min(by: {
+                ChartDaySelection.distanceToMidWeek(from: $0.weekStart, to: sel)
+                    < ChartDaySelection.distanceToMidWeek(from: $1.weekStart, to: sel)
+            })
         }
         return DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased()) {
             Chart {

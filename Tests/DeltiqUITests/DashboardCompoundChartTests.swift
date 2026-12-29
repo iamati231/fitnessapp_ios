@@ -27,24 +27,33 @@ final class DashboardCompoundChartTests: XCTestCase {
     }
 
     func testASingleSessionAlreadyShowsAsAPoint() throws {
-        XCTAssertFalse(try compoundSection().contains("points.count >= 2"))
+        let section = try compoundSection()
+        XCTAssertTrue(section.contains("guard !points.isEmpty else { return nil }"))
+        XCTAssertFalse(section.contains("points.count >= 2"))
     }
 
     func testTheValueBoxNamesARealTrainingDay() throws {
-        XCTAssertTrue(try compoundSection().contains("ChartDaySelection.nearestDate"))
+        XCTAssertTrue(try compoundSection().contains(
+            "ChartDaySelection.nearestDate(to: sel, in: visibleCompound.flatMap(\\.points).map(\\.date)"))
     }
 
     func testValuesFollowTheWeightUnitSetting() throws {
         let section = try compoundSection()
+        XCTAssertTrue(section.contains("\"1RM (\\(unit.weightLabel))\""))
+        XCTAssertTrue(section.contains("unit.fromKg(point.oneRM)"))
         XCTAssertFalse(section.contains("1RM (kg)"))
         XCTAssertFalse(section.contains(" kg\")"))
     }
 
     func testTheAxisFollowsTheVisibleLines() throws {
-        XCTAssertFalse(try compoundSection().contains("let allOneRMValues = series."))
+        let section = try compoundSection()
+        XCTAssertTrue(section.contains("let shownPoints: [CompoundPoint] = visibleCompound.flatMap(\\.points)"))
+        XCTAssertFalse(section.contains("let allOneRMValues = series."))
     }
 
     func testEachLiftKeepsItsShape() throws {
-        XCTAssertFalse(try compoundSection().contains(".symbol(by:"))
+        let section = try compoundSection()
+        XCTAssertTrue(section.contains(".symbol(symbol)"))
+        XCTAssertFalse(section.contains(".symbol(by:"))
     }
 }

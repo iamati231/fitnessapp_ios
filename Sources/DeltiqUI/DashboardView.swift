@@ -2784,7 +2784,8 @@ public struct DashboardView: View {
         let treadmill: ChartLineStyle = (palette[0], .square)
         var fixed: [String: ChartLineStyle] = [Exercise.resolvedDisplayName(forStoredName: "Outdoor Run"): outdoor]
         fixed[Exercise.resolvedDisplayName(forStoredName: "Treadmill")] = treadmill
-        let others: [ChartLineStyle] = [(palette[2], .triangle), (palette[3], .diamond), (palette[4], .pentagon)]
+        let colors: [Color] = [palette[2], palette[3], palette[4]]
+        let symbols: [BasicChartSymbolShape] = [.triangle, .diamond, .pentagon, .circle, .square]
         var styles: [String: ChartLineStyle] = [:]
         var next = 0
         // Nach Beschriftung sortiert: eine Linie ohne Equipment-Zusatz kommt vor
@@ -2793,7 +2794,8 @@ public struct DashboardView: View {
             if let style = fixed.removeValue(forKey: line.baseName) {
                 styles[line.exerciseName] = style
             } else {
-                styles[line.exerciseName] = others[next % others.count]
+                let pick = ChartLineStyleIndex.pair(forLine: next, colors: colors.count, symbols: symbols.count)
+                styles[line.exerciseName] = (colors[pick.color], symbols[pick.symbol])
                 next += 1
             }
         }

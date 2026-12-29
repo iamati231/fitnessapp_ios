@@ -17,4 +17,10 @@ public enum ChartDaySelection {
             .filter { calendar.isDate(dates[$0], inSameDayAs: day) }
             .min { abs(dates[$0].timeIntervalSince(day)) < abs(dates[$1].timeIntervalSince(day)) }
     }
+
+    /// Abstand eines Tipps zur Mitte der Woche, die bei `weekStart` beginnt. Mit
+    /// `unit: .weekOfYear` steht ein Wochenpunkt dort, nicht an seinem Anfang.
+    public static func distanceToMidWeek(from weekStart: Date, to target: Date) -> TimeInterval {
+        abs(weekStart.timeIntervalSince(target) + 3.5 * 86_400)
+    }
 }
