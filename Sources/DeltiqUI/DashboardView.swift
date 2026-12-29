@@ -2762,19 +2762,30 @@ public struct DashboardView: View {
         return (domain: pairs.map(\.0), range: pairs.map(\.1))
     }
 
-    private typealias CardioLineStyle = (color: Color, symbol: BasicChartSymbolShape)
+    private typealias ChartLineStyle = (color: Color, symbol: BasicChartSymbolShape)
+
+    /// Farbe und Form je Lift, fest nach seiner Position in `compoundLiftNames`:
+    /// Ausblenden oder ein anderer Zeitraum aendern daran nichts.
+    private var compoundStyles: [String: ChartLineStyle] {
+        let symbols: [BasicChartSymbolShape] = [.circle, .square, .triangle, .diamond, .pentagon]
+        var styles: [String: ChartLineStyle] = [:]
+        for (index, name) in Self.compoundLiftNames.enumerated() {
+            styles[Exercise.resolvedDisplayName(forStoredName: name)] = (Self.compoundLiftColors[index], symbols[index])
+        }
+        return styles
+    }
 
     /// Farbe und Form je Cardio-Linie: Freier Lauf orange mit Kreisen, Laufband
     /// blau mit Quadraten, alle weiteren der Reihe nach. Die Farbe haengt an der
     /// Uebung, nicht an ihrer Position im gerade sichtbaren Zeitraum.
-    private func cardioStyles(for allSeries: [CardioPaceSeries]) -> [String: CardioLineStyle] {
+    private func cardioStyles(for allSeries: [CardioPaceSeries]) -> [String: ChartLineStyle] {
         let palette = Self.compoundLiftColors
-        let outdoor: CardioLineStyle = (palette[1], .circle)
-        let treadmill: CardioLineStyle = (palette[0], .square)
-        var fixed: [String: CardioLineStyle] = [Exercise.resolvedDisplayName(forStoredName: "Outdoor Run"): outdoor]
+        let outdoor: ChartLineStyle = (palette[1], .circle)
+        let treadmill: ChartLineStyle = (palette[0], .square)
+        var fixed: [String: ChartLineStyle] = [Exercise.resolvedDisplayName(forStoredName: "Outdoor Run"): outdoor]
         fixed[Exercise.resolvedDisplayName(forStoredName: "Treadmill")] = treadmill
-        let others: [CardioLineStyle] = [(palette[2], .triangle), (palette[3], .diamond), (palette[4], .pentagon)]
-        var styles: [String: CardioLineStyle] = [:]
+        let others: [ChartLineStyle] = [(palette[2], .triangle), (palette[3], .diamond), (palette[4], .pentagon)]
+        var styles: [String: ChartLineStyle] = [:]
         var next = 0
         // Nach Beschriftung sortiert: eine Linie ohne Equipment-Zusatz kommt vor
         // ihren Varianten und bekommt die feste Farbe.
@@ -2790,8 +2801,8 @@ public struct DashboardView: View {
     }
 
     /// One series per compound lift. Each series carries one point per session
-    /// (the best estimated 1RM of any set in that session). Lifts with fewer
-    /// than 2 data points are dropped — a "trend" needs at least two sessions.
+    /// (the best estimated 1RM of any set in that session). A single session
+    /// already shows, as a point without a line.
     private var compoundSeries: [CompoundSeries] {
         let liftNames = Set(Self.compoundLiftNames)
 
@@ -2839,7 +2850,7 @@ public struct DashboardView: View {
             }
             .sorted { $0.date < $1.date }
 
-            guard points.count >= 2 else { return nil }
+            guard !points.isEmpty else { return nil }
             // Chart-Legend rendert ueber `line.exerciseName` —
             // wir wandeln den DE-Base hier einmalig in die aktuelle Locale,
             // damit die Legende mit dem User-Sprachsetting matched. Stable
@@ -2923,7 +2934,7 @@ public struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
 
-            // Zeitfilter — auf alle (>=2-Punkt-)Serien angewandt, dann
+            // Zeitfilter — auf alle Serien angewandt, dann
             // auf den Bereich geklemmt. Empty-State greift, wenn nach dem
             // Filter keine Punkte mehr im Bereich liegen.
             // Harte Domain mit `now` als rechtem Ende; fuer `.max`
@@ -2943,12 +2954,18 @@ public struct DashboardView: View {
             )
             let domain = baseDomainCompound
             let colorScale = compoundColorScale(for: series)
+            let styles = compoundStyles
+            // Gerechnet wird in kg (die Grenzen der Prognose sind kg), angezeigt
+            // in der eingestellten Einheit.
+            let unit = dashboardWeightUnit
+            let oneRMLabel = "1RM (\(unit.weightLabel))"
             // Signature-Geruest 2.16: datengetriebene y-Achse statt Swift-
             // Charts-Automatik - die rundete bei Werten zwischen 60-110 kg
             // auf "schoene" Ticks wie 0/50/100/150 und liess die obere
-            // Haelfte des Charts leer.
-            let allOneRMValues = series.flatMap(\.points).map(\.oneRM)
-                + forecastSamples.flatMap(\.points).map(\.oneRM)
+            // Haelfte des Charts leer. Sie folgt den sichtbaren Linien: eine
+            // schwere Uebung ausblenden zoomt auf die leichten.
+            let shownPoints: [CompoundPoint] = visibleCompound.flatMap(\.points) + forecastSamples.flatMap(\.points)
+            let allOneRMValues: [Double] = shownPoints.map { unit.fromKg($0.oneRM) }
             let yMin = allOneRMValues.min() ?? 0
             let yMax = allOneRMValues.max() ?? 100
             let yPadding = max((yMax - yMin) * 0.1, 5)
@@ -2964,38 +2981,40 @@ public struct DashboardView: View {
                 )
             } else {
                 ChartTimeRangePicker(selection: $compoundChartRange)
-                let compoundTooltipThreshold: TimeInterval = compoundChartRange == .oneMonth ? 7 * 86_400 : compoundChartRange == .threeMonths ? 14 * 86_400 : 30 * 86_400
-                let selectedCompoundValues: [(name: String, color: Color, value: Double)] = {
-                    guard let sel = selectedCompoundDate else { return [] }
+                // Kopfzeile und Werte zeigen immer eine echte Einheit: den dem
+                // Finger naechsten Trainingstag, und nur die Lifts von diesem Tag.
+                let selectedSessionDate: Date? = selectedCompoundDate.flatMap { sel in
+                    ChartDaySelection.nearestDate(to: sel, in: visibleCompound.flatMap(\.points).map(\.date), within: domain)
+                }
+                let selectedCompoundValues: [(name: String, value: Double)] = {
+                    guard let day = selectedSessionDate else { return [] }
                     return visibleCompound.compactMap { s in
-                        guard let p = s.points.min(by: { abs($0.date.timeIntervalSince(sel)) < abs($1.date.timeIntervalSince(sel)) }),
-                              abs(p.date.timeIntervalSince(sel)) <= compoundTooltipThreshold else { return nil }
-                        let c = zip(colorScale.domain, colorScale.range).first(where: { $0.0 == s.exerciseName })?.1 ?? Color.secondary
-                        return (s.exerciseName, c, p.oneRM)
+                        guard let i = ChartDaySelection.index(onSameDayAs: day, in: s.points.map(\.date)) else { return nil }
+                        return (s.exerciseName, unit.fromKg(s.points[i].oneRM))
                     }
                 }()
                 Chart {
                     ForEach(visibleCompound) { line in
+                        let symbol: BasicChartSymbolShape = styles[line.exerciseName]?.symbol ?? .circle
                         ForEach(line.points) { point in
                             // Gleicher Fix wie beim Forecast-Segment unten:
                             // LineMark(x:y:series:) plus zwei weitere
-                            // ueberladene `.value(...)`-Aufrufe in
-                            // `.foregroundStyle(by:)`/`.symbol(by:)` zwingen
-                            // den Type-Checker, alle Ueberladungen gemeinsam
+                            // ueberladene `.value(...)`-Aufrufe zwingen den
+                            // Type-Checker, alle Ueberladungen gemeinsam
                             // aufzuloesen - erst als eigene, typisierte
                             // `let`s vorab macht jede Aufloesung billig und
                             // unabhaengig.
                             let xValue: PlottableValue<Date> = .value(String(localized: "chart.axis.date", bundle: .module), point.date)
-                            let yValue: PlottableValue<Double> = .value("1RM (kg)", point.oneRM)
+                            let yValue: PlottableValue<Double> = .value(oneRMLabel, unit.fromKg(point.oneRM))
                             let seriesValue: PlottableValue<String> = .value(String(localized: "chart.series.lift", bundle: .module), line.exerciseName)
                             let liftStyleValue: PlottableValue<String> = .value(String(localized: "chart.series.lift", bundle: .module), line.exerciseName)
                             LineMark(x: xValue, y: yValue, series: seriesValue)
                                 .interpolationMethod(.monotone)
                                 .foregroundStyle(by: liftStyleValue)
-                                .symbol(by: liftStyleValue)
 
                             PointMark(x: xValue, y: yValue)
                                 .foregroundStyle(by: liftStyleValue)
+                                .symbol(symbol)
                                 .symbolSize(40)
                         }
                     }
@@ -3028,7 +3047,7 @@ public struct DashboardView: View {
                             // Aufloesung in drei billige Einzelschritte statt
                             // einem gemeinsamen.
                             let xValue: PlottableValue<Date> = .value(String(localized: "chart.axis.date", bundle: .module), point.date)
-                            let yValue: PlottableValue<Double> = .value("1RM (kg)", point.oneRM)
+                            let yValue: PlottableValue<Double> = .value(oneRMLabel, unit.fromKg(point.oneRM))
                             let seriesValue: PlottableValue<String> = .value(String(localized: "chart.series", bundle: .module), forecastSeriesKey)
                             LineMark(x: xValue, y: yValue, series: seriesValue)
                                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
@@ -3039,7 +3058,7 @@ public struct DashboardView: View {
                         // "Projektion" erkennbar, kein voller PointMark.
                         if let last = line.points.last {
                             let lastXValue: PlottableValue<Date> = .value(String(localized: "chart.axis.date", bundle: .module), last.date)
-                            let lastYValue: PlottableValue<Double> = .value("1RM (kg)", last.oneRM)
+                            let lastYValue: PlottableValue<Double> = .value(oneRMLabel, unit.fromKg(last.oneRM))
                             PointMark(x: lastXValue, y: lastYValue)
                                 .symbol(.circle.strokeBorder(lineWidth: 1.5))
                                 .symbolSize(50)
@@ -3059,25 +3078,25 @@ public struct DashboardView: View {
                                     .foregroundStyle(.secondary)
                             }
                     }
-                    if let sel = selectedCompoundDate, !selectedCompoundValues.isEmpty {
-                        RuleMark(x: .value(String(localized: "chart.axis.date", bundle: .module), sel))
+                    if let day = selectedSessionDate, !selectedCompoundValues.isEmpty {
+                        RuleMark(x: .value(String(localized: "chart.axis.date", bundle: .module), day))
                             .foregroundStyle(Color.secondary.opacity(0.3))
                             .lineStyle(StrokeStyle(lineWidth: 1))
                             .annotation(position: .top, spacing: 4,
                                         overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(sel, style: .date)
+                                    Text(day, style: .date)
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                     ForEach(selectedCompoundValues, id: \.name) { entry in
                                         HStack(spacing: 4) {
-                                            Circle().fill(entry.color).frame(width: 6, height: 6)
+                                            lineSwatch(styles[entry.name])
                                             Text(entry.name)
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
                                                 .lineLimit(1)
                                             Spacer(minLength: 8)
-                                            Text("\(entry.value.truncated(to: 1).formattedOneDecimal) kg")
+                                            Text("\(entry.value.truncated(to: 1).formattedOneDecimal) \(unit.weightLabel)")
                                                 .font(.caption.weight(.semibold))
                                         }
                                     }
@@ -3131,7 +3150,7 @@ public struct DashboardView: View {
                 .fitnessNumberStyle()
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: 4) {
-                    ForEach(Array(zip(colorScale.domain, colorScale.range)), id: \.0) { name, color in
+                    ForEach(colorScale.domain, id: \.self) { name in
                         let hidden = hiddenCompoundSeries.contains(name)
                         Button {
                             if hidden {
@@ -3141,9 +3160,7 @@ public struct DashboardView: View {
                             }
                         } label: {
                             HStack(spacing: 4) {
-                                Circle()
-                                    .fill(hidden ? Color.secondary.opacity(0.3) : color)
-                                    .frame(width: 8, height: 8)
+                                lineSwatch(styles[name], dimmed: hidden)
                                 Text(name)
                                     .font(.caption)
                                     .foregroundStyle(hidden ? .tertiary : .secondary)
@@ -3617,7 +3634,7 @@ public struct DashboardView: View {
     }
 
     /// Zeichen in Legende und Werte-Kaestchen: Farbe und Form der Linie.
-    private func cardioSwatch(_ style: CardioLineStyle?, dimmed: Bool = false) -> some View {
+    private func lineSwatch(_ style: ChartLineStyle?, dimmed: Bool = false) -> some View {
         let symbol: BasicChartSymbolShape = style?.symbol ?? .circle
         return symbol
             .fill(dimmed ? Color.secondary.opacity(0.3) : style?.color ?? Color.secondary)
@@ -3651,16 +3668,13 @@ public struct DashboardView: View {
                 // Kopfzeile und Werte zeigen immer einen echten Lauf: den dem
                 // Finger naechsten Tag, und nur die Linien, die da gelaufen sind.
                 let selectedRunDate: Date? = selectedCardioDate.flatMap { sel in
-                    visibleCardio.flatMap(\.points).map(\.date)
-                        .filter { domain.contains($0) }
-                        .min(by: { abs($0.timeIntervalSince(sel)) < abs($1.timeIntervalSince(sel)) })
+                    ChartDaySelection.nearestDate(to: sel, in: visibleCardio.flatMap(\.points).map(\.date), within: domain)
                 }
                 let selectedCardioValues: [(name: String, paceMinPerKm: Double)] = {
                     guard let run = selectedRunDate else { return [] }
                     return visibleCardio.compactMap { s in
-                        guard let p = s.points.min(by: { abs($0.date.timeIntervalSince(run)) < abs($1.date.timeIntervalSince(run)) }),
-                              Calendar.current.isDate(p.date, inSameDayAs: run) else { return nil }
-                        return (s.exerciseName, p.paceMinPerKm)
+                        guard let i = ChartDaySelection.index(onSameDayAs: run, in: s.points.map(\.date)) else { return nil }
+                        return (s.exerciseName, s.points[i].paceMinPerKm)
                     }
                 }()
                 Chart {

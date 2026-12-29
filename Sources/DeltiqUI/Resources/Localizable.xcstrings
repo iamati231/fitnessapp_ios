@@ -15349,19 +15349,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Logge zwei oder mehr Sätze deiner großen Lifts, um die Kurve zu sehen."
+            "value": "Logge einen Satz bei einem deiner großen Lifts, um hier deine Werte zu sehen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log two or more sets of your main lifts to see the trend."
+            "value": "Log a set of one of your main lifts to see your values here."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eğriyi görmek için ana liftlerinden iki veya daha fazla set kaydet."
+            "value": "Değerlerini burada görmek için ana liftlerinden birinde bir set kaydet."
           }
         }
       }
