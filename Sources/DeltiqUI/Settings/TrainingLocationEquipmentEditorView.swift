@@ -71,10 +71,11 @@ struct TrainingLocationEquipmentEditorView: View {
     init(profile: UserBodyProfile) {
         self.profile = profile
         _draftEnvironment = State(initialValue: profile.environment)
-        // Gym ohne bestaetigtes Profil: mit der Gym-Standardannahme vorbefuellen (ohne Kettlebell/Widerstandsband,
-        // `UserEquipmentProfile.gymAssumption`) - die Annahme selbst wird dadurch nicht bestaetigt, siehe `onChange` unten.
-        let initialEquipment = (profile.environment == .gym && !profile.equipmentProfileConfirmedComplete)
-            ? UserEquipmentProfile.gymAssumption
+        // Gym: die bestaetigten Angaben, sonst die Standardannahme MIT den ausdruecklichen Ausschluessen des Nutzers -
+        // Speichern schreibt den Entwurf zurueck und vergaesse sie sonst. Bestaetigt wird dadurch nichts, siehe
+        // `onChange` unten.
+        let initialEquipment = profile.environment == .gym
+            ? LocationEquipment.editorStart(at: .gym, stored: profile.equipment(at: .gym)).equipment
             : profile.equipmentProfile
         _draftEquipmentProfile = State(initialValue: initialEquipment)
     }
