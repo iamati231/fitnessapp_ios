@@ -33,4 +33,35 @@ final class EquipmentDefaultWizardSelectionTests: XCTestCase {
             )
         }
     }
+
+    /// Review PL1-02: "+" in der Planliste startet ohne Vorgabe. Was der Nutzer fuer sein Home-Gym erfasst hat, gehoert
+    /// in die Auswahl, wie im Onboarding - sonst entsteht ein reiner Koerpergewichtsplan.
+    func testHomeGymStartsWithTheStatedEquipment() {
+        let stated: Set<Equipment> = [.bodyweight, .dumbbell, .barbell]
+        XCTAssertEqual(
+            Equipment.defaultWizardSelection(forEnvironment: .homeGym, hasExplicitInput: false, stated: stated), stated)
+    }
+
+    /// Der ganze Weg: ein Home-Gym ohne jede Angabe bleibt leer (Vorgabe des Nutzers).
+    func testAHomeGymWithNothingEnteredStaysEmpty() {
+        let context = EquipmentPlanningResolver.resolve(
+            environment: .homeGym, individualProfile: UserEquipmentProfile(), confirmedComplete: false)
+        XCTAssertNil(Equipment.defaultWizardSelection(
+            forEnvironment: .homeGym, hasExplicitInput: false, stated: context.builderEquipmentPreferences))
+    }
+
+    func testNothingStatedKeepsTheEmptySelection() {
+        for environment: EnvironmentType in [.homeGym, .noEquipment] {
+            XCTAssertNil(Equipment.defaultWizardSelection(
+                forEnvironment: environment, hasExplicitInput: false, stated: [.bodyweight]))
+        }
+    }
+
+    func testStatedEquipmentNeverOverridesExplicitInputOrTheGymDefault() {
+        XCTAssertNil(Equipment.defaultWizardSelection(
+            forEnvironment: .homeGym, hasExplicitInput: true, stated: [.dumbbell]))
+        XCTAssertEqual(
+            Equipment.defaultWizardSelection(forEnvironment: .gym, hasExplicitInput: false, stated: [.dumbbell]),
+            Set(Equipment.allCases).subtracting([.kettlebell, .band]))
+    }
 }

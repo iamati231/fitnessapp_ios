@@ -34,6 +34,7 @@ public struct FourWeekReviewView: View {
     @State private var review: FourWeekReviewOrchestrator.Review?
     @State private var comebackAssessment: AbsenceDeload.Assessment?
     @State private var showingDeloadConfirm = false
+    @State private var showsNothingToReduce = false
 
     /// P9 (Mehrplan-Bedienablauf): expliziter Plan, falls dieser Screen über
     /// `FourWeekReviewEntryView`s Planauswahl erreicht wurde. `nil` behält
@@ -114,6 +115,11 @@ public struct FourWeekReviewView: View {
         ) {
             Button(loc("fourWeekReview.deload.confirm.apply")) { applyDeload() }
             Button(loc("common.cancel"), role: .cancel) {}
+        }
+        .alert(Text("deload.nothing.title", bundle: .module), isPresented: $showsNothingToReduce) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("deload.nothing.message", bundle: .module)
         }
     }
 
@@ -400,8 +406,11 @@ public struct FourWeekReviewView: View {
     // MARK: - Aktionen (jeweils eigene, bewusste Bestätigung)
 
     private func applyDeload() {
-        let adjusted = (try? DeloadManager.startDeload(in: modelContext)) ?? 0
-        guard adjusted > 0 else { return }
+        guard let adjusted = try? DeloadManager.startDeload(in: modelContext) else { return }
+        guard adjusted > 0 else {
+            showsNothingToReduce = true
+            return
+        }
         deloadUntil = Date()
             .addingTimeInterval(TimeInterval(DeloadManager.defaultDurationDays * 24 * 3600))
             .timeIntervalSince1970
