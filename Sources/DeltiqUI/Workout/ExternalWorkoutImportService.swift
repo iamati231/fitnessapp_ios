@@ -46,7 +46,8 @@ public enum ExternalWorkoutImportService {
         ))) ?? []
 
         // Geloeschte gelten als bekannt, sonst kaemen sie bei jedem Start wieder (Review TR3-02).
-        var knownUUIDs = Set(existing.compactMap(\.healthKitSampleUUID)).union(DeletedHealthWorkouts.all())
+        let deletedIDs = DeletedHealthWorkouts.all()
+        var knownUUIDs = Set(existing.compactMap(\.healthKitSampleUUID)).union(deletedIDs)
         var sessionsByUUID: [String: WorkoutSession] = [:]
         for session in existing {
             if let uuid = session.healthKitSampleUUID, sessionsByUUID[uuid] == nil {
@@ -68,6 +69,10 @@ public enum ExternalWorkoutImportService {
         ))) ?? []
         let now = Date()
         existingWindows += open.map { ExternalWorkoutDedup.openSessionWindow(start: $0.startTime, now: now) }
+        // Auch die zweite Kopie eines geloeschten Laufs (andere App, andere Kennung) nicht neu anlegen.
+        existingWindows += ExternalWorkoutDedup.deletedWindows(
+            among: samples.map { (id: $0.hkUUID, start: $0.startDate, end: $0.endDate) }, deletedIDs: deletedIDs
+        )
 
         for sample in samples {
             guard !knownUUIDs.contains(sample.hkUUID) else {

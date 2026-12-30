@@ -125,4 +125,22 @@ final class ExternalWorkoutDedupTests: XCTestCase {
             sampleStart: nextDay, sampleEnd: nextDay.addingTimeInterval(1800), existingWindows: [window]))
     }
 
+
+    // MARK: Review TR3-02 - zweite App, derselbe Lauf
+
+    func testSecondCopyOfADeletedRunStaysOut() {
+        let start = Date(timeIntervalSince1970: 1_750_000_000)
+        let samples = [
+            (id: "A", start: start, end: start.addingTimeInterval(1800)),
+            (id: "B", start: start.addingTimeInterval(30), end: start.addingTimeInterval(1790)),
+            (id: "C", start: start.addingTimeInterval(4 * 3600), end: start.addingTimeInterval(5 * 3600))
+        ]
+        let windows = ExternalWorkoutDedup.deletedWindows(among: samples, deletedIDs: ["A"])
+
+        XCTAssertTrue(ExternalWorkoutDedup.overlapsExisting(
+            sampleStart: samples[1].start, sampleEnd: samples[1].end, existingWindows: windows))
+        XCTAssertFalse(ExternalWorkoutDedup.overlapsExisting(
+            sampleStart: samples[2].start, sampleEnd: samples[2].end, existingWindows: windows))
+    }
+
 }

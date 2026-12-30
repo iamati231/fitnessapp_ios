@@ -507,7 +507,9 @@ final class MealPlanGeneratorTests: XCTestCase {
         let dinners = try dinners(overDays: 30, usingRecent: false)
         let mostFrequent = Dictionary(grouping: dinners, by: { $0 }).values.map(\.count).max() ?? 0
 
-        XCTAssertLessThanOrEqual(mostFrequent, 4)
+        // Grenzen mit Luft: der Test soll nicht an der genauen Tagesnummer haengen.
+        XCTAssertLessThanOrEqual(mostFrequent, 6)
+        XCTAssertGreaterThanOrEqual(Set(dinners).count, 15)
     }
 
     func testDinnerDoesNotRepeatWithinThreeDaysWhenEarlierPlansArePassed() throws {

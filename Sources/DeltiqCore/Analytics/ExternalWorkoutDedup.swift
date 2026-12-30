@@ -39,4 +39,13 @@ public enum ExternalWorkoutDedup {
         (start: start, end: min(max(start, now), start.addingTimeInterval(maxOpenSessionDuration)))
     }
 
+
+    /// Zeitfenster geloeschter Importe: eine zweite App schreibt denselben Lauf unter anderer Kennung, der sonst nach dem
+    /// Loeschen nachrueckte (Review TR3-02).
+    public static func deletedWindows(
+        among samples: [(id: String, start: Date, end: Date)], deletedIDs: Set<String>
+    ) -> [(start: Date, end: Date)] {
+        samples.filter { deletedIDs.contains($0.id) }.map { (start: $0.start, end: $0.end) }
+    }
+
 }

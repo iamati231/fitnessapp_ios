@@ -109,10 +109,10 @@ final class SettingsPortabilityTests: XCTestCase {
         DeletedHealthWorkouts.remember("after-backup", in: defaults)
 
         let result = SettingsPortability.apply(
-            [(DeletedHealthWorkouts.defaultsKey, "in-backup")], to: defaults)
+            [(DeletedHealthWorkouts.defaultsKey, "in-backup-1,in-backup-2")], to: defaults)
 
         XCTAssertEqual(result.applied, 1)
-        XCTAssertEqual(DeletedHealthWorkouts.all(in: defaults), ["after-backup", "in-backup"])
+        XCTAssertEqual(DeletedHealthWorkouts.all(in: defaults), ["after-backup", "in-backup-1", "in-backup-2"])
     }
 
     func testMalformedValuesAreSkipped() {
