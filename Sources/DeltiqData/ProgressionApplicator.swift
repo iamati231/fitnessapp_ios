@@ -67,10 +67,13 @@ public enum ProgressionApplicator {
             guard let evaluation = evaluatedAction(for: exercise, in: session, gate: gate) else { continue }
             let action = evaluation.action
 
-            // Auswirkungen auf das suggestedWeight schreiben. Ein Vorschlag von 0 (im Editor getippt) heisst "keiner"
-            // (wie in `AbsenceDeload.apply`) - sonst wuerde aus 10 kg Zusatzgewicht `0 + Schritt` und das Vorbefuellen
-            // der naechsten Einheit nahme den niedrigeren Plan-Wert.
-            let baseWeight = exercise.suggestedWeight.flatMap { $0 > 0 ? $0 : nil } ?? lastLoggedWeight(in: evaluation.logs)
+            // Auswirkungen auf das suggestedWeight schreiben. Gerechnet wird vom gehobenen Gewicht (Review TR3-01),
+            // waehrend einer Reduktion vom gespeicherten Vorschlag.
+            let baseWeight = ProgressionEvaluator.progressionBase(
+                stored: exercise.suggestedWeight,
+                lifted: lastLoggedWeight(in: evaluation.logs),
+                reductionActive: exercise.deloadOriginalWeight != nil || gate.returnWindowStart != nil
+            )
             var newWeight: Double? = exercise.suggestedWeight
             switch action {
             case .increaseWeight(let by):
@@ -84,7 +87,11 @@ public enum ProgressionApplicator {
                 exercise.suggestedWeight = updated
                 newWeight = updated
             case .hold:
-                break
+                // Wer mehr gehoben hat als vorgeschlagen, bekam beim naechsten Training den alten, niedrigeren Wert
+                // vorausgefuellt (`SetRow`: der niedrigere Planwert gewinnt). Gesenkt wird beim Halten nichts.
+                if let stored = exercise.suggestedWeight, let baseWeight, baseWeight > stored {
+                    exercise.suggestedWeight = baseWeight
+                }
             }
 
             // Hold-Outcomes sammeln wir nicht — sie generieren kein UI.
@@ -284,10 +291,8 @@ public enum ProgressionApplicator {
         )
     }
 
-    /// Wenn `suggestedWeight` nicht gesetzt war, nehmen wir das hoechste
-    /// Gewicht aus den geloggten Saetzen als Basis fuer die +/- step-
-    /// Rechnung. So funktioniert die Progression auch beim allerersten
-    /// Logging einer neuen Uebung.
+    /// Das hoechste Gewicht aus den geloggten Saetzen - die Basis fuer die +/- step-Rechnung
+    /// (`ProgressionEvaluator.progressionBase`).
     private static func lastLoggedWeight(in logs: [ExerciseLog]) -> Double? {
         logs.map(\.weight).max()
     }

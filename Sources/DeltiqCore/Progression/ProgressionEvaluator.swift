@@ -59,6 +59,15 @@ public enum ProgressionEvaluator {
         return max(base - step, step)
     }
 
+    /// Basis fuer die naechste Vorgabe (Review TR3-01): das wirklich gehobene Gewicht. Der gespeicherte Vorschlag
+    /// geht nur vor, solange eine Reduktion laeuft (Deload oder Rueckkehr nach einer Pause). Vorschlag 0 heisst
+    /// "keiner" (im Editor getippt).
+    public static func progressionBase(stored: Double?, lifted: Double?, reductionActive: Bool) -> Double? {
+        let stored = stored.flatMap { $0 > 0 ? $0 : nil }
+        let lifted = lifted.flatMap { $0 > 0 ? $0 : nil }
+        return reductionActive ? stored ?? lifted : lifted ?? stored
+    }
+
     /// Auswertung pro Uebung.
     ///
     /// - Parameter loggedSets: Tatsaechlich geloggte Saetze dieser Uebung in
