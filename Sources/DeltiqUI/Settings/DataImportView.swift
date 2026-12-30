@@ -785,10 +785,11 @@ public struct DataImportView: View {
                 // sicher per `Task.detached`.
                 let zipData = try await Task.detached { try Data(contentsOf: url) }.value
                 // Beim Ersetzen duerfen die anderen Tabs nichts anfassen, bis das Ergebnis steht (auch beim Abbruch freigeben).
-                if strategy == .replace {
+                let replacing = strategy == .replace
+                if replacing {
                     await navigation.beginDataReplacement()
                 }
-                defer { navigation.endDataReplacement() }
+                defer { if replacing { navigation.endDataReplacement() } }
                 // progressHandler ist @Sendable; wir reichen
                 // Updates über einen MainActor-Hop an unseren @State weiter.
                 let result = try await DataImportService.performImport(

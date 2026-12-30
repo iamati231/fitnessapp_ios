@@ -44,12 +44,14 @@ public final class AppNavigation {
     /// true, waehrend ein Ersetzen-Import oder Restore laeuft. Die Tabs ausserhalb der Einstellungen zeigen dann nichts,
     /// damit keine Ansicht ein gerade geloeschtes Objekt anfasst (Review ES-01). Die Einstellungen bleiben stehen, dort
     /// erscheint das Ergebnis.
-    public private(set) var isReplacingData = false
+    public var isReplacingData: Bool { replacementCount > 0 }
+    /// Gezaehlt: ein zweiter, abgewiesener Import darf die Sperre des laufenden nicht loesen.
+    private var replacementCount = 0
 
     /// Kehrt erst zurueck, nachdem SwiftUI Zeit hatte, die anderen Tabs abzubauen.
     @MainActor
     public func beginDataReplacement() async {
-        isReplacingData = true
+        replacementCount += 1
         workoutPath = NavigationPath()
         progressPath = NavigationPath()
         nutritionPath = NavigationPath()
@@ -57,7 +59,7 @@ public final class AppNavigation {
     }
 
     public func endDataReplacement() {
-        isReplacingData = false
+        replacementCount -= 1
     }
 
     public var toolsPath = NavigationPath()

@@ -124,10 +124,11 @@ public enum ExerciseTemplateIDBackfill {
             if let current = log.exerciseTemplateIDSnapshot, !isConsistent(id: current) {
                 log.exerciseTemplateIDSnapshot = nil
             }
-            guard log.exerciseTemplateIDSnapshot == nil,
-                  let snap = log.exerciseNameSnapshot,
-                  let id = uniqueMatch(forName: snap)
-            else { continue }
+            guard log.exerciseTemplateIDSnapshot == nil, let snap = log.exerciseNameSnapshot else { continue }
+            // Hat die Planzeile einen eigenen Namen, steht der im Log und passt zu keiner Vorlage: dann zaehlt die
+            // oben verknuepfte Vorlage der Zeile.
+            let viaRow = log.exercise?.customName == snap ? log.exercise?.exerciseTemplateID : nil
+            guard let id = uniqueMatch(forName: snap) ?? viaRow else { continue }
             log.exerciseTemplateIDSnapshot = id
             fixed += 1
         }

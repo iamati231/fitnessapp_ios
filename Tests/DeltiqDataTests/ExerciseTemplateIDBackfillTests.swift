@@ -239,5 +239,23 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         XCTAssertNil(secondExercise.exerciseTemplateID,
                      "darf eine neue, verknuepfbare Zeile nicht mehr anfassen, wenn das Flag schon gesetzt ist")
     }
+
+    /// Review DA-01: traegt die Planzeile einen eigenen Namen, steht der im Log; dann zaehlt die Vorlage der Zeile.
+    func testRelinkUsesTheRowsTemplateForLogsStoredUnderItsCustomName() throws {
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let squat = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        ctx.insert(squat)
+        let row = Exercise(name: "Kniebeuge", exerciseTemplateID: UUID(), customName: "Tiefe Beuge")
+        ctx.insert(row)
+        let log = ExerciseLog(setIndex: 0, weight: 100, reps: 5, rir: 2, exercise: row)
+        ctx.insert(log)
+        try ctx.save()
+
+        ExerciseTemplateIDBackfill.relink(in: ctx)
+
+        XCTAssertEqual(row.exerciseTemplateID, squat.id)
+        XCTAssertEqual(log.exerciseTemplateIDSnapshot, squat.id)
+    }
 }
 #endif
