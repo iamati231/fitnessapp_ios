@@ -271,8 +271,8 @@ public enum PlanGenerator {
     /// NUR diesen einen Tag, alle anderen bleiben unveraendert.
     public enum AlternativeGenerationResult: Sendable, Equatable {
         case alternatives([DaySpec])
-        /// Dieser Tag ist Cardio (`cardioCandidates` liefert pro Zone nur
-        /// EINE feste Uebung - es gibt nichts zu variieren) ODER passt zu
+        /// Dieser Tag ist Cardio (`cardioCandidates` liefert pro Zone eine
+        /// feste Abfolge - es gibt nichts zu variieren) ODER passt zu
         /// keiner der `input.selections` mehr (z.B. weil sich Schritt 1/2
         /// seither geaendert haben). Ein eigener Fall statt einer leeren
         /// `[DaySpec]`-Liste, damit der Aufrufer einen SICHTBAREN Konflikt
@@ -1829,7 +1829,8 @@ public enum PlanGenerator {
                 let easyMinutes = minutes - tempoMinutes
                 exercises = (easyMinutes > 0 ? [continuousRun(.easy, minutes: easyMinutes)] : [])
                     + [continuousRun(.tempo, minutes: tempoMinutes)]
-                hardness = (zone.baseHardness * Double(tempoMinutes) + RunZone.easy.baseHardness * Double(easyMinutes)) / 30
+                hardness = durationFactor * (zone.baseHardness * Double(tempoMinutes)
+                    + RunZone.easy.baseHardness * Double(easyMinutes)) / Double(max(minutes, 1))
             }
             return Candidate(
                 name: title,

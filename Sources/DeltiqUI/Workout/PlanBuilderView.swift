@@ -2334,15 +2334,12 @@ public struct PlanBuilderView: View {
             let capText = spec.timeCapMinutes.map { String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), $0) } ?? ""
             return [timedFormatDisplayName(timeFormat), capText].filter { !$0.isEmpty }.joined(separator: " · ")
         }
+        // Review GE1-02: der Tempotag hat zwei Laeufe (Einlaufen und Tempo) - die Zeile zeigt ihre Summe.
+        let cardioMinutes = spec.exercises.compactMap { $0.isCardio ? $0.targetDurationMinutes : nil }
+        if !cardioMinutes.isEmpty, cardioMinutes.count == spec.exercises.count {
+            return String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), cardioMinutes.reduce(0, +))
+        }
         if spec.exercises.count == 1, let exercise = spec.exercises.first, exercise.isCardio {
-            if let duration = exercise.targetDurationMinutes {
-                let durationText = String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), duration)
-                // Gleiche Pace-Ergaenzung wie
-                // `CardioFeasibilityDayRow.subtitle` - diese Zeile ist die
-                // "fuellere" Geschwister-Darstellung derselben
-                // Easy/Tempo-Tage, siehe dortige Doku.
-                return durationText
-            }
             if let distance = exercise.targetDistanceKm {
                 // README 2.21: "%.1f km" ohne Locale ("0.4 km" statt "0,4 km"
                 // auf Deutsch) - gleiche Bug-Familie wie der RIR-Punkt aus
