@@ -49,7 +49,7 @@ final class PlanGeneratorRunningTests: XCTestCase {
                 let isLocked = names.contains(locked[0]) && (locked == ["Tempo Run"] || names.count == 1)
                 return RecalculationAssignment.StoredDay(
                     sequenceIndex: unit.spec.sequenceIndex, isLocked: isLocked, isRecovery: false, name: unit.spec.name,
-                    exerciseNames: isLocked ? Set(locked) : names)
+                    type: unit.spec.type, exerciseNames: isLocked ? Set(locked) : names)
             }
             XCTAssertEqual(stored.filter(\.isLocked).count, 1, "\(locked)")
 

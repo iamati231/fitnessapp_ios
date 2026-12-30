@@ -10,13 +10,17 @@ public enum RecalculationAssignment {
         public let isLocked: Bool
         public let isRecovery: Bool
         public let name: String
+        public let type: DayType
         public let exerciseNames: Set<String>
 
-        public init(sequenceIndex: Int, isLocked: Bool, isRecovery: Bool, name: String, exerciseNames: Set<String>) {
+        public init(
+            sequenceIndex: Int, isLocked: Bool, isRecovery: Bool, name: String, type: DayType, exerciseNames: Set<String>
+        ) {
             self.sequenceIndex = sequenceIndex
             self.isLocked = isLocked
             self.isRecovery = isRecovery
             self.name = name
+            self.type = type
             self.exerciseNames = exerciseNames
         }
     }
@@ -28,8 +32,8 @@ public enum RecalculationAssignment {
         previous: [PlanGenerator.Result.GeneratedDay],
         next: [PlanGenerator.Result.GeneratedDay]
     ) -> [DaySpec?] {
-        // Wer haelt welche alte Einheit: die groesste Uebereinstimmung zuerst, jede nur einmal. Freie Tage passen exakt
-        // (auch im Wizard verschobene), so bleibt fuer die gesperrten nur ihre eigene.
+        // Wer haelt welche alte Einheit: gleiche Tag-Art vor anderer, dann die groesste Uebereinstimmung, jede nur einmal.
+        // Freie Tage passen exakt (auch im Wizard verschobene), so bleibt fuer die gesperrten nur ihre eigene.
         let pairs = stored.indices.flatMap { day in
             previous.indices
                 .filter { stored[day].isRecovery == ActiveRecoveryDay.isRecoveryDay(previous[$0].spec) }
@@ -73,12 +77,13 @@ public enum RecalculationAssignment {
         title.components(separatedBy: " · ").last ?? title
     }
 
-    /// Anteil gleicher Uebungen, bei Gleichstand (auch ohne jede Uebereinstimmung) die Stelle.
-    private static func score(_ day: StoredDay, _ spec: DaySpec) -> (Double, Int) {
+    /// Erst die Tag-Art (in Plaenen aus einem aelteren Generator stehen andere Uebungen), dann der Anteil gleicher
+    /// Uebungen, bei Gleichstand (auch ohne jede Uebereinstimmung) die Stelle.
+    private static func score(_ day: StoredDay, _ spec: DaySpec) -> (Int, Double, Int) {
         let names = Set(spec.exercises.map(\.name))
         let union = day.exerciseNames.union(names).count
         let overlap = union == 0 ? 0 : Double(day.exerciseNames.intersection(names).count) / Double(union)
-        return (overlap, day.sequenceIndex == spec.sequenceIndex ? 1 : 0)
+        return (day.type == spec.type ? 1 : 0, overlap, day.sequenceIndex == spec.sequenceIndex ? 1 : 0)
     }
 
     /// Naechster freier Buchstabe bzw. naechste freie Ganzkoerper-Nummer, Name und Key gekoppelt

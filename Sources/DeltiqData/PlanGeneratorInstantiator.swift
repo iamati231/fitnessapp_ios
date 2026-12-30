@@ -765,6 +765,7 @@ public enum PlanGeneratorInstantiator {
                         || daysWithAnySession.contains(day.persistentModelID),
                     isRecovery: day.localizationKey == ActiveRecoveryDay.localizationKey,
                     name: day.name,
+                    type: day.type,
                     exerciseNames: Set(day.activeExercises.map(\.name))
                 )
             },
