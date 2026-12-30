@@ -42,6 +42,14 @@ final class EquipmentDefaultWizardSelectionTests: XCTestCase {
             Equipment.defaultWizardSelection(forEnvironment: .homeGym, hasExplicitInput: false, stated: stated), stated)
     }
 
+    /// Der ganze Weg: ein Home-Gym ohne jede Angabe bleibt leer (Vorgabe des Nutzers).
+    func testAHomeGymWithNothingEnteredStaysEmpty() {
+        let context = EquipmentPlanningResolver.resolve(
+            environment: .homeGym, individualProfile: UserEquipmentProfile(), confirmedComplete: false)
+        XCTAssertNil(Equipment.defaultWizardSelection(
+            forEnvironment: .homeGym, hasExplicitInput: false, stated: context.builderEquipmentPreferences))
+    }
+
     func testNothingStatedKeepsTheEmptySelection() {
         for environment: EnvironmentType in [.homeGym, .noEquipment] {
             XCTAssertNil(Equipment.defaultWizardSelection(
