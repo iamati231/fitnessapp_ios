@@ -1,14 +1,10 @@
-﻿#if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
+﻿#if canImport(SwiftData)
 import XCTest
 import SwiftData
 import DeltiqCore
-import DeltiqData
-import DeltiqUI
+@testable import DeltiqData
 
-/// Settings-Epic Phase 6 (EXLIB-07/09): `ExerciseTemplateIDBackfill` lebt in
-/// `DeltiqUI` (gleicher Ort wie das Vorbild `ExerciseNameBackfill`,
-/// gleicher Aufruf-Ort `RootView`), deshalb liegt dieser Test hier und nicht
-/// in `DeltiqDataTests` — er braucht beide Module.
+/// Settings-Epic Phase 6 (EXLIB-07/09): `ExerciseTemplateIDBackfill`.
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
 final class ExerciseTemplateIDBackfillTests: XCTestCase {

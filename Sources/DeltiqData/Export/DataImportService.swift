@@ -421,6 +421,12 @@ public enum DataImportService {
         // 4) ERST JETZT — nach voll-validiertem ZIP — dürfen wir die
         //    bestehenden Daten anfassen.
         if strategy == .replace {
+            // Ergaenzen loescht nichts; beim Ersetzen waere eine fehlende oder unlesbare Tabelle weg.
+            switch ReplaceImportPreflight.problem(declaredFiles: meta.files, files: files) {
+            case .missingFiles(let names): throw ImportError.incompleteArchive(names)
+            case .unreadableFile(let name): throw ImportError.unreadableFile(name)
+            case nil: break
+            }
             progressHandler?(ImportProgress(phase: "wipe", filesCompleted: 0, filesTotal: 0))
             await Task.yield()
             try wipeAllUserData(context: context)
@@ -601,6 +607,17 @@ public enum DataImportService {
             }
         }
 
+        // Eine abgelehnte Profilzeile liesse nach dem Ersetzen kein Profil zurueck: abbrechen, `runImport` rollt zurueck.
+        if strategy == .replace,
+           ReplaceImportPreflight.profileWasLost(
+               profileCSV: files["profile.csv"], importedProfiles: imported["profile.csv"] ?? 0) {
+            throw ImportError.rejectedProfile
+        }
+
+        // Die Katalog-IDs sind je Installation andere: Verweise aus der Sicherung, die ins Leere zeigen, ueber den
+        // Namen neu knuepfen (Review DA-01). Vor `commit`, damit es Teil desselben Speicherns ist.
+        ExerciseTemplateIDBackfill.relink(in: context)
+
         progressHandler?(ImportProgress(phase: "save", filesCompleted: totalFiles, filesTotal: totalFiles))
         await Task.yield()
 
@@ -704,6 +721,12 @@ public enum DataImportService {
         case corruptStructure
         /// Ein anderer Import laeuft noch.
         case alreadyRunning
+        /// Ersetzen abgebrochen: in meta.json genannte Dateien fehlen.
+        case incompleteArchive([String])
+        /// Ersetzen abgebrochen: eine Tabelle ist nicht lesbar.
+        case unreadableFile(String)
+        /// Ersetzen abgebrochen: die Profilzeile wurde abgelehnt.
+        case rejectedProfile
 
         // Hartcodierte deutsche Strings ersetzt. `DeltiqData`
         // hat kein Resource-Bundle (siehe Package.swift) und kann nicht
@@ -725,6 +748,12 @@ public enum DataImportService {
                 return "The archive's contents are corrupted and could not be read."
             case .alreadyRunning:
                 return "Another import is still running."
+            case .incompleteArchive(let names):
+                return "The backup is incomplete, nothing was changed. Missing: \(names.joined(separator: ", "))"
+            case .unreadableFile(let name):
+                return "\(name) could not be read, nothing was changed."
+            case .rejectedProfile:
+                return "The profile in the backup is invalid, nothing was changed."
             }
         }
     }

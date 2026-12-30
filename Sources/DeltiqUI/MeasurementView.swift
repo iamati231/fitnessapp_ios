@@ -92,12 +92,12 @@ public struct MeasurementView: View {
 
     /// Settings-Epic Phase 3 (docs/SETTINGS_UX_AUDIT.md, Befund "editierbar
     /// ohne Umfangspflicht"): gesetzt einmalig beim Edit-Prefill, wenn die zu
-    /// bearbeitende Zeile ohne Umfaenge angelegt wurde (`makeWeightOnly`,
-    /// erkennbar an `neckCm == nil` — kein vollstaendiger Eintrag kann das
-    /// je haben, `canSave` verlangt es). Lockert `canSave` fuer GENAU diese
+    /// bearbeitenden Zeile Pflicht-Umfaenge fehlen (etwa aus `makeWeightOnly`)
+    /// — kein vollstaendiger Eintrag kann das
+    /// je haben, `canSave` verlangt sie. Lockert `canSave` fuer GENAU diese
     /// Zeile, erzwingt aber nichts — fuellt der User beim Bearbeiten
     /// nachtraeglich alle Pflicht-Umfaenge aus, speichert `save()` trotzdem
-    /// als vollen Eintrag (siehe dortige `hasFullCircumferences`-Pruefung).
+    /// als vollen Eintrag (siehe `BodyMeasurement.applyEdit`).
     @State private var isEditingWeightOnlyEntry: Bool = false
 
     @State private var showingDiscardConfirm = false
@@ -895,7 +895,9 @@ public struct MeasurementView: View {
     // MARK: - Edit-Mode pre-fill
 
     private func applyExistingMeasurement(_ m: BodyMeasurement) {
-        isEditingWeightOnlyEntry = (m.neckCm == nil)
+        // Auch eine Zeile mit nur einem Teil der Pflicht-Umfaenge gilt als umfangslos (Review UI1-01).
+        isEditingWeightOnlyEntry = m.neckCm == nil || m.waistCm == nil
+            || (profiles.first?.profile == .female && m.hipCm == nil)
         weightKg   = m.weightKg
         neckCm     = m.neckCm
         waistCm    = m.waistCm
@@ -963,7 +965,7 @@ public struct MeasurementView: View {
             // bereits geschriebene Feld auf `existing` stehen (bis zu 20 unbestaetigte Werte,
             // teils berechnet wie BMI/Koerperfett/FFMI), obwohl der Nutzer "Speichern
             // fehlgeschlagen" sah. Welche Teilmenge dieser Aufruf tatsaechlich schreibt, haengt
-            // von `hasFullCircumferences`/den Prefill-Vergleichen weiter unten ab - der komplette
+            // von den Prefill-Vergleichen in `BodyMeasurement.applyEdit` ab - der komplette
             // Schnappschuss macht ein Zurueckschreiben auf ein bereits korrektes Feld zu einem
             // harmlosen No-op, statt die Teilmenge nachzuverfolgen.
             let originalWeightKg = existing.weightKg
@@ -988,89 +990,13 @@ public struct MeasurementView: View {
             let originalNormalizedFfmi = existing.normalizedFfmi
             let originalBmr = existing.bmr
 
-            // Am tatsaechlichen Feldstand entscheiden,
-            // nicht am Ausgangszustand — eine urspruenglich umfangslose Zeile
-            // darf beim Bearbeiten nachtraeglich zu einer vollen werden, wenn
-            // der User jetzt alle Pflicht-Umfaenge eintraegt (siehe
-            // `isEditingWeightOnlyEntry`-Dokumentation). Umgekehrt bleibt eine
-            // urspruenglich volle Zeile von dieser Bedingung unberuehrt: ihr
-            // `canSave` verlangt die Umfaenge ohnehin schon, `save()` wird nie
-            // mit leeren Pflichtfeldern erreicht.
-            let hasFullCircumferences = (neckCm ?? 0) > 0 && (waistCm ?? 0) > 0
-                && (profile.profile == .male || (hipCm ?? 0) > 0)
-            let recomputed = hasFullCircumferences
-                ? BodyMeasurement.makeDerived(
-                    date: existing.date,
-                    ageYears: existing.ageYearsAtMeasurement,
-                    weightKg: weightKg,
-                    heightCm: profile.heightCm,
-                    profile: profile.profile,
-                    neckCm: neckCm,
-                    waistCm: waistCm,
-                    hipCm: hipCm,
-                    shoulderCm: shoulderCm,
-                    chestCm: chestCm,
-                    upperArmCm: bicepsCm,
-                    thighCm: thighCm,
-                    calfCm: calfCm
-                )
-                : BodyMeasurement.makeWeightOnly(
-                    date: existing.date,
-                    ageYears: existing.ageYearsAtMeasurement,
-                    weightKg: weightKg,
-                    heightCm: profile.heightCm,
-                    profile: profile.profile
-                )
-            existing.weightKg = recomputed.weightKg
-            existing.neckCm = recomputed.neckCm
-            existing.waistCm = recomputed.waistCm
-            existing.hipCm = recomputed.hipCm
-            existing.shoulderCm = recomputed.shoulderCm
-            existing.chestCm = recomputed.chestCm
-            existing.calfCm = recomputed.calfCm
-            // Arm und Bein nur anfassen, wenn der User den
-            // zusammengefassten Wert wirklich geaendert hat — dann sind die
-            // Seiten-Werte ueberholt und werden verworfen. Bleibt das Feld
-            // unangetastet (typischer Fall: es sollte nur das Gewicht
-            // korrigiert werden), bleibt die Original-Aufteilung komplett
-            // stehen. Wichtig ist auch, den Einzelwert dann NICHT zu
-            // schreiben: sonst wuerde der beim Prefill gebildete Mittelwert
-            // persistiert und die Seiten-Werte in der Anzeige dauerhaft
-            // maskieren (`bicepsDisplay` bevorzugt den Einzelwert).
-            //
-            // Fehlen jetzt die Pflicht-Umfaenge
-            // (`!hasFullCircumferences`), werden Arm/Bein IMMER genullt —
-            // unabhaengig vom Prefill-Vergleich, sonst bliebe bei einer zur
-            // Weight-only-Zeile zurueckgestuften Eingabe ein inkonsistenter
-            // Rest aus Hals/Taille-losen, aber noch gesetzten Arm/Bein-Werten
-            // stehen.
-            if hasFullCircumferences {
-                if bicepsCm != prefilledBicepsCm {
-                    existing.upperArmCm = recomputed.upperArmCm
-                    existing.upperArmLeftCm = nil
-                    existing.upperArmRightCm = nil
-                }
-                if thighCm != prefilledThighCm {
-                    existing.thighCm = recomputed.thighCm
-                    existing.thighLeftCm = nil
-                    existing.thighRightCm = nil
-                }
-            } else {
-                existing.upperArmCm = nil
-                existing.upperArmLeftCm = nil
-                existing.upperArmRightCm = nil
-                existing.thighCm = nil
-                existing.thighLeftCm = nil
-                existing.thighRightCm = nil
-            }
-            existing.bmi = recomputed.bmi
-            existing.navyBodyFatPct = recomputed.navyBodyFatPct
-            existing.deurenbergBodyFatPct = recomputed.deurenbergBodyFatPct
-            existing.selectedBodyFatPct = recomputed.selectedBodyFatPct
-            existing.fatFreeMassKg = recomputed.fatFreeMassKg
-            existing.ffmi = recomputed.ffmi
-            existing.normalizedFfmi = recomputed.normalizedFfmi
-            existing.bmr = recomputed.bmr
+            existing.applyEdit(
+                weightKg: weightKg, heightCm: profile.heightCm, profile: profile.profile,
+                neckCm: neckCm, waistCm: waistCm, hipCm: hipCm,
+                shoulderCm: shoulderCm, chestCm: chestCm, calfCm: calfCm,
+                upperArmCm: bicepsCm, upperArmChanged: bicepsCm != prefilledBicepsCm,
+                thighCm: thighCm, thighChanged: thighCm != prefilledThighCm
+            )
 
             // TestingBot-Regressionscheck E01 (Deltiq-Abnahme, derselbe
             // Musterfehler wie `deleteCurrentMeasurement` unten und die

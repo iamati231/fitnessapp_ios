@@ -99,6 +99,9 @@ public struct PlanEditorView: View {
     /// bereits beim Oeffnen vorhandene UND noch existierende Tage werden auf
     /// ihren urspruenglichen Wochentag zurueckgesetzt.
     @State private var dayWeekdayAtOpen: [PersistentIdentifier: Int]
+    /// Wochentage beim Verlassen. Was sich bis zum Zurueckkommen geaendert hat, kam aus einer Unteransicht, die selbst
+    /// speichert (Tag-Editor), und wird zur neuen Baseline (Review PL1-01).
+    @State private var dayWeekdayAtLeave: [PersistentIdentifier: Int] = [:]
 
     /// TestFlight-Crash (0.1.0/38, 2026-11-15): Navigation+Delete-Race —
     /// `navigationDestination(for: TrainingPlan.self)` (siehe
@@ -205,7 +208,9 @@ public struct PlanEditorView: View {
         .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
             revertToSnapshot()
         }
+        .onDisappear { dayWeekdayAtLeave = currentWeekdays }
         .onAppear {
+            dayWeekdayAtOpen = DiscardBaseline.absorbing(dayWeekdayAtOpen, left: dayWeekdayAtLeave, now: currentWeekdays)
             guard !didCaptureOtherActivePlanBaseline else { return }
             didCaptureOtherActivePlanBaseline = true
             otherActivePlanIDAtOpen = allPlans.first {
@@ -588,6 +593,11 @@ public struct PlanEditorView: View {
             showTransientToast(String(localized: "planEditor.save.failed", bundle: .module))
         }
         dismiss()
+    }
+
+    private var currentWeekdays: [PersistentIdentifier: Int] {
+        guard isPlanStillValid else { return [:] }
+        return Dictionary(uniqueKeysWithValues: plan.days.map { ($0.persistentModelID, $0.weekday) })
     }
 
     /// Reine Rueckschreib-Logik mit explizitem

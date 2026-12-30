@@ -1,7 +1,6 @@
-#if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
+#if canImport(SwiftData)
 import Foundation
 import SwiftData
-import DeltiqData
 
 /// One-Shot-Migration, die Bestands-
 /// `Exercise`/`ExerciseLog`/`PersonalRecordEntry`-Zeilen rueckwirkend mit der
@@ -38,17 +37,11 @@ import DeltiqData
 @MainActor
 public enum ExerciseTemplateIDBackfill {
 
-    /// shortcut: anders als `SessionDurationRepair` hat diese Migration
-    /// keinen `repairAfterImport`-Zwilling — ein Restore/CSV-Import mit
-    /// vorbestehenden nil-IDs (oder ein kuenftiger
-    /// `LibrarySeeder.deduplicateTemplatesIfNeeded`-Fund, der eine ID ins
-    /// Leere zeigen laesst) wird nach gesetztem Flag nicht mehr automatisch
-    /// geheilt, sondern faellt dauerhaft auf das alte Namens-Matching zurueck
-    /// (kein Datenverlust, siehe Typ-Doc oben). Bei Bedarf einen eigenen
-    /// `repairAfterImport`-Call ergaenzen, analog zu `SessionDurationRepair`.
-    static let doneKey = "migration_exercise_template_id_backfill_v1"
+    /// v2: heilt einmalig auch Verweise, die ein Restore nach Neuinstallation oder Zuruecksetzen ins Leere gestellt hat
+    /// (Review DA-01). Kuenftige Importe rufen `relink` selbst auf.
+    static let doneKey = "migration_exercise_template_id_backfill_v2"
 
-    /// Fuehrt den Backfill aus. Returns die Anzahl der verknuepften Zeilen
+    /// Fuehrt den Backfill einmal aus. Returns die Anzahl der verknuepften Zeilen
     /// (Summe ueber alle drei Tables) — nuetzlich fuer Logging/Telemetry.
     @discardableResult
     public static func runIfNeeded(in context: ModelContext, defaults: UserDefaults = .standard) -> Int {
@@ -60,8 +53,18 @@ public enum ExerciseTemplateIDBackfill {
         // genau diesem Lauf noch an eine falsche Uebung verknuepft.
         repairDuplicateTemplateIDsIfNeeded(in: context)
 
+        guard let fixed = relink(in: context) else { return 0 }
+        defaults.set(true, forKey: doneKey)
+        return fixed
+    }
+
+    /// Loest Verweise neu auf, die zu keiner Vorlage gehoeren, und fuellt leere, wo genau eine Vorlage so heisst. Ohne
+    /// Flag, weil jeder Import neue solche Zeilen bringen kann: die Katalog-IDs sind je Installation andere. Speichert
+    /// nicht. `nil`, wenn es noch keine Vorlagen gibt.
+    @discardableResult
+    public static func relink(in context: ModelContext) -> Int? {
         let templates = (try? context.fetch(FetchDescriptor<ExerciseTemplate>())) ?? []
-        guard !templates.isEmpty else { return 0 }
+        guard !templates.isEmpty else { return nil }
 
         var templatesByName: [String: [ExerciseTemplate]] = [:]
         for template in templates {
@@ -144,7 +147,6 @@ public enum ExerciseTemplateIDBackfill {
             fixed += 1
         }
 
-        defaults.set(true, forKey: doneKey)
         return fixed
     }
 
@@ -173,7 +175,7 @@ public enum ExerciseTemplateIDBackfill {
     /// Werte auf `Exercise`/`ExerciseLog`/`PersonalRecordEntry` nicht
     /// rueckwirkend heilen (die Zuordnung wurde ja schon getroffen, bevor
     /// die Vorlagen-ID hier korrigiert wird) — dafuer sorgt der separate
-    /// Konsistenz-Check weiter unten in `runIfNeeded`.
+    /// Konsistenz-Check in `relink`.
     ///
     /// Idempotent: nach dem ersten Durchlauf ist jede `id` eindeutig, die
     /// Gruppierung findet dann nichts mehr.

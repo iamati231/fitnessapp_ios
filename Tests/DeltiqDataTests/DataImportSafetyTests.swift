@@ -19,8 +19,13 @@ final class DataImportSafetyTests: XCTestCase {
     }
 
     /// Sicherung von Hand, z. B. wie eine ältere App-Version sie geschrieben hat.
-    private func makeZip(_ csvFiles: [(String, String)]) throws -> Data {
-        let meta = #"{"formatVersion":"1.0.0","exportedAt":"2026-11-28T00:00:00Z","appVersion":"1.0"}"#
+    private func makeZip(_ csvFiles: [(String, String)], declaring declared: [String]? = nil) throws -> Data {
+        var meta = #"{"formatVersion":"1.0.0","exportedAt":"2026-11-28T00:00:00Z","appVersion":"1.0""#
+        if let declared {
+            let names = declared.map { "\"\($0)\"" }.joined(separator: ",")
+            meta += ",\"files\":[\(names)]"
+        }
+        meta += "}"
         let archive = try Archive(accessMode: .create)
         for (name, text) in [("meta.json", meta)] + csvFiles {
             let data = Data(text.utf8)
@@ -262,6 +267,74 @@ final class DataImportSafetyTests: XCTestCase {
         let restored = try XCTUnwrap(context.fetch(FetchDescriptor<ExerciseTemplate>()).first)
         XCTAssertEqual(restored.customMediaFilename, filename)
         XCTAssertEqual(restored.customYouTubeURL, "https://youtube.com/shorts/abc")
+    }
+
+    // MARK: Review DA-02 - "Ersetzen" nur mit vollstaendiger Sicherung
+
+    private let waterRow = "id,date,amount_ml\r\nW,2026-11-28T08:00:00.000Z,500\r\n"
+
+    func testReplaceWithAMissingListedFileChangesNothing() async throws {
+        let target = try makeContainer()
+        let context = target.mainContext
+        context.insert(WaterEntry(amountMl: 123))
+        try context.save()
+        let zip = try makeZip([("water_log.csv", waterRow)], declaring: ["water_log.csv", "workouts.csv"])
+
+        do {
+            _ = try await DataImportService.performImport(zipData: zip, context: context, strategy: .replace)
+            XCTFail("eine unvollstaendige Sicherung darf nichts ersetzen")
+        } catch DataImportService.ImportError.incompleteArchive(let names) {
+            XCTAssertEqual(names, ["workouts.csv"])
+        }
+
+        XCTAssertEqual(try waterAmounts(ModelContext(target)), [123])
+    }
+
+    func testReplaceThatWouldLoseTheProfileChangesNothing() async throws {
+        let target = try makeContainer()
+        let context = target.mainContext
+        context.insert(UserBodyProfile(
+            birthDate: Date(timeIntervalSince1970: 760_000_000), heightCm: 172, profile: .male))
+        context.insert(WaterEntry(amountMl: 123))
+        try context.save()
+        let zip = try makeZip([
+            ("profile.csv", "id,birth_date,height_cm,profile,environment\r\nP,1990-01-01T00:00:00.000Z,500,male,gym\r\n"),
+            ("water_log.csv", waterRow)
+        ])
+
+        do {
+            _ = try await DataImportService.performImport(zipData: zip, context: context, strategy: .replace)
+            XCTFail("ohne gueltiges Profil darf nichts ersetzt werden")
+        } catch DataImportService.ImportError.rejectedProfile {}
+
+        let fresh = ModelContext(target)
+        XCTAssertEqual(try fresh.fetch(FetchDescriptor<UserBodyProfile>()).map(\.heightCm), [172])
+        XCTAssertEqual(try waterAmounts(fresh), [123])
+    }
+
+    // MARK: Review DA-01 - Katalog-IDs sind je Installation andere
+
+    func testRestoreReconnectsCatalogExercisesToTheIDsOfThisInstall() async throws {
+        let source = try makeContainer()
+        let oldSquat = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        source.mainContext.insert(oldSquat)
+        let log = ExerciseLog(setIndex: 0, weight: 100, reps: 5, rir: 2)
+        log.exerciseNameSnapshot = "Kniebeuge"
+        log.exerciseTemplateIDSnapshot = oldSquat.id
+        source.mainContext.insert(log)
+        try source.mainContext.save()
+        let zip = try DataExportService.makeExport(context: source.mainContext).data
+
+        let target = try makeContainer()
+        let newSquat = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        target.mainContext.insert(newSquat)
+        try target.mainContext.save()
+
+        _ = try await DataImportService.performImport(
+            zipData: zip, context: target.mainContext, strategy: .replace)
+
+        let restored = try XCTUnwrap(target.mainContext.fetch(FetchDescriptor<ExerciseLog>()).first)
+        XCTAssertEqual(restored.exerciseTemplateIDSnapshot, newSquat.id)
     }
 }
 #endif

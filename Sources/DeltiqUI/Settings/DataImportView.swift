@@ -54,6 +54,15 @@ extension Error {
             return String(localized: "settings.dataImport.error.corruptStructure", bundle: .module)
         case .alreadyRunning:
             return String(localized: "settings.dataImport.error.alreadyRunning", bundle: .module)
+        case .incompleteArchive(let names):
+            return String(
+                format: String(localized: "settings.dataImport.error.incompleteArchive", bundle: .module),
+                names.joined(separator: ", ")
+            )
+        case .unreadableFile(let name):
+            return String(format: String(localized: "settings.dataImport.error.unreadableFile", bundle: .module), name)
+        case .rejectedProfile:
+            return String(localized: "settings.dataImport.error.rejectedProfile", bundle: .module)
         }
     }
 }
@@ -63,6 +72,7 @@ public struct DataImportView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppNavigation.self) private var navigation
 
     @State private var phase: Phase = .ready
     @State private var pickedURL: URL?
@@ -748,7 +758,7 @@ public struct DataImportView: View {
         phase = .importing
 
         let ctx = modelContext
-        Task {
+        Task { @MainActor in
             do {
                 // Restore-Point VOR jedem Import — auch bei appendOnly.
                 // Beim Ersetzen ist er der einzige Rueckweg: schlaegt er fehl,
@@ -774,6 +784,11 @@ public struct DataImportView: View {
                 // Reines Datei-I/O auf der bereits lokal kopierten ZIP —
                 // sicher per `Task.detached`.
                 let zipData = try await Task.detached { try Data(contentsOf: url) }.value
+                // Beim Ersetzen duerfen die anderen Tabs nichts anfassen, bis das Ergebnis steht (auch beim Abbruch freigeben).
+                if strategy == .replace {
+                    await navigation.beginDataReplacement()
+                }
+                defer { navigation.endDataReplacement() }
                 // progressHandler ist @Sendable; wir reichen
                 // Updates über einen MainActor-Hop an unseren @State weiter.
                 let result = try await DataImportService.performImport(
