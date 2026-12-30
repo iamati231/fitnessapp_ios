@@ -1783,44 +1783,61 @@ public enum PlanGenerator {
         // README 2.18/2.20: Reihenfolge so gewaehlt, dass bei genau zwei
         // Tagen niemals zwei harte Einheiten (Tempo/Intervall) zusammen
         // herauskommen - "ruhig" deckt die Luecke.
+        // Review GE1-02: Einsteiger laufen nur locker, der Tempoanteil ist begrenzt (Rest locker), und die Zahl der
+        // Intervalle haengt an Dauer und Stufe.
         let cycle: [RunZone] = [.easy, .interval, .tempo]
-        let planned = (0..<selection.daysPerWeek).map { cycle[$0 % cycle.count] }
+        let planned = (0..<selection.daysPerWeek).map {
+            selection.experience == .beginner ? .easy : cycle[$0 % cycle.count]
+        }
+        let advanced = selection.experience == .advanced
+        let tempoMinutes = min(minutes, advanced ? 30 : 20)
+        let intervals = (minutes < 30 ? 4 : minutes < 60 ? 6 : 8) + (advanced ? 2 : 0)
+        func continuousRun(_ zone: RunZone, minutes: Int) -> ExerciseSpec {
+            ExerciseSpec(
+                name: zone.exerciseName,
+                sets: 1, repsMin: 0, repsMax: 0,
+                isCardio: true,
+                targetDurationMinutes: minutes,
+                enduranceSportKind: .running,
+                coachingRationale: gentle ? GentleCardio.rationale
+                    : zone == .easy
+                        ? "key:planBuilder.rationale.easy.generic"
+                        : "key:planBuilder.rationale.tempo.generic"
+            )
+        }
 
         var result = (0..<selection.daysPerWeek).map { dayIndex in
             let zone = gentle ? .easy : planned[dayIndex]
             let title = zone.germanLabel
-            let exercise: ExerciseSpec
+            var hardness = zone.baseHardness * durationFactor
+            let exercises: [ExerciseSpec]
             switch zone {
             case .interval:
-                exercise = ExerciseSpec(
+                exercises = [ExerciseSpec(
                     name: zone.exerciseName,
-                    sets: 6, repsMin: 1, repsMax: 1,
+                    sets: intervals, repsMin: 1, repsMax: 1,
                     restSeconds: 90,
                     isCardio: true,
                     targetDistanceKm: 0.4,
                     enduranceSportKind: .running,
                     coachingRationale: "key:planBuilder.rationale.interval.generic"
-                )
-            case .easy, .tempo:
-                exercise = ExerciseSpec(
-                    name: zone.exerciseName,
-                    sets: 1, repsMin: 0, repsMax: 0,
-                    isCardio: true,
-                    targetDurationMinutes: minutes,
-                    enduranceSportKind: .running,
-                    coachingRationale: gentle ? GentleCardio.rationale
-                        : zone == .easy
-                            ? "key:planBuilder.rationale.easy.generic"
-                            : "key:planBuilder.rationale.tempo.generic"
-                )
+                )]
+            case .easy:
+                exercises = [continuousRun(.easy, minutes: minutes)]
+            case .tempo:
+                // Erst locker einlaufen, dann der Tempoanteil.
+                let easyMinutes = minutes - tempoMinutes
+                exercises = (easyMinutes > 0 ? [continuousRun(.easy, minutes: easyMinutes)] : [])
+                    + [continuousRun(.tempo, minutes: tempoMinutes)]
+                hardness = (zone.baseHardness * Double(tempoMinutes) + RunZone.easy.baseHardness * Double(easyMinutes)) / 30
             }
             return Candidate(
                 name: title,
                 localizationKey: zone.localizationKey,
-                exercises: [exercise],
+                exercises: exercises,
                 timeFormat: nil,
                 timeCapMinutes: nil,
-                hardness: zone.baseHardness * durationFactor,
+                hardness: hardness,
                 focusMuscle: nil,
                 dayType: .cardio,
                 enduranceSportKind: .running,

@@ -1490,7 +1490,7 @@ final class OnboardingPlanMatrixTests: XCTestCase {
         XCTAssertEqual(PlanQualityAnalyzer.analyze(good, input: input).verdict, .pass)
 
         let broken = PlanGenerator.Result(
-            days: Array(good.days.dropLast()) + [
+            days: good.days.filter { $0.spec.enduranceSportKind != .cycling } + [
                 .init(spec: DaySpec(name: "Lauf ohne Ziel", type: .cardio, sequenceIndex: 9, exercises: [
                     ExerciseSpec(name: "Easy Run", sets: 1, repsMin: 0, repsMax: 0, isCardio: true, enduranceSportKind: .running)
                 ], enduranceSportKind: .running), loadLevel: .medium)
