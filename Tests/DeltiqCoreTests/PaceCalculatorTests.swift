@@ -56,6 +56,15 @@ final class PaceCalculatorTests: XCTestCase {
         )
     }
 
+    /// Charts schneiden auf ganze Sekunden ab, ohne zu runden. 65 min fuer 15 km
+    /// sind genau 4:20 — Gleitkomma-Reste duerfen daraus nicht 4:19 machen.
+    func testTruncatedClockCutsSecondsWithoutFloatError() {
+        let exact = PaceCalculator.minutesPerKm(distanceKm: 15, durationSeconds: 65 * 60) ?? 0
+        XCTAssertEqual(PaceCalculator.truncatedClock(exact), "4:20")
+        XCTAssertEqual(PaceCalculator.truncatedClock((4 * 60 + 19.6) / 60), "4:19")
+        XCTAssertEqual(PaceCalculator.truncatedClock(.nan), "—:——")
+    }
+
     // MARK: - Duration-Parser
 
     /// "28:30" → 1710 Sekunden.

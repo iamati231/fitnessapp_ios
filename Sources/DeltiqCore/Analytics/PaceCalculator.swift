@@ -27,6 +27,15 @@ public enum PaceCalculator {
         return String(format: "%d:%02d /km", minutes, seconds)
     }
 
+    /// "M:SS" aus einer Pace in Minuten, fuer die Pace-Charts: auf ganze Sekunden
+    /// abgeschnitten statt gerundet. Die kleine Toleranz faengt Gleitkomma-Reste
+    /// ab — 65 min fuer 15 km ergaben sonst 4:19 statt 4:20.
+    public static func truncatedClock(_ minutes: Double) -> String {
+        guard minutes.isFinite, minutes > 0 else { return "—:——" }
+        let totalSeconds = Int(minutes * 60.0 + 1e-6)
+        return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+
     /// Convenience: berechnet + formatiert in einem Schritt. Wird vom
     /// CardioSetRow-View pro Tastenanschlag aufgerufen.
     public static func pace(

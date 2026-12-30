@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 import Charts
+import DeltiqCore
 
 /// Zeitbereichs-Filter fuer die Dashboard-Trend-Charts
 /// (Compound-Lift-Trend + Cardio-Pace-Trend).
@@ -63,9 +64,11 @@ enum ChartTimeRange: String, CaseIterable, Identifiable, Sendable {
             rawLower = cutoff(now: now, calendar: calendar) ?? now
         case .max:
             let fallback = calendar.date(byAdding: .month, value: -6, to: now) ?? now
-            rawLower = oldestDataDate ?? fallback
+            rawLower = oldestDataDate.map {
+                ChartDomainStart.allData(oldest: $0, now: now, calendar: calendar)
+            } ?? fallback
         }
-        // Degeneriert (z.B. einziger Datenpunkt heute) → Mindestbreite 1 Monat.
+        // Degeneriert (leerer Bereich) → Mindestbreite 1 Monat.
         guard rawLower < upper else {
             let safe = calendar.date(byAdding: .month, value: -1, to: upper) ?? upper.addingTimeInterval(-86_400)
             return safe...upper
