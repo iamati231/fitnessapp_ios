@@ -208,6 +208,22 @@ public final class HealthKitController {
         #endif
     }
 
+    /// Schritte je Tag ohne heute; leer bei Fehlern oder ohne Freigabe.
+    /// Löst keinen Berechtigungsdialog aus.
+    public func dailyStepCounts(lastDays days: Int) async -> [Double] {
+        #if canImport(HealthKit)
+        guard let service else { return [] }
+        do {
+            return try await service.dailyStepCounts(lastDays: days)
+        } catch {
+            lastError = error
+            return []
+        }
+        #else
+        return []
+        #endif
+    }
+
     /// Aggregate pull used by the onboarding HealthKit-step. Fetches DOB, sex,
     /// height, and weight in parallel. Returns `OnboardingHealthSnapshot.empty`
     /// when HealthKit is unavailable — caller checks individual optionals and

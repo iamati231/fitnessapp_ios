@@ -6281,6 +6281,75 @@
         }
       }
     },
+    "calc.tdee.activity.suggestion.both": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus den letzten 4 Wochen: Ø %1$@ Schritte am Tag (Apple Health), Trainingstage pro Woche: %2$@. Vorschlag: %3$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 4 weeks: %1$@ steps a day on average (Apple Health), training days per week: %2$@. Suggestion: %3$@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 4 hafta: günde ortalama %1$@ adım (Apple Health), haftada antrenman günü: %2$@. Öneri: %3$@."
+          }
+        }
+      }
+    },
+    "calc.tdee.activity.suggestion.steps": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus den letzten 4 Wochen: Ø %1$@ Schritte am Tag (Apple Health). Vorschlag: %2$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 4 weeks: %1$@ steps a day on average (Apple Health). Suggestion: %2$@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 4 hafta: günde ortalama %1$@ adım (Apple Health). Öneri: %2$@."
+          }
+        }
+      }
+    },
+    "calc.tdee.activity.suggestion.trainings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingstage pro Woche in den letzten 4 Wochen: %1$@. Vorschlag: %2$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training days per week over the last 4 weeks: %1$@. Suggestion: %2$@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 4 haftada haftalık antrenman günü: %1$@. Öneri: %2$@."
+          }
+        }
+      }
+    },
     "calc.tdee.age": {
       "extractionState": "manual",
       "localizations": {
@@ -44122,6 +44191,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yağ (g)"
+          }
+        }
+      }
+    },
+    "nutrition.goals.goalWeight.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Zielgewicht (%1$@ → %2$@): ca. %4$lld Wo. bei etwa %3$@ pro Woche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To your goal weight (%1$@ → %2$@): about %4$lld wk at roughly %3$@ per week."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef kiloya (%1$@ → %2$@): haftada yaklaşık %3$@ ile yaklaşık %4$lld hafta."
           }
         }
       }

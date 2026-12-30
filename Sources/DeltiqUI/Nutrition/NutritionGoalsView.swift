@@ -38,9 +38,19 @@ public struct NutritionGoalsView: View {
     @Query(sort: \BodyMeasurement.date, order: .reverse)
     private var measurements: [BodyMeasurement]
 
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
+
     @State private var tdeeWeightKg: Double?
-    @State private var tdeeActivity: ActivityLevel = .moderate
+    /// Eigene Wahl; leer, solange nie gewählt wurde.
+    @AppStorage("activity_level") private var activityRaw: String = ""
+    @State private var activitySuggestion: ActivitySuggestion?
+
+    private var tdeeActivity: ActivityLevel {
+        ActivityLevel.effective(saved: activityRaw, suggestion: activitySuggestion)
+    }
+
     @State private var tdeeGoalType: CalorieGoalType = .maintenance
+    @State private var didPreselectGoalType = false
     /// Sehr niedriges Ziel, das noch auf die Rueckfrage wartet; das Profil ist bis dahin unveraendert.
     @State private var pendingLowGoal: AdoptedGoals?
 
@@ -78,6 +88,7 @@ public struct NutritionGoalsView: View {
             .deltiqScreen()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+        .background(ActivitySuggestionLoader(suggestion: $activitySuggestion))
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -90,6 +101,11 @@ public struct NutritionGoalsView: View {
         .onAppear {
             if tdeeWeightKg == nil {
                 tdeeWeightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
+            }
+            // Einmal je Oeffnen: eine eigene Wahl bleibt stehen, solange der Screen offen ist.
+            if !didPreselectGoalType {
+                didPreselectGoalType = true
+                if let suggested = suggestedGoalType { tdeeGoalType = suggested }
             }
         }
         // Review-Fix 4 (Nachbesserung): ein `onDisappear`-only Reload wuerde
@@ -182,14 +198,21 @@ public struct NutritionGoalsView: View {
                 )
             }
             DeltiqControlRow(
-                label: String(localized: "calc.tdee.activity", bundle: .module)
+                label: String(localized: "calc.tdee.activity", bundle: .module),
+                showsDivider: activitySuggestion == nil
             ) {
-                Picker(selection: $tdeeActivity) {
+                Picker(selection: Binding(get: { tdeeActivity }, set: { activityRaw = $0.rawValue })) {
                     ForEach(ActivityLevel.allCases, id: \.self) { level in
                         Text(level.localizedName).tag(level)
                     }
                 } label: { EmptyView() }
                 .pickerStyle(.menu)
+            }
+            if let activitySuggestion {
+                hintRow(activitySuggestion.localizedHint)
+                Rectangle()
+                    .fill(Color.Deltiq.divider)
+                    .frame(height: 1)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(String(localized: "calc.tdee.goalType", bundle: .module))
@@ -201,6 +224,12 @@ public struct NutritionGoalsView: View {
                     },
                     selection: $tdeeGoalType
                 )
+                if tdeeGoalType == suggestedGoalType, let hint = goalWeightHint(profile) {
+                    Text(hint)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.Deltiq.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.top, canAdopt ? 10 : 4)
@@ -221,6 +250,40 @@ public struct NutritionGoalsView: View {
                 .foregroundStyle(Color.deltiqOrange)
             }
         }
+    }
+
+    // MARK: Zielgewicht
+
+    /// Cut oder Bulk, aus Zielgewicht und letzter Messung.
+    private var suggestedGoalType: CalorieGoalType? {
+        guard let profile = profiles.first else { return nil }
+        let direction = GoalWeightDirection.towards(
+            goalKg: profile.goalWeightKg,
+            currentKg: measurements.first?.weightKg,
+            heightCm: profile.heightCm
+        )
+        return direction.map { $0 == .lose ? CalorieGoalType.cut : .bulk }
+    }
+
+    /// Weg, Tempo und ungefaehre Dauer bis zum Zielgewicht.
+    private func goalWeightHint(_ profile: UserBodyProfile) -> String? {
+        let adjustment = tdeeGoalType.adjustmentKcal
+        guard let goalKg = profile.goalWeightKg,
+              let currentKg = measurements.first?.weightKg,
+              let weeks = GoalWeightPace.weeks(fromKg: currentKg, toKg: goalKg, dailyKcalAdjustment: adjustment)
+        else { return nil }
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
+        // Wie im Profil, nicht abgeschnitten: gespeichert wird in kg auf 2 Stellen,
+        // abgeschnitten stuenden getippte 176 lbs als 175,99 da.
+        func text(_ kg: Double) -> String { "\(unit.fromKg(kg).formattedWeightInput()) \(unit.weightLabel)" }
+        let pace = unit.fromKg(GoalWeightPace.kgPerWeek(dailyKcalAdjustment: adjustment)).truncated(to: 2)
+        return String(
+            format: String(localized: "nutrition.goals.goalWeight.hint", bundle: .module),
+            text(currentKg),
+            text(goalKg),
+            "\(pace.formattedTwoDecimals) \(unit.weightLabel)",
+            weeks
+        )
     }
 
     // MARK: Actions

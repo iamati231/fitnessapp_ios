@@ -30,6 +30,8 @@ public enum SettingsPortability {
         // Einheiten + Erscheinungsbild
         ("weight_unit",                       .string),  // kg | lbs
         ("pref_appearance",                   .string),  // system | light | dark
+        // Selbst gewaehltes Aktivitaetslevel (Tagesziele, TDEE-Rechner)
+        ("activity_level",                    .string),
         // Timer-Feedback
         ("pref_timer_sound",                  .bool),
         ("pref_timer_haptics",                .bool),
