@@ -33,7 +33,7 @@ public enum MealPlanGenerator {
 
         var assignments: [MealPlanAssignmentValue] = []
         var warning: String?
-        let dayOrd = Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1
+        let dayNumber = Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 1
         var assignedIDs: Set<String> = []
 
         for (slotIndex, mealType) in mealTypes.enumerated() {
@@ -52,9 +52,7 @@ public enum MealPlanGenerator {
             let noRecent = fresh.isEmpty ? suitable.filter { !assignedIDs.contains($0.id) } : fresh
             let pool = noRecent.isEmpty ? suitable : noRecent
 
-            // Deterministischer Index: Tag-im-Jahr × 37 + Slot-Position
-            let seed = (dayOrd &* 37) &+ slotIndex
-            let recipe = pool[abs(seed) % pool.count]
+            let recipe = pool[spreadIndex(day: dayNumber, slot: slotIndex, count: pool.count)]
             assignedIDs.insert(recipe.id)
             assignments.append(MealPlanAssignmentValue(
                 recipeID: recipe.id,
@@ -86,6 +84,28 @@ public enum MealPlanGenerator {
             assignments: assignments,
             insufficientSelectionWarning: warning
         ))
+    }
+
+    /// Rezepte aus den Plaenen der `days` Tage vor `date` - die Eingabe fuer `recentRecipeIDs`.
+    public static func recentRecipeIDs(
+        in plans: [(date: Date, recipeIDs: [String])],
+        before date: Date,
+        days: Int = 3,
+        calendar: Calendar = .current
+    ) -> Set<String> {
+        let end = calendar.startOfDay(for: date)
+        guard let start = calendar.date(byAdding: .day, value: -days, to: end) else { return [] }
+        return Set(plans.filter { $0.date >= start && $0.date < end }.flatMap(\.recipeIDs))
+    }
+
+    /// Fester Zufall aus Tag und Slot (SplitMix64). Ein fester Faktor wie "Tag × 37" faellt bei Poolgroesse 37 weg und
+    /// liefert dann an den meisten Tagen dasselbe Rezept (Review AN1-02).
+    private static func spreadIndex(day: Int, slot: Int, count: Int) -> Int {
+        var value = UInt64(bitPattern: Int64(day &* 16 &+ slot)) &+ 0x9E37_79B9_7F4A_7C15
+        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+        value ^= value >> 31
+        return Int(value % UInt64(count))
     }
 
     /// Wählt eine einzelne Alternative für einen Slot.

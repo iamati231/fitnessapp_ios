@@ -480,4 +480,51 @@ final class MealPlanGeneratorTests: XCTestCase {
         let result = MealPlanGenerator.eligibleRecipes(in: [fish, fishPork], for: .lunch, preferences: prefs)
         XCTAssertEqual(result.map(\.id), ["fish_a"])
     }
+
+    // MARK: - Review AN1-02: Abwechslung ueber die Tage
+
+    private func day(_ offset: Int) -> Date {
+        let calendar = Calendar.current
+        let first = calendar.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 12))!
+        return calendar.date(byAdding: .day, value: offset, to: first)!
+    }
+
+    private func dinners(overDays count: Int, usingRecent: Bool) throws -> [String] {
+        var plans: [(date: Date, recipeIDs: [String])] = []
+        var dinners: [String] = []
+        for offset in 0..<count {
+            let date = day(offset)
+            let recent = usingRecent ? MealPlanGenerator.recentRecipeIDs(in: plans, before: date) : []
+            let plan = try generate(date: date, mealTypes: MealType.allCases, recent: recent,
+                                    recipes: RecipeCatalogData.all).get()
+            plans.append((date: date, recipeIDs: plan.assignments.map(\.recipeID)))
+            dinners.append(try XCTUnwrap(plan.assignments.first { $0.mealType == .dinner }).recipeID)
+        }
+        return dinners
+    }
+
+    func testDinnerVariesOverThirtyDaysWithTheRealCatalog() throws {
+        let dinners = try dinners(overDays: 30, usingRecent: false)
+        let mostFrequent = Dictionary(grouping: dinners, by: { $0 }).values.map(\.count).max() ?? 0
+
+        XCTAssertLessThanOrEqual(mostFrequent, 4)
+    }
+
+    func testDinnerDoesNotRepeatWithinThreeDaysWhenEarlierPlansArePassed() throws {
+        let dinners = try dinners(overDays: 30, usingRecent: true)
+
+        for index in dinners.indices.dropFirst() {
+            let before = dinners[max(0, index - 3)..<index]
+            XCTAssertFalse(before.contains(dinners[index]), "Tag \(index) wiederholt ein Abendessen der letzten 3 Tage")
+        }
+    }
+
+    func testRecentRecipeIDsCoverOnlyTheDaysBefore() {
+        let plans: [(date: Date, recipeIDs: [String])] = [
+            (day(0), ["too-old"]), (day(1), ["a"]), (day(3), ["b", "c"]), (day(4), ["same-day"]), (day(5), ["later"])
+        ]
+
+        XCTAssertEqual(MealPlanGenerator.recentRecipeIDs(in: plans, before: day(4)), ["a", "b", "c"])
+    }
+
 }
