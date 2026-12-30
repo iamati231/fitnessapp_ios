@@ -7,7 +7,7 @@ extension Exercise {
     /// Basis einer Reduktion: der Vorschlag, sonst das zuletzt gehobene Gewicht (Review GE2-01 - der
     /// Plan-Assistent schreibt keinen Vorschlag, und ohne ihn tat der Deload-Knopf nichts).
     var reductionBase: Double? {
-        let lifted = ProgressionEvaluator.latestLiftedWeight(logs.compactMap { log in
+        let lifted = ProgressionEvaluator.latestLiftedWeight(logs.compactMap { log -> (session: Date, weight: Double)? in
             guard let session = log.session, session.isCompleted, !session.isRestDay else { return nil }
             return (session: session.endTime, weight: log.weight)
         })
