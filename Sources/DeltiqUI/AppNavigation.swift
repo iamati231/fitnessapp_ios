@@ -41,6 +41,27 @@ public final class AppNavigation {
     /// diesem Task). Erlaubt den Deep-Push aus der Wasser-Erinnerungs-
     /// Notification direkt bis zum WaterTracker, ohne den User nur auf dem
     /// Tab abzusetzen.
+    /// true, waehrend ein Ersetzen-Import oder Restore laeuft. Die Tabs ausserhalb der Einstellungen zeigen dann nichts,
+    /// damit keine Ansicht ein gerade geloeschtes Objekt anfasst (Review ES-01). Die Einstellungen bleiben stehen, dort
+    /// erscheint das Ergebnis.
+    public var isReplacingData: Bool { replacementCount > 0 }
+    /// Gezaehlt: ein zweiter, abgewiesener Import darf die Sperre des laufenden nicht loesen.
+    private var replacementCount = 0
+
+    /// Kehrt erst zurueck, nachdem SwiftUI Zeit hatte, die anderen Tabs abzubauen.
+    @MainActor
+    public func beginDataReplacement() async {
+        replacementCount += 1
+        workoutPath = NavigationPath()
+        progressPath = NavigationPath()
+        nutritionPath = NavigationPath()
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+
+    public func endDataReplacement() {
+        replacementCount -= 1
+    }
+
     public var toolsPath = NavigationPath()
     public var nutritionPath = NavigationPath()
     public var progressPath = NavigationPath()

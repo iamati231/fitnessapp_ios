@@ -866,6 +866,8 @@ public struct WorkoutSummaryView: View {
         //    Schuh/Rad. Clamp auf 0, falls das Gear zwischenzeitlich
         //    manuell heruntergesetzt wurde.
         GearOdometer.book(deltaKm: -sessionCardioDistanceKm, to: session.gear)
+        // Vor dem Loeschen lesen: danach ist das Modell weg.
+        let importedSampleID = session.healthKitSampleUUID
         // 1. Logs erst — vermeidet `nullify`-Pass auf bereits-deleted Session.
         //    Snapshot in Array kopieren, weil die Live-Relationship-Collection
         //    waehrend des Deletes mutiert.
@@ -886,6 +888,10 @@ public struct WorkoutSummaryView: View {
             isDeleted = false
             showSaveErrorToast()
             return
+        }
+        // Aus Health importiert: merken, sonst legt der naechste Import es neu an (Review TR3-02).
+        if let importedSampleID {
+            DeletedHealthWorkouts.remember(importedSampleID)
         }
         dismiss()
     }

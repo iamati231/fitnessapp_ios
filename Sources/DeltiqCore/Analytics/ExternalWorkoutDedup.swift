@@ -29,4 +29,23 @@ public enum ExternalWorkoutDedup {
         }
         return false
     }
+
+    /// Laengste Zeit, die eine offene Einheit beim Abgleich abdeckt. Ohne Grenze verschluckte eine liegen gebliebene
+    /// Einheit jeden spaeteren Import.
+    public static let maxOpenSessionDuration: TimeInterval = 6 * 3600
+
+    /// Zeitfenster einer noch offenen Einheit (App waehrend des Laufs beendet, Review TR3-03).
+    public static func openSessionWindow(start: Date, now: Date) -> (start: Date, end: Date) {
+        (start: start, end: min(max(start, now), start.addingTimeInterval(maxOpenSessionDuration)))
+    }
+
+
+    /// Zeitfenster geloeschter Importe: eine zweite App schreibt denselben Lauf unter anderer Kennung, der sonst nach dem
+    /// Loeschen nachrueckte (Review TR3-02).
+    public static func deletedWindows(
+        among samples: [(id: String, start: Date, end: Date)], deletedIDs: Set<String>
+    ) -> [(start: Date, end: Date)] {
+        samples.filter { deletedIDs.contains($0.id) }.map { (start: $0.start, end: $0.end) }
+    }
+
 }

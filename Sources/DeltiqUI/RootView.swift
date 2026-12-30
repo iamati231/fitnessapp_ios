@@ -59,7 +59,8 @@ public struct RootView: View {
         Group {
             if isResetting {
                 resettingPlaceholder
-            } else if profiles.isEmpty {
+            } else if profiles.isEmpty && !navigation.isReplacingData {
+                // Beim Ersetzen gibt es kurz kein Profil; das darf die Tabs nicht gegen das Onboarding tauschen.
                 OnboardingView()
             } else {
                 MainTabView()
@@ -358,8 +359,10 @@ struct MainTabView: View {
                 navigation.selectedTab = newTab
             }
         )) {
-            NavigationStack {
-                DashboardView()
+            unlessReplacingData {
+                NavigationStack {
+                    DashboardView()
+                }
             }
             .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
@@ -373,36 +376,40 @@ struct MainTabView: View {
 
             // WorkoutRootView owns its own NavigationStack via AppNavigation.workoutPath
             // so finish-flows can clear the stack from anywhere in the workout tab.
-            WorkoutRootView()
-                .tabItem {
-                    Label {
-                        Text("tab.plan", bundle: .module)
-                    } icon: {
-                        Image(systemName: "list.bullet.rectangle.portrait")
-                    }
+            unlessReplacingData {
+                WorkoutRootView()
+            }
+            .tabItem {
+                Label {
+                    Text("tab.plan", bundle: .module)
+                } icon: {
+                    Image(systemName: "list.bullet.rectangle.portrait")
                 }
-                .tag(AppTab.plan)
+            }
+            .tag(AppTab.plan)
 
-            NavigationStack(path: $navigation.progressPath) {
-                ProgressHomeView()
-                    .navigationDestination(for: ProgressRoute.self) { route in
-                        switch route {
-                        case .overview:
-                            ProgressOverviewView(eyebrowLocKey: "tab.progress")
-                        case .addMeasurement:
-                            MeasurementView()
-                        case .prHistory:
-                            PRHistoryView()
-                        case .workoutHistory:
-                            WorkoutHistoryView()
-                        case .strengthProgress:
-                            StrengthProgressView()
-                        case .cardioProgress:
-                            CardioProgressView()
-                        case .muscleVolumeProgress:
-                            MuscleVolumeProgressView()
+            unlessReplacingData {
+                NavigationStack(path: $navigation.progressPath) {
+                    ProgressHomeView()
+                        .navigationDestination(for: ProgressRoute.self) { route in
+                            switch route {
+                            case .overview:
+                                ProgressOverviewView(eyebrowLocKey: "tab.progress")
+                            case .addMeasurement:
+                                MeasurementView()
+                            case .prHistory:
+                                PRHistoryView()
+                            case .workoutHistory:
+                                WorkoutHistoryView()
+                            case .strengthProgress:
+                                StrengthProgressView()
+                            case .cardioProgress:
+                                CardioProgressView()
+                            case .muscleVolumeProgress:
+                                MuscleVolumeProgressView()
+                            }
                         }
-                    }
+                }
             }
             .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
@@ -414,32 +421,34 @@ struct MainTabView: View {
             }
             .tag(AppTab.progress)
 
-            NavigationStack(path: $navigation.nutritionPath) {
-                NutritionDayView(isTabRoot: true)
-                    .navigationDestination(for: MealPlannerRoute.self) { route in
-                        switch route {
-                        case .planner:
-                            MealPlannerView()
-                        case .weekOverview:
-                            WeekPlannerView()
-                        case .plannerDay(let date):
-                            MealPlannerView(initialDate: date)
-                        case .goals:
-                            NutritionGoalsView()
-                        case .nutritionPreferences:
-                            NutritionPreferencesView()
-                        case .recipeDetail(let recipeID, let mealType, let portionMultiplier, let date):
-                            RecipeDetailView(recipeID: recipeID, mealType: mealType, initialPortionMultiplier: portionMultiplier, date: date)
+            unlessReplacingData {
+                NavigationStack(path: $navigation.nutritionPath) {
+                    NutritionDayView(isTabRoot: true)
+                        .navigationDestination(for: MealPlannerRoute.self) { route in
+                            switch route {
+                            case .planner:
+                                MealPlannerView()
+                            case .weekOverview:
+                                WeekPlannerView()
+                            case .plannerDay(let date):
+                                MealPlannerView(initialDate: date)
+                            case .goals:
+                                NutritionGoalsView()
+                            case .nutritionPreferences:
+                                NutritionPreferencesView()
+                            case .recipeDetail(let recipeID, let mealType, let portionMultiplier, let date):
+                                RecipeDetailView(recipeID: recipeID, mealType: mealType, initialPortionMultiplier: portionMultiplier, date: date)
+                            }
                         }
-                    }
-                    .navigationDestination(for: AddMealRoute.self) { route in
-                        switch route {
-                        case .addMeal(let date, let mealType):
-                            AddMealView(date: date, mealType: mealType)
-                        case .editMeal(let meal):
-                            AddMealView(editing: meal)
+                        .navigationDestination(for: AddMealRoute.self) { route in
+                            switch route {
+                            case .addMeal(let date, let mealType):
+                                AddMealView(date: date, mealType: mealType)
+                            case .editMeal(let meal):
+                                AddMealView(editing: meal)
+                            }
                         }
-                    }
+                }
             }
             .background(Color.Deltiq.background.ignoresSafeArea())
             .tabItem {
@@ -535,6 +544,20 @@ struct MainTabView: View {
             navigation.selectedTab = .progress
             navigation.progressPath = NavigationPath()
             navigation.progressPath.append(ProgressRoute.overview)
+        }
+    }
+
+
+    /// Tab-Inhalt, der waehrend eines Datenaustauschs verschwindet und danach frisch aufgebaut wird (Review ES-01).
+    @ViewBuilder
+    private func unlessReplacingData<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        if navigation.isReplacingData {
+            ProgressView {
+                Text("root.replacingData.label", bundle: .module)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            content()
         }
     }
 

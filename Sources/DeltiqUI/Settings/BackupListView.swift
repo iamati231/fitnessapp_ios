@@ -14,6 +14,7 @@ public struct BackupListView: View {
     /// dieselbe Instanz, die RootView injiziert (`.environment(restTimerActivity)`),
     /// BackupListView sitzt im selben MainTabView-Teilbaum.
     @Environment(RestTimerActivityController.self) private var restTimerActivity
+    @Environment(AppNavigation.self) private var navigation
 
     @State private var generations: [BackupService.Generation] = []
     @State private var pendingRestore: BackupService.Generation?
@@ -408,13 +409,16 @@ public struct BackupListView: View {
         resultMessage = nil
         errorMessage = nil
         let ctx = modelContext
-        Task {
+        Task { @MainActor in
             do {
                 // Reines Datei-I/O auf einer bereits abgeschlossenen ZIP —
                 // sicher per `Task.detached`, haelt den Main-Thread waehrend
                 // des Lesens einer potenziell grossen Generation responsiv.
                 let data = try await Task.detached { try Data(contentsOf: generation.url) }.value
                 try await BackupService.createBackupAsync(context: ctx, reason: .preImport)
+                // Bis das Ergebnis steht, duerfen die anderen Tabs nichts anfassen (auch beim Abbruch freigeben).
+                await navigation.beginDataReplacement()
+                defer { navigation.endDataReplacement() }
                 let result = try await DataImportService.performImport(
                     zipData: data,
                     context: ctx,

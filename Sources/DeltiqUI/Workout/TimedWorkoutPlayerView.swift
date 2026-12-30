@@ -98,11 +98,12 @@ func finishTimedSession(
     // eine evtl. noch laufende Pause (`pauseStart` != nil - Speichern WAEHREND
     // einer Pause ist moeglich, siehe je Player-`saveNow()`), nicht nur
     // `pauseOffset` allein.
-    pausedSeconds: TimeInterval = 0
+    pausedSeconds: TimeInterval = 0,
+    // Nachgeholtes Ende eines Intervall-Laufs (gesperrter Bildschirm): sonst zaehlte die Zeit danach mit.
+    endTime: Date = Date()
 ) -> Bool {
     DeltiqHaptics.notify(.success)
 
-    let endTime = Date()
     session.endTime = endTime
     let activeSeconds = max(0, endTime.timeIntervalSince(session.startTime) - pausedSeconds)
     session.durationMinutes = max(0, Int(activeSeconds / 60))

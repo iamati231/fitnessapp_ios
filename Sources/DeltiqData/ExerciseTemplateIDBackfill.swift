@@ -1,7 +1,7 @@
-#if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
+#if canImport(SwiftData)
 import Foundation
 import SwiftData
-import DeltiqData
+import DeltiqCore
 
 /// One-Shot-Migration, die Bestands-
 /// `Exercise`/`ExerciseLog`/`PersonalRecordEntry`-Zeilen rueckwirkend mit der
@@ -38,17 +38,11 @@ import DeltiqData
 @MainActor
 public enum ExerciseTemplateIDBackfill {
 
-    /// shortcut: anders als `SessionDurationRepair` hat diese Migration
-    /// keinen `repairAfterImport`-Zwilling — ein Restore/CSV-Import mit
-    /// vorbestehenden nil-IDs (oder ein kuenftiger
-    /// `LibrarySeeder.deduplicateTemplatesIfNeeded`-Fund, der eine ID ins
-    /// Leere zeigen laesst) wird nach gesetztem Flag nicht mehr automatisch
-    /// geheilt, sondern faellt dauerhaft auf das alte Namens-Matching zurueck
-    /// (kein Datenverlust, siehe Typ-Doc oben). Bei Bedarf einen eigenen
-    /// `repairAfterImport`-Call ergaenzen, analog zu `SessionDurationRepair`.
-    static let doneKey = "migration_exercise_template_id_backfill_v1"
+    /// v2: heilt einmalig auch Verweise, die ein Restore nach Neuinstallation oder Zuruecksetzen ins Leere gestellt hat
+    /// (Review DA-01). Kuenftige Importe rufen `relink` selbst auf.
+    static let doneKey = "migration_exercise_template_id_backfill_v2"
 
-    /// Fuehrt den Backfill aus. Returns die Anzahl der verknuepften Zeilen
+    /// Fuehrt den Backfill einmal aus. Returns die Anzahl der verknuepften Zeilen
     /// (Summe ueber alle drei Tables) — nuetzlich fuer Logging/Telemetry.
     @discardableResult
     public static func runIfNeeded(in context: ModelContext, defaults: UserDefaults = .standard) -> Int {
@@ -60,8 +54,18 @@ public enum ExerciseTemplateIDBackfill {
         // genau diesem Lauf noch an eine falsche Uebung verknuepft.
         repairDuplicateTemplateIDsIfNeeded(in: context)
 
+        guard let fixed = relink(in: context) else { return 0 }
+        defaults.set(true, forKey: doneKey)
+        return fixed
+    }
+
+    /// Loest Verweise neu auf, die zu keiner Vorlage gehoeren, und fuellt leere, wo genau eine Vorlage so heisst. Ohne
+    /// Flag, weil jeder Import neue solche Zeilen bringen kann: die Katalog-IDs sind je Installation andere. Speichert
+    /// nicht. `nil`, wenn es noch keine Vorlagen gibt.
+    @discardableResult
+    public static func relink(in context: ModelContext) -> Int? {
         let templates = (try? context.fetch(FetchDescriptor<ExerciseTemplate>())) ?? []
-        guard !templates.isEmpty else { return 0 }
+        guard !templates.isEmpty else { return nil }
 
         var templatesByName: [String: [ExerciseTemplate]] = [:]
         for template in templates {
@@ -99,9 +103,19 @@ public enum ExerciseTemplateIDBackfill {
         }
 
         var fixed = 0
+        // Was sich an den Planzeilen aendert; offene Einheiten ziehen am Ende ihren Stand nach.
+        var rowChanges: [(day: TrainingDay, change: TrainingDayContentSnapshot.TemplateIDChange)] = []
 
         let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
         for ex in exercises {
+            let before = ex.exerciseTemplateID
+            defer {
+                if ex.exerciseTemplateID != before, let day = ex.day {
+                    let change = TrainingDayContentSnapshot.TemplateIDChange(
+                        orderIndex: ex.orderIndex, name: ex.name, old: before, new: ex.exerciseTemplateID)
+                    rowChanges.append((day: day, change: change))
+                }
+            }
             if let current = ex.exerciseTemplateID, !isConsistent(id: current) {
                 ex.exerciseTemplateID = nil
             }
@@ -121,10 +135,11 @@ public enum ExerciseTemplateIDBackfill {
             if let current = log.exerciseTemplateIDSnapshot, !isConsistent(id: current) {
                 log.exerciseTemplateIDSnapshot = nil
             }
-            guard log.exerciseTemplateIDSnapshot == nil,
-                  let snap = log.exerciseNameSnapshot,
-                  let id = uniqueMatch(forName: snap)
-            else { continue }
+            guard log.exerciseTemplateIDSnapshot == nil, let snap = log.exerciseNameSnapshot else { continue }
+            // Hat die Planzeile einen eigenen Namen, steht der im Log und passt zu keiner Vorlage: dann zaehlt die
+            // oben verknuepfte Vorlage der Zeile.
+            let viaRow = log.exercise?.customName == snap ? log.exercise?.exerciseTemplateID : nil
+            guard let id = uniqueMatch(forName: snap) ?? viaRow else { continue }
             log.exerciseTemplateIDSnapshot = id
             fixed += 1
         }
@@ -144,8 +159,28 @@ public enum ExerciseTemplateIDBackfill {
             fixed += 1
         }
 
-        defaults.set(true, forKey: doneKey)
+        updateOpenSessionSnapshots(rowChanges, in: context)
         return fixed
+    }
+
+    /// Offene Einheiten finden nach einem Backup-Restore (neue Kennungen) ihre Planzeilen ueber Vorlagen-ID, Platz und
+    /// Name wieder (`SessionContentResolver`): ihr gespeicherter Stand folgt den neuen Verweisen. Nutzt nur Beziehungen
+    /// zur Einzahl-Seite, damit es auch vor dem Speichern eines Imports greift.
+    private static func updateOpenSessionSnapshots(
+        _ rowChanges: [(day: TrainingDay, change: TrainingDayContentSnapshot.TemplateIDChange)],
+        in context: ModelContext
+    ) {
+        guard !rowChanges.isEmpty else { return }
+        // Im Speicher gefiltert: die Einheiten eines laufenden Imports sind noch nicht gespeichert.
+        let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
+        for session in sessions where !session.isCompleted {
+            guard case .available(let snapshot) = session.contentSnapshotState, let day = session.liveDay,
+                  let json = snapshot
+                      .relinkingTemplateIDs(rowChanges.filter { $0.day === day }.map { $0.change })?
+                      .encodedJSON()
+            else { continue }
+            session.contentSnapshotJSON = json
+        }
     }
 
     /// Absicherung gegen ein von SwiftData nicht
@@ -173,7 +208,7 @@ public enum ExerciseTemplateIDBackfill {
     /// Werte auf `Exercise`/`ExerciseLog`/`PersonalRecordEntry` nicht
     /// rueckwirkend heilen (die Zuordnung wurde ja schon getroffen, bevor
     /// die Vorlagen-ID hier korrigiert wird) — dafuer sorgt der separate
-    /// Konsistenz-Check weiter unten in `runIfNeeded`.
+    /// Konsistenz-Check in `relink`.
     ///
     /// Idempotent: nach dem ersten Durchlauf ist jede `id` eindeutig, die
     /// Gruppierung findet dann nichts mehr.

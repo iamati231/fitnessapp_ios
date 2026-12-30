@@ -756,7 +756,11 @@ public struct MealPlannerView: View {
             dailyProteinGoalG: userProfile?.dailyProteinGoalG,
             dailyCarbGoalG: userProfile?.dailyCarbGoalG,
             dailyFatGoalG: userProfile?.dailyFatGoalG,
-            recentRecipeIDs: [], // shortcut: no recency tracking, upgrade in Phase 6
+            // Was in den Tagen davor schon dran war, moeglichst nicht wiederholen (Review AN1-02).
+            recentRecipeIDs: MealPlanGenerator.recentRecipeIDs(
+                in: allPlans.map { (date: $0.date, recipeIDs: $0.assignments.map(\.recipeID)) },
+                before: selectedDate
+            ),
             recipeCatalog: recipeCatalog,
             foodCatalog: foodCatalog
         )
