@@ -878,7 +878,8 @@ public struct DashboardView: View {
             // Personenwaage (100g-Aufloesung) gar nicht liefert.
             MetricCard(
                 label: label,
-                value: dashboardWeightUnit.fromKg(latest.weightKg).truncated(to: 1).formattedOneDecimal,
+                // Review UI1-02: eingegebene Gewichte runden - 151 lbs liegen als 68,49 kg im Speicher.
+                value: dashboardWeightUnit.fromKg(latest.weightKg).rounded(toDecimals: 1).formattedOneDecimal,
                 unit: weightUnitRaw == "lbs" ? "lbs" : "kg",
                 delta: weeklyWeightDelta().map(dashboardWeightUnit.fromKg),
                 deltaUnit: weightUnitRaw == "lbs" ? "lbs" : "kg"
@@ -1176,7 +1177,7 @@ public struct DashboardView: View {
                             .annotation(position: .top, alignment: .leading) {
                                 Text(String(localized: String.LocalizationValue(goalLineKey), bundle: .module)
                                         .replacingOccurrences(of: "%@",
-                                                              with: goalDisplay.truncated(to: 1).formattedOneDecimal))
+                                                              with: goalDisplay.rounded(toDecimals: 1).formattedOneDecimal))
                                     .font(.caption2)
                                     .foregroundStyle(.green)
                             }
@@ -1192,7 +1193,7 @@ public struct DashboardView: View {
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                     HStack(spacing: 2) {
-                                        Text(point.weight.truncated(to: 1).formattedOneDecimal)
+                                        Text(point.weight.rounded(toDecimals: 1).formattedOneDecimal)
                                             .font(.caption.weight(.semibold))
                                         Text(weightUnitRaw == "lbs" ? "lbs" : "kg")
                                             .font(.caption2)
@@ -4044,7 +4045,7 @@ private struct MetricCard: View {
 
     private func deltaLabel(_ delta: Double, unit: String) -> some View {
         let prefix = delta > 0 ? "+" : (delta < 0 ? "" : "±")
-        let formatted = abs(delta).truncated(to: 1).formattedOneDecimal
+        let formatted = abs(delta).rounded(toDecimals: 1).formattedOneDecimal
         let arrow = delta > 0 ? "arrow.up" : (delta < 0 ? "arrow.down" : "minus")
         return HStack(spacing: 2) {
             Image(systemName: arrow)
