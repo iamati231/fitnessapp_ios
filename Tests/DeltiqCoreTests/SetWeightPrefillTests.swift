@@ -8,9 +8,10 @@ final class SetWeightPrefillTests: XCTestCase {
     private var beforeRestore: Date { restoredAt.addingTimeInterval(-86_400) }
     private var afterRestore: Date { restoredAt.addingTimeInterval(86_400) }
 
-    private func weight(planned: Double?, last: Double, loggedAt: Date? = nil, restored: Date? = nil) -> Double? {
-        SetWeightPrefill.weight(planned: planned, lastWeight: last,
-                                lastLoggedAt: loggedAt ?? beforeRestore, deloadRestoredAt: restored)
+    private func weight(planned: Double?, last: Double, loggedAt: Date? = nil, sessionStart: Date? = nil,
+                        restored: Date? = nil) -> Double? {
+        SetWeightPrefill.weight(planned: planned, lastWeight: last, lastLoggedAt: loggedAt ?? beforeRestore,
+                                lastSessionStartedAt: sessionStart, deloadRestoredAt: restored)
     }
 
     /// Absenz-Reduktion oder Korrektur nach unten von Hand.
@@ -31,6 +32,15 @@ final class SetWeightPrefillTests: XCTestCase {
     /// Ab dem ersten Satz nach dem Deload gilt wieder die normale Regel.
     func testLogAfterDeloadEndWinsAgain() {
         XCTAssertEqual(weight(planned: 100, last: 95, loggedAt: afterRestore, restored: restoredAt), 95)
+    }
+
+    /// Der Deload kann waehrend eines offenen Trainings enden. Bereits angezeigte Felder tragen dann noch das
+    /// Deload-Gewicht, deshalb zaehlt der Beginn der Einheit und nicht der Zeitpunkt des Satzes.
+    func testSetFromASessionStartedBeforeDeloadEndDoesNotPullThePlanDown() {
+        XCTAssertEqual(weight(planned: 100, last: 50, loggedAt: afterRestore, sessionStart: beforeRestore,
+                              restored: restoredAt), 100)
+        XCTAssertEqual(weight(planned: 100, last: 95, loggedAt: afterRestore, sessionStart: afterRestore,
+                              restored: restoredAt), 95)
     }
 
     func testPlanLoweredAfterDeloadStillWins() {

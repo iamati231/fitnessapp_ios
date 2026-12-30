@@ -1348,6 +1348,7 @@ struct SetRow: View {
                 planned: exercise.suggestedWeight,
                 lastWeight: previousLog.weight,
                 lastLoggedAt: previousLog.date,
+                lastSessionStartedAt: previousLog.session?.startTime,
                 deloadRestoredAt: exercise.deloadRestoredAt
             )
             reps = previousLog.reps
