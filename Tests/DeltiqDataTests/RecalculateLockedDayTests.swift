@@ -4,9 +4,9 @@ import SwiftData
 @testable import DeltiqData
 import DeltiqCore
 
-/// "Neu rechnen" laesst trainierte und geaenderte Tage stehen. Ordnet ein neuer Start-Check oder ein anderes Equipment die
-/// Woche anders (`PlanGenerator.spreadByHardness`), darf der stehen gebliebene Tag nicht ein zweites Mal erscheinen und
-/// kein anderer Tag dafuer verschwinden.
+/// "Neu rechnen" laesst trainierte und geaenderte Tage stehen. Stehen die Tage danach in anderer Reihenfolge - etwa weil
+/// der Plan aus der Zeit stammt, in der der Generator auch Split-Tage nach Haerte gemischt hat (vor Review GE1-08) -, darf
+/// der stehen gebliebene Tag nicht ein zweites Mal erscheinen und kein anderer Tag dafuer verschwinden.
 ///
 /// Wie jeder `DeltiqDataTests`-Test lokal nicht ausfuehrbar - die Apple CI ist das Orakel.
 @available(iOS 17.0, macOS 14.0, *)
@@ -46,14 +46,27 @@ final class RecalculateLockedDayTests: XCTestCase {
             .sorted { ($0.generatorSequenceIndex ?? 0) < ($1.generatorSequenceIndex ?? 0) }
     }
 
-    /// Zug "sehr niedrig": der Generator legt bei 4 Tagen Langhantel Ober, Unter, Unter, Ober statt Ober, Unter, Ober, Unter.
+    /// So liegt ein Plan vor, den der Generator noch gemischt hat: die Tage an den Plaetzen `a` und `b` sind vertauscht
+    /// und gelten als unberuehrt.
+    private func swapSlots(_ a: Int, _ b: Int, in plan: TrainingPlan) throws {
+        let days = generatorDays(of: plan)
+        let first = days[a], second = days[b]
+        (first.generatorSequenceIndex, second.generatorSequenceIndex) = (second.generatorSequenceIndex, first.generatorSequenceIndex)
+        (first.weekday, second.weekday) = (second.weekday, first.weekday)
+        first.generationFingerprint = first.currentContentFingerprint
+        second.generationFingerprint = second.currentContentFingerprint
+        try context.save()
+    }
+
+    /// Zug "sehr niedrig": aendert den Inhalt der Woche (mehr Zug).
     private let weakPull = BaselineBands(push: .high, legs: .high, pull: .veryLow, core: .high, cardio: .unknown)
 
-    /// Sperrt Tag 3 (`lock`), rechnet mit `weakPull` neu und prueft die ganze Woche.
+    /// Alte Reihenfolge Ober, Unter, Unter, Ober: sperrt Tag 3 (`lock`), rechnet mit `weakPull` neu und prueft die ganze Woche.
     private func assertNoDayRepeatedOrLost(
         lock: (TrainingDay) -> Void, file: StaticString = #filePath, line: UInt = #line
     ) throws {
         let plan = try buildPlan(days: 4)
+        try swapSlots(2, 3, in: plan)
         let stored = try XCTUnwrap(plan.generatorInput)
         let expected = PlanGenerator.generate(from: stored.refreshing(baselineBands: weakPull, experienceTrack: nil))
         let locked = generatorDays(of: plan)[2]
@@ -100,6 +113,7 @@ final class RecalculateLockedDayTests: XCTestCase {
     /// zeigen die freien Tage.
     func testASecondRecalculationStillFindsTheTrainedDay() throws {
         let plan = try buildPlan(days: 4)
+        try swapSlots(2, 3, in: plan)
         let original = try XCTUnwrap(plan.generatorInput)
         let reordered = PlanGenerator.generate(from: original.refreshing(baselineBands: weakPull, experienceTrack: nil))
         let trained = generatorDays(of: plan)[2]
@@ -118,9 +132,10 @@ final class RecalculateLockedDayTests: XCTestCase {
         XCTAssertEqual(Set(days.map(\.name)).count, days.count, "kein Tag doppelt: \(days.map(\.name))")
     }
 
-    /// Anderes Equipment ordnet den 5er-Split um: der trainierte Push-Tag darf kein zweites Mal entstehen.
+    /// Alte Reihenfolge und anderes Equipment: der trainierte Pull-Tag auf Platz 1 darf kein zweites Mal entstehen.
     func testATrainedDayIsNotRepeatedAfterAnEquipmentChange() throws {
         let plan = try buildPlan(days: 5)
+        try swapSlots(0, 1, in: plan)
         let stored = try XCTUnwrap(plan.generatorInput)
         let expected = PlanGenerator.generate(from: stored.withEquipmentProfile(dumbbellHome))
         let trained = generatorDays(of: plan)[0]
