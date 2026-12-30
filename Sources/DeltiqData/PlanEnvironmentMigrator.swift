@@ -552,13 +552,15 @@ public enum PlanEnvironmentMigrator {
         // Nur entlang der Ketten, die zurueckgeholt werden koennen: Zeilen aus Einheiten behalten ihren Verweis.
         for head in day.exercises where !head.isArchived || head.archivedByEnvironmentChange {
             var row = head
+            var above = [head]
             while let original = row.swappedFromOriginal {
                 if isSuperseded(original) {
                     row.swappedFromOriginal = nil
-                    // Den Supersatz hatte der Ersatz nur als Vertreter des Originals.
-                    if row.supersetId == original.supersetId { row.supersetId = nil }
+                    // Den Supersatz hatten die Ersatzzeilen nur als Vertreter des Originals, die ganze Kette.
+                    for member in above where member.supersetId == original.supersetId { member.supersetId = nil }
                 }
                 row = original
+                above.append(row)
             }
         }
         for row in day.exercises where row.archivedByEnvironmentChange && isSuperseded(row) {
