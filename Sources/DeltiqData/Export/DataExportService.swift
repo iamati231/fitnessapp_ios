@@ -755,7 +755,10 @@ public enum DataExportService {
             // Begruendung (Lauf-Coach-Plaene) fehlten im Backup — nach dem
             // Restore war die Pace weg, und weil sie im Tages-Fingerprint
             // steckt, ueberspringt "Neu rechnen" den Tag als editiert.
-            "target_pace_minutes_per_km", "coaching_rationale"
+            "target_pace_minutes_per_km", "coaching_rationale",
+            // Additive Spalte: Zeitpunkt des letzten Deload-Endes - ohne sie fuellte nach einem Restore wieder
+            // der Satz aus der Deload-Woche vor.
+            "deload_restored_at_utc"
         ])
         for e in items {
             // Imperatives Append statt großem Array-Literal — Swift's
@@ -803,6 +806,7 @@ public enum DataExportService {
             // Double-Beschreibung, 2 Stellen (Gewichts-Konvention) verschoeben ihn.
             row.append(CSVWriter.decimal(e.targetPaceMinutesPerKm, fractionDigits: 4))
             row.append(e.coachingRationale ?? "")
+            row.append(e.deloadRestoredAt.map { CSVWriter.iso8601($0) } ?? "")
             w.appendRow(row)
         }
         return w.data()

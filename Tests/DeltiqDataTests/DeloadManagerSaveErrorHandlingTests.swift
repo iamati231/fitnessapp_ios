@@ -77,5 +77,7 @@ final class DeloadManagerSaveErrorHandlingTests: XCTestCase {
                       "rollback must restore the still-reduced weight")
         XCTAssertTrue(catchBody.contains("deloadOriginalWeight = original.deloadOriginalWeight"),
                       "rollback must restore the snapshot flag it just cleared")
+        XCTAssertTrue(catchBody.contains("deloadRestoredAt = original.deloadRestoredAt"),
+                      "rollback must not leave a restore date behind")
     }
 }

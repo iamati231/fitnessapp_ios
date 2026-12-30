@@ -136,11 +136,32 @@ final class DataPortabilityRoundtripTests: XCTestCase {
                        "Deload-Original muss restauriert werden, nicht das halbierte Gewicht")
         XCTAssertNil(importedExercise?.deloadOriginalWeight,
                      "Import landet im sauberen Nicht-Deload-Zustand")
+        XCTAssertNotNil(importedExercise?.deloadRestoredAt,
+                        "das Zurueckstellen beim Import ist ein Deload-Ende: die Deload-Saetze duerfen nicht vorbelegen")
         let profile = try ctx.fetch(FetchDescriptor<UserBodyProfile>()).first
         XCTAssertEqual(profile?.firstName, "Test")
         let session = try ctx.fetch(FetchDescriptor<WorkoutSession>()).first
         XCTAssertEqual(session?.logs.count, 2)
         XCTAssertNotNil(session?.gear, "Gear-FK muss über die idMap resolven")
+    }
+
+    func testDeloadRestoreDateSurvivesRoundtrip() async throws {
+        let restoredAt = Date(timeIntervalSince1970: 1_750_100_000)
+        let source = try makeContainer()
+        try seed(source.mainContext)
+        let seeded = try source.mainContext.fetch(FetchDescriptor<Exercise>())
+        let exercise = try XCTUnwrap(seeded.first)
+        exercise.deloadOriginalWeight = nil
+        exercise.deloadRestoredAt = restoredAt
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly)
+
+        let imported = try target.mainContext.fetch(FetchDescriptor<Exercise>())
+        XCTAssertEqual(imported.first?.deloadRestoredAt, restoredAt)
     }
 
     func testReimportIntoSameStoreSkipsDuplicates() async throws {
