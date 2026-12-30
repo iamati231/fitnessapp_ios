@@ -180,6 +180,11 @@ public final class Exercise {
     /// Default nil → Lightweight-Migration für Bestand.
     public var deloadOriginalWeight: Double? = nil
 
+    /// Wann das Original zuletzt zurueckgestellt wurde (`DeloadManager.endDeload` oder der Import eines Backups aus
+    /// einer Deload-Woche). Aeltere Saetze koennen aus der Deload-Woche stammen und duerfen die Vorbelegung nicht
+    /// herunterziehen (`SetWeightPrefill`). Default nil → Lightweight-Migration fuer Bestand.
+    public var deloadRestoredAt: Date? = nil
+
     /// Superset-Gruppe. Uebungen mit der gleichen UUID werden im
     /// Workout abwechselnd ausgefuehrt (A1, B1, A2, B2 statt A1, A2, A3,
     /// B1, B2, B3). Plan-Editor setzt die UUID via Swipe-Action "Link"; nil

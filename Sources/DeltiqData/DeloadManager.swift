@@ -117,10 +117,16 @@ public enum DeloadManager {
             FetchDescriptor<Exercise>(predicate: #Predicate { $0.deloadOriginalWeight != nil })
         )
         guard !pending.isEmpty else { return 0 }
-        let originals = pending.map { (exercise: $0, suggestedWeight: $0.suggestedWeight, deloadOriginalWeight: $0.deloadOriginalWeight) }
+        let originals = pending.map {
+            (exercise: $0, suggestedWeight: $0.suggestedWeight, deloadOriginalWeight: $0.deloadOriginalWeight,
+             deloadRestoredAt: $0.deloadRestoredAt)
+        }
+        // Ohne den Zeitpunkt fuellte der naechste Satz weiter mit dem Deload-Gewicht vor (`SetWeightPrefill`).
+        let restoredAt = Date()
         for exercise in pending {
             exercise.suggestedWeight = exercise.deloadOriginalWeight
             exercise.deloadOriginalWeight = nil
+            exercise.deloadRestoredAt = restoredAt
         }
         do {
             try context.save()
@@ -131,6 +137,7 @@ public enum DeloadManager {
             for original in originals {
                 original.exercise.suggestedWeight = original.suggestedWeight
                 original.exercise.deloadOriginalWeight = original.deloadOriginalWeight
+                original.exercise.deloadRestoredAt = original.deloadRestoredAt
             }
             throw error
         }

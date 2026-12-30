@@ -1342,14 +1342,14 @@ struct SetRow: View {
             // Nutzer entscheidet selbst, ob er heute zulegt). Ein niedrigerer
             // Plan-Wert ist dagegen immer eine Absicht — Absenz-Deload,
             // Overreaching-Deload oder eine manuelle Korrektur nach unten.
-            let planned = exercise.suggestedWeight
-            if previousLog.weight > 0 {
-                weight = (planned.map { $0 < previousLog.weight } ?? false)
-                    ? planned
-                    : previousLog.weight
-            } else {
-                weight = planned
-            }
+            // Ausnahme: ein Satz aus der Zeit vor dem Deload-Ende drueckt den
+            // zurueckgestellten Plan-Wert nicht.
+            weight = SetWeightPrefill.weight(
+                planned: exercise.suggestedWeight,
+                lastWeight: previousLog.weight,
+                lastLoggedAt: previousLog.date,
+                deloadRestoredAt: exercise.deloadRestoredAt
+            )
             reps = previousLog.reps
             rir = previousLog.rir
             // DEL-058 Cardio init aus previousLog — Felder bleiben leer, der

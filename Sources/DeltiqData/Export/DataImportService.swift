@@ -1973,8 +1973,11 @@ public enum DataImportService {
             // hängen (kein Banner, kein Auto-Restore). Deshalb: Original
             // zurückschreiben, Snapshot leer lassen — der Import landet im
             // sauberen Nicht-Deload-Zustand.
+            e.deloadRestoredAt = row.date("deload_restored_at_utc")
             if let original = row.double("deload_original_weight"), original > 0 {
                 e.suggestedWeight = original
+                // Das ist ein Deload-Ende: die Saetze aus dem Backup duerfen nicht vorbelegen (`SetWeightPrefill`).
+                e.deloadRestoredAt = Date()
             }
             context.insert(e)
             if !exportID.isEmpty { idMap[exportID] = e }
