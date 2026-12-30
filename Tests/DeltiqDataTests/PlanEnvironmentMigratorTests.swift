@@ -967,6 +967,32 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(rows.map(\.name), ["Back Squat", "Plank", substitute.name, "Cable Crossover"])
     }
 
+    /// Beim Ersatz vom Ersatz verliert jede Zeile der Kette den Supersatz des Originals, auch die sichtbare.
+    func testReaddingTheOriginalTakesEveryReplacementOutOfItsSuperset() throws {
+        let plan = makePlan(exercises: [("Push-Up", .bodyweight), ("Back Squat", .barbell), ("Plank", .bodyweight)])
+        let day = try XCTUnwrap(plan.days.first)
+        link(day, "Push-Up", "Back Squat", "Plank")
+        for env in [EnvironmentType.homeGym, .noEquipment] {
+            _ = PlanEnvironmentMigrator.restoreOrMigrateAll(plans: [plan], toEnvironment: env, modelContext: context)
+            try context.save()
+        }
+        let visible = try XCTUnwrap(day.activeExercises.first {
+            $0.swappedFromOriginal?.swappedFromOriginal?.name == "Back Squat"
+        })
+        let between = try XCTUnwrap(visible.swappedFromOriginal)
+        let superset = try XCTUnwrap(visible.supersetId, "Vorbedingung: der sichtbare Ersatz steht im Supersatz")
+        context.insert(Exercise(name: "Back Squat", orderIndex: 3, equipment: .barbell, day: day))
+        try context.save()
+
+        PlanEnvironmentMigrator.retireSupersededCopies(in: day)
+
+        XCTAssertNil(between.swappedFromOriginal, "Vorbedingung: vom Original getrennt")
+        XCTAssertNil(between.supersetId)
+        XCTAssertNil(visible.supersetId)
+        let partners = day.exercises.filter { $0.name == "Push-Up" || $0.name == "Plank" }
+        XCTAssertEqual(partners.map(\.supersetId), [superset, superset])
+    }
+
     private func link(_ day: TrainingDay, _ names: String...) {
         let superset = UUID()
         for exercise in day.exercises where names.contains(exercise.name) { exercise.supersetId = superset }

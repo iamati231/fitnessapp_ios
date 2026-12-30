@@ -98,6 +98,29 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
         XCTAssertEqual(day.activeExercises.count, 1, "Die archivierte Original-Uebung darf nicht mehr als aktiv zaehlen")
     }
 
+    /// Review PL2-04: was der Nutzer an der Uebung eingestellt hat, wandert auf den Ersatz (wie beim Ortswechsel).
+    func testTheReplacementKeepsSupersetNotesAndProgressionSettings() throws {
+        let plan = makePlan(exercises: [(name: "Back Squat", repsMax: 12), (name: "Kettlebell Swing", repsMax: 12)])
+        let day = try XCTUnwrap(plan.days.first)
+        let original = try XCTUnwrap(day.exercises.first { $0.name == "Back Squat" })
+        let superset = UUID()
+        day.exercises.forEach { $0.supersetId = superset }
+        original.notes = "Langsam ablassen"
+        original.smartProgressionEnabled = false
+        original.progressionStep = 1.25
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil))
+
+        XCTAssertEqual(PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: context), 1)
+
+        let replacement = try XCTUnwrap(day.activeExercises.first { $0.swappedFromOriginal === original })
+        XCTAssertEqual(replacement.supersetId, superset)
+        XCTAssertEqual(replacement.notes, "Langsam ablassen")
+        XCTAssertFalse(replacement.smartProgressionEnabled)
+        XCTAssertEqual(replacement.progressionStep, 1.25)
+    }
+
     /// P3.3-Prinzip ("Vorschau und Instanziierung duerfen nie auseinander-
     /// laufen") uebertragen auf P5.1: `apply` darf AUSSCHLIESSLICH die in
     /// `draft.replacements` benannten Slots anfassen — jede andere Uebung
