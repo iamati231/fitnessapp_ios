@@ -224,6 +224,14 @@ public enum ProgressionApplicator {
             action = .hold
         }
 
+        // Ein Erfolg senkt den Vorschlag nie (`increaseWouldLower`) - dann gibt es nichts zu feiern. Im Fenster
+        // nach einer Absenz-Reduktion rechnet die Steigerung ohnehin vom Vorschlag.
+        if case .increaseWeight(let step) = action, gate.returnWindowStart == nil,
+           ProgressionEvaluator.increaseWouldLower(stored: exercise.suggestedWeight,
+                                                   lifted: lastLoggedWeight(in: exerciseLogs), step: step) {
+            action = .hold
+        }
+
         if case .deload(let step) = action {
             let liftedWeight = lastLoggedWeight(in: exerciseLogs) ?? 0
             if ProgressionEvaluator.weightAfterDeload(from: liftedWeight, step: step) == nil {

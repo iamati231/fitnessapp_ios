@@ -68,6 +68,14 @@ public enum ProgressionEvaluator {
         return reductionActive ? stored ?? lifted : lifted ?? stored
     }
 
+    /// Ein Erfolg senkt den Vorschlag nie. Liegt er schon ueber "gehoben + Schritt", wurde leichter trainiert als
+    /// vorgeschlagen (etwa direkt nach der Deload-Woche, in der die Satzfelder noch das Deload-Gewicht tragen).
+    /// Echt groesser: nach `apply` steht genau "gehoben + Schritt" da, und das Replay muss dasselbe sagen.
+    public static func increaseWouldLower(stored: Double?, lifted: Double?, step: Double) -> Bool {
+        guard let stored, let lifted, lifted > 0 else { return false }
+        return stored > lifted + step
+    }
+
     /// Das zuletzt gehobene Arbeitsgewicht: der schwerste Satz der juengsten Einheit, in der mit Gewicht trainiert
     /// wurde. `session` ist das Ende der Einheit.
     public static func latestLiftedWeight(_ logs: [(session: Date, weight: Double)]) -> Double? {

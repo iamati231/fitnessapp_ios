@@ -32,6 +32,19 @@ final class ProgressionBaseTests: XCTestCase {
         XCTAssertEqual(base(40, 0), 40)
         XCTAssertNil(base(nil, 0))
     }
+
+    /// Ein Erfolg senkt den Vorschlag nie: direkt nach der Deload-Woche tragen die Satzfelder noch das
+    /// Deload-Gewicht, und "gehoben + Schritt" wuerde den alten Vorschlag ueberschreiben.
+    func testASuccessBelowTheSuggestionWouldLowerIt() {
+        XCTAssertTrue(ProgressionEvaluator.increaseWouldLower(stored: 100, lifted: 50, step: 2.5))
+        XCTAssertTrue(ProgressionEvaluator.increaseWouldLower(stored: 80, lifted: 60, step: 2.5))
+        XCTAssertFalse(ProgressionEvaluator.increaseWouldLower(stored: 80, lifted: 80, step: 2.5))
+        XCTAssertFalse(ProgressionEvaluator.increaseWouldLower(stored: 80, lifted: 90, step: 2.5))
+        // Nach `apply` steht der neue Vorschlag da - das Replay darf die Steigerung nicht wegfiltern.
+        XCTAssertFalse(ProgressionEvaluator.increaseWouldLower(stored: 92.5, lifted: 90, step: 2.5))
+        XCTAssertFalse(ProgressionEvaluator.increaseWouldLower(stored: nil, lifted: 60, step: 2.5))
+        XCTAssertFalse(ProgressionEvaluator.increaseWouldLower(stored: 40, lifted: 0, step: 2.5))
+    }
 }
 
 /// Review GE2-01: ohne gespeicherten Vorschlag ist das zuletzt gehobene Gewicht die Basis einer Reduktion.

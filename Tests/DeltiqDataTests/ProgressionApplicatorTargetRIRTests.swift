@@ -347,7 +347,7 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
     func testTheNextSuggestionStartsFromTheLiftedWeight() throws {
         let cases: [(stored: Double, lifted: Double, reps: Int, rir: Float, expected: Double)] = [
             (50, 60, 8, 2, 62.5),   // Obergrenze geschafft, schwerer als vorgeschlagen
-            (80, 60, 8, 2, 62.5),   // Obergrenze geschafft, leichter als vorgeschlagen
+            (80, 60, 8, 2, 80),     // Obergrenze geschafft, leichter: ein Erfolg senkt nie
             (80, 60, 3, 0, 57.5),   // verfehlt, leichter
             (80, 90, 3, 0, 87.5),   // verfehlt, schwerer
             (50, 60, 6, 2, 60),     // gehalten, schwerer: sonst stuenden 50 vorausgefuellt
@@ -360,6 +360,28 @@ final class ProgressionApplicatorTargetRIRTests: XCTestCase {
             ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults())
             XCTAssertEqual(squat.suggestedWeight, c.expected, "\(c)")
         }
+    }
+
+    /// Direkt nach der Deload-Woche sind die Satzfelder noch mit dem Deload-Gewicht vorausgefuellt: ein Erfolg
+    /// damit darf den alten Vorschlag weder ueberschreiben noch als Steigerung gefeiert werden. Das Replay nach
+    /// `apply` sagt dasselbe wie `apply` selbst.
+    func testASuccessBelowTheSuggestionKeepsItAndReportsNothing() throws {
+        let scene = try makeScene()
+        let squat = try addExercise(scene, suggestedWeight: 100, targetRir: 2,
+                                    logs: sets(weight: 50, reps: 8, rir: 2))
+        XCTAssertTrue(ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults()).isEmpty)
+        XCTAssertTrue(ProgressionApplicator.evaluateOnly(for: scene.session, defaults: makeDefaults()).isEmpty)
+        XCTAssertEqual(squat.suggestedWeight, 100)
+    }
+
+    func testTheReplayStillReportsAnIncreaseAfterApply() throws {
+        let scene = try makeScene()
+        try addExercise(scene, suggestedWeight: 80, targetRir: 2, logs: sets(weight: 90, reps: 8, rir: 2))
+        ProgressionApplicator.apply(to: scene.session, in: scene.context, defaults: makeDefaults())
+        XCTAssertEqual(
+            ProgressionApplicator.evaluateOnly(for: scene.session, defaults: makeDefaults()).map(\.newSuggestedWeight),
+            [92.5]
+        )
     }
 
     func testInsideTheReturnWindowTheStoredSuggestionStaysTheBase() throws {
