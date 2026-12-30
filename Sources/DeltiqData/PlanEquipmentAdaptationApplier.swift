@@ -177,6 +177,11 @@ public enum PlanEquipmentAdaptationApplier {
                 day: day
             )
             newExercise.swappedFromOriginal = original
+            // Review PL2-04: was der Nutzer eingestellt hat, bleibt wie beim Ortswechsel. Die Rolle steckt schon im Spec.
+            newExercise.supersetId = original.supersetId
+            newExercise.notes = original.notes
+            newExercise.smartProgressionEnabled = original.smartProgressionEnabled
+            newExercise.progressionStep = original.progressionStep
             modelContext.insert(newExercise)
             appliedCount += 1
         }
