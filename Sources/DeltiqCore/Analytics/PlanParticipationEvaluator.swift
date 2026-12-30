@@ -312,6 +312,11 @@ public enum PlanParticipationEvaluator {
             dataGaps.append(.unattributableHistoryExcludedDueToMultipleActivePlans)
         }
 
+        // Heute ist erst faellig, wenn ein Ergebnis vorliegt: ein noch offenes Training ist nicht verpasst (Review AN2-01).
+        let lastDueDay = bestOutcomeByDay[periodEnd] != nil
+            ? periodEnd
+            : calendar.date(byAdding: .day, value: -1, to: periodEnd) ?? periodEnd
+
         let matchedOutcomes: [SessionOccurrence.Outcome]
         let extraOccurrenceCount: Int
         let plannedCount: Int
@@ -320,7 +325,7 @@ public enum PlanParticipationEvaluator {
         case .fixedWeekdays(let weekdays):
             var plannedDates: [Date] = []
             var cursor = periodStart
-            while cursor <= periodEnd {
+            while cursor <= lastDueDay {
                 let weekday = calendar.component(.weekday, from: cursor)
                 if weekdays.contains(weekday) {
                     plannedDates.append(cursor)
@@ -340,7 +345,7 @@ public enum PlanParticipationEvaluator {
             }
 
         case .flexibleWeeklyCadence(let sessionsPerWeek):
-            let elapsedDays = (calendar.dateComponents([.day], from: periodStart, to: periodEnd).day ?? 0) + 1
+            let elapsedDays = (calendar.dateComponents([.day], from: periodStart, to: lastDueDay).day ?? 0) + 1
             plannedCount = Int(floor(Double(elapsedDays) / 7.0 * Double(sessionsPerWeek)))
             countingRules.append(.flexibleWeeklyCadence(sessionsPerWeek: sessionsPerWeek))
 

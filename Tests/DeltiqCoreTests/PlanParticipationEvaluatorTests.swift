@@ -117,7 +117,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
             ],
             weekdays: [2, 4, 6]
         )
-        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 5)))
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 6)))
         XCTAssertEqual(summary.plannedCount, 3)
         XCTAssertEqual(summary.completedCount, 1, "zwei Sessions am selben Tag sind weiterhin nur EIN erfuellter Termin")
         XCTAssertEqual(summary.missedCount, 2, "Mittwoch und Freitag bleiben versaeumt, egal wie oft Montag trainiert wurde")
@@ -136,7 +136,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
             ],
             sessionsPerWeek: 2
         )
-        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 7)))
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 8)))
         XCTAssertEqual(summary.plannedCount, 2)
         XCTAssertEqual(summary.completedCount, 2, "Ueberschuss darf den Soll-Zaehler nicht sprengen")
         XCTAssertEqual(summary.extraOccurrenceCount, 2)
@@ -155,7 +155,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
             ],
             sessionsPerWeek: 3
         )
-        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 7)))
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 8)))
         XCTAssertEqual(summary.plannedCount, 3)
         XCTAssertEqual(summary.completedCount, 1)
         XCTAssertEqual(summary.missedCount, 2)
@@ -173,7 +173,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
             ],
             weekdays: [2, 4, 6]
         )
-        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 5)))
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 6)))
         XCTAssertEqual(summary.plannedCount, 3) // Mon, Wed, Fri faellig
         XCTAssertEqual(summary.completedCount, 0, "Training an Nicht-Plantagen erfuellt keinen Plantermin")
         XCTAssertEqual(summary.missedCount, 3)
@@ -194,7 +194,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
             sessionsPerWeek: 2
         )
         let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 5)))
-        // 5 Tage verstrichen (1.-5.1., inklusive) * 2/7 = 1.43 -> floor = 1.
+        // Der 5.1. ist noch offen: 4 Tage (1.-4.1.) * 2/7 = 1.14 -> floor = 1.
         XCTAssertEqual(summary.plannedCount, 1)
         XCTAssertEqual(summary.completedCount, 1)
         XCTAssertEqual(summary.extraOccurrenceCount, 1)
@@ -202,7 +202,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
 
     func testScheduleKindUsedReflectsTheInputKind() {
         let fixed = requireSummary(PlanParticipationEvaluator.evaluate(
-            fixedInput(activatedAt: d(1, 1), weekdays: [2, 4, 6]), asOf: d(1, 1)
+            fixedInput(activatedAt: d(1, 1), weekdays: [2, 4, 6]), asOf: d(1, 2)
         ))
         XCTAssertEqual(fixed.scheduleKindUsed, .fixedWeekdays([2, 4, 6]))
 
@@ -223,10 +223,35 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
         XCTAssertEqual(summary.missedCount, 1, "nur der bereits verstrichene Montag zaehlt als versaeumt")
     }
 
-    func testEvaluatingOnTheActivationDayItselfCountsThatDayIfDue() {
-        let input = fixedInput(activatedAt: d(1, 1), weekdays: [2, 4, 6]) // Monday is a plan day
-        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 1)))
-        XCTAssertEqual(summary.plannedCount, 1)
+    // Review AN2-01: der heutige Tag ist erst faellig, wenn fuer ihn ein Ergebnis vorliegt.
+
+    func testTodayCountsOnlyOnceItHasAnOutcome() {
+        let open = fixedInput(activatedAt: d(1, 1), weekdays: [2, 4, 6]) // Monday is a plan day
+        XCTAssertEqual(PlanParticipationEvaluator.evaluate(open, asOf: d(1, 1)),
+                       .notReliablyEvaluable(.noOpportunityDueYet))
+
+        let done = fixedInput(activatedAt: d(1, 1), occurrences: [occ(d(1, 1), .completed)], weekdays: [2, 4, 6])
+        XCTAssertEqual(requireSummary(PlanParticipationEvaluator.evaluate(done, asOf: d(1, 1))).plannedCount, 1)
+    }
+
+    func testReviewOnTheMorningOfATrainingDayDoesNotCountItAsMissed() {
+        // Montag/Donnerstag, vier Wochen spaeter am Montagmorgen; 22.1. und 25.1. wirklich ausgelassen.
+        let trained = [1, 4, 8, 11, 15, 18].map { occ(d(1, $0), .completed) }
+        let input = fixedInput(activatedAt: d(1, 1), occurrences: trained, weekdays: [2, 5])
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 29)))
+        XCTAssertEqual(summary.plannedCount, 8)
+        XCTAssertEqual(summary.missedCount, 2)
+    }
+
+    func testFlexibleCadenceDoesNotCountTodayUntilItHasAnOutcome() {
+        let input = flexibleInput(
+            activatedAt: d(1, 1),
+            occurrences: [occ(d(1, 2), .completed), occ(d(1, 4), .completed)],
+            sessionsPerWeek: 3
+        )
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 7)))
+        XCTAssertEqual(summary.plannedCount, 2)
+        XCTAssertEqual(summary.missedCount, 0)
     }
 
     // MARK: - Regel 6/8: unbekanntes activatedAt / unzureichende Datengrundlage
@@ -279,7 +304,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
             ],
             weekdays: [2, 4, 6]
         )
-        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 1)))
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 2)))
         XCTAssertEqual(summary.completedCount, 0, "Sessions ausserhalb [periodStart, periodEnd] zaehlen nicht mit")
     }
 
@@ -384,8 +409,8 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
             occurrences: [occ(d(1, 2), .completed), occ(d(1, 3), .completed)],
             sessionsPerWeek: 5
         )
-        let summaryA = requireSummary(PlanParticipationEvaluator.evaluate(planA, asOf: d(1, 5)))
-        let summaryB = requireSummary(PlanParticipationEvaluator.evaluate(planB, asOf: d(1, 5)))
+        let summaryA = requireSummary(PlanParticipationEvaluator.evaluate(planA, asOf: d(1, 6)))
+        let summaryB = requireSummary(PlanParticipationEvaluator.evaluate(planB, asOf: d(1, 6)))
 
         XCTAssertEqual(summaryA.scheduleKindUsed, .fixedWeekdays([2, 4, 6]))
         XCTAssertEqual(summaryA.completedCount, 1)
