@@ -13,6 +13,7 @@
 // Original-Gewichte — DEL-208), `isResetting` (Crash-Gate).
 
 import Foundation
+import DeltiqCore
 
 public enum SettingsPortability {
 
@@ -55,6 +56,7 @@ public enum SettingsPortability {
         ("dashboard.compoundChartRange",      .string),
         ("dashboard.cardioChartRange",        .string),
         ("dashboard.volumeChartRange",        .string),
+        (DeletedHealthWorkouts.defaultsKey,   .string),  // geloeschte Health-Importe, vereinigt
     ]
 
     /// Sammelt die vorhandenen Whitelist-Settings als (key, value)-Paare.
@@ -102,7 +104,11 @@ public enum SettingsPortability {
                 guard let value = Int(row.value) else { skipped += 1; continue }
                 defaults.set(value, forKey: row.key)
             case .string:
-                defaults.set(row.value, forKey: row.key)
+                if row.key == DeletedHealthWorkouts.defaultsKey {
+                    DeletedHealthWorkouts.merge(row.value, into: defaults)
+                } else {
+                    defaults.set(row.value, forKey: row.key)
+                }
             }
             applied += 1
         }

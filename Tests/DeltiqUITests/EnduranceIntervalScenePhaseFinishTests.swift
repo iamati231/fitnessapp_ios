@@ -72,4 +72,34 @@ final class EnduranceIntervalScenePhaseFinishTests: XCTestCase {
             "checkPhaseElapsed() should be called close to the scenePhase handler's own guard newPhase == .active"
         )
     }
+
+    // MARK: - Review TR1-01: verstrichene Abschnitte nachholen
+
+    private func section(from start: String, to end: String) throws -> String {
+        let cleaned = Self.stripLineComments(try source)
+        let first = try XCTUnwrap(cleaned.range(of: start), start)
+        let last = try XCTUnwrap(cleaned.range(of: end, range: first.upperBound..<cleaned.endIndex), end)
+        return String(cleaned[first.lowerBound..<last.lowerBound])
+    }
+
+    func testElapsedPhasesAreAllCaughtUpFromThePreviousEnd() throws {
+        let check = try section(from: "private func checkPhaseElapsed() {", to: "private func startBackground()")
+        XCTAssertTrue(check.contains("while !isFinished, let end = phaseEndDate, end <= Date()"),
+                      "nach gesperrtem Bildschirm muessen alle abgelaufenen Abschnitte nachgeholt werden")
+        XCTAssertTrue(check.contains("advancePhase(skipped: false, endedAt: end)"))
+
+        let begin = try section(from: "private func beginPhase(", to: "private func advancePhase(")
+        XCTAssertFalse(begin.contains("Date().addingTimeInterval"), "ein neuer Abschnitt beginnt am Ende des vorigen")
+        XCTAssertEqual(begin.components(separatedBy: "anchor.addingTimeInterval").count - 1, 4)
+    }
+
+    func testStaleChangesStaySilentAndTheWorkoutEndsAtThePlannedTime() throws {
+        let begin = try section(from: "private func beginPhase(", to: "private func advancePhase(")
+        let fresh = try XCTUnwrap(begin.range(of: "if Date().timeIntervalSince(anchor) <= 2 {"))
+        let sound = try XCTUnwrap(begin.range(of: "TimerSoundPlayer.shared.playLong()"))
+        XCTAssertLessThan(fresh.lowerBound, sound.lowerBound)
+
+        let code = Self.stripLineComments(try source)
+        XCTAssertTrue(code.contains("endTime: finishedAt ?? Date()"))
+    }
 }

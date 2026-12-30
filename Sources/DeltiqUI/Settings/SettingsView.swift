@@ -450,6 +450,8 @@ public struct SettingsView: View {
                     AbsenceDeload.lastAppliedKey, AbsenceDeload.suppressedUntilGapKey,
                     AbsenceDeload.declaredPauseKey,
                     WorkoutPauseStore.defaultsKey,
+                    // Nach dem Zuruecksetzen ist der Bestand leer: Der Health-Import darf alles wieder holen.
+                    DeletedHealthWorkouts.defaultsKey,
                     AppTourStatus.initialInvitationHandledKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }

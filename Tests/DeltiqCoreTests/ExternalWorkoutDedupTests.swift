@@ -104,4 +104,43 @@ final class ExternalWorkoutDedupTests: XCTestCase {
             existingWindows: [(start: minutes(20), end: minutes(80))]
         ))
     }
+
+    // MARK: Review TR3-03 - offene Einheiten
+
+    func testRunRecordedDuringAnOpenSessionCountsAsExisting() {
+        let start = Date(timeIntervalSince1970: 1_750_000_000)
+        let window = ExternalWorkoutDedup.openSessionWindow(start: start, now: start.addingTimeInterval(3600))
+
+        XCTAssertTrue(ExternalWorkoutDedup.overlapsExisting(
+            sampleStart: start.addingTimeInterval(60), sampleEnd: start.addingTimeInterval(1800),
+            existingWindows: [window]))
+    }
+
+    func testForgottenOpenSessionDoesNotSwallowLaterRuns() {
+        let start = Date(timeIntervalSince1970: 1_750_000_000)
+        let nextDay = start.addingTimeInterval(24 * 3600)
+        let window = ExternalWorkoutDedup.openSessionWindow(start: start, now: nextDay.addingTimeInterval(3600))
+
+        XCTAssertFalse(ExternalWorkoutDedup.overlapsExisting(
+            sampleStart: nextDay, sampleEnd: nextDay.addingTimeInterval(1800), existingWindows: [window]))
+    }
+
+
+    // MARK: Review TR3-02 - zweite App, derselbe Lauf
+
+    func testSecondCopyOfADeletedRunStaysOut() {
+        let start = Date(timeIntervalSince1970: 1_750_000_000)
+        let samples = [
+            (id: "A", start: start, end: start.addingTimeInterval(1800)),
+            (id: "B", start: start.addingTimeInterval(30), end: start.addingTimeInterval(1790)),
+            (id: "C", start: start.addingTimeInterval(4 * 3600), end: start.addingTimeInterval(5 * 3600))
+        ]
+        let windows = ExternalWorkoutDedup.deletedWindows(among: samples, deletedIDs: ["A"])
+
+        XCTAssertTrue(ExternalWorkoutDedup.overlapsExisting(
+            sampleStart: samples[1].start, sampleEnd: samples[1].end, existingWindows: windows))
+        XCTAssertFalse(ExternalWorkoutDedup.overlapsExisting(
+            sampleStart: samples[2].start, sampleEnd: samples[2].end, existingWindows: windows))
+    }
+
 }

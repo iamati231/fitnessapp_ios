@@ -104,6 +104,17 @@ final class SettingsPortabilityTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "weight_unit"), "kg")
     }
 
+    /// Review TR3-02: die Liste geloeschter Health-Importe reist mit und wird beim Einspielen vereinigt.
+    func testDeletedHealthWorkoutsAreMergedOnApply() {
+        DeletedHealthWorkouts.remember("after-backup", in: defaults)
+
+        let result = SettingsPortability.apply(
+            [(DeletedHealthWorkouts.defaultsKey, "in-backup-1,in-backup-2")], to: defaults)
+
+        XCTAssertEqual(result.applied, 1)
+        XCTAssertEqual(DeletedHealthWorkouts.all(in: defaults), ["after-backup", "in-backup-1", "in-backup-2"])
+    }
+
     func testMalformedValuesAreSkipped() {
         let result = SettingsPortability.apply([
             ("pref_water_reminder", "banana"),       // kein Bool

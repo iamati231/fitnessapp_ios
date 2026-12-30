@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
+import Combine
 import DeltiqCore
 import DeltiqData
 import DeltiqAI
@@ -72,6 +73,9 @@ public struct NutritionDayView: View {
     private var catalogEntries: [FoodCatalogEntry]
 
     @State private var selectedDate: Date = Date()
+    /// Wann die App zuletzt "heute" gesehen hat - steht die Auswahl darauf, geht sie mit dem Tageswechsel mit.
+    @State private var lastSeen: Date = Date()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showingAddMeal = false
     @State private var showingGoals = false
     @State private var editingMeal: MealEntry?
@@ -109,7 +113,7 @@ public struct NutritionDayView: View {
                         accessibilityLabel: String(localized: "nutrition.day.addMeal.button", bundle: .module)
                     ) {
                         if isTabRoot {
-                            navigation.nutritionPath.append(AddMealRoute.addMeal(date: selectedDate, mealType: .suggested(for: selectedDate)))
+                            appendAddMeal()
                         } else {
                             showingAddMeal = true
                         }
@@ -172,7 +176,15 @@ public struct NutritionDayView: View {
         .onAppear {
             if isTabRoot {
                 selectedDate = Date()
+                lastSeen = Date()
             }
+        }
+        // Ueber Nacht offen: ohne das bliebe die Ansicht auf gestern und "+" buchte dorthin (Review AN1-01).
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { followToday() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            followToday()
         }
         // Task F: re-generates only when the underlying facts actually
         // change (not on every re-render) — `.task(id:)` also cancels any
@@ -182,7 +194,7 @@ public struct NutritionDayView: View {
             await loadInsight()
         }
         .sheet(isPresented: $showingAddMeal) {
-            AddMealView(date: selectedDate)
+            AddMealView(date: SelectedDay.moment(on: selectedDate, at: Date()))
         }
         .sheet(isPresented: $showingGoals) {
             NutritionGoalsView()
@@ -417,7 +429,7 @@ public struct NutritionDayView: View {
             ctaTitle: "nutrition.day.addMeal.button",
             ctaAction: {
                 if isTabRoot {
-                    navigation.nutritionPath.append(AddMealRoute.addMeal(date: selectedDate, mealType: .suggested(for: selectedDate)))
+                    appendAddMeal()
                 } else {
                     showingAddMeal = true
                 }
@@ -672,6 +684,18 @@ public struct NutritionDayView: View {
     }
 
     // MARK: Actions
+
+    /// "+" auf dem Tab: der gewaehlte Tag mit der Uhrzeit von jetzt, nicht der von frueher.
+    private func appendAddMeal() {
+        let date = SelectedDay.moment(on: selectedDate, at: Date())
+        navigation.nutritionPath.append(AddMealRoute.addMeal(date: date, mealType: .suggested(for: date)))
+    }
+
+    private func followToday() {
+        let now = Date()
+        selectedDate = SelectedDay.followingToday(selectedDate, lastSeen: lastSeen, now: now)
+        lastSeen = now
+    }
 
     private func changeDay(by offset: Int) {
         guard let newDate = Calendar.current.date(byAdding: .day, value: offset, to: selectedDate) else { return }
