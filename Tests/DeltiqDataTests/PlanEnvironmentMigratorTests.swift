@@ -184,6 +184,33 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertEqual(result.kept, 0)
     }
 
+    /// Review PL2-01: der Ersatz behaelt, was der Nutzer an der Uebung eingestellt hat (Rolle, Supersatz, Progression).
+    /// Muskel und Belastungswerte kommen aus dem Katalog der NEUEN Uebung.
+    func testTheReplacementKeepsRoleSupersetAndProgressionSettings() throws {
+        let plan = makePlan(exercises: [("Bench Press", nil)])
+        let day = try XCTUnwrap(plan.days.first)
+        let original = try XCTUnwrap(day.exercises.first)
+        let superset = UUID()
+        original.role = .warmup
+        original.supersetId = superset
+        original.smartProgressionEnabled = false
+        original.progressionStep = 1.25
+
+        PlanEnvironmentMigrator.migrate(plan: plan, toEnvironment: .homeGym, modelContext: context)
+
+        let replacement = try XCTUnwrap(day.activeExercises.first)
+        XCTAssertNotEqual(replacement.name, "Bench Press", "es wurde getauscht")
+        XCTAssertEqual(replacement.role, .warmup)
+        XCTAssertEqual(replacement.supersetId, superset)
+        XCTAssertFalse(replacement.smartProgressionEnabled)
+        XCTAssertEqual(replacement.progressionStep, 1.25)
+        let catalog = try XCTUnwrap(ExerciseLibraryData.byName[replacement.name])
+        XCTAssertEqual(replacement.primaryMuscle, catalog.primaryMuscle)
+        XCTAssertEqual(replacement.isCompound, catalog.isSystemCompound)
+        XCTAssertEqual(replacement.systemicFatigueFactor, catalog.systemicFatigueFactor)
+        XCTAssertEqual(replacement.recoveryClass, catalog.recoveryClass)
+    }
+
     /// Cardio-Geraet -> Outdoor-Cardio: Cardio-Flag, Sportart und Ziele wandern mit (vorher war `isCardio` immer false).
     func testCardioMachineSwapKeepsCardioFlagsAndTargets() throws {
         let plan = makePlan(exercises: [("Treadmill", nil)])

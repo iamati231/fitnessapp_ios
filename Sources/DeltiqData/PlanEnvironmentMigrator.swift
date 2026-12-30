@@ -148,8 +148,22 @@ public enum PlanEnvironmentMigrator {
                             isTimeBased: altSpec.isTimeBased,
                             isArchived: false,
                             swappedFromOriginal: exercise,
+                            // Review PL2-01: was der Nutzer eingestellt hat, bleibt; was zur neuen Uebung gehoert,
+                            // kommt aus dem Katalog.
+                            smartProgressionEnabled: exercise.smartProgressionEnabled,
+                            progressionStep: exercise.progressionStep,
+                            isCompound: altSpec.isSystemCompound,
                             targetDistanceKm: altSpec.isCardio ? exercise.targetDistanceKm : nil,
                             targetDurationMinutes: altSpec.isCardio ? exercise.targetDurationMinutes : nil,
+                            supersetId: exercise.supersetId,
+                            role: exercise.role,
+                            systemicFatigueFactor: altSpec.systemicFatigueFactor,
+                            localMuscleDamageFactor: altSpec.localMuscleDamageFactor,
+                            cnsDemandFactor: altSpec.cnsDemandFactor,
+                            axialLoadFactor: altSpec.axialLoadFactor,
+                            technicalComplexityFactor: altSpec.technicalComplexityFactor,
+                            recoveryClass: altSpec.recoveryClass,
+                            primaryMuscle: altSpec.primaryMuscle,
                             day: day
                         )
                         newExercise.enduranceSportKind = altSpec.enduranceSportKind
