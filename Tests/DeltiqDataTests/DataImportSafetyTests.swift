@@ -316,17 +316,18 @@ final class DataImportSafetyTests: XCTestCase {
 
     func testRestoreReconnectsCatalogExercisesToTheIDsOfThisInstall() async throws {
         let source = try makeContainer()
-        let oldSquat = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        // Der Katalogname: alte Namen schreibt der Import selbst um.
+        let oldSquat = ExerciseTemplate(name: "Back Squat", equipment: .barbell, primaryMuscle: .quads)
         source.mainContext.insert(oldSquat)
         let log = ExerciseLog(setIndex: 0, weight: 100, reps: 5, rir: 2)
-        log.exerciseNameSnapshot = "Kniebeuge"
+        log.exerciseNameSnapshot = "Back Squat"
         log.exerciseTemplateIDSnapshot = oldSquat.id
         source.mainContext.insert(log)
         try source.mainContext.save()
         let zip = try DataExportService.makeExport(context: source.mainContext).data
 
         let target = try makeContainer()
-        let newSquat = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        let newSquat = ExerciseTemplate(name: "Back Squat", equipment: .barbell, primaryMuscle: .quads)
         target.mainContext.insert(newSquat)
         try target.mainContext.save()
 
@@ -335,6 +336,42 @@ final class DataImportSafetyTests: XCTestCase {
 
         let restored = try XCTUnwrap(target.mainContext.fetch(FetchDescriptor<ExerciseLog>()).first)
         XCTAssertEqual(restored.exerciseTemplateIDSnapshot, newSquat.id)
+    }
+
+    func testOpenWorkoutKeepsItsRowsWhenTheCatalogIDsChange() async throws {
+        let source = try makeContainer()
+        let context = source.mainContext
+        let oldSquat = ExerciseTemplate(name: "Back Squat", equipment: .barbell, primaryMuscle: .quads)
+        context.insert(oldSquat)
+        let plan = TrainingPlan(name: "Beine", programType: "custom", isActive: true)
+        context.insert(plan)
+        let day = TrainingDay(name: "Beine", weekday: 2, type: .legs, plan: plan)
+        context.insert(day)
+        context.insert(Exercise(
+            name: "Back Squat", exerciseTemplateID: oldSquat.id, sets: 3, orderIndex: 0, day: day))
+        let session = WorkoutSession(startTime: Date(), endTime: Date(), isCompleted: false, day: day)
+        context.insert(session)
+        try context.save()
+        XCTAssertTrue(TrainingDayContentSnapshotWriter.capture(for: session, in: context))
+        let zip = try DataExportService.makeExport(context: context).data
+
+        let target = try makeContainer()
+        let newSquat = ExerciseTemplate(name: "Back Squat", equipment: .barbell, primaryMuscle: .quads)
+        target.mainContext.insert(newSquat)
+        try target.mainContext.save()
+
+        _ = try await DataImportService.performImport(
+            zipData: zip, context: target.mainContext, strategy: .replace)
+
+        let restored = try XCTUnwrap(target.mainContext.fetch(FetchDescriptor<WorkoutSession>()).first)
+        let restoredDay = try XCTUnwrap(restored.day)
+        guard case .available(let snapshot) = restored.contentSnapshotState else {
+            return XCTFail("der gespeicherte Stand muss lesbar bleiben")
+        }
+        let rows = SessionContentResolver.resolve(
+            snapshot: snapshot,
+            liveExercises: SessionContentResolver.liveExercises(for: restoredDay, snapshot: snapshot))
+        XCTAssertEqual(rows.first?.exercise?.exerciseTemplateID, newSquat.id)
     }
 }
 #endif

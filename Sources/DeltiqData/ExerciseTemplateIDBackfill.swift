@@ -1,6 +1,7 @@
 #if canImport(SwiftData)
 import Foundation
 import SwiftData
+import DeltiqCore
 
 /// One-Shot-Migration, die Bestands-
 /// `Exercise`/`ExerciseLog`/`PersonalRecordEntry`-Zeilen rueckwirkend mit der
@@ -102,9 +103,19 @@ public enum ExerciseTemplateIDBackfill {
         }
 
         var fixed = 0
+        // Was sich an den Planzeilen aendert; offene Einheiten ziehen am Ende ihren Stand nach.
+        var rowChanges: [(day: TrainingDay, change: TrainingDayContentSnapshot.TemplateIDChange)] = []
 
         let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
         for ex in exercises {
+            let before = ex.exerciseTemplateID
+            defer {
+                if ex.exerciseTemplateID != before, let day = ex.day {
+                    let change = TrainingDayContentSnapshot.TemplateIDChange(
+                        orderIndex: ex.orderIndex, name: ex.name, old: before, new: ex.exerciseTemplateID)
+                    rowChanges.append((day: day, change: change))
+                }
+            }
             if let current = ex.exerciseTemplateID, !isConsistent(id: current) {
                 ex.exerciseTemplateID = nil
             }
@@ -148,7 +159,28 @@ public enum ExerciseTemplateIDBackfill {
             fixed += 1
         }
 
+        updateOpenSessionSnapshots(rowChanges, in: context)
         return fixed
+    }
+
+    /// Offene Einheiten finden nach einem Backup-Restore (neue Kennungen) ihre Planzeilen ueber Vorlagen-ID, Platz und
+    /// Name wieder (`SessionContentResolver`): ihr gespeicherter Stand folgt den neuen Verweisen. Nutzt nur Beziehungen
+    /// zur Einzahl-Seite, damit es auch vor dem Speichern eines Imports greift.
+    private static func updateOpenSessionSnapshots(
+        _ rowChanges: [(day: TrainingDay, change: TrainingDayContentSnapshot.TemplateIDChange)],
+        in context: ModelContext
+    ) {
+        guard !rowChanges.isEmpty else { return }
+        // Im Speicher gefiltert: die Einheiten eines laufenden Imports sind noch nicht gespeichert.
+        let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
+        for session in sessions where !session.isCompleted {
+            guard case .available(let snapshot) = session.contentSnapshotState, let day = session.liveDay,
+                  let json = snapshot
+                      .relinkingTemplateIDs(rowChanges.filter { $0.day === day }.map { $0.change })?
+                      .encodedJSON()
+            else { continue }
+            session.contentSnapshotJSON = json
+        }
     }
 
     /// Absicherung gegen ein von SwiftData nicht

@@ -51,7 +51,7 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
         /// identisch zu `Exercise.exerciseTemplateID`/
         /// `ExerciseLog.exerciseTemplateIDSnapshot`. `nil` nur bei
         /// Alt-Einträgen ohne Vorlagen-Zuordnung.
-        public let exerciseTemplateID: UUID?
+        public internal(set) var exerciseTemplateID: UUID?
         /// = `Exercise.name` zum Aufnahmezeitpunkt (System-/DE-Anker, nie
         /// direkt anzuzeigen — siehe `nameSnapshot`-Konvention bei
         /// `ExerciseLog`).
@@ -195,6 +195,40 @@ public struct TrainingDayContentSnapshot: Codable, Sendable, Equatable {
         self.enduranceRestDurationSeconds = enduranceRestDurationSeconds
         self.enduranceSportKind = enduranceSportKind
         self.exercises = exercises
+    }
+
+    /// Ein Verweis einer Planzeile, den `ExerciseTemplateIDBackfill.relink` umgeschrieben hat.
+    public struct TemplateIDChange: Sendable, Equatable {
+        public let orderIndex: Int
+        public let name: String
+        public let old: UUID?
+        public let new: UUID?
+
+        public init(orderIndex: Int, name: String, old: UUID?, new: UUID?) {
+            self.orderIndex = orderIndex
+            self.name = name
+            self.old = old
+            self.new = new
+        }
+    }
+
+    /// Kopie, deren Eintraege den neuen Verweisen folgen; `nil`, wenn keiner betroffen ist. Ohne das faende eine offene
+    /// Einheit nach einem Backup-Restore (neue Kennungen) ihre Planzeilen nicht mehr: `SessionContentResolver` sucht
+    /// dann ueber Vorlagen-ID, Platz und Name.
+    public func relinkingTemplateIDs(_ changes: [TemplateIDChange]) -> TrainingDayContentSnapshot? {
+        var changed = false
+        let updated = exercises.map { entry in
+            guard let change = changes.first(where: {
+                $0.orderIndex == entry.orderIndex && $0.old == entry.exerciseTemplateID
+                    && ExerciseLegacyNames.canonicalName(for: $0.name)
+                        == ExerciseLegacyNames.canonicalName(for: entry.nameSnapshot)
+            }) else { return entry }
+            changed = true
+            var copy = entry
+            copy.exerciseTemplateID = change.new
+            return copy
+        }
+        return changed ? withExercises(updated) : nil
     }
 
     /// Index in `exercises` des Eintrags zu einer Live-Übung, wie `SessionContentResolver`: erst die
