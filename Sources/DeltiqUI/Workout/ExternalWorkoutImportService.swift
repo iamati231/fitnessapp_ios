@@ -45,7 +45,8 @@ public enum ExternalWorkoutImportService {
             predicate: #Predicate<WorkoutSession> { $0.isCompleted == true && $0.isRestDay == false }
         ))) ?? []
 
-        var knownUUIDs = Set(existing.compactMap(\.healthKitSampleUUID))
+        // Geloeschte gelten als bekannt, sonst kaemen sie bei jedem Start wieder (Review TR3-02).
+        var knownUUIDs = Set(existing.compactMap(\.healthKitSampleUUID)).union(DeletedHealthWorkouts.all())
         var sessionsByUUID: [String: WorkoutSession] = [:]
         for session in existing {
             if let uuid = session.healthKitSampleUUID, sessionsByUUID[uuid] == nil {
@@ -60,6 +61,13 @@ public enum ExternalWorkoutImportService {
         // Overlap-Check saehe fuer das zweite Sample immer noch nur den
         // DB-Stand von vor dem Sync, nicht die Session aus dem ersten Sample.
         var existingWindows = existing.map { (start: $0.startTime, end: $0.endTime) }
+        // Auch offene Einheiten zaehlen (Review TR3-03). Uebersprungenes kommt beim naechsten Lauf wieder zur Pruefung,
+        // wird also importiert, falls die offene Einheit verworfen wird.
+        let open = (try? context.fetch(FetchDescriptor<WorkoutSession>(
+            predicate: #Predicate<WorkoutSession> { $0.isCompleted == false && $0.isRestDay == false }
+        ))) ?? []
+        let now = Date()
+        existingWindows += open.map { ExternalWorkoutDedup.openSessionWindow(start: $0.startTime, now: now) }
 
         for sample in samples {
             guard !knownUUIDs.contains(sample.hkUUID) else {

@@ -29,4 +29,14 @@ public enum ExternalWorkoutDedup {
         }
         return false
     }
+
+    /// Laengste Zeit, die eine offene Einheit beim Abgleich abdeckt. Ohne Grenze verschluckte eine liegen gebliebene
+    /// Einheit jeden spaeteren Import.
+    public static let maxOpenSessionDuration: TimeInterval = 6 * 3600
+
+    /// Zeitfenster einer noch offenen Einheit (App waehrend des Laufs beendet, Review TR3-03).
+    public static func openSessionWindow(start: Date, now: Date) -> (start: Date, end: Date) {
+        (start: start, end: min(max(start, now), start.addingTimeInterval(maxOpenSessionDuration)))
+    }
+
 }
