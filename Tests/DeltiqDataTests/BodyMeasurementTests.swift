@@ -203,5 +203,44 @@ final class BodyMeasurementTests: XCTestCase {
         XCTAssertEqual(negative.ageYearsAtMeasurement, 0)
         XCTAssertEqual(negative.bmr, plausible.bmr)
     }
+
+    // MARK: - applyEdit (Review UI1-01)
+
+    func testEditingAWeightOnlyRowKeepsEnteredCircumferences() throws {
+        let container = try makeContainer()
+        let row = BodyMeasurement.makeWeightOnly(ageYears: 30, weightKg: 80, heightCm: 180, profile: .male)
+        container.mainContext.insert(row)
+
+        row.applyEdit(
+            weightKg: 79, heightCm: 180, profile: .male,
+            neckCm: nil, waistCm: nil, hipCm: nil, shoulderCm: nil, chestCm: 101, calfCm: nil,
+            upperArmCm: 36, upperArmChanged: true, thighCm: nil, thighChanged: false
+        )
+
+        XCTAssertEqual(row.weightKg, 79)
+        XCTAssertEqual(row.chestCm, 101)
+        XCTAssertEqual(row.upperArmCm, 36)
+        XCTAssertNil(row.fatFreeMassKg, "Ohne Hals und Taille bleibt die Koerperzusammensetzung leer")
+        XCTAssertNotNil(row.bmi)
+    }
+
+    func testEditingKeepsSideValuesUntilTheCombinedValueChanges() throws {
+        let container = try makeContainer()
+        let row = BodyMeasurement.makeWeightOnly(ageYears: 30, weightKg: 80, heightCm: 180, profile: .male)
+        row.upperArmLeftCm = 35
+        row.upperArmRightCm = 37
+        container.mainContext.insert(row)
+
+        row.applyEdit(
+            weightKg: 80, heightCm: 180, profile: .male,
+            neckCm: 38, waistCm: 84, hipCm: nil, shoulderCm: nil, chestCm: nil, calfCm: nil,
+            upperArmCm: 36, upperArmChanged: false, thighCm: nil, thighChanged: false
+        )
+
+        XCTAssertEqual(row.upperArmLeftCm, 35)
+        XCTAssertEqual(row.upperArmRightCm, 37)
+        XCTAssertNil(row.upperArmCm, "Der Mittelwert darf die Seiten-Werte nicht maskieren")
+        XCTAssertNotNil(row.navyBodyFatPct)
+    }
 }
 #endif

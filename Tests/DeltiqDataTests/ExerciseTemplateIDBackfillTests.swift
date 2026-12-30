@@ -1,14 +1,10 @@
-﻿#if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
+﻿#if canImport(SwiftData)
 import XCTest
 import SwiftData
 import DeltiqCore
-import DeltiqData
-import DeltiqUI
+@testable import DeltiqData
 
-/// Settings-Epic Phase 6 (EXLIB-07/09): `ExerciseTemplateIDBackfill` lebt in
-/// `DeltiqUI` (gleicher Ort wie das Vorbild `ExerciseNameBackfill`,
-/// gleicher Aufruf-Ort `RootView`), deshalb liegt dieser Test hier und nicht
-/// in `DeltiqDataTests` — er braucht beide Module.
+/// Settings-Epic Phase 6 (EXLIB-07/09): `ExerciseTemplateIDBackfill`.
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
 final class ExerciseTemplateIDBackfillTests: XCTestCase {
@@ -242,6 +238,24 @@ final class ExerciseTemplateIDBackfillTests: XCTestCase {
         XCTAssertEqual(fixedSecondRun, 0, "nach gesetztem Flag muss der Lauf sofort ueberspringen, ohne zu fetchen")
         XCTAssertNil(secondExercise.exerciseTemplateID,
                      "darf eine neue, verknuepfbare Zeile nicht mehr anfassen, wenn das Flag schon gesetzt ist")
+    }
+
+    /// Review DA-01: traegt die Planzeile einen eigenen Namen, steht der im Log; dann zaehlt die Vorlage der Zeile.
+    func testRelinkUsesTheRowsTemplateForLogsStoredUnderItsCustomName() throws {
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let squat = ExerciseTemplate(name: "Kniebeuge", equipment: .barbell, primaryMuscle: .quads)
+        ctx.insert(squat)
+        let row = Exercise(name: "Kniebeuge", exerciseTemplateID: UUID(), customName: "Tiefe Beuge")
+        ctx.insert(row)
+        let log = ExerciseLog(setIndex: 0, weight: 100, reps: 5, rir: 2, exercise: row)
+        ctx.insert(log)
+        try ctx.save()
+
+        ExerciseTemplateIDBackfill.relink(in: ctx)
+
+        XCTAssertEqual(row.exerciseTemplateID, squat.id)
+        XCTAssertEqual(log.exerciseTemplateIDSnapshot, squat.id)
     }
 }
 #endif

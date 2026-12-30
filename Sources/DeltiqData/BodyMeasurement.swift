@@ -199,5 +199,52 @@ extension BodyMeasurement {
             bmr: bmr
         )
     }
+
+    /// Uebernimmt eine Bearbeitung aus dem Messformular. Umfaenge sind Eingaben und bleiben so, wie sie dastehen, auch
+    /// ohne Hals und Taille (Review UI1-01); nur Berechnetes bleibt dann leer. Speichert nicht.
+    ///
+    /// Arm und Bein: Das Formular zeigt fuer links/rechts einen zusammengefassten Wert. Nur wenn der geaendert wurde,
+    /// sind die Seiten-Werte ueberholt. Sonst bleibt die Aufteilung stehen; der Mittelwert wuerde sie in der Anzeige
+    /// maskieren (`bicepsDisplay` bevorzugt den Einzelwert).
+    public func applyEdit(
+        weightKg: Double, heightCm: Double, profile: BodyFormulaProfile,
+        neckCm: Double?, waistCm: Double?, hipCm: Double?, shoulderCm: Double?, chestCm: Double?, calfCm: Double?,
+        upperArmCm: Double?, upperArmChanged: Bool, thighCm: Double?, thighChanged: Bool
+    ) {
+        // Am tatsaechlichen Feldstand entscheiden: eine umfangslose Zeile wird zur vollen, sobald alle Pflicht-Umfaenge da sind.
+        let hasFullCircumferences = (neckCm ?? 0) > 0 && (waistCm ?? 0) > 0 && (profile == .male || (hipCm ?? 0) > 0)
+        let recomputed = hasFullCircumferences
+            ? BodyMeasurement.makeDerived(
+                date: date, ageYears: ageYearsAtMeasurement, weightKg: weightKg, heightCm: heightCm,
+                profile: profile, neckCm: neckCm, waistCm: waistCm, hipCm: hipCm)
+            : BodyMeasurement.makeWeightOnly(
+                date: date, ageYears: ageYearsAtMeasurement, weightKg: weightKg, heightCm: heightCm, profile: profile)
+
+        self.weightKg = weightKg
+        self.neckCm = neckCm
+        self.waistCm = waistCm
+        self.hipCm = hipCm
+        self.shoulderCm = shoulderCm
+        self.chestCm = chestCm
+        self.calfCm = calfCm
+        if upperArmChanged {
+            self.upperArmCm = upperArmCm
+            upperArmLeftCm = nil
+            upperArmRightCm = nil
+        }
+        if thighChanged {
+            self.thighCm = thighCm
+            thighLeftCm = nil
+            thighRightCm = nil
+        }
+        bmi = recomputed.bmi
+        navyBodyFatPct = recomputed.navyBodyFatPct
+        deurenbergBodyFatPct = recomputed.deurenbergBodyFatPct
+        selectedBodyFatPct = recomputed.selectedBodyFatPct
+        fatFreeMassKg = recomputed.fatFreeMassKg
+        ffmi = recomputed.ffmi
+        normalizedFfmi = recomputed.normalizedFfmi
+        bmr = recomputed.bmr
+    }
 }
 #endif

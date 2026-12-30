@@ -80,9 +80,13 @@ final class SessionReplacementRestoreTests: XCTestCase {
 
     /// Echter Export, echter Import. `.appendOnly` in einen leeren Speicher = neues Geraet (Onboarding),
     /// `.replace` in denselben = "Ersetzen"-Import bzw. Wiederherstellen aus der Backup-Liste.
-    private func restore(_ f: Fixture, strategy: DataImportStrategy) async throws -> Restored {
+    private func restore(
+        _ f: Fixture, strategy: DataImportStrategy, seedTarget: Bool = false
+    ) async throws -> Restored {
         let bundle = try DataExportService.makeExport(context: f.context)
         let target = strategy == .replace ? f.container : try makeContainer()
+        // Neues Geraet mit Bibliothek: gleiche Uebungsnamen, andere Katalog-IDs.
+        if seedTarget, strategy == .appendOnly { LibrarySeeder.seedIfNeeded(in: target.mainContext) }
         _ = try await DataImportService.performImport(zipData: bundle.data, context: target.mainContext, strategy: strategy)
         let session = try XCTUnwrap(
             try target.mainContext.fetch(FetchDescriptor<WorkoutSession>()).first { !$0.isCompleted }
@@ -107,7 +111,7 @@ final class SessionReplacementRestoreTests: XCTestCase {
                 let name = replacement.name
                 try logSet(f, replacement, in: session, weight: 60)
 
-                let restored = try await restore(f, strategy: strategy)
+                let restored = try await restore(f, strategy: strategy, seedTarget: seedLibrary)
                 let context = "\(strategy), Bibliothek: \(seedLibrary)"
 
                 XCTAssertEqual(restored.rows.count, 2, context)

@@ -69,6 +69,39 @@ final class TrainingDayContentSnapshotTests: XCTestCase {
         XCTAssertEqual(decoded.schemaVersion, TrainingDayContentSnapshot.currentSchemaVersion)
     }
 
+    // MARK: - Neue Vorlagen-IDs nach einem Backup-Restore
+
+    func testRelinkingFollowsFilledReplacedAndClearedTemplateIDs() throws {
+        let old = UUID(), new = UUID()
+        let snapshot = makeSnapshot(exercises: [
+            makeExercise(orderIndex: 0, name: "Back Squat", templateID: nil),
+            makeExercise(orderIndex: 1, name: "Bench Press", templateID: old),
+            makeExercise(orderIndex: 2, name: "Barbell Curl", templateID: old)
+        ])
+
+        let updated = try XCTUnwrap(snapshot.relinkingTemplateIDs([
+            .init(orderIndex: 0, name: "Back Squat", old: nil, new: new),
+            // Planzeilen koennen noch den alten Namen tragen, der Stand den heutigen.
+            .init(orderIndex: 1, name: "Bankdrücken", old: old, new: new),
+            .init(orderIndex: 2, name: "Barbell Curl", old: old, new: nil)
+        ]))
+
+        XCTAssertEqual(updated.exercises.map(\.exerciseTemplateID), [new, new, nil])
+        XCTAssertEqual(updated.exercises.map(\.nameSnapshot), ["Back Squat", "Bench Press", "Barbell Curl"])
+        XCTAssertEqual(updated.exercises.map(\.instanceID), snapshot.exercises.map(\.instanceID))
+    }
+
+    func testRelinkingLeavesOtherEntriesAlone() {
+        let old = UUID()
+        let snapshot = makeSnapshot(exercises: [makeExercise(orderIndex: 0, name: "Back Squat", templateID: old)])
+
+        XCTAssertNil(snapshot.relinkingTemplateIDs([
+            .init(orderIndex: 1, name: "Back Squat", old: old, new: UUID()),
+            .init(orderIndex: 0, name: "Bench Press", old: old, new: UUID()),
+            .init(orderIndex: 0, name: "Back Squat", old: UUID(), new: UUID())
+        ]), "nichts betroffen: der Stand wird nicht neu geschrieben")
+    }
+
     // MARK: - Eintrag zu einer Live-Übung (Änderungen innerhalb der Session)
 
     func testEntryIndexPrefersTheInstanceIDOverTemplateAndPosition() {

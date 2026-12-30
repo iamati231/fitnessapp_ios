@@ -36359,19 +36359,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Messung wurde nur mit Gewicht erfasst. Umfänge sind hier optional."
+            "value": "Bei dieser Messung fehlen Pflicht-Umfänge. Umfänge sind hier optional."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This entry was logged with weight only. Circumferences are optional here."
+            "value": "This entry is missing required circumferences. Circumferences are optional here."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu ölçüm yalnızca kiloyla kaydedildi. Çevre ölçüleri burada isteğe bağlıdır."
+            "value": "Bu ölçümde zorunlu çevre ölçüleri eksik. Çevre ölçüleri burada isteğe bağlı."
           }
         }
       }
@@ -64254,6 +64254,29 @@
         }
       }
     },
+    "root.replacingData.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherung wird eingespielt …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring the backup …"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek geri yükleniyor …"
+          }
+        }
+      }
+    },
     "root.resetting.failed.retry": {
       "extractionState": "manual",
       "localizations": {
@@ -65814,6 +65837,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verileri içe aktar?"
+          }
+        }
+      }
+    },
+    "settings.dataImport.error.incompleteArchive": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sicherung ist unvollständig, deshalb wurde nichts geändert. Es fehlt: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup is incomplete, so nothing was changed. Missing: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek eksik, bu yüzden hiçbir şey değiştirilmedi. Eksik: %@"
+          }
+        }
+      }
+    },
+    "settings.dataImport.error.rejectedProfile": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Profil in der Sicherung ist ungültig, deshalb wurde nichts geändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The profile in the backup is invalid, so nothing was changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedekteki profil geçersiz, bu yüzden hiçbir şey değiştirilmedi."
+          }
+        }
+      }
+    },
+    "settings.dataImport.error.unreadableFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lässt sich nicht lesen, deshalb wurde nichts geändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cannot be read, so nothing was changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ okunamıyor, bu yüzden hiçbir şey değiştirilmedi."
           }
         }
       }
