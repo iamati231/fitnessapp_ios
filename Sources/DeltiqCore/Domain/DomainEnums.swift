@@ -22,11 +22,16 @@ public enum Equipment: String, Codable, Sendable, CaseIterable {
     /// Onboarding) - dort darf dieser Default niemals eingreifen. `nil`
     /// bedeutet "kein Default anwenden", nicht "leere Auswahl anwenden" -
     /// der Aufrufer muss den bestehenden Wert dann unveraendert lassen.
+    ///
+    /// `stated`: ausserhalb des Studios zaehlt, was der Nutzer erfasst hat (Review PL1-02). Nur "Koerpergewicht"
+    /// heisst, dass nichts erfasst ist.
     public static func defaultWizardSelection(
         forEnvironment environment: EnvironmentType,
-        hasExplicitInput: Bool
+        hasExplicitInput: Bool,
+        stated: Set<Equipment> = []
     ) -> Set<Equipment>? {
-        guard !hasExplicitInput, environment == .gym else { return nil }
+        guard !hasExplicitInput else { return nil }
+        guard environment == .gym else { return stated.subtracting([.bodyweight]).isEmpty ? nil : stated }
         return Set(Equipment.allCases).subtracting(UserEquipmentProfile.gymAssumptionExcludedAccessories.map(\.category))
     }
 }

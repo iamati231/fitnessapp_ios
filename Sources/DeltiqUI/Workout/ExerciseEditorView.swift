@@ -42,6 +42,7 @@ public struct ExerciseEditorView: View {
     @State private var saveErrorToast: String?
 
     @AppStorage("showRirTooltips") private var showRirTooltips: Bool = true
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
     @State private var rirTooltip = RIRTooltipController()
 
     public init(exercise: Exercise) {
@@ -73,6 +74,16 @@ public struct ExerciseEditorView: View {
     /// Parameter (Suggested-Weight, Notiz, RIR) bleiben offen, damit der
     /// User seinen aktuellen Status anpassen kann ohne die Library zu
     /// zerschiessen. Custom-Plaene bleiben editierbar (DEL-013-Fix).
+    /// Review PL2-02: gespeichert wird immer in kg, angezeigt und eingegeben in der gewaehlten Einheit (wie in
+    /// `SetRow`).
+    private var suggestedWeightBinding: Binding<Double?> {
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
+        return Binding(
+            get: { exercise.suggestedWeight.map(unit.fromKg) },
+            set: { exercise.suggestedWeight = $0.map(unit.toKg) }
+        )
+    }
+
     private var isReadOnly: Bool {
         exercise.day?.plan?.isTemplate ?? false
     }
@@ -253,11 +264,10 @@ public struct ExerciseEditorView: View {
 
             if sectionVisibility.suggestedWeight {
                 Section {
-                    TextField(String(localized: "unit.kg.lower", bundle: .module),
-                              value: Binding(
-                                get: { exercise.suggestedWeight },
-                                set: { exercise.suggestedWeight = $0 }
-                              ),
+                    TextField(weightUnitRaw == "lbs"
+                                  ? String(localized: "unit.lbs.lower", bundle: .module)
+                                  : String(localized: "unit.kg.lower", bundle: .module),
+                              value: suggestedWeightBinding,
                               format: .number,
                               prompt: Text("editor.exercise.field.weightExample", bundle: .module))
                         .decimalKeyboard()

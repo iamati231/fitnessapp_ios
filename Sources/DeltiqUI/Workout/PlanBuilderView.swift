@@ -143,12 +143,12 @@ public struct PlanBuilderView: View {
     /// Handoff/"Plan anpassen"/Onboarding) - dort darf der Gym-Default sie
     /// nie ueberschreiben.
     private let hasExplicitEquipmentPreferences: Bool
-    /// Einmaliger Anwende-Schutz fuer den Gym-Default (siehe `.onAppear`
+    /// Einmaliger Anwende-Schutz fuer die Geraete-Vorauswahl (siehe `.onAppear`
     /// unten) - verhindert, dass ein spaeteres Leeren aller Checkboxen durch
     /// den User beim naechsten `.onAppear` (Schritt-Wechsel feuert KEIN
     /// erneutes `.onAppear`, aber defensiv) stillschweigend rueckgaengig
     /// gemacht wird.
-    @State private var hasAppliedGymEquipmentDefault = false
+    @State private var hasAppliedEquipmentDefault = false
 
     /// Handoff "Lauf-Coaching - Machbarkeits-Check", Nachtrag "Plan
     /// anpassen": seedet Schritt 1/2 aus einem vorhandenen Input statt der
@@ -669,24 +669,23 @@ public struct PlanBuilderView: View {
         // keine neue View, also loest kein Schritt-Wechsel ein weiteres
         // `.onAppear` aus.
         .onAppear {
-            applyGymEquipmentDefaultIfNeeded()
+            applyEquipmentDefaultIfNeeded()
         }
     }
 
-    /// Setzt `equipmentPreferences` einmalig auf die Ausstattung eines ueblichen Studios (alle Trainingsmittel ausser
-    /// Kettlebell und Widerstandsband, siehe `Equipment.defaultWizardSelection`), wenn dieser Builder OHNE
-    /// vorgegebene Auswahl gestartet wurde (kein `initialInput`) und das Profil Gym als Trainingsort fuehrt - der
-    /// Nutzer kann jedes Item danach weiterhin frei abwaehlen bzw. Kettlebell/Band dazuwaehlen (siehe
-    /// `equipmentStep`/`alltagsrahmenStep`).
-    private func applyGymEquipmentDefaultIfNeeded() {
-        guard !hasAppliedGymEquipmentDefault, let profile = profiles.first,
+    /// Setzt `equipmentPreferences` einmalig vor, wenn dieser Builder OHNE vorgegebene Auswahl gestartet wurde (kein
+    /// `initialInput`): im Studio die uebliche Ausstattung, sonst die erfassten Geraete
+    /// (`Equipment.defaultWizardSelection`). Der Nutzer kann jedes Item danach frei ab- oder dazuwaehlen.
+    private func applyEquipmentDefaultIfNeeded() {
+        guard !hasAppliedEquipmentDefault, let profile = profiles.first,
               let defaults = Equipment.defaultWizardSelection(
                   forEnvironment: profile.environment,
-                  hasExplicitInput: hasExplicitEquipmentPreferences
+                  hasExplicitInput: hasExplicitEquipmentPreferences,
+                  stated: preseededEquipmentProfile?.legacyEquipmentPreferences ?? []
               )
         else { return }
         equipmentPreferences = defaults
-        hasAppliedGymEquipmentDefault = true
+        hasAppliedEquipmentDefault = true
     }
 
     @ViewBuilder
@@ -2335,15 +2334,12 @@ public struct PlanBuilderView: View {
             let capText = spec.timeCapMinutes.map { String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), $0) } ?? ""
             return [timedFormatDisplayName(timeFormat), capText].filter { !$0.isEmpty }.joined(separator: " · ")
         }
+        // Review GE1-02: der Tempotag hat zwei Laeufe (Einlaufen und Tempo) - die Zeile zeigt ihre Summe.
+        let cardioMinutes = spec.exercises.compactMap { $0.isCardio ? $0.targetDurationMinutes : nil }
+        if !cardioMinutes.isEmpty, cardioMinutes.count == spec.exercises.count {
+            return String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), cardioMinutes.reduce(0, +))
+        }
         if spec.exercises.count == 1, let exercise = spec.exercises.first, exercise.isCardio {
-            if let duration = exercise.targetDurationMinutes {
-                let durationText = String(format: String(localized: "planBuilder.wizard.minutesValue", bundle: .module), duration)
-                // Gleiche Pace-Ergaenzung wie
-                // `CardioFeasibilityDayRow.subtitle` - diese Zeile ist die
-                // "fuellere" Geschwister-Darstellung derselben
-                // Easy/Tempo-Tage, siehe dortige Doku.
-                return durationText
-            }
             if let distance = exercise.targetDistanceKm {
                 // README 2.21: "%.1f km" ohne Locale ("0.4 km" statt "0,4 km"
                 // auf Deutsch) - gleiche Bug-Familie wie der RIR-Punkt aus

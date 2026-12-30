@@ -224,7 +224,7 @@ public enum AbsenceDeload {
 
     public static func preview(in context: ModelContext, factor: Double) -> [Change] {
         adjustableExercises(in: context).compactMap { exercise in
-            guard let current = exercise.suggestedWeight, current > 0 else { return nil }
+            guard let current = exercise.reductionBase else { return nil }
             let reduced = ComebackAdvisor.reducedWeight(
                 current: current,
                 // Isolations-Uebungen werden milder reduziert. Die
@@ -253,9 +253,9 @@ public enum AbsenceDeload {
         defaults: UserDefaults = .standard
     ) throws -> Int {
         guard factor < 1.0 else { return 0 }
-        var changed: [(exercise: Exercise, original: Double)] = []
+        var changed: [(exercise: Exercise, original: Double?)] = []
         for exercise in adjustableExercises(in: context) {
-            guard let current = exercise.suggestedWeight, current > 0 else { continue }
+            guard let current = exercise.reductionBase else { continue }
             let reduced = ComebackAdvisor.reducedWeight(
                 current: current,
                 // Derselbe Faktor-Ableiter wie in `preview` — die
@@ -267,8 +267,8 @@ public enum AbsenceDeload {
                 increment: increment(for: exercise)
             )
             guard reduced < current else { continue }
+            changed.append((exercise, exercise.suggestedWeight))
             exercise.suggestedWeight = reduced
-            changed.append((exercise, current))
         }
         guard !changed.isEmpty else { return 0 }
         do {

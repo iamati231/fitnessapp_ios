@@ -30,8 +30,8 @@ extension TrainingDay {
         }
     }
 
-    /// Supersatz eines Platzes. Ersatzzeilen tragen selbst keinen, er steht beim Original dahinter. Die Kette ist
-    /// begrenzt, damit ein Verweiskreis nicht haengt.
+    /// Supersatz eines Platzes. Ersatzzeilen ohne eigenen (aeltere Staende, Geraete-Anpassung) finden ihn beim
+    /// Original dahinter. Die Kette ist begrenzt, damit ein Verweiskreis nicht haengt.
     private static func supersetOfSlot(_ row: Exercise) -> UUID? {
         sequence(first: row, next: { $0.swappedFromOriginal }).prefix(16).first { $0.supersetId != nil }?.supersetId
     }

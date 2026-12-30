@@ -122,6 +122,7 @@ public struct DashboardView: View {
     @State private var showingActiveSessionConflict = false
     @State private var pendingNewStart: (() -> Void)?
     @State private var saveErrorMessage: String?
+    @State private var showsNothingToReduce = false
 
     /// Nachtrag 6. August (README 2.1): Umschaltzustand fuer die
     /// aufklappbare Uebungsliste der Plan-Karte. View-lokal und bewusst
@@ -477,6 +478,11 @@ public struct DashboardView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("dashboard.onboardingPlanCreationFailed.message", bundle: .module)
+        }
+        .alert(Text("deload.nothing.title", bundle: .module), isPresented: $showsNothingToReduce) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("deload.nothing.message", bundle: .module)
         }
         // `.task` laeuft nur, wenn das Dashboard erscheint - die App bleibt aber
         // oft tagelang im Speicher und wird nur fortgesetzt. Ohne diesen Hook
@@ -1489,7 +1495,7 @@ public struct DashboardView: View {
 
     /// Startet die Deload-Woche: Gewichte via DeloadManager halbieren,
     /// Ablaufdatum setzen. Bei 0 angepassten Übungen (kein aktiver Plan
-    /// mit Gewichten) passiert nichts — kein Phantom-Deload-Banner.
+    /// mit Gewichten) erscheint nur ein Hinweis — kein Phantom-Deload-Banner.
     private func applyDeload() {
         let adjusted: Int
         do {
@@ -1498,7 +1504,10 @@ public struct DashboardView: View {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
             return
         }
-        guard adjusted > 0 else { return }
+        guard adjusted > 0 else {
+            showsNothingToReduce = true
+            return
+        }
         let until = Date().addingTimeInterval(
             TimeInterval(DeloadManager.defaultDurationDays * 24 * 3600)
         )

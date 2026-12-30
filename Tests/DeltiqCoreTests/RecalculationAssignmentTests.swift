@@ -23,7 +23,7 @@ final class RecalculationAssignmentTests: XCTestCase {
         RecalculationAssignment.StoredDay(
             sequenceIndex: position ?? spec.sequenceIndex, isLocked: locked,
             isRecovery: ActiveRecoveryDay.isRecoveryDay(spec), name: spec.name,
-            exerciseNames: Set(spec.exercises.map(\.name))
+            type: spec.type, exerciseNames: Set(spec.exercises.map(\.name))
         )
     }
 
@@ -36,6 +36,30 @@ final class RecalculationAssignmentTests: XCTestCase {
     /// Alte Woche A, B - die neue Rechnung ordnet sie B, A und zählt die Titel nach Wochenstelle neu.
     private var old: [Day] { [day(0, at: 1, "A", ["Bench"]), day(1, at: 2, "B", ["Row"])] }
     private var reordered: [Day] { [day(1, at: 1, "A", ["RowNew"]), day(0, at: 2, "B", ["BenchNew"])] }
+
+    /// Ein Plan aus der Zeit vor dem Split (Review GE1-01): der gesperrte Zug-Tag traegt vor allem Druecken. Er haelt
+    /// trotzdem die Zug-Einheit, sonst kaeme Zug doppelt und Druecken gar nicht.
+    func testALockedDayFromAnOlderGeneratorHoldsTheUnitOfItsType() {
+        func unit(_ id: Int, _ type: DayType, _ exercises: [String]) -> Day {
+            Day(spec: DaySpec(
+                name: type.rawValue, localizationKey: nil, type: type, sequenceIndex: id,
+                exercises: exercises.map { ExerciseSpec(name: $0, sets: 3, repsMin: 8, repsMax: 10, restSeconds: 90) }
+            ), loadLevel: .easy, unitID: id)
+        }
+        let units = [unit(1, .push, ["Bench", "Press", "Dips"]), unit(2, .pull, ["Row", "Curl", "Pulldown"])]
+        let oldPush = RecalculationAssignment.StoredDay(
+            sequenceIndex: 1, isLocked: false, isRecovery: false, name: "Push", type: .push,
+            exerciseNames: ["Bench", "Row", "Squat"]
+        )
+        let oldPull = RecalculationAssignment.StoredDay(
+            sequenceIndex: 2, isLocked: true, isRecovery: false, name: "Pull", type: .pull,
+            exerciseNames: ["Row", "Bench", "Press"]
+        )
+
+        let result = RecalculationAssignment.assign([oldPush, oldPull], previous: units, next: units)
+
+        XCTAssertEqual(result[0]?.type, .push)
+    }
 
     func testWithNothingLockedEveryDayGetsTheUnitAtItsPosition() {
         let result = RecalculationAssignment.assign(old.map { stored($0) }, previous: old, next: reordered)

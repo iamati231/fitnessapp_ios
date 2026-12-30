@@ -59,6 +59,31 @@ public enum ProgressionEvaluator {
         return max(base - step, step)
     }
 
+    /// Basis fuer die naechste Vorgabe (Review TR3-01): das wirklich gehobene Gewicht. Der gespeicherte Vorschlag
+    /// geht nur vor, solange eine Reduktion laeuft (Deload oder Rueckkehr nach einer Pause). Vorschlag 0 heisst
+    /// "keiner" (im Editor getippt).
+    public static func progressionBase(stored: Double?, lifted: Double?, reductionActive: Bool) -> Double? {
+        let stored = stored.flatMap { $0 > 0 ? $0 : nil }
+        let lifted = lifted.flatMap { $0 > 0 ? $0 : nil }
+        return reductionActive ? stored ?? lifted : lifted ?? stored
+    }
+
+    /// Ein Erfolg senkt den Vorschlag nie. Liegt er schon ueber "gehoben + Schritt", wurde leichter trainiert als
+    /// vorgeschlagen (etwa direkt nach der Deload-Woche, in der die Satzfelder noch das Deload-Gewicht tragen).
+    /// Echt groesser: nach `apply` steht genau "gehoben + Schritt" da, und das Replay muss dasselbe sagen.
+    public static func increaseWouldLower(stored: Double?, lifted: Double?, step: Double) -> Bool {
+        guard let stored, let lifted, lifted > 0 else { return false }
+        return stored > lifted + step
+    }
+
+    /// Das zuletzt gehobene Arbeitsgewicht: der schwerste Satz der juengsten Einheit, in der mit Gewicht trainiert
+    /// wurde. `session` ist das Ende der Einheit.
+    public static func latestLiftedWeight(_ logs: [(session: Date, weight: Double)]) -> Double? {
+        let weighted = logs.filter { $0.weight > 0 }
+        guard let latest = weighted.map(\.session).max() else { return nil }
+        return weighted.filter { $0.session == latest }.map(\.weight).max()
+    }
+
     /// Auswertung pro Uebung.
     ///
     /// - Parameter loggedSets: Tatsaechlich geloggte Saetze dieser Uebung in

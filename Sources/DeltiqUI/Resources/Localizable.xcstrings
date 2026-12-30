@@ -20264,6 +20264,52 @@
         }
       }
     },
+    "deload.nothing.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt noch kein Gewicht, das sich senken lässt. Trainiere einmal mit Gewicht oder trag im Plan eines ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no weight to lower yet. Log a workout with weight or enter one in your plan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz azaltılabilecek bir ağırlık yok. Ağırlıkla bir antrenman kaydet ya da planında bir ağırlık gir."
+          }
+        }
+      }
+    },
+    "deload.nothing.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts zu reduzieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to reduce"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azaltılacak ağırlık yok"
+          }
+        }
+      }
+    },
     "difficulty.advanced": {
       "extractionState": "manual",
       "localizations": {
