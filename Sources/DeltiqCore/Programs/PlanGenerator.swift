@@ -554,7 +554,8 @@ public enum PlanGenerator {
             var hardness = 0.0
             var cnsLoadToday = 0.0
             var secondsToday = 0
-            func pick(from order: [MuscleGroup], target: Int) {
+            let isSplitDay = selection.daysPerWeek >= 4
+            func pick(from order: [MuscleGroup], target: Int, capped: Bool = true) {
                 var cursor = 0
                 var gc = 0
                 let maxPicks = byMuscle.values.map(\.count).max() ?? 1
@@ -563,6 +564,8 @@ public enum PlanGenerator {
                     let muscle = order[cursor % order.count]
                     cursor += 1
                     guard let group = byMuscle[muscle], !group.isEmpty else { continue }
+                    if capped, isSplitDay, let limit = splitDayLimit(muscle),
+                       pickedMuscles.filter({ $0 == muscle }).count >= limit { continue }
                     // Review PR #317: nur Uebungen, die nach echter Rechnung (Haltezeiten, hohe Wdh.) noch ins
                     // Budget passen - die erste Uebung eines Tages bleibt immer erlaubt (Mindestinhalt).
                     let available = group.filter { c in
@@ -570,9 +573,14 @@ public enum PlanGenerator {
                             && (selectedSpecs.isEmpty || secondsToday + additionCost(c) <= budgetSeconds)
                     }
                     guard !available.isEmpty else { continue }
+                    // Split-Tag: je Muskel hoechstens zweimal dasselbe Bewegungsmuster (nicht dreimal Klimmzug).
+                    let fresh = isSplitDay ? available.filter { c in
+                        selectedSpecs.filter { $0.primaryMuscle == muscle && $0.planPattern == c.planPattern }.count < 2
+                    } : []
+                    let choices = fresh.isEmpty ? available : fresh
                     let spec = shuffle
-                        ? available.randomElement()!
-                        : available.max(by: {
+                        ? choices.randomElement()!
+                        : choices.max(by: {
                             exerciseScore($0, goal: goal, experience: selection.experience,
                                           cnsLoadToday: cnsLoadToday, weeklyNames: weeklyNames)
                             < exerciseScore($1, goal: goal, experience: selection.experience,
@@ -585,19 +593,22 @@ public enum PlanGenerator {
                     hardness += strengthHardness(spec, sets: sets, experience: selection.experience)
                 }
             }
+            // 1-3 Tage: Rotation ueber alle Muskeln. Ab 4 Tagen ist jeder Tag ein Split-Tag (Review GE1-01): erst
+            // seine Muskeln, auch mehrfach, die uebrigen nur, wenn die nichts mehr hergeben.
+            let startAt = selection.daysPerWeek < 4 ? dayIndex % dayMuscleOrder.count : 0
+            let rotated = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+            let splitOrder = selection.daysPerWeek < 4 ? [] : fillOrder(for: dayType)
+            func fill(skipping skipped: [MuscleGroup] = []) {
+                // Die Split-Muskeln duerfen sich wiederholen, auch wenn der Schwerpunkt sie schon hatte.
+                pick(from: splitOrder, target: exerciseCount)
+                let rest = rotated.filter { !skipped.contains($0) }
+                pick(from: rest, target: exerciseCount)
+                // Gibt das Geraet sonst nichts her, darf ein kleiner Muskel doch oefter.
+                pick(from: rest, target: exerciseCount, capped: false)
+            }
             if focus == .balanced {
-                let startAt = selection.daysPerWeek < 4 ? dayIndex % dayMuscleOrder.count : 0
-                let rotated = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
-                pick(from: rotated, target: exerciseCount)
+                fill()
             } else {
-                // Gleiche Tages-Rotation wie balanced, damit Fuell-Pick pro Tag variiert.
-                let fillerOrder: [MuscleGroup]
-                if selection.daysPerWeek < 4 {
-                    let startAt = dayIndex % dayMuscleOrder.count
-                    fillerOrder = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
-                } else {
-                    fillerOrder = dayMuscleOrder
-                }
                 let region = focus.region!
                 // All muscles in the focus region: focus muscles first, then remaining region muscles.
                 let focusMuscleOrder: [MuscleGroup] = focus.focusMuscles
@@ -608,11 +619,10 @@ public enum PlanGenerator {
                 let availableFocusMuscleCount = focusMuscleOrder.filter { !(byMuscle[$0]?.isEmpty ?? true) }.count
                 let q = min(rawQ, availableFocusMuscleCount)
                 if q == 0 {
-                    pick(from: fillerOrder, target: exerciseCount)
+                    fill()
                 } else {
                     pick(from: focusMuscleOrder, target: q)
-                    let fillerExcludingFocusPicked = fillerOrder.filter { !pickedMuscles.contains($0) }
-                    pick(from: fillerExcludingFocusPicked, target: exerciseCount)
+                    fill(skipping: pickedMuscles)
                 }
             }
             // F5: physiologisch sinnvolle Reihenfolge — Fokus zuerst,
@@ -796,6 +806,27 @@ public enum PlanGenerator {
         }
     }
 
+    /// Reihenfolge zum Auffuellen eines Split-Tags. Zug: Ruecken doppelt, sonst gaebe es so viele Curls wie Ruderzuege.
+    private static func fillOrder(for dayType: DayType) -> [MuscleGroup] {
+        dayType == .pull ? [.back, .biceps, .back] : priorityMuscles(for: dayType)
+    }
+
+    /// Hoechstens so viele Uebungen eines kleinen Muskels an einem Split-Tag.
+    private static func splitDayLimit(_ muscle: MuscleGroup) -> Int? {
+        switch muscle {
+        case .calves: return 1
+        case .biceps, .triceps: return 2
+        default: return nil
+        }
+    }
+
+    /// Tage aus `targets`, deren Split den Muskel trainiert (Review GE1-01). Trainiert ihn keiner (Rumpf,
+    /// Ganzkoerpertage), zaehlen alle.
+    private static func splitDays(for muscle: MuscleGroup, in candidates: [Candidate], among targets: [Int]) -> [Int] {
+        let fitting = targets.filter { priorityMuscles(for: candidates[$0].dayType).contains(muscle) }
+        return fitting.isEmpty ? targets : fitting
+    }
+
     private static func muscleVisitOrder(for dayType: DayType) -> [MuscleGroup] {
         let priority = priorityMuscles(for: dayType)
         guard !priority.isEmpty else { return MuscleGroup.allCases }
@@ -912,34 +943,38 @@ public enum PlanGenerator {
             // einen 2-Satz-Zusatz fassen) - der beste Kandidat, der irgendwo hineinpasst. Reicht es
             // nirgends, wird eine entbehrliche Uebung ERSETZT statt das Budget zu sprengen.
             var placed = false
-            for best in ranked {
-                let minCost = cost(best, 2)
-                guard let targetIndex = targets
-                    .filter({ (dayBudget[$0] ?? 0) >= minCost })
-                    .min(by: { result[$0].exercises.count < result[$1].exercises.count }) else { continue }
-                let usedSets = (dayBudget[targetIndex] ?? 0) >= cost(best, sets) ? sets : 2
-                result[targetIndex].exercises.append(prescription(
-                    best, sets: usedSets, experience: experience, repsMin: repsMin, repsMax: repsMax,
-                    restSeconds: restSeconds, targetRir: targetRir
-                ))
-                result[targetIndex].hardness += strengthHardness(best, sets: usedSets, experience: experience)
-                usedNames.insert(best.name)
-                dayBudget[targetIndex] = (dayBudget[targetIndex] ?? 0) - cost(best, usedSets)
-                placed = true
-                break
-            }
-            if !placed, let victim = replaceableExercise(in: result, targets: targets, goal: goal) {
-                let old = result[victim.day].exercises[victim.index]
-                let oldCost = PlanTimeEstimate.strengthSeconds(of: old)
-                let remaining = dayBudget[victim.day] ?? 0
-                // Ersetzen darf den Tag nicht ueber das Budget heben (Haltezeit statt Wiederholungen
-                // kostet mehr): der beste Kandidat, dessen Kosten ins Restbudget passen.
-                if let replacement = ranked.first(where: { cost($0, old.sets) - oldCost <= max(remaining, 0) }) {
-                    dayBudget[victim.day] = remaining - (cost(replacement, old.sets) - oldCost)
-                    replaceExercise(
-                        in: &result, at: victim, with: replacement, usedNames: &usedNames, experience: experience,
-                        repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
-                    )
+            // Erst die Tage, deren Split den Muskel trainiert, dann alle (Review GE1-01).
+            for allowed in [splitDays(for: muscle, in: result, among: targets), targets] where !placed {
+                for best in ranked {
+                    let minCost = cost(best, 2)
+                    guard let targetIndex = allowed
+                        .filter({ (dayBudget[$0] ?? 0) >= minCost })
+                        .min(by: { result[$0].exercises.count < result[$1].exercises.count }) else { continue }
+                    let usedSets = (dayBudget[targetIndex] ?? 0) >= cost(best, sets) ? sets : 2
+                    result[targetIndex].exercises.append(prescription(
+                        best, sets: usedSets, experience: experience, repsMin: repsMin, repsMax: repsMax,
+                        restSeconds: restSeconds, targetRir: targetRir
+                    ))
+                    result[targetIndex].hardness += strengthHardness(best, sets: usedSets, experience: experience)
+                    usedNames.insert(best.name)
+                    dayBudget[targetIndex] = (dayBudget[targetIndex] ?? 0) - cost(best, usedSets)
+                    placed = true
+                    break
+                }
+                if !placed, let victim = replaceableExercise(in: result, targets: targets, goal: goal, victimsOn: allowed) {
+                    let old = result[victim.day].exercises[victim.index]
+                    let oldCost = PlanTimeEstimate.strengthSeconds(of: old)
+                    let remaining = dayBudget[victim.day] ?? 0
+                    // Ersetzen darf den Tag nicht ueber das Budget heben (Haltezeit statt Wiederholungen
+                    // kostet mehr): der beste Kandidat, dessen Kosten ins Restbudget passen.
+                    if let replacement = ranked.first(where: { cost($0, old.sets) - oldCost <= max(remaining, 0) }) {
+                        dayBudget[victim.day] = remaining - (cost(replacement, old.sets) - oldCost)
+                        replaceExercise(
+                            in: &result, at: victim, with: replacement, usedNames: &usedNames, experience: experience,
+                            repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, targetRir: targetRir
+                        )
+                        placed = true
+                    }
                 }
             }
         }
@@ -961,7 +996,7 @@ public enum PlanGenerator {
     /// pruefbar bleiben; ob dem Generator im Endzustand noch eine Reparatur moeglich war, beantwortet
     /// `repairableGaps`.
     static func replaceablePosition(
-        in dayNames: [[String]], goal: TrainingGoal, keeping muscle: MuscleGroup? = nil
+        in dayNames: [[String]], goal: TrainingGoal, keeping muscle: MuscleGroup? = nil, victimDays: Set<Int>? = nil
     ) -> (day: Int, index: Int)? {
         var muscleCount: [MuscleGroup: Int] = [:]
         var patternCount: [PlanMovementPattern: Int] = [:]
@@ -973,7 +1008,7 @@ public enum PlanGenerator {
             }
         }
         var best: (day: Int, index: Int, value: Double)?
-        for (day, names) in dayNames.enumerated() {
+        for (day, names) in dayNames.enumerated() where victimDays?.contains(day) ?? true {
             for (index, name) in names.enumerated() {
                 guard let template = ExerciseLibraryData.byName[name] else { continue }
                 let pattern = template.planPattern
@@ -989,11 +1024,16 @@ public enum PlanGenerator {
         return best.map { (day: $0.day, index: $0.index) }
     }
 
+    /// `victimsOn`: nur dort darf eine Uebung weichen. Gezaehlt wird weiter die ganze Woche.
     private static func replaceableExercise(
-        in days: [Candidate], targets: [Int], goal: TrainingGoal, keeping muscle: MuscleGroup? = nil
+        in days: [Candidate], targets: [Int], goal: TrainingGoal, keeping muscle: MuscleGroup? = nil,
+        victimsOn: [Int]
     ) -> (day: Int, index: Int)? {
-        replaceablePosition(in: targets.map { days[$0].exercises.map(\.name) }, goal: goal, keeping: muscle)
-            .map { (day: targets[$0.day], index: $0.index) }
+        replaceablePosition(
+            in: targets.map { days[$0].exercises.map(\.name) }, goal: goal, keeping: muscle,
+            victimDays: Set(targets.indices.filter { victimsOn.contains(targets[$0]) })
+        )
+        .map { (day: targets[$0.day], index: $0.index) }
     }
 
     /// Ersetzt die Uebung an `position` durch `replacement` und behaelt dabei die
@@ -1070,20 +1110,23 @@ public enum PlanGenerator {
             func fits(_ spec: ExerciseTemplateSpec, at victim: (day: Int, index: Int)) -> Bool {
                 delta(spec, at: victim) <= max(dayBudget[victim.day] ?? 0, 0)
             }
-            var swap: (victim: (day: Int, index: Int), best: ExerciseTemplateSpec)?
-            if let victim = replaceableExercise(in: result, targets: targets, goal: goal),
-               let best = ranked.first(where: { fits($0, at: victim) }) {
-                swap = (victim, best)
-            } else {
-                for best in ranked {
-                    guard let victim = replaceableExercise(
-                        in: result, targets: targets, goal: goal, keeping: best.primaryMuscle
-                    ), fits(best, at: victim) else { continue }
-                    swap = (victim, best)
-                    break
+            func findSwap(onSplitDays: Bool) -> (victim: (day: Int, index: Int), best: ExerciseTemplateSpec)? {
+                for keepsMuscle in [false, true] {
+                    for best in ranked {
+                        let allowed = onSplitDays
+                            ? splitDays(for: best.primaryMuscle, in: result, among: targets) : targets
+                        if let victim = replaceableExercise(
+                            in: result, targets: targets, goal: goal,
+                            keeping: keepsMuscle ? best.primaryMuscle : nil, victimsOn: allowed
+                        ), fits(best, at: victim) {
+                            return (victim, best)
+                        }
+                    }
                 }
+                return nil
             }
-            guard let swap else { continue }
+            // Erst die Tage, deren Split den Muskel des Ersatzes trainiert (Review GE1-01), dann alle.
+            guard let swap = findSwap(onSplitDays: true) ?? findSwap(onSplitDays: false) else { continue }
             dayBudget[swap.victim.day] = (dayBudget[swap.victim.day] ?? 0) - delta(swap.best, at: swap.victim)
             replaceExercise(
                 in: &result, at: swap.victim, with: swap.best, usedNames: &usedNames, experience: experience,
@@ -1882,7 +1925,12 @@ public enum PlanGenerator {
             }
             takeFromLeft.toggle()
         }
-        return result
+        // Eine Split-Auswahl behaelt ihre Abfolge (Review GE1-08): nur nach Haerte gemischt stuenden zwei
+        // Oberkoerper-Tage hintereinander. Andere Auswahlen mischen sich weiter dazwischen.
+        let split: Set<DayType> = [.push, .pull, .legs, .upper, .lower]
+        let splitSelections = Set(candidates.filter { split.contains($0.dayType) }.map { $0.unitID / 100 })
+        var inOrder = candidates.filter { splitSelections.contains($0.unitID / 100) }.makeIterator()
+        return result.map { splitSelections.contains($0.unitID / 100) ? inOrder.next() ?? $0 : $0 }
     }
 
     /// Bildet jede Haerte auf ihre Position innerhalb der Spannweite DIESES
