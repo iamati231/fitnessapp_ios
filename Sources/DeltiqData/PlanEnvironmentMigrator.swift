@@ -553,7 +553,11 @@ public enum PlanEnvironmentMigrator {
         for head in day.exercises where !head.isArchived || head.archivedByEnvironmentChange {
             var row = head
             while let original = row.swappedFromOriginal {
-                if isSuperseded(original) { row.swappedFromOriginal = nil }
+                if isSuperseded(original) {
+                    row.swappedFromOriginal = nil
+                    // Den Supersatz hatte der Ersatz nur als Vertreter des Originals.
+                    if row.supersetId == original.supersetId { row.supersetId = nil }
+                }
                 row = original
             }
         }
