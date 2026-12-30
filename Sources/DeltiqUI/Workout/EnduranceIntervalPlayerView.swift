@@ -33,6 +33,8 @@ struct EnduranceIntervalPlayerView: View {
     @State private var currentRoundNumber = 1
     @State private var roundsCompleted = 0
     @State private var phaseEndDate: Date?
+    /// Geplantes Ende, wenn der letzte Abschnitt beim Nachholen schon vorbei war: die Dauer zaehlt nicht die Zeit danach.
+    @State private var finishedAt: Date?
     @State private var pausedRemainingSeconds: Int?
     /// Kumulierte Pausendauer ueber den gesamten Lauf, analog `CircuitPlayerView.
     /// pauseOffset`/`.pauseStart` — `pausedRemainingSeconds` haelt nur die
@@ -490,7 +492,7 @@ struct EnduranceIntervalPlayerView: View {
     /// gezeitet) einen neuen Wanduhr-Anker und speichert sofort - identisches
     /// "nach jeder Mutation speichern"-Muster wie `CircuitPlayerView.
     /// beginRest()` (TestingBot-Regressionscheck Block B).
-    private func beginPhase(_ newPhase: EnduranceIntervalPhase) {
+    private func beginPhase(_ newPhase: EnduranceIntervalPhase, from anchor: Date = Date()) {
         phase = newPhase
         session.endurancePhase = newPhase
         pausedRemainingSeconds = nil
@@ -512,13 +514,13 @@ struct EnduranceIntervalPlayerView: View {
         }
         switch newPhase {
         case .warmup:
-            phaseEndDate = Date().addingTimeInterval(TimeInterval(max(0, warmupSeconds)))
+            phaseEndDate = anchor.addingTimeInterval(TimeInterval(max(0, warmupSeconds)))
         case .rest:
-            phaseEndDate = Date().addingTimeInterval(TimeInterval(max(1, restSeconds)))
+            phaseEndDate = anchor.addingTimeInterval(TimeInterval(max(1, restSeconds)))
         case .cooldown:
-            phaseEndDate = Date().addingTimeInterval(TimeInterval(max(0, cooldownSeconds)))
+            phaseEndDate = anchor.addingTimeInterval(TimeInterval(max(0, cooldownSeconds)))
         case .work:
-            phaseEndDate = workDurationSeconds.map { Date().addingTimeInterval(TimeInterval($0)) }
+            phaseEndDate = workDurationSeconds.map { anchor.addingTimeInterval(TimeInterval($0)) }
         }
         session.endurancePhaseEndDate = phaseEndDate
         // Fehler sichtbar machen, Phasen-Uebergang selbst NICHT
@@ -528,9 +530,12 @@ struct EnduranceIntervalPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.notify(.warning)
-        if timerSoundEnabled {
-            TimerSoundPlayer.shared.playLong()
+        // Nachgeholte Wechsel von vorhin bleiben stumm (Review TR1-01).
+        if Date().timeIntervalSince(anchor) <= 2 {
+            DeltiqHaptics.notify(.warning)
+            if timerSoundEnabled {
+                TimerSoundPlayer.shared.playLong()
+            }
         }
         syncBackground()
     }
@@ -544,11 +549,11 @@ struct EnduranceIntervalPlayerView: View {
     /// (siehe `workDoneBar`), also `skipped: false` (Komponente 3: nur
     /// tatsaechlich uebersprungene Abschnitte duerfen nicht als vollstaendig
     /// absolviert gelten).
-    private func advancePhase(skipped: Bool) {
+    private func advancePhase(skipped: Bool, endedAt: Date = Date()) {
         switch phase {
         case .warmup:
             session.enduranceWarmupSkipped = skipped
-            beginPhase(.work)
+            beginPhase(.work, from: endedAt)
         case .work:
             if !skipped {
                 roundsCompleted += 1
@@ -561,18 +566,19 @@ struct EnduranceIntervalPlayerView: View {
             } catch {
                 showTimedWorkoutSaveErrorToast($saveErrorMessage)
             }
-            beginPhase(.rest)
+            beginPhase(.rest, from: endedAt)
         case .rest:
             if currentRoundNumber >= totalRounds {
-                beginPhase(.cooldown)
+                beginPhase(.cooldown, from: endedAt)
             } else {
                 currentRoundNumber += 1
                 session.enduranceCurrentRoundNumber = currentRoundNumber
-                beginPhase(.work)
+                beginPhase(.work, from: endedAt)
             }
         case .cooldown:
             session.enduranceCooldownSkipped = skipped
             isFinished = true
+            finishedAt = endedAt
             saveNow()
         }
     }
@@ -632,9 +638,11 @@ struct EnduranceIntervalPlayerView: View {
     /// HealthKit-Schreibung, doppelte Summary-Route. Gleiches Muster wie
     /// `TimedWorkoutPlayerView`s `checkCapReached()`/`resyncMinuteState()`.
     private func checkPhaseElapsed() {
-        guard !isFinished, pausedRemainingSeconds == nil, let remaining = remainingPhaseSeconds() else { return }
-        if remaining <= 0 {
-            advancePhase(skipped: false)
+        guard !isFinished, pausedRemainingSeconds == nil else { return }
+        // Ohne Hintergrundton steht der Takt bei gesperrtem Bildschirm: alle abgelaufenen Abschnitte nachholen, jeden ab
+        // dem Ende des vorigen, sonst verschiebt sich der ganze Ablauf (Review TR1-01).
+        while !isFinished, let end = phaseEndDate, end <= Date() {
+            advancePhase(skipped: false, endedAt: end)
         }
     }
 
@@ -679,7 +687,8 @@ struct EnduranceIntervalPlayerView: View {
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
             prCelebrationsEnabled: prCelebrationsEnabled,
-            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
+            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0),
+            endTime: finishedAt ?? Date()
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         } else {
