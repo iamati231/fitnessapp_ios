@@ -1,6 +1,19 @@
 #if canImport(SwiftData)
 import Foundation
 import SwiftData
+import DeltiqCore
+
+extension Exercise {
+    /// Basis einer Reduktion: der Vorschlag, sonst das zuletzt gehobene Gewicht (Review GE2-01 - der
+    /// Plan-Assistent schreibt keinen Vorschlag, und ohne ihn tat der Deload-Knopf nichts).
+    var reductionBase: Double? {
+        let lifted = ProgressionEvaluator.latestLiftedWeight(logs.compactMap { log in
+            guard let session = log.session, session.isCompleted, !session.isRestDay else { return nil }
+            return (session: session.endTime, weight: log.weight)
+        })
+        return ProgressionEvaluator.progressionBase(stored: suggestedWeight, lifted: lifted, reductionActive: true)
+    }
+}
 
 /// Ein-Tap-Deload-Woche.
 ///
@@ -10,8 +23,8 @@ import SwiftData
 /// wieder her — manuell per Button oder automatisch nach Ablauf (das
 /// Ablaufdatum verwaltet die UI via `@AppStorage("deload_until")`).
 ///
-/// **Was reduziert wird:** nur Working-Sets mit gesetztem `suggestedWeight`,
-/// kein Cardio, kein Time-Based, keine Warmup-/Cooldown-Übungen, keine
+/// **Was reduziert wird:** nur Working-Sets mit Vorschlag oder geloggtem
+/// Gewicht (`Exercise.reductionBase`), kein Cardio, kein Time-Based, keine Warmup-/Cooldown-Übungen, keine
 /// archivierten Snapshots. Übungen, die bereits einen Deload-Snapshot
 /// tragen, werden übersprungen (doppeltes `startDeload` ist idempotent —
 /// sonst würde ein zweiter Tap die Gewichte auf 25% drücken).
@@ -70,7 +83,7 @@ public enum DeloadManager {
         let plans = try context.fetch(
             FetchDescriptor<TrainingPlan>(predicate: #Predicate { $0.isActive == true })
         )
-        var changed: [(exercise: Exercise, original: Double)] = []
+        var changed: [(exercise: Exercise, original: Double?)] = []
         for plan in plans {
             for day in plan.days {
                 for exercise in day.activeExercises {
@@ -78,16 +91,15 @@ public enum DeloadManager {
                           !exercise.isTimeBased,
                           exercise.role == .workingSet,
                           exercise.deloadOriginalWeight == nil,
-                          let original = exercise.suggestedWeight,
-                          original > 0 else { continue }
+                          let original = exercise.reductionBase else { continue }
                     let reduced = max((original * factor / 2.5).rounded() * 2.5, 2.5)
                     // Eine Reduktion erhoeht nie: bei Gewichten bis 2,5 kg (kleinster Plattensprung) gibt es nichts
                     // Niedrigeres - die Uebung bleibt unberuehrt und bekommt keinen Snapshot. Vorher machte das
                     // Minimum 2,5 aus 2,0 kg ein "reduziertes" Gewicht von 2,5 kg.
                     guard reduced < original else { continue }
+                    changed.append((exercise, exercise.suggestedWeight))
                     exercise.deloadOriginalWeight = original
                     exercise.suggestedWeight = reduced
-                    changed.append((exercise, original))
                 }
             }
         }

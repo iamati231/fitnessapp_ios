@@ -68,6 +68,14 @@ public enum ProgressionEvaluator {
         return reductionActive ? stored ?? lifted : lifted ?? stored
     }
 
+    /// Das zuletzt gehobene Arbeitsgewicht: der schwerste Satz der juengsten Einheit, in der mit Gewicht trainiert
+    /// wurde. `session` ist das Ende der Einheit.
+    public static func latestLiftedWeight(_ logs: [(session: Date, weight: Double)]) -> Double? {
+        let weighted = logs.filter { $0.weight > 0 }
+        guard let latest = weighted.map(\.session).max() else { return nil }
+        return weighted.filter { $0.session == latest }.map(\.weight).max()
+    }
+
     /// Auswertung pro Uebung.
     ///
     /// - Parameter loggedSets: Tatsaechlich geloggte Saetze dieser Uebung in

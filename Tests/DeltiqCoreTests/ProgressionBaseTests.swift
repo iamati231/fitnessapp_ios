@@ -33,3 +33,22 @@ final class ProgressionBaseTests: XCTestCase {
         XCTAssertNil(base(nil, 0))
     }
 }
+
+/// Review GE2-01: ohne gespeicherten Vorschlag ist das zuletzt gehobene Gewicht die Basis einer Reduktion.
+final class LatestLiftedWeightTests: XCTestCase {
+
+    private let monday = Date(timeIntervalSince1970: 1_000_000)
+    private let thursday = Date(timeIntervalSince1970: 1_300_000)
+
+    func testTheHeaviestSetOfTheLatestSessionCounts() {
+        let logs = [(session: monday, weight: 80.0), (session: thursday, weight: 55.0), (session: thursday, weight: 60.0)]
+        XCTAssertEqual(ProgressionEvaluator.latestLiftedWeight(logs), 60)
+    }
+
+    /// Eine spaetere Einheit nur mit Koerpergewicht aendert nichts an der zuletzt benutzten Last.
+    func testSessionsWithoutWeightAreSkipped() {
+        XCTAssertEqual(ProgressionEvaluator.latestLiftedWeight([(session: monday, weight: 40.0), (session: thursday, weight: 0.0)]), 40)
+        XCTAssertNil(ProgressionEvaluator.latestLiftedWeight([(session: monday, weight: 0.0)]))
+        XCTAssertNil(ProgressionEvaluator.latestLiftedWeight([]))
+    }
+}
