@@ -14,7 +14,11 @@ public struct AppTourSheet: View {
     @State private var phase: Phase = .invitation
     @State private var selectedDetent: PresentationDetent = .large
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppNavigation.self) private var navigation
+
+    /// Hoehe waehrend der Tourschritte. Bei sehr grosser Schrift die halbe Bildschirmhoehe, sonst passt der Text nicht.
+    private var stepDetent: PresentationDetent { dynamicTypeSize.isAccessibilitySize ? .medium : .height(260) }
 
     public init(showInvitation: Bool, onDismiss: @escaping () -> Void) {
         self.showInvitation = showInvitation
@@ -50,13 +54,14 @@ public struct AppTourSheet: View {
                 }
             }
         }
-        .presentationDetents([.large, .height(260)], selection: $selectedDetent)
-        .presentationBackgroundInteraction(.enabled(upThrough: .height(260)))
+        .presentationDetents([.large, stepDetent], selection: $selectedDetent)
+        .presentationBackgroundInteraction(.enabled(upThrough: stepDetent))
         .presentationDragIndicator(.visible)
-        .onChange(of: phase) { _, newPhase in
+        // `initial`: aus den Einstellungen beginnt die Tour direkt bei Schritt 1, ohne Wechsel der Phase.
+        .onChange(of: phase, initial: true) { _, newPhase in
             if case .step(let index) = newPhase {
                 withAnimation(.easeInOut(duration: 0.3)) {
-                    selectedDetent = .height(260)
+                    selectedDetent = stepDetent
                     navigation.selectedTab = TourContent.steps[index].tab
                 }
             }
@@ -140,26 +145,28 @@ public struct AppTourSheet: View {
             .padding(.top, 8)
             .padding(.bottom, 12)
 
-            // Icon + Text nebeneinander (kompakt)
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: step.systemImage)
-                    .font(.system(size: 30))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
-                    .frame(width: 36)
+            // Icon + Text nebeneinander (kompakt), scrollbar bei grosser Schrift; die Knoepfe bleiben unten stehen.
+            ScrollView {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: step.systemImage)
+                        .font(.system(size: 30))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.deltiqOrange)
+                        .frame(width: 36)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(step.titleKey, bundle: .module)
-                        .font(.headline)
-                    Text(step.descriptionKey, bundle: .module)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.Deltiq.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(step.titleKey, bundle: .module)
+                            .font(.headline)
+                        Text(step.descriptionKey, bundle: .module)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.Deltiq.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .padding(.horizontal, 20)
             }
-            .padding(.horizontal, 20)
-
-            Spacer(minLength: 12)
+            .scrollBounceBehavior(.basedOnSize)
+            .padding(.bottom, 12)
 
             // Navigation
             HStack(spacing: 12) {
