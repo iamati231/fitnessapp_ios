@@ -57,6 +57,22 @@ final class PlanEquipmentAdaptationApplierTests: XCTestCase {
         return profile
     }
 
+    /// Review PL2-19: Vorlagenplaene haben keinen Tages-Index - die Reihenfolge folgt dann dem Wochentag.
+    func testDaysWithoutAnIndexAreOrderedByWeekday() {
+        let plan = TrainingPlan(name: "Test", isActive: true)
+        context.insert(plan)
+        for (name, weekday) in [("Sonntag", 1), ("Freitag", 6), ("Montag", 2)] {
+            context.insert(TrainingDay(name: name, weekday: weekday, type: .legs, plan: plan))
+        }
+
+        let draft = PlanEquipmentAdaptationApplier.preview(
+            plan: plan, against: kettlebellOnlyProfile,
+            context: SubstitutionContext(goal: .hypertrophy, experienceTrack: nil)
+        )
+
+        XCTAssertEqual(draft.adaptedDays.map(\.name), ["Montag", "Freitag", "Sonntag"])
+    }
+
     // MARK: - check(plan:against:)
 
     func testCheckReturnsAvailableWhenProfileSupportsEveryExercise() {
