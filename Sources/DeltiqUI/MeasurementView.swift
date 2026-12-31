@@ -770,7 +770,7 @@ public struct MeasurementView: View {
                 if historicalMeasurements.count > recent.count {
                     hintRow(
                         String.localizedStringWithFormat(
-                            loc("measurement.history.older"),
+                            NSLocalizedString("measurement.history.older", bundle: .module, comment: ""),
                             historicalMeasurements.count - recent.count)
                     )
                     DeltiqRow(label: loc("measurement.history.showAll"), showsDivider: false,

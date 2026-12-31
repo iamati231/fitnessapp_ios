@@ -8147,22 +8147,22 @@
     "chart.axis.volume": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume (kg)"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volumen (kg)"
+            "value": "Volumen (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume (%@)"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hacim (kg)"
+            "value": "Hacim (%@)"
           }
         }
       }
@@ -17551,25 +17551,48 @@
         }
       }
     },
-    "dashboard.volumeChart.legend": {
+    "dashboard.volumeChart.emptyRange.description": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg per week"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg pro Woche"
+            "value": "In diesem Zeitraum gibt es keine Kraftsätze."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no strength sets in this period."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "haftada kg"
+            "value": "Bu dönemde kuvvet seti yok."
+          }
+        }
+      }
+    },
+    "dashboard.volumeChart.legend": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Woche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per week"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "haftada %@"
           }
         }
       }
