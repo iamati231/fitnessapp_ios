@@ -17,6 +17,7 @@ import DeltiqActivities
 public struct RootView: View {
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
 
     @Query private var profiles: [UserBodyProfile]
 
@@ -85,6 +86,12 @@ public struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .deltiqOpenNutrition)) { _ in
             navigation.selectedTab = .nutrition
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Wer die Mitteilungen erst jetzt in iOS erlaubt hat, bekaeme sonst bis zum
+            // naechsten Kaltstart keine Erinnerung. Ohne Erlaubnis tut der Aufruf nichts.
+            guard phase == .active, !profiles.isEmpty else { return }
+            Task { await ReminderPreferencesApplier.applyStoredSchedules() }
         }
         .task {
             // DEL-134-Recovery: wenn der vorige Reset-Versuch mid-flight
