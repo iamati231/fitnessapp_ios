@@ -802,7 +802,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personal Record!"
+            "value": "Kişisel Rekor!"
           }
         }
       }
@@ -894,7 +894,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "View in Trophy Room"
+            "value": "Kupa Odası'nda görüntüle"
           }
         }
       }
@@ -9231,7 +9231,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every rep is a vote for the person you want to become. ðŸ—³ï¸"
+            "value": "Every rep is a vote for the person you want to become. 🗳️"
           }
         },
         "de": {
@@ -13003,13 +13003,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strong endurance work yesterday! Your heart thanks you. ðŸƒ"
+            "value": "Strong endurance work yesterday! Your heart thanks you. 🏃"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starke Ausdauer-Arbeit gestern! Dein Herz dankt es dir. ðŸƒ"
+            "value": "Starke Ausdauer-Arbeit gestern! Dein Herz dankt es dir. 🏃"
           }
         },
         "tr": {
@@ -13969,7 +13969,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NEW RECORD: your strongest training week of all time! That's what real work looks like. ðŸ†"
+            "value": "NEW RECORD: your strongest training week of all time! That's what real work looks like. 🏆"
           }
         },
         "de": {
@@ -20529,7 +20529,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cardio / Run"
+            "value": "Cardio / Laufen"
           }
         },
         "tr": {
@@ -47427,7 +47427,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log your weekly measurements ðŸ“"
+            "value": "Log your weekly measurements 📏"
           }
         },
         "tr": {
@@ -67532,7 +67532,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "+%lld / skip %lld"
+            "value": "+%lld / übersprungen %lld"
           }
         },
         "tr": {
@@ -74207,7 +74207,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nefes almak icin molayi kullan - sure dolunca bir sonraki tur otomatik baslar."
+            "value": "Nefes almak için molayı kullan - süre dolunca bir sonraki tur otomatik başlar."
           }
         }
       }
@@ -81794,7 +81794,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alt vüut ve kalça"
+            "value": "Alt vücut ve kalça"
           }
         }
       }
