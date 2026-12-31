@@ -51,6 +51,37 @@ final class PlanInputAuditFixesTests: XCTestCase {
         XCTAssertEqual(result.days.count, 2 + 7)
     }
 
+    /// Review GE2-08: "Neu rechnen" nach einer Geraeteaenderung behaelt die bewusst gewaehlte Trainingsart.
+    func testANewEquipmentProfileKeepsADeliberatelyChosenKind() {
+        func profile(_ items: [EquipmentItem]) -> UserEquipmentProfile {
+            var profile = UserEquipmentProfile()
+            for item in items { profile.availability[item] = .available }
+            profile.confirmRemainingAsUnavailable()
+            return profile
+        }
+        func stored(_ kind: TrainingTypeKind, _ old: UserEquipmentProfile?) -> PlanGeneratorInput {
+            PlanGeneratorInput(
+                selections: [PlanGeneratorTypeSelection(kind: kind, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)],
+                equipmentPreferences: [], usesFixedWeekdays: false, equipmentProfile: old)
+        }
+        func kind(_ input: PlanGeneratorInput, after new: UserEquipmentProfile) -> TrainingTypeKind? {
+            input.withEquipmentProfile(new).selections.first?.kind
+        }
+        let gym = profile([.barbell, .dumbbell, .flatBench])
+        let gymWithBar = profile([.barbell, .dumbbell, .flatBench, .pullUpBar])
+        // Koerpergewicht trotz Studio gewaehlt: bleibt, das neue Profil wird uebernommen.
+        let chosen = stored(.bodyweight, gym)
+        XCTAssertEqual(chosen.withEquipmentProfile(gymWithBar).selections, chosen.selections)
+        XCTAssertEqual(chosen.withEquipmentProfile(gymWithBar).equipmentProfile, gymWithBar)
+        // Ohne gespeichertes Profil bleibt eine machbare Wahl ebenfalls.
+        XCTAssertEqual(kind(stored(.kettlebell, nil), after: profile([.barbell, .kettlebell])), .kettlebell)
+        // Folgte der Plan der obersten Art des alten Profils, wirkt eine Erweiterung.
+        XCTAssertEqual(kind(stored(.dumbbell, profile([.dumbbell])), after: gym), .barbell)
+        // Geht die Art nicht mehr, wird neu abgeleitet.
+        XCTAssertEqual(kind(stored(.barbell, gym), after: profile([.dumbbell])), .dumbbell)
+        XCTAssertEqual(kind(stored(.kettlebell, nil), after: profile([])), .bodyweight)
+    }
+
     /// Review PL1-05: die festen Wochentage zaehlen erst beim Anlegen - der Builder behaelt dann den Entwurf.
     func testFixedWeekdaysDoNotChangeTheProposedWeek() {
         let fixed = input()
