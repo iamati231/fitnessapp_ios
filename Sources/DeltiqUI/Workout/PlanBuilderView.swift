@@ -2379,7 +2379,9 @@ public struct PlanBuilderView: View {
     }
 
     private var weeklyTotalTimeLabel: String {
-        let totalMinutes = currentInput.weeklyTrainingMinutes
+        // Review GE1-06: die geschaetzte Dauer der Tage, nicht die gewuenschte (ueber 60 min aendert sich der Plan nicht).
+        let totalMinutes = currentResult.flatMap { PlanTimeEstimate.weeklyMinutes(of: $0.days.map(\.spec)) }
+            ?? currentInput.weeklyTrainingMinutes
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
         return String(format: "%lld:%02lld", hours, minutes)

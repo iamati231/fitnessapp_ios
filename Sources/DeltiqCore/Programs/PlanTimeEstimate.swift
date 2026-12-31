@@ -105,6 +105,16 @@ public enum PlanTimeEstimate {
         }
     }
 
+    /// Geschaetzte Trainingszeit einer Woche in Minuten; `nil`, sobald ein Tag nicht schaetzbar ist.
+    public static func weeklyMinutes(of days: [DaySpec]) -> Int? {
+        var total = 0
+        for day in days {
+            guard let daySeconds = seconds(of: day) else { return nil }
+            total += daySeconds
+        }
+        return Int((Double(total) / 60).rounded())
+    }
+
     /// Arbeitszeit einer Station in einer Auf-Zeit-/Zirkel-Runde (die Vorgabe dieser Runde, ohne Pause).
     private static func stationSeconds(of exercise: ExerciseSpec) -> Int {
         setWorkSeconds(repsMin: exercise.repsMin, repsMax: exercise.repsMax, isTimeBased: exercise.isTimeBased)

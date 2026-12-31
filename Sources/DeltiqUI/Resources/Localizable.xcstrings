@@ -55632,19 +55632,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ pro Woche"
+            "value": "ca. %@ pro Woche"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per week"
+            "value": "about %@ per week"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haftada %@"
+            "value": "Haftada yaklaşık %@"
           }
         }
       }
