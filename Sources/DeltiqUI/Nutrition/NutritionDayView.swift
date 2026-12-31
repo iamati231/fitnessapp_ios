@@ -569,21 +569,33 @@ public struct NutritionDayView: View {
         )
     }
 
-    // Bump the version suffix when prompt or model changes to invalidate cached results.
-    //
-    // Bug-Report ("KI-Analyse bleibt nach Sprachwechsel in der alten Sprache"):
-    // der Key enthielt nur Tag/Werte/Ziele, nie die Sprache - bei gleichen
-    // Tageswerten lieferte ein App-Sprachwechsel denselben Key, also den alten
-    // (falschsprachigen) Cache-Treffer statt einer Neugenerierung.
-    // `ctx.languageCode` unten macht jeden Sprachwechsel automatisch zu einem
-    // Cache-Miss.
-    private func insightCacheKey(_ ctx: InsightContext) -> String {
-        let day = Int(ctx.day.timeIntervalSinceReferenceDate)
-        let kcal = Int(ctx.total.kcal.value ?? -1)
-        let prot = Int(ctx.total.proteinG.value ?? -1)
-        let carb = Int(ctx.total.carbsG.value ?? -1)
-        let fat  = Int(ctx.total.fatG.value ?? -1)
-        return "nut_insight_v3_\(ctx.languageCode)_\(day)_\(kcal)_\(prot)_\(carb)_\(fat)_\(ctx.calorieGoal ?? -1)_\(Int(ctx.proteinGoal ?? -1))_\(Int(ctx.carbGoal ?? -1))_\(Int(ctx.fatGoal ?? -1))"
+    /// Alle gemerkten Texte liegen unter diesem einen Schluessel (Review AN1-13).
+    /// Bump the version suffix when prompt or model changes to invalidate cached results.
+    private static let insightCacheDefaultsKey = "nut_insight_cache_v4"
+
+    /// Fuer welche Werte, Ziele und Sprache ein gemerkter Text gilt. Ohne die Sprache lieferte ein
+    /// Sprachwechsel den alten, falschsprachigen Text.
+    private func insightSignature(_ ctx: InsightContext) -> String {
+        let values: [Double?] = [
+            ctx.total.kcal.value, ctx.total.proteinG.value, ctx.total.carbsG.value, ctx.total.fatG.value,
+            ctx.calorieGoal.map(Double.init), ctx.proteinGoal, ctx.carbGoal, ctx.fatGoal
+        ]
+        return ([ctx.languageCode] + values.map { $0.map { String($0.rounded()) } ?? "-" }).joined(separator: "_")
+    }
+
+    private var storedInsights: [String: [String]] {
+        UserDefaults.standard.dictionary(forKey: Self.insightCacheDefaultsKey) as? [String: [String]] ?? [:]
+    }
+
+    private func storeInsight(_ text: String, day: Int, signature: String) {
+        let defaults = UserDefaults.standard
+        // Bis Version 3 hatte jeder Stand einen eigenen Schluessel; die alten raeumen wir weg.
+        for key in defaults.dictionaryRepresentation().keys
+        where key.hasPrefix("nut_insight_") && key != Self.insightCacheDefaultsKey {
+            defaults.removeObject(forKey: key)
+        }
+        defaults.set(NutritionInsightCache.storing(text, day: day, signature: signature, in: storedInsights),
+                     forKey: Self.insightCacheDefaultsKey)
     }
 
     /// Computes the deterministic percent-of-goal/remaining fact for one
@@ -606,12 +618,13 @@ public struct NutritionDayView: View {
     private func loadInsight() async {
         guard showsInsightSection else { return }
         let context = insightContext
-        let key = insightCacheKey(context)
+        let day = Int(context.day.timeIntervalSinceReferenceDate)
+        let signature = insightSignature(context)
 
         // Serve from cache when data hasn't changed — avoids redundant API
         // calls on tab switch and app restart. Invalidated automatically when
-        // any InsightContext field changes (new entry, different day, goal edit).
-        if let cached = UserDefaults.standard.string(forKey: key) {
+        // a total, a goal or the language changes.
+        if let cached = NutritionInsightCache.text(in: storedInsights, day: day, signature: signature) {
             insightText = cached
             return
         }
@@ -646,7 +659,7 @@ public struct NutritionDayView: View {
         // what is by then the wrong day.
         guard !Task.isCancelled else { return }
         isGeneratingInsight = false
-        if let result { UserDefaults.standard.set(result, forKey: key) }
+        if let result { storeInsight(result, day: day, signature: signature) }
         insightText = result
     }
 
