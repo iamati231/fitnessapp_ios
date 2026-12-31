@@ -5,6 +5,13 @@ import DeltiqActivities
 
 private let deltiqOrange = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
 
+/// Review TR1-05: Nach Ablauf steht "Pause vorbei" da, auch wenn die App nichts mehr meldet (iOS zeichnet
+/// zum `staleDate` = Pausenende neu).
+private func isRestOver(_ context: ActivityViewContext<RestTimerAttributes>) -> Bool {
+    context.state.isFinished
+        || (context.state.phase == .resting && (context.isStale || context.state.endDate <= Date()))
+}
+
 /// Live Activity for the active workout session — the rest timer, AND
 /// (since the session-wide activity) the "logging" phase in between rests.
 ///
@@ -37,6 +44,7 @@ struct RestTimerLiveActivity: Widget {
         } dynamicIsland: { context in
             let isLogging = context.state.phase == .logging && !context.state.isFinished
                 && context.state.prMessage == nil
+            let isOver = isRestOver(context)
 
             return DynamicIsland {
                 // Expanded UI (long-press / press-and-hold on the Island).
@@ -60,9 +68,9 @@ struct RestTimerLiveActivity: Widget {
                     } else if isLogging {
                         EmptyView()
                     } else {
-                        Text(context.state.isFinished ? context.state.texts.pauseOver : context.state.texts.pauseRunning)
+                        Text(isOver ? context.state.texts.pauseOver : context.state.texts.pauseRunning)
                             .font(.caption)
-                            .foregroundStyle(context.state.isFinished ? .green : deltiqOrange)
+                            .foregroundStyle(isOver ? .green : deltiqOrange)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -77,7 +85,7 @@ struct RestTimerLiveActivity: Widget {
                             .font(.system(size: 36, weight: .bold, design: .monospaced))
                             .foregroundStyle(deltiqOrange)
                             .multilineTextAlignment(.center)
-                    } else if context.state.isFinished {
+                    } else if isOver {
                         Text("0:00")
                             .font(.system(size: 36, weight: .bold, design: .monospaced))
                             .foregroundStyle(Color.green)
@@ -92,8 +100,8 @@ struct RestTimerLiveActivity: Widget {
                 }
             } compactLeading: {
                 let isPR = context.state.prMessage != nil
-                Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (context.state.isFinished ? "checkmark.circle.fill" : "timer")))
-                    .foregroundStyle(isPR ? .yellow : (context.state.isFinished ? Color.green : deltiqOrange))
+                Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (isOver ? "checkmark.circle.fill" : "timer")))
+                    .foregroundStyle(isPR ? .yellow : (isOver ? Color.green : deltiqOrange))
             } compactTrailing: {
                 if let prMessage = context.state.prMessage {
                     Text(prMessage)
@@ -105,7 +113,7 @@ struct RestTimerLiveActivity: Widget {
                     Text(context.attributes.workoutStartDate, style: .timer)
                         .monospacedDigit()
                         .frame(width: 44)
-                } else if context.state.isFinished {
+                } else if isOver {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.green)
                         .frame(width: 44)
@@ -117,8 +125,8 @@ struct RestTimerLiveActivity: Widget {
                 }
             } minimal: {
                 let isPR = context.state.prMessage != nil
-                Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (context.state.isFinished ? "checkmark.circle.fill" : "timer")))
-                    .foregroundStyle(isPR ? .yellow : (context.state.isFinished ? Color.green : deltiqOrange))
+                Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (isOver ? "checkmark.circle.fill" : "timer")))
+                    .foregroundStyle(isPR ? .yellow : (isOver ? Color.green : deltiqOrange))
             }
             // Tap → opens the app at fitnessapp://workout/active.
             // Custom URL scheme is registered in App/Deltiq/Info.plist.
@@ -215,6 +223,8 @@ private struct LockScreenTimerView: View {
 
     // MARK: Default rest-timer variant.
 
+    private var isOver: Bool { isRestOver(context) }
+
     private var timerLayout: some View {
         VStack(spacing: 8) {
             HStack {
@@ -229,10 +239,10 @@ private struct LockScreenTimerView: View {
             }
 
             HStack {
-                Text(context.state.isFinished ? context.state.texts.pauseOver : context.state.texts.pauseRunning)
+                Text(isOver ? context.state.texts.pauseOver : context.state.texts.pauseRunning)
                     .font(.subheadline)
                 Spacer()
-                if context.state.isFinished {
+                if isOver {
                     Text("0:00")
                         .font(.system(.title, design: .monospaced, weight: .bold))
                         .foregroundStyle(Color.green)
@@ -244,13 +254,15 @@ private struct LockScreenTimerView: View {
                 }
             }
 
-            if context.state.isFinished {
+            if isOver {
                 ProgressView(value: 1.0)
                     .tint(Color.green)
             } else {
-                let now = Date()
+                // Review TR1-13: ab dem Pausenbeginn, sonst stand der Balken nach jedem Update wieder voll.
+                let original = context.state.originalSeconds
+                let start = original > 0 ? context.state.endDate.addingTimeInterval(-TimeInterval(original)) : Date()
                 ProgressView(
-                    timerInterval: now...max(now, context.state.endDate),
+                    timerInterval: start...max(start, context.state.endDate),
                     countsDown: true
                 )
                 .tint(deltiqOrange)

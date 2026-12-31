@@ -126,6 +126,8 @@ public struct RootView: View {
                    FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.isCompleted == false })
                ) {
                 WorkoutPauseStore.prune(keeping: open.map(\.startTime))
+                // Review TR1-07: die Anzeige eines Krafttrainings, das es nicht mehr offen gibt, beenden.
+                restTimerActivity.endOrphans(openSessionKeys: Set(open.map(\.backgroundSessionKey)))
             }
 
             // Refresh per-launch availability for native integrations. Both checks
