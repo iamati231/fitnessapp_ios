@@ -30,6 +30,11 @@ final class ExerciseLibraryDeleteTemplateTests: XCTestCase {
             return XCTFail("deleteTemplate(_:)'s closing brace was not found")
         }
         let body = source[start.upperBound..<end.lowerBound]
+        // Review ES-19: die Mediendatei erst nach erfolgreichem Speichern loeschen.
+        let save = body.range(of: "try modelContext.save()")
+        let mediaDelete = body.range(of: "CustomExerciseMediaStore.delete")
+        XCTAssertTrue(save != nil && mediaDelete != nil && save!.lowerBound < mediaDelete!.lowerBound,
+                      "scheitert das Speichern, bliebe die Uebung ohne ihr Video zurueck")
         XCTAssertFalse(
             body.contains("PersonalRecordEntry"),
             "deleteTemplate must never fetch or delete PersonalRecordEntry rows - a custom exercise's PR/trophy "

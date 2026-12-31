@@ -471,9 +471,7 @@ public struct ExerciseLibraryView: View {
     /// nichts kaskadiert.
     private func deleteTemplate(_ template: ExerciseTemplate) {
         guard template.isCustom else { return }
-        if let filename = template.customMediaFilename {
-            CustomExerciseMediaStore.delete(filename: filename)
-        }
+        let filename = template.customMediaFilename
         modelContext.delete(template)
         // `delete()` wirkt sofort auf den Live-Graphen (die Zeile
         // verschwindet also schon jetzt korrekt aus der `@Query`-Liste,
@@ -483,6 +481,11 @@ public struct ExerciseLibraryView: View {
             try modelContext.save()
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+            return
+        }
+        // Erst jetzt: Ohne gespeicherte Loeschung braucht die Uebung ihr Video noch.
+        if let filename {
+            CustomExerciseMediaStore.delete(filename: filename)
         }
     }
 
