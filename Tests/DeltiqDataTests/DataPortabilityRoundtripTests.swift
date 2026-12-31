@@ -213,6 +213,23 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         // deshalb hier KEIN Plan-Count-Assert.
     }
 
+    /// Review PR 427: ein in lbs getippter Wert liegt genauer im Bestand als im Export (155 lbs = 70.30676 kg) und
+    /// darf beim Anhaengen der eigenen Sicherung nicht doppelt entstehen.
+    func testReimportingAPoundWeightAddsNoSecondMeasurement() async throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        try seed(context)
+        let measurement = try XCTUnwrap(context.fetch(FetchDescriptor<BodyMeasurement>()).first)
+        measurement.weightKg = WeightUnit.lbs.toKg(155)
+        try context.save()
+        let bundle = try DataExportService.makeExport(context: context)
+
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: context, strategy: .appendOnly)
+
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<BodyMeasurement>()), 1)
+    }
+
     func testReplaceImportWipesBeforeRestore() async throws {
         // Replace: Store enthält EXTRA-Daten, die nicht im ZIP sind — nach
         // dem Replace-Import müssen sie weg sein.

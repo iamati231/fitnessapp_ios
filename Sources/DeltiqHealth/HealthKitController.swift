@@ -361,10 +361,13 @@ public final class HealthKitController {
     /// After an edit: rewrites only the values the app itself had stored there, so editing adds no new entries.
     public func replaceMeasurement(weightKg: Double, bodyFatPct: Double?, fatFreeMassKg: Double?, date: Date) async {
         let removed = await deleteMeasurement(date: date)
+        // Koerperfett und Magermasse gehoeren zusammen: lehnt Health nach einem Tippfehler einen der beiden ab,
+        // traegt die Korrektur wieder beide ein.
+        let composition = removed.contains(.bodyFat) || removed.contains(.leanMass)
         await saveMeasurement(
             weightKg: removed.contains(.weight) ? weightKg : nil,
-            bodyFatPct: removed.contains(.bodyFat) ? bodyFatPct : nil,
-            fatFreeMassKg: removed.contains(.leanMass) ? fatFreeMassKg : nil,
+            bodyFatPct: composition ? bodyFatPct : nil,
+            fatFreeMassKg: composition ? fatFreeMassKg : nil,
             date: date)
     }
 

@@ -684,7 +684,7 @@ public struct WorkoutSummaryView: View {
         let defaultSetCount = isSingleSetKind ? 1 : 3
         for i in 0..<defaultSetCount {
             let log = ExerciseLog(
-                date: session.startTime,
+                date: historyLogDate(exercise),
                 setIndex: i,
                 weight: 0,
                 reps: 0,
@@ -723,7 +723,7 @@ public struct WorkoutSummaryView: View {
         modelContext.insert(exercise)
         for i in 0..<3 {
             let log = ExerciseLog(
-                date: session.startTime,
+                date: historyLogDate(exercise),
                 setIndex: i,
                 weight: 0,
                 reps: 0,
@@ -859,13 +859,19 @@ public struct WorkoutSummaryView: View {
         }
     }
 
+    /// Nachgetragene Saetze tragen das Datum des Trainings, je Uebung um ihre Stelle versetzt: zwei Bloecke
+    /// derselben Uebung haetten sonst denselben Schluessel, und ein Wiederherstellen liesse den zweiten aus.
+    private func historyLogDate(_ exercise: Exercise) -> Date {
+        session.startTime.addingTimeInterval(TimeInterval(exercise.orderIndex))
+    }
+
     private func addSet(to exercise: Exercise) {
         let existingIndices = session.logs
             .filter { $0.exercise?.persistentModelID == exercise.persistentModelID }
             .map(\.setIndex)
         let nextIndex = (existingIndices.max() ?? -1) + 1
         let log = ExerciseLog(
-            date: session.startTime,
+            date: historyLogDate(exercise),
             setIndex: nextIndex,
             weight: 0,
             reps: 0,

@@ -1085,13 +1085,15 @@ public struct MeasurementView: View {
             }
 
             // Was die App fuer diese Messung in Health abgelegt hatte, mitziehen (Review UI1-06).
-            let date = existing.date
-            let weight = existing.weightKg
-            let bodyFatPct = existing.bestBodyFatPct
-            let fatFreeMassKg = existing.fatFreeMassKg
-            Task { @MainActor in
-                await healthKit.replaceMeasurement(
-                    weightKg: weight, bodyFatPct: bodyFatPct, fatFreeMassKg: fatFreeMassKg, date: date)
+            if !sharesTimestamp(existing) {
+                let date = existing.date
+                let weight = existing.weightKg
+                let bodyFatPct = existing.bestBodyFatPct
+                let fatFreeMassKg = existing.fatFreeMassKg
+                Task { @MainActor in
+                    await healthKit.replaceMeasurement(
+                        weightKg: weight, bodyFatPct: bodyFatPct, fatFreeMassKg: fatFreeMassKg, date: date)
+                }
             }
 
             lastSavedAt = Date()
@@ -1153,6 +1155,7 @@ public struct MeasurementView: View {
     private func deleteCurrentMeasurement() -> Bool {
         guard let existing = editingMeasurement else { return false }
         let date = existing.date
+        let sharedTime = sharesTimestamp(existing)
         do {
             // Erst alles Offene sichern: dann nimmt das rollback() unten nur die Loeschung zurueck (Review UI1-27).
             try modelContext.save()
@@ -1168,8 +1171,19 @@ public struct MeasurementView: View {
             saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
             return false
         }
-        Task { @MainActor in await healthKit.deleteMeasurement(date: date) }
+        if !sharedTime {
+            Task { @MainActor in await healthKit.deleteMeasurement(date: date) }
+        }
         return true
+    }
+
+    /// Health findet die Eintraege der App nur ueber die Uhrzeit. Gibt es eine zweite Messung zur selben Zeit, bleiben
+    /// sie unberuehrt, damit Bearbeiten oder Loeschen der einen nicht die Werte der anderen nimmt.
+    private func sharesTimestamp(_ measurement: BodyMeasurement) -> Bool {
+        let from = measurement.date.addingTimeInterval(-0.5)
+        let to = measurement.date.addingTimeInterval(0.5)
+        let sameTime = FetchDescriptor<BodyMeasurement>(predicate: #Predicate { $0.date >= from && $0.date <= to })
+        return ((try? modelContext.fetchCount(sameTime)) ?? 2) > 1
     }
 
     private func scheduleMeasurementDelete() {
