@@ -443,6 +443,30 @@ final class OnlineFoodLookupFlowTests: XCTestCase {
         XCTAssertNil(values, "ein leerer Name darf nicht bestaetigbar sein")
     }
 
+    /// Review AN1-20: Die Werte eines Getraenks gelten je 100 ml, die Menge muss also in ml gehen.
+    func testDrinkImportCanBeEnteredInMilliliters() throws {
+        let values = try XCTUnwrap(OnlineFoodImportValues(
+            name: "Limonade",
+            kcalPer100g: 42,
+            proteinPer100g: 0,
+            carbsPer100g: 10,
+            fatPer100g: 0,
+            isDrink: true
+        ))
+        let entry = FoodCatalogEntry(
+            displayName: values.name,
+            source: .onlineImported,
+            category: .other,
+            kcalPer100g: values.kcalPer100g,
+            proteinPer100g: values.proteinPer100g,
+            carbsPer100g: values.carbsPer100g,
+            fatPer100g: values.fatPer100g,
+            densityGramsPerMl: values.densityGramsPerMl
+        )
+        let nutrients = try XCTUnwrap(NutritionCalculations.nutrients(for: entry.asCatalogItem, quantity: 250, unit: .milliliter))
+        XCTAssertEqual(nutrients.kcal.value, 105)
+    }
+
     // MARK: - Final-review fix (I1): online-search results must be scoped to the entry point that started them
 
     func testManualSearchResultsAreScopedToManualOrigin() throws {

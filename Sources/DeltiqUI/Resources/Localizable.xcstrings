@@ -45621,6 +45621,52 @@
         }
       }
     },
+    "nutrition.onlineImport.drink": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getränk"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drink"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçecek"
+          }
+        }
+      }
+    },
+    "nutrition.onlineImport.drink.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Getränke: die Werte gelten dann je 100 ml, und du kannst die Menge auch in ml eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For drinks: the values then count per 100 ml, and you can also enter the amount in ml."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçecekler için: değerler 100 ml başına sayılır ve miktarı ml olarak da girebilirsin."
+          }
+        }
+      }
+    },
     "nutrition.onlineImport.fatLabel": {
       "extractionState": "manual",
       "localizations": {

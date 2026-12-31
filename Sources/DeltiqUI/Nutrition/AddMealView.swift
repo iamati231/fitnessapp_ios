@@ -1340,7 +1340,8 @@ public struct AddMealView: View {
             kcalPer100g: values.kcalPer100g,
             proteinPer100g: values.proteinPer100g,
             carbsPer100g: values.carbsPer100g,
-            fatPer100g: values.fatPer100g
+            fatPer100g: values.fatPer100g,
+            densityGramsPerMl: values.densityGramsPerMl
         )
         modelContext.insert(entry)
         let origin = onlineSearchOrigin
