@@ -1,13 +1,15 @@
 #if canImport(SwiftData)
 import Foundation
 import SwiftData
+import DeltiqCore
 
 /// Persistierter Mahlzeitenplan für einen Tag.
 /// Manuell angepasste Pläne (`isManuallyAdjusted == true`) dürfen vom Generator
 /// nicht überschrieben werden — `fetchOrCreate` und `upsertGenerated` durchsetzen das.
 @Model
 public final class DailyMealPlan {
-    /// UTC-Mitternacht des Tages. Kein Uniqueness-Constraint (SwiftData hat keinen) —
+    /// Tagesbeginn in der Zeitzone, in der der Plan angelegt wurde; den Kalendertag
+    /// liest `PlanDay`. Kein Uniqueness-Constraint (SwiftData hat keinen) —
     /// `fetchOrCreate` stellt sicher, dass pro Tag nur ein Plan gespeichert wird.
     public var date: Date
 
@@ -27,6 +29,12 @@ public final class DailyMealPlan {
         self.generatorWarning = generatorWarning
     }
 
+    /// Der Plan für den Tag von `day` aus `plans`, auch wenn er in einer anderen
+    /// Zeitzone angelegt wurde. Alle Suchen nach einem Tag laufen hierüber.
+    public static func plan(on day: Date, in plans: [DailyMealPlan]) -> DailyMealPlan? {
+        PlanDay.plan(on: day, in: plans, date: { $0.date }, isEmpty: { $0.assignments.isEmpty })
+    }
+
     /// Holt einen vorhandenen Plan für `date` oder legt einen neuen an.
     /// Normalisiert auf Tagesbeginn (startOfDay) — verhindert Duplikate durch
     /// unterschiedliche Uhrzeiten desselben Tages.
@@ -36,12 +44,13 @@ public final class DailyMealPlan {
         in context: ModelContext
     ) throws -> DailyMealPlan {
         let start = Calendar.current.startOfDay(for: date)
-        var descriptor = FetchDescriptor<DailyMealPlan>(
-            predicate: #Predicate { $0.date == start }
-        )
-        descriptor.fetchLimit = 1
-        let existing = try context.fetch(descriptor)
-        if let plan = existing.first { return plan }
+        // Anderswo angelegte Pläne desselben Tages liegen bis zu 25 h daneben.
+        let earliest = start.addingTimeInterval(-36 * 3600)
+        let latest = start.addingTimeInterval(36 * 3600)
+        let nearby = try context.fetch(FetchDescriptor<DailyMealPlan>(
+            predicate: #Predicate { $0.date >= earliest && $0.date <= latest }
+        ))
+        if let existing = Self.plan(on: start, in: nearby) { return existing }
         let plan = DailyMealPlan(date: start)
         context.insert(plan)
         return plan

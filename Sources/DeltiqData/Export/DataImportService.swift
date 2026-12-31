@@ -1609,23 +1609,29 @@ public enum DataImportService {
         let reader: CSVReader
         do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
-        // Schluessel ist der gespeicherte Zeitpunkt: Darueber findet die App den Plan.
-        var occupied: Set<Date> = []
-        var plans: [Date: DailyMealPlan] = [:]
+        // Verglichen wird der Kalendertag: Ein Plan desselben Tages kann in einer
+        // anderen Zeitzone angelegt worden sein.
+        var occupied: Set<Int> = []
+        var emptyByDay: [Int: DailyMealPlan] = [:]
         for plan in try context.fetch(FetchDescriptor<DailyMealPlan>()) {
-            if plan.assignments.isEmpty { plans[plan.date] = plan } else { occupied.insert(plan.date) }
+            let day = PlanDay.key(plan.date)
+            if plan.assignments.isEmpty { emptyByDay[day] = plan } else { occupied.insert(day) }
         }
 
         let result = MealPlanCSV.planRows(reader, occupied: occupied)
+        var written: [Date: DailyMealPlan] = [:]
         for row in result.rows {
-            // Ein leerer Plan desselben Zeitpunkts wird gefuellt, damit je Tag einer bleibt.
+            // Ein leerer Plan desselben Tages wird gefuellt, damit je Tag einer bleibt.
             let plan: DailyMealPlan
-            if let existing = plans[row.date] {
+            if let existing = written[row.date] {
                 plan = existing
+            } else if let empty = emptyByDay.removeValue(forKey: PlanDay.key(row.date)) {
+                plan = empty
+                written[row.date] = empty
             } else {
                 plan = DailyMealPlan(date: row.date)
                 context.insert(plan)
-                plans[row.date] = plan
+                written[row.date] = plan
             }
             // Der Init rundet auf den Tagesbeginn der jetzigen Zeitzone - gesetzt wird danach.
             plan.date = row.date

@@ -6,7 +6,7 @@ public enum MealPlanCSV {
 
     public struct PlanRow: Equatable, Sendable {
         public let exportID: String
-        /// Unverändert wie gespeichert: Die App findet einen Plan über genau diesen Zeitpunkt.
+        /// Unverändert wie gespeichert: Aus diesem Zeitpunkt liest `PlanDay` den Tag.
         public let date: Date
         public let generatorWarning: String?
         public let isManuallyAdjusted: Bool
@@ -38,9 +38,9 @@ public enum MealPlanCSV {
         public let reason: String
     }
 
-    /// `occupied`: Zeitpunkte der Pläne, die schon Mahlzeiten haben. Solche Pläne bleiben unangetastet.
+    /// `occupied`: Tage (`PlanDay.key`), die schon Mahlzeiten haben. Deren Pläne bleiben unangetastet.
     public static func planRows(
-        _ reader: CSVReader, occupied: Set<Date>
+        _ reader: CSVReader, occupied: Set<Int>, timeZone: TimeZone = .current
     ) -> (rows: [PlanRow], skipped: Int, issues: [Issue]) {
         var rows: [PlanRow] = []
         var skipped = 0
@@ -51,7 +51,7 @@ public enum MealPlanCSV {
                 issues.append(Issue(line: row.lineNumber, reason: "missing or invalid date_utc"))
                 continue
             }
-            guard !occupied.contains(date) else {
+            guard !occupied.contains(PlanDay.key(date, timeZone: timeZone)) else {
                 skipped += 1
                 continue
             }

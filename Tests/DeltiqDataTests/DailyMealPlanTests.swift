@@ -58,6 +58,21 @@ final class DailyMealPlanTests: XCTestCase {
         XCTAssertFalse(plan1 === plan2, "Verschiedene Tage müssen verschiedene Pläne liefern")
     }
 
+    /// Review DA-07: in einer anderen Zeitzone angelegt, der Zeitpunkt ist hier
+    /// kein Tagesbeginn.
+    func testFetchOrCreate_planFromAnotherTimeZone_isFound() throws {
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let day = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_000_000))
+        let elsewhere = DailyMealPlan(date: day)
+        ctx.insert(elsewhere)
+        elsewhere.date = day.addingTimeInterval(-3_600)
+
+        let found = try DailyMealPlan.fetchOrCreate(for: day, in: ctx)
+
+        XCTAssertTrue(found === elsewhere)
+    }
+
     func testUpsertGenerated_generatedPlan_isOverwritten() throws {
         let container = try makeContainer()
         let ctx = container.mainContext

@@ -49,8 +49,7 @@ public struct MealPlannerView: View {
     private var userProfile: UserBodyProfile? { profiles.first }
 
     private var planForSelectedDate: DailyMealPlan? {
-        let normalized = Calendar.current.startOfDay(for: selectedDate)
-        return allPlans.first { $0.date == normalized }
+        DailyMealPlan.plan(on: selectedDate, in: allPlans)
     }
 
     private func assignments(for type: MealType) -> [PlannedMealAssignment] {
