@@ -171,21 +171,21 @@ public enum PlanEnvironmentMigrator {
                         taken.insert(altSpec.name)
                         swapped += 1
                     case .keep:
-                        // Inkompatibel + keine Alternative → archivieren.
-                        // archivedByEnvironmentChange=true ermoeglicht Restore beim Rueckweg.
-                        exercise.isArchived = true
-                        exercise.archivedByEnvironmentChange = true
-                        kept += 1
+                        // Keine Alternative. Was der Ort hat, bleibt: stillgelegte Katalog-Uebungen melden nie
+                        // `.stayCompatible` (Review PL2-03).
+                        if ExerciseLibraryData.isCompatibleWith(slug: slug, environment: newEnv) {
+                            compatible += 1
+                        } else {
+                            // archivedByEnvironmentChange=true ermoeglicht Restore beim Rueckweg.
+                            exercise.isArchived = true
+                            exercise.archivedByEnvironmentChange = true
+                            kept += 1
+                        }
                     case .stayCompatible:
                         compatible += 1
                     }
                 } else {
-                    // Custom-Exercise: eigenes equipment-Feld entscheidet.
-                    // nil equipment → konservativ inkompatibel (kein Equipment-Info → Archiv sicherer als stille Nutzung).
-                    let isCompatible = exercise.equipment.map {
-                        ExerciseLibraryData.isEquipment($0, compatibleWith: newEnv)
-                    } ?? false
-                    if isCompatible {
+                    if fitsAsCustom(exercise, in: newEnv) {
                         compatible += 1
                     } else {
                         exercise.isArchived = true
@@ -421,16 +421,14 @@ public enum PlanEnvironmentMigrator {
                         swaps.append(.init(original: exercise.name, replacement: spec.name))
                         taken.insert(spec.name)
                     case .keep:
-                        archived.append(exercise.name)
+                        if !ExerciseLibraryData.isCompatibleWith(slug: slug, environment: newEnv) {
+                            archived.append(exercise.name)
+                        }
                     case .stayCompatible:
                         break
                     }
-                } else {
-                    // Custom-Exercise. nil equipment → konservativ inkompatibel (konsistent mit migrate()).
-                    let compatible = exercise.equipment.map {
-                        ExerciseLibraryData.isEquipment($0, compatibleWith: newEnv)
-                    } ?? false
-                    if !compatible { archived.append(exercise.customName ?? exercise.name) }
+                } else if !fitsAsCustom(exercise, in: newEnv) {
+                    archived.append(exercise.customName ?? exercise.name)
                 }
             }
         }
@@ -571,6 +569,12 @@ public enum PlanEnvironmentMigrator {
     /// Unter diesem Namen sind zwei Zeilen dieselbe Uebung - wie `taken` beim Anpassen.
     private static func exerciseKey(_ exercise: Exercise) -> String {
         exercise.catalogIdentity().catalogName ?? exercise.name
+    }
+
+    /// Eigene Uebung beim Anpassen: das eigene `equipment` entscheidet. Ohne Angabe nur im Studio vorhanden (dort ist
+    /// alles da), sonst lieber ausblenden als ein fehlendes Geraet verlangen.
+    private static func fitsAsCustom(_ exercise: Exercise, in env: EnvironmentType) -> Bool {
+        env == .gym || (exercise.equipment.map { ExerciseLibraryData.isEquipment($0, compatibleWith: env) } ?? false)
     }
 
     /// Prüft ob eine Swap-Original-Exercise im Ziel-Env kompatibel ist.

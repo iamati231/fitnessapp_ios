@@ -69,6 +69,14 @@ final class ProgramTemplatePickerBaselineConflictBannerTests: XCTestCase {
                        "a conflict's \" entfernt\" suffix must no longer be unconditional")
     }
 
+    /// Review PL2-09: der Hinweis nannte entfernte Uebungen deutsch und mit dem rohen Katalognamen.
+    func testRemovedExercisesAreNamedInTheAppLanguage() throws {
+        let code = codeOnly(try bannerBody())
+        XCTAssertTrue(code.contains("picker.plan.baselineConflict.removed"))
+        XCTAssertTrue(code.contains("localizedExerciseName(conflict.exerciseName)"))
+        XCTAssertFalse(code.contains(" entfernt\""), "no hard-coded German suffix may remain")
+    }
+
     func testCatalogHasBothTitleKeysInAllThreeLocales() throws {
         let catalogURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()

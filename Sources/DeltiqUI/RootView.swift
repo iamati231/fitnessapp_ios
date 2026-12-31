@@ -116,6 +116,9 @@ public struct RootView: View {
             // per Tipp auf die Live Activity geoeffnet) bleibt unberuehrt.
             TimedWorkoutBackground.shared.endOrphans()
 
+            // Review PL2-15: eigene Uebungsmedien aus dem sichtbaren Dokumente-Ordner holen.
+            CustomExerciseMediaStore.moveLegacyFiles()
+
             // Audit S6-01: Pausenstaende beendeter oder verworfener Trainings wegraeumen. Nicht im
             // Notfall-Store: dort waere "nichts offen" falsch und ein laufender Stand ginge verloren.
             if SharedStore.health == .ok || SharedStore.health == .legacyStoreOnly,
@@ -160,6 +163,8 @@ public struct RootView: View {
             // (kein Nil-Gate — siehe Doc dort), da die GIF-Bibliotheks-
             // Bereinigung Uebungen schrittweise ueber mehrere PRs deaktiviert.
             LibrarySeeder.syncDeactivationFlagsIfNeeded(in: modelContext)
+            // Katalogkorrekturen (Muskel, Geraet, Faktoren, Schluessel) auf bestehende System-Vorlagen.
+            LibrarySeeder.syncCatalogMetadataIfNeeded(in: modelContext)
             // Schreibt enduranceSportKind auf bestehende System-
             // Templates nach, die vor diesem Feld angelegt wurden. Idempotent.
             LibrarySeeder.backfillEnduranceSportKindIfNeeded(in: modelContext)

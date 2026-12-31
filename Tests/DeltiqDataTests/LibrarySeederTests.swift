@@ -286,6 +286,22 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(exercise.enduranceSportKind, .running)
     }
 
+    /// Review PL2-08: Korrekturen am Katalog erreichen auch bestehende Installationen; eigene Uebungen bleiben.
+    func testSyncCatalogMetadataUpdatesSystemTemplatesOnly() throws {
+        let spec = try XCTUnwrap(ExerciseLibraryData.byName["Easy Run"])
+        let stale = ExerciseTemplate(name: spec.name, equipment: .barbell, primaryMuscle: .chest)
+        let own = ExerciseTemplate(name: spec.name, equipment: .barbell, primaryMuscle: .chest, isCustom: true)
+        context.insert(stale)
+        context.insert(own)
+
+        XCTAssertEqual(LibrarySeeder.syncCatalogMetadataIfNeeded(in: context), 1)
+        XCTAssertEqual(stale.equipment, spec.equipment)
+        XCTAssertEqual(stale.primaryMuscle, spec.primaryMuscle)
+        XCTAssertEqual(stale.localizationKey, spec.localizationKey)
+        XCTAssertEqual(own.equipment, .barbell)
+        XCTAssertEqual(LibrarySeeder.syncCatalogMetadataIfNeeded(in: context), 0)
+    }
+
     // MARK: - backfillCustomNamesIfNeeded (Plaene)
 
     /// Der frisch angelegte Leer-Plan ("Neuer Plan" + Katalog-Schluessel) ist
@@ -330,6 +346,28 @@ final class LibrarySeederTests: XCTestCase {
         _ = LibrarySeeder.backfillCustomNamesIfNeeded(in: context)
 
         XCTAssertEqual(plan.customName, TrainingPlan.blankPlanName)
+    }
+
+    /// Review PL2-10: spontane und neue "+"-Tage sind von der App benannt. Festgeschrieben als eigener Name blieben
+    /// sie in jeder Sprache deutsch; schon festgeschriebene spontane Tage werden wieder frei.
+    func testBackfillCustomNamesLeavesAppNamedDaysTranslatable() {
+        let spontaneous = TrainingDay(
+            name: "Spontanes Training", weekday: 2, type: .custom, localizationKey: "session.adHoc.dayName"
+        )
+        let frozen = TrainingDay(name: "Spontanes Training", weekday: 3, type: .custom)
+        frozen.customName = "Spontanes Training"
+        let plan = TrainingPlan(name: "Plan", programType: "custom")
+        context.insert(plan)
+        let numbered = TrainingDay(
+            name: "Tag 1", weekday: 2, type: .custom, plan: plan, localizationKey: "planEditor.day.numbered#1"
+        )
+        for day in [spontaneous, frozen, numbered] { context.insert(day) }
+
+        _ = LibrarySeeder.backfillCustomNamesIfNeeded(in: context)
+
+        XCTAssertNil(spontaneous.customName)
+        XCTAssertNil(frozen.customName)
+        XCTAssertNil(numbered.customName)
     }
 
     // MARK: - Bugfix (Audit): backfillPlanLocalizationKeysIfNeeded Tag-Level-Gate

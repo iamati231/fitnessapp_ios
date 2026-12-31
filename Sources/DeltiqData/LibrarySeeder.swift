@@ -191,6 +191,46 @@ public enum LibrarySeeder {
         return updated
     }
 
+    /// Zieht Korrekturen an Katalogeintraegen auf bestehende System-Vorlagen nach (Review PL2-08). Wie
+    /// `syncDeactivationFlagsIfNeeded` bei jedem Start, geschrieben wird nur bei Abweichung. Eigene Uebungen bleiben.
+    @discardableResult
+    public static func syncCatalogMetadataIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false }
+        )
+        let templates = (try? context.fetch(descriptor)) ?? []
+        var updated = 0
+        for template in templates {
+            guard let spec = ExerciseLibraryData.byName[template.name] else { continue }
+            let changes: [Bool] = [
+                sync(template, \.equipment, spec.equipment),
+                sync(template, \.primaryMuscle, spec.primaryMuscle),
+                sync(template, \.difficultyLevel, spec.difficultyLevel),
+                sync(template, \.isSystemCompound, spec.isSystemCompound),
+                sync(template, \.isTimeBased, spec.isTimeBased),
+                sync(template, \.isCardio, spec.isCardio),
+                sync(template, \.enduranceSportKind, spec.enduranceSportKind),
+                sync(template, \.systemicFatigueFactor, spec.systemicFatigueFactor),
+                sync(template, \.localMuscleDamageFactor, spec.localMuscleDamageFactor),
+                sync(template, \.cnsDemandFactor, spec.cnsDemandFactor),
+                sync(template, \.axialLoadFactor, spec.axialLoadFactor),
+                sync(template, \.technicalComplexityFactor, spec.technicalComplexityFactor),
+                sync(template, \.recoveryClass, spec.recoveryClass),
+                sync(template, \.localizationKey, spec.localizationKey)
+            ]
+            if changes.contains(true) { updated += 1 }
+        }
+        return updated
+    }
+
+    private static func sync<Value: Equatable>(
+        _ template: ExerciseTemplate, _ keyPath: ReferenceWritableKeyPath<ExerciseTemplate, Value>, _ value: Value
+    ) -> Bool {
+        guard template[keyPath: keyPath] != value else { return false }
+        template[keyPath: keyPath] = value
+        return true
+    }
+
     /// Backfill `enduranceSportKind` onto existing system templates.
     ///
     /// `seedIfNeeded`/`backfillNewLibraryEntriesIfNeeded` insert new templates
@@ -616,6 +656,9 @@ public enum LibrarySeeder {
             // unser Auto-Rest-Day "Ruhetag". Alles andere ist Custom.
             let isSystemDefault: Bool = {
                 if day.type == .rest && day.name == "Ruhetag" { return true }
+                if DefaultDayName.isAppGiven(
+                    name: day.name, localizationKey: day.localizationKey, isInPlan: day.plan != nil
+                ) { return true }
                 // Wizard-Tage: Name stammt aus dem generierten `DaySpec`, ein
                 // Template-Origin existiert nicht. `generatorSequenceIndex`
                 // ist der Erzeugungs-Beweis (nur `build` stempelt ihn); ohne
@@ -651,6 +694,14 @@ public enum LibrarySeeder {
             predicate: #Predicate { $0.generatorSequenceIndex != nil && $0.customName != nil }
         ))) ?? []
         for day in frozenDays where day.customName == day.name {
+            day.customName = nil
+        }
+        // Spontane Tage, die dieser Pass frueher eingefroren hat (Review PL2-10).
+        let namedDays = (try? context.fetch(FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.customName != nil }
+        ))) ?? []
+        for day in namedDays where day.plan == nil
+            && DefaultDayName.adHocNames.contains(day.name) && day.customName == day.name {
             day.customName = nil
         }
 

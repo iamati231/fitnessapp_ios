@@ -235,6 +235,7 @@ public struct PlanBuilderView: View {
         if let preseededExperience {
             _experience = State(initialValue: preseededExperience)
         }
+        _hasAppliedExperienceDefault = State(initialValue: preseededExperience != nil || initialInput != nil)
     }
 
     enum BuilderStep: Int, CaseIterable {
@@ -338,6 +339,7 @@ public struct PlanBuilderView: View {
     @State private var totalDaysPerWeek = 3
     @State private var sessionDurationMinutes = 45
     @State private var experience: DifficultyLevel = .intermediate
+    @State private var hasAppliedExperienceDefault: Bool
     @State private var showEquipmentOverrideOptions = false
 
     // Schritt 2
@@ -366,6 +368,11 @@ public struct PlanBuilderView: View {
     /// Aenderung an Schritt 1/2) den Entwurf mit neuen `DraftDayID`s ersetzt
     /// - siehe `generatePreviewIfNeeded`.
     @State private var lastGeneratedInput: PlanGeneratorInput?
+    /// Review PL1-05: der Entwurf, wie ihn die Eingabe erzeugt hat. Weicht `draft` davon ab, steckt Handarbeit darin
+    /// (verschoben, fixiert, getauscht, neu verteilt) - dann wird vor einem Neubau gefragt.
+    @State private var generatedDraft: PlanDraft?
+    /// Die Rueckfrage "Neuen Vorschlag erstellen?" steht vor dem Weg zu Schritt 3, nicht vor dem Menue-Befehl.
+    @State private var regeneratesOnNext = false
 
     /// P3.2/P3.3: sichtbares Feedback fuer zwei Faelle, die sonst ein
     /// stilles No-Op waeren - eine wegen Positionsfixierung abgelehnte
@@ -623,7 +630,12 @@ public struct PlanBuilderView: View {
                 titleVisibility: .visible
             ) {
                 Button(role: .destructive) {
-                    performFreshProposal()
+                    if regeneratesOnNext {
+                        generatePreviewIfNeeded()
+                        step = .result
+                    } else {
+                        performFreshProposal()
+                    }
                 } label: {
                     Text("planBuilder.result.freshProposal.confirm.action", bundle: .module)
                 }
@@ -670,6 +682,7 @@ public struct PlanBuilderView: View {
         // `.onAppear` aus.
         .onAppear {
             applyEquipmentDefaultIfNeeded()
+            applyExperienceDefaultIfNeeded()
         }
     }
 
@@ -686,6 +699,13 @@ public struct PlanBuilderView: View {
         else { return }
         equipmentPreferences = defaults
         hasAppliedEquipmentDefault = true
+    }
+
+    /// Ohne Vorgabe (Einstieg ueber "+") zaehlt die gespeicherte Erfahrung, nicht "Fortgeschritten" (Review PL1-14).
+    private func applyExperienceDefaultIfNeeded() {
+        guard !hasAppliedExperienceDefault, let track = profiles.first?.experienceTrack else { return }
+        experience = track.asExperienceLevel.asDifficultyLevel
+        hasAppliedExperienceDefault = true
     }
 
     @ViewBuilder
@@ -1498,11 +1518,16 @@ public struct PlanBuilderView: View {
     /// bestehenden Entwurf NICHT mit neuen `DraftDayID`s rekonstruieren -
     /// deshalb der fruehe `guard`. Ein echter Input-Wechsel (Schritt 1/2
     /// tatsaechlich geaendert) ist dagegen bewusst eine NEUE Generierung
-    /// (Typ-Doku Punkt 6) und baut den Draft komplett neu auf.
+    /// (Typ-Doku Punkt 6) und baut den Draft komplett neu auf - nach Rueckfrage,
+    /// wenn er bearbeitet ist (`goToNextStep`).
     private func generatePreviewIfNeeded() {
-        guard draft == nil || lastGeneratedInput != currentInput else { return }
-
         let input = currentInput
+        // Nur andere Wochentage: derselbe Vorschlag, der Entwurf bleibt (Review PL1-05).
+        if draft != nil, lastGeneratedInput?.generatesSameWeek(as: input) == true {
+            lastGeneratedInput = input
+            return
+        }
+
         let generated = PlanGenerator.generate(from: input)
         let newDraft = PlanDraft(generated: generated.days.map(\.spec))
         // `PlanDraft.init(generated:)` sortiert nach `sequenceIndex` - hier
@@ -1511,6 +1536,7 @@ public struct PlanBuilderView: View {
         // das `zip` unten garantiert Tag-zu-Tag korrekt paart.
         let sortedBySequence = generated.days.sorted { $0.spec.sequenceIndex < $1.spec.sequenceIndex }
         draft = newDraft
+        generatedDraft = newDraft
         loadLevelByDayID = Dictionary(
             uniqueKeysWithValues: zip(newDraft.days, sortedBySequence).map { ($0.id, $1.loadLevel) }
         )
@@ -2032,6 +2058,7 @@ public struct PlanBuilderView: View {
     private func requestFreshProposal() {
         guard let draft else { return }
         if draft.hasAnyFixation {
+            regeneratesOnNext = false
             showingFreshProposalConfirm = true
         } else {
             performFreshProposal()
@@ -2400,7 +2427,15 @@ public struct PlanBuilderView: View {
 
     private func goToNextStep() {
         guard let next = BuilderStep(rawValue: step.rawValue + 1) else { return }
-        if next == .result { generatePreviewIfNeeded() }
+        if next == .result {
+            // Review PL1-05: einen bearbeiteten Entwurf nicht kommentarlos ersetzen.
+            if draft != generatedDraft, lastGeneratedInput?.generatesSameWeek(as: currentInput) != true {
+                regeneratesOnNext = true
+                showingFreshProposalConfirm = true
+                return
+            }
+            generatePreviewIfNeeded()
+        }
         step = next
     }
 

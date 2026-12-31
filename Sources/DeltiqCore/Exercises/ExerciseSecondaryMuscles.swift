@@ -1,5 +1,5 @@
 // Generiert von .scripts/build_secondary_muscles.py — nicht von Hand editieren.
-// Ausnahme: manuelle Ergaenzungen (e5125ac2 und PR #317 Review: Gesaess-Last der Kniebeuge-/Ausfallschritt-Familie, Eintraege ohne GIF) - das Skript traegt sie bei Neugenerierung nicht mit.
+// Ausnahme: manuelle Ergaenzungen (e5125ac2, PR #317 Review: Gesaess-Last der Kniebeuge-/Ausfallschritt-Familie, Eintraege ohne GIF, Review PL2-17: Varianten) - das Skript traegt sie bei Neugenerierung nicht mit.
 
 public enum ExerciseSecondaryMuscles {
     public static let byNormalizedName: [String: [MuscleGroup]] = {
@@ -351,6 +351,41 @@ public enum ExerciseSecondaryMuscles {
             ("kettlebell sumo high pull", [.quads, .glutes, .hamstrings, .back]),
             // Beine kniebeugend (kneeDominant) + Ganzkörper
             ("barbell thruster", [.glutes, .hamstrings, .shoulders, .triceps, .core]),
+            // Review PL2-17: Varianten tragen die Nebenmuskeln ihrer Grunduebung.
+            ("pull up neutral grip", [.biceps, .shoulders]),
+            ("weighted pull up", [.biceps, .shoulders]),
+            ("band assisted pull up", [.biceps]),
+            ("lever seated row", [.biceps, .shoulders]),
+            ("lever high row", [.biceps, .shoulders]),
+            ("smith machine bent over row", [.biceps, .shoulders]),
+            ("barbell reverse grip bent over row", [.biceps, .shoulders]),
+            ("cable one arm pulldown", [.biceps]),
+            ("barbell rack pull", [.glutes, .hamstrings, .back]),
+            ("lever back extension", [.glutes, .hamstrings]),
+            ("floor back extension", [.glutes, .hamstrings]),
+            ("nordic curls", [.glutes]),
+            ("glute ham raise bodyweight", [.glutes]),
+            ("lever kneeling leg curl", [.glutes]),
+            ("lying band leg curl", [.glutes]),
+            ("standing cable leg curl", [.glutes]),
+            ("cable upright row", [.back, .biceps]),
+            ("dumbbell upright row", [.back, .biceps]),
+            ("cable shrug", [.back]),
+            ("lever shrug", [.back]),
+            ("smith machine shrug", [.back]),
+            ("cable rear delt row rope", [.back]),
+            ("band reverse fly", [.back]),
+            ("cable incline fly", [.shoulders]),
+            ("dumbbell decline fly", [.shoulders]),
+            ("band one arm chest press", [.triceps, .shoulders]),
+            ("band calf raise", [.hamstrings]),
+            ("dumbbell single leg calf raise", [.hamstrings]),
+            ("dumbbell standing calf raise", [.hamstrings]),
+            ("lever standing calf raise", [.hamstrings]),
+            ("single leg band calf raise", [.hamstrings]),
+            ("single leg cable calf raise", [.hamstrings]),
+            ("standing cable calf raise", [.hamstrings]),
+            ("lever seated calf raise", [.hamstrings]),
         ]
         return Dictionary(uniqueKeysWithValues: pairs)
     }()

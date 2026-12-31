@@ -94,8 +94,8 @@ final class WorkoutLogAuditTests: XCTestCase {
 
         let model = try UISourceScan.code(of: "../DeltiqData/TrainingDay.swift")
         let change = try body("public func changeType(to newType: DayType) {", in: model)
-        XCTAssertTrue(change.contains("name = \"Tag \\(number)\""))
-        XCTAssertTrue(change.contains("localizationKey = nil"))
+        XCTAssertTrue(change.contains("DefaultDayName.numbered("))
+        XCTAssertTrue(change.contains("localizationKey = next.localizationKey"))
     }
 
     /// Nur der Titel weicht ab: `name` bleibt, damit Verlauf und Rekorde denselben Schluessel behalten.

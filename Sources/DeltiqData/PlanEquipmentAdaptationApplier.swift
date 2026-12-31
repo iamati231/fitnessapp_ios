@@ -83,7 +83,12 @@ public enum PlanEquipmentAdaptationApplier {
     private static func trainingDays(of plan: TrainingPlan) -> [TrainingDay] {
         plan.days
             .filter { $0.type != .rest }
-            .sorted { ($0.generatorSequenceIndex ?? 0) < ($1.generatorSequenceIndex ?? 0) }
+            .sorted { sortKey($0) < sortKey($1) }
+    }
+
+    /// Vorlagenplaene haben keinen Tages-Index: ohne weitere Schluessel waere die Reihenfolge Zufall (Review PL2-19).
+    private static func sortKey(_ day: TrainingDay) -> (Int, Int, String) {
+        (day.generatorSequenceIndex ?? 0, PlanNavigator.europeanWeekdayOrder(day.weekday), day.name)
     }
 
     /// Die aktiven Zeilen je Tag in Slot-Reihenfolge. Einmal VOR der ersten Aenderung aufloesen: jedes

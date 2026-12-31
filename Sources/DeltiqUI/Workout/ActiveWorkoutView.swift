@@ -1408,6 +1408,7 @@ public struct ActiveWorkoutView: View {
 
         let exercise = Exercise(
             name: trimmed,
+            exerciseTemplateID: template.id,
             orderIndex: nextAdHocOrderIndex(day),
             isCompound: draft.isCompound,
             primaryMuscle: draft.primaryMuscle,

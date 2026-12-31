@@ -32,7 +32,7 @@ final class TrainingDayTypeChangeTests: XCTestCase {
         own.changeType(to: .custom)
 
         XCTAssertEqual(fromTemplate.name, "Tag 2")
-        XCTAssertNil(fromTemplate.localizationKey)
+        XCTAssertEqual(fromTemplate.localizationKey, "planEditor.day.numbered#2")
         XCTAssertEqual(own.name, "Tag 3")
     }
 

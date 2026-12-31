@@ -20822,19 +20822,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bist du sicher? Diese Custom-Übung verschwindet dauerhaft. Bereits geloggte Trainings bleiben erhalten."
+            "value": "Die Übung wird aus diesem Tag entfernt. Aus der Bibliothek verschwindet sie nur, wenn kein anderer Tag sie nutzt. Bereits geloggte Trainings bleiben erhalten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Are you sure? This custom exercise is removed permanently. Already logged workouts stay intact."
+            "value": "The exercise is removed from this day. It leaves the library only if no other day uses it. Already logged workouts stay intact."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emin misin? Bu özel hareket kalıcı olarak silinir. Kaydedilmiş antrenmanlar korunur."
+            "value": "Hareket bu günden kaldırılır. Kütüphaneden yalnızca başka hiçbir gün kullanmıyorsa silinir. Kaydedilmiş antrenmanlar korunur."
           }
         }
       }
@@ -48887,6 +48887,29 @@
         }
       }
     },
+    "picker.plan.baselineConflict.removed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ removed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kaldırıldı"
+          }
+        }
+      }
+    },
     "picker.plan.baselineConflict.titleCritical": {
       "extractionState": "manual",
       "localizations": {
@@ -56155,6 +56178,29 @@
         }
       }
     },
+    "planEditor.day.delete.blockedActiveSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Tag ist noch ein Training offen. Bitte erst beenden oder verwerfen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day still has an open workout. Finish or discard it first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gün için hâlâ açık bir antrenman var. Önce bitirin veya silin."
+          }
+        }
+      }
+    },
     "planEditor.day.delete.saveFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -56174,6 +56220,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Silme işlemi kaydedilemedi. Lütfen tekrar deneyin."
+          }
+        }
+      }
+    },
+    "planEditor.day.numbered": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gün"
           }
         }
       }
@@ -56404,6 +56473,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hareketler yeni antrenman yerine uyarlansın mı? Uygun alternatifi olmayan hareketler planda gizlenir."
+          }
+        }
+      }
+    },
+    "planEditor.environment.blockedActiveSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während ein Training offen ist, lässt sich der Trainingsort nicht ändern. Bitte erst beenden oder verwerfen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The training location can't change while a workout is open. Finish or discard it first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık bir antrenman varken antrenman yeri değiştirilemez. Önce bitirin veya silin."
           }
         }
       }
@@ -57075,6 +57167,29 @@
         }
       }
     },
+    "planEditor.sync.skippedRunningWorkout": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan mit offenem Training unverändert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan with an open workout left unchanged"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık antrenmanı olan plan değiştirilmedi"
+          }
+        }
+      }
+    },
     "planEditor.sync.plansCount": {
       "extractionState": "manual",
       "localizations": {
@@ -57715,6 +57830,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çoğalt"
+          }
+        }
+      }
+    },
+    "plans.duplicate.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Kopie)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (copy)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (kopya)"
           }
         }
       }

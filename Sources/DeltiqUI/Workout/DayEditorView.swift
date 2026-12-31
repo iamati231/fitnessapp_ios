@@ -40,6 +40,7 @@ public struct DayEditorView: View {
     // sie hier zwischen und zeigen einen Confirmation-Dialog.
     @State private var pendingEquipmentConflict: PendingEquipmentConflict?
     @State private var swapResultToast: String?
+    @State private var swapResultToastGeneration = 0
     @State private var undoAction: (() -> Void)?
     @State private var pendingExerciseDeleteIDs: Set<PersistentIdentifier> = []
     @State private var pendingExercisesToDelete: [Exercise] = []
@@ -94,6 +95,9 @@ public struct DayEditorView: View {
     /// entfernt) wird - dieses Flag unterscheidet "erfolgreich gestartet"
     /// von "abgebrochen".
     @State private var didStartSessionForAdHocDay = false
+
+    /// Tiefe des Stapels, waehrend der Editor sichtbar ist. Kleiner beim Verschwinden heisst: er wurde verlassen.
+    @State private var pathDepth = 0
 
     @State private var showingDiscardConfirm = false
 
@@ -338,12 +342,15 @@ public struct DayEditorView: View {
         // an und navigiert direkt hierher - anders als jeder bisherige Weg
         // zu diesem Editor (immer ein bereits bestehender Plan-Tag).
         // Verlaesst der User diesen Editor, BEVOR "Training starten"
-        // erfolgreich lief (Zurueck-Chevron, Swipe-Back, App-Beendigung),
-        // bliebe der eingefuegte Tag sonst fuer immer verwaist im Store - er
-        // taucht in keiner PlansListView/keinem PlanEditor auf, es gibt
-        // keinen anderen Weg zurueck zu ihm. Gleiches Muster wie
+        // erfolgreich lief (Zurueck-Chevron, Swipe-Back), bliebe der
+        // eingefuegte Tag sonst verwaist im Store - er taucht in keiner
+        // PlansListView/keinem PlanEditor auf, es gibt keinen anderen Weg
+        // zurueck zu ihm. Gleiches Muster wie
         // `ActiveWorkoutView.sweepEmptyAdHocSession()`.
+        .onAppear { pathDepth = navigation.workoutPath.count }
         .onDisappear {
+            // Review PL1-10: ein Tab-Wechsel oder das darueber gelegte Training lassen den Entwurf stehen.
+            guard navigation.selectedTab == .plan, navigation.workoutPath.count < pathDepth else { return }
             sweepAbandonedAdHocDayIfNeeded()
         }
     }
@@ -1110,8 +1117,10 @@ public struct DayEditorView: View {
     }
 
     private var weekdayOptions: [Int] {
-        // 2..7,1 puts Monday first and Sunday last for European users.
-        [2, 3, 4, 5, 6, 7, 1]
+        // Review PL1-06: ein Tag je Wochentag - von anderen Tagen belegte stehen nicht zur Wahl (tauschen geht im
+        // Plan-Editor per Ziehen).
+        let taken = Set(day.plan?.days.filter { $0.persistentModelID != day.persistentModelID }.map(\.weekday) ?? [])
+        return WeekdaySlots.mondayFirst.filter { $0 == day.weekday || !taken.contains($0) }
     }
 
     // MARK: Actions
@@ -1155,6 +1164,11 @@ public struct DayEditorView: View {
     private func switchPlanEnvAndAdd(conflict: PendingEquipmentConflict) {
         guard let plan = day.plan else {
             addExercise(from: conflict.template)
+            return
+        }
+        // Review PL1-17: ein offenes Training behaelt seine Uebungen.
+        guard !plan.hasOpenSession else {
+            showTransientToast(String(localized: "planEditor.environment.blockedActiveSession", bundle: .module))
             return
         }
         // Der Wechsel loescht und ersetzt Zeilen: eine per Wischen wartende Loeschung gilt ab jetzt, sonst trifft ihr
@@ -1239,6 +1253,8 @@ public struct DayEditorView: View {
             previous.supersetId = id
             current.supersetId = id
         }
+        // Review PL1-25: gilt sofort, wie Hinzufuegen und Loeschen.
+        try? modelContext.save()
     }
 
     private func addExercise(from template: ExerciseTemplate) {
@@ -1328,6 +1344,7 @@ public struct DayEditorView: View {
 
         let exercise = Exercise(
             name: trimmed,
+            exerciseTemplateID: template.id,
             orderIndex: day.nextOrderIndex(),
             isCompound: draft.isCompound,
             primaryMuscle: draft.primaryMuscle,
@@ -1376,6 +1393,8 @@ public struct DayEditorView: View {
     /// automatisch mit. Sonst zerreisst ein versehentlicher Drag die
     /// DEL-083-Kopplung lautlos.
     private func moveExercises(from source: IndexSet, to destination: Int) {
+        // Review PL1-21: eine nur ausgeblendete Zeile behielte sonst ihre Nummer.
+        commitPendingExerciseDeletion()
         var arr = orderedExercises
         let expandedSource = expandSupersetGroups(in: arr, base: source)
         arr.move(fromOffsets: expandedSource, toOffset: destination)
@@ -1398,9 +1417,7 @@ public struct DayEditorView: View {
         return expanded
     }
 
-    /// Loescht eine aktive Uebung UND ihren archivierten Urlaubs-
-    /// Modus-Snapshot (`swappedFromOriginal`), sonst bleibt ein toter
-    /// Eintrag in der Datenbank zurueck, den der User nirgendwo mehr sieht.
+    /// Loescht aktive Uebungen (`ExerciseDeletion`: die ersetzte Uebung bleibt fuer den Rueckweg erhalten).
     ///
     /// Loeschen/Reorder
     /// sind bewusst "sofort wirksame Aktionen ohne Save/Cancel-Konzept"
@@ -1507,16 +1524,11 @@ public struct DayEditorView: View {
     }
 
     private func commitExerciseDeletion(exercises: [Exercise], snapshot: [Exercise]) {
+        let hadUnsavedOrder = isExerciseOrderDirty
         let deletedIDs = Set(exercises.map(\.persistentModelID))
+        let groups = Set(exercises.compactMap(\.supersetId))
         for exercise in exercises {
-            // Original mit-cascaden (chain-cleanup, falls Doppel-Swap).
-            var cur: Exercise? = exercise.swappedFromOriginal
-            while let next = cur {
-                let nextOriginal = next.swappedFromOriginal
-                modelContext.delete(next)
-                cur = nextOriginal
-            }
-            modelContext.delete(exercise)
+            ExerciseDeletion.delete(exercise, in: modelContext)
         }
         // Re-index from pre-delete snapshot to avoid SwiftData sync race (DEL-Day-Editor-Swipe crash).
         // Audit-Fund Modul 21: nach orderIndex sortieren, nicht nach der im snapshot
@@ -1529,22 +1541,32 @@ public struct DayEditorView: View {
         for (i, exercise) in remaining.enumerated() {
             exercise.orderIndex = i
         }
+        // Review PL1-25: wer jetzt allein oder getrennt steht, verliert seinen Supersatz.
+        for group in groups {
+            Self.exercisesToUnlinkAfterSupersetSplit(remaining, groupID: group).forEach { $0.supersetId = nil }
+        }
         do {
             try modelContext.save()
             // Audit-Fund Modul 21: erst nach erfolgreichem Save freigeben -
             // sonst zeigt orderedExercises die Uebung bei einem Save-Fehlschlag
             // sofort wieder an, obwohl sie im modelContext bereits geloescht ist.
             for id in deletedIDs { pendingExerciseDeleteIDs.remove(id) }
+            // Review PL1-20: die neuen Nummern sind kein Umsortieren.
+            if !hadUnsavedOrder { exerciseOrderIndexAtOpen = day.activeOrderIndices }
         } catch {
             showTransientToast(String(localized: "day.editor.exercise.delete.saveFailed", bundle: .module))
         }
     }
 
     private func showTransientToast(_ message: String) {
+        // Review PL1-22: ein aelterer Timer blendet keinen neueren Hinweis aus, wie im Plan-Editor.
+        swapResultToastGeneration += 1
+        let generation = swapResultToastGeneration
         withAnimation(.easeOut(duration: 0.2)) {
             swapResultToast = message
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+            guard swapResultToastGeneration == generation else { return }
             withAnimation(.easeIn(duration: 0.2)) {
                 swapResultToast = nil
             }
@@ -1619,7 +1641,7 @@ public struct DayEditorView: View {
     private func sweepAbandonedAdHocDayIfNeeded() {
         // Audit S1-08: ein Tag mit Training darunter ist nicht verwaist, auch wenn dieser
         // Editor es nicht selbst gestartet hat.
-        guard day.plan == nil, !didStartSessionForAdHocDay, day.sessions.isEmpty else { return }
+        guard day.modelContext != nil, day.plan == nil, !didStartSessionForAdHocDay, day.sessions.isEmpty else { return }
         // `TrainingDay.swift` cascade-deletes its `Exercise`s — a still-
         // pending 3s undo-grace deletion Task (`deleteExercises`) would
         // otherwise fire ~3s later against a model whose row this sweep
@@ -1857,13 +1879,15 @@ private struct ExerciseRow: View {
         }
         if exercise.isCardio {
             if let mins = exercise.targetDurationMinutes, mins > 0 {
+                // Review PL1-24: Einheit und Dezimalzeichen in der App-Sprache.
+                let duration = "\(mins) " + String(localized: "unit.minutes.short", bundle: .module)
                 if let pace = exercise.targetPaceMinutesPerKm {
-                    return "\(mins) Min · \(PaceCalculator.formatPace(pace))"
+                    return "\(duration) · \(PaceCalculator.formatPace(pace))"
                 }
-                return "\(mins) Min"
+                return duration
             }
             if let km = exercise.targetDistanceKm {
-                return String(format: "%.1f km", km)
+                return "\(km.formattedOneDecimal) " + String(localized: "unit.km.lower", bundle: .module)
             }
             return String(format: String(localized: "workout.detail.cardio", bundle: .module), exercise.restSeconds)
         }
@@ -1906,6 +1930,14 @@ struct TrainingDaySnapshot: Equatable {
     /// Audit S7-02: ein umgewandelter Ruhetag wird umbenannt, Verwerfen muss beides zurueckholen.
     var name: String
     var localizationKey: String?
+    /// Review PL1-07: die Ausdauer-Intervalle.
+    var enduranceWarmupDurationSeconds: Int?
+    var enduranceCooldownDurationSeconds: Int?
+    var enduranceIntervalRounds: Int?
+    var enduranceWorkDurationSeconds: Int?
+    var enduranceWorkDistanceKm: Double?
+    var enduranceRestDurationSeconds: Int?
+    var enduranceSportKind: TrainingTypeKind?
 
     static func capture(from day: TrainingDay) -> TrainingDaySnapshot {
         TrainingDaySnapshot(
@@ -1919,7 +1951,14 @@ struct TrainingDaySnapshot: Equatable {
             circuitRestSeconds: day.circuitRestSeconds,
             circuitMode: day.circuitMode,
             name: day.name,
-            localizationKey: day.localizationKey
+            localizationKey: day.localizationKey,
+            enduranceWarmupDurationSeconds: day.enduranceWarmupDurationSeconds,
+            enduranceCooldownDurationSeconds: day.enduranceCooldownDurationSeconds,
+            enduranceIntervalRounds: day.enduranceIntervalRounds,
+            enduranceWorkDurationSeconds: day.enduranceWorkDurationSeconds,
+            enduranceWorkDistanceKm: day.enduranceWorkDistanceKm,
+            enduranceRestDurationSeconds: day.enduranceRestDurationSeconds,
+            enduranceSportKind: day.enduranceSportKind
         )
     }
 
@@ -1935,6 +1974,13 @@ struct TrainingDaySnapshot: Equatable {
         day.circuitMode = circuitMode
         day.name = name
         day.localizationKey = localizationKey
+        day.enduranceWarmupDurationSeconds = enduranceWarmupDurationSeconds
+        day.enduranceCooldownDurationSeconds = enduranceCooldownDurationSeconds
+        day.enduranceIntervalRounds = enduranceIntervalRounds
+        day.enduranceWorkDurationSeconds = enduranceWorkDurationSeconds
+        day.enduranceWorkDistanceKm = enduranceWorkDistanceKm
+        day.enduranceRestDurationSeconds = enduranceRestDurationSeconds
+        day.enduranceSportKind = enduranceSportKind
     }
 }
 #endif

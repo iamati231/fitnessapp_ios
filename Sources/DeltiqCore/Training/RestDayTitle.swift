@@ -8,7 +8,7 @@ public enum RestDayTitle {
         type: DayType, name: String, customName: String?, localizationKey: String?
     ) -> Bool {
         type == .rest
-            && (localizationKey ?? "").isEmpty
+            && ((localizationKey ?? "").isEmpty || localizationKey?.hasPrefix(DefaultDayName.numberedKeyPrefix) == true)
             && ((customName ?? "").isEmpty || customName == name)
             && name.range(of: #"^Tag [0-9]+$"#, options: .regularExpression) != nil
     }

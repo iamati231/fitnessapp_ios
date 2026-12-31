@@ -2658,6 +2658,9 @@ public struct DashboardView: View {
             circuitRestSeconds: format == .circuit ? defaultCircuitRestSeconds() : nil,
             circuitMode: format == .circuit ? .fixedReps : nil
         )
+        // Review PL1-10: liegengebliebene Entwuerfe sind nach dem neuen Pfad unten nicht mehr erreichbar.
+        let drafts = (try? modelContext.fetch(FetchDescriptor<TrainingDay>())) ?? []
+        drafts.filter { $0.plan == nil && $0.sessions.isEmpty }.forEach { modelContext.delete($0) }
         modelContext.insert(adHocDay)
         // Bei Fehler NICHT navigieren, sonst landet der User auf einem
         // DayEditorView fuer einen Tag, der gar nicht persistiert ist.

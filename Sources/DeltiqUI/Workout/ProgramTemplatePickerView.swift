@@ -21,6 +21,10 @@ public struct ProgramTemplatePickerView: View {
     @State private var saveErrorMessage: String?
     @State private var envFilter: EnvironmentType? = nil
     @State private var levelFilter: ExperienceLevel? = nil
+    /// Review PL2-14: der Profilort wird nur einmal vorbelegt - die Filterzeile erscheint nach jeder Vorschau neu.
+    @State private var didPresetEnvFilter = false
+    /// Review PL2-11: ein zweiter Tipp auf "Uebernehmen" legt keinen zweiten Plan an.
+    @State private var isAdopting = false
 
     public init() {}
 
@@ -126,7 +130,8 @@ public struct ProgramTemplatePickerView: View {
             .padding(.vertical, 10)
         }
         .onAppear {
-            if envFilter == nil, let env = profiles.first?.environment {
+            if !didPresetEnvFilter, let env = profiles.first?.environment {
+                didPresetEnvFilter = true
                 envFilter = env
             }
         }
@@ -161,6 +166,8 @@ public struct ProgramTemplatePickerView: View {
     }
 
     private func instantiate(_ template: ProgramTemplate, selection: ResolvedPlanSelection) {
+        guard !isAdopting else { return }
+        isAdopting = true
         // Smart-Onboarding-Epic Phase 5.4 (PLAN_SUBSTITUTION_ENGINE.md
         // Abschnitt 4): "Before saving, recheck against the current
         // equipment snapshot and reject stale/incompatible selection." In
@@ -206,6 +213,7 @@ public struct ProgramTemplatePickerView: View {
             try modelContext.save()
         } catch {
             modelContext.delete(plan) // cascade: Tage + Uebungen gehen mit
+            isAdopting = false
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
             return
         }
@@ -490,14 +498,15 @@ public struct TemplatePreviewView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(hasCritical ? Color.red : Color.orange)
                 ForEach(Array(conflicts.enumerated()), id: \.offset) { _, conflict in
-                    // Audit-Fund Modul 22: ein kritischer Konflikt traegt in
-                    // `exerciseName` keinen Uebungsnamen, sondern bereits einen
-                    // vollstaendigen Hinweissatz (siehe ResolvedPlanSelection.
-                    // withBaselineSubstitution) - das Suffix " entfernt" wuerde
-                    // ihn unsinnig verdoppeln ("... leer entfernt").
-                    Text(conflict.isCritical
-                         ? "• \(conflict.dayName): \(conflict.exerciseName)"
-                         : "• \(conflict.dayName): \(conflict.exerciseName) entfernt")
+                    // Ein kritischer Konflikt traegt in `exerciseName` keinen Uebungsnamen, sondern einen
+                    // deutschen Hinweissatz; den sagt schon der Titel, hier genuegt der Tag (Review PL2-09).
+                    let day = resolvedSelection.days.first { $0.name == conflict.dayName }?.displayName ?? conflict.dayName
+                    let line = conflict.isCritical
+                        ? "• \(day)"
+                        : "• \(day): " + String(
+                            format: String(localized: "picker.plan.baselineConflict.removed", bundle: .module),
+                            localizedExerciseName(conflict.exerciseName))
+                    Text(verbatim: line)
                         .font(.caption)
                         .foregroundStyle(Color.Deltiq.textSecondary)
                 }

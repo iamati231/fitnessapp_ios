@@ -56,13 +56,25 @@ final class LocationRestoreCallSiteTests: XCTestCase {
     }
 
     func testPlanEditorSyncFollowsTheSharedRule() throws {
-        let body = try body(of: "private func applyGlobalSync(newEnv: EnvironmentType) {",
+        let body = try body(of: "private func applyGlobalSync(newEnv: EnvironmentType) -> String? {",
                             in: "Workout/PlanEditorView.swift")
         XCTAssertTrue(body.contains("PlanEnvironmentMigrator.restoreOrMigrateAll("))
     }
 
+    /// Review PL1-12/PL1-11: "Fuer alle" wirkt erst mit der letzten Bestaetigung, und die wird gespeichert.
+    func testPlanEditorAppliesTheGlobalSyncOnlyAtTheFinalConfirmation() throws {
+        let path = "Workout/PlanEditorView.swift"
+        let confirm = try body(of: "private func confirmEnvironmentChange(", in: path)
+        XCTAssertTrue(confirm.contains("swap.appliesToAllPlans ? applyGlobalSync(newEnv: swap.newEnv) : nil"))
+        XCTAssertTrue(confirm.contains("try modelContext.save()"))
+        let text = try UISourceScan.contents(of: path)
+        XCTAssertEqual(text.components(separatedBy: "applyGlobalSync(newEnv:").count - 1, 2,
+                       "declaration plus the one call in confirmEnvironmentChange")
+        XCTAssertTrue(text.contains("appliesToAllPlans: true"))
+    }
+
     func testPlanEditorRestoreAlsoAdaptsWhatDoesNotFit() throws {
-        let body = try body(of: "private func performEnvironmentRestore(to newEnv: EnvironmentType) {",
+        let body = try body(of: "private func performEnvironmentRestore(to newEnv: EnvironmentType) -> String {",
                             in: "Workout/PlanEditorView.swift")
         XCTAssertTrue(body.contains("PlanEnvironmentMigrator.restoreAndAdapt("))
     }
@@ -126,7 +138,7 @@ final class LocationRestoreCallSiteTests: XCTestCase {
         XCTAssertTrue(discard.contains("switchTrainingLocation(to: previous)"))
         let adopted = try body(of: "private func rebaselineTargetEnvironment() {", in: path)
         XCTAssertTrue(adopted.contains("profileLocationAtBaseline = nil"))
-        let forAllPlans = try body(of: "private func applyGlobalSync(newEnv: EnvironmentType) {", in: path)
+        let forAllPlans = try body(of: "private func applyGlobalSync(newEnv: EnvironmentType) -> String? {", in: path)
         XCTAssertTrue(forAllPlans.contains("profileLocationAtBaseline = nil"))
     }
 

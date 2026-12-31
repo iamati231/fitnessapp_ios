@@ -62,32 +62,24 @@ public struct PlanEditorView: View {
     /// aussen vor (eigene sofort wirksame Aktionen ohne Save/Cancel-Konzept).
     @State private var snapshot: PlanMetaSnapshot
 
-    /// Unterdrueckt genau EINE Reaktion
-    /// des `.onChange(of: plan.targetEnvironment)`-Handlers — ein Revert ist
-    /// kein neuer User-Edit und darf nicht nochmal den Migrations-Dialog
-    /// aufmachen. Scharf geschaltet in `revertToSnapshot()` (nur wenn sich
-    /// das Feld dort tatsaechlich aendert), konsumiert ausschliesslich im
-    /// `.onChange`-Handler selbst — NICHT synchron in `revertToSnapshot()`
-    /// zurueckgesetzt, weil `.onChange` erst NACH dessen synchronem Ende
-    /// feuert (eine fruehere Fassung setzte das Flag dort faelschlich
-    /// schon wieder auf `false`, bevor der Handler es je sehen konnte —
-    /// Fund einer unabhaengigen Code-Review, siehe Doc-Kommentare an
-    /// beiden Stellen).
-    @State private var isApplyingSnapshot = false
+    /// Nur eine Wahl im eigenen Picker startet den Wechsel-Ablauf (Wert, den `.onChange` noch abzuarbeiten hat).
+    /// Stellt "Abbrechen"/"Verwerfen" den Ort zurueck, oder stellt eine Unteransicht ihn um ("Plan umstellen" im
+    /// Tag-Editor, Einstellungen), ist das keine neue Eingabe (Review PL1-15).
+    @State private var pickedEnvironment: EnvironmentType?
     /// Profil-Ort vor dem stillen Angleichen an diesen Plan: vor dem letzten Wechsel ("Abbrechen") und vor dem ersten
     /// noch nicht uebernommenen ("Verwerfen"). Mit dem Ort kommt auch dessen Geraeteliste zurueck.
     @State private var profileLocationBeforeChange: EnvironmentType?
     @State private var profileLocationAtBaseline: EnvironmentType?
 
-    /// Welcher ANDERE Plan beim Oeffnen aktiv war
-    /// (falls dieser Plan es selbst nicht war) — noetig, um einen
+    /// Welche ANDEREN Plaene beim Oeffnen aktiv waren (uebernommene Vorlagen
+    /// bleiben alle aktiv, Review PL1-08) — noetig, um einen
     /// `isActive`-Toggle sauber zurueckzurollen: `setActive(true)`
     /// deaktiviert global alle anderen Plaene, ein reines
-    /// `plan.isActive = false` beim Verwerfen wuerde diesen anderen Plan
+    /// `plan.isActive = false` beim Verwerfen wuerde diese Plaene
     /// NICHT reaktivieren und den Store ohne jeden aktiven Plan zuruecklassen.
     /// Kann erst in `.onAppear` erfasst werden, nicht in `init` — `@Query
     /// allPlans` ist zum Init-Zeitpunkt noch nicht befuellt.
-    @State private var otherActivePlanIDAtOpen: PersistentIdentifier?
+    @State private var otherActivePlanIDsAtOpen: Set<PersistentIdentifier> = []
     @State private var didCaptureOtherActivePlanBaseline = false
 
     /// `weekday` pro Tag-ID beim Oeffnen, NUR fuer
@@ -102,6 +94,8 @@ public struct PlanEditorView: View {
     /// Wochentage beim Verlassen. Was sich bis zum Zurueckkommen geaendert hat, kam aus einer Unteransicht, die selbst
     /// speichert (Tag-Editor), und wird zur neuen Baseline (Review PL1-01).
     @State private var dayWeekdayAtLeave: [PersistentIdentifier: Int] = [:]
+    /// Trainingsort beim Verlassen. Hat ihn eine Unteransicht umgestellt, ist das schon wirksam (Review PL1-15).
+    @State private var environmentAtLeave: EnvironmentType?
 
     /// TestFlight-Crash (0.1.0/38, 2026-11-15): Navigation+Delete-Race —
     /// `navigationDestination(for: TrainingPlan.self)` (siehe
@@ -208,14 +202,21 @@ public struct PlanEditorView: View {
         .discardChangesConfirmation(isPresented: $showingDiscardConfirm) {
             revertToSnapshot()
         }
-        .onDisappear { dayWeekdayAtLeave = currentWeekdays }
+        .onDisappear {
+            dayWeekdayAtLeave = currentWeekdays
+            environmentAtLeave = isPlanStillValid ? plan.targetEnvironment : nil
+        }
         .onAppear {
+            if let left = environmentAtLeave, left != plan.targetEnvironment {
+                rebaselineTargetEnvironment()
+            }
+            environmentAtLeave = nil
             dayWeekdayAtOpen = DiscardBaseline.absorbing(dayWeekdayAtOpen, left: dayWeekdayAtLeave, now: currentWeekdays)
             guard !didCaptureOtherActivePlanBaseline else { return }
             didCaptureOtherActivePlanBaseline = true
-            otherActivePlanIDAtOpen = allPlans.first {
-                $0.isActive && $0.persistentModelID != plan.persistentModelID
-            }?.persistentModelID
+            otherActivePlanIDsAtOpen = Set(allPlans
+                .filter { $0.isActive && $0.persistentModelID != plan.persistentModelID }
+                .map(\.persistentModelID))
         }
         // DEL-022 + DEL-031 + DEL-049 + DEL-050 — Trainingsort-Wechsel feuert
         // einen mehrstufigen Flow:
@@ -236,10 +237,8 @@ public struct PlanEditorView: View {
         // Schritt A laeuft trotzdem — Metadaten-Sync ist auch ohne Uebungen
         // relevant (User koennte spaeter welche hinzufuegen wollen).
         .onChange(of: plan.targetEnvironment) { oldValue, newValue in
-            if isApplyingSnapshot {
-                isApplyingSnapshot = false
-                return
-            }
+            guard pickedEnvironment == newValue else { return }
+            pickedEnvironment = nil
             guard oldValue != newValue else { return }
             profileLocationBeforeChange = nil
             let pending = PendingEnvironmentSwap(oldEnv: oldValue, newEnv: newValue)
@@ -270,8 +269,8 @@ public struct PlanEditorView: View {
             presenting: pendingGlobalSync
         ) { swap in
             Button {
-                applyGlobalSync(newEnv: swap.newEnv)
-                continueWithAdaptOrRestorePrompt(swap)
+                continueWithAdaptOrRestorePrompt(PendingEnvironmentSwap(
+                    oldEnv: swap.oldEnv, newEnv: swap.newEnv, appliesToAllPlans: true))
                 pendingGlobalSync = nil
             } label: {
                 Text("planEditor.globalSync.allPlans", bundle: .module)
@@ -301,12 +300,13 @@ public struct PlanEditorView: View {
             presenting: pendingEnvironmentSwap
         ) { swap in
             Button {
-                performEnvironmentSwap(to: swap.newEnv)
+                confirmEnvironmentChange(swap) { performEnvironmentSwap(to: $0) }
                 pendingEnvironmentSwap = nil
             } label: {
                 Text("planEditor.envSwap.adapt", bundle: .module)
             }
             Button {
+                confirmEnvironmentChange(swap)
                 pendingEnvironmentSwap = nil
             } label: {
                 Text("planEditor.envSwap.justEnv", bundle: .module)
@@ -330,13 +330,13 @@ public struct PlanEditorView: View {
             presenting: pendingEnvironmentRestore
         ) { swap in
             Button {
-                performEnvironmentRestore(to: swap.newEnv)
+                confirmEnvironmentChange(swap) { performEnvironmentRestore(to: $0) }
                 pendingEnvironmentRestore = nil
             } label: {
                 Text("profile.envRestore.confirm", bundle: .module)
             }
             Button {
-                performEnvironmentSwap(to: swap.newEnv)
+                confirmEnvironmentChange(swap) { performEnvironmentSwap(to: $0) }
                 pendingEnvironmentRestore = nil
             } label: {
                 Text("profile.envRestore.adjustNew", bundle: .module)
@@ -392,6 +392,8 @@ public struct PlanEditorView: View {
     private struct PendingEnvironmentSwap: Equatable {
         let oldEnv: EnvironmentType
         let newEnv: EnvironmentType
+        /// "Fuer alle anpassen" gewaehlt: Profil und andere Plaene folgen mit der letzten Bestaetigung.
+        var appliesToAllPlans = false
     }
 
     // MARK: - DEL-050 Bottom-Up Sync helpers
@@ -414,24 +416,35 @@ public struct PlanEditorView: View {
             pendingEnvironmentRestore = swap
         } else if plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
             pendingEnvironmentSwap = swap
+        } else {
+            confirmEnvironmentChange(swap)
         }
     }
 
-    /// Geraete-Nachtest (Runde 6, docs/DELTIQ_DEVICE_ACCEPTANCE.md, D06):
-    /// "Cancel" in den drei Umgebungswechsel-Dialogen oben schrieb bisher
-    /// direkt `plan.targetEnvironment = swap.oldEnv` OHNE das
-    /// `isApplyingSnapshot`-Flag zu setzen — diese synthetische Rueckschreibung
-    /// loeste denselben `.onChange`-Handler erneut aus wie ein echter
-    /// User-Edit und zeigte prompt den jeweils ANDEREN Dialog (Adapt
-    /// <-> Restore), dessen eigener Cancel wiederum zurueck zum ersten
-    /// Dialog fuehrte — ein Endlos-Ping-Pong, aus dem "Cancel" nicht
-    /// herausfuehrte. Fix: denselben Unterdrueckungs-Mechanismus wie
-    /// `revertToSnapshot()` verwenden (nur scharf schalten, wenn sich der
-    /// Wert tatsaechlich aendert, sonst bliebe das Flag faelschlich haengen).
-    internal func revertTargetEnvironment(to oldEnv: EnvironmentType) {
-        if plan.targetEnvironment != oldEnv {
-            isApplyingSnapshot = true
+    /// Letzte Bestaetigung eines Ortswechsels. Erst hier ziehen bei "Fuer alle anpassen" Profil und andere Plaene mit,
+    /// damit "Abbrechen" im Folgedialog nichts zuruecklaesst (Review PL1-12); was umgebaut wurde, wird gleich
+    /// gespeichert (Review PL1-11). Ohne beides bleibt der Ortswechsel eine verwerfbare Eingabe.
+    private func confirmEnvironmentChange(
+        _ swap: PendingEnvironmentSwap, adjustingThisPlan adjust: ((EnvironmentType) -> String)? = nil
+    ) {
+        let synced = swap.appliesToAllPlans ? applyGlobalSync(newEnv: swap.newEnv) : nil
+        let own = adjust?(swap.newEnv)
+        guard swap.appliesToAllPlans || own != nil else { return }
+        do {
+            try modelContext.save()
+        } catch {
+            showTransientToast(String(localized: "planEditor.save.failed", bundle: .module))
+            return
         }
+        let message = [synced, own].compactMap { $0 }.joined(separator: " · ")
+        if !message.isEmpty { showTransientToast(message) }
+    }
+
+    /// "Cancel" in den drei Umgebungswechsel-Dialogen oben. Die Rueckschreibung
+    /// ist keine Wahl im Picker und startet den Ablauf deshalb nicht erneut
+    /// (frueher ein Adapt<->Restore-Dialog-Ping-Pong, aus dem "Cancel" nicht
+    /// herausfuehrte; docs/DELTIQ_DEVICE_ACCEPTANCE.md, D06).
+    internal func revertTargetEnvironment(to oldEnv: EnvironmentType) {
         plan.targetEnvironment = oldEnv
         if let previous = profileLocationBeforeChange {
             userProfiles.first?.switchTrainingLocation(to: previous)
@@ -442,29 +455,33 @@ public struct PlanEditorView: View {
     /// alle anderen aktiven Plaene werden synchron mitgezogen. Der Migrator
     /// laeuft auf den anderen Plaenen direkt durch (wiederherstellen, wo das
     /// geht, sonst anpassen), damit der Ex-Bestand auch dort konsistent wird.
-    /// Toast meldet das Ergebnis.
-    private func applyGlobalSync(newEnv: EnvironmentType) {
+    /// Liefert die Meldung dazu, `nil` ohne andere Plaene.
+    private func applyGlobalSync(newEnv: EnvironmentType) -> String? {
         if let profile = userProfiles.first {
             profile.switchTrainingLocation(to: newEnv)
             // Ausdruecklich fuer alle gewaehlt: "Verwerfen" nimmt den Profil-Ort nicht mehr zurueck.
             profileLocationAtBaseline = nil
         }
         let others = otherActivePlans
-        guard !others.isEmpty else { return }
-        let outcome = PlanEnvironmentMigrator.restoreOrMigrateAll(
-            plans: others,
-            toEnvironment: newEnv,
-            modelContext: modelContext
-        )
-        // Toast mit dem Aggregat-Ergebnis der OTHERS (ohne diesen Plan,
-        // der durch den Folge-Dialog gleich noch eigene Counts erzeugt).
+        // Review PL1-17: ein Plan mit offenem Training behaelt seine Uebungen.
+        let idle = others.filter { !$0.hasOpenSession }
         var parts: [String] = []
-        parts.append(String(format: String(localized: "planEditor.sync.plansCount", bundle: .module), outcome.plansTouched))
-        if outcome.result.restored > 0 { parts.append(String(format: String(localized: "planEditor.result.restored", bundle: .module), outcome.result.restored)) }
-        if outcome.result.swapped > 0 { parts.append(String(format: String(localized: "planEditor.result.swapped", bundle: .module), outcome.result.swapped)) }
-        if outcome.result.kept > 0 { parts.append(String(format: String(localized: "planEditor.result.noAlternative", bundle: .module), outcome.result.kept)) }
-        let message = parts.joined(separator: " · ")
-        showTransientToast(message)
+        if !idle.isEmpty {
+            let outcome = PlanEnvironmentMigrator.restoreOrMigrateAll(
+                plans: idle,
+                toEnvironment: newEnv,
+                modelContext: modelContext
+            )
+            // Aggregat-Ergebnis der OTHERS (ohne diesen Plan, der seine eigenen Counts hat).
+            parts.append(String(format: String(localized: "planEditor.sync.plansCount", bundle: .module), outcome.plansTouched))
+            if outcome.result.restored > 0 { parts.append(String(format: String(localized: "planEditor.result.restored", bundle: .module), outcome.result.restored)) }
+            if outcome.result.swapped > 0 { parts.append(String(format: String(localized: "planEditor.result.swapped", bundle: .module), outcome.result.swapped)) }
+            if outcome.result.kept > 0 { parts.append(String(format: String(localized: "planEditor.result.noAlternative", bundle: .module), outcome.result.kept)) }
+        }
+        if idle.count < others.count {
+            parts.append(String(localized: "planEditor.sync.skippedRunningWorkout", bundle: .module))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     // MARK: - README 2.20 "Plan bauen": neu rechnen
@@ -547,37 +564,19 @@ public struct PlanEditorView: View {
     }
 
     /// Rollt ALLE Formular-Felder vollstaendig
-    /// zurueck, inklusive `targetEnvironment` (Migrations-Dialog bleibt
-    /// waehrenddessen unterdrueckt, siehe `isApplyingSnapshot`), `isActive`
+    /// zurueck, inklusive `targetEnvironment` (ohne Migrations-Dialog, siehe
+    /// `pickedEnvironment`), `isActive`
     /// und (Korrektur V1) die Tage-Reihenfolge. Bereits separat bestaetigte
     /// Migrationen (Adapt/Restore ueber die eigenen Dialoge oben) sind davon
     /// NICHT betroffen — die haben sich per `rebaselineTargetEnvironment()`
     /// schon als neue Baseline festgeschrieben, bevor dieser Pfad ueberhaupt
     /// erreichbar ist (siehe dort).
     private func revertToSnapshot() {
-        // Das Flag NUR scharf schalten,
-        // wenn sich `targetEnvironment` hier nachweislich aendert — sonst
-        // feuert `.onChange(of: plan.targetEnvironment)` fuer diesen Aufruf
-        // gar nicht, niemand konsumiert das Flag, und es bliebe `true`
-        // haengen (wuerde dann faelschlich den NAECHSTEN echten User-Edit
-        // unterdruecken). Siehe den `.onChange`-Handler oben fuer den
-        // Konsum-Teil dieses Fixes.
-        if plan.targetEnvironment != snapshot.targetEnvironment {
-            isApplyingSnapshot = true
-        }
         snapshot.apply(to: plan)
         revertDayOrder(usingSnapshot: dayWeekdayAtOpen)
-        // `snapshot.apply` schreibt `isActive`
-        // immer auf den Baseline-Wert zurueck. `otherActivePlanIDAtOpen` ist
-        // laut Invariante NUR gesetzt, wenn diese Baseline `false` war
-        // (`setActive` haelt "hoechstens ein aktiver Plan" global ein) —
-        // nach der Zeile oben ist `plan.isActive` in diesem Fall also
-        // garantiert `false`. Deshalb reicht "ID vorhanden" als Bedingung:
-        // war der andere Plan zwischenzeitlich (ob durch einmaliges An- oder
-        // durch ein An-Aus-Toggle) nicht mehr aktiv, reaktiviert das hier
-        // ihn wieder; war er es die ganze Zeit ueber noch, ist es ein
-        // folgenloses No-Op.
-        if let other = planToReactivateOnDiscard(otherActivePlanIDAtOpen: otherActivePlanIDAtOpen, amongCandidates: allPlans) {
+        // `setActive(true)` schaltet alle anderen Plaene ab: die beim Oeffnen
+        // aktiven werden wieder aktiv (ein nie angefasster bleibt es ohnehin).
+        for other in plansToReactivateOnDiscard(otherActivePlanIDsAtOpen: otherActivePlanIDsAtOpen, amongCandidates: allPlans) {
             other.isActive = true
         }
         if let previous = profileLocationAtBaseline {
@@ -608,6 +607,17 @@ public struct PlanEditorView: View {
             if let original = weekdayAtOpen[day.persistentModelID] {
                 day.weekday = original
             }
+        }
+        // Review PL1-06: neu angelegte Tage bleiben, weichen aber von belegten Wochentagen aus.
+        let added = plan.days
+            .filter { weekdayAtOpen[$0.persistentModelID] == nil }
+            .sorted { PlanNavigator.europeanWeekdayOrder($0.weekday) < PlanNavigator.europeanWeekdayOrder($1.weekday) }
+        let moves = WeekdaySlots.relocated(
+            added: added.map { (id: $0.persistentModelID, weekday: $0.weekday) },
+            keeping: Set(plan.days.filter { weekdayAtOpen[$0.persistentModelID] != nil }.map(\.weekday))
+        )
+        for day in added {
+            if let weekday = moves[day.persistentModelID] { day.weekday = weekday }
         }
     }
 
@@ -675,47 +685,31 @@ public struct PlanEditorView: View {
 
     /// Faengt eine An-Aus-Toggle-Sequenz ab, die
     /// ein reiner `snapshot.isActive`-Vergleich nicht sieht. Beispiel: Plan A
-    /// ist beim Oeffnen aktiv (`otherActivePlanIDAtOpen == A`, `snapshot.
-    /// isActive == false`), User schaltet diesen Plan an (verdraengt A) und
+    /// ist beim Oeffnen aktiv, User schaltet diesen Plan an (verdraengt A) und
     /// wieder aus — `plan.isActive` ist danach wieder `false`, identisch zur
-    /// Baseline, obwohl A jetzt faelschlich inaktiv geblieben ist. Nur
-    /// relevant, wenn dieser Plan selbst (wieder) inaktiv ist — ist er aktiv,
-    /// meldet bereits der normale Feld-Vergleich oben "dirty". Nutzt dieselbe
-    /// `planToReactivateOnDiscard`-Lookup wie `revertToSnapshot()`.
+    /// Baseline, obwohl A jetzt faelschlich inaktiv geblieben ist.
     private var isOtherActivePlanStateDirty: Bool {
-        otherActivePlanStateIsDirty(otherActivePlanIDAtOpen: otherActivePlanIDAtOpen, amongCandidates: allPlans)
+        otherActivePlanStateIsDirty(otherActivePlanIDsAtOpen: otherActivePlanIDsAtOpen, amongCandidates: allPlans)
     }
 
-    /// Reine Entscheidungslogik, analog
-    /// `planToReactivateOnDiscard` extrahiert (explizite Parameter statt
-    /// `@State`/`@Query`, direkt testbar). `nil` (kein anderer Plan war beim
-    /// Oeffnen aktiv) heisst explizit "keine Aenderung" — ein Vergleich wie
-    /// `other?.isActive != true` waere hier falsch, da er bei `nil` ebenfalls
-    /// `true` liefert und einen nie angefassten, inaktiven Plan faelschlich
-    /// dirty meldet.
+    /// Reine Entscheidungslogik, direkt testbar (explizite Parameter statt
+    /// `@State`/`@Query`): dirty, sobald ein beim Oeffnen aktiver anderer Plan
+    /// jetzt inaktiv ist.
     internal func otherActivePlanStateIsDirty(
-        otherActivePlanIDAtOpen: PersistentIdentifier?,
+        otherActivePlanIDsAtOpen: Set<PersistentIdentifier>,
         amongCandidates candidates: [TrainingPlan]
     ) -> Bool {
-        guard !plan.isActive,
-              let other = planToReactivateOnDiscard(otherActivePlanIDAtOpen: otherActivePlanIDAtOpen, amongCandidates: candidates)
-        else { return false }
-        return !other.isActive
+        plansToReactivateOnDiscard(otherActivePlanIDsAtOpen: otherActivePlanIDsAtOpen, amongCandidates: candidates)
+            .contains { !$0.isActive }
     }
 
-    /// Reine Entscheidungslogik fuer "welcher
-    /// andere Plan muss beim Verwerfen reaktiviert werden" — `otherActive-
-    /// PlanIDAtOpen` und die Plan-Liste als EXPLIZITE Parameter statt
-    /// direktem `@State`/`@Query`-Zugriff, damit sie ohne lebende SwiftUI-/
-    /// Query-Umgebung direkt testbar ist (siehe Tests/DeltiqUITests).
-    /// `nil` heisst "nichts zu tun" (kein anderer Plan beim Oeffnen
-    /// betroffen, oder er ist nicht mehr auffindbar).
-    internal func planToReactivateOnDiscard(
-        otherActivePlanIDAtOpen: PersistentIdentifier?,
+    /// Reine Entscheidungslogik fuer "welche anderen Plaene muessen beim
+    /// Verwerfen wieder aktiv sein". Nicht mehr auffindbare fehlen.
+    internal func plansToReactivateOnDiscard(
+        otherActivePlanIDsAtOpen: Set<PersistentIdentifier>,
         amongCandidates candidates: [TrainingPlan]
-    ) -> TrainingPlan? {
-        guard let otherID = otherActivePlanIDAtOpen else { return nil }
-        return candidates.first { $0.persistentModelID == otherID }
+    ) -> [TrainingPlan] {
+        candidates.filter { otherActivePlanIDsAtOpen.contains($0.persistentModelID) }
     }
 
     /// Der Save-Checkmark muss immer ganz rechts
@@ -965,7 +959,13 @@ public struct PlanEditorView: View {
             }
             .listRowBackground(Color.Deltiq.surface)
 
-            Picker(selection: $plan.targetEnvironment) {
+            Picker(selection: Binding(
+                get: { plan.targetEnvironment },
+                set: { newValue in
+                    if newValue != plan.targetEnvironment { pickedEnvironment = newValue }
+                    plan.targetEnvironment = newValue
+                }
+            )) {
                 Text("environment.gym", bundle: .module).tag(EnvironmentType.gym)
                 Text("environment.home_gym", bundle: .module).tag(EnvironmentType.homeGym)
                 Text("environment.no_equipment", bundle: .module).tag(EnvironmentType.noEquipment)
@@ -973,6 +973,8 @@ public struct PlanEditorView: View {
                 Text("onboarding.field.environment", bundle: .module)
                     .font(.system(size: 15))
             }
+            // Review PL1-17: ein offenes Training behaelt seine Uebungen.
+            .disabled(plan.hasOpenSession)
             .listRowBackground(Color.Deltiq.surface)
 
             Toggle(isOn: Binding(
@@ -1004,6 +1006,12 @@ public struct PlanEditorView: View {
             .listRowBackground(Color.Deltiq.surface)
         } header: {
             sectionHeaderForKey("planEditor.section.settings")
+        } footer: {
+            if plan.hasOpenSession {
+                Text("planEditor.environment.blockedActiveSession", bundle: .module)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.Deltiq.textSecondary)
+            }
         }
         .listRowSeparatorTint(Color.Deltiq.divider)
     }
@@ -1042,7 +1050,14 @@ public struct PlanEditorView: View {
                     .listRowBackground(Color.Deltiq.surface)
                 }
                 .onMove(perform: moveDays)
-                .onDelete { pendingDeleteDayOffsets = $0 }
+                .onDelete { offsets in
+                    // Review PL1-03: ein Tag mit offenem Training bleibt (wie ganze Plaene in der Plan-Liste).
+                    guard !offsets.contains(where: { orderedDays[$0].hasOpenSession }) else {
+                        showTransientToast(String(localized: "planEditor.day.delete.blockedActiveSession", bundle: .module))
+                        return
+                    }
+                    pendingDeleteDayOffsets = offsets
+                }
             }
         } header: {
             HStack {
@@ -1135,16 +1150,14 @@ public struct PlanEditorView: View {
         let usedWeekdays = Set(plan.days.map(\.weekday))
         let nextWeekday = mondayFirstCycle.first { !usedWeekdays.contains($0) }
             ?? mondayFirstCycle[plan.days.count % mondayFirstCycle.count]
-        let defaultName: String
-        switch type {
-        case .rest: defaultName = "Ruhetag"
-        default:    defaultName = "Tag \(plan.days.count + 1)"
-        }
+        // Review PL1-13/PL1-24: erste freie Nummer, und ein Schluessel, damit die Anzeige der Sprache folgt.
+        let named = type == .rest ? DefaultDayName.rest : DefaultDayName.numbered(taken: plan.takenDayNames)
         let day = TrainingDay(
-            name: defaultName,
+            name: named.name,
             weekday: nextWeekday,
             type: type,
-            plan: plan
+            plan: plan,
+            localizationKey: named.localizationKey
         )
         modelContext.insert(day)
         // Derselbe Musterfehler wie bei
@@ -1227,41 +1240,40 @@ public struct PlanEditorView: View {
     /// geloescht, sondern als `isArchived = true` zur Seite gelegt; die
     /// neue Ersatz-Uebung haelt eine Referenz auf das Original via
     /// `swappedFromOriginal`.
-    private func performEnvironmentSwap(to newEnv: EnvironmentType) {
+    private func performEnvironmentSwap(to newEnv: EnvironmentType) -> String {
         let result = PlanEnvironmentMigrator.migrate(
             plan: plan,
             toEnvironment: newEnv,
             modelContext: modelContext
         )
-        showSwapToast(result: result)
         // Diese Migration ist bereits ueber ihren
         // eigenen Dialog explizit bestaetigt — ab jetzt neue Baseline statt
         // ausstehender, nur per Discard scheinbar rueckrollbarer Aenderung.
         // Nur das betroffene Feld, siehe Doc an `rebaselineTargetEnvironment`.
         rebaselineTargetEnvironment()
+        return swapSummary(result)
     }
 
     /// Gegen-Operation zu `performEnvironmentSwap`. Reaktiviert die
     /// archivierten Originale, entsorgt die Urlaubs-Modus-Ersatzuebungen und
     /// passt an, was am neuen Ort immer noch nicht geht.
-    private func performEnvironmentRestore(to newEnv: EnvironmentType) {
+    private func performEnvironmentRestore(to newEnv: EnvironmentType) -> String {
         let result = PlanEnvironmentMigrator.restoreAndAdapt(
             plan: plan,
             toEnvironment: newEnv,
             modelContext: modelContext
         )
-        showSwapToast(result: result)
         rebaselineTargetEnvironment()
+        return swapSummary(result)
     }
 
-    private func showSwapToast(result: PlanEnvironmentSwapResult) {
+    private func swapSummary(_ result: PlanEnvironmentSwapResult) -> String {
         var parts: [String] = []
         if result.restored > 0   { parts.append(String(format: String(localized: "planEditor.result.restored", bundle: .module), result.restored)) }
         if result.swapped > 0    { parts.append(String(format: String(localized: "planEditor.result.swapped", bundle: .module), result.swapped)) }
         if result.kept > 0       { parts.append(String(format: String(localized: "planEditor.result.noAlternative", bundle: .module), result.kept)) }
         if result.compatible > 0 { parts.append(String(format: String(localized: "planEditor.result.unchanged", bundle: .module), result.compatible)) }
-        let message = parts.isEmpty ? String(localized: "planEditor.result.none", bundle: .module) : parts.joined(separator: " · ")
-        showTransientToast(message)
+        return parts.isEmpty ? String(localized: "planEditor.result.none", bundle: .module) : parts.joined(separator: " · ")
     }
 }
 
