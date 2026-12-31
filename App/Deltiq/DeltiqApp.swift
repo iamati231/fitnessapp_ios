@@ -32,9 +32,10 @@ struct DeltiqApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     /// Steuert das `LaunchIntroView`-Overlay beim Kaltstart. `RootView`
-    /// darunter rendert unveraendert sofort und ihr Seeding-`.task` laeuft
-    /// parallel weiter - das Overlay verdeckt nur optisch, bis es sich
-    /// selbst beendet (Animation fertig oder per Tap uebersprungen).
+    /// darunter rendert unveraendert sofort - das Overlay verdeckt nur optisch,
+    /// bis es sich selbst beendet (Animation fertig oder per Tap uebersprungen).
+    /// Ihr Seeding-`.task` laeuft dabei auf dem Haupt-Thread: beim ersten Start
+    /// kann die Animation so lange stehen.
     @State private var showLaunchIntro = true
 
     /// P1-Review (Issue #314): echte Bundle-Verfuegbarkeitspruefung fuer
@@ -50,7 +51,7 @@ struct DeltiqApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                RootView()
+                RootView(isLaunchIntroShowing: showLaunchIntro)
                     // DEL-045-Update Punkt 2: App-weite Akzentfarbe. Alle nativen
                     // SwiftUI-Komponenten (Buttons, Toggles, Slider, NavigationLink-
                     // Chevrons, TabView-Selection, Progress-Indikatoren) erben den
