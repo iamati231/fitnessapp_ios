@@ -90,5 +90,68 @@ final class ExerciseDeletionTests: XCTestCase {
         XCTAssertNil(todayOnly.swappedFromOriginal)
         XCTAssertFalse(todayOnly.archivedByEnvironmentChange)
     }
+
+    // MARK: - Review PL2-05: eigene Uebung im Uebungs-Editor loeschen
+
+    private func addTemplate(_ name: String, equipment: Equipment, media: String? = nil) -> ExerciseTemplate {
+        let template = ExerciseTemplate(name: name, equipment: equipment, primaryMuscle: .back, isCustom: true)
+        template.customMediaFilename = media
+        context.insert(template)
+        return template
+    }
+
+    private func templates() throws -> [Equipment] {
+        try context.fetch(FetchDescriptor<ExerciseTemplate>()).map(\.equipment)
+    }
+
+    func testDeletingACustomExerciseRemovesOnlyItsOwnTemplate() throws {
+        let (_, day) = try makeDay()
+        _ = addTemplate("Rudern", equipment: .band)
+        let machine = addTemplate("Rudern", equipment: .machine, media: "rudern.mov")
+        let row = add("Rudern", to: day)
+        row.exerciseTemplateID = machine.id
+        context.insert(PersonalRecordEntry(
+            date: .now, exerciseName: "Rudern", exerciseTemplateID: machine.id, kindRaw: "weight",
+            value: 40, previousValue: 30, weightKg: 40, reps: 8
+        ))
+        try context.save()
+
+        let media = ExerciseDeletion.deleteCustom(row, in: context)
+        try context.save()
+
+        XCTAssertEqual(media, "rudern.mov")
+        XCTAssertEqual(try templates(), [.band])
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<PersonalRecordEntry>()), 1)
+    }
+
+    func testATemplateStaysWhileAnotherRowUsesIt() throws {
+        let (_, day) = try makeDay()
+        let template = addTemplate("Rudern", equipment: .machine, media: "rudern.mov")
+        let row = add("Rudern", to: day)
+        let other = add("Rudern", to: day)
+        row.exerciseTemplateID = template.id
+        other.exerciseTemplateID = template.id
+        try context.save()
+
+        XCTAssertNil(ExerciseDeletion.deleteCustom(row, in: context))
+        try context.save()
+
+        XCTAssertEqual(try templates(), [.machine])
+        XCTAssertEqual(try names(), ["Rudern"])
+    }
+
+    func testARowWithoutIdDoesNotGuessBetweenTwoTemplates() throws {
+        let (_, day) = try makeDay()
+        _ = addTemplate("Rudern", equipment: .band)
+        _ = addTemplate("Rudern", equipment: .machine)
+        let row = add("Rudern", to: day)
+        try context.save()
+
+        XCTAssertNil(ExerciseDeletion.deleteCustom(row, in: context))
+        try context.save()
+
+        XCTAssertEqual(try templates().count, 2)
+        XCTAssertEqual(try names(), [])
+    }
 }
 #endif

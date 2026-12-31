@@ -182,5 +182,15 @@ public extension ExerciseTemplate {
         guard let matches = try? context.fetch(descriptor), matches.count == 1 else { return nil }
         return matches[0].id
     }
+
+    /// Die eigene Vorlage hinter einer Planzeile: die mit ihrer ID, sonst die einzige eigene mit diesem Namen. Bei
+    /// mehreren gleichnamigen wird nicht geraten (Review PL2-05).
+    static func ownTemplate(for row: Exercise, in context: ModelContext) -> ExerciseTemplate? {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.isCustom == true })
+        let own = (try? context.fetch(descriptor)) ?? []
+        if let id = row.exerciseTemplateID { return own.first { $0.id == id } }
+        let sameName = own.filter { $0.name == row.name }
+        return sameName.count == 1 ? sameName.first : nil
+    }
 }
 #endif

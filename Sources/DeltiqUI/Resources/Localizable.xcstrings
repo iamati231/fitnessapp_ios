@@ -20822,19 +20822,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bist du sicher? Diese Custom-Übung verschwindet dauerhaft. Bereits geloggte Trainings bleiben erhalten."
+            "value": "Die Übung wird aus diesem Tag entfernt. Aus der Bibliothek verschwindet sie nur, wenn kein anderer Tag sie nutzt. Bereits geloggte Trainings bleiben erhalten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Are you sure? This custom exercise is removed permanently. Already logged workouts stay intact."
+            "value": "The exercise is removed from this day. It leaves the library only if no other day uses it. Already logged workouts stay intact."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emin misin? Bu özel hareket kalıcı olarak silinir. Kaydedilmiş antrenmanlar korunur."
+            "value": "Hareket bu günden kaldırılır. Kütüphaneden yalnızca başka hiçbir gün kullanmıyorsa silinir. Kaydedilmiş antrenmanlar korunur."
           }
         }
       }

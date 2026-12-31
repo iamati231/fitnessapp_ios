@@ -1344,6 +1344,7 @@ public struct DayEditorView: View {
 
         let exercise = Exercise(
             name: trimmed,
+            exerciseTemplateID: template.id,
             orderIndex: day.nextOrderIndex(),
             isCompound: draft.isCompound,
             primaryMuscle: draft.primaryMuscle,

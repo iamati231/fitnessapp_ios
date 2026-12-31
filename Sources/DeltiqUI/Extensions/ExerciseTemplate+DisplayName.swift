@@ -44,7 +44,8 @@ extension ExerciseTemplate {
 ///        119 Eintraege durch annotiert, der Pfad sollte nicht greifen).
 extension Exercise {
     public var displayName: String {
-        if let custom = customName, !custom.isEmpty {
+        // Review PL2-16: nur Leerzeichen ist kein eigener Name.
+        if let custom = customName, !custom.trimmingCharacters(in: .whitespaces).isEmpty {
             return custom
         }
         if let entry = ExerciseLibraryData.byName[name],

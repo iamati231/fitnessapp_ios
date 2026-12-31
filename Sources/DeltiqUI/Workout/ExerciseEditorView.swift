@@ -34,6 +34,9 @@ public struct ExerciseEditorView: View {
 
     @State private var snapshot: ExerciseSnapshot
 
+    /// Werte der eigenen Vorlage vor der ersten Aenderung hier, fuer "Verwerfen" (Review PL2-06).
+    @State private var templateBeforeEdit: (muscle: MuscleGroup, equipment: Equipment, isCompound: Bool)?
+
     /// Audit-Fund Modul 22: der "Fertig"-Checkmark rief bisher nur `dismiss()`
     /// auf, ohne vorher `modelContext.save()` aufzurufen - SwiftDatas
     /// impliziter Autosave ist nicht garantiert vor einem direkt folgenden
@@ -147,7 +150,8 @@ public struct ExerciseEditorView: View {
                 TextField(
                     text: Binding(
                         get: { exercise.customName ?? "" },
-                        set: { exercise.customName = $0.isEmpty ? nil : $0 }
+                        // Review PL2-16: nur Leerzeichen ist kein Name.
+                        set: { exercise.customName = $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
                     ),
                     prompt: Text(exercise.localizedSystemName)
                 ) {
@@ -386,36 +390,19 @@ public struct ExerciseEditorView: View {
         }
     }
 
-    /// Loescht die Custom-Uebung dauerhaft — die bearbeitete
-    /// `Exercise`-Instanz UND alle passenden Custom-`ExerciseTemplate`s
-    /// (Match ueber Name + isCustom). Historische `ExerciseLog`s ueberleben:
-    /// `Exercise.logs` ist `.nullify`, die Logs behalten ihren Namens-Snapshot
-    /// und bleiben fuer PR/History auswertbar. Danach dismiss.
+    /// Loescht die Custom-Uebung aus dem Tag (`ExerciseDeletion.deleteCustom`: die Vorlage nur, wenn keine andere
+    /// Zeile sie nutzt). Historische `ExerciseLog`s und Rekorde bleiben. Danach dismiss.
     private func deleteCustomExercise() {
         guard isCustomExercise else { return }
-        let name = exercise.name
-
-        let descriptor = FetchDescriptor<ExerciseTemplate>(
-            predicate: #Predicate { $0.isCustom == true && $0.name == name }
-        )
-        let templates = (try? modelContext.fetch(descriptor)) ?? []
-        for template in templates {
-            let tid = template.id
-            let prDesc = FetchDescriptor<PersonalRecordEntry>(
-                predicate: #Predicate { $0.exerciseTemplateID == tid }
-            )
-            ((try? modelContext.fetch(prDesc)) ?? []).forEach { modelContext.delete($0) }
-            modelContext.delete(template)
-        }
-
-        modelContext.delete(exercise)
+        let media = ExerciseDeletion.deleteCustom(exercise, in: modelContext)
         do {
             try modelContext.save()
         } catch {
             deleteErrorMessage = String(localized: "day.editor.exercise.delete.saveFailed", bundle: .module)
             return
         }
-
+        // Erst jetzt: ohne gespeicherte Loeschung braucht die Vorlage ihre Datei noch.
+        if let media { CustomExerciseMediaStore.delete(filename: media) }
         dismiss()
     }
 
@@ -441,10 +428,13 @@ public struct ExerciseEditorView: View {
     /// bliebe ein verworfener Wert dauerhaft in der Library-Vorlage stehen.
     private func revertToSnapshot() {
         snapshot.apply(to: exercise)
-        syncCustomTemplate { template in
-            template.primaryMuscle = snapshot.primaryMuscleRaw.flatMap(MuscleGroup.init(rawValue:)) ?? .chest
-            template.equipment = snapshot.equipmentRaw.flatMap(Equipment.init(rawValue:)) ?? .bodyweight
-            template.isSystemCompound = snapshot.isCompound
+        // Review PL2-06: die Vorlage bekommt ihre eigenen alten Werte, keine Ersatzwerte der Planzeile.
+        if let before = templateBeforeEdit {
+            syncCustomTemplate { template in
+                template.primaryMuscle = before.muscle
+                template.equipment = before.equipment
+                template.isSystemCompound = before.isCompound
+            }
         }
         // Audit-Fund Modul 22: ohne dies kann ein zwischenzeitlicher impliziter
         // Autosave (App-Hintergrund) den verworfenen Wert ueberleben - best-
@@ -523,18 +513,17 @@ public struct ExerciseEditorView: View {
         )
     }
 
-    /// Schreibt eine Metadaten-Aenderung auf das/die passende(n)
-    /// Custom-`ExerciseTemplate`(s) zurueck (Match ueber Name + isCustom),
-    /// damit Bibliothek + Picker mit der editierten Plan-Instanz konsistent
-    /// bleiben (AC2). No-op fuer System-Uebungen.
+    /// Schreibt eine Metadaten-Aenderung auf die eigene Vorlage der Zeile zurueck (`ExerciseTemplate.ownTemplate`),
+    /// damit Bibliothek + Picker mit der editierten Plan-Instanz konsistent bleiben (AC2). No-op fuer
+    /// System-Uebungen.
     private func syncCustomTemplate(_ apply: (ExerciseTemplate) -> Void) {
-        guard isCustomExercise else { return }
-        let name = exercise.name
-        let descriptor = FetchDescriptor<ExerciseTemplate>(
-            predicate: #Predicate { $0.isCustom == true && $0.name == name }
-        )
-        let templates = (try? modelContext.fetch(descriptor)) ?? []
-        templates.forEach(apply)
+        guard isCustomExercise,
+              let template = ExerciseTemplate.ownTemplate(for: exercise, in: modelContext)
+        else { return }
+        if templateBeforeEdit == nil {
+            templateBeforeEdit = (template.primaryMuscle, template.equipment, template.isSystemCompound)
+        }
+        apply(template)
     }
 
     // DEL-PhaseB: Coaching-Begründungen sind als "key:name|goalRaw" kodiert,

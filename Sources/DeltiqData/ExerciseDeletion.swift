@@ -31,5 +31,30 @@ public enum ExerciseDeletion {
         }
         context.delete(row)
     }
+
+    /// "Uebung loeschen" im Uebungs-Editor (Review PL2-05): die Zeile, und ihre eigene Vorlage nur, wenn keine andere
+    /// Zeile sie nutzt. Rekorde bleiben wie beim Loeschen in der Bibliothek. Liefert die Mediendatei einer geloeschten
+    /// Vorlage; der Aufrufer loescht sie nach dem Speichern. Speichert nicht.
+    public static func deleteCustom(_ row: Exercise, in context: ModelContext) -> String? {
+        var media: String?
+        if let template = ExerciseTemplate.ownTemplate(for: row, in: context) {
+            // Schlaegt die Abfrage fehl, bleibt die Vorlage.
+            let isUsed = (try? context.fetch(FetchDescriptor<Exercise>()))?.contains {
+                $0 !== row && ($0.exerciseTemplateID == template.id
+                    || ($0.exerciseTemplateID == nil && $0.name == template.name))
+            } ?? true
+            if !isUsed {
+                media = template.customMediaFilename
+                context.delete(template)
+            }
+        }
+        // Ein Supersatz-Partner bliebe sonst allein verbunden zurueck.
+        if let group = row.supersetId {
+            let partners = (row.day?.activeExercises ?? []).filter { $0 !== row && $0.supersetId == group }
+            if partners.count == 1 { partners[0].supersetId = nil }
+        }
+        delete(row, in: context)
+        return media
+    }
 }
 #endif
