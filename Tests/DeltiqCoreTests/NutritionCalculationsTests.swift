@@ -47,6 +47,17 @@ final class NutritionCalculationsTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(try XCTUnwrap(result).kcal.value), 155 * 1.2, accuracy: 0.0001) // 2 × 60g = 120g
     }
 
+    /// Review AN1-21: Stueckgewicht oder Dichte 0 machte aus „1 Stueck“ 0 kcal.
+    func testZeroPieceWeightOrDensityCountsAsNotGiven() {
+        let item = FoodCatalogItem(id: "eigen", nameKey: "eigen", category: .other, kcalPer100g: 100,
+                                   proteinPer100g: 1, carbsPer100g: 1, fatPer100g: 1,
+                                   pieceWeightGrams: 0, densityGramsPerMl: -1)
+        XCTAssertFalse(item.supports(.piece))
+        XCTAssertFalse(item.supports(.milliliter))
+        XCTAssertNil(NutritionCalculations.nutrients(for: item, quantity: 1, unit: .piece))
+        XCTAssertTrue(item.supports(.gram))
+    }
+
     func testNonPositiveQuantityReturnsNil() {
         XCTAssertNil(NutritionCalculations.nutrients(for: chicken, quantity: 0, unit: .gram))
         XCTAssertNil(NutritionCalculations.nutrients(for: chicken, quantity: -5, unit: .gram))

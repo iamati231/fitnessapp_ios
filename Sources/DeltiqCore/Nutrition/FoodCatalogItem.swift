@@ -92,8 +92,9 @@ public struct FoodCatalogItem: Identifiable, Sendable, Codable {
         self.fatPer100g = nutrientsPer100g.fatG
         self.defaultServingGrams = defaultServingGrams
         self.servingNameKey = servingNameKey
-        self.pieceWeightGrams = pieceWeightGrams
-        self.densityGramsPerMl = densityGramsPerMl
+        // Review AN1-21: 0 oder weniger heisst „nicht angegeben“, sonst zaehlt „1 Stueck“ als 0 g.
+        self.pieceWeightGrams = pieceWeightGrams.flatMap { $0 > 0 ? $0 : nil }
+        self.densityGramsPerMl = densityGramsPerMl.flatMap { $0 > 0 ? $0 : nil }
     }
 
     /// Gibt eine Kopie mit ersetzten Naehrwerten zurueck (alle anderen Felder
