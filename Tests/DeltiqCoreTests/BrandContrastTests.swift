@@ -72,7 +72,7 @@ final class BrandContrastTests: XCTestCase {
 
     /// Helles Orange als Schrift oder Symbol ist nur in Diagrammen erlaubt.
     func testBrightOrangeIsNeverATextColour() throws {
-        let pattern = #"foregroundStyle\([^)]*(Color\.deltiqOrange\b|[ (?:]\.orange\b|Color\.orange\b)"#
+        let pattern = #"foregroundStyle\([^)]*Color\.deltiqOrange\b"#
         var hits: [String] = []
         for file in try Self.uiSources() {
             for (index, line) in file.lines.enumerated()
@@ -82,6 +82,55 @@ final class BrandContrastTests: XCTestCase {
             }
         }
         XCTAssertEqual(hits.sorted(), [])
+    }
+
+    /// System-Orange (#FF9500) ist als Schrift noch blasser; es bleibt fuer getoente Flaechen und Diagramme.
+    func testSystemOrangeIsOnlyATintedSurface() throws {
+        let pattern = #"(?<![A-Za-z0-9_])(Color)?\.orange\b(?!\)?\.opacity)"#
+        var hits: [String] = []
+        for file in try Self.uiSources() {
+            for (index, line) in file.lines.enumerated()
+            where line.range(of: pattern, options: .regularExpression) != nil {
+                if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
+                if Self.owner(of: index, in: file.lines).contains("Mark(") { continue }
+                hits.append("\(file.name):\(index + 1)")
+            }
+        }
+        XCTAssertEqual(hits.sorted(), [])
+    }
+
+    /// Wisch-Aktionen beschriftet iOS immer weiss: dafuer gibt es die dunkle Flaeche.
+    func testSwipeActionsUseTheDarkOrange() throws {
+        var hits: [String] = []
+        for file in try Self.uiSources() {
+            var depth = 0
+            var inside = false
+            for (index, line) in file.lines.enumerated() {
+                if line.contains(".swipeActions") { inside = true }
+                guard inside else { continue }
+                if line.contains("tint(Color.deltiqOrange)") || line.contains("tint(Color.deltiqOrangeText)") {
+                    hits.append("\(file.name):\(index + 1)")
+                }
+                depth += line.filter { $0 == "{" }.count - line.filter { $0 == "}" }.count
+                if depth <= 0, line.contains("}") { inside = false }
+            }
+        }
+        XCTAssertEqual(hits.sorted(), [])
+    }
+
+    /// Die Belastungs-Plaketten schreiben mit derselben Farbe, mit der sie sich toenen.
+    func testLoadLevelCapsulesUseTheReadableOrange() throws {
+        for name in ["PlanBuilderView.swift", "PlanLoadLevel+DisplayColor.swift"] {
+            let file = try XCTUnwrap(try Self.uiSources().first { $0.name == name })
+            XCTAssertTrue(
+                file.lines.contains { $0.contains("case .medium: return Color.deltiqOrangeText") }, name)
+        }
+    }
+
+    /// Ein abgeblendetes Orange ist im Dunkelmodus zu dunkel fuer schwarze Schrift.
+    func testADimmedButtonDoesNotKeepBlackTextOnHalfOrange() throws {
+        let recipe = try XCTUnwrap(try Self.uiSources().first { $0.name == "RecipeDetailView.swift" })
+        XCTAssertFalse(recipe.lines.contains { $0.contains("Color.deltiqOrange.opacity(isSaving") })
     }
 
     /// Auf satter Orangeflaeche steht keine weisse Schrift.

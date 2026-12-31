@@ -350,7 +350,7 @@ public struct PlansListView: View {
                             Image(systemName: "plus.square.on.square")
                         }
                     }
-                    .tint(Color.deltiqOrangeText)
+                    .tint(Color.deltiqOrangeSwipe)
                 }
             }
             .onDelete { pendingDeletePlanOffsets = $0 }

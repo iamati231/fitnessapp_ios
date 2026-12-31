@@ -432,7 +432,7 @@ public struct TemplatePreviewView: View {
                     )
                 case let .unknown(gaps):
                     equipmentStatusRow(
-                        icon: "questionmark.circle.fill", tint: .orange,
+                        icon: "questionmark.circle.fill", tint: .deltiqOrangeText,
                         title: String(localized: "picker.plan.equipment.unknown.title", bundle: .module),
                         detail: unknownGapDetail(gaps)
                     )

@@ -498,7 +498,7 @@ public struct AddMealView: View {
                         Image(systemName: "pencil")
                     }
                 }
-                .tint(Color.deltiqOrangeText)
+                .tint(Color.deltiqOrangeSwipe)
             }
         }
     }

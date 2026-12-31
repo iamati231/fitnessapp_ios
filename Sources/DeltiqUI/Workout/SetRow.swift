@@ -1790,7 +1790,7 @@ private struct PlatePopoverContent: View {
                     (actualWeight - targetWeightDisplay).formattedWholeOrTwoDecimals, unit.rawValue
                 ))
                     .font(.caption2)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.deltiqOrangeText)
             }
         }
     }

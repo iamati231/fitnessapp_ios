@@ -1179,7 +1179,7 @@ public struct DashboardView: View {
                                 y: .value(weightSeriesLabel, p.weight),
                                 series: .value(String(localized: "chart.series", bundle: .module), String(localized: "chart.series.forecast", bundle: .module))
                             )
-                            .foregroundStyle(Color.deltiqOrangeText)
+                            .foregroundStyle(.orange)
                             .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
                         }
                     }

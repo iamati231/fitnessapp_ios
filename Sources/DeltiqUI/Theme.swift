@@ -1,4 +1,5 @@
 #if canImport(SwiftUI) && canImport(UIKit)
+import DeltiqCore
 import SwiftUI
 #if canImport(UIKit)
 import UIKit

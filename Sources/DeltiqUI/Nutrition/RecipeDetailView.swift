@@ -238,10 +238,10 @@ public struct RecipeDetailView: View {
                     ? String(localized: "recipe.detail.addToDiary.success", bundle: .module)
                     : String(localized: "recipe.detail.addToDiary.button", bundle: .module))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.deltiqOnOrange)
+                    .foregroundStyle(isSaving || saveSuccess ? Color.primary : Color.deltiqOnOrange)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Color.deltiqOrange.opacity(isSaving || saveSuccess ? 0.5 : 1.0))
+                    .background(isSaving || saveSuccess ? Color.Deltiq.fill : Color.deltiqOrange)
                     .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
             }
             .buttonStyle(.plain)

@@ -1600,7 +1600,7 @@ public struct PlanBuilderView: View {
     private func builderEquipmentStatusRow(_ status: PlanEquipmentStatus) -> some View {
         let (icon, tint, titleKey): (String, Color, String) = switch status {
         case .available:    ("checkmark.circle.fill", .green, "picker.plan.equipment.available.title")
-        case .unknown:      ("questionmark.circle.fill", .orange, "picker.plan.equipment.unknown.title")
+        case .unknown:      ("questionmark.circle.fill", .deltiqOrangeText, "picker.plan.equipment.unknown.title")
         case .unavailable:  ("exclamationmark.triangle.fill", .red, "picker.plan.equipment.unavailable.title")
         }
         Label {
@@ -2346,7 +2346,7 @@ public struct PlanBuilderView: View {
     private func loadLevelColor(_ level: PlanLoadLevel) -> Color {
         switch level {
         case .easy:   return .green
-        case .medium: return Color.deltiqOrange
+        case .medium: return Color.deltiqOrangeText
         // README 2.21: System-`.orange` (#FF9500) lag fast auf `deltiqOrange`
         // (#FF9F0A) - vier Stufen, aber nur drei unterscheidbare Farben.
         // Eigener, deutlich dunklerer Brand-Ton statt System-Orange.

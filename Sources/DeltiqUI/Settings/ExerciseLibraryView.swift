@@ -344,7 +344,7 @@ public struct ExerciseLibraryView: View {
                         Image(systemName: "chart.xyaxis.line")
                     }
                 }
-                .tint(Color.deltiqOrangeText)
+                .tint(Color.deltiqOrangeSwipe)
             }
     }
 
