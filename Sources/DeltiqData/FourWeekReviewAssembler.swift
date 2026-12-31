@@ -91,7 +91,15 @@ public enum FourWeekReviewAssembler {
 
         return FourWeekReviewOrchestrator.review(.init(
             participation: participation,
-            latestCheckIn: latestCheckInFeedback(in: context, since: blockStart, asOf: now),
+            latestCheckIn: latestCheckInFeedback(
+                in: context,
+                since: FourWeekReviewDueCalculator.checkInStart(
+                    blockStart: blockStart,
+                    lastCompletedAt: resolvedPlan.flatMap { FourWeekReviewDueStatus.history(for: $0).last?.completedAt },
+                    calendar: calendar
+                ),
+                asOf: now
+            ),
             deloadRecommended: shouldRecommendDeload(in: context, now: now, calendar: calendar),
             comebackSignal: comebackSignal,
             deloadAlreadyActive: DeloadManager.isActive(in: context),

@@ -55,6 +55,34 @@ public enum FourWeekReviewDueCalculator {
         case unknown
     }
 
+    /// Beginn des offenen Blocks: vor dem ersten Abschluss die Aktivierung (sonst der Beobachtungsbeginn), danach der
+    /// Tag nach dem letzten Abschluss - nach einer spaeteren erneuten Aktivierung erst diese (Review GE2-11).
+    public static func currentBlockStart(
+        lastCompletedAt: Date?, activatedAt: Date?, observationStartedAt: Date?, calendar: Calendar = .current
+    ) -> Date? {
+        guard let lastCompletedAt else { return activatedAt ?? observationStartedAt }
+        guard let dayAfter = dayAfter(lastCompletedAt, calendar: calendar) else { return nil }
+        return max(dayAfter, activatedAt ?? dayAfter)
+    }
+
+    /// Ab wann ein Check-in zum offenen Block zaehlt: folgt der Block auf den Abschluss, schon ab diesem Augenblick -
+    /// der Rest des Abschlusstags gehoerte sonst zu keinem Block (Review GE2-12).
+    public static func checkInStart(blockStart: Date?, lastCompletedAt: Date?, calendar: Calendar = .current) -> Date? {
+        guard let lastCompletedAt, blockStart == dayAfter(lastCompletedAt, calendar: calendar) else { return blockStart }
+        return lastCompletedAt
+    }
+
+    /// Ein Folgeblock laesst sich erst abschliessen, wenn er begonnen hat (Review GE2-07: sonst haengte jeder Tipp am
+    /// Abschlusstag einen weiteren Eintrag an). Der erste Block nicht: sein Beginn ist die Aktivierung.
+    public static func canComplete(blockStart: Date?, isFirstBlock: Bool, now: Date) -> Bool {
+        guard !isFirstBlock, let blockStart else { return true }
+        return blockStart <= now
+    }
+
+    private static func dayAfter(_ date: Date, calendar: Calendar) -> Date? {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))
+    }
+
     /// - Parameters:
     ///   - blockStart: Beginn des AKTUELL offenen Blocks (erster Block:
     ///     `activatedAt`/`reviewObservationStartedAt`; jeder folgende Block:
