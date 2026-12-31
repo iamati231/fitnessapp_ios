@@ -995,7 +995,8 @@ public struct WorkoutSummaryView: View {
                 isCardio: log.resolvedIsCardio,
                 isTimeBased: log.resolvedIsTimeBased,
                 distanceKm: log.distanceKm,
-                durationSeconds: log.durationSeconds
+                durationSeconds: log.durationSeconds,
+                sessionStart: session.startTime
             )
         }
     }
@@ -1020,7 +1021,8 @@ public struct WorkoutSummaryView: View {
                 isCardio: log.resolvedIsCardio,
                 isTimeBased: log.resolvedIsTimeBased,
                 distanceKm: log.distanceKm,
-                durationSeconds: log.durationSeconds
+                durationSeconds: log.durationSeconds,
+                sessionStart: logSession.startTime
             )
         }
     }
@@ -1329,10 +1331,7 @@ public struct WorkoutSummaryView: View {
         // Detection bereits schliesst (SessionAggregation.swift).
         let total = session.workingSetLogs.compactMap(\.distanceKm).reduce(0.0, +)
         guard total > 0 else { return "—" }
-        if total == total.rounded() {
-            return "\(Int(total)) km"
-        }
-        return "\(total.truncated(to: 2).formattedTwoDecimals) km"
+        return "\(total.formattedWholeOrTwoDecimals) km"
     }
 
     /// Durchschnitts-Pace ueber die Cardio-Sets wie im Verlauf: Gehen zaehlt nur,
@@ -1411,9 +1410,7 @@ public struct WorkoutSummaryView: View {
         case .pureCardio:
             let km = session.logs.compactMap(\.distanceKm).reduce(0.0, +)
             if km > 0 {
-                let str = km == km.rounded()
-                    ? "\(Int(km))"
-                    : km.truncated(to: 2).formattedTwoDecimals
+                let str = km.formattedWholeOrTwoDecimals
                 return HeroStat(value: str, unit: String(localized: "summary.hero.unit.km", bundle: .module))
             }
             return HeroStat(value: "\(session.durationMinutes)",
@@ -2657,7 +2654,7 @@ private struct SetSummaryRow: View {
         if content.resolvedIsCardio {
             var parts: [String] = []
             if let d = content.distanceKm, d > 0 {
-                let dStr = d == d.rounded() ? "\(Int(d))" : d.truncated(to: 2).formattedTwoDecimals
+                let dStr = d.formattedWholeOrTwoDecimals
                 parts.append("\(dStr) km")
             }
             if let s = content.durationSeconds, s > 0 {

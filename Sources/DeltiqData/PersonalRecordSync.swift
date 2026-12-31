@@ -230,7 +230,8 @@ public enum PersonalRecordSync {
                 distanceKm: log.distanceKm,
                 durationSeconds: log.durationSeconds,
                 // Equipment fuer die PR-Gruppierung pro Modalitaet.
-                cardioEquipment: log.resolvedCardioEquipment
+                cardioEquipment: log.resolvedCardioEquipment,
+                sessionStart: log.session?.startTime
             )
         }
     }
@@ -402,7 +403,8 @@ public enum PersonalRecordSync {
                     distanceKm: log.distanceKm,
                     durationSeconds: log.durationSeconds,
                     // Equipment fuer die PR-Gruppierung pro Modalitaet.
-                    cardioEquipment: log.resolvedCardioEquipment
+                    cardioEquipment: log.resolvedCardioEquipment,
+                    sessionStart: logSession.startTime
                 )
             }
     }

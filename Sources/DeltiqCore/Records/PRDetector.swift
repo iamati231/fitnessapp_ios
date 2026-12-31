@@ -77,6 +77,16 @@ public enum PRDetector {
                     exerciseName: exerciseName,
                     exerciseTemplateID: exerciseTemplateID
                 ))
+                // Sets without added weight (belt pull-ups next to plain ones) keep their rep record; `maxRepsPR`
+                // compares them only with other sets without weight (Review TR3-08).
+                if let pr = maxRepsPR(
+                    in: sessionAttempts,
+                    history: exerciseHistory,
+                    exerciseName: exerciseName,
+                    exerciseTemplateID: exerciseTemplateID
+                ) {
+                    records.append(pr)
+                }
 
             case .bodyweight:
                 if let pr = maxRepsPR(
@@ -182,13 +192,12 @@ public enum PRDetector {
         exerciseTemplateID: UUID?,
         equipment: CardioEquipment
     ) -> [PersonalRecord] {
-        // Cardio-Logs gruppieren per (Date-Day) zu Session-Aggregaten, falls
-        // ein Lauf je theoretisch in mehrere Sets aufgeteilt waere. In der
-        // Praxis ist Cardio bei uns 1 Set pro Session — but Aggregat ist die
-        // mathematisch-saubere Variante.
+        // Cardio-Saetze je Training summieren (ein Lauf kann in mehrere Saetze geteilt sein). Je Kalendertag
+        // gruppiert galten zwei Laeufe am selben Tag als ein langer (Review TR3-13); der Tag bleibt nur der
+        // Rueckfall fuer Versuche ohne Trainingsbeginn.
         let sessionAgg = aggregateCardio(sessionAttempts)
         let historyAggs = Dictionary(grouping: exerciseHistory) {
-            Calendar.current.startOfDay(for: $0.date)
+            $0.sessionStart ?? Calendar.current.startOfDay(for: $0.date)
         }.values.compactMap { aggregateCardio(Array($0)) }
 
         var records: [PersonalRecord] = []
@@ -209,8 +218,8 @@ public enum PRDetector {
             ))
         }
 
-        if now.distanceKm >= minDistanceForPacePRKm, let nowPace = now.paceMinPerKm {
-            let qualifyingHistory = historyAggs.filter { $0.distanceKm >= minDistanceForPacePRKm }
+        if now.pacedKm >= minDistanceForPacePRKm, let nowPace = now.paceMinPerKm {
+            let qualifyingHistory = historyAggs.filter { $0.pacedKm >= minDistanceForPacePRKm }
             // niedrigere Pace = besser. Best = min.
             let prevBestPace = qualifyingHistory.compactMap(\.paceMinPerKm).min() ?? Double.infinity
             if nowPace < prevBestPace, prevBestPace.isFinite {
@@ -231,15 +240,16 @@ public enum PRDetector {
         return records
     }
 
-    /// Aggregat-Struct fuer Cardio-Session: Summe km + Summe Sekunden +
-    /// daraus berechnete Pace.
+    /// Aggregat-Struct fuer Cardio-Session: Summe km + Pace.
     private struct CardioAggregate {
         let distanceKm: Double
-        let durationSeconds: Int
+        /// Nur Saetze mit Distanz UND Zeit zaehlen fuer die Pace - ein Satz ohne Zeit machte sie sonst zu schnell.
+        let pacedKm: Double
+        let pacedSeconds: Int
         let date: Date
         var paceMinPerKm: Double? {
-            guard distanceKm > 0, durationSeconds > 0 else { return nil }
-            return Double(durationSeconds) / 60.0 / distanceKm
+            guard pacedKm > 0, pacedSeconds > 0 else { return nil }
+            return Double(pacedSeconds) / 60.0 / pacedKm
         }
     }
 
@@ -249,10 +259,12 @@ public enum PRDetector {
         let totalKm = cardio.compactMap(\.distanceKm).reduce(0.0, +)
         let totalSec = cardio.compactMap(\.durationSeconds).reduce(0, +)
         guard totalKm > 0 || totalSec > 0 else { return nil }
+        let paced = cardio.filter { $0.paceMinPerKm != nil }
         let latest = cardio.map(\.date).max() ?? Date()
         return CardioAggregate(
             distanceKm: totalKm,
-            durationSeconds: totalSec,
+            pacedKm: paced.compactMap(\.distanceKm).reduce(0.0, +),
+            pacedSeconds: paced.compactMap(\.durationSeconds).reduce(0, +),
             date: latest
         )
     }
