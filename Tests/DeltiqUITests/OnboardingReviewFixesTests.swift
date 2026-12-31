@@ -12,6 +12,11 @@ final class OnboardingReviewFixesTests: XCTestCase {
         try XCTUnwrap(UISourceScan.functionBody(startingAt: marker, in: try code()), "\(marker) nicht gefunden")
     }
 
+    /// OB-02: ohne Schalter im Onboarding sind die Erinnerungen dort aus, solange nichts gespeichert ist.
+    func testOnboardingSeedsTheRemindersWithItsOwnDefaults() throws {
+        XCTAssertTrue(try code().contains("ReminderPreferences.loadForOnboarding()"))
+    }
+
     /// OB-14: der Modus beider Sheets reist als Item mit; ein zweites, im selben Tipp gesetztes Flag las der
     /// erste Aufbau noch alt.
     func testStartCheckAndBuilderSheetsCarryTheirModeAsTheSheetItem() throws {

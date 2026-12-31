@@ -19,8 +19,9 @@ import UniformTypeIdentifiers
 /// Am Ende:
 ///   - `UserBodyProfile` wird inserted
 ///   - Initial `BodyMeasurement` mit dem aktuellen Gewicht (+ derived metrics)
-///   - Reminder-Präferenzen werden mit Defaults (beide `true`) in `UserDefaults`
-///     geschrieben; Notification-Permission wird angefragt
+///   - Reminder-Präferenzen werden in `UserDefaults` geschrieben (beim ersten
+///     Mal beide aus, einschaltbar in den Einstellungen); Notification-Permission
+///     wird nur angefragt, wenn eine an ist
 ///   - Wenn ein Plan gewählt: `ProgramInstantiator` materialisiert ihn als
 ///     aktiven `TrainingPlan`
 ///
@@ -160,8 +161,8 @@ public struct OnboardingView: View {
         environment == .gym && !equipmentProfileConfirmedComplete ? UserEquipmentProfile() : equipmentProfile
     }
 
-    @State private var enableWaterReminder: Bool = true
-    @State private var enableMeasurementReminder: Bool = true
+    @State private var enableWaterReminder: Bool = false
+    @State private var enableMeasurementReminder: Bool = false
     @State private var selectedTemplate: ProgramTemplate?
 
     /// Smart-Onboarding-Epic Phase 5.4 (PLAN_SUBSTITUTION_ENGINE.md Abschnitt
@@ -227,18 +228,14 @@ public struct OnboardingView: View {
     @State private var backupImportRunning = false
 
     /// Settings-Epic Phase 4 (docs/SETTINGS_UX_AUDIT.md, Befund REM-02):
-    /// seedet die Reminder-Toggles aus bereits gespeicherten Praeferenzen
-    /// statt sie hart auf `true` zu setzen. Bei einem GENUINEN Erst-
-    /// Onboarding liefert `ReminderPreferences.load()` exakt dieselben
-    /// Vorgabewerte (keine Keys vorhanden) — unveraendertes Verhalten. Bei
-    /// einem ERZWUNGENEN Re-Onboarding (z.B. nach "App zuruecksetzen", das
-    /// diese Keys bewusst NICHT loescht) wuerde `finishOnboarding()` weiter
-    /// unten sonst die erhaltene Praeferenz mit dem hartkodierten
-    /// Vorgabewert ueberschreiben, sobald der User die Toggles hier
-    /// unveraendert laesst — genau der Bruch, den die Reset-Zusage
-    /// ausschliesst.
+    /// uebernimmt bereits gespeicherte Praeferenzen, statt sie zu
+    /// ueberschreiben. Bei einem ERZWUNGENEN Re-Onboarding (z.B. nach "App
+    /// zuruecksetzen", das diese Keys bewusst NICHT loescht) schriebe
+    /// `finishOnboarding()` weiter unten sonst einen Vorgabewert darueber —
+    /// genau der Bruch, den die Reset-Zusage ausschliesst. Bei einem GENUINEN
+    /// Erst-Onboarding ist nichts an (Review OB-02).
     public init() {
-        let existingReminderPreferences = ReminderPreferences.load()
+        let existingReminderPreferences = ReminderPreferences.loadForOnboarding()
         _enableWaterReminder = State(initialValue: existingReminderPreferences.waterEnabled)
         _enableMeasurementReminder = State(initialValue: existingReminderPreferences.measurementEnabled)
     }
