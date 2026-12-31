@@ -17,4 +17,11 @@ final class HIGLayoutTests: XCTestCase {
         XCTAssertTrue(theme.contains("@ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11"))
         XCTAssertFalse(theme.contains(".frame(height: 52)"), "a fixed header height clips larger text")
     }
+
+    func testHistoryRowsDoNotTruncateDatesAndNames() throws {
+        let history = try source("History/WorkoutHistoryView.swift")
+        XCTAssertFalse(history.contains(".frame(width: 44, height: 44)"), "44 pt are too narrow for a date like 29. Dez.")
+        let title = history.components(separatedBy: "Text(session.displayDayName)").last?.prefix(200) ?? ""
+        XCTAssertTrue(title.contains(".lineLimit(2)"), "a workout name may use a second line")
+    }
 }

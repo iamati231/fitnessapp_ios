@@ -134,6 +134,9 @@ struct HistorySessionRow: View {
     let session: WorkoutSession
     var showsDivider: Bool = true
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
+    /// Die Datumskachel waechst mit der Schrift, aber nur bis 80 pt; darueber verkleinert sich der Text.
+    @ScaledMetric(relativeTo: .caption2) private var scaledBadgeSide: CGFloat = 52
+    private var badgeSide: CGFloat { min(scaledBadgeSide, 80) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -149,7 +152,7 @@ struct HistorySessionRow: View {
                     HStack(spacing: 6) {
                         Text(session.displayDayName)
                             .font(.body.weight(.semibold))
-                            .lineLimit(1)
+                            .lineLimit(2)
                         // README 2.11: unterscheidet einen vorzeitig gespeicherten
                         // Zeitformat-Lauf von einem vollstaendigen beim Durch-
                         // blaettern - sonst liest sich die Kennzahl in `statsLine`
@@ -209,7 +212,10 @@ struct HistorySessionRow: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Color.deltiqOnOrange)
             }
-            .frame(width: 44, height: 44)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 2)
+            .frame(width: badgeSide, height: badgeSide)
             .background(Color.deltiqOrange.gradient)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
@@ -225,7 +231,10 @@ struct HistorySessionRow: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Color.deltiqOnOrange)
         }
-        .frame(width: 44, height: 44)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .padding(.horizontal, 2)
+        .frame(width: badgeSide, height: badgeSide)
         .background(Color.deltiqOrange.gradient)
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
