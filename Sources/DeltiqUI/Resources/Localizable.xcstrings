@@ -65772,6 +65772,29 @@
         }
       }
     },
+    "settings.dataImport.action.pickOther": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Datei wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another file"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka dosya seç"
+          }
+        }
+      }
+    },
     "settings.dataImport.action.shareErrors": {
       "extractionState": "manual",
       "localizations": {

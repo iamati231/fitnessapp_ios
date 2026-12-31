@@ -77,7 +77,7 @@ public struct DataImportView: View {
     @Environment(RestTimerActivityController.self) private var restTimerActivity
 
     @State private var phase: Phase = .ready
-    @State private var pickedURL: URL?
+    @State private var pickedCopy: CachedImport?
     @State private var showFilePicker = false
     @State private var showConfirmDialog = false
     @State private var showReplaceConfirmDialog = false
@@ -346,6 +346,21 @@ public struct DataImportView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(14)
                 .disabled(previewFailed || preview == nil)
+
+                // Sonst fuehrt nach einer falschen Datei nur der Weg zurueck.
+                Button {
+                    showFilePicker = true
+                } label: {
+                    Label {
+                        Text("settings.dataImport.action.pickOther", bundle: .module)
+                    } icon: {
+                        Image(systemName: "folder")
+                    }
+                }
+                .buttonStyle(.plain)
+                .deltiqSecondaryButtonStyle()
+                .padding(.horizontal, 14)
+                .padding(.bottom, 14)
             }
 
         case .importing:
@@ -644,8 +659,8 @@ public struct DataImportView: View {
             // beim Sheet-Dismiss invalidiert werden, eine lokale Kopie ist
             // robuster für den späteren Import-Run.
             do {
-                let cacheURL = try copyToCaches(sourceURL: url)
-                pickedURL = cacheURL
+                let copy = try copyToCaches(sourceURL: url)
+                pickedCopy = copy
                 phase = .picked(filename: url.lastPathComponent)
                 errorMessage = nil
                 // Trockenlauf direkt beim Auswaehlen. Der Import war
@@ -654,9 +669,12 @@ public struct DataImportView: View {
                 // replace-Strategie ist das der Moment, in dem der eigene
                 // Bestand schon weg ist. Schreibt nichts, prueft aber genau
                 // wie ein echter Import.
-                loadPreview(from: cacheURL)
+                loadPreview(from: copy.url)
             } catch {
                 errorMessage = error.localizedDescription
+                // Eine fruehere Kopie ist beim Aufraeumen mit verschwunden.
+                pickedCopy = nil
+                phase = .ready
             }
         case .failure(let error):
             errorMessage = error.localizedDescription
@@ -743,18 +761,21 @@ public struct DataImportView: View {
         }
     }
 
-    private func copyToCaches(sourceURL: URL) throws -> URL {
+    private func copyToCaches(sourceURL: URL) throws -> CachedImport {
         let cachesDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let importsDir = cachesDir.appendingPathComponent("imports", isDirectory: true)
-        try FileManager.default.createDirectory(at: importsDir, withIntermediateDirectories: true)
-        let dst = importsDir.appendingPathComponent(sourceURL.lastPathComponent)
-        try? FileManager.default.removeItem(at: dst)
+        // Raeumt auch Reste weg, die eine beendete App liegen liess.
+        try? FileManager.default.removeItem(at: importsDir)
+        // Eigener Ordner je Auswahl: das Aufraeumen der vorigen Kopie darf die neue nicht treffen.
+        let folder = importsDir.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dst = folder.appendingPathComponent(sourceURL.lastPathComponent)
         try FileManager.default.copyItem(at: sourceURL, to: dst)
-        return dst
+        return CachedImport(url: dst)
     }
 
     private func runImport() {
-        guard let url = pickedURL else { return }
+        guard let url = pickedCopy?.url else { return }
         errorMessage = nil
         importProgress = nil
         phase = .importing
@@ -777,7 +798,7 @@ public struct DataImportView: View {
                                 error.localizedDescription
                             )
                             self.phase = .ready
-                            self.pickedURL = nil
+                            self.pickedCopy = nil
                         }
                         return
                     }
@@ -786,6 +807,8 @@ public struct DataImportView: View {
                 // Reines Datei-I/O auf der bereits lokal kopierten ZIP —
                 // sicher per `Task.detached`.
                 let zipData = try await Task.detached { try Data(contentsOf: url) }.value
+                // Die Daten sind im Speicher, die Kopie wird nicht mehr gebraucht.
+                pickedCopy = nil
                 // Beim Ersetzen duerfen die anderen Tabs nichts anfassen, bis das Ergebnis steht (auch beim Abbruch freigeben).
                 let replacing = strategy == .replace
                 if replacing {
@@ -828,7 +851,7 @@ public struct DataImportView: View {
                 await MainActor.run {
                     self.errorMessage = error.localizedImportMessage
                     self.phase = .ready
-                    self.pickedURL = nil
+                    self.pickedCopy = nil
                     self.importProgress = nil
                 }
             }
@@ -858,6 +881,14 @@ public struct DataImportView: View {
             errorMessage = error.localizedDescription
         }
     }
+}
+
+/// Die Kopie der gewaehlten Datei in den Caches, mit Koerper- und Ernaehrungsdaten. Sie wird
+/// geloescht, sobald nichts mehr auf sie zeigt: gelesen, neu gewaehlt oder Bildschirm verlassen.
+private final class CachedImport {
+    let url: URL
+    init(url: URL) { self.url = url }
+    deinit { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 }
 
 // MARK: - ShareSheet wrapper (duplicate-free naming vs Export view)
