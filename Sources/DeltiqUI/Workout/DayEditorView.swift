@@ -1707,6 +1707,7 @@ public struct DayEditorView: View {
         WorkoutPauseStore.clear(sessionStart: startedAt)
         // Die Live Activity der alten Session liefe sonst verwaist weiter.
         restTimerActivity.endRestTimer(reason: .skipped)
+        TimedWorkoutBackground.shared.cancelOrphanedSignals()
         if let healthKit {
             HealthWorkoutWriter.pushLive(session: open, healthKit: healthKit, context: modelContext)
         }
@@ -1733,6 +1734,7 @@ public struct DayEditorView: View {
             showTransientToast(String(localized: "day.editor.save.failed", bundle: .module))
             return
         }
+        TimedWorkoutBackground.shared.cancelOrphanedSignals()
         actuallyStartNewSession()
     }
 

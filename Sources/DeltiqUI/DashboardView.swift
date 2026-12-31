@@ -2375,6 +2375,7 @@ public struct DashboardView: View {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
             return
         }
+        TimedWorkoutBackground.shared.cancelOrphanedSignals()
         pendingNewStart?()
         pendingNewStart = nil
     }

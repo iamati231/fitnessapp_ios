@@ -2064,8 +2064,9 @@ private struct EMOMPlayerView: View {
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
             storePause()
-            scheduleBackgroundSignals(audioRunning: TimedWorkoutBackground.shared.isAudioRunning)
+            // Erst `syncBackground()`: Startet ein angehaltenes Audio wieder, braucht es keine Mitteilungen.
             syncBackground()
+            scheduleBackgroundSignals(audioRunning: TimedWorkoutBackground.shared.isAudioRunning)
         case .skipPhase:
             break   // Kein Phasenwechsel bei EMOM - nur der Zirkel-Player kennt das.
         }
