@@ -109,7 +109,7 @@ public struct RecipeDetailView: View {
                 } label: {
                     Image(systemName: "minus")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(portionMultiplier > 0.5 ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+                        .foregroundStyle(portionMultiplier > 0.5 ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
                         .frame(width: 36, height: 36)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -127,7 +127,7 @@ public struct RecipeDetailView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(portionMultiplier < 10.0 ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+                        .foregroundStyle(portionMultiplier < 10.0 ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
                         .frame(width: 36, height: 36)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -238,7 +238,7 @@ public struct RecipeDetailView: View {
                     ? String(localized: "recipe.detail.addToDiary.success", bundle: .module)
                     : String(localized: "recipe.detail.addToDiary.button", bundle: .module))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.deltiqOnOrange)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(Color.deltiqOrange.opacity(isSaving || saveSuccess ? 0.5 : 1.0))

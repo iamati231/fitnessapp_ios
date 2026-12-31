@@ -203,7 +203,7 @@ public struct PlansListView: View {
                     if let undo = undoAction {
                         Button(String(localized: "common.undo", bundle: .module)) { undo() }
                             .bold()
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -350,7 +350,7 @@ public struct PlansListView: View {
                             Image(systemName: "plus.square.on.square")
                         }
                     }
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                 }
             }
             .onDelete { pendingDeletePlanOffsets = $0 }
@@ -389,7 +389,7 @@ public struct PlansListView: View {
                 } label: {
                     Text("plans.create.emptyShort", bundle: .module)
                         .font(.system(size: 15))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .buttonStyle(.plain)
             }

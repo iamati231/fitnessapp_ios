@@ -131,7 +131,7 @@ private func selectableRow(icon: String, title: Text, isSelected: Bool, action: 
             Image(systemName: icon)
                 .font(.title3)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
                 .frame(width: 32, height: 32)
             title
                 .font(.body)
@@ -139,7 +139,7 @@ private func selectableRow(icon: String, title: Text, isSelected: Bool, action: 
             Spacer()
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -218,7 +218,7 @@ private func countChip(_ value: Int, for item: EquipmentItem, profile: Binding<U
     } label: {
         Text(value == 1 ? "equipmentEditor.count.one" : "equipmentEditor.count.twoOrMore", bundle: .module)
             .font(.footnote.weight(.medium))
-            .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+            .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(
@@ -261,7 +261,7 @@ private func bodyweightOnlyButton(
             Image(systemName: "figure.walk")
                 .font(.title3)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
                 .frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(LocalizedStringKey(titleKey), bundle: .module)
@@ -274,7 +274,7 @@ private func bodyweightOnlyButton(
             Spacer()
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

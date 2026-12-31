@@ -75,7 +75,7 @@ struct RestTimerBar: View {
                 HStack(spacing: 12) {
                     Image(systemName: liveIsFinished ? "checkmark.circle.fill" : "timer")
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(liveIsFinished ? .green : Color.deltiqOrange)
+                        .foregroundStyle(liveIsFinished ? .green : Color.deltiqOrangeText)
                         .font(.title3)
 
                     // PAUSE/PAUSE VORBEI via xcstrings — eigene Keys
@@ -111,7 +111,7 @@ struct RestTimerBar: View {
                         Image(systemName: "forward.end.fill")
                             .font(.title3)
                             .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 5)
                             .background(Color.deltiqOrange.opacity(0.14), in: Capsule())
@@ -183,7 +183,7 @@ struct RestTimerBar: View {
             Image(systemName: icon)
                 .font(.subheadline)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 // Visually compact glyph, but still a real (HIG-minimum)
                 // tap target — the padding is hit-testable, not just the icon.
                 .padding(8)

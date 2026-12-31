@@ -370,7 +370,7 @@ struct SetRow: View {
 
     private var setNumberColor: Color {
         if isCompleted { return .secondary }
-        if isActiveSet { return Color.deltiqOrange }
+        if isActiveSet { return Color.deltiqOrangeText }
         return .primary
     }
 
@@ -558,7 +558,7 @@ struct SetRow: View {
         } label: {
             Image(systemName: "scalemass.fill")
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .font(.caption)
                 .frame(width: SetRowColumns.plateWidth, height: SetRowColumns.plateWidth)
                 .background(Color.deltiqOrange.opacity(0.16))
@@ -779,7 +779,7 @@ struct SetRow: View {
         } label: {
             Text(rir.formattedRIR)
                 .modifier(RIRValueTextStyle())
-                .foregroundStyle(rirExpanded ? .white : Color.deltiqOrange)
+                .foregroundStyle(rirExpanded ? Color.deltiqOnOrange : Color.deltiqOrangeText)
                 .background(rirExpanded ? Color.deltiqOrange : Color.deltiqOrange.opacity(0.12))
                 .clipShape(Capsule())
         }
@@ -926,7 +926,7 @@ struct SetRow: View {
                         }
                         .padding(.vertical, 12)
                         .background(Color.deltiqOrange.gradient)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
                     .buttonStyle(.plain)
@@ -1018,7 +1018,7 @@ struct SetRow: View {
             // leicht "wackeln", weil die Glyph-Breite je Ziffer variiert).
             Text(secondsLeft == 0 ? String(localized: "activeSet.hold.go", bundle: .module) : "\(secondsLeft)")
                 .font(.system(size: 80, weight: .black, design: .rounded).monospacedDigit())
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .frame(maxWidth: .infinity)
                 .contentTransition(.numericText())
                 .animation(.easeOut(duration: 0.2), value: secondsLeft)
@@ -1037,7 +1037,7 @@ struct SetRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(elapsed)")
                     .font(.system(size: 48, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(reached ? Color.deltiqOrange : .primary)
+                    .foregroundStyle(reached ? Color.deltiqOrangeText : .primary)
                     .contentTransition(.numericText())
                 Text("/ \(target) \(String(localized: "unit.seconds.short", bundle: .module).uppercased(with: .current))")
                     .deltiqLabel()
@@ -1046,7 +1046,7 @@ struct SetRow: View {
                     Image(systemName: "checkmark.seal.fill")
                         .font(.title2)
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .scaleEffect(1.05)
                 }
             }
@@ -1075,7 +1075,7 @@ struct SetRow: View {
                 }
                 .padding(.vertical, 8)
                 .background(Color.deltiqOrange.opacity(reached ? 0.30 : 0.18))
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
@@ -1565,7 +1565,7 @@ struct SetRow: View {
             Text("cardio.paceLabel", bundle: .module).deltiqLabel()
             Text(currentPace)
                 .font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -1728,7 +1728,7 @@ private struct PlatePopoverContent: View {
                 Spacer()
                 Text("\(targetWeightDisplay.formattedWholeOrTwoDecimals) \(unit.rawValue)")
                     .font(.title3.bold().monospacedDigit())
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
             }
 
             DeltiqSegmentedPicker(

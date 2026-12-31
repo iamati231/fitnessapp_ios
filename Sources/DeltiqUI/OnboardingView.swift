@@ -498,7 +498,7 @@ public struct OnboardingView: View {
         HStack(spacing: 8) {
             ForEach(visibleSteps, id: \.self) { s in
                 Capsule()
-                    .fill(s.rawValue <= step.rawValue ? Color.accentColor : Color.secondary.opacity(0.2))
+                    .fill(s.rawValue <= step.rawValue ? Color.deltiqOrange : Color.secondary.opacity(0.2))
                     .frame(height: 4)
             }
         }
@@ -533,7 +533,7 @@ public struct OnboardingView: View {
                     .font(.callout.weight(.medium))
                 }
                 .buttonStyle(.bordered)
-                .tint(Color.deltiqOrange)
+                .tint(Color.deltiqOrangeText)
             }
 
             if let backupImportError {
@@ -661,7 +661,7 @@ public struct OnboardingView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.deltiqProminent)
             .controlSize(.large)
 
         case .sharingDenied:
@@ -674,7 +674,7 @@ public struct OnboardingView: View {
                     Image(systemName: "heart.slash")
                 }
                     .font(.callout)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.orange.opacity(0.10))
@@ -710,7 +710,7 @@ public struct OnboardingView: View {
                 }
             }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.deltiqProminent)
         .disabled(healthKitFetchInProgress)
     }
 
@@ -845,7 +845,7 @@ public struct OnboardingView: View {
                             Image(systemName: "square.and.arrow.down")
                         }
                     }
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                 }
                 if let err = backupImportError {
                     Text(err).font(.caption).foregroundStyle(.red)
@@ -935,7 +935,7 @@ public struct OnboardingView: View {
                                 Text("profile.weeklyGoal.label", bundle: .module)
                             } icon: {
                                 Image(systemName: "flame")
-                                    .foregroundStyle(Color.deltiqOrange)
+                                    .foregroundStyle(Color.deltiqOrangeText)
                             }
                             Spacer()
                             Text("\(weeklyGoal)×")
@@ -1513,7 +1513,7 @@ public struct OnboardingView: View {
                     Image(systemName: "figure.strengthtraining.traditional")
                         .font(.title2)
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                        .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
                         .frame(width: 32, height: 32)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("planBuilder.goal.strengthHypertrophy.title", bundle: .module)
@@ -1529,7 +1529,7 @@ public struct OnboardingView: View {
                     Spacer(minLength: 0)
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                             .font(.title3)
                     }
                 }
@@ -1568,7 +1568,7 @@ public struct OnboardingView: View {
                 Image(systemName: iconName)
                     .font(.title2)
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                    .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
                     .frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
@@ -1584,7 +1584,7 @@ public struct OnboardingView: View {
                 Spacer(minLength: 0)
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .font(.title3)
                 }
             }
@@ -1672,9 +1672,9 @@ public struct OnboardingView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars")
                             .font(.title2)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.deltiqOnOrange)
                             .frame(width: 44, height: 44)
-                            .background(Color.accentColor.gradient)
+                            .background(Color.deltiqOrange.gradient)
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("onboarding.plan.builderCard.title", bundle: .module)
@@ -1772,7 +1772,7 @@ public struct OnboardingView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars")
                             .font(.title2)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.deltiqOnOrange)
                             .frame(width: 48, height: 48)
                             .background(Color.deltiqOrange.gradient)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -1818,7 +1818,7 @@ public struct OnboardingView: View {
                         Image(systemName: "slider.horizontal.3")
                     }
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1876,9 +1876,9 @@ public struct OnboardingView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars.inverse")
                             .font(.title2)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.deltiqOnOrange)
                             .frame(width: 44, height: 44)
-                            .background(Color.accentColor.gradient)
+                            .background(Color.deltiqOrange.gradient)
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("onboarding.plan.noMatch.action", bundle: .module)
@@ -2063,7 +2063,7 @@ public struct OnboardingView: View {
                 HStack(spacing: 12) {
                     Image(systemName: template.iconSystemName)
                         .font(.title2)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .frame(width: 48, height: 48)
                         .background(Color.deltiqOrange.gradient)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -2136,7 +2136,7 @@ public struct OnboardingView: View {
                     VStack(spacing: 2) {
                         Text("\(day.sequenceIndex)")
                             .font(.caption2.weight(.bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.deltiqOnOrange)
                             .frame(width: 18, height: 18)
                             .background(Color.deltiqOrange)
                             .clipShape(Circle())
@@ -2182,7 +2182,7 @@ public struct OnboardingView: View {
             Image(systemName: "checkmark.circle.fill")
         }
         .font(.footnote.weight(.medium))
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -2218,9 +2218,9 @@ public struct OnboardingView: View {
     private func templateRowIcon(_ template: ProgramTemplate) -> some View {
         Image(systemName: template.iconSystemName)
             .font(.title3)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.deltiqOnOrange)
             .frame(width: 48, height: 48)
-            .background(Color.accentColor.gradient)
+            .background(Color.deltiqOrange.gradient)
             .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
@@ -2294,7 +2294,7 @@ public struct OnboardingView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(Color.deltiqOrange.opacity(0.15))
-            .foregroundStyle(Color.deltiqOrange)
+            .foregroundStyle(Color.deltiqOrangeText)
             .clipShape(Capsule())
     }
 
@@ -2336,7 +2336,7 @@ public struct OnboardingView: View {
             } label: {
                 Label(primaryActionTitle, systemImage: primaryActionIcon)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.deltiqProminent)
             // Waehrend eine Sicherung eingelesen wird, geht es nicht weiter: sie bringt ihr eigenes Profil mit (OB-15).
             .disabled(!canAdvance || isFinishingOnboarding || backupImportRunning)
         }

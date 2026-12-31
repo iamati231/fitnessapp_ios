@@ -239,7 +239,7 @@ public struct AddMealView: View {
                         if let undo = mealItemUndoAction {
                             Button(String(localized: "common.undo", bundle: .module)) { undo() }
                                 .bold()
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                     }
                     .padding(.horizontal, 14)
@@ -473,7 +473,7 @@ public struct AddMealView: View {
                 Spacer()
                 if selectedEntry?.catalogID == entry.catalogID {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
             }
         }
@@ -498,7 +498,7 @@ public struct AddMealView: View {
                         Image(systemName: "pencil")
                     }
                 }
-                .tint(Color.deltiqOrange)
+                .tint(Color.deltiqOrangeText)
             }
         }
     }
@@ -599,7 +599,7 @@ public struct AddMealView: View {
                 } label: {
                     Text("nutrition.barcode.openSettings", bundle: .module)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .buttonStyle(.plain)
             }
@@ -614,7 +614,7 @@ public struct AddMealView: View {
         HStack(spacing: 14) {
             Image(systemName: "barcode.viewfinder")
                 .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
                 .frame(width: 44, height: 44)
                 .background(Color.Deltiq.primaryGradient)
                 .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -667,7 +667,7 @@ public struct AddMealView: View {
             Text(label)
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .foregroundStyle(isSelected ? Color.deltiqOnOrange : Color.primary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background(isSelected ? Color.deltiqOrange : Color.Deltiq.fill)
@@ -972,7 +972,7 @@ public struct AddMealView: View {
             // Spacer()+.contentShape(Rectangle())-Loesung ist nachweislich
             // vollbreit tappbar (siehe vorheriger Commit a90939c) — kein Fine-Tuning
             // um des Fine-Tunings willen.
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.deltiqProminent)
             .disabled((quantity ?? 0) <= 0 || (quantity ?? 0) > Self.maximumQuantity)
         }
         .deltiqCardStyle()

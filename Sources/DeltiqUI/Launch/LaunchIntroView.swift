@@ -77,7 +77,7 @@ public struct LaunchIntroView: View {
                 .overlay(
                     Text(verbatim: "D")
                         .font(.system(size: 48, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 )
         }
     }

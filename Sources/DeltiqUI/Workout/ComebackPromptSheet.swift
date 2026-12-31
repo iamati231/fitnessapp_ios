@@ -128,7 +128,7 @@ struct ComebackPromptSheet: View {
             if list.isEmpty {
                 Text("comeback.prompt.preview.none", bundle: .module)
                     .font(.caption)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .fixedSize(horizontal: false, vertical: true)
                     .listRowBackground(Color.Deltiq.surface)
             } else {

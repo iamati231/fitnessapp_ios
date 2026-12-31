@@ -213,7 +213,7 @@ struct ExerciseDetailView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "trophy.fill")
                         .font(.caption)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         // Audit-Fund Modul 22: Icon ist rein dekorativ, der Zeileninhalt
                         // (Kind/Datum/Gewicht) traegt die Information bereits vollstaendig.
                         .accessibilityHidden(true)

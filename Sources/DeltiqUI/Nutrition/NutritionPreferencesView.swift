@@ -61,7 +61,7 @@ public struct NutritionPreferencesView: View {
                         if profile.mealPlanDietaryStyleRaw == style.rawValue {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                     }
                     .padding(.horizontal, 14)
@@ -129,7 +129,7 @@ public struct NutritionPreferencesView: View {
                         if isSelected {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                     }
                     .padding(.horizontal, 14)
@@ -173,7 +173,7 @@ public struct NutritionPreferencesView: View {
                         } label: {
                             Text("nutrition.preferences.excluded.restore", bundle: .module)
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                         .buttonStyle(.plain)
                     }

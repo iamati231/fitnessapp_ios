@@ -216,7 +216,7 @@ public struct ExerciseLibraryView: View {
                     if let undo = undoAction {
                         Button(String(localized: "common.undo", bundle: .module)) { undo() }
                             .bold()
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -344,7 +344,7 @@ public struct ExerciseLibraryView: View {
                         Image(systemName: "chart.xyaxis.line")
                     }
                 }
-                .tint(Color.deltiqOrange)
+                .tint(Color.deltiqOrangeText)
             }
     }
 

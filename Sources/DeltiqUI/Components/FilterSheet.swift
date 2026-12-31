@@ -109,7 +109,7 @@ struct FilterToggleRow: View {
                 Spacer()
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isOn ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+                    .foregroundStyle(isOn ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
             }
             // Bugfix (TestingBot-Geraetebefund, PlanBuilderView-Ausstattungs-
             // Checkboxen reagierten nicht auf Taps): ohne `.contentShape` ist

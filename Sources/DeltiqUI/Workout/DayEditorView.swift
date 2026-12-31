@@ -268,7 +268,7 @@ public struct DayEditorView: View {
                             Text(msg)
                             Button(String(localized: "common.undo", bundle: .module)) { undo() }
                                 .bold()
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                     } else {
                         Label(msg, systemImage: "arrow.triangle.2.circlepath")
@@ -451,7 +451,7 @@ public struct DayEditorView: View {
 
             Image(systemName: "figure.mind.and.body")
                 .font(.system(size: 96))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
                 .frame(width: 140, height: 140)
                 .background(Color.deltiqOrange.gradient)
                 .clipShape(RoundedRectangle(cornerRadius: 28))
@@ -1019,7 +1019,7 @@ public struct DayEditorView: View {
                                         : "link.badge.plus")
                                 }
                             }
-                            .tint(Color.deltiqOrange)
+                            .tint(Color.deltiqOrangeSwipe)
                         }
                     }
                 }
@@ -1047,7 +1047,7 @@ public struct DayEditorView: View {
                         }
                             .labelStyle(.iconOnly)
                     }
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 }
             }
         } footer: {
@@ -1860,16 +1860,16 @@ private struct ExerciseRow: View {
             if isInSuperset {
                 Image(systemName: "link")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .accessibilityLabel(Text("day.editor.superset.linkIcon", bundle: .module))
             }
             if exercise.isCardio {
                 // Handoff: kein echter Apple-Health-Bezug (nur dekoratives
                 // "Cardio"-Symbol) - Akzent-Orange statt .pink.
-                Image(systemName: "heart.fill").foregroundStyle(Color.deltiqOrange)
+                Image(systemName: "heart.fill").foregroundStyle(Color.deltiqOrangeText)
             }
             if exercise.isTimeBased {
-                Image(systemName: "stopwatch").foregroundStyle(Color.deltiqOrange)
+                Image(systemName: "stopwatch").foregroundStyle(Color.deltiqOrangeText)
             }
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.bold))

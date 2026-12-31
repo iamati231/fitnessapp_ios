@@ -80,7 +80,7 @@ struct RestTimerOverlay: View {
                 } label: {
                     Text("rest.skip", bundle: .module)
                         .font(.headline.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .padding(.horizontal, 28)
                         .padding(.vertical, 14)
                         .background(Color.Deltiq.primaryGradient, in: Capsule())

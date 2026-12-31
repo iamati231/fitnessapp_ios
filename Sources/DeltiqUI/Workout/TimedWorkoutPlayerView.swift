@@ -628,7 +628,7 @@ struct TimedWorkoutPausedBanner: View {
                 .font(.subheadline.weight(.bold))
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.deltiqOnOrange)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color.Deltiq.primaryGradient, in: Capsule())
@@ -1340,7 +1340,7 @@ private struct AMRAPPlayerView: View {
                 } label: {
                     Text("timedWorkout.amrap.addRound", bundle: .module)
                         .font(.headline.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .frame(maxWidth: .infinity, minHeight: 64)
                 }
                 .buttonStyle(.plain)
@@ -1731,7 +1731,7 @@ private struct EMOMPlayerView: View {
                                         .multilineTextAlignment(.center)
                                     Text(timedFormatTargetLabel(repsMin: entry(for: liveExercise).repsMin, isTimeBased: entry(for: liveExercise).isTimeBased))
                                         .font(.system(size: 15, weight: .semibold))
-                                        .foregroundStyle(Color.deltiqOrange)
+                                        .foregroundStyle(Color.deltiqOrangeText)
                                 }
                             }
                             .frame(maxWidth: .infinity)
@@ -2216,7 +2216,7 @@ private struct EMOMPlayerView: View {
                 Text("timedWorkout.emom.markDone", bundle: .module)
             }
             .font(.headline.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.deltiqOnOrange)
             // Nachtrag 13. August (README 2.34, Nutzer-Feedback): wie
             // AMRAPs Rundenknopf auf 64pt statt der 49pt aus
             // deltiqButtonStyle() (unveraendert) - derselbe Knopf wird

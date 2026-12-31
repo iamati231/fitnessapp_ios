@@ -171,7 +171,7 @@ public struct ProgressHomeView: View {
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(Color.deltiqOrange.opacity(0.15))
-                                    .foregroundStyle(Color.deltiqOrange)
+                                    .foregroundStyle(Color.deltiqOrangeText)
                                     .clipShape(Capsule())
                             }
                         }

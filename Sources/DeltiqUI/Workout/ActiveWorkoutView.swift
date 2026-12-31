@@ -551,7 +551,7 @@ public struct ActiveWorkoutView: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("active.interference.title", bundle: .module)
@@ -826,7 +826,7 @@ public struct ActiveWorkoutView: View {
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 64))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .padding(.top, 40)
 
                 VStack(spacing: 6) {
@@ -1661,7 +1661,7 @@ private struct FinishWorkoutSheet: View {
                     HStack(spacing: 12) {
                         Image(systemName: gear.type == .shoe ? "shoe" : "bicycle")
                             .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(gear.name)
                                 .font(.body.weight(.medium))
@@ -1676,7 +1676,7 @@ private struct FinishWorkoutSheet: View {
                         Spacer()
                         if selectedGear?.persistentModelID == gear.persistentModelID {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -1762,7 +1762,7 @@ private struct FinishWorkoutSheet: View {
             HStack(spacing: 12) {
                 Image(systemName: feeling.symbol)
                     .font(.title3)
-                    .foregroundStyle(selected == feeling ? .white : Color.deltiqOrange)
+                    .foregroundStyle(selected == feeling ? Color.deltiqOnOrange : Color.deltiqOrangeText)
                     .frame(width: 32, height: 32)
                     .background(
                         Circle()
@@ -1781,7 +1781,7 @@ private struct FinishWorkoutSheet: View {
                 Spacer()
                 if selected == feeling {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
             }
             .padding(.horizontal, 12)

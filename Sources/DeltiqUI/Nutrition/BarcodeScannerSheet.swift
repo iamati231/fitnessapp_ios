@@ -152,7 +152,7 @@ struct BarcodeScannerSheet: View {
                     Text("nutrition.barcode.manualSubmit", bundle: .module)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.deltiqProminent)
             }
         } else {
             Button {
@@ -160,7 +160,7 @@ struct BarcodeScannerSheet: View {
             } label: {
                 Text("nutrition.barcode.manualEntry", bundle: .module)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.plain)

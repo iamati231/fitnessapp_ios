@@ -282,7 +282,7 @@ public struct DataImportView: View {
     private func bullet(_ key: String.LocalizationValue) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "shield.fill")
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .font(.caption.weight(.bold))
             Text(String(localized: key, bundle: .module))
                 .font(.subheadline)
@@ -336,7 +336,7 @@ public struct DataImportView: View {
                 }
                 .buttonStyle(.plain)
                 .font(.headline.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(strategy == .replace ? Color.white : Color.deltiqOnOrange)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 // Replace ist destruktiv -> Rot statt Akzent-Orange, gleiche
