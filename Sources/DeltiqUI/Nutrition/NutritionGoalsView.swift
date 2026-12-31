@@ -162,6 +162,11 @@ public struct NutritionGoalsView: View {
 
     // MARK: Sections
 
+    /// 0 oder weniger heisst „kein Ziel“, wie ein leeres Feld (Review AN1-07).
+    private func positive<Value: Comparable & AdditiveArithmetic>(_ value: Value?) -> Value? {
+        value.flatMap { $0 > .zero ? $0 : nil }
+    }
+
     private func goalsCard(_ profile: UserBodyProfile) -> some View {
         let calorieLabel = String(localized: "nutrition.goals.calorie.label", bundle: .module)
         let proteinLabel = String(localized: "nutrition.goals.protein.label", bundle: .module)
@@ -171,25 +176,25 @@ public struct NutritionGoalsView: View {
             DeltiqControlRow(label: calorieLabel) {
                 intField(calorieLabel, value: Binding(
                     get: { profile.dailyCalorieGoalKcal },
-                    set: { profile.dailyCalorieGoalKcal = $0; saveAndReloadMacroWidget() }
+                    set: { profile.dailyCalorieGoalKcal = positive($0); saveAndReloadMacroWidget() }
                 ))
             }
             DeltiqControlRow(label: proteinLabel) {
                 decimalField(proteinLabel, value: Binding(
                     get: { profile.dailyProteinGoalG },
-                    set: { profile.dailyProteinGoalG = $0; saveAndReloadMacroWidget() }
+                    set: { profile.dailyProteinGoalG = positive($0); saveAndReloadMacroWidget() }
                 ))
             }
             DeltiqControlRow(label: carbsLabel) {
                 decimalField(carbsLabel, value: Binding(
                     get: { profile.dailyCarbGoalG },
-                    set: { profile.dailyCarbGoalG = $0; saveAndReloadMacroWidget() }
+                    set: { profile.dailyCarbGoalG = positive($0); saveAndReloadMacroWidget() }
                 ))
             }
             DeltiqControlRow(label: fatLabel, showsDivider: false) {
                 decimalField(fatLabel, value: Binding(
                     get: { profile.dailyFatGoalG },
-                    set: { profile.dailyFatGoalG = $0; saveAndReloadMacroWidget() }
+                    set: { profile.dailyFatGoalG = positive($0); saveAndReloadMacroWidget() }
                 ))
             }
         }

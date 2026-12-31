@@ -124,6 +124,7 @@ public struct MealPlannerView: View {
                 if let (totals, hasUnknown) = planTotals {
                     dayOverviewSection(totals: totals, hasUnknown: hasUnknown)
                 }
+                generatorWarningCard
                 if planForSelectedDate != nil {
                     optimizeCard
                 }
@@ -319,6 +320,26 @@ public struct MealPlannerView: View {
                     .foregroundStyle(Color.Deltiq.textSecondary)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
+            }
+        }
+    }
+
+    /// Hinweise des Generators (Review AN1-05); nach Aenderungen am Plan gelten sie nicht mehr.
+    @ViewBuilder
+    private var generatorWarningCard: some View {
+        let warnings = planForSelectedDate?.isManuallyAdjusted == false
+            ? MealPlanWarning.list(from: planForSelectedDate?.generatorWarning)
+            : []
+        if !warnings.isEmpty {
+            DeltiqCard {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
+                        Text(warning.localizedText)
+                            .font(.caption)
+                            .foregroundStyle(Color.Deltiq.textSecondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -847,6 +868,9 @@ public struct MealPlannerView: View {
         switch result {
         case .success(let proposal):
             optimizationProposal = proposal
+        // Nur Ziele von 0 zaehlen wie keine (Review AN1-07).
+        case .failure(.noGoalSet):
+            showOptimizationNoGoalsAlert = true
         case .failure:
             showOptimizationFailedAlert = true
         }
@@ -875,11 +899,14 @@ public struct MealPlannerView: View {
     private func optimizationPreviewSheet(_ proposal: OptimizedPlanProposal) -> some View {
         NavigationStack {
             List {
-                if let warning = proposal.warning {
+                let warnings = MealPlanWarning.list(from: proposal.warning)
+                if !warnings.isEmpty {
                     Section {
-                        Text(warning)
-                            .font(.caption)
-                            .foregroundStyle(Color.Deltiq.textSecondary)
+                        ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
+                            Text(warning.localizedText)
+                                .font(.caption)
+                                .foregroundStyle(Color.Deltiq.textSecondary)
+                        }
                     }
                 }
                 Section(String(localized: "mealPlanner.optimize.preview.before", bundle: .module)) {

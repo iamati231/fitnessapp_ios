@@ -44977,6 +44977,167 @@
         }
       }
     },
+    "mealPlanner.warning.catalogMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Lebensmittelkatalog fehlt: Die Portionen wurden nicht angepasst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The food catalog is missing: portions were not adjusted."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gıda kataloğu eksik: porsiyonlar ayarlanmadı."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.goalConflictCalories": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorien- und Makroziele passen nicht zusammen (×%1$@ bis ×%2$@). Die Portionen richten sich nach den Kalorien."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calorie and macro goals don't fit together (×%1$@ to ×%2$@). Portions follow the calorie goal."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalori ve makro hedefleri birbiriyle uyuşmuyor (×%1$@ – ×%2$@). Porsiyonlar kalori hedefine göre ayarlanır."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.goalConflictMacros": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Makroziele passen nicht zusammen (×%1$@ bis ×%2$@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your macro goals don't fit together (×%1$@ to ×%2$@)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makro hedefleri birbiriyle uyuşmuyor (×%1$@ – ×%2$@)."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.nutrientsIncomplete": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nährwerte unvollständig: Die Portionen sind nur ungefähr angepasst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete nutrition data: portions are only approximately adjusted."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besin değerleri eksik: porsiyonlar yalnızca yaklaşık olarak ayarlandı."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.onlyOneRecipe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %@ passt nur ein Rezept."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one recipe fits %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için yalnızca bir tarif uygun."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.partialOptimization": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Nährwerte sind unbekannt. Die Optimierung ist nur teilweise möglich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some nutrition values are unknown. Optimization is only partly possible."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bazı besin değerleri bilinmiyor. Optimizasyon yalnızca kısmen mümkün."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.scalingImpossible": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nährwerte unvollständig: Die Portionen konnten nicht angepasst werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete nutrition data: portions could not be adjusted."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besin değerleri eksik: porsiyonlar ayarlanamadı."
+          }
+        }
+      }
+    },
     "nutrition.goals.title": {
       "extractionState": "manual",
       "localizations": {

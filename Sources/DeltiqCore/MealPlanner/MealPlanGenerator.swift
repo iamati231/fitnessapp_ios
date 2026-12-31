@@ -44,7 +44,7 @@ public enum MealPlanGenerator {
             }
 
             if suitable.count < 2 {
-                let w = "Zu wenig Rezepte für \(mealType.rawValue): nur \(suitable.count) geeignet."
+                let w = MealPlanWarning.onlyOneRecipe(mealType).code
                 warning = warning.map { $0 + " | " + w } ?? w
             }
 
@@ -61,8 +61,8 @@ public enum MealPlanGenerator {
             ))
         }
 
-        let hasAnyGoal = dailyCalorieGoalKcal != nil || dailyProteinGoalG != nil
-            || dailyCarbGoalG != nil || dailyFatGoalG != nil
+        let hasAnyGoal = [dailyCalorieGoalKcal.map(Double.init), dailyProteinGoalG, dailyCarbGoalG, dailyFatGoalG]
+            .contains { ($0 ?? 0) > 0 }
         if hasAnyGoal {
             let (scaled, scaleWarning) = scaleToNutritionGoals(
                 assignments,
@@ -172,20 +172,11 @@ public enum MealPlanGenerator {
         }
     }
 
-    /// Skaliert alle Portionen auf Basis der kombinierten Ernährungsziele.
-    ///
-    /// Algorithmus: Für jede Dimension mit bekanntem Basiswert und gesetztem Ziel
-    /// wird ein implizierter Multiplikator berechnet. Der gewichtete Durchschnitt
-    /// (kcal=1, Protein=1, KH=0.5, Fett=0.5) ergibt den finalen Skalierungsfaktor,
-    /// geklemmt auf [0.5, 2.5].
+    /// Skaliert alle Portionen auf denselben Faktor (siehe `PortionScaling`), geklemmt auf [0.5, 2.5].
     ///
     /// Unbekannte Nährwerte: eine Dimension mit unbekanntem Basiswert wird NICHT
-    /// als 0 gewertet — sie fließt nicht in den Multiplikator ein, und eine Warnung
+    /// als 0 gewertet — sie fließt nicht in den Faktor ein, und ein Hinweis
     /// wird ausgegeben. Unbekannte Nährwerte dürfen nie die Skalierung verzerren.
-    ///
-    /// Zielkonflikt: wenn die Einzelmultiplikatoren um mehr als 0.4 auseinanderliegen,
-    /// wird eine Konfliktwarnung ausgegeben (z. B. Kalorieziel will ×0.8,
-    /// Proteinziel will ×1.5).
     static func scaleToNutritionGoals(
         _ assignments: [MealPlanAssignmentValue],
         calorieGoalKcal: Int?,
@@ -197,11 +188,10 @@ public enum MealPlanGenerator {
     ) -> (assignments: [MealPlanAssignmentValue], warning: String?) {
 
         guard !foodCatalog.isEmpty else {
-            return (assignments, "Lebensmittelkatalog fehlt: Portionsskalierung nicht möglich.")
+            return (assignments, MealPlanWarning.catalogMissing.code)
         }
 
-        var baseKcal = 0.0, baseProtein = 0.0, baseCarbs = 0.0, baseFat = 0.0
-        var unknownKcal = false, unknownProtein = false, unknownCarbs = false, unknownFat = false
+        var values: [NutrientValues] = []
         // Eine fehlgeschlagene Nährwertberechnung (z. B. unbekannte Zutat) darf
         // den Basiswert nicht still auf 0 schrumpfen lassen — Skalierung wäre falsch.
         var anyCalculationFailed = false
@@ -210,59 +200,30 @@ public enum MealPlanGenerator {
             guard let recipe = recipes.first(where: { $0.id == a.recipeID }) else { continue }
             guard case .success(let n) = RecipeNutritionCalculator.nutrients(for: recipe, catalog: foodCatalog)
             else { anyCalculationFailed = true; continue }
-
-            if let v = n.kcal.value { baseKcal += v } else { unknownKcal = true }
-            if let v = n.proteinG.value { baseProtein += v } else { unknownProtein = true }
-            if let v = n.carbsG.value { baseCarbs += v } else { unknownCarbs = true }
-            if let v = n.fatG.value { baseFat += v } else { unknownFat = true }
+            values.append(n)
         }
 
-        // Gewichteter Durchschnitt der impliziten Multiplikatoren pro Zieldimension.
-        // Unbekannte Basiswerte und gescheiterte Berechnungen werden ausgeschlossen.
-        var multipliers: [(value: Double, weight: Double)] = []
+        let basis = anyCalculationFailed
+            ? NutrientValues(kcal: .unknown, proteinG: .unknown, carbsG: .unknown, fatG: .unknown)
+            : NutrientValues.sum(values)
+        guard let scaling = PortionScaling(
+            calorieGoal: calorieGoalKcal, proteinGoal: proteinGoalG, carbGoal: carbGoalG, fatGoal: fatGoalG,
+            nutrients: basis
+        ) else {
+            return (assignments, MealPlanWarning.scalingImpossible.code)
+        }
+        let scale = min(max(scaling.factor, 0.5), 2.5)
 
-        if let goal = calorieGoalKcal, !unknownKcal, !anyCalculationFailed, baseKcal > 0 {
-            multipliers.append((Double(goal) / baseKcal, 1.0))
-        }
-        if let goal = proteinGoalG, !unknownProtein, !anyCalculationFailed, baseProtein > 0 {
-            multipliers.append((goal / baseProtein, 1.0))
-        }
-        if let goal = carbGoalG, !unknownCarbs, !anyCalculationFailed, baseCarbs > 0 {
-            multipliers.append((goal / baseCarbs, 0.5))
-        }
-        if let goal = fatGoalG, !unknownFat, !anyCalculationFailed, baseFat > 0 {
-            multipliers.append((goal / baseFat, 0.5))
-        }
-
-        guard !multipliers.isEmpty else {
-            return (assignments, "Portionsskalierung nicht möglich: Nährwertangaben unvollständig.")
-        }
-
-        let totalWeight = multipliers.reduce(0.0) { $0 + $1.weight }
-        let rawScale = multipliers.reduce(0.0) { $0 + $1.value * $1.weight } / totalWeight
-        let scale = min(max(rawScale, 0.5), 2.5)
-
-        var warning: String?
-        if unknownKcal || unknownProtein || unknownCarbs || unknownFat {
-            warning = "Nährwertangaben unvollständig: Skalierung approximiert."
-        }
-
-        if multipliers.count >= 2 {
-            let values = multipliers.map(\.value)
-            let minM = values.min()!
-            let maxM = values.max()!
-            if maxM - minM > 0.4 {
-                let conflict = String(
-                    format: "Zielkonflikt: Kalorien- und Makroziele erfordern unterschiedliche Portionsgrößen (×%.1f–×%.1f).",
-                    minM, maxM
-                )
-                warning = warning.map { $0 + " | " + conflict } ?? conflict
-            }
+        var warnings: [MealPlanWarning] = []
+        if basis.partiallyKnown { warnings.append(.nutrientsIncomplete) }
+        if let conflict = scaling.conflict {
+            warnings.append(.goalConflict(min: conflict.lowerBound, max: conflict.upperBound,
+                                          followsCalories: scaling.followsCalories))
         }
 
         let scaled = assignments.map {
             MealPlanAssignmentValue(recipeID: $0.recipeID, mealType: $0.mealType, portionMultiplier: scale)
         }
-        return (scaled, warning)
+        return (scaled, MealPlanWarning.text(warnings))
     }
 }

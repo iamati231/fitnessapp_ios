@@ -261,8 +261,10 @@ final class MealPlanGeneratorTests: XCTestCase {
             [assignment], calorieGoalKcal: 1, proteinGoalG: 99999, carbGoalG: nil, fatGoalG: nil,
             recipes: RecipeCatalogData.all, foodCatalog: FoodCatalogData.all
         )
-        XCTAssertNotNil(warning, "Zielkonflikt muss Warnung setzen")
-        XCTAssertTrue(warning?.contains("Zielkonflikt") == true, "Warnung muss 'Zielkonflikt' enthalten")
+        XCTAssertTrue(MealPlanWarning.list(from: warning).contains {
+            if case .goalConflict = $0 { return true }
+            return false
+        }, "Zielkonflikt muss Warnung setzen")
     }
 
     // MARK: - scaleToNutritionGoals: Leerer Katalog
@@ -274,7 +276,7 @@ final class MealPlanGeneratorTests: XCTestCase {
             recipes: RecipeCatalogData.all, foodCatalog: []
         )
         XCTAssertNotNil(warning, "Leerer Katalog muss Warnung setzen")
-        XCTAssertTrue(warning?.contains("Lebensmittelkatalog") == true)
+        XCTAssertEqual(MealPlanWarning.list(from: warning), [.catalogMissing])
         XCTAssertEqual(scaled.first?.portionMultiplier ?? 0, 1.0, accuracy: 0.001,
             "Portionen dürfen bei fehlendem Katalog nicht verändert werden")
     }
