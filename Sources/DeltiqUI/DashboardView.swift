@@ -244,7 +244,7 @@ public struct DashboardView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.dashboard", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.dashboard", bundle: .module).uppercased(with: .current),
                 title: dashboardGreeting,
                 actions: [
                     DeltiqHeaderAction(systemImage: "plus", accessibilityLabel: String(localized: "common.add", bundle: .module), menu: {
@@ -640,12 +640,14 @@ public struct DashboardView: View {
             let formatter = RelativeDateTimeFormatter()
             formatter.unitsStyle = .short
             let relative = formatter.localizedString(for: latest.startTime, relativeTo: Date())
-            let template = String(localized: "dashboard.history.countWithLast", bundle: .module)
+            let template = String(localized: real.count == 1
+                ? "dashboard.history.countWithLast.one" : "dashboard.history.countWithLast.other", bundle: .module)
             return template
                 .replacingOccurrences(of: "%1$lld", with: "\(real.count)")
                 .replacingOccurrences(of: "%2$@",   with: relative)
         }
-        return String(format: String(localized: "dashboard.history.countOnly", bundle: .module), real.count)
+        return String(format: String(localized: real.count == 1
+            ? "dashboard.history.countOnly.one" : "dashboard.history.countOnly.other", bundle: .module), real.count)
     }
 
     // MARK: - Nutrition teaser (Task 9)
@@ -809,13 +811,13 @@ public struct DashboardView: View {
 
         if planName != nil || streakWeeks > 0 {
             DeltiqContextRow([
-                planName.map { DeltiqContextItem($0.uppercased(), style: .accent) },
+                planName.map { DeltiqContextItem($0.uppercased(with: .current), style: .accent) },
                 streakWeeks > 0
                     ? DeltiqContextItem(
                         String(
                             format: String(localized: "dashboard.calendar.streakFormat", bundle: .module),
                             streakWeeks
-                        ).uppercased(),
+                        ).uppercased(with: .current),
                         style: .neutral
                       )
                     : nil
@@ -1144,7 +1146,8 @@ public struct DashboardView: View {
             } else if measurements.count < 3 {
                 InsufficientDataCard(currentCount: measurements.count)
             } else {
-                let weightSeriesLabel = weightUnitRaw == "lbs" ? "Gewicht (lbs)" : "Gewicht (kg)"
+                let weightSeriesLabel = String(format: String(localized: "chart.axis.weight", bundle: .module),
+                                               WeightUnit(rawSetting: weightUnitRaw).weightLabel)
                 let selectedTrendPoint: (date: Date, weight: Double)? = selectedTrendDate.flatMap { sel in
                     historicalPoints.min(by: { abs($0.date.timeIntervalSince(sel)) < abs($1.date.timeIntervalSince(sel)) })
                 }
@@ -3272,7 +3275,7 @@ public struct DashboardView: View {
         if volumeKg > 0 || distanceKm > 0 {
             DeltiqCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(String(localized: "dashboard.weeklySummary.title", bundle: .module).uppercased())
+                    Text(String(localized: "dashboard.weeklySummary.title", bundle: .module).uppercased(with: .current))
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
@@ -3313,7 +3316,7 @@ public struct DashboardView: View {
                 Image(systemName: icon)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(tint)
-                Text(label.uppercased()).deltiqLabel()
+                Text(label.uppercased(with: .current)).deltiqLabel()
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
@@ -3942,7 +3945,7 @@ private struct MuscleHeatmapTile: View {
                     .font(.system(size: 22, weight: .bold))
                     .fitnessNumberStyle()
                     .foregroundStyle(textColor)
-                Text(bucketLabel.uppercased())
+                Text(bucketLabel.uppercased(with: .current))
                     .font(.system(size: 8, weight: .bold))
                     .tracking(0.5)
                     .foregroundStyle(textColor.opacity(0.85))
@@ -4087,7 +4090,7 @@ private struct MetricCard: View {
                 //   * .fixedSize(vertical: true): zwingt SwiftUI die intrinsische
                 //     Hoehe zu reporten (sonst kollabiert das Label bei Equal-
                 //     Height-Layouts unsichtbar zusammen).
-                Text(label.uppercased())
+                Text(label.uppercased(with: .current))
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Color.deltiqOrange)

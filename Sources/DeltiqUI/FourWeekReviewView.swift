@@ -202,7 +202,7 @@ public struct FourWeekReviewView: View {
         return String(
             format: loc("fourWeekReview.status.completed"),
             lastCompletedAt.formatted(date: .abbreviated, time: .omitted)
-        ).uppercased()
+        ).uppercased(with: .current)
     }
 
     /// P9 (Mehrplan-Bedienablauf): zeigt den Plannamen NUR, wenn dieser
@@ -213,7 +213,7 @@ public struct FourWeekReviewView: View {
     private var contextItems: [DeltiqContextItem] {
         var items: [DeltiqContextItem] = []
         if let explicitPlanName {
-            items.append(DeltiqContextItem(explicitPlanName.uppercased(), style: .accent))
+            items.append(DeltiqContextItem(explicitPlanName.uppercased(with: .current), style: .accent))
         }
         if let dueBadgeText {
             items.append(DeltiqContextItem(dueBadgeText, style: .neutral))
@@ -486,7 +486,7 @@ func fourWeekReviewDueBadgeText(for dueState: FourWeekReviewDueCalculator.State?
     guard let dueState else { return nil }
     switch dueState {
     case .due:
-        return String(localized: "fourWeekReview.status.due", bundle: .module).uppercased()
+        return String(localized: "fourWeekReview.status.due", bundle: .module).uppercased(with: .current)
     case .notYetDue, .unknown:
         return nil
     }

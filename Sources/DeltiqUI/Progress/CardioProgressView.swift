@@ -155,7 +155,7 @@ public struct CardioProgressView: View {
     // MARK: - Overview section
 
     private func overviewSection(_ stats: CardioProgressCalculator.OverviewStats) -> some View {
-        DeltiqSection(loc("cardio.progress.section.overview").uppercased()) {
+        DeltiqSection(loc("cardio.progress.section.overview").uppercased(with: .current)) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 statCell(value: "\(stats.sessionCount)",
                          label: loc("strength.progress.overview.sessions"))
@@ -191,7 +191,7 @@ public struct CardioProgressView: View {
     // MARK: - Distance chart
 
     private func distanceChartSection(_ points: [CardioVolumeOverTimePoint]) -> some View {
-        DeltiqSection(loc("cardio.progress.chart.distance.title").uppercased()) {
+        DeltiqSection(loc("cardio.progress.chart.distance.title").uppercased(with: .current)) {
             Chart {
                 ForEach(points) { point in
                     BarMark(
@@ -267,7 +267,7 @@ private struct CardioPaceChart: View {
                     < ChartDaySelection.distanceToMidWeek(from: $1.weekStart, to: sel)
             })
         }
-        return DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased()) {
+        return DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased(with: .current)) {
             Chart {
                 ForEach(points) { point in
                     if let pace = point.averagePaceMinutesPerKm {

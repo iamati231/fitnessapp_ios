@@ -8190,6 +8190,29 @@
         }
       }
     },
+    "chart.axis.weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ağırlık (%@)"
+          }
+        }
+      }
+    },
     "chart.series": {
       "extractionState": "manual",
       "localizations": {
@@ -15366,6 +15389,98 @@
         }
       }
     },
+    "dashboard.calendar.a11y.nextMonth": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster Monat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki ay"
+          }
+        }
+      }
+    },
+    "dashboard.calendar.a11y.previousMonth": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriger Monat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki ay"
+          }
+        }
+      }
+    },
+    "dashboard.calendar.a11y.today": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bugün"
+          }
+        }
+      }
+    },
+    "dashboard.calendar.a11y.trained": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trainiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trained"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "antrenman yapıldı"
+          }
+        }
+      }
+    },
     "dashboard.calendar.streakFormat": {
       "extractionState": "manual",
       "localizations": {
@@ -16378,7 +16493,30 @@
         }
       }
     },
-    "dashboard.history.countOnly": {
+    "dashboard.history.countOnly.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Training"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld workout"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld antrenman"
+          }
+        }
+      }
+    },
+    "dashboard.history.countOnly.other": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -16401,7 +16539,30 @@
         }
       }
     },
-    "dashboard.history.countWithLast": {
+    "dashboard.history.countWithLast.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Training • zuletzt %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld workout • last %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld antrenman • %2$@"
+          }
+        }
+      }
+    },
+    "dashboard.history.countWithLast.other": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -16419,7 +16580,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld antrenman • son %2$@"
+            "value": "%1$lld antrenman • %2$@"
           }
         }
       }
@@ -58271,29 +58432,6 @@
         }
       }
     },
-    "pr.volumeSuffix": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg-Vol"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg-vol"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg-hac"
-          }
-        }
-      }
-    },
     "pr.volume": {
       "extractionState": "manual",
       "localizations": {
@@ -75551,52 +75689,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saniye"
-          }
-        }
-      }
-    },
-    "trophy.axis.volume": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volumen (kg)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume (kg)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hacim (kg)"
-          }
-        }
-      }
-    },
-    "trophy.axis.weight": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewicht (kg)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weight (kg)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ağırlık (kg)"
           }
         }
       }

@@ -1311,7 +1311,7 @@ func hintRow(_ text: String) -> some View {
 }
 
 func sectionHeader(_ text: String) -> some View {
-    Text(text.uppercased())
+    Text(text.uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)
@@ -1319,7 +1319,7 @@ func sectionHeader(_ text: String) -> some View {
 }
 
 func sectionHeaderForKey(_ key: String) -> some View {
-    Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased())
+    Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)

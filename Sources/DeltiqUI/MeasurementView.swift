@@ -312,13 +312,13 @@ public struct MeasurementView: View {
             let lastDate = historicalMeasurements.first?.date
             let lastItem = lastDate.map { last in
                 DeltiqContextItem(
-                    String(format: loc("measurement.context.last"), last.formatted(date: .abbreviated, time: .omitted)).uppercased(),
+                    String(format: loc("measurement.context.last"), last.formatted(date: .abbreviated, time: .omitted)).uppercased(with: .current),
                     style: .neutral
                 )
             }
             let missingItem: DeltiqContextItem? = missingNames.isEmpty
                 ? nil
-                : DeltiqContextItem(missingNames.joined(separator: ", ").uppercased(), style: .accent)
+                : DeltiqContextItem(missingNames.joined(separator: ", ").uppercased(with: .current), style: .accent)
             let items = [lastItem, missingItem].compactMap { $0 }
             if !items.isEmpty {
                 DeltiqContextRow(items)
@@ -409,7 +409,7 @@ public struct MeasurementView: View {
         // Einheiten "kg" / "cm" / "%" bleiben unlokalisiert —
         // identisch in DE/EN/TR. Nur "Jahre"/"Years"/"Yıl" wandert in den
         // Catalog. String-Interpolation klebt Wert + Unit zusammen.
-        DeltiqSection(loc("measurement.section.profile").uppercased()) {
+        DeltiqSection(loc("measurement.section.profile").uppercased(with: .current)) {
             DeltiqControlRow(label: loc("measurement.profile.height")) {
                 valueText(WeightUnit(rawSetting: weightUnitRaw).fromCm(profile.heightCm).formattedTwoDecimals + " \(WeightUnit(rawSetting: weightUnitRaw).heightLabel)")
             }
@@ -452,7 +452,7 @@ public struct MeasurementView: View {
     private func requiredFieldsSection(forProfile profile: UserBodyProfile) -> some View {
         // Signature-Geruest 1.4: die Pflichtwerte-Karte traegt die
         // Hauptaussage des Screens - die eine erlaubte Orange-Kante.
-        DeltiqSection(loc("measurement.section.core.title").uppercased(), accentEdge: true) {
+        DeltiqSection(loc("measurement.section.core.title").uppercased(with: .current), accentEdge: true) {
             measurementRow(label: loc(weightUnitRaw == "lbs" ? "measurement.field.weight.lbs" : "measurement.field.weight"), value: weightDisplayBinding, field: .weight, roundsToWeightPrecision: true)
                 .onChange(of: weightKg) { _, newValue in
                     if weightCameFromHealth, newValue != lastHealthFilledWeight {
@@ -555,7 +555,7 @@ public struct MeasurementView: View {
 
     @ViewBuilder
     private func additionalMeasurementsSection(forProfile profile: UserBodyProfile) -> some View {
-        DeltiqSection(loc("measurement.section.additional.title").uppercased()) {
+        DeltiqSection(loc("measurement.section.additional.title").uppercased(with: .current)) {
             if profile.profile == .male {
                 // (Schulter ist schon oben als Pflicht-optional)
                 measurementRow(label: circumferenceLabel("measurement.field.chest"),  value: cmBinding($chestCm),  field: .chest)
@@ -582,7 +582,7 @@ public struct MeasurementView: View {
 
     @ViewBuilder
     private func derivedSection(forProfile profile: UserBodyProfile) -> some View {
-        DeltiqSection(loc("measurement.section.derived").uppercased()) {
+        DeltiqSection(loc("measurement.section.derived").uppercased(with: .current)) {
             if let derived = derivedMetrics(for: profile) {
                 metricRow(loc("measurement.derived.bmi"),         value: derived.bmi)
                 navyRow(derived.navyBodyFatPct, profileSex: profile.profile)
@@ -607,7 +607,7 @@ public struct MeasurementView: View {
         switch profile.profile {
         case .female:
             if let waist = waistCm, let hip = hipCm, waist > 0, hip > 0 {
-                DeltiqSection(loc("measurement.section.ratios").uppercased()) {
+                DeltiqSection(loc("measurement.section.ratios").uppercased(with: .current)) {
                     ratioTile(
                         title: loc("measurement.ratio.whr.title"),
                         value: waist / hip,
@@ -619,7 +619,7 @@ public struct MeasurementView: View {
             }
         case .male:
             if let shoulder = shoulderCm, let waist = waistCm, shoulder > 0, waist > 0 {
-                DeltiqSection(loc("measurement.section.ratios").uppercased()) {
+                DeltiqSection(loc("measurement.section.ratios").uppercased(with: .current)) {
                     ratioTile(
                         title: loc("measurement.ratio.swr.title"),
                         value: shoulder / waist,
@@ -675,7 +675,7 @@ public struct MeasurementView: View {
 
     @ViewBuilder
     private var healthKitSection: some View {
-        DeltiqSection(loc("measurement.section.healthkit").uppercased()) {
+        DeltiqSection(loc("measurement.section.healthkit").uppercased(with: .current)) {
             if !healthKit.isAvailable {
                 DeltiqRow(icon: "heart.slash", label: loc("measurement.healthkit.unavailable"), showsDivider: false)
             } else {
@@ -757,7 +757,7 @@ public struct MeasurementView: View {
 
     @ViewBuilder
     private var historySection: some View {
-        DeltiqSection(loc("measurement.section.history").uppercased()) {
+        DeltiqSection(loc("measurement.section.history").uppercased(with: .current)) {
             if historicalMeasurements.isEmpty {
                 DeltiqRow(label: loc("measurement.history.empty"), showsDivider: false)
             } else {

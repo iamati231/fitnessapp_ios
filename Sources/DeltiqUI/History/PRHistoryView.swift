@@ -52,7 +52,7 @@ public struct PRHistoryView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "trophy.eyebrow", bundle: .module).uppercased(),
+                eyebrow: String(localized: "trophy.eyebrow", bundle: .module).uppercased(with: .current),
                 title: String(localized: "dashboard.trophy.title", bundle: .module),
                 onBack: { dismiss() },
                 actions: [
@@ -307,6 +307,7 @@ private struct ExerciseTrophySection: View {
 
     @State private var isExpanded: Bool = false
     @State private var chartKind: PersonalRecord.Kind = .estimated1RM
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
@@ -412,6 +413,12 @@ private struct ExerciseTrophySection: View {
     private var chartView: some View {
         let series = chartPoints
         if series.count >= 2 {
+            // Review UI2-17: ueber fast ein Jahr hinaus gleicht sich "Tag Monat" - dann Monat und Jahr.
+            let months = Calendar.current.dateComponents(
+                [.month], from: series[0].date, to: series[series.count - 1].date).month ?? 0
+            let axisFormat: Date.FormatStyle = months >= 11
+                ? .dateTime.month(.abbreviated).year() : .dateTime.day().month(.abbreviated)
+            let yLabel = PRKindStyle.yAxisLabel(chartKind, weightUnit: WeightUnit(rawSetting: weightUnitRaw))
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(PRKindStyle.shortLabel(chartKind)) - \(String(localized: "trophy.chart.suffix", bundle: .module))")
                     .font(.caption)
@@ -420,14 +427,14 @@ private struct ExerciseTrophySection: View {
                     ForEach(series) { point in
                         LineMark(
                             x: .value(String(localized: "chart.axis.date", bundle: .module), point.date),
-                            y: .value(PRKindStyle.yAxisLabel(chartKind), point.value)
+                            y: .value(yLabel, point.value)
                         )
                         .interpolationMethod(.monotone)
                         .foregroundStyle(Color.deltiqOrange)
 
                         PointMark(
                             x: .value(String(localized: "chart.axis.date", bundle: .module), point.date),
-                            y: .value(PRKindStyle.yAxisLabel(chartKind), point.value)
+                            y: .value(yLabel, point.value)
                         )
                         .foregroundStyle(Color.deltiqOrange)
                         .symbolSize(50)
@@ -437,7 +444,7 @@ private struct ExerciseTrophySection: View {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine()
                         AxisTick()
-                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                        AxisValueLabel(format: axisFormat)
                     }
                 }
                 .frame(height: 160)
@@ -498,10 +505,12 @@ private struct ExerciseTrophySection: View {
     }
 
     private var chartPoints: [PRChartPoint] {
-        group.entries
+        // Gewichtswerte in der gewaehlten Einheit, ungerundet.
+        let unit: WeightUnit = PRKindStyle.isWeightBased(chartKind) ? WeightUnit(rawSetting: weightUnitRaw) : .kg
+        return group.entries
             .filter { $0.kind == chartKind }
             .sorted { $0.date < $1.date }
-            .map { PRChartPoint(id: $0.persistentModelID, date: $0.date, value: $0.value) }
+            .map { PRChartPoint(id: $0.persistentModelID, date: $0.date, value: unit.fromKg($0.value)) }
     }
 
     // Filterte bisher zusaetzlich auf `chartKind` (das lokale
@@ -530,6 +539,7 @@ struct PRChartPoint: Identifiable, Hashable {
 @available(iOS 17.0, macOS 14.0, *)
 private struct PRHistoryRow: View {
     let entry: PersonalRecordEntry
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     var body: some View {
         HStack(spacing: 10) {
@@ -587,10 +597,12 @@ private struct PRHistoryRow: View {
         // War komplett hartcodiert Deutsch (Wdh/vorher/Sek/
         // kg-Vol) statt lokalisiert - Spiegelung von WorkoutSummaryView.
         // detailLine, die fuer dieselbe Kind-basierte Textbildung
-        // bereits dieselben wiederverwendbaren Keys nutzt. "Runden" bleibt
-        // wie dort hartcodiert (Xcode-26-strict-Fall, nicht Teil dieses Funds).
+        // bereits dieselben wiederverwendbaren Keys nutzt.
         let prev = String(localized: "pr.previousShort", bundle: .module)
-        let volSfx = String(localized: "pr.volumeSuffix", bundle: .module)
+        let roundsUnit = String(localized: "unit.rounds.short", bundle: .module)
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
+        let label = unit.weightLabel
+        func weight(_ kg: Double) -> String { unit.fromKgForDisplay(kg).formattedWholeOrTwoDecimals }
         let secUnit = String(localized: "unit.seconds.short", bundle: .module)
         let repUnit = String(localized: "unit.reps.short", bundle: .module)
         switch kind {
@@ -601,9 +613,10 @@ private struct PRHistoryRow: View {
             let prevSec = Int(entry.previousValue.rounded())
             return "\(entry.reps) \(secUnit) (\(prev) \(prevSec) \(secUnit))"
         case .heaviestWeight, .estimated1RM:
-            return "\(entry.value.formattedWholeOrTwoDecimals) kg (\(prev) \(entry.previousValue.formattedWholeOrTwoDecimals) kg)"
+            return "\(weight(entry.value)) \(label) (\(prev) \(weight(entry.previousValue)) \(label))"
         case .bestSet:
-            return "\(entry.weightKg.formattedWholeOrTwoDecimals) kg × \(entry.reps) = \(entry.value.formattedWholeOrTwoDecimals) \(volSfx)"
+            let suffix = "\(label)-\(String(localized: "pr.volume", bundle: .module))"
+            return "\(weight(entry.weightKg)) \(label) × \(entry.reps) = \(weight(entry.value)) \(suffix)"
         // DEL-064 Cardio-PRs — Xcode-26-strict braucht alle Cases.
         case .longestDistance:
             return "\(entry.value.formattedWholeOrTwoDecimals) km (\(prev) \(entry.previousValue.formattedWholeOrTwoDecimals) km)"
@@ -619,9 +632,9 @@ private struct PRHistoryRow: View {
             // trotzdem der richtige Guard, sonst stuende bei jeder Session
             // ohne angebrochene Runde faelschlich "+ 0 Wdh" dabei.
             guard entry.reps > 0 else {
-                return "\(Int(entry.value)) Runden (\(prev) \(Int(entry.previousValue)) Runden)"
+                return "\(Int(entry.value)) \(roundsUnit) (\(prev) \(Int(entry.previousValue)) \(roundsUnit))"
             }
-            return "\(Int(entry.value)) Runden + \(entry.reps) \(repUnit) (\(prev) \(Int(entry.previousValue)) Runden)"
+            return "\(Int(entry.value)) \(roundsUnit) + \(entry.reps) \(repUnit) (\(prev) \(Int(entry.previousValue)) \(roundsUnit))"
         case .fastestTime:
             return "\(PaceCalculator.formatDuration(Int(entry.value.rounded()))) (\(prev) \(PaceCalculator.formatDuration(Int(entry.previousValue.rounded()))))"
         }
@@ -657,10 +670,11 @@ private struct KindChip: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var label: String {
-        guard let kind else { return "Alle" }
+        guard let kind else { return String(localized: "picker.plan.filter.all", bundle: .module) }
         return PRKindStyle.shortLabel(kind)
     }
 
@@ -720,16 +734,21 @@ enum PRKindStyle {
         }
     }
 
-    /// Y-axis label for the per-kind chart.
-    ///
-    /// Lokalisiert (siehe `shortLabel`). Die Gewichts-Einheit steht
-    /// weiterhin fest auf kg, weil PR-Werte in kg persistiert sind — die
-    /// lbs-Umrechnung ist ein eigenes, groesseres Thema und betrifft die
-    /// gesamte Anzeige-Schicht, nicht nur diesen Chart.
-    static func yAxisLabel(_ kind: PersonalRecord.Kind) -> String {
+    /// Ob der Wert dieser Art ein Gewicht oder Volumen in kg ist.
+    static func isWeightBased(_ kind: PersonalRecord.Kind) -> Bool {
         switch kind {
-        case .estimated1RM, .heaviestWeight: return String(localized: "trophy.axis.weight", bundle: .module)
-        case .bestSet:                       return String(localized: "trophy.axis.volume", bundle: .module)
+        case .estimated1RM, .heaviestWeight, .bestSet: true
+        case .maxReps, .maxHoldSeconds, .longestDistance, .fastestPace, .mostRounds, .fastestTime: false
+        }
+    }
+
+    /// Y-axis label for the per-kind chart.
+    static func yAxisLabel(_ kind: PersonalRecord.Kind, weightUnit: WeightUnit) -> String {
+        switch kind {
+        case .estimated1RM, .heaviestWeight:
+            return String(format: String(localized: "chart.axis.weight", bundle: .module), weightUnit.weightLabel)
+        case .bestSet:
+            return String(format: String(localized: "chart.axis.volume", bundle: .module), weightUnit.weightLabel)
         case .maxReps:                       return String(localized: "trophy.axis.reps", bundle: .module)
         case .maxHoldSeconds:                return String(localized: "trophy.axis.seconds", bundle: .module)
         case .longestDistance:               return String(localized: "trophy.axis.distance", bundle: .module)

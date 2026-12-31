@@ -45,7 +45,7 @@ public struct ProgressOverviewView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: NSLocalizedString(eyebrowLocKey, bundle: .module, comment: "").uppercased(),
+                eyebrow: NSLocalizedString(eyebrowLocKey, bundle: .module, comment: "").uppercased(with: .current),
                 title: String(localized: "settings.group.progress", bundle: .module),
                 onBack: { dismiss() },
                 actions: [
@@ -116,7 +116,7 @@ public struct ProgressOverviewView: View {
              deurenberg: $0.deurenbergBodyFatPct)
         })
         let hasDerived = latest.bmi != nil || bodyFat != nil
-        DeltiqSection(loc("progress.section.current.title").uppercased()) {
+        DeltiqSection(loc("progress.section.current.title").uppercased(with: .current)) {
             DeltiqControlRow(label: loc("progress.current.date.label")) {
                 valueText(latest.date.formatted(date: .abbreviated, time: .omitted))
             }
@@ -218,7 +218,7 @@ public struct ProgressOverviewView: View {
     /// kuenstlichen Verlaeufe aus einzelnen Messpunkten").
     @ViewBuilder
     private var developmentSection: some View {
-        DeltiqSection(loc("progress.section.development.title").uppercased()) {
+        DeltiqSection(loc("progress.section.development.title").uppercased(with: .current)) {
             if measurements.count < 2 {
                 DashboardEmptyState(
                     icon: "chart.xyaxis.line",
@@ -245,7 +245,7 @@ public struct ProgressOverviewView: View {
     private var weightChart: some View {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
         let points: [(date: Date, weight: Double)] = measurements.reversed().map { ($0.date, unit.fromKg($0.weightKg)) }
-        let seriesLabel = weightUnitRaw == "lbs" ? "Gewicht (lbs)" : "Gewicht (kg)"
+        let seriesLabel = String(format: String(localized: "chart.axis.weight", bundle: .module), unit.weightLabel)
         let selected: BodyMeasurement? = selectedWeightDate.flatMap { sel in
             measurements.min(by: { abs($0.date.timeIntervalSince(sel)) < abs($1.date.timeIntervalSince(sel)) })
         }
@@ -314,7 +314,7 @@ public struct ProgressOverviewView: View {
 
     @ViewBuilder
     private var historySection: some View {
-        DeltiqSection(loc("measurement.section.history").uppercased()) {
+        DeltiqSection(loc("measurement.section.history").uppercased(with: .current)) {
             if measurements.isEmpty {
                 DeltiqRow(label: loc("measurement.history.empty"), showsDivider: false)
             } else {

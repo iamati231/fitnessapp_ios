@@ -332,7 +332,7 @@ public struct StrengthProgressView: View {
     // MARK: - Overview section
 
     private func overviewSection(_ stats: StrengthProgressCalculator.OverviewStats) -> some View {
-        DeltiqSection(loc("strength.progress.section.overview").uppercased()) {
+        DeltiqSection(loc("strength.progress.section.overview").uppercased(with: .current)) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 statCell(value: "\(stats.sessionCount)",
                          label: loc("strength.progress.overview.sessions"))
@@ -405,7 +405,7 @@ public struct StrengthProgressView: View {
         _ summaries: [StrengthProgressCalculator.ExerciseSummary],
         filteredLogs: [StrengthProgressCalculator.StrengthLog]
     ) -> some View {
-        DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
+        DeltiqSection(loc("strength.progress.section.exercises").uppercased(with: .current)) {
             ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
                 Button {
                     #if DEBUG
@@ -614,7 +614,7 @@ struct StrengthExerciseDetailView: View {
     // MARK: - 1RM section
 
     private func oneRMSection(_ points: [StrengthProgressCalculator.OneRMPoint], tickDates: [Date]) -> some View {
-        DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased()) {
+        DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased(with: .current)) {
             VStack(alignment: .leading, spacing: 8) {
                 Chart {
                     ForEach(points) { point in
@@ -719,7 +719,7 @@ struct StrengthExerciseDetailView: View {
     // MARK: - Best sets section
 
     private func bestSetsSection(_ bestSets: [StrengthProgressCalculator.SetDetail]) -> some View {
-        DeltiqSection(loc("strength.progress.section.bestSets").uppercased()) {
+        DeltiqSection(loc("strength.progress.section.bestSets").uppercased(with: .current)) {
             ForEach(Array(bestSets.enumerated()), id: \.element.id) { index, set in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
