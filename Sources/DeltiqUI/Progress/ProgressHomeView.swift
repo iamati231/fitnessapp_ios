@@ -32,22 +32,27 @@ public struct ProgressHomeView: View {
         return allMeasurements.filter { $0.date >= start }
     }
 
-    private var dataAvailability: ProgressPriorityResolver.DataAvailability {
-        .init(
-            hasStrengthSessions: sessionsInPeriod.contains { $0.containsStrengthWork },
-            hasCardioSessions: sessionsInPeriod.contains { session in
-                session.loggedSets.contains { $0.resolvedIsCardio }
-                    || session.enduranceRoundsCompleted != nil
-            },
-            hasBodyMeasurements: !measurementsInPeriod.isEmpty,
-            hasPersonalRecords: sessionsInPeriod.contains { !$0.personalRecords.isEmpty },
-            hasNutritionLogs: false
-        )
-    }
-
-    private var priorityMetrics: [ProgressMetric] {
+    /// Review UI1-15: nur suchen, was das Ziel zeigt - die Suche nach Cardio-Saetzen geht bei reinem
+    /// Krafttraining sonst durch jeden Satz des Zeitraums.
+    private func priorityMetrics(sessions: [WorkoutSession], hasMeasurements: Bool) -> [ProgressMetric] {
         guard let goal = profile?.trainingGoal else { return [] }
-        return ProgressPriorityResolver.resolve(goal: goal, data: dataAvailability)
+        let candidates = ProgressPriorityResolver.priority(for: goal)
+        let hasStrength = sessions.contains { $0.containsStrengthWork }
+        let needsCardio = candidates.contains(.cardioPerformance)
+            || (candidates.contains(.workoutFrequency) && !hasStrength)
+        let hasCardio = needsCardio && sessions.contains { session in
+            session.loggedSets.contains { $0.resolvedIsCardio }
+                || session.enduranceRoundsCompleted != nil
+        }
+        let hasRecords = candidates.contains(.personalRecords)
+            && sessions.contains { !$0.personalRecords.isEmpty }
+        return ProgressPriorityResolver.resolve(goal: goal, data: .init(
+            hasStrengthSessions: hasStrength,
+            hasCardioSessions: hasCardio,
+            hasBodyMeasurements: hasMeasurements,
+            hasPersonalRecords: hasRecords,
+            hasNutritionLogs: false
+        ))
     }
 
     public var body: some View {
@@ -94,18 +99,22 @@ public struct ProgressHomeView: View {
 
     @ViewBuilder
     private var reviewCard: some View {
+        // Review UI1-15: einmal je Durchlauf filtern und auswerten.
+        let sessions = sessionsInPeriod
+        let measurements = measurementsInPeriod
+        let metrics = priorityMetrics(sessions: sessions, hasMeasurements: !measurements.isEmpty)
         VStack(alignment: .leading, spacing: 12) {
             Text("progress.review.title", bundle: .module)
                 .font(.headline)
 
-            if sessionsInPeriod.isEmpty && measurementsInPeriod.isEmpty {
+            if sessions.isEmpty && measurements.isEmpty {
                 DashboardEmptyState(
                     icon: "chart.bar",
                     title: "progress.review.title",
                     description: "progress.empty.subtitle"
                 )
             } else {
-                if !sessionsInPeriod.isEmpty {
+                if !sessions.isEmpty {
                     HStack {
                         // "figure.strengthtraining.traditional" und
                         // "figure.stand" haben unterschiedliche native
@@ -119,7 +128,7 @@ public struct ProgressHomeView: View {
                         Label {
                             Text(String.localizedStringWithFormat(
                                 NSLocalizedString("progress.review.sessions", bundle: .module, comment: ""),
-                                sessionsInPeriod.count
+                                sessions.count
                             ))
                         } icon: {
                             Image(systemName: "figure.strengthtraining.traditional")
@@ -132,12 +141,12 @@ public struct ProgressHomeView: View {
                         Spacer()
                     }
                 }
-                if !measurementsInPeriod.isEmpty {
+                if !measurements.isEmpty {
                     HStack {
                         Label {
                             Text(String.localizedStringWithFormat(
                                 NSLocalizedString("progress.review.measurements", bundle: .module, comment: ""),
-                                measurementsInPeriod.count
+                                measurements.count
                             ))
                         } icon: {
                             Image(systemName: "figure.stand")
@@ -150,13 +159,13 @@ public struct ProgressHomeView: View {
                         Spacer()
                     }
                 }
-                if !priorityMetrics.isEmpty {
+                if !metrics.isEmpty {
                     Text("progress.review.focus", bundle: .module)
                         .font(.caption)
                         .foregroundStyle(Color.Deltiq.textTertiary)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(priorityMetrics, id: \.self) { metric in
+                            ForEach(metrics, id: \.self) { metric in
                                 Text(metric.localizedLabelKey, bundle: .module)
                                     .font(.caption)
                                     .padding(.horizontal, 10)

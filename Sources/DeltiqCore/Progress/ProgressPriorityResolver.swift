@@ -42,17 +42,20 @@ public enum ProgressPriorityResolver {
     }
 
     public static func resolve(goal: TrainingGoal, data: DataAvailability) -> [ProgressMetric] {
-        let priority: [ProgressMetric]
+        Array(priority(for: goal).filter { isAvailable($0, data: data) }.prefix(3))
+    }
+
+    /// Die Kennzahlen, die das Ziel in Betracht zieht - nur fuer diese muss der Aufrufer Daten suchen.
+    public static func priority(for goal: TrainingGoal) -> [ProgressMetric] {
         switch goal {
-        case .hypertrophy: priority = [.strengthVolume, .personalRecords, .workoutFrequency]
-        case .strength:    priority = [.personalRecords, .strengthVolume, .workoutFrequency]
-        case .hybrid:      priority = [.strengthVolume, .cardioPerformance, .bodyComposition]
+        case .hypertrophy: return [.strengthVolume, .personalRecords, .workoutFrequency]
+        case .strength:    return [.personalRecords, .strengthVolume, .workoutFrequency]
+        case .hybrid:      return [.strengthVolume, .cardioPerformance, .bodyComposition]
         // Phase 2: Krafterhalt-Analyse (Leistungsvergleich über Phasen) hier ergänzen
-        case .weightLoss:  priority = [.bodyComposition, .strengthVolume, .workoutFrequency]
-        case .functional:  priority = [.workoutFrequency, .cardioPerformance, .strengthVolume]
-        case .endurance:   priority = [.cardioPerformance, .workoutFrequency, .bodyComposition]
+        case .weightLoss:  return [.bodyComposition, .strengthVolume, .workoutFrequency]
+        case .functional:  return [.workoutFrequency, .cardioPerformance, .strengthVolume]
+        case .endurance:   return [.cardioPerformance, .workoutFrequency, .bodyComposition]
         }
-        return Array(priority.filter { isAvailable($0, data: data) }.prefix(3))
     }
 
     private static func isAvailable(_ metric: ProgressMetric, data: DataAvailability) -> Bool {

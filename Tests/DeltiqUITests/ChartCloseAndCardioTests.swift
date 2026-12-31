@@ -12,6 +12,25 @@ final class ChartCloseAndCardioTests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
+    /// Review UI1-14: die Auswahl im Pace-Diagramm darf nicht den ganzen Bildschirm neu aufbauen - der liest
+    /// alle Trainings aus (Watchdog-Abstuerze). Sie liegt deshalb als Binding im Diagramm, nicht im `body`.
+    func testDraggingOnThePaceChartDoesNotRebuildTheWholeCardioScreen() throws {
+        let contents = try source("Sources/DeltiqUI/Progress/CardioProgressView.swift")
+        XCTAssertTrue(contents.contains("private struct CardioPaceChart: View {"))
+        XCTAssertTrue(contents.contains("@Binding var selectedPaceDate: Date?"))
+    }
+
+    /// Review UI1-18: Zahlen mit dem Trennzeichen der Sprache, abgeschnitten, ohne "kkg" und ohne eigenen lbs-Faktor.
+    func testTheProgressScreensUseTheSharedNumberFormatting() throws {
+        for path in ["Sources/DeltiqUI/Progress/StrengthProgressView.swift",
+                     "Sources/DeltiqUI/Progress/CardioProgressView.swift"] {
+            let contents = try source(path)
+            XCTAssertFalse(contents.contains("\"%.1f"), path)
+            XCTAssertFalse(contents.contains("k%@"), path)
+            XCTAssertFalse(contents.contains("2.20462"), path)
+        }
+    }
+
     func testASingleRunShowsOnTheDashboard() throws {
         let contents = try source("Sources/DeltiqUI/DashboardView.swift")
         let start = try XCTUnwrap(contents.range(of: "// MARK: - DEL-065 Cardio-Trend-Chart"))
