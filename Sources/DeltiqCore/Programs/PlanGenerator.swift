@@ -114,6 +114,8 @@ public enum PlanGenerator {
         let enduranceSportKind: TrainingTypeKind?
         /// Nur fuer die Reihenfolge, wenn sie nach einer anderen Haerte als `hardness` gehen soll (`GentleCardio`).
         var spreadHardness: Double? = nil
+        /// Tempo- oder Intervalllauf nach Plan (auch wenn `GentleCardio` ihn zum ruhigen Lauf macht).
+        var isHardRun = false
     }
 
     /// `shuffle`: Bugfix (Nutzer-Feedback) - `generate(from:)` war komplett
@@ -157,9 +159,9 @@ public enum PlanGenerator {
         // bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze - sonst unterschieden sich beide Plaene.
         let ceilingTrack: ExperienceTrack? =
             ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity) ? .returner : input.experienceTrack
-        let focusForSpread = input.trainingFocus ?? .balanced
+        // Verteilt wird auch mit Schwerpunkt, sonst stuenden erst alle Krafttage, dann alle Laeufe (Review GE1-05).
         let ordered = renumberedInWeekOrder(capWeeklyVolume(
-            focusForSpread == .balanced ? spreadByHardness(candidates) : candidates,
+            separateHardRuns(spreadByHardness(candidates)),
             ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
         ))
         // Die Badges rechnen wie die Reihenfolge ohne Check: sonst rueckt neben entschaerften Laeufen ein unveraenderter
@@ -1786,8 +1788,10 @@ public enum PlanGenerator {
         // Review GE1-02: Einsteiger laufen nur locker, der Tempoanteil ist begrenzt (Rest locker), und die Zahl der
         // Intervalle haengt an Dauer und Stufe.
         let cycle: [RunZone] = [.easy, .interval, .tempo]
-        let planned = (0..<selection.daysPerWeek).map {
-            selection.experience == .beginner ? .easy : cycle[$0 % cycle.count]
+        // Review GE1-04: hoechstens drei harte Laeufe je Woche - bei sechs oder sieben Lauftagen stuenden sonst zwingend
+        // zwei hintereinander. Ab dem sechsten Lauf wird deshalb locker gelaufen.
+        let planned = (0..<selection.daysPerWeek).map { index -> RunZone in
+            selection.experience == .beginner || index >= 5 ? .easy : cycle[index % cycle.count]
         }
         let advanced = selection.experience == .advanced
         let tempoMinutes = min(minutes, advanced ? 30 : 20)
@@ -1842,7 +1846,8 @@ public enum PlanGenerator {
                 focusMuscle: nil,
                 dayType: .cardio,
                 enduranceSportKind: .running,
-                spreadHardness: planned[dayIndex].baseHardness * plannedFactor
+                spreadHardness: planned[dayIndex].baseHardness * plannedFactor,
+                isHardRun: planned[dayIndex] != .easy
             )
         }
         disambiguateDuplicateNames(&result)
@@ -1949,6 +1954,33 @@ public enum PlanGenerator {
         let splitSelections = Set(candidates.filter { split.contains($0.dayType) }.map { $0.unitID / 100 })
         var inOrder = candidates.filter { splitSelections.contains($0.unitID / 100) }.makeIterator()
         return result.map { splitSelections.contains($0.unitID / 100) ? inOrder.next() ?? $0 : $0 }
+    }
+
+    /// Review GE1-04: die Mischung nach Haerte kann zwei Tempo-/Intervalllaeufe hintereinander legen (bei sieben Tagen
+    /// auch ueber die Wochengrenze). Dann tauschen nur die Ausdauertage untereinander die Plaetze; Krafttage bleiben, wo
+    /// sie sind (Split-Abfolge, Review GE1-08).
+    private static func separateHardRuns(_ candidates: [Candidate]) -> [Candidate] {
+        let count = candidates.count
+        func follows(_ slot: Int, _ taken: Set<Int>) -> Bool {
+            taken.contains(slot - 1) || (count == 7 && slot == 6 && taken.contains(0))
+        }
+        let hard = candidates.indices.filter { candidates[$0].isHardRun }
+        guard hard.enumerated().contains(where: { follows($0.element, Set(hard.prefix($0.offset))) }) else {
+            return candidates
+        }
+        let runSlots = candidates.indices.filter { candidates[$0].dayType == .cardio }
+        var taken: Set<Int> = []
+        for slot in runSlots where taken.count < hard.count && !follows(slot, taken) { taken.insert(slot) }
+        // Mehr harte als freie Plaetze (nur mit einer bearbeiteten Datei moeglich): der Rest bleibt irgendwo.
+        for slot in runSlots where taken.count < hard.count { taken.insert(slot) }
+        var hardRuns = hard.map { candidates[$0] }.makeIterator()
+        var others = runSlots.filter { !candidates[$0].isHardRun }.map { candidates[$0] }.makeIterator()
+        var result = candidates
+        for slot in runSlots {
+            guard let next = taken.contains(slot) ? hardRuns.next() : others.next() else { return candidates }
+            result[slot] = next
+        }
+        return result
     }
 
     /// Bildet jede Haerte auf ihre Position innerhalb der Spannweite DIESES
