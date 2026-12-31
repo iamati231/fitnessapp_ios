@@ -2,6 +2,7 @@ import WidgetKit
 import SwiftUI
 import SwiftData
 import AppIntents
+import DeltiqActivities
 import DeltiqCore
 import DeltiqData
 
@@ -231,6 +232,8 @@ struct WaterTrackerWidget: Widget {
         ) { entry in
             WaterTrackerWidgetView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
+                // Ein Tipp neben die Knoepfe oeffnet den Wassertracker.
+                .widgetURL(DeltiqDeepLink.water)
         }
         .configurationDisplayName("Wasser-Tracker")
         .description("Heutige Wasseraufnahme — direkt vom Homescreen loggen.")

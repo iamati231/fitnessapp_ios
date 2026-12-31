@@ -26,6 +26,12 @@ public enum DeltiqDeepLink {
         URL(string: "\(scheme)://dashboard")!
     }
 
+    /// `fitnessapp://water` — tapping the Water Home-Screen widget (outside its
+    /// buttons) should land the user in the water tracker.
+    public static var water: URL {
+        URL(string: "\(scheme)://water")!
+    }
+
     /// `fitnessapp://nutrition` — tapping the Macro Progress Home-Screen widget
     /// should land the user on the Nutrition tab.
     public static var nutrition: URL {
