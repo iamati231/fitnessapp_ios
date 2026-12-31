@@ -48,4 +48,32 @@ final class HIGLayoutTests: XCTestCase {
         XCTAssertTrue(try source("Theme.swift").contains("func deltiqScrollEdgeFade() -> some View"))
         XCTAssertTrue(try source("DashboardView.swift").contains(".deltiqScrollEdgeFade()"))
     }
+
+    func testModalsCloseWithTheStandardSymbol() throws {
+        XCTAssertTrue(try source("Theme.swift").contains("struct DeltiqCloseLabel: View"))
+        let sites = ["Baseline/BaselineCheckFlowView.swift": 1, "Components/ExerciseGifSheet.swift": 1,
+                     "DashboardView.swift": 1, "OnboardingView.swift": 2, "Settings/ExerciseLibraryEditorSheet.swift": 1]
+        for (file, count) in sites {
+            let code = try source(file)
+            XCTAssertFalse(code.contains("\"common.close\""), "\(file) still writes the word Close")
+            XCTAssertEqual(code.components(separatedBy: "DeltiqCloseLabel()").count - 1, count, file)
+        }
+    }
+
+    func testPortionButtonsHaveAFullTapTarget() throws {
+        let planner = try source("Nutrition/MealPlannerView.swift")
+        let stepper = planner.components(separatedBy: "private func portionStepper").last?
+            .components(separatedBy: "// MARK: - Edit Actions").first ?? ""
+        XCTAssertEqual(stepper.components(separatedBy: ".frame(width: 44, height: 44)").count - 1, 2)
+    }
+
+    func testSettingsRowsAreNotRepeatedAsHeadings() throws {
+        let settings = try source("Settings/SettingsView.swift")
+        XCTAssertFalse(settings.contains("DeltiqSection(String(localized: \"settings.group."))
+    }
+
+    func testSettingsTitleMatchesItsTab() throws {
+        let settings = try source("Settings/SettingsView.swift")
+        XCTAssertTrue(settings.contains("title: String(localized: \"tab.more\", bundle: .module)"))
+    }
 }

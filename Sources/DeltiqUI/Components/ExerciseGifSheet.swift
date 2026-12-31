@@ -57,7 +57,7 @@ struct ExerciseGifSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("common.close", bundle: .module)
+                        DeltiqCloseLabel()
                     }
                 }
             }

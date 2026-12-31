@@ -164,7 +164,7 @@ struct BaselineCheckFlowView: View {
                                 dismiss()
                             }
                         } label: {
-                            Text("common.close", bundle: .module)
+                            DeltiqCloseLabel()
                         }
                     }
                 }

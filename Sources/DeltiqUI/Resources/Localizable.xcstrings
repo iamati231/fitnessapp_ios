@@ -68532,29 +68532,6 @@
         }
       }
     },
-    "settings.group.appTour": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Tour"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App-Tour"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uygulama Turu"
-          }
-        }
-      }
-    },
     "settings.group.dataConnections": {
       "extractionState": "manual",
       "localizations": {

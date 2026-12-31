@@ -841,7 +841,7 @@ private struct CustomMediaFullscreenSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
-                        Text("common.close", bundle: .module)
+                        DeltiqCloseLabel()
                     }
                 }
             }

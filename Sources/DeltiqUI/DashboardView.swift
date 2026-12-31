@@ -3566,7 +3566,7 @@ public struct DashboardView: View {
                     Button {
                         selectedCalendarDay = nil
                     } label: {
-                        Text("common.close", bundle: .module)
+                        DeltiqCloseLabel()
                     }
                 }
             }

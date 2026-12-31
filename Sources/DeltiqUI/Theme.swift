@@ -689,6 +689,18 @@ private struct DeltiqHeaderTitles: View {
     }
 }
 
+/// Standard-Schliessen-Symbol (toolbars.md): X statt Wort, mit gesprochenem Namen.
+struct DeltiqCloseLabel: View {
+    var body: some View {
+        Label {
+            Text("common.close", bundle: .module)
+        } icon: {
+            Image(systemName: "xmark")
+        }
+        .labelStyle(.iconOnly)
+    }
+}
+
 // MARK: - UI-Refactor: einheitlicher Discard-Dialog fuer Editoren
 
 /// Gemeinsamer "Änderungen

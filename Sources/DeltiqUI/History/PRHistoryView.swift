@@ -347,8 +347,9 @@ private struct ExerciseTrophySection: View {
                         .clipShape(Capsule())
                     }
                 }
-                Text(String(format: String(localized: group.entries.count == 1
-                                ? "trophy.exercise.summary.one" : "trophy.exercise.summary", bundle: .module),
+                Text(String(format: group.entries.count == 1
+                                ? String(localized: "trophy.exercise.summary.one", bundle: .module)
+                                : String(localized: "trophy.exercise.summary", bundle: .module),
                             group.entries.count,
                             group.latestDate.formatted(date: .abbreviated, time: .omitted)))
                     .font(.caption)
