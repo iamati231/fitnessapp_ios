@@ -94,7 +94,7 @@ struct DeltiqApp: App {
     /// Bridge in den RootView (der `AppNavigation` haelt) — wir vermeiden
     /// den invasiveren Refactor "AppNavigation ins App-Layer hochziehen".
     ///
-    /// Drei Routes:
+    /// Vier Routes:
     ///   * `fitnessapp://workout/active` → `.deltiqOpenActiveWorkout`
     ///     RootView swappt zum Plan-Tab UND pusht die noch laufende
     ///     (`isCompleted == false`) Session auf den workoutPath.
@@ -102,6 +102,8 @@ struct DeltiqApp: App {
     ///     RootView swappt zum Dashboard-Tab.
     ///   * `fitnessapp://nutrition` → `.deltiqOpenNutrition`
     ///     RootView swappt zum Ernaehrung-Tab (Macro-Progress-Widget-Tap).
+    ///   * `fitnessapp://water` → `NotificationRouter`, derselbe Weg wie beim
+    ///     Tipp auf die Wasser-Erinnerung (Wasser-Widget-Tap).
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == DeltiqDeepLink.scheme else { return }
         #if DEBUG
@@ -119,6 +121,8 @@ struct DeltiqApp: App {
             NotificationCenter.default.post(name: .deltiqOpenDashboard, object: nil)
         case ("nutrition", _):
             NotificationCenter.default.post(name: .deltiqOpenNutrition, object: nil)
+        case ("water", _):
+            NotificationRouter.shared.route(.waterTracker)
         default:
             break
         }
