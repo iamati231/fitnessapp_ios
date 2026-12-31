@@ -41,7 +41,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) {
         let identifier = notification.request.identifier
         if ReminderScheduler.isRestTimerNotification(identifier: identifier)
-            || ReminderScheduler.isEMOMNotification(identifier: identifier) {
+            || ReminderScheduler.isEMOMNotification(identifier: identifier)
+            || ReminderScheduler.isTimerSignalNotification(identifier: identifier) {
             completionHandler([])
             return
         }

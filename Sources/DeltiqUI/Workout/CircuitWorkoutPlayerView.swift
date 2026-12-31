@@ -589,6 +589,7 @@ struct CircuitPlayerView: View {
     private func startBackground() {
         background.begin(for: session, format: .circuit, soundEnabled: timerSoundEnabled)
         syncBackground()
+        planRestSignal()
     }
 
     /// Billig genug fuer jeden Tick: `TimedLiveContent` aendert sich nur beim
@@ -769,6 +770,7 @@ struct CircuitPlayerView: View {
             TimerSoundPlayer.shared.playLong()
         }
         syncBackground()
+        planRestSignal()
     }
 
     private func endRest() {
@@ -790,6 +792,24 @@ struct CircuitPlayerView: View {
             }
         }
         syncBackground()
+        planRestSignal()
+    }
+
+    /// Review TR1-04: ohne laufendes Hintergrund-Audio meldet eine Mitteilung das Pausenende. Ohne laufende
+    /// Pause raeumt der Aufruf sie ab.
+    private func planRestSignal() {
+        var signals: [ReminderScheduler.TimerSignal] = []
+        if timerSoundEnabled, let remaining = remainingRestSeconds(), remaining > 0 {
+            signals = [ReminderScheduler.TimerSignal(
+                delaySeconds: remaining,
+                title: String(localized: "rest.notification.title", bundle: .module),
+                body: String(
+                    format: String(localized: "timedWorkout.circuit.roundContext", bundle: .module),
+                    min(roundsCompleted + 1, totalRounds), totalRounds
+                )
+            )]
+        }
+        background.planFallbackSignals(signals)
     }
 
     /// Wanduhr-Ablesung der laufenden Pause, `nil` wenn gerade keine Pause

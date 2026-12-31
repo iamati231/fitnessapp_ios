@@ -206,7 +206,10 @@ public enum ReminderScheduler {
         body: String
     ) async {
         #if canImport(UserNotifications)
-        guard seconds > 0, await isAuthorized() else { return }
+        guard seconds > 0 else { return }
+        // Review TR1-15: noch nie gefragt - jetzt fragen. Die Zeit der Rueckfrage zaehlt zur Pause.
+        let remaining = seconds - Int(await requestIfUndetermined())
+        guard remaining > 0, await isAuthorized() else { return }
         await cancelRestTimerEndBody()
 
         let content = UNMutableNotificationContent()
@@ -216,7 +219,7 @@ public enum ReminderScheduler {
         content.interruptionLevel = .timeSensitive
 
         let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: TimeInterval(seconds),
+            timeInterval: TimeInterval(remaining),
             repeats: false
         )
         let request = UNNotificationRequest(
@@ -331,7 +334,9 @@ public enum ReminderScheduler {
         finishBody: String
     ) async {
         #if canImport(UserNotifications)
-        guard totalMinutes > 0, await isAuthorized() else { return }
+        guard totalMinutes > 0 else { return }
+        let waited = Int(await requestIfUndetermined())
+        guard await isAuthorized() else { return }
         // Ruft die BODY-Funktion direkt, nicht die oeffentliche
         // `cancelEMOMSignals()` - letztere wuerde selbst wieder `emomQueue.run(...)`
         // aufrufen und auf das Ende DIESES, gerade laufenden Aufrufs warten
@@ -342,7 +347,7 @@ public enum ReminderScheduler {
         await cancelEMOMSignalsBody()
 
         let center = UNUserNotificationCenter.current()
-        let allSignals = EMOMSignalSchedule.signals(totalMinutes: totalMinutes, elapsedSeconds: elapsedSeconds)
+        let allSignals = EMOMSignalSchedule.signals(totalMinutes: totalMinutes, elapsedSeconds: elapsedSeconds + waited)
         let signals = EMOMSignalSchedule.capped(allSignals, to: maxScheduledEMOMSignals)
         for signal in signals {
             let content = UNMutableNotificationContent()
@@ -402,7 +407,100 @@ public enum ReminderScheduler {
         identifier.hasPrefix(emomIdentifierPrefix)
     }
 
+    // MARK: - Zeitformate: Zirkel-Pause und Intervall-Abschnitte (Review TR1-04)
+
+    /// Ein vorab geplantes Signal eines Zeit-Trainings.
+    public struct TimerSignal: Equatable, Sendable {
+        public let delaySeconds: Int
+        public let title: String
+        public let body: String
+
+        public init(delaySeconds: Int, title: String, body: String) {
+            self.delaySeconds = delaySeconds
+            self.title = title
+            self.body = body
+        }
+    }
+
+    private static let timerSignalPrefix = "timer.signal."
+    private static let timerSignalQueue = CallQueue()
+
+    /// Ersetzt alle geplanten Signale durch `signals`; leer = nur aufraeumen. Gleiche Rolle wie
+    /// `scheduleEMOMSignals`: Rueckfall, wenn das Hintergrund-Audio nicht laeuft.
+    public static func scheduleTimerSignals(_ signals: [TimerSignal]) async {
+        await timerSignalQueue.run {
+            await scheduleTimerSignalsBody(signals)
+        }
+    }
+
+    public static func cancelTimerSignals() async {
+        await timerSignalQueue.run {
+            await cancelTimerSignalsBody()
+        }
+    }
+
+    private static func scheduleTimerSignalsBody(_ signals: [TimerSignal]) async {
+        #if canImport(UserNotifications)
+        await cancelTimerSignalsBody()
+        guard !signals.isEmpty else { return }
+        let waited = Int(await requestIfUndetermined())
+        guard await isAuthorized() else { return }
+
+        let center = UNUserNotificationCenter.current()
+        for (index, signal) in signals.enumerated() {
+            let delay = signal.delaySeconds - waited
+            guard delay > 0 else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = signal.title
+            content.body = signal.body
+            content.sound = .default
+            content.interruptionLevel = .timeSensitive
+
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(delay), repeats: false)
+            let request = UNNotificationRequest(
+                identifier: "\(timerSignalPrefix)\(String(format: "%02d", index))",
+                content: content,
+                trigger: trigger
+            )
+            try? await center.add(request)
+        }
+        #endif
+    }
+
+    private static func cancelTimerSignalsBody() async {
+        #if canImport(UserNotifications)
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        let delivered = await center.deliveredNotifications()
+        center.removePendingNotificationRequests(
+            withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(timerSignalPrefix) }
+        )
+        center.removeDeliveredNotifications(
+            withIdentifiers: delivered.map(\.request.identifier).filter { $0.hasPrefix(timerSignalPrefix) }
+        )
+        #endif
+    }
+
+    /// Fuer die Unterdrueckung im Vordergrund (AppDelegate), wie beim EMOM.
+    public static func isTimerSignalNotification(identifier: String) -> Bool {
+        identifier.hasPrefix(timerSignalPrefix)
+    }
+
     // MARK: - Helpers
+
+    /// Review TR1-15: wer die Frage im Onboarding uebersprungen hat, wird beim ersten Signal eines Timers
+    /// gefragt. Gibt zurueck, wie viele Sekunden die Rueckfrage offen war.
+    private static func requestIfUndetermined() async -> TimeInterval {
+        #if canImport(UserNotifications)
+        let center = UNUserNotificationCenter.current()
+        guard await center.notificationSettings().authorizationStatus == .notDetermined else { return 0 }
+        let asked = Date()
+        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        return Date().timeIntervalSince(asked)
+        #else
+        return 0
+        #endif
+    }
 
     /// Checkt aktuelle Authorization-Status. Reminder-Scheduling nur wenn
     /// `authorized | provisional | ephemeral` — sonst silenter no-op.
