@@ -1440,7 +1440,9 @@ public struct AddMealView: View {
                 nutrients: NutrientValues(kcal: values.kcalPer100g, proteinG: values.proteinPer100g,
                                           carbsG: values.carbsPer100g, fatG: values.fatPer100g),
                 pieceWeightGrams: known.pieceWeightGrams,
-                densityGramsPerMl: known.densityGramsPerMl ?? values.densityGramsPerMl
+                // Der Schalter der Vorschau zeigt den gespeicherten Stand und entscheidet; eine selbst
+                // eingetragene Dichte bleibt erhalten.
+                densityGramsPerMl: values.isDrink ? (known.densityGramsPerMl ?? values.densityGramsPerMl) : nil
             )
             return known
         }
