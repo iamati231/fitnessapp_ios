@@ -234,6 +234,9 @@ public struct DashboardView: View {
     /// aktualisiert, sodass die O(n·m)-Berechnung nur einmal pro Datenaenderung laeuft
     /// statt bis zu 4× pro SwiftUI-Render-Pass.
     @State private var cachedPlateauFinding: PlateauDetector.Finding?
+    /// Review UI1-13: `hadVolumeRecordWeek` laeuft durch alle Saetze - wird je Datenaenderung
+    /// berechnet statt bei jedem Neuzeichnen.
+    @State private var cachedVolumeRecordWeek = false
     @State private var dashScrollID: String?
 
     public init() {}
@@ -241,12 +244,12 @@ public struct DashboardView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.dashboard", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.dashboard", bundle: .module).uppercased(with: .current),
                 title: dashboardGreeting,
                 actions: [
                     DeltiqHeaderAction(systemImage: "plus", accessibilityLabel: String(localized: "common.add", bundle: .module), menu: {
                         Button {
-                            startAdHocWorkout()
+                            requestAdHocWorkout()
                         } label: {
                             Label {
                                 Text("dashboard.quickAdd.workout", bundle: .module)
@@ -446,26 +449,17 @@ public struct DashboardView: View {
             plateauEligibleThisSession = now - last >= Self.plateauCooldownSeconds
             coachingRotationIndex += 1
         }
-        // Wenn Plateau im Pool landet, Cooldown-Timestamp via plain UserDefaults
-        // schreiben — kein @AppStorage-Write, kein Re-Render-Trigger.
-        .task(id: coachingRotationIndex) {
-            guard plateauEligibleThisSession,
-                  plateauDetectionEnabled,
-                  cachedPlateauFinding != nil,
-                  let profile = profiles.first else { return }
-            let msg = CoachingMessageProvider.message(
-                for: .plateauDetected,
-                tone: profile.coachingTone,
-                goal: profile.trainingGoal
-            )
-            guard !msg.isEmpty else { return }
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.plateauCooldownKey)
-        }
         // Plateau-Cache + Belastungsdichte-Cache: einmal beim Erscheinen und
         // bei jeder Session-Änderung neu berechnen (O(n) statt pro Render-Pass).
         .onChange(of: completedSessions, initial: true) {
             cachedPlateauFinding = computePlateauFinding()
         }
+        // `.onAppear` faengt auch Satzaenderungen im Verlauf ab, die `completedSessions` nicht aendern.
+        .onAppear { cachedVolumeRecordWeek = hadVolumeRecordWeek }
+        .onChange(of: completedSessions) { cachedVolumeRecordWeek = hadVolumeRecordWeek }
+        // Review UI1-29: ohne Zeitanker wird der Rueckblick nie faellig; bisher setzten ihn nur
+        // Einstellungen und Rueckblick-Seite.
+        .task { FourWeekReviewDueStatus.establishObservationAnchorsIfNeeded(in: modelContext) }
         .alert(
             Text("dashboard.onboardingPlanCreationFailed.title", bundle: .module),
             isPresented: $showingOnboardingPlanCreationFailedAlert
@@ -489,7 +483,12 @@ public struct DashboardView: View {
         // blieben Banner und halbierte Gewichte nach Ablauf stehen, bis die App
         // neu gestartet oder der Tab gewechselt wird.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { autoEndDeloadIfExpired() }
+            guard phase == .active else { return }
+            autoEndDeloadIfExpired()
+            // Die "letzte volle Woche" wandert auch ohne Datenaenderung.
+            cachedVolumeRecordWeek = hadVolumeRecordWeek
+            // Review UI1-16: Schritte und Ruhepuls sind nach dem Zurueckkehren veraltet.
+            Task { await refreshHealthKitHeroValues() }
         }
         // Rueckfrage nach langer Pause. `sheet(item:)`, damit das
         // Assessment beim Praesentieren feststeht. Die Entscheidung laeuft
@@ -641,12 +640,14 @@ public struct DashboardView: View {
             let formatter = RelativeDateTimeFormatter()
             formatter.unitsStyle = .short
             let relative = formatter.localizedString(for: latest.startTime, relativeTo: Date())
-            let template = String(localized: "dashboard.history.countWithLast", bundle: .module)
+            let template = String(localized: real.count == 1
+                ? "dashboard.history.countWithLast.one" : "dashboard.history.countWithLast.other", bundle: .module)
             return template
                 .replacingOccurrences(of: "%1$lld", with: "\(real.count)")
                 .replacingOccurrences(of: "%2$@",   with: relative)
         }
-        return String(format: String(localized: "dashboard.history.countOnly", bundle: .module), real.count)
+        return String(format: String(localized: real.count == 1
+            ? "dashboard.history.countOnly.one" : "dashboard.history.countOnly.other", bundle: .module), real.count)
     }
 
     // MARK: - Nutrition teaser (Task 9)
@@ -810,13 +811,13 @@ public struct DashboardView: View {
 
         if planName != nil || streakWeeks > 0 {
             DeltiqContextRow([
-                planName.map { DeltiqContextItem($0.uppercased(), style: .accent) },
+                planName.map { DeltiqContextItem($0.uppercased(with: .current), style: .accent) },
                 streakWeeks > 0
                     ? DeltiqContextItem(
                         String(
                             format: String(localized: "dashboard.calendar.streakFormat", bundle: .module),
                             streakWeeks
-                        ).uppercased(),
+                        ).uppercased(with: .current),
                         style: .neutral
                       )
                     : nil
@@ -833,7 +834,10 @@ public struct DashboardView: View {
     private var heroMetrics: some View {
         if heroMetricSlots.isEmpty {
             EmptyView()
-        } else if let latest = measurements.first {
+        } else if measurements.isEmpty && heroMetricSlots.allSatisfy(Self.needsMeasurement) {
+            EmptyMetricsCard()
+        } else {
+            // Review UI1-25: Wasser, Trainings, Puls und Schritte brauchen keine Koerpermessung.
             // UX-Fix 2026-05-21: Equal-Height-Cards. `.fixedSize(vertical:
             // true)` auf der HStack nimmt die maximale intrinsische Hoehe
             // ihrer Kinder; in Kombination mit `.frame(maxHeight:
@@ -842,7 +846,7 @@ public struct DashboardView: View {
             // (1, 2 oder 3) funktional.
             HStack(spacing: 12) {
                 ForEach(heroMetricSlots, id: \.self) { slot in
-                    heroMetricCard(for: slot, measurement: latest)
+                    heroMetricCard(for: slot, measurement: measurements.first)
                         .transition(.asymmetric(
                             insertion: .scale(scale: 0.85).combined(with: .opacity),
                             removal: .opacity
@@ -855,8 +859,13 @@ public struct DashboardView: View {
             // Settings) sanft animiert — sonst springen Cards beim
             // Index-Swap hart in ihre neue Position.
             .animation(.spring(response: 0.45, dampingFraction: 0.78), value: heroMetricSlots)
-        } else {
-            EmptyMetricsCard()
+        }
+    }
+
+    private static func needsMeasurement(_ slot: HeroMetricType) -> Bool {
+        switch slot {
+        case .weight, .bodyFatNavy, .ffmi, .leanMass, .bmi: return true
+        case .waterTodayMl, .workoutsThisWeek, .restingHR, .stepsToday: return false
         }
     }
 
@@ -868,7 +877,7 @@ public struct DashboardView: View {
     /// aus EINER Catalog-Quelle kommen.
     @ViewBuilder
     private func heroMetricCard(for slot: HeroMetricType,
-                                measurement latest: BodyMeasurement) -> some View {
+                                measurement latest: BodyMeasurement?) -> some View {
         let label = String(localized: String.LocalizationValue(slot.localizationKey),
                            bundle: .module)
         switch slot {
@@ -879,8 +888,10 @@ public struct DashboardView: View {
             MetricCard(
                 label: label,
                 // Review UI1-02: eingegebene Gewichte runden - 151 lbs liegen als 68,49 kg im Speicher.
-                value: dashboardWeightUnit.fromKg(latest.weightKg).rounded(toDecimals: 1).formattedOneDecimal,
-                unit: weightUnitRaw == "lbs" ? "lbs" : "kg",
+                value: latest.map { latest in
+                    dashboardWeightUnit.fromKg(latest.weightKg).rounded(toDecimals: 1).formattedOneDecimal
+                } ?? "—",
+                unit: latest == nil ? nil : dashboardWeightUnit.weightLabel,
                 delta: weeklyWeightDelta().map(dashboardWeightUnit.fromKg),
                 deltaUnit: weightUnitRaw == "lbs" ? "lbs" : "kg"
             )
@@ -906,13 +917,16 @@ public struct DashboardView: View {
             let source = fallbackMeasurement(latest: latest) { $0.fatFreeMassKg != nil }
             MetricCard(
                 label: label,
-                value: source?.fatFreeMassKg?.truncated(to: 1).formattedOneDecimal ?? "—",
-                unit: source?.fatFreeMassKg != nil ? "kg" : nil,
+                // Review UI1-11: in der eingestellten Einheit, gerundet wie das Koerpergewicht.
+                value: (source?.fatFreeMassKg).map {
+                    dashboardWeightUnit.fromKg($0).rounded(toDecimals: 1).formattedOneDecimal
+                } ?? "—",
+                unit: source?.fatFreeMassKg != nil ? dashboardWeightUnit.weightLabel : nil,
                 delta: nil,
                 asOfDate: fallbackDate(source: source, latest: latest)
             )
         case .bmi:
-            let bmi = computedBMI(measurement: latest)
+            let bmi = latest.flatMap { computedBMI(measurement: $0) }
             MetricCard(
                 label: label,
                 value: bmi?.truncated(to: 1).formattedOneDecimal ?? "—",
@@ -963,15 +977,16 @@ public struct DashboardView: View {
     /// Analyse verdeckt — ohne je einen neuen KFA-/FFM-/FFMI-Schaetzwert aus
     /// dem reinen Gewichtseintrag zu erzeugen (der bleibt nil, siehe
     /// `BodyMeasurement.makeWeightOnly`).
-    private func fallbackMeasurement(latest: BodyMeasurement, hasValue: (BodyMeasurement) -> Bool) -> BodyMeasurement? {
-        hasValue(latest) ? latest : measurements.first(where: hasValue)
+    private func fallbackMeasurement(latest: BodyMeasurement?, hasValue: (BodyMeasurement) -> Bool) -> BodyMeasurement? {
+        if let latest, hasValue(latest) { return latest }
+        return measurements.first(where: hasValue)
     }
 
     /// Nil, wenn `source` identisch mit `latest` ist (kein Rueckfall noetig,
     /// kein Datum anzeigen) — sonst `source`s eigenes Datum, NIE das von
     /// `latest` uebernommen.
-    private func fallbackDate(source: BodyMeasurement?, latest: BodyMeasurement) -> Date? {
-        guard let source, source.date != latest.date else { return nil }
+    private func fallbackDate(source: BodyMeasurement?, latest: BodyMeasurement?) -> Date? {
+        guard let source, source.date != latest?.date else { return nil }
         return source.date
     }
 
@@ -1012,7 +1027,7 @@ public struct DashboardView: View {
 
     /// MetricCard mit HealthKit-Permission-Gating.
     /// Drei Render-Branches:
-    ///   1. Authorized + Value vorhanden → normale MetricCard mit Wert.
+    ///   1. Value vorhanden → normale MetricCard mit Wert (auch ohne Schreibfreigabe).
     ///   2. Authorized + nil Value (kein Sample) → MetricCard mit "—",
     ///      KEIN Tap-Action (Daten kommen sobald Watch/iPhone schreibt).
     ///   3. Nicht-authorized → tappable Card mit "—" + Lock-Hint,
@@ -1021,9 +1036,9 @@ public struct DashboardView: View {
     ///      die `.task(id:)`-Anbindung automatisch.
     @ViewBuilder
     private func healthKitGatedCard(label: String, value: String?, unit: String?) -> some View {
-        let isAuthorized = healthKit.authorizationStatus == .sharingAuthorized
-
-        if isAuthorized {
+        // Review UI1-17: `sharingAuthorized` beschreibt nur das Schreiben. Wer nur Lesen erlaubt
+        // hat, bekommt Werte - dann werden sie auch gezeigt.
+        if value != nil || healthKit.authorizationStatus == .sharingAuthorized {
             MetricCard(
                 label: label,
                 value: value ?? "—",
@@ -1131,7 +1146,8 @@ public struct DashboardView: View {
             } else if measurements.count < 3 {
                 InsufficientDataCard(currentCount: measurements.count)
             } else {
-                let weightSeriesLabel = weightUnitRaw == "lbs" ? "Gewicht (lbs)" : "Gewicht (kg)"
+                let weightSeriesLabel = String(format: String(localized: "chart.axis.weight", bundle: .module),
+                                               WeightUnit(rawSetting: weightUnitRaw).weightLabel)
                 let selectedTrendPoint: (date: Date, weight: Double)? = selectedTrendDate.flatMap { sel in
                     historicalPoints.min(by: { abs($0.date.timeIntervalSince(sel)) < abs($1.date.timeIntervalSince(sel)) })
                 }
@@ -1406,7 +1422,7 @@ public struct DashboardView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("dashboard.plan.checkoffRestDay.a11y", bundle: .module))
                 } else {
-                    activeWorkoutButton(plan: plan, day: day)
+                    activeWorkoutButton(plan: plan, day: day, hasExercises: !activeExerciseItems.isEmpty)
 
                     // Sekundärer Ad-Hoc-Link — User darf jederzeit
                     // vom Plan abweichen (z.B. spontan eine Cardio-Einheit
@@ -1465,10 +1481,20 @@ public struct DashboardView: View {
         // dann der Deload, alles andere wäre Rauschen.
         if isDeloadActive {
             deloadActiveBanner
-        } else if let message = currentCoachingMessage {
-            coachingInsightContent(message: message)
         } else {
-            coachingInsightEmptyContent
+            // Review UI1-13: die Trigger je Aufbau nur einmal auswerten.
+            let coaching = coachingCardContent()
+            if let message = coaching.message {
+                coachingInsightContent(message: message, offersDeload: coaching.offersDeload)
+                    // Review UI1-31: die Sperrfrist beginnt erst, wenn der Plateau-Text zu sehen ist.
+                    // Plain UserDefaults: kein @AppStorage-Write, kein Re-Render-Trigger.
+                    .task(id: coaching.isPlateau) {
+                        guard coaching.isPlateau else { return }
+                        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.plateauCooldownKey)
+                    }
+            } else {
+                coachingInsightEmptyContent
+            }
         }
     }
 
@@ -1485,13 +1511,6 @@ public struct DashboardView: View {
     private var isDeloadActive: Bool {
         deloadUntil > Date().timeIntervalSince1970
             || DeloadManager.isActive(in: modelContext)
-    }
-
-    /// True wenn die aktuelle Coaching-Message der Deload-Vorschlag ist —
-    /// dann rendert die Card zusätzlich den Apply-Button. P1-Kontexte
-    /// gewinnen weiterhin (kein Button unter einer CNS-Warnung).
-    private var showsDeloadApplyAction: Bool {
-        activeCoachingContext == nil && activeSoftCoachingContext == .deloadRecommended
     }
 
     /// Startet die Deload-Woche: Gewichte via DeloadManager halbieren,
@@ -1672,27 +1691,35 @@ public struct DashboardView: View {
         }
     }
 
-    /// Liefert den aktuellen Coaching-Text — oder nil, wenn kein Trigger
-    /// greift bzw. kein Profil existiert. Caller (`coachingInsightCard`)
-    /// rendert dann den Empty-State.
+    private struct CoachingCardContent {
+        /// Nil: kein Trigger bzw. kein Profil - die Karte zeigt den Empty-State.
+        var message: String?
+        /// Deload-Vorschlag aktiv: die Karte bekommt den Apply-Button.
+        var offersDeload = false
+        /// Der gezeigte Text ist der Plateau-Hinweis.
+        var isPlateau = false
+    }
+
+    /// Liefert den aktuellen Coaching-Text samt dem, was die Karte dazu braucht.
     ///
     /// P1-Warnungen (CNS, Ruhetag) werden sofort zurückgegeben und NICHT
     /// rotiert — sie sind zeitkritische Signale. Alles andere (Plateau,
     /// Goal-Daily, Soft, Edu, Lifestyle) fließt in einen Pool, aus dem
     /// `coachingRotationIndex` pro App-Start einen Eintrag auswählt.
-    private var currentCoachingMessage: String? {
-        guard let profile = profiles.first else { return nil }
+    private func coachingCardContent() -> CoachingCardContent {
+        guard let profile = profiles.first else { return CoachingCardContent() }
         let tone = profile.coachingTone
         let goal = profile.trainingGoal
 
         // Sofortige Warnungen gewinnen immer, keine Rotation.
-        if let context = activeCoachingContext {
+        let urgent = activeCoachingContext
+        if let context = urgent {
             let msg = CoachingMessageProvider.message(for: context, tone: tone, goal: goal)
-            if !msg.isEmpty { return msg }
+            if !msg.isEmpty { return CoachingCardContent(message: msg) }
         }
 
         // Rotation-Pool aufbauen: Plateau → Goal-Daily → Soft → Edu → Lifestyle.
-        var pool: [String] = []
+        var pool: [(message: String, isPlateau: Bool)] = []
 
         // Plateau: nur wenn Cooldown beim Start dieser Session abgelaufen war.
         if plateauEligibleThisSession,
@@ -1701,9 +1728,9 @@ public struct DashboardView: View {
             let msg = CoachingMessageProvider.message(for: .plateauDetected, tone: tone, goal: goal)
             if !msg.isEmpty {
                 if let finding = activePlateauFinding {
-                    pool.append("\(Exercise.resolvedDisplayName(forStoredName: finding.exerciseName)): \(msg)")
+                    pool.append(("\(Exercise.resolvedDisplayName(forStoredName: finding.exerciseName)): \(msg)", true))
                 } else {
-                    pool.append(msg)
+                    pool.append((msg, true))
                 }
             }
         }
@@ -1711,25 +1738,32 @@ public struct DashboardView: View {
         // Goal-basierte Tages-Empfehlung.
         if let daily = activeGoalCoachingContext {
             let msg = CoachingMessageProvider.message(for: daily, tone: tone, goal: goal)
-            if !msg.isEmpty { pool.append(msg) }
+            if !msg.isEmpty { pool.append((msg, false)) }
         }
 
         // Soft-Insight.
-        if let soft = activeSoftCoachingContext {
+        let soft = activeSoftCoachingContext
+        if let soft {
             let msg = CoachingMessageProvider.softMessage(for: soft, tone: tone)
-            if !msg.isEmpty { pool.append(msg) }
+            if !msg.isEmpty { pool.append((msg, false)) }
         }
 
         // Edu-Tipp (tag-stabil rotierend).
         let edu = CoachingMessageProvider.eduMessage(for: tone)
-        if !edu.isEmpty { pool.append(edu) }
+        if !edu.isEmpty { pool.append((edu, false)) }
 
         // Lifestyle-Blindtipp (index-rotierend, unabhängig von Edu).
         let lifestyle = CoachingMessageProvider.lifestyleMessage(rotationIndex: coachingRotationIndex, tone: tone)
-        if !lifestyle.isEmpty { pool.append(lifestyle) }
+        if !lifestyle.isEmpty { pool.append((lifestyle, false)) }
 
-        guard !pool.isEmpty else { return nil }
-        return pool[coachingRotationIndex % pool.count]
+        guard !pool.isEmpty else { return CoachingCardContent() }
+        let pick = pool[coachingRotationIndex % pool.count]
+        return CoachingCardContent(
+            message: pick.message,
+            // P1-Kontexte gewinnen: kein Button unter einer CNS-Warnung.
+            offersDeload: urgent == nil && soft == .deloadRecommended,
+            isPlateau: pick.isPlateau
+        )
     }
 
     // MARK: - DEL-206 Goal-Based Daily Coaching (StateAnalyzer)
@@ -1791,7 +1825,7 @@ public struct DashboardView: View {
         if let days = daysSinceLastRealSession, days >= 5 { return .reEntry }
         // Volumen-Rekord schlägt die generischen Post-Workout-
         // Komplimente — "beste Woche ever" ist die stärkere Nachricht.
-        if hadVolumeRecordWeek { return .volumeRecord }
+        if cachedVolumeRecordWeek { return .volumeRecord }
         if let yKm = yesterdayCardioDistanceKm, let yVol = yesterdayVolumeKg {
             if yVol >= 5_000 { return .postVolume }
             if yKm >= 5      { return .postCardio }
@@ -1828,12 +1862,15 @@ public struct DashboardView: View {
     // MARK: - DEL-198 Coach-Trigger
 
     /// Set-Logs aller realen Workouts, projiziert für `VolumeOverTimeAggregator`.
-    /// Geteilt von `hadVolumeRecordWeek` und `volumeByWeek` — vorher identischer
-    /// Code an beiden Stellen, der die komplette Session-Historie doppelt
-    /// durchlief (SwiftData-Relationship-Fault pro Set-Log, zweimal).
+    /// Geteilt von `hadVolumeRecordWeek` und dem Volumen-Diagramm.
     private var realWorkoutVolumeLogs: [(date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool)] {
-        completedSessions
-            .filter(\.isRealWorkout)
+        Self.volumeLogs(of: completedSessions.filter(\.isRealWorkout))
+    }
+
+    private static func volumeLogs(
+        of sessions: [WorkoutSession]
+    ) -> [(date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool)] {
+        sessions
             .flatMap(\.workingSetLogs)
             .map { log -> (date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool) in
                 let when = log.session?.startTime ?? log.date
@@ -1892,7 +1929,7 @@ public struct DashboardView: View {
     /// eigentliche Entscheidung lebt testbar in `DeloadAdvisor`.
     private var shouldRecommendDeload: Bool {
         // Ein Gate, zwei Oberflaechen. Der Apply-Button haengt ueber
-        // `showsDeloadApplyAction` an `activeSoftCoachingContext ==
+        // `offersDeload` an `activeSoftCoachingContext ==
         // .deloadRecommended`, das wiederum an dieser Property — die
         // Coach-Nachricht UND der Button verschwinden also mit derselben
         // Zeile. Ein laufender Deload bleibt davon unberuehrt: Banner und
@@ -2017,7 +2054,7 @@ public struct DashboardView: View {
         }
     }
 
-    private func coachingInsightContent(message: String) -> some View {
+    private func coachingInsightContent(message: String, offersDeload: Bool) -> some View {
         DeltiqCard {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "sparkles")
@@ -2029,7 +2066,7 @@ public struct DashboardView: View {
                         .font(.subheadline)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
-                    if showsDeloadApplyAction {
+                    if offersDeload {
                         Button {
                             withAnimation { applyDeload() }
                         } label: {
@@ -2251,10 +2288,15 @@ public struct DashboardView: View {
     /// Modifier aus DEL-102). Mode-Unterscheidung laeuft nur noch ueber Label
     /// + Icon, nicht ueber Farbe — das frueher blau-vs-orange Pattern stoerte
     /// das Markenbild.
+    /// `hasExercises` kommt aus dem Schnappschuss in `planDayCard` (siehe dort: `day` nie in
+    /// verschachtelten Closures lesen).
     @ViewBuilder
-    private func activeWorkoutButton(plan: TrainingPlan, day: TrainingDay) -> some View {
+    private func activeWorkoutButton(plan: TrainingPlan, day: TrainingDay, hasExercises: Bool) -> some View {
         let matchingOpen = openSessionForDay(day)
-        let hasOtherOpen = matchingOpen == nil && !openSessions.isEmpty
+        // Review UI1-03: ohne Uebungen gibt es nichts zu starten. Der Konfliktdialog haette sonst die
+        // offenen Trainings verworfen und danach nichts angelegt.
+        let nothingToStart = matchingOpen == nil && !hasExercises
+        let hasOtherOpen = matchingOpen == nil && !openSessions.isEmpty && !nothingToStart
 
         Button {
             if let open = matchingOpen {
@@ -2279,6 +2321,15 @@ public struct DashboardView: View {
         }
         .buttonStyle(.plain)
         .deltiqButtonStyle()
+        .disabled(nothingToStart)
+        .opacity(nothingToStart ? 0.5 : 1)
+
+        if nothingToStart {
+            Text("day.editor.start.hintEmpty", bundle: .module)
+                .font(.caption)
+                .foregroundStyle(Color.Deltiq.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// "Spontanes Workout"-Einstiegspunkt. Zwei Varianten:
@@ -2293,7 +2344,7 @@ public struct DashboardView: View {
     private func adHocWorkoutButton(prominent: Bool) -> some View {
         Menu {
             Button {
-                startAdHocWorkout()
+                requestAdHocWorkout()
             } label: {
                 Text("day.editor.field.structure.sets", bundle: .module)
             }
@@ -2375,6 +2426,7 @@ public struct DashboardView: View {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
             return
         }
+        TimedWorkoutBackground.shared.cancelOrphanedSignals()
         pendingNewStart?()
         pendingNewStart = nil
     }
@@ -2575,6 +2627,19 @@ public struct DashboardView: View {
         navigation.workoutPath.append(day)
         navigation.workoutPath.append(ActiveSessionRoute(session: session))
         navigation.selectedTab = .plan
+    }
+
+    /// Review UI1-12: ein zweites offenes Training waere in der Fortsetzen-Kachel unsichtbar, und der
+    /// Konfliktdialog woanders loeschte spaeter alle. Die Pruefung sitzt nur an den Buttons:
+    /// `discardOtherOpenSessionsAndStartNew` ruft den Start direkt nach dem Speichern auf, wenn
+    /// `openSessions` die verworfenen noch fuehren kann.
+    private func requestAdHocWorkout() {
+        guard openSessions.isEmpty else {
+            pendingNewStart = { startAdHocWorkout() }
+            showingActiveSessionConflict = true
+            return
+        }
+        startAdHocWorkout()
     }
 
     /// Spontanes Ad-Hoc-Workout starten. Erzeugt einen ephemeren
@@ -3199,16 +3264,18 @@ public struct DashboardView: View {
     @ViewBuilder
     private var weeklySummaryCard: some View {
         let startOfWeek = currentWeekStart()
-        let weekLogs = completedSessions
-            .filter { ($0.startTime) >= startOfWeek }
-            .flatMap(\.workingSetLogs)
-        let volumeKg = weekLogs.reduce(0.0) { $0 + $1.weight * Double($1.reps) }
-        let distanceKm = weekLogs.compactMap(\.distanceKm).reduce(0.0, +)
+        let weekSessions = completedSessions.filter { $0.isRealWorkout && $0.startTime >= startOfWeek }
+        // Review UI1-07: dieselbe Zaehlung wie das Volumen-Diagramm - bei Haltezeiten stehen in
+        // `reps` Sekunden. Nur die Woche projizieren, nicht die ganze Historie.
+        let volumeKg = VolumeOverTimeAggregator
+            .aggregate(logs: Self.volumeLogs(of: weekSessions), windowStart: startOfWeek)
+            .reduce(0.0) { $0 + $1.volumeKg }
+        let distanceKm = weekSessions.flatMap(\.workingSetLogs).compactMap(\.distanceKm).reduce(0.0, +)
 
         if volumeKg > 0 || distanceKm > 0 {
             DeltiqCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(String(localized: "dashboard.weeklySummary.title", bundle: .module).uppercased())
+                    Text(String(localized: "dashboard.weeklySummary.title", bundle: .module).uppercased(with: .current))
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
@@ -3216,8 +3283,8 @@ public struct DashboardView: View {
                         if volumeKg > 0 {
                             weeklyStatTile(
                                 label: String(localized: "dashboard.weeklySummary.volume", bundle: .module),
-                                value: formatVolumeKg(volumeKg),
-                                unit: "kg",
+                                value: formatVolume(dashboardWeightUnit.fromKgForDisplay(volumeKg)),
+                                unit: dashboardWeightUnit.weightLabel,
                                 icon: "scalemass.fill",
                                 tint: Color.deltiqOrange
                             )
@@ -3249,7 +3316,7 @@ public struct DashboardView: View {
                 Image(systemName: icon)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(tint)
-                Text(label.uppercased()).deltiqLabel()
+                Text(label.uppercased(with: .current)).deltiqLabel()
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
@@ -3277,10 +3344,10 @@ public struct DashboardView: View {
         return cal.date(from: components) ?? Date()
     }
 
-    private func formatVolumeKg(_ kg: Double) -> String {
+    private func formatVolume(_ volume: Double) -> String {
         // Signature-Geruest 2.16: Volumen ist eine diskrete Groesse - "0,00 KG"
         // taeuschte eine Praezision vor, die hier niemand braucht.
-        kg.truncated(to: 0).formattedNoDecimals
+        volume.truncated(to: 0).formattedNoDecimals
     }
 
     private func formatDistance(_ km: Double) -> String {
@@ -3308,16 +3375,19 @@ public struct DashboardView: View {
                 Text("dashboard.volumeChart.title", bundle: .module)
                     .font(.headline)
                 Spacer()
-                Text("dashboard.volumeChart.legend", bundle: .module)
+                Text(String(format: String(localized: "dashboard.volumeChart.legend", bundle: .module),
+                            dashboardWeightUnit.weightLabel))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
-            // Window-Berechnung analog zum Compound-Chart: harte Domain
-            // mit `now` rechts, Range-bedingte linke Kante.
-            let points = volumeByWeek
-            let hasData = points.contains { $0.volumeKg > 0 }
-            if !hasData {
+            let logs = realWorkoutVolumeLogs
+            // Review UI1-08: die Auswahl bleibt, solange es ueberhaupt Kraftvolumen gibt - sonst
+            // laesst sich ein leerer Zeitraum nicht mehr verlassen.
+            let hasAnyVolume = logs.contains {
+                !$0.isCardio && !$0.isTimeBased && $0.weightKg > 0 && $0.reps > 0
+            }
+            if !hasAnyVolume {
                 DashboardEmptyState(
                     icon: "chart.bar.fill",
                     title: "dashboard.volumeChart.empty.title",
@@ -3325,75 +3395,95 @@ public struct DashboardView: View {
                 )
             } else {
                 ChartTimeRangePicker(selection: $volumeChartRange)
-                let rawDomain = volumeChartRange.domain(
-                    oldestDataDate: points.first?.weekStart
-                )
-                // Signature-Geruest 2.16: 3 Tage Nachlauf-Puffer rechts -
-                // die harte Obergrenze `now` liess Swift Charts das letzte
-                // Achsen-Label (Tag + Monat) genau am rechten Plot-Rand
-                // zentrieren, wo es ohne reservierten Rand abgeschnitten
-                // wurde (nur die fuehrende Tagesziffer blieb sichtbar).
-                let domain = rawDomain.lowerBound...rawDomain.upperBound.addingTimeInterval(3 * 86_400)
-                let maxVolumeKg = points.map(\.volumeKg).max() ?? 0
-                Chart {
-                    ForEach(points) { point in
-                        BarMark(
-                            // Wochen-Anker: wir taggen den BarMark auf den
-                            // Mittwoch der Woche, damit die Bar visuell
-                            // in der Woche zentriert wirkt (BarMark wird
-                            // mit point-width gerendert; Mo wäre links-
-                            // bündig + sehe wackelig aus, wenn der erste
-                            // sichtbare Bucket teilweise außerhalb der
-                            // Domain liegt).
-                            x: .value(String(localized: "chart.axis.week", bundle: .module), point.weekStart.addingTimeInterval(2.5 * 86_400)),
-                            y: .value(String(localized: "chart.axis.volume", bundle: .module), point.volumeKg)
-                        )
-                        .foregroundStyle(point.volumeKg > 0
-                                         ? Color.deltiqOrange.gradient
-                                         : Color.secondary.opacity(0.12).gradient)
-                        .cornerRadius(4)
-                    }
+                let points = volumeByWeek(from: logs)
+                if points.contains(where: { $0.volumeKg > 0 }) {
+                    volumeBars(points)
+                } else {
+                    DashboardEmptyState(
+                        icon: "chart.bar.fill",
+                        title: "strength.progress.detail.emptyTitle",
+                        description: "dashboard.volumeChart.emptyRange.description"
+                    )
                 }
-                .chartXScale(domain: domain)
-                .chartXAxis {
-                    if let dates = volumeChartRange.axisDates(oldestDataDate: points.first?.weekStart) {
-                        AxisMarks(values: dates) { _ in
-                            AxisGridLine()
-                            AxisTick()
-                            AxisValueLabel(format: .dateTime.day().month(.abbreviated))
-                        }
-                    } else {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { value in
-                            AxisGridLine()
-                            AxisTick()
-                            if let d = value.as(Date.self) {
-                                AxisValueLabel { dayMonthYearAxisLabel(d) }
-                            }
-                        }
-                    }
-                }
-                .chartYAxis {
-                    AxisMarks { _ in
-                        AxisGridLine()
-                        AxisTick()
-                        AxisValueLabel()
-                    }
-                }
-                // Signature-Geruest 2.16: Balken starten bei 0 (kein
-                // Bar-Chart mit verschobener Grundlinie), oben 15% Puffer
-                // statt Swift-Charts-Automatik.
-                .chartYScale(domain: 0...(maxVolumeKg * 1.15))
-                .frame(height: 220)
-                .fitnessNumberStyle()
             }
         }
         .deltiqCardStyle()
     }
 
+    private func volumeBars(_ points: [VolumeWeekPoint]) -> some View {
+        // Window-Berechnung analog zum Compound-Chart: harte Domain
+        // mit `now` rechts, Range-bedingte linke Kante.
+        let rawDomain = volumeChartRange.domain(
+            oldestDataDate: points.first?.weekStart
+        )
+        // Signature-Geruest 2.16: 3 Tage Nachlauf-Puffer rechts -
+        // die harte Obergrenze `now` liess Swift Charts das letzte
+        // Achsen-Label (Tag + Monat) genau am rechten Plot-Rand
+        // zentrieren, wo es ohne reservierten Rand abgeschnitten
+        // wurde (nur die fuehrende Tagesziffer blieb sichtbar).
+        let domain = rawDomain.lowerBound...rawDomain.upperBound.addingTimeInterval(3 * 86_400)
+        // Review UI1-11: Diagrammwerte in der eingestellten Einheit, ungerundet.
+        let unit = dashboardWeightUnit
+        let volumeLabel = String(format: String(localized: "chart.axis.volume", bundle: .module), unit.weightLabel)
+        let maxVolume = points.map { unit.fromKg($0.volumeKg) }.max() ?? 0
+        return Chart {
+            ForEach(points) { point in
+                BarMark(
+                    // Wochen-Anker: wir taggen den BarMark auf den
+                    // Mittwoch der Woche, damit die Bar visuell
+                    // in der Woche zentriert wirkt (BarMark wird
+                    // mit point-width gerendert; Mo wäre links-
+                    // bündig + sehe wackelig aus, wenn der erste
+                    // sichtbare Bucket teilweise außerhalb der
+                    // Domain liegt).
+                    x: .value(String(localized: "chart.axis.week", bundle: .module), point.weekStart.addingTimeInterval(2.5 * 86_400)),
+                    y: .value(volumeLabel, unit.fromKg(point.volumeKg))
+                )
+                .foregroundStyle(point.volumeKg > 0
+                                 ? Color.deltiqOrange.gradient
+                                 : Color.secondary.opacity(0.12).gradient)
+                .cornerRadius(4)
+            }
+        }
+        .chartXScale(domain: domain)
+        .chartXAxis {
+            if let dates = volumeChartRange.axisDates(oldestDataDate: points.first?.weekStart) {
+                AxisMarks(values: dates) { _ in
+                    AxisGridLine()
+                    AxisTick()
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                }
+            } else {
+                AxisMarks(values: .automatic(desiredCount: 4)) { value in
+                    AxisGridLine()
+                    AxisTick()
+                    if let d = value.as(Date.self) {
+                        AxisValueLabel { dayMonthYearAxisLabel(d) }
+                    }
+                }
+            }
+        }
+        .chartYAxis {
+            AxisMarks { _ in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel()
+            }
+        }
+        // Signature-Geruest 2.16: Balken starten bei 0 (kein
+        // Bar-Chart mit verschobener Grundlinie), oben 15% Puffer
+        // statt Swift-Charts-Automatik.
+        .chartYScale(domain: 0...(maxVolume * 1.15))
+        .frame(height: 220)
+        .fitnessNumberStyle()
+    }
+
     /// Wochen-Buckets von Strength-Volume innerhalb des aktuell gewählten
     /// Range-Fensters. Pure-function-Aggregation in Core, View liefert nur
     /// das Tuple-Array.
-    private var volumeByWeek: [VolumeWeekPoint] {
+    private func volumeByWeek(
+        from logs: [(date: Date, weightKg: Double, reps: Int, isCardio: Bool, isTimeBased: Bool)]
+    ) -> [VolumeWeekPoint] {
         let calendar = Calendar.current
         let now = Date()
         // Linke Fenster-Kante. Bei .max: 26 Wochen zurück als pragmatischer
@@ -3406,7 +3496,6 @@ public struct DashboardView: View {
             }
             return calendar.date(byAdding: .weekOfYear, value: -26, to: now) ?? now
         }()
-        let logs = realWorkoutVolumeLogs
         return VolumeOverTimeAggregator.aggregate(
             logs: logs,
             windowStart: windowStart,
@@ -3856,7 +3945,7 @@ private struct MuscleHeatmapTile: View {
                     .font(.system(size: 22, weight: .bold))
                     .fitnessNumberStyle()
                     .foregroundStyle(textColor)
-                Text(bucketLabel.uppercased())
+                Text(bucketLabel.uppercased(with: .current))
                     .font(.system(size: 8, weight: .bold))
                     .tracking(0.5)
                     .foregroundStyle(textColor.opacity(0.85))
@@ -4001,7 +4090,7 @@ private struct MetricCard: View {
                 //   * .fixedSize(vertical: true): zwingt SwiftUI die intrinsische
                 //     Hoehe zu reporten (sonst kollabiert das Label bei Equal-
                 //     Height-Layouts unsichtbar zusammen).
-                Text(label.uppercased())
+                Text(label.uppercased(with: .current))
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Color.deltiqOrange)

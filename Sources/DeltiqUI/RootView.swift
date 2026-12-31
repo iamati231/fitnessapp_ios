@@ -50,6 +50,10 @@ public struct RootView: View {
     /// spaeterem, unabhaengigem Save verschwinden.
     @AppStorage("resetSaveFailureMessage") private var resetSaveFailureMessage: String = ""
 
+    /// The recovery in `.task` is for the launch only. The task hangs on each branch of the `Group` and would run
+    /// again when the placeholder comes up during a reset, lifting the gate (Review UI2-24).
+    @State private var recoveredAtLaunch = false
+
     /// Siehe SettingsView — Opt-in fuer den automatischen Import von Lauf-/
     /// Rad-Workouts aus Fremd-Apps via Apple Health.
     @AppStorage("pref_healthkit_workout_import") private var externalWorkoutImportEnabled: Bool = false
@@ -101,7 +105,7 @@ public struct RootView: View {
             // nach `modelContext.save`), bleibt `isResetting=true` in
             // AppStorage stehen. Beim naechsten Launch wuerde RootView
             // dann auf der ProgressView haengen. Defensive reset.
-            if isResetting {
+            if !recoveredAtLaunch, isResetting {
                 isResetting = false
                 // War der vorige Versuch im
                 // Fehler-Retry-Zustand haengen geblieben, ist das nach
@@ -109,6 +113,7 @@ public struct RootView: View {
                 // `resetSaveFailureMessage`-Doc-Kommentar oben.
                 resetSaveFailureMessage = ""
             }
+            recoveredAtLaunch = true
 
             // Eine Live Activity, die ein frueherer Prozess zurueckgelassen hat (App
             // waehrend eines AMRAP/EMOM/Auf-Zeit/Zirkel-Laufs beendet), hat keinen
@@ -295,9 +300,7 @@ public struct RootView: View {
                     .foregroundStyle(.secondary)
             } else {
                 // Siehe `resetSaveFailureMessage`-
-                // Doc-Kommentar — Retry ist sicher, weil die Deletes bereits
-                // im Context stehen und `modelContext.save()` sie einfach
-                // erneut zu commiten versucht.
+                // Doc-Kommentar und `retryFailedReset()`.
                 Image(systemName: "exclamationmark.triangle")
                     .font(.largeTitle)
                     .foregroundStyle(.orange)
@@ -321,11 +324,11 @@ public struct RootView: View {
         .background(Color.Deltiq.background.ignoresSafeArea())
     }
 
-    /// Die beim ersten Versuch bereits gequeueten
-    /// Deletes stehen noch im Context — hier wird nur der Save erneut
-    /// versucht (idempotent), nichts erneut geloescht.
+    /// Runs the whole reset deletion again before saving: the first attempt may have stopped while marking the
+    /// records, and saving alone would keep the rest without a word (Review UI2-24).
     private func retryFailedReset() {
         do {
+            try UserDataWipe.deleteForReset(in: modelContext)
             try modelContext.save()
         } catch {
             resetSaveFailureMessage = error.localizedDescription
@@ -333,6 +336,7 @@ public struct RootView: View {
         }
         _ = LibrarySeeder.seedIfNeeded(in: modelContext)
         try? modelContext.save()
+        HomeWidgets.reload()
         resetSaveFailureMessage = ""
         isResetting = false
     }
@@ -581,7 +585,7 @@ struct MainTabView: View {
     }
 
     /// Signature-Geruest 1.11: Hintergrund #1C1C1E @ 92%, aktiver Tab Orange,
-    /// inaktiv Weiss ~35%. Native `TabView`/`Label`-Styling laesst sich nur
+    /// inaktiv Weiss ~60% (die ~35% der Vorgabe waren mit rund 2,4:1 schlecht lesbar, Review UI2-09). Native `TabView`/`Label`-Styling laesst sich nur
     /// bis zu einem gewissen Grad treffen — `UITabBarAppearance` kommt der
     /// Vorgabe deutlich naeher als reines SwiftUI-`.tint()`, aber Blur-Radius
     /// und die 1pt-Oberkante aus dem Handoff sind damit nicht exakt
@@ -595,7 +599,7 @@ struct MainTabView: View {
         // Dieselbe Hell/Dunkel-Verzweigung wie `Color.Deltiq.surface`
         // (Theme.swift) — der Tab-Bar-Hintergrund ist adaptiv, die
         // Icon-Farbe muss es also ebenfalls sein.
-        let normalColor = UIColor(Color(deltiqLight: .black.opacity(0.35), deltiqDark: .white.opacity(0.35)))
+        let normalColor = UIColor(Color(deltiqLight: .black.opacity(0.6), deltiqDark: .white.opacity(0.6)))
         let selectedColor = UIColor(Color.deltiqOrange)
         appearance.stackedLayoutAppearance.normal.iconColor = normalColor
         appearance.stackedLayoutAppearance.normal.titleTextAttributes = [

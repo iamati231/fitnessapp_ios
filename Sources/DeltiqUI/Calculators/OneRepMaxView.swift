@@ -21,7 +21,7 @@ public struct OneRepMaxView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
+                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(with: .current),
                 title: String(localized: "calc.index.oneRm.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -45,7 +45,7 @@ public struct OneRepMaxView: View {
     // MARK: Sections
 
     private var inputsCard: some View {
-        DeltiqSection(String(localized: "calc.oneRm.section.input", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.oneRm.section.input", bundle: .module).uppercased(with: .current)) {
             let weightLabel = String(format: String(localized: "calc.oneRm.weightLabel", bundle: .module), unit)
             DeltiqControlRow(label: weightLabel) {
                 decimalField(
@@ -67,14 +67,14 @@ public struct OneRepMaxView: View {
     }
 
     private var estimatesCard: some View {
-        DeltiqSection(String(localized: "calc.oneRm.section.estimate", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.oneRm.section.estimate", bundle: .module).uppercased(with: .current)) {
             if let weight,
                let epley   = ExerciseCalculations.estimate1RM(weightKg: weight, reps: reps),
                let brzycki = ExerciseCalculations.estimate1RMBrzycki(weightKg: weight, reps: reps),
                let average = ExerciseCalculations.estimate1RMAverage(weightKg: weight, reps: reps)
             {
                 VStack(spacing: 4) {
-                    Text(String(localized: "calc.oneRm.row.average", bundle: .module).uppercased())
+                    Text(String(localized: "calc.oneRm.row.average", bundle: .module).uppercased(with: .current))
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)
@@ -102,7 +102,7 @@ public struct OneRepMaxView: View {
     }
 
     private var percentageTableCard: some View {
-        DeltiqSection(String(localized: "calc.oneRm.section.percentages", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.oneRm.section.percentages", bundle: .module).uppercased(with: .current)) {
             if let weight,
                let avg = ExerciseCalculations.estimate1RMAverage(weightKg: weight, reps: reps)
             {

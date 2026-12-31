@@ -101,4 +101,12 @@ final class WeightUnitTests: XCTestCase {
         XCTAssertEqual(WeightUnit.lbs.fromKgForDisplay(WeightUnit.lbs.toKg(135)), 135)
         XCTAssertEqual(WeightUnit.kg.fromKgForDisplay(116.6667), 116.6667)
     }
+
+    /// Review UI1-10: a whole-pound weight stays what was typed, also for rows stored rounded (155 lbs as 70.31 kg).
+    func testTypedPoundsReadBackUnchanged() {
+        for lbs in stride(from: 100.0, through: 300, by: 1) {
+            XCTAssertEqual(WeightUnit.lbs.fromKgForInput(WeightUnit.lbs.toKg(lbs)), lbs)
+            XCTAssertEqual(WeightUnit.lbs.fromKgForInput(WeightUnit.lbs.toKg(lbs).rounded(toDecimals: 2)), lbs)
+        }
+    }
 }

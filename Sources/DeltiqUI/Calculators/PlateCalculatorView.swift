@@ -27,7 +27,7 @@ public struct PlateCalculatorView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
+                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(with: .current),
                 title: String(localized: "calc.index.plate.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -54,7 +54,7 @@ public struct PlateCalculatorView: View {
     // MARK: Sections
 
     private var unitCard: some View {
-        DeltiqSection(String(localized: "calc.plate.unit.label", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.plate.unit.label", bundle: .module).uppercased(with: .current)) {
             DeltiqSegmentedPicker(
                 options: [
                     DeltiqSegmentedOption("kg", label: "kg"),
@@ -69,7 +69,7 @@ public struct PlateCalculatorView: View {
     }
 
     private var inputsCard: some View {
-        DeltiqSection(String(localized: "calc.plate.section.input", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.plate.section.input", bundle: .module).uppercased(with: .current)) {
             // Cap 2026-05-21: hartes Maximum auf `unit.maxTarget` (500 kg / 1100 lbs) bzw.
             // `unit.maxBar` (30 kg / 65 lbs) - selbes Pattern wie in SetRow.weightInput -
             // sofortiges Snap auf den Max-Wert verhindert utopische Eingaben (Vertipper,
@@ -105,7 +105,7 @@ public struct PlateCalculatorView: View {
     }
 
     private var resultsCard: some View {
-        DeltiqSection(String(localized: "calc.plate.section.results", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.plate.section.results", bundle: .module).uppercased(with: .current)) {
             if plates.isEmpty {
                 Text(emptyResultHint)
                     .font(.system(size: 13))
@@ -136,7 +136,7 @@ public struct PlateCalculatorView: View {
     }
 
     private var inventoryCard: some View {
-        DeltiqSection(String(localized: "calc.plate.section.inventory", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.plate.section.inventory", bundle: .module).uppercased(with: .current)) {
             ForEach(unit.availablePlates, id: \.self) { plate in
                 inventoryRow(for: plate)
             }
@@ -189,7 +189,7 @@ public struct PlateCalculatorView: View {
 
     private func resultMetric(_ label: String, value: String, highlight: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label.uppercased())
+            Text(label.uppercased(with: .current))
                 .font(.system(size: 11, weight: .heavy))
                 .tracking(0.5)
                 .foregroundStyle(Color.Deltiq.textTertiary)

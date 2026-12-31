@@ -559,7 +559,11 @@ public struct DeltiqHeader: View {
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
+                        // 44 pt tap target; the padding below keeps the 32 pt footprint (Review UI2-25).
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .padding(-6)
                 .accessibilityLabel(isModal
                     ? Text("common.close", bundle: .module)
                     : Text("common.back", bundle: .module))
@@ -593,11 +597,13 @@ public struct DeltiqHeader: View {
                     } label: {
                         headerActionIcon(headerAction)
                     }
+                    .padding(-6)
                     .conditionalAccessibilityLabel(headerAction.accessibilityLabel)
                 } else if let action = headerAction.action {
                     Button(action: action) {
                         headerActionIcon(headerAction)
                     }
+                    .padding(-6)
                     .disabled(headerAction.isDisabled)
                     .conditionalAccessibilityLabel(headerAction.accessibilityLabel)
                 }
@@ -614,6 +620,8 @@ public struct DeltiqHeader: View {
             .frame(width: 32, height: 32)
             .background(headerAction.isHighlighted ? Color.deltiqOrange.opacity(0.16) : Color.Deltiq.fill)
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 }
 
@@ -793,6 +801,7 @@ public struct DeltiqSection<Content: View>: View {
                         .padding(.horizontal, 14)
                         .padding(.top, 14)
                         .padding(.bottom, 8)
+                        .accessibilityAddTraits(.isHeader)
                     Rectangle()
                         .fill(Color.Deltiq.divider)
                         .frame(height: 1)
@@ -1311,7 +1320,7 @@ func hintRow(_ text: String) -> some View {
 }
 
 func sectionHeader(_ text: String) -> some View {
-    Text(text.uppercased())
+    Text(text.uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)
@@ -1319,7 +1328,7 @@ func sectionHeader(_ text: String) -> some View {
 }
 
 func sectionHeaderForKey(_ key: String) -> some View {
-    Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased())
+    Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
         .foregroundStyle(Color.deltiqOrange)

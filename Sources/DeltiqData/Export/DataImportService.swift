@@ -1289,6 +1289,9 @@ public enum DataImportService {
         var dupSet = Set<String>()
         for m in existing {
             dupSet.insert(Self.measurementKey(date: m.date, weightKg: m.weightKg))
+            // Der Export schneidet auf zwei Stellen ab, ein in lbs getippter Wert liegt genauer im Bestand
+            // (155 lbs = 70.30676 kg). Auch die abgeschnittene Fassung gilt als dieselbe Messung.
+            dupSet.insert(Self.measurementKey(date: m.date, weightKg: m.weightKg.truncated(to: 2)))
         }
 
         var errors: [RowError] = []

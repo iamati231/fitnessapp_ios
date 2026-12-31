@@ -54,7 +54,7 @@ public struct DataExportView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "settings.dataExport.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -90,7 +90,7 @@ public struct DataExportView: View {
     // MARK: - Sections
 
     private var introCard: some View {
-        DeltiqSection(String(localized: "settings.dataExport.intro.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.dataExport.intro.header", bundle: .module).uppercased(with: .current)) {
             Text("settings.dataExport.intro.body", bundle: .module)
                 .font(.callout)
                 .foregroundStyle(Color.Deltiq.textSecondary)
@@ -102,7 +102,7 @@ public struct DataExportView: View {
     }
 
     private var contentsCard: some View {
-        DeltiqSection(String(localized: "settings.dataExport.contents.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.dataExport.contents.header", bundle: .module).uppercased(with: .current)) {
             VStack(alignment: .leading, spacing: 6) {
                 bullet("settings.dataExport.contents.profile")
                 bullet("settings.dataExport.contents.measurements")
@@ -163,7 +163,7 @@ public struct DataExportView: View {
                 .padding(.vertical, 12)
             }
         case .finished(let bundle):
-            DeltiqSection(String(localized: "settings.dataExport.finished.header", bundle: .module).uppercased()) {
+            DeltiqSection(String(localized: "settings.dataExport.finished.header", bundle: .module).uppercased(with: .current)) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(String(format: String(localized: "settings.dataExport.finished.summary", bundle: .module), bundle.totalRows))
                         .font(.callout)

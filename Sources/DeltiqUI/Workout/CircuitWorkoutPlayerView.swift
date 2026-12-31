@@ -246,7 +246,7 @@ struct CircuitPlayerView: View {
         // zuletzt ABGESCHLOSSENE Runde - beides liest sich als "wo stehe
         // ich gerade", nicht als off-by-one-Fehler.
         let displayedRound = restEndDate != nil ? roundsCompleted : min(roundsCompleted + 1, totalRounds)
-        return String(format: String(localized: "timedWorkout.circuit.roundContext", bundle: .module), displayedRound, totalRounds).uppercased()
+        return String(format: String(localized: "timedWorkout.circuit.roundContext", bundle: .module), displayedRound, totalRounds).uppercased(with: .current)
     }
 
     var body: some View {
@@ -260,7 +260,7 @@ struct CircuitPlayerView: View {
     private var validBody: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: pillLabel.uppercased(),
+                eyebrow: pillLabel.uppercased(with: .current),
                 title: session.displayDayName,
                 onBack: { dismiss() },
                 actions: [sessionMenuAction]

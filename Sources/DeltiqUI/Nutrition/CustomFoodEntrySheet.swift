@@ -137,7 +137,7 @@ struct CustomFoodEntrySheet: View {
         NavigationStack {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                 title: String(localized: "nutrition.customFood.title", bundle: .module),
                 onBack: { isDirty ? (showingDiscardConfirm = true) : onCancel() },
                 actions: [DeltiqHeaderAction(systemImage: "checkmark", isDisabled: !draft.isValid || isSaving, accessibilityLabel: String(localized: "common.save", bundle: .module)) { save() }],

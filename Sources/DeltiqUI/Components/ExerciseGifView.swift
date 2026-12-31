@@ -13,7 +13,13 @@ public struct ExerciseGifView: View {
     private let animated: Bool
     private let cornerRadius: CGFloat
     private let contentMode: ContentMode
+    private let playsWithReducedMotion: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// `playsWithReducedMotion`: nur wo der User die Animation selbst angefordert hat. Sonst zeigt "Bewegung
+    /// reduzieren" das erste Bild (Review UI2-11).
+    ///
     /// `contentMode` default `.fill` erhaelt das Verhalten der beiden
     /// bestehenden Aufrufer (`ExerciseLibraryView`-Thumbnail,
     /// `ExerciseLibraryEditorSheet`-Detail) unveraendert — nur der neue
@@ -24,13 +30,15 @@ public struct ExerciseGifView: View {
         displayName: String,
         animated: Bool = true,
         cornerRadius: CGFloat = Deltiq.Radius.input,
-        contentMode: ContentMode = .fill
+        contentMode: ContentMode = .fill,
+        playsWithReducedMotion: Bool = false
     ) {
         self.exerciseName = exerciseName
         self.displayName = displayName
         self.animated = animated
         self.cornerRadius = cornerRadius
         self.contentMode = contentMode
+        self.playsWithReducedMotion = playsWithReducedMotion
     }
 
     private var gifURL: URL? {
@@ -51,7 +59,7 @@ public struct ExerciseGifView: View {
     private var content: some View {
         if let gifURL {
             #if canImport(UIKit)
-            if animated {
+            if animated && (playsWithReducedMotion || !reduceMotion) {
                 GifImageView(url: gifURL, contentMode: contentMode == .fit ? .scaleAspectFit : .scaleAspectFill)
             } else {
                 StaticGifFrameView(url: gifURL, contentMode: contentMode, placeholder: placeholder)
@@ -134,7 +142,7 @@ struct GifImageView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UIImageView {
-        let imageView = UIImageView()
+        let imageView = LoopingImageView(frame: .zero)
         imageView.contentMode = contentMode
         imageView.clipsToBounds = true
         // UIImageView würde sonst SwiftUI-onTapGesture-Aufrufer blockieren
@@ -185,6 +193,29 @@ struct GifImageView: UIViewRepresentable {
     static func dismantleUIView(_ uiView: UIImageView, coordinator: Coordinator) {
         uiView.stopAnimating()
         uiView.animationImages = nil
+    }
+}
+
+/// Starts the loop again after the app or a covered screen comes back: `UIImageView` can drop it there (Review UI2-18).
+private final class LoopingImageView: UIImageView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        resume()
+    }
+
+    @objc private func resume() {
+        guard window != nil, animationImages != nil else { return }
+        startAnimating()
     }
 }
 #endif

@@ -84,7 +84,7 @@ struct TrainingLocationEquipmentEditorView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                     title: String(localized: "profile.trainingLocation.title", bundle: .module),
                     onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                     actions: [
@@ -379,7 +379,7 @@ struct TrainingLocationEquipmentEditorView: View {
     }
 
     private var locationSection: some View {
-        DeltiqSection(String(localized: "onboarding.field.environment", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "onboarding.field.environment", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(label: String(localized: "onboarding.field.environment", bundle: .module), showsDivider: false) {
                 Picker(selection: $draftEnvironment) {
                     Text("environment.gym", bundle: .module).tag(EnvironmentType.gym)
@@ -395,7 +395,7 @@ struct TrainingLocationEquipmentEditorView: View {
     }
 
     private var equipmentSection: some View {
-        DeltiqSection(String(localized: "profile.equipment.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.equipment.header", bundle: .module).uppercased(with: .current)) {
             hintRow(equipmentStatusText)
             EquipmentProfileEditor(equipmentProfile: Binding(
                 get: { draftEquipmentProfile },

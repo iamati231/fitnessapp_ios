@@ -66,7 +66,7 @@ struct BodyDataEditorView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                     title: String(localized: "profile.bodyData.title", bundle: .module),
                     onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                     actions: [
@@ -134,7 +134,7 @@ struct BodyDataEditorView: View {
     }
 
     private var heightSection: some View {
-        DeltiqSection(String(localized: "profile.section.body", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.section.body", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(label: heightFieldLabel, showsDivider: false) {
                 TextField(
                     heightFieldLabel,
@@ -152,7 +152,7 @@ struct BodyDataEditorView: View {
 
     @ViewBuilder
     private var weightSection: some View {
-        DeltiqSection(String(localized: "profile.bodyData.weight.header", bundle: .module).uppercased(), accentEdge: true) {
+        DeltiqSection(String(localized: "profile.bodyData.weight.header", bundle: .module).uppercased(with: .current), accentEdge: true) {
             DeltiqControlRow(label: weightFieldLabel, showsDivider: false) {
                 TextField(
                     weightFieldLabel,
@@ -186,7 +186,7 @@ struct BodyDataEditorView: View {
     }
 
     private var goalSection: some View {
-        DeltiqSection(String(localized: "onboarding.section.goals", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "onboarding.section.goals", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(label: goalWeightFieldLabel, showsDivider: false) {
                 let unit = WeightUnit(rawSetting: weightUnitRaw)
                 let displayValue = Binding<Double?>(

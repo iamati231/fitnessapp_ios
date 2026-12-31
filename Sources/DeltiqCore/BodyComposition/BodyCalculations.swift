@@ -9,6 +9,9 @@ import Foundation
 /// algorithm semantics are byte-identical so parity tests against Android values pass.
 public enum BodyCalculations {
 
+    /// Body weights the forms accept (onboarding and measurement form).
+    public static let plausibleWeightKg: ClosedRange<Double> = 20...400
+
     // MARK: BMI
 
     public static func bmi(weightKg: Double, heightCm: Double) -> Double {
@@ -239,7 +242,42 @@ public enum BodyCalculations {
         )
     }
 
+    // MARK: Current body fat
+
+    /// Der Koerperfett-Wert fuer den "aktuellen Messstand" (Review UI1-09), aus den gespeicherten Feldern, juengste
+    /// Messung zuerst. Gemessen (gewaehlt, sonst Navy) geht vor geschaetzt, auch wenn es aelter ist - wie der
+    /// Rueckfall der Dashboard-Kachel. Eine Schaetzung gilt nur, wenn sie von der neuesten Messung stammt.
+    public static func currentBodyFat(
+        newestFirst: [(date: Date, selected: Double?, navy: Double?, deurenberg: Double?)]
+    ) -> BodyFatReading? {
+        for measurement in newestFirst {
+            if let value = measurement.selected {
+                return BodyFatReading(percent: value, source: .selected, date: measurement.date)
+            }
+            if let value = measurement.navy {
+                return BodyFatReading(percent: value, source: .navy, date: measurement.date)
+            }
+        }
+        guard let latest = newestFirst.first, let value = latest.deurenberg else { return nil }
+        return BodyFatReading(percent: value, source: .deurenberg, date: latest.date)
+    }
+
     // MARK: Internals
 
     private static func cmToInches(_ cm: Double) -> Double { cm / 2.54 }
+}
+
+/// Where a body-fat value comes from: chosen/imported, Navy circumferences or the BMI estimate.
+public enum BodyFatSource: Equatable, Sendable { case selected, navy, deurenberg }
+
+public struct BodyFatReading: Equatable, Sendable {
+    public let percent: Double
+    public let source: BodyFatSource
+    public let date: Date
+
+    public init(percent: Double, source: BodyFatSource, date: Date) {
+        self.percent = percent
+        self.source = source
+        self.date = date
+    }
 }

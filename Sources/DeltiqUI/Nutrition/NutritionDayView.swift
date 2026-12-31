@@ -104,7 +104,7 @@ public struct NutritionDayView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                 title: String(localized: "nutrition.day.title", bundle: .module),
                 onBack: isTabRoot ? nil : { dismiss() },
                 actions: [
@@ -293,7 +293,7 @@ public struct NutritionDayView: View {
         let total = dailyTotal
         return DeltiqCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "nutrition.day.total.label", bundle: .module).uppercased())
+                Text(String(localized: "nutrition.day.total.label", bundle: .module).uppercased(with: .current))
                     // HIG-Fix (apple-design-Skill-Audit): 10pt lag 1pt unter
                     // Apples iOS-Minimum von 11pt (typography.md).
                     .font(.system(size: 11, weight: .heavy))
@@ -339,7 +339,7 @@ public struct NutritionDayView: View {
         let total = dailyTotal
         let rows = goalRows(profile, total: total)
         if !rows.isEmpty {
-            DeltiqSection(String(localized: "nutrition.goals.title", bundle: .module).uppercased()) {
+            DeltiqSection(String(localized: "nutrition.goals.title", bundle: .module).uppercased(with: .current)) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     goalProgressRow(row, showsDivider: index < rows.count - 1)
                 }
@@ -399,7 +399,7 @@ public struct NutritionDayView: View {
     /// nothing but the (already-visible, because `showsInsightSection` is
     /// already true) section header, never an invented number.
     private var insightSection: some View {
-        DeltiqSection(String(localized: "nutrition.day.insight.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "nutrition.day.insight.header", bundle: .module).uppercased(with: .current)) {
             VStack(alignment: .leading, spacing: 6) {
                 if isGeneratingInsight && insightText == nil {
                     ProgressView()
@@ -447,7 +447,7 @@ public struct NutritionDayView: View {
     }
 
     private func mealTypeSection(_ type: MealType, meals: [MealEntry]) -> some View {
-        DeltiqSection(String(localized: String.LocalizationValue(type.localizationKey), bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: String.LocalizationValue(type.localizationKey), bundle: .module).uppercased(with: .current)) {
             ForEach(Array(meals.enumerated()), id: \.element.persistentModelID) { index, meal in
                 mealEntryRow(meal, showsDivider: index < meals.count - 1)
             }

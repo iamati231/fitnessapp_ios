@@ -802,7 +802,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personal Record!"
+            "value": "Kişisel Rekor!"
           }
         }
       }
@@ -894,7 +894,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "View in Trophy Room"
+            "value": "Kupa Odası'nda görüntüle"
           }
         }
       }
@@ -8147,22 +8147,22 @@
     "chart.axis.volume": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume (kg)"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volumen (kg)"
+            "value": "Volumen (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume (%@)"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hacim (kg)"
+            "value": "Hacim (%@)"
           }
         }
       }
@@ -8186,6 +8186,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hafta"
+          }
+        }
+      }
+    },
+    "chart.axis.weight": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ağırlık (%@)"
           }
         }
       }
@@ -9208,7 +9231,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every rep is a vote for the person you want to become. ðŸ—³ï¸"
+            "value": "Every rep is a vote for the person you want to become. 🗳️"
           }
         },
         "de": {
@@ -12980,13 +13003,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strong endurance work yesterday! Your heart thanks you. ðŸƒ"
+            "value": "Strong endurance work yesterday! Your heart thanks you. 🏃"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starke Ausdauer-Arbeit gestern! Dein Herz dankt es dir. ðŸƒ"
+            "value": "Starke Ausdauer-Arbeit gestern! Dein Herz dankt es dir. 🏃"
           }
         },
         "tr": {
@@ -13946,7 +13969,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NEW RECORD: your strongest training week of all time! That's what real work looks like. ðŸ†"
+            "value": "NEW RECORD: your strongest training week of all time! That's what real work looks like. 🏆"
           }
         },
         "de": {
@@ -15366,6 +15389,98 @@
         }
       }
     },
+    "dashboard.calendar.a11y.nextMonth": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster Monat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki ay"
+          }
+        }
+      }
+    },
+    "dashboard.calendar.a11y.previousMonth": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriger Monat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki ay"
+          }
+        }
+      }
+    },
+    "dashboard.calendar.a11y.today": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bugün"
+          }
+        }
+      }
+    },
+    "dashboard.calendar.a11y.trained": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trainiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trained"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "antrenman yapıldı"
+          }
+        }
+      }
+    },
     "dashboard.calendar.streakFormat": {
       "extractionState": "manual",
       "localizations": {
@@ -16378,7 +16493,30 @@
         }
       }
     },
-    "dashboard.history.countOnly": {
+    "dashboard.history.countOnly.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Training"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld workout"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld antrenman"
+          }
+        }
+      }
+    },
+    "dashboard.history.countOnly.other": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -16401,7 +16539,30 @@
         }
       }
     },
-    "dashboard.history.countWithLast": {
+    "dashboard.history.countWithLast.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Training • zuletzt %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld workout • last %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld antrenman • %2$@"
+          }
+        }
+      }
+    },
+    "dashboard.history.countWithLast.other": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -16419,7 +16580,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld antrenman • son %2$@"
+            "value": "%1$lld antrenman • %2$@"
           }
         }
       }
@@ -17551,25 +17712,48 @@
         }
       }
     },
-    "dashboard.volumeChart.legend": {
+    "dashboard.volumeChart.emptyRange.description": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg per week"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg pro Woche"
+            "value": "In diesem Zeitraum gibt es keine Kraftsätze."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no strength sets in this period."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "haftada kg"
+            "value": "Bu dönemde kuvvet seti yok."
+          }
+        }
+      }
+    },
+    "dashboard.volumeChart.legend": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Woche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per week"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "haftada %@"
           }
         }
       }
@@ -20345,7 +20529,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cardio / Run"
+            "value": "Cardio / Laufen"
           }
         },
         "tr": {
@@ -35794,19 +35978,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bizeps %@ cm"
+            "value": "Bizeps %@ %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Biceps %@ cm"
+            "value": "Biceps %@ %@"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pazı %@ cm"
+            "value": "Pazı %@ %@"
           }
         }
       }
@@ -35935,6 +36119,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "measurement.history.showAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anzeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü göster"
           }
         }
       }
@@ -36763,6 +36970,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ağırlık"
+          }
+        }
+      }
+    },
+    "measurement.validation.weightRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte ein Gewicht zwischen %lld und %lld %@ eingeben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a weight between %lld and %lld %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ile %lld %@ arasında bir ağırlık gir."
           }
         }
       }
@@ -47197,7 +47427,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log your weekly measurements ðŸ“"
+            "value": "Log your weekly measurements 📏"
           }
         },
         "tr": {
@@ -58202,29 +58432,6 @@
         }
       }
     },
-    "pr.volumeSuffix": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg-Vol"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg-vol"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kg-hac"
-          }
-        }
-      }
-    },
     "pr.volume": {
       "extractionState": "manual",
       "localizations": {
@@ -61625,6 +61832,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni Ölçüm Ekle"
+          }
+        }
+      }
+    },
+    "progress.current.bodyFat.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körperfett"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body Fat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vücut yağı"
           }
         }
       }
@@ -67302,7 +67532,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "+%lld / skip %lld"
+            "value": "+%lld / übersprungen %lld"
           }
         },
         "tr": {
@@ -73977,7 +74207,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nefes almak icin molayi kullan - sure dolunca bir sonraki tur otomatik baslar."
+            "value": "Nefes almak için molayı kullan - süre dolunca bir sonraki tur otomatik başlar."
           }
         }
       }
@@ -75459,52 +75689,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saniye"
-          }
-        }
-      }
-    },
-    "trophy.axis.volume": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volumen (kg)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume (kg)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hacim (kg)"
-          }
-        }
-      }
-    },
-    "trophy.axis.weight": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewicht (kg)"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weight (kg)"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ağırlık (kg)"
           }
         }
       }
@@ -81610,7 +81794,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alt vüut ve kalça"
+            "value": "Alt vücut ve kalça"
           }
         }
       }

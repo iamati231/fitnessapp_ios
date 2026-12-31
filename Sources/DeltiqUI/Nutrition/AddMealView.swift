@@ -155,7 +155,7 @@ public struct AddMealView: View {
     public var body: some View {
         VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                     title: String(localized: editingMeal == nil ? "nutrition.addMeal.title" : "nutrition.editMeal.title", bundle: .module),
                     onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                     actions: [

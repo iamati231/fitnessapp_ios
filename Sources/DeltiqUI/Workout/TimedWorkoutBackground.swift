@@ -57,6 +57,8 @@ final class TimedWorkoutBackground {
     private var lastSent: TimedLiveContent?
     /// Review TR1-09: stoppt das stille Audio nach einer langen Pause.
     private var pauseStop: Task<Void, Never>?
+    /// Letzter Aufruf an die Mitteilungen - siehe `queueSignalCall`.
+    private var signalCall: Task<Void, Never>?
     /// Darf fuer den laufenden Lauf Hintergrund-Audio laufen (Schalter + Ton an)?
     private var audioWanted = false
 
@@ -85,10 +87,10 @@ final class TimedWorkoutBackground {
             // starten" auf dem Dashboard): Der Abgang des alten Players kommt dann mit
             // veraltetem Token an und raeumt sie nicht ab. Der neue Lauf plant seine
             // Signale erst nach dem Vorlauf - ein Cancel hier konkurriert mit nichts.
-            Task { await ReminderScheduler.cancelEMOMSignals() }
+            queueSignalCall { await ReminderScheduler.cancelEMOMSignals() }
         }
         if Self.usesTimerSignals(run?.format) {
-            Task { await ReminderScheduler.cancelTimerSignals() }
+            queueSignalCall { await ReminderScheduler.cancelTimerSignals() }
         }
         run = nil
         lastSent = nil
@@ -119,11 +121,11 @@ final class TimedWorkoutBackground {
             // Wie in `beginPreroll`. Ein neuer EMOM plant seine Signale selbst (ein
             // Cancel hier konkurrierte mit dessen Planung, denn die Kennungen sind je
             // Minute fest).
-            Task { await ReminderScheduler.cancelEMOMSignals() }
+            queueSignalCall { await ReminderScheduler.cancelEMOMSignals() }
         }
         if replacedSignals, !Self.usesTimerSignals(format) {
             // Ein neuer Zirkel/Intervall-Lauf ersetzt die Signale selbst.
-            Task { await ReminderScheduler.cancelTimerSignals() }
+            queueSignalCall { await ReminderScheduler.cancelTimerSignals() }
         }
         lastSent = nil
         audioWanted = soundEnabled && Self.audioPreferenceEnabled()
@@ -161,10 +163,10 @@ final class TimedWorkoutBackground {
                     // Das Audio sprang erst nach dem Start an (z.B. Anruf beendet): Die
                     // als Rueckfall geplanten EMOM-Benachrichtigungen klaengen jetzt
                     // zusaetzlich zu den Toenen der App.
-                    Task { await ReminderScheduler.cancelEMOMSignals() }
+                    queueSignalCall { await ReminderScheduler.cancelEMOMSignals() }
                 }
                 if !wasRunning, audio.isRunning, Self.usesTimerSignals(run.format) {
-                    Task { await ReminderScheduler.cancelTimerSignals() }
+                    queueSignalCall { await ReminderScheduler.cancelTimerSignals() }
                 }
             } else {
                 // Nichts, was ein Ton ankuendigen muesste (Ende erreicht, Auf Zeit ohne
@@ -200,7 +202,8 @@ final class TimedWorkoutBackground {
     private func planPauseStop(pausedSince: Date?, token: Int) {
         pauseStop?.cancel()
         pauseStop = nil
-        guard let pausedSince, audio.isRunning else { return }
+        // Auch ohne laufendes Audio: nach einer Unterbrechung startet es sonst wieder und laeuft ohne Grenze.
+        guard let pausedSince, audioWanted else { return }
         let secondsLeft = PlayerTiming.pausedAudioSecondsLeft(pausedSince: pausedSince)
         pauseStop = Task { [self] in
             try? await Task.sleep(for: .seconds(secondsLeft))
@@ -214,7 +217,17 @@ final class TimedWorkoutBackground {
     func planFallbackSignals(_ signals: [ReminderScheduler.TimerSignal], token: Int) {
         guard token == activeToken else { return }
         let needed = audio.isRunning ? [] : signals
-        Task { await ReminderScheduler.scheduleTimerSignals(needed) }
+        queueSignalCall { await ReminderScheduler.scheduleTimerSignals(needed) }
+    }
+
+    /// Planen und Abraeumen in der Reihenfolge der Aufrufe: Freie Tasks koennen sich ueberholen, und ein zu
+    /// spaet ankommendes "leer" naehme alle noch ausstehenden Mitteilungen mit.
+    private func queueSignalCall(_ call: @escaping @Sendable @MainActor () async -> Void) {
+        let previous = signalCall
+        signalCall = Task {
+            await previous?.value
+            await call()
+        }
     }
 
     private static func usesTimerSignals(_ format: WorkoutTimeFormat?) -> Bool {
@@ -231,6 +244,15 @@ final class TimedWorkoutBackground {
     /// loeschen") - dort ist kein Player mehr da, der `end` riefe.
     func endAll() {
         tearDown()
+        cancelOrphanedSignals()
+    }
+
+    /// Review TR1-04: Nach einem beendeten Prozess raeumt kein Lauf dessen geplante Mitteilungen ab. Wird sein
+    /// Training ausserhalb des Players verworfen oder abgeschlossen, geschieht es hier.
+    func cancelOrphanedSignals() {
+        guard activeToken == nil else { return }
+        queueSignalCall { await ReminderScheduler.cancelTimerSignals() }
+        queueSignalCall { await ReminderScheduler.cancelEMOMSignals() }
     }
 
     private func tearDown() {
@@ -248,10 +270,10 @@ final class TimedWorkoutBackground {
             // Die als Rueckfall geplanten EMOM-Benachrichtigungen gehoeren zum Lauf.
             // Hier statt im Player: Das Token schuetzt einen neueren Lauf davor, dass
             // der Abgang eines alten Players dessen frisch geplante Signale loescht.
-            Task { await ReminderScheduler.cancelEMOMSignals() }
+            queueSignalCall { await ReminderScheduler.cancelEMOMSignals() }
         }
         if usedSignals {
-            Task { await ReminderScheduler.cancelTimerSignals() }
+            queueSignalCall { await ReminderScheduler.cancelTimerSignals() }
         }
     }
 

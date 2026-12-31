@@ -27,7 +27,7 @@ public struct CalculatorsView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "calc.index.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -37,7 +37,7 @@ public struct CalculatorsView: View {
                     DeltiqContextItem(
                         String(
                             format: String(localized: "calc.index.unitContext", bundle: .module),
-                            weightUnitRaw.uppercased()
+                            weightUnitRaw.uppercased(with: .current)
                         ),
                         style: .neutral
                     )

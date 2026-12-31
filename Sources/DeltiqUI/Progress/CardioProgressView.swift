@@ -10,6 +10,11 @@ private func loc(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
 
+/// Text fuer ein Tempo, das schon in der angezeigten Einheit vorliegt (min/km oder min/mi).
+private func paceLabel(_ value: Double, unit: String) -> String {
+    "\(PaceCalculator.truncatedClock(value)) /\(unit)"
+}
+
 /// Zeigt wöchentliche Laufdistanz, Pace-Trend und Überblickszahlen für
 /// Cardio-Einheiten, gefiltert nach Periode (4W/12W/1J/Gesamt).
 /// Berechnungslogik in `DeltiqCore.CardioProgressCalculator`.
@@ -25,7 +30,6 @@ public struct CardioProgressView: View {
 
     @State private var period: CardioProgressCalculator.Period = .twelveWeeks
     @State private var selectedPaceDate: Date?
-    @State private var paceDragIsHorizontal: Bool?
 
     public init() {}
 
@@ -151,7 +155,7 @@ public struct CardioProgressView: View {
     // MARK: - Overview section
 
     private func overviewSection(_ stats: CardioProgressCalculator.OverviewStats) -> some View {
-        DeltiqSection(loc("cardio.progress.section.overview").uppercased()) {
+        DeltiqSection(loc("cardio.progress.section.overview").uppercased(with: .current)) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 statCell(value: "\(stats.sessionCount)",
                          label: loc("strength.progress.overview.sessions"))
@@ -187,7 +191,7 @@ public struct CardioProgressView: View {
     // MARK: - Distance chart
 
     private func distanceChartSection(_ points: [CardioVolumeOverTimePoint]) -> some View {
-        DeltiqSection(loc("cardio.progress.chart.distance.title").uppercased()) {
+        DeltiqSection(loc("cardio.progress.chart.distance.title").uppercased(with: .current)) {
             Chart {
                 ForEach(points) { point in
                     BarMark(
@@ -222,6 +226,38 @@ public struct CardioProgressView: View {
     // MARK: - Pace chart
 
     private func paceChartSection(_ points: [CardioVolumeOverTimePoint]) -> some View {
+        CardioPaceChart(points: points, distanceUnit: distanceUnit, paceFactor: paceFactor,
+                        selectedPaceDate: $selectedPaceDate)
+    }
+
+    // MARK: - Helpers
+
+    private func formattedDistance(_ km: Double) -> String {
+        // Review UI1-18: abgeschnitten und mit dem Dezimaltrennzeichen der Sprache.
+        let v = km * distanceFactor
+        let number = v >= 100 ? v.truncated(to: 0).formattedNoDecimals : v.truncated(to: 1).formattedOneDecimal
+        return "\(number) \(distanceUnit)"
+    }
+
+    /// Format a canonical min/km value, converting to the current unit.
+    private func formattedPace(_ minPerKm: Double) -> String {
+        paceLabel(minPerKm * paceFactor, unit: distanceUnit)
+    }
+}
+
+// MARK: - Pace chart
+
+/// Review UI1-14: die Auswahl wird nur hier gelesen. Ein Ziehen baut damit nur das Diagramm neu auf, nicht den
+/// ganzen Bildschirm, der alle Trainings auswertet.
+@available(iOS 17.0, macOS 14.0, *)
+private struct CardioPaceChart: View {
+    let points: [CardioVolumeOverTimePoint]
+    let distanceUnit: String
+    let paceFactor: Double
+    @Binding var selectedPaceDate: Date?
+    @State private var paceDragIsHorizontal: Bool?
+
+    var body: some View {
         let pacePoints = points.filter { $0.averagePaceMinutesPerKm != nil }
         // Gesucht wird in der Wochenmitte, wo der Punkt steht — sonst waehlt ein
         // Tipp rechts daneben die Folgewoche.
@@ -231,7 +267,7 @@ public struct CardioProgressView: View {
                     < ChartDaySelection.distanceToMidWeek(from: $1.weekStart, to: sel)
             })
         }
-        return DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased()) {
+        return DeltiqSection(loc("cardio.progress.chart.pace.title").uppercased(with: .current)) {
             Chart {
                 ForEach(points) { point in
                     if let pace = point.averagePaceMinutesPerKm {
@@ -263,7 +299,7 @@ public struct CardioProgressView: View {
                                             p.weekStart.formatted(date: .long, time: .omitted)))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
-                                Text(formattedPace(pace))
+                                Text(paceLabel(pace * paceFactor, unit: distanceUnit))
                                     .font(.caption.weight(.semibold))
                             }
                             .padding(.horizontal, 6)
@@ -285,7 +321,7 @@ public struct CardioProgressView: View {
                     AxisGridLine()
                     if let d = v.as(Double.self) {
                         // d is already in the display unit (pace * paceFactor); do NOT convert again.
-                        AxisValueLabel(formatPaceLabel(d))
+                        AxisValueLabel(paceLabel(d, unit: distanceUnit))
                     }
                 }
             }
@@ -314,26 +350,6 @@ public struct CardioProgressView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
         }
-    }
-
-    // MARK: - Helpers
-
-    private func formattedDistance(_ km: Double) -> String {
-        let v = km * distanceFactor
-        return v >= 100
-            ? String(format: "%.0f %@", v, distanceUnit)
-            : String(format: "%.1f %@", v, distanceUnit)
-    }
-
-    /// Format a canonical min/km value, converting to the current unit.
-    private func formattedPace(_ minPerKm: Double) -> String {
-        formatPaceLabel(minPerKm * paceFactor)
-    }
-
-    /// Format a value that is already in the current pace unit (min/km or min/mi).
-    /// Used for Y-axis labels whose values come from chart data already multiplied by paceFactor.
-    private func formatPaceLabel(_ val: Double) -> String {
-        "\(PaceCalculator.truncatedClock(val)) /\(distanceUnit)"
     }
 }
 

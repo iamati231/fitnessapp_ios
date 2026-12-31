@@ -21,7 +21,7 @@ struct OnlineFoodLookupCreditsView: View {
     var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "settings.credits.onlineFoodLookup.title", bundle: .module),
                 onBack: { dismiss() }
             )

@@ -74,7 +74,7 @@ struct NewCustomExerciseSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                     title: String(localized: "customExercise.title", bundle: .module),
                     onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                     actions: [

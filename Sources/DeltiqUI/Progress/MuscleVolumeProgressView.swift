@@ -184,7 +184,7 @@ public struct MuscleVolumeProgressView: View {
     // MARK: - Overview
 
     private func overviewSection(_ stats: MuscleGroupProgressCalculator.OverviewStats) -> some View {
-        DeltiqSection(loc("muscle.progress.section.overview").uppercased()) {
+        DeltiqSection(loc("muscle.progress.section.overview").uppercased(with: .current)) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 statCell(value: "\(stats.totalWorkingSets)",
                          label: loc("muscle.progress.overview.totalSets"))
@@ -224,7 +224,7 @@ public struct MuscleVolumeProgressView: View {
     // MARK: - Chart
 
     private func chartSection(_ points: [MuscleGroupProgressCalculator.WeeklyMusclePoint]) -> some View {
-        DeltiqSection(loc("muscle.progress.chart.title").uppercased()) {
+        DeltiqSection(loc("muscle.progress.chart.title").uppercased(with: .current)) {
             Chart {
                 ForEach(points) { point in
                     BarMark(
@@ -260,13 +260,14 @@ public struct MuscleVolumeProgressView: View {
     // MARK: - Muscle list
 
     private func muscleListSection(_ ranking: [(muscle: MuscleGroup, totalSets: Int)]) -> some View {
-        DeltiqSection(loc("muscle.progress.section.muscles").uppercased()) {
+        DeltiqSection(loc("muscle.progress.section.muscles").uppercased(with: .current)) {
             ForEach(Array(ranking.enumerated()), id: \.element.muscle) { index, entry in
+                let setsText = String.localizedStringWithFormat(
+                    NSLocalizedString("muscle.progress.sets.label", bundle: .module, comment: ""),
+                    entry.totalSets)
                 DeltiqRow(
                     label: String(localized: entry.muscle.localizedName),
-                    value: String.localizedStringWithFormat(
-                        loc("muscle.progress.sets.label"),
-                        entry.totalSets),
+                    value: setsText,
                     showsChevron: true,
                     showsDivider: index < ranking.count - 1,
                     action: {
@@ -274,7 +275,7 @@ public struct MuscleVolumeProgressView: View {
                         selectedMuscle = entry.muscle
                     }
                 )
-                .accessibilityLabel("\(String(localized: entry.muscle.localizedName)), \(entry.totalSets) sets")
+                .accessibilityLabel(Text(verbatim: "\(String(localized: entry.muscle.localizedName)), \(setsText)"))
             }
         }
     }

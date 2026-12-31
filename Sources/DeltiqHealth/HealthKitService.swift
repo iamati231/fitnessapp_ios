@@ -459,6 +459,30 @@ public actor HealthKitService {
         try await persist(sample)
     }
 
+    /// Removes the sample of one body value that THIS app wrote at exactly this time; entries from other apps stay.
+    /// Returns whether there was one.
+    public func deleteOwnSample(_ metric: HealthBodyMetric, at date: Date) async throws -> Bool {
+        let type = switch metric {
+        case .weight: Self.weightType
+        case .bodyFat: Self.bodyFatType
+        case .leanMass: Self.leanMassType
+        }
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(from: HKSource.default()),
+            HKQuery.predicateForSamples(
+                withStart: date.addingTimeInterval(-0.5), end: date.addingTimeInterval(0.5), options: .strictStartDate),
+        ])
+        return try await withCheckedThrowingContinuation { continuation in
+            store.deleteObjects(of: type, predicate: predicate) { _, count, error in
+                if let error, (error as? HKError)?.code != .errorNoData {
+                    continuation.resume(throwing: HealthKitError.saveFailed(reason: error.localizedDescription))
+                } else {
+                    continuation.resume(returning: count > 0)
+                }
+            }
+        }
+    }
+
     /// Writes one finished workout (strength, running, walking, cycling or
     /// generic cardio) to Apple Health with `HKWorkoutBuilder`, also for
     /// workouts in the past.

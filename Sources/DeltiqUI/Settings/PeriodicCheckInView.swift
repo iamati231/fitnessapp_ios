@@ -129,7 +129,7 @@ public struct PeriodicCheckInView: View {
                             DeltiqContextItem(
                                 loc("periodicCheckIn.lastSaved")
                                     .replacingOccurrences(of: "%@", with: lastDate.formatted(date: .abbreviated, time: .omitted))
-                                    .uppercased(),
+                                    .uppercased(with: .current),
                                 style: .neutral
                             )
                         ])

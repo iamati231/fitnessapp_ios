@@ -101,7 +101,7 @@ public struct ExerciseLibraryView: View {
         // einer potenziell langen Bibliothek).
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "library.title", bundle: .module),
                 onBack: { dismiss() },
                 actions: [
@@ -375,7 +375,7 @@ public struct ExerciseLibraryView: View {
                             .font(.system(size: 15))
                             .foregroundStyle(Color.primary)
                         if template.isCustom {
-                            DeltiqPill(String(localized: "picker.exercise.customBadge", bundle: .module).uppercased(), style: .accent)
+                            DeltiqPill(String(localized: "picker.exercise.customBadge", bundle: .module).uppercased(with: .current), style: .accent)
                         }
                     }
                     Text("\(String(localized: template.primaryMuscle.localizedName)) • \(String(localized: template.equipment.localizedName))")

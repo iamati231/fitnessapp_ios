@@ -58,6 +58,13 @@ public enum UserDataWipe {
         }
     }
 
+    /// Everything an app reset removes: the shared user data and all exercise templates, the system ones included.
+    /// Safe to run again after a failed attempt, a fetch leaves out what is already marked for deletion.
+    public static func deleteForReset(in context: ModelContext) throws {
+        try deleteSharedUserData(in: context)
+        try deleteEach(of: ExerciseTemplate.self, in: context)
+    }
+
     /// Fetcht jede Instanz von `T` und loescht sie einzeln. Oeffentlich, damit
     /// Aufrufer die Typen, die sich zwischen Reset und Replace-Import
     /// unterscheiden (aktuell: `ExerciseTemplate`), mit genau demselben,

@@ -590,7 +590,7 @@ public struct PlanBuilderView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                     title: String(localized: "planBuilder.title", bundle: .module),
                     onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                     actions: headerActions,
@@ -767,7 +767,7 @@ public struct PlanBuilderView: View {
 
                 if totalSelectedDays > 0 {
                     DeltiqContextRow([
-                        DeltiqContextItem(pluralizedCount("planBuilder.wizard.unitsCount", count: totalSelectedDays).uppercased(), style: .accent)
+                        DeltiqContextItem(pluralizedCount("planBuilder.wizard.unitsCount", count: totalSelectedDays).uppercased(with: .current), style: .accent)
                     ])
                 }
 

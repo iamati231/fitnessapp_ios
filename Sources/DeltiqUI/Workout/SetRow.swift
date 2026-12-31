@@ -521,7 +521,7 @@ struct SetRow: View {
     }
 
     private var repsCaptionText: Text {
-        Text(String(localized: "unit.reps.short", bundle: .module).uppercased())
+        Text(String(localized: "unit.reps.short", bundle: .module).uppercased(with: .current))
     }
 
     /// Eigene schmale Spalte statt Overlay auf `weightInput` (Korrektur
@@ -649,7 +649,7 @@ struct SetRow: View {
 
     private var weightPlaceholder: String {
         if exercise.swappedFromOriginal != nil, weight == nil {
-            return "→ \(weightUnitRaw.uppercased())"
+            return "→ \(weightUnitRaw.uppercased(with: .current))"
         }
         return "BW"
     }
@@ -1039,7 +1039,7 @@ struct SetRow: View {
                     .font(.system(size: 48, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(reached ? Color.deltiqOrange : .primary)
                     .contentTransition(.numericText())
-                Text("/ \(target) \(String(localized: "unit.seconds.short", bundle: .module).uppercased())")
+                Text("/ \(target) \(String(localized: "unit.seconds.short", bundle: .module).uppercased(with: .current))")
                     .deltiqLabel()
                 Spacer()
                 if reached {

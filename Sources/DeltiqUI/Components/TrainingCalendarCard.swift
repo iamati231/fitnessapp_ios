@@ -27,9 +27,16 @@ struct TrainingCalendarCard: View {
     /// Anker des angezeigten Monats (erster Tag des Monats). Default:
     /// aktueller Monat; Chevrons blättern zurück/vor, vor maximal bis
     /// zum aktuellen Monat (Zukunft hat keine Workouts).
-    @State private var displayedMonth: Date = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
+    @State private var displayedMonth: Date = TrainingCalendarCard.currentMonthStart
+    /// Review UI2-15: wer selbst auf einen anderen Monat geblaettert hat, bleibt dort.
+    @State private var hasPaged = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private var calendar: Calendar { Calendar.current }
+
+    private static var currentMonthStart: Date {
+        Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
+    }
 
     var body: some View {
         DeltiqCard {
@@ -44,13 +51,16 @@ struct TrainingCalendarCard: View {
         // Chevrons und die tappbaren Workout-Tage für VoiceOver
         // verschluckt. Die Zusammenfassung hängt am Header (s.u.).
         .accessibilityElement(children: .contain)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active && !hasPaged { displayedMonth = Self.currentMonthStart }
+        }
     }
 
     // MARK: Header
 
     private var header: some View {
         HStack {
-            Text(String(localized: "dashboard.calendar.title", bundle: .module).uppercased())
+            Text(String(localized: "dashboard.calendar.title", bundle: .module).uppercased(with: .current))
                 .font(.system(size: 11, weight: .heavy))
                 .tracking(1.5)
                 .foregroundStyle(Color.deltiqOrange)
@@ -61,7 +71,7 @@ struct TrainingCalendarCard: View {
                     String(
                         format: String(localized: "dashboard.calendar.streakFormat", bundle: .module),
                         streak
-                    ).uppercased(),
+                    ).uppercased(with: .current),
                     style: .accent
                 )
             }
@@ -86,6 +96,7 @@ struct TrainingCalendarCard: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
+            .accessibilityLabel(Text("dashboard.calendar.a11y.previousMonth", bundle: .module))
 
             Spacer()
             Text(displayedMonth.formatted(.dateTime.month(.wide).year()))
@@ -103,6 +114,7 @@ struct TrainingCalendarCard: View {
             .buttonStyle(.plain)
             .foregroundStyle(isDisplayingCurrentMonth ? .tertiary : .secondary)
             .disabled(isDisplayingCurrentMonth)
+            .accessibilityLabel(Text("dashboard.calendar.a11y.nextMonth", bundle: .module))
         }
     }
 
@@ -111,6 +123,7 @@ struct TrainingCalendarCard: View {
         withAnimation(.easeInOut(duration: 0.2)) {
             displayedMonth = shifted
         }
+        hasPaged = !calendar.isDate(shifted, equalTo: Date(), toGranularity: .month)
     }
 
     // MARK: Wochentags-Kopfzeile
@@ -204,6 +217,15 @@ struct TrainingCalendarCard: View {
                     .stroke(isToday ? Color.deltiqOrange : Color.clear, lineWidth: 1.5)
                     .frame(width: 26, height: 26)
             )
+            .accessibilityLabel(Text(verbatim: dayAccessibilityLabel(day, isWorkout: isWorkout, isToday: isToday)))
+    }
+
+    /// Review UI2-08: Datum, heute und trainiert zeigte nur die Farbe.
+    private func dayAccessibilityLabel(_ day: Date, isWorkout: Bool, isToday: Bool) -> String {
+        var parts = [day.formatted(.dateTime.day().month(.wide))]
+        if isToday { parts.append(String(localized: "dashboard.calendar.a11y.today", bundle: .module)) }
+        if isWorkout { parts.append(String(localized: "dashboard.calendar.a11y.trained", bundle: .module)) }
+        return parts.joined(separator: ", ")
     }
 
     private func dayTextColor(isWorkout: Bool, isFuture: Bool) -> Color {

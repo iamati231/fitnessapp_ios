@@ -43,7 +43,7 @@ public struct SettingsDataConnectionsView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "settings.group.dataConnections", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -80,7 +80,7 @@ public struct SettingsDataConnectionsView: View {
     // MARK: Sections
 
     private var healthKitSection: some View {
-        DeltiqSection(String(localized: "profile.section.health", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.section.health", bundle: .module).uppercased(with: .current)) {
             sectionCaption("settings.health.readGroup.header")
             healthKitStatusRow
             if healthKit.authorizationStatus == .sharingDenied {
@@ -155,7 +155,7 @@ public struct SettingsDataConnectionsView: View {
     /// (2026-10-23) als Link in `SettingsHelpInfoView` — Attribution gehoert
     /// inhaltlich zu "Hilfe & Informationen", nicht zum funktionalen Opt-in hier.
     private var onlineFoodLookupSection: some View {
-        DeltiqSection(String(localized: "settings.section.onlineFoodLookup", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.section.onlineFoodLookup", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(
                 icon: "magnifyingglass",
                 label: String(localized: "settings.foodLookup.toggle", bundle: .module),
@@ -247,7 +247,7 @@ public struct SettingsDataConnectionsView: View {
     }
 
     private var privacySection: some View {
-        DeltiqSection(String(localized: "settings.section.privacy", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.section.privacy", bundle: .module).uppercased(with: .current)) {
             NavigationLink {
                 DataExportView()
             } label: {

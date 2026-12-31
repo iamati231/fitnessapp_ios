@@ -13,10 +13,9 @@ private func loc(_ key: String.LocalizationValue) -> String {
 /// Reiner Lese-/Uebersichts-Einstieg: `MeasurementView` bleibt unveraendert
 /// das Eingabe-/Bearbeitungsformular (siehe dortige Doku) — diese View
 /// fasst nur den aktuellen Stand, die Entwicklung und die Historie
-/// zusammen und verlinkt in dasselbe Formular. Keine zweite Berechnung fuer
-/// KFA/BMI/FFMI: dieselbe `BodyCalculations.computeDerivedFields` wie
-/// `MeasurementView.derivedMetrics`, dieselbe `HistoryRow` wie dessen
-/// Messungshistorie.
+/// zusammen und verlinkt in dasselbe Formular. KFA und BMI sind die
+/// gespeicherten Werte der Messung, die Historie nutzt dieselbe `HistoryRow`
+/// wie `MeasurementView`.
 @available(iOS 17.0, macOS 14.0, *)
 public struct ProgressOverviewView: View {
 
@@ -33,6 +32,7 @@ public struct ProgressOverviewView: View {
     @State private var showingNewMeasurement = false
     @State private var selectedWeightDate: Date?
     @State private var weightDragIsHorizontal: Bool?
+    @State private var showsAllHistory = false
 
     private let eyebrowLocKey: String
 
@@ -45,7 +45,7 @@ public struct ProgressOverviewView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: NSLocalizedString(eyebrowLocKey, bundle: .module, comment: "").uppercased(),
+                eyebrow: NSLocalizedString(eyebrowLocKey, bundle: .module, comment: "").uppercased(with: .current),
                 title: String(localized: "settings.group.progress", bundle: .module),
                 onBack: { dismiss() },
                 actions: [
@@ -60,9 +60,9 @@ public struct ProgressOverviewView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if let profile = profiles.first {
+                    if profiles.first != nil {
                         if let latest = measurements.first {
-                            currentSection(profile: profile, latest: latest)
+                            currentSection(latest: latest)
                             developmentSection
                         } else {
                             DashboardEmptyState(
@@ -106,54 +106,75 @@ public struct ProgressOverviewView: View {
 
     // MARK: - A. Aktueller Messstand
 
+    /// Gespeicherte Werte, nicht neu berechnet (Review UI1-09): Alter und Groesse von heute gehoeren nicht zur
+    /// Messung. Beim Koerperfett greift die Zeile wie die Dashboard-Kachel auf die letzte gemessene zurueck.
     @ViewBuilder
-    private func currentSection(profile: UserBodyProfile, latest: BodyMeasurement) -> some View {
-        DeltiqSection(loc("progress.section.current.title").uppercased()) {
+    private func currentSection(latest: BodyMeasurement) -> some View {
+        let additional = additionalValues(latest)
+        let bodyFat = BodyCalculations.currentBodyFat(newestFirst: measurements.map {
+            (date: $0.date, selected: $0.selectedBodyFatPct, navy: $0.navyBodyFatPct,
+             deurenberg: $0.deurenbergBodyFatPct)
+        })
+        let hasDerived = latest.bmi != nil || bodyFat != nil
+        DeltiqSection(loc("progress.section.current.title").uppercased(with: .current)) {
             DeltiqControlRow(label: loc("progress.current.date.label")) {
                 valueText(latest.date.formatted(date: .abbreviated, time: .omitted))
             }
             DeltiqControlRow(
                 label: loc("progress.current.weight.label"),
-                showsDivider: hasAnyAdditionalValue(latest) || derivedMetrics(profile: profile, latest: latest) != nil
+                showsDivider: !additional.isEmpty || hasDerived
             ) {
                 valueText(formattedWeight(latest.weightKg))
             }
-            additionalValueRows(latest)
-            if let derived = derivedMetrics(profile: profile, latest: latest) {
-                metricRow(loc("measurement.derived.bmi"), value: derived.bmi)
-                if let navy = derived.navyBodyFatPct {
-                    metricRow(loc("measurement.derived.navy.label"), value: navy, suffix: " %", showsDivider: false)
-                } else {
-                    metricRow(loc("measurement.derived.deurenberg"), value: derived.deurenbergBodyFatPct, suffix: " %", showsDivider: false)
+            ForEach(Array(additional.enumerated()), id: \.offset) { idx, entry in
+                DeltiqControlRow(
+                    label: circumferenceLabel(entry.key),
+                    showsDivider: idx < additional.count - 1 || hasDerived
+                ) {
+                    valueText(formattedCm(entry.value))
                 }
             }
+            if let bmi = latest.bmi {
+                metricRow(loc("measurement.derived.bmi"), value: bmi, showsDivider: bodyFat != nil)
+            }
+            if let bodyFat {
+                DeltiqControlRow(label: bodyFatLabel(bodyFat.source), showsDivider: false) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        valueText(bodyFat.percent.truncated(to: 2).formattedTwoDecimals + " %")
+                        if bodyFat.date != latest.date {
+                            Text(bodyFat.date.formatted(date: .abbreviated, time: .omitted))
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color.Deltiq.textSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func bodyFatLabel(_ source: BodyFatSource) -> String {
+        switch source {
+        case .selected: return loc("progress.current.bodyFat.label")
+        case .navy: return loc("measurement.derived.navy.label")
+        case .deurenberg: return loc("measurement.derived.deurenberg")
         }
     }
 
     /// "Weitere zuletzt erfasste Koerperwerte, sofern vorhanden" (Ticket
     /// Abschnitt A) — nur nicht-nil Umfaenge der juengsten Messung, in
     /// derselben Reihenfolge wie `MeasurementView`s Pflicht-/Zusatzfelder.
-    private func hasAnyAdditionalValue(_ m: BodyMeasurement) -> Bool {
-        [m.neckCm, m.waistCm, m.hipCm, m.chestCm, m.thighCm, m.calfCm].contains { $0 != nil }
-    }
-
-    @ViewBuilder
-    private func additionalValueRows(_ m: BodyMeasurement) -> some View {
+    private func additionalValues(_ m: BodyMeasurement) -> [(key: String.LocalizationValue, value: Double)] {
         let rows: [(String.LocalizationValue, Double?)] = [
             ("measurement.field.neck", m.neckCm),
             ("measurement.field.waist", m.waistCm),
             ("measurement.field.hip", m.hipCm),
+            ("measurement.field.shoulder.label", m.shoulderCm),
             ("measurement.field.chest", m.chestCm),
-            ("measurement.field.thigh", m.thighCm),
+            ("measurement.field.biceps", m.combinedUpperArmCm),
+            ("measurement.field.thigh", m.combinedThighCm),
             ("measurement.field.calf", m.calfCm)
         ]
-        let present = rows.compactMap { key, value in value.map { (key, $0) } }
-        ForEach(Array(present.enumerated()), id: \.offset) { idx, entry in
-            let (key, value) = entry
-            DeltiqControlRow(label: circumferenceLabel(key), showsDivider: idx < present.count - 1) {
-                valueText(formattedCm(value))
-            }
-        }
+        return rows.compactMap { key, value in value.map { (key: key, value: $0) } }
     }
 
     // shortcut: depends on xcstrings values containing literal "(cm)"; update if key values change.
@@ -164,19 +185,6 @@ public struct ProgressOverviewView: View {
         weightUnitRaw == "lbs"
             ? loc(key).replacingOccurrences(of: "(cm)", with: "(in)")
             : loc(key)
-    }
-
-    private func derivedMetrics(profile: UserBodyProfile, latest: BodyMeasurement) -> DerivedBodyMetrics? {
-        guard latest.weightKg > 0, profile.heightCm > 0 else { return nil }
-        return BodyCalculations.computeDerivedFields(
-            weightKg: latest.weightKg,
-            heightCm: profile.heightCm,
-            ageYears: profile.ageYears,
-            profile: profile.profile,
-            neckCm: latest.neckCm,
-            waistCm: latest.waistCm,
-            hipCm: latest.hipCm
-        )
     }
 
     private func valueText(_ text: String) -> some View {
@@ -195,7 +203,7 @@ public struct ProgressOverviewView: View {
 
     private func formattedWeight(_ kg: Double) -> String {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
-        return unit.fromKg(kg).formattedWeightInput() + " \(unit.weightLabel)"
+        return unit.fromKgForDisplay(kg).formattedWeightInput() + " \(unit.weightLabel)"
     }
 
     private func formattedCm(_ cm: Double) -> String {
@@ -210,7 +218,7 @@ public struct ProgressOverviewView: View {
     /// kuenstlichen Verlaeufe aus einzelnen Messpunkten").
     @ViewBuilder
     private var developmentSection: some View {
-        DeltiqSection(loc("progress.section.development.title").uppercased()) {
+        DeltiqSection(loc("progress.section.development.title").uppercased(with: .current)) {
             if measurements.count < 2 {
                 DashboardEmptyState(
                     icon: "chart.xyaxis.line",
@@ -237,7 +245,7 @@ public struct ProgressOverviewView: View {
     private var weightChart: some View {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
         let points: [(date: Date, weight: Double)] = measurements.reversed().map { ($0.date, unit.fromKg($0.weightKg)) }
-        let seriesLabel = weightUnitRaw == "lbs" ? "Gewicht (lbs)" : "Gewicht (kg)"
+        let seriesLabel = String(format: String(localized: "chart.axis.weight", bundle: .module), unit.weightLabel)
         let selected: BodyMeasurement? = selectedWeightDate.flatMap { sel in
             measurements.min(by: { abs($0.date.timeIntervalSince(sel)) < abs($1.date.timeIntervalSince(sel)) })
         }
@@ -306,20 +314,24 @@ public struct ProgressOverviewView: View {
 
     @ViewBuilder
     private var historySection: some View {
-        DeltiqSection(loc("measurement.section.history").uppercased()) {
+        DeltiqSection(loc("measurement.section.history").uppercased(with: .current)) {
             if measurements.isEmpty {
                 DeltiqRow(label: loc("measurement.history.empty"), showsDivider: false)
             } else {
-                let recent = Array(measurements.prefix(12))
-                ForEach(Array(recent.enumerated()), id: \.element.persistentModelID) { idx, m in
-                    historyRow(m, showsDivider: idx < recent.count - 1)
+                let recent = showsAllHistory ? measurements : Array(measurements.prefix(12))
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(recent.enumerated()), id: \.element.persistentModelID) { idx, m in
+                        historyRow(m, showsDivider: idx < recent.count - 1)
+                    }
                 }
-                if measurements.count > 12 {
+                if measurements.count > recent.count {
                     hintRow(
                         String.localizedStringWithFormat(
-                            loc("measurement.history.older"),
-                            measurements.count - 12)
+                            NSLocalizedString("measurement.history.older", bundle: .module, comment: ""),
+                            measurements.count - recent.count)
                     )
+                    DeltiqRow(label: loc("measurement.history.showAll"), showsDivider: false,
+                              action: { showsAllHistory = true })
                 } else {
                     hintRow(loc("measurement.history.hint"))
                 }

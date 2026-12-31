@@ -37,7 +37,9 @@ struct ExerciseGifSheet: View {
                     displayName: displayName,
                     animated: true,
                     cornerRadius: Deltiq.Radius.card,
-                    contentMode: .fit
+                    contentMode: .fit,
+                    // Opened to watch the movement.
+                    playsWithReducedMotion: true
                 )
                 .frame(width: 260, height: 260)
                 .background(Color.white)

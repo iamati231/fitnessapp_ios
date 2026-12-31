@@ -158,7 +158,7 @@ public struct MuscleGroupDetailView: View {
     // MARK: - Chart
 
     private func chartSection(_ points: [(weekStart: Date, sets: Int)], tickDates: [Date]) -> some View {
-        DeltiqSection(loc("muscle.progress.detail.chart.title").uppercased()) {
+        DeltiqSection(loc("muscle.progress.detail.chart.title").uppercased(with: .current)) {
             Chart {
                 ForEach(points, id: \.weekStart) { point in
                     BarMark(

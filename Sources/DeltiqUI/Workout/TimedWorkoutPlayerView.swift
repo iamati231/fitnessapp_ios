@@ -848,9 +848,9 @@ private struct AMRAPPlayerView: View {
         let key = String.LocalizationValue(stringLiteral: "timedWorkout.amrap.rounds.\(suffix)")
         let roundsPart = String(localized: key, bundle: .module)
             .replacingOccurrences(of: "%lld", with: "\(roundsCompleted)")
-        guard partialReps > 0 else { return roundsPart.uppercased() }
+        guard partialReps > 0 else { return roundsPart.uppercased(with: .current) }
         let repsPart = "\(partialReps) " + String(localized: "unit.reps.short", bundle: .module)
-        return (roundsPart + " + " + repsPart).uppercased()
+        return (roundsPart + " + " + repsPart).uppercased(with: .current)
     }
 
     /// Faellt auf die erste Uebung zurueck, wenn `partialRepsExerciseID`
@@ -905,7 +905,7 @@ private struct AMRAPPlayerView: View {
                         (isFinished ? [] : [DeltiqContextItem(String(localized: pauseStart != nil ? "timedWorkout.enduranceIntervals.paused" : "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
                         DeltiqContextItem(roundsContextText, style: .accent),
                         DeltiqContextItem(
-                            String(format: String(localized: "timedWorkout.amrap.capContext", bundle: .module), (session.contentSnapshotTimeCapMinutes ?? 15)).uppercased(),
+                            String(format: String(localized: "timedWorkout.amrap.capContext", bundle: .module), (session.contentSnapshotTimeCapMinutes ?? 15)).uppercased(with: .current),
                             style: .neutral
                         )
                     ])
@@ -1687,14 +1687,14 @@ private struct EMOMPlayerView: View {
                         DeltiqContextRow(
                             (isFinished ? [] : [DeltiqContextItem(String(localized: pauseStart != nil ? "timedWorkout.enduranceIntervals.paused" : "timedWorkout.running.label", bundle: .module), style: .accent)]) + [
                             DeltiqContextItem(
-                                String(format: String(localized: "timedWorkout.emom.completedPill", bundle: .module), completedMinutes.count).uppercased(),
+                                String(format: String(localized: "timedWorkout.emom.completedPill", bundle: .module), completedMinutes.count).uppercased(with: .current),
                                 style: .accent
                             ),
                             DeltiqContextItem(
                                 String(
                                     format: String(localized: "timedWorkout.emom.minuteContext", bundle: .module),
                                     min(liveMinute, totalMinutes), totalMinutes
-                                ).uppercased(),
+                                ).uppercased(with: .current),
                                 style: .neutral
                             )
                         ])
@@ -2064,8 +2064,9 @@ private struct EMOMPlayerView: View {
             pauseOffset += Date().timeIntervalSince(start)
             pauseStart = nil
             storePause()
-            scheduleBackgroundSignals(audioRunning: TimedWorkoutBackground.shared.isAudioRunning)
+            // Erst `syncBackground()`: Startet ein angehaltenes Audio wieder, braucht es keine Mitteilungen.
             syncBackground()
+            scheduleBackgroundSignals(audioRunning: TimedWorkoutBackground.shared.isAudioRunning)
         case .skipPhase:
             break   // Kein Phasenwechsel bei EMOM - nur der Zirkel-Player kennt das.
         }
@@ -2516,7 +2517,7 @@ private struct ForTimePlayerView: View {
         let exercises = self.exercises
         return VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: pillLabel.uppercased(),
+                eyebrow: pillLabel.uppercased(with: .current),
                 title: session.displayDayName,
                 onBack: { dismiss() },
                 actions: [sessionMenuAction]
@@ -2537,7 +2538,7 @@ private struct ForTimePlayerView: View {
                             String(
                                 format: String(localized: "timedWorkout.forTime.progressContext", bundle: .module),
                                 checkedBoxes, totalBoxes
-                            ).uppercased(),
+                            ).uppercased(with: .current),
                             style: .accent
                         )
                     ])

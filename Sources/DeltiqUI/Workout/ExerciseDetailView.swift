@@ -43,7 +43,7 @@ struct ExerciseDetailView: View {
             // "Verlauf" in ExerciseLibraryView - Eyebrow zeigt den Tab
             // (Mehr), nicht die Bibliothek, siehe OFFENE-VIEWS.md.
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: displayName,
                 onBack: { dismiss() }
             )

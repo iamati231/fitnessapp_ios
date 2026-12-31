@@ -53,7 +53,7 @@ public struct DayPickerSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                     title: String(localized: "dayPicker.title", bundle: .module),
                     onBack: { isDirty ? (showingDiscardConfirm = true) : onCancel() },
                     isModal: true

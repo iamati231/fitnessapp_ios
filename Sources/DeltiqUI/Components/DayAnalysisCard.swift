@@ -202,7 +202,7 @@ public struct DayAnalysisCard: View {
             }
             Text(LocalizedStringKey(category.localizationKey), bundle: .module)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(loadColor(category))
+                .foregroundStyle(Color.primary)
                 .lineLimit(1)
                 .fixedSize()
         }

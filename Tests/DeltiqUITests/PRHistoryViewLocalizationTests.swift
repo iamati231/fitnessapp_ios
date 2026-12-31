@@ -9,7 +9,8 @@ import XCTest
 ///   3. Der komplette `detailLine`-Switch (eine Zeile pro PR-Eintrag) - jetzt
 ///      gespiegelt an `WorkoutSummaryView.detailLine` (DEL-126), die
 ///      dieselben wiederverwendbaren Keys (`pr.previousShort`,
-///      `pr.volumeSuffix`, `unit.seconds.short`, `unit.reps.short`) nutzt.
+///      `pr.volume`, `unit.seconds.short`, `unit.reps.short`, `unit.rounds.short`)
+///      nutzt.
 /// `LocalizationCatalogParityTests` validiert generisch, dass jeder
 /// referenzierte Key in allen drei Sprachen existiert - dieser Test prueft
 /// stattdessen, dass der Quelltext selbst keine der alten hartcodierten
@@ -75,7 +76,7 @@ final class PRHistoryViewLocalizationTests: XCTestCase {
         let cleaned = Self.stripLineComments(try source)
         let body = try Self.body(of: "private var detailLine: String {", in: cleaned)
 
-        for key in ["pr.previousShort", "pr.volumeSuffix", "unit.seconds.short", "unit.reps.short"] {
+        for key in ["pr.previousShort", "pr.volume", "unit.seconds.short", "unit.reps.short", "unit.rounds.short"] {
             XCTAssertTrue(body.contains("String(localized: \"\(key)\", bundle: .module)"),
                           "must reuse the same localized unit key WorkoutSummaryView.detailLine (DEL-126) already uses: \(key)")
         }

@@ -118,7 +118,7 @@ public struct ExerciseEditorView: View {
     private var validBody: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                 title: exercise.name.isEmpty
                     ? String(localized: "active.addExercise", bundle: .module)
                     : exercise.displayName,

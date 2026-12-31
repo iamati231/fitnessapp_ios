@@ -24,7 +24,7 @@ public struct WorkoutHistoryView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "history.eyebrow", bundle: .module).uppercased(),
+                eyebrow: String(localized: "history.eyebrow", bundle: .module).uppercased(with: .current),
                 title: String(localized: "dashboard.history.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -46,7 +46,7 @@ public struct WorkoutHistoryView: View {
                 // DashboardView's LazyVStack-Perf-Fix #273).
                 LazyVStack(alignment: .leading, spacing: 18) {
                     DeltiqContextRow([
-                        DeltiqContextItem(historyContextText.uppercased(), style: .neutral)
+                        DeltiqContextItem(historyContextText.uppercased(with: .current), style: .neutral)
                     ])
                     ForEach(monthSections) { section in
                         monthCard(section)
@@ -66,7 +66,7 @@ public struct WorkoutHistoryView: View {
     // MARK: Sections
 
     private func monthCard(_ section: MonthSection) -> some View {
-        DeltiqSection(section.label.uppercased()) {
+        DeltiqSection(section.label.uppercased(with: .current)) {
             ForEach(section.sessions) { session in
                 NavigationLink {
                     WorkoutSummaryView(session: session, isReadOnly: true)
@@ -85,12 +85,14 @@ public struct WorkoutHistoryView: View {
     /// Fliesstext, weil sie in eine `DeltiqContextRow` wandert.
     private var historyContextText: String {
         guard let latest = sessions.first else {
-            return String(format: String(localized: "dashboard.history.countOnly", bundle: .module), sessions.count)
+            return String(format: String(localized: sessions.count == 1
+                ? "dashboard.history.countOnly.one" : "dashboard.history.countOnly.other", bundle: .module), sessions.count)
         }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
         let relative = formatter.localizedString(for: latest.startTime, relativeTo: Date())
-        let template = String(localized: "dashboard.history.countWithLast", bundle: .module)
+        let template = String(localized: sessions.count == 1
+            ? "dashboard.history.countWithLast.one" : "dashboard.history.countWithLast.other", bundle: .module)
         return template
             .replacingOccurrences(of: "%1$lld", with: "\(sessions.count)")
             .replacingOccurrences(of: "%2$@", with: relative)
@@ -131,6 +133,7 @@ public struct WorkoutHistoryView: View {
 struct HistorySessionRow: View {
     let session: WorkoutSession
     var showsDivider: Bool = true
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -192,35 +195,11 @@ struct HistorySessionRow: View {
         // Cardio-/Rest-Sonderfall darueber - ein gemeinsames "stopwatch"
         // reicht, die Format-Differenzierung passiert schon in statsLine.
         if session.timeFormatSnapshot != nil {
-            VStack {
-                Image(systemName: "stopwatch")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 44, height: 44)
-            .background(Color.deltiqOrange.gradient)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            datedIconBadge("stopwatch")
         } else if isCardioSession {
-            VStack {
-                Image(systemName: "figure.run")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                Text(dayMonthCompact)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.9))
-            }
-            .frame(width: 44, height: 44)
-            .background(Color.deltiqOrange.gradient)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            datedIconBadge("figure.run")
         } else if session.liveDay?.type == .rest {
-            VStack {
-                Image(systemName: "bed.double.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 44, height: 44)
-            .background(Color.deltiqOrange.gradient)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            datedIconBadge("bed.double.fill")
         } else {
             VStack {
                 Text(dayNumber)
@@ -236,12 +215,27 @@ struct HistorySessionRow: View {
         }
     }
 
-    /// Kompakte Datums-Zeile fuer den Cardio-Badge, der nur ein Icon zeigt
+    /// Symbol mit Datum darunter (Review UI2-01: auch Zeitformat- und Ruhetag-Zeilen nennen den Tag).
+    private func datedIconBadge(_ systemName: String) -> some View {
+        VStack {
+            Image(systemName: systemName)
+                .font(.title2)
+                .foregroundStyle(.white)
+            Text(dayMonthCompact)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.9))
+        }
+        .frame(width: 44, height: 44)
+        .background(Color.deltiqOrange.gradient)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// Kompakte Datums-Zeile fuer die Badges, die ein Icon zeigen
     /// (Datum als Untertitel statt im Zentrum).
     private var dayMonthCompact: String {
         let formatter = DateFormatter()
         formatter.locale = .current
-        formatter.dateFormat = "d. MMM"
+        formatter.setLocalizedDateFormatFromTemplate("dMMM")
         return formatter.string(from: session.startTime)
     }
 
@@ -279,6 +273,8 @@ struct HistorySessionRow: View {
             .font(.caption)
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(durationText), \(timedFormatSpokenValue(format))"))
         } else {
             timedFormatAgnosticStatsLine
         }
@@ -308,7 +304,7 @@ struct HistorySessionRow: View {
                 Text(durationText)
                 Text("•").accessibilityHidden(true)
                 Image(systemName: "scalemass").accessibilityHidden(true)
-                Text("\(session.totalVolumeKg.truncated(to: 0).formattedTwoDecimals) kg")
+                Text(volumeText)
                 Text("•").accessibilityHidden(true)
                 Image(systemName: "figure.run").accessibilityHidden(true)
                 Text(totalDistanceText)
@@ -316,6 +312,8 @@ struct HistorySessionRow: View {
             .font(.caption)
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(durationText), \(spokenVolume), \(totalDistanceText)"))
 
         case .pureStrength:
             HStack(spacing: 6) {
@@ -326,11 +324,42 @@ struct HistorySessionRow: View {
                 Text("\(session.totalSets)")
                 Text("•").accessibilityHidden(true)
                 Image(systemName: "scalemass").accessibilityHidden(true)
-                Text("\(session.totalVolumeKg.truncated(to: 0).formattedTwoDecimals) kg")
+                Text(volumeText)
             }
             .font(.caption)
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(durationText), \(spokenSets), \(spokenVolume)"))
+        }
+    }
+
+    private var volumeText: String {
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
+        let volume = unit.fromKgForDisplay(session.totalVolumeKg).truncated(to: 0).formattedTwoDecimals
+        return "\(volume) \(unit.weightLabel)"
+    }
+
+    private var spokenVolume: String {
+        "\(String(localized: "active.summary.volume", bundle: .module)) \(volumeText)"
+    }
+
+    private var spokenSets: String {
+        String(format: String(localized: session.totalSets == 1
+            ? "dashboard.recent.sets.one" : "dashboard.recent.sets.other", bundle: .module), session.totalSets)
+    }
+
+    /// Wie `timedFormatValueText`, aber mit Einheit fuer VoiceOver.
+    private func timedFormatSpokenValue(_ format: WorkoutTimeFormat) -> String {
+        switch format {
+        case .amrap, .circuit, .enduranceIntervals:
+            let rounds = Int(timedFormatValueText(format)) ?? 0
+            return String(format: String(localized: rounds == 1
+                ? "timedWorkout.amrap.rounds.one" : "timedWorkout.amrap.rounds.other", bundle: .module), rounds)
+        case .emom:
+            return "\(timedFormatValueText(format)) \(String(localized: "unit.minutes.short", bundle: .module))"
+        case .forTime:
+            return timedFormatValueText(format)
         }
     }
 
@@ -392,7 +421,7 @@ struct HistorySessionRow: View {
         let formatter = DateFormatter()
         formatter.locale = .current
         formatter.dateFormat = "LLL"
-        return formatter.string(from: session.startTime).uppercased()
+        return formatter.string(from: session.startTime).uppercased(with: .current)
     }
 }
 

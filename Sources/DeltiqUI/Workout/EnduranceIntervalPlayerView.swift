@@ -144,7 +144,7 @@ struct EnduranceIntervalPlayerView: View {
     }
 
     private var roundContextText: String {
-        String(format: String(localized: "timedWorkout.circuit.roundContext", bundle: .module), currentRoundNumber, totalRounds).uppercased()
+        String(format: String(localized: "timedWorkout.circuit.roundContext", bundle: .module), currentRoundNumber, totalRounds).uppercased(with: .current)
     }
 
     private var workTargetLabel: String {
@@ -166,7 +166,7 @@ struct EnduranceIntervalPlayerView: View {
     private var validBody: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: pillLabel.uppercased(),
+                eyebrow: pillLabel.uppercased(with: .current),
                 title: session.displayDayName,
                 onBack: { dismiss() },
                 actions: [sessionMenuAction]
@@ -253,12 +253,12 @@ struct EnduranceIntervalPlayerView: View {
     private var phaseContent: some View {
         if phase == .work || phase == .rest {
             DeltiqContextRow([
-                DeltiqContextItem(phaseDisplayName.uppercased(), style: .accent),
+                DeltiqContextItem(phaseDisplayName.uppercased(with: .current), style: .accent),
                 DeltiqContextItem(roundContextText, style: phase == .rest ? .neutral : .accent)
             ])
         } else {
             DeltiqContextRow([
-                DeltiqContextItem(phaseDisplayName.uppercased(), style: .accent)
+                DeltiqContextItem(phaseDisplayName.uppercased(with: .current), style: .accent)
             ])
         }
 

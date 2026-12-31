@@ -155,6 +155,7 @@ private func selectableRow(icon: String, title: Text, isSelected: Bool, action: 
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
 }
 
 @available(iOS 17.0, macOS 14.0, *)
@@ -229,6 +230,7 @@ private func countChip(_ value: Int, for item: EquipmentItem, profile: Binding<U
             )
     }
     .buttonStyle(.plain)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
 }
 
 /// Zeigt den Button als aktiv, wenn JEDES Item bereits explizit

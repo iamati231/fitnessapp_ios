@@ -11,7 +11,7 @@ public struct SettingsHelpInfoView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "settings.group.helpInfo", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -34,7 +34,7 @@ public struct SettingsHelpInfoView: View {
     }
 
     private var aboutSection: some View {
-        DeltiqSection(String(localized: "settings.section.about", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.section.about", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(label: String(localized: "settings.about.version", bundle: .module)) {
                 Text(appVersion)
                     .font(.system(size: 13))

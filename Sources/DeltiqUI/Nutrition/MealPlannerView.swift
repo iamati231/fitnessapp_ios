@@ -102,7 +102,7 @@ public struct MealPlannerView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                 title: String(localized: "nutrition.mealPlanner.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -299,7 +299,7 @@ public struct MealPlannerView: View {
     private func dayOverviewSection(totals: NutrientValues, hasUnknown: Bool) -> some View {
         let profile = userProfile
         let rows = profile.map { goalRows(for: $0, total: totals) } ?? []
-        DeltiqSection(String(localized: "nutrition.mealPlanner.overview.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "nutrition.mealPlanner.overview.title", bundle: .module).uppercased(with: .current)) {
             if rows.isEmpty {
                 overviewNutrientRow(String(localized: "nutrition.goals.calorie.label", bundle: .module), value: totals.kcal, unit: "kcal")
                 Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
@@ -407,7 +407,7 @@ public struct MealPlannerView: View {
     @ViewBuilder
     private func mealTypeSection(_ type: MealType) -> some View {
         let typeAssignments = assignments(for: type)
-        DeltiqSection(String(localized: String.LocalizationValue(type.localizationKey), bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: String.LocalizationValue(type.localizationKey), bundle: .module).uppercased(with: .current)) {
             if typeAssignments.isEmpty {
                 HStack {
                     Text("nutrition.mealPlanner.empty.placeholder", bundle: .module)

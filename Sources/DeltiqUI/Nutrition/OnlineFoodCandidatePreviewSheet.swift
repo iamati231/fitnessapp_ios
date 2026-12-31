@@ -100,7 +100,7 @@ struct OnlineFoodCandidatePreviewSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                 title: String(localized: "nutrition.onlineImport.title", bundle: .module),
                 onBack: { onCancel() },
                 // OFF-01: nicht mehr „alle vier Pflicht", sondern „Name

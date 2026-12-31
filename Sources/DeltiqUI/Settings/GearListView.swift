@@ -30,7 +30,7 @@ public struct GearListView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "gear.list.title", bundle: .module),
                 onBack: { dismiss() },
                 actions: [
@@ -308,7 +308,7 @@ private struct GearEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: navigationTitle,
                 onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                 actions: [

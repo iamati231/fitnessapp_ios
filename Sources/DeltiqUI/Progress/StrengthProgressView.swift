@@ -332,7 +332,7 @@ public struct StrengthProgressView: View {
     // MARK: - Overview section
 
     private func overviewSection(_ stats: StrengthProgressCalculator.OverviewStats) -> some View {
-        DeltiqSection(loc("strength.progress.section.overview").uppercased()) {
+        DeltiqSection(loc("strength.progress.section.overview").uppercased(with: .current)) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 statCell(value: "\(stats.sessionCount)",
                          label: loc("strength.progress.overview.sessions"))
@@ -364,10 +364,9 @@ public struct StrengthProgressView: View {
     private func formattedVolume(_ kg: Double) -> String {
         // Bodyweight-only sessions produce sets but zero external weight — show "—" not "0 kg".
         if kg == 0 { return "—" }
-        let v = weightUnit == "lbs" ? kg * 2.20462 : kg
-        return v >= 1000
-            ? String(format: "%.1f k%@", v / 1000, weightUnit)
-            : String(format: "%.0f %@", v, weightUnit)
+        // Review UI1-18: ganze Zahl wie im Dashboard, statt "12.3 kkg".
+        let v = WeightUnit(rawSetting: weightUnit).fromKg(kg)
+        return "\(v.truncated(to: 0).formattedNoDecimals) \(weightUnit)"
     }
 
     // MARK: - Exercises section
@@ -406,7 +405,7 @@ public struct StrengthProgressView: View {
         _ summaries: [StrengthProgressCalculator.ExerciseSummary],
         filteredLogs: [StrengthProgressCalculator.StrengthLog]
     ) -> some View {
-        DeltiqSection(loc("strength.progress.section.exercises").uppercased()) {
+        DeltiqSection(loc("strength.progress.section.exercises").uppercased(with: .current)) {
             ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
                 Button {
                     #if DEBUG
@@ -459,8 +458,9 @@ public struct StrengthProgressView: View {
     }
 
     private func formattedWeightKg(_ kg: Double) -> String {
-        let v = weightUnit == "lbs" ? kg * 2.20462 : kg
-        return String(format: "%.1f %@", v, weightUnit)
+        // Wie das Dashboard abgeschnitten: ein 1RM von 99,96 steht nicht als 100,0 da.
+        let v = WeightUnit(rawSetting: weightUnit).fromKg(kg)
+        return "\(v.truncated(to: 1).formattedOneDecimal) \(weightUnit)"
     }
 }
 
@@ -614,7 +614,7 @@ struct StrengthExerciseDetailView: View {
     // MARK: - 1RM section
 
     private func oneRMSection(_ points: [StrengthProgressCalculator.OneRMPoint], tickDates: [Date]) -> some View {
-        DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased()) {
+        DeltiqSection(loc("strength.progress.chart.oneRM.title").uppercased(with: .current)) {
             VStack(alignment: .leading, spacing: 8) {
                 Chart {
                     ForEach(points) { point in
@@ -719,7 +719,7 @@ struct StrengthExerciseDetailView: View {
     // MARK: - Best sets section
 
     private func bestSetsSection(_ bestSets: [StrengthProgressCalculator.SetDetail]) -> some View {
-        DeltiqSection(loc("strength.progress.section.bestSets").uppercased()) {
+        DeltiqSection(loc("strength.progress.section.bestSets").uppercased(with: .current)) {
             ForEach(Array(bestSets.enumerated()), id: \.element.id) { index, set in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -763,11 +763,12 @@ struct StrengthExerciseDetailView: View {
     }
 
     private func displayWeight(_ kg: Double) -> Double {
-        weightUnit == "lbs" ? kg * 2.20462 : kg
+        WeightUnit(rawSetting: weightUnit).fromKg(kg)
     }
 
+    /// Satzgewichte wie in der Trainingsuebersicht.
     private func displayWeightStr(_ kg: Double) -> String {
-        String(format: "%.1f %@", displayWeight(kg), weightUnit)
+        "\(WeightUnit(rawSetting: weightUnit).fromKgForDisplay(kg).formattedWholeOrTwoDecimals) \(weightUnit)"
     }
 
     private func closestPoint(to date: Date, in points: [StrengthProgressCalculator.OneRMPoint]) -> StrengthProgressCalculator.OneRMPoint? {

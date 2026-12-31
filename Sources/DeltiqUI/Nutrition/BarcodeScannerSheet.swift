@@ -36,7 +36,7 @@ struct BarcodeScannerSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                     title: String(localized: "nutrition.barcode.scanAction", bundle: .module),
                     onBack: onCancel,
                     isModal: true
