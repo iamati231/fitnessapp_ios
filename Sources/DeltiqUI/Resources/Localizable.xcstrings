@@ -35650,6 +35650,29 @@
         }
       }
     },
+    "measurement.healthkit.writeFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die letzte Messung wurde nicht nach Apple Health geschrieben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last measurement was not written to Apple Health."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son ölçüm Apple Health'e yazılamadı."
+          }
+        }
+      }
+    },
     "measurement.hint.broadest": {
       "extractionState": "manual",
       "localizations": {
@@ -68022,6 +68045,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deltiq, antrenmanları Apple Health'ten okur – diğer uygulamalardan (örn. Adidas Running, Strava) koşu ve bisiklet verileri, orada göründükten sonra otomatik olarak alınır. Deltiq bu uygulamalarla doğrudan bağlantı kurmaz."
+          }
+        }
+      }
+    },
+    "settings.health.importFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Import aus Apple Health ist fehlgeschlagen. Beim nächsten Start versucht Deltiq es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing from Apple Health failed. Deltiq tries again at the next start."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health'ten içe aktarma başarısız oldu. Deltiq bir sonraki açılışta yeniden dener."
           }
         }
       }

@@ -115,6 +115,13 @@ public struct SettingsDataConnectionsView: View {
                         }
                     }
             }
+            if externalWorkoutImportEnabled && healthKit.workoutImportFailed {
+                Text("settings.health.importFailed", bundle: .module)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.Deltiq.error)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 8)
+            }
             if healthKit.isAvailable {
                 Rectangle()
                     .fill(Color.Deltiq.divider)

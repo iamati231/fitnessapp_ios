@@ -25,7 +25,9 @@ public enum ExternalWorkoutImportService {
     /// (per `healthKitSampleUUID`) und solche, die zeitlich schon mit einer
     /// bestehenden Session ueberlappen (z.B. manuell nacherfasst), und legt
     /// fuer den Rest automatisch eine neue `WorkoutSession` an. Best-effort —
-    /// wirft nie, HealthKit-Fehler landen bereits in `healthKit.lastError`.
+    /// wirft nie, gibt aber `false` zurueck, wenn Health oder der Bestand nicht
+    /// gelesen oder nicht gespeichert werden konnte. Einen Lesefehler in Health
+    /// zeigt die Einstellung ueber `healthKit.workoutImportFailed`.
     /// Audit-Fix (Modul (e)): der abschliessende `context.save()` wird jetzt
     /// abgefangen statt mit `try?` stillschweigend verschluckt zu werden —
     /// ohne das blieben frisch eingefuegte Sessions/Exercises/Logs bei einem
@@ -38,7 +40,13 @@ public enum ExternalWorkoutImportService {
         healthKit: HealthKitController,
         context: ModelContext
     ) async -> Bool {
-        let samples = await healthKit.fetchExternalWorkouts(since: nil)
+        let samples: [ExternalWorkoutSample]
+        do {
+            samples = try await healthKit.fetchExternalWorkouts(since: nil)
+        } catch {
+            print("[ExternalWorkoutImportService] Health nicht lesbar: \(error)")
+            return false
+        }
         guard !samples.isEmpty else { return true }
 
         // Scheitert eine Abfrage, ist nicht bekannt, was schon da ist: nichts anlegen, sonst doppelt (Review TR3-12).

@@ -664,6 +664,13 @@ public struct MeasurementView: View {
                         action: { Task { await pullLatestWeightFromHealth() } }
                     )
                     hintRow(loc("measurement.healthkit.footer"))
+                    if healthKit.measurementWriteFailed {
+                        Text(loc("measurement.healthkit.writeFailed"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.Deltiq.error)
+                            .padding(.horizontal, 14)
+                            .padding(.bottom, 8)
+                    }
                 case .sharingDenied:
                     DeltiqRow(icon: "heart.slash", label: loc("measurement.healthkit.blocked"), showsDivider: false)
                 case .unavailable:

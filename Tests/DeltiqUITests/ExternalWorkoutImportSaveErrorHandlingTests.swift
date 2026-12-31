@@ -61,6 +61,36 @@ final class ExternalWorkoutImportSaveErrorHandlingTests: XCTestCase {
         XCTAssertEqual(body.components(separatedBy: "try context.fetch(").count - 1, 2)
     }
 
+    /// Review TR3-14: ein Lesefehler in Health sah aus wie "nichts gefunden", der Import meldete Erfolg, und eine
+    /// Messung wurde bei veraltetem Status still nicht uebertragen.
+    func testHealthErrorsAreNotTakenForNothingToDo() throws {
+        let code = try UISourceScan.code(of: "Workout/ExternalWorkoutImportService.swift")
+        let body = try XCTUnwrap(
+            UISourceScan.functionBody(startingAt: "public static func syncExternalWorkouts(", in: code)
+        )
+        let read = try XCTUnwrap(body.range(of: "try await healthKit.fetchExternalWorkouts("))
+        let failed = try XCTUnwrap(body.range(of: "return false", range: read.upperBound..<body.endIndex))
+        let empty = try XCTUnwrap(body.range(of: "guard !samples.isEmpty"))
+        XCTAssertLessThan(failed.lowerBound, empty.lowerBound)
+
+        let controller = try UISourceScan.code(of: "../DeltiqHealth/HealthKitController.swift")
+        let fetch = try XCTUnwrap(
+            UISourceScan.functionBody(startingAt: "public func fetchExternalWorkouts(", in: controller)
+        )
+        XCTAssertTrue(fetch.contains("throw error"))
+        let write = try XCTUnwrap(
+            UISourceScan.functionBody(startingAt: "public func saveMeasurement(", in: controller)
+        )
+        let refresh = try XCTUnwrap(write.range(of: "await refreshAllStatuses()"))
+        let gate = try XCTUnwrap(write.range(of: "authorizationStatus == .sharingAuthorized"))
+        XCTAssertLessThan(refresh.lowerBound, gate.lowerBound)
+
+        for (file, flag) in [("MeasurementView.swift", "healthKit.measurementWriteFailed"),
+                             ("Settings/SettingsDataConnectionsView.swift", "healthKit.workoutImportFailed")] {
+            XCTAssertTrue(try UISourceScan.code(of: file).contains(flag), file)
+        }
+    }
+
     func testSyncExternalWorkoutsCatchesSaveFailureInsteadOfSwallowingIt() throws {
         let code = Self.stripLineComments(try source)
         guard let start = code.range(of: "public static func syncExternalWorkouts(") else {
