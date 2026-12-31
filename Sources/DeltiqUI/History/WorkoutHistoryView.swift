@@ -324,8 +324,7 @@ struct HistorySessionRow: View {
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: [durationText, hasVolume ? spokenVolume : nil, totalDistanceText]
-                .compactMap { $0 }.joined(separator: ", ")))
+            .accessibilityLabel(Text(verbatim: spokenLine(durationText, hasVolume ? spokenVolume : nil, totalDistanceText)))
 
         case .pureStrength:
             HStack(spacing: 6) {
@@ -344,13 +343,16 @@ struct HistorySessionRow: View {
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: [durationText, spokenSets, hasVolume ? spokenVolume : nil]
-                .compactMap { $0 }.joined(separator: ", ")))
+            .accessibilityLabel(Text(verbatim: spokenLine(durationText, spokenSets, hasVolume ? spokenVolume : nil)))
         }
     }
 
     /// Ohne Gewicht (Koerpergewicht, als Kraft erfasster Lauf) steht keine "0 kg" da.
     private var hasVolume: Bool { session.totalVolumeKg > 0 }
+
+    private func spokenLine(_ parts: String?...) -> String {
+        parts.compactMap { $0 }.joined(separator: ", ")
+    }
 
     private var volumeText: String {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
