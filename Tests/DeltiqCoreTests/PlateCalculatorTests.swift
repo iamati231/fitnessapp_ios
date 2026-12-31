@@ -70,6 +70,46 @@ final class PlateCalculatorTests: XCTestCase {
 
     // MARK: Invariants
 
+    /// Weights are stored in kg, so an lbs target arrives as `fromKg(toKg(v))` and can be a hair below `v`. The stack
+    /// must still be the best one the default plates can make (145 lbs used to show 142.5).
+    func testLbsTargetsSurvivingKgRoundTripAreLoadedAsCloseAsThePlatesAllow() {
+        for total in stride(from: 50.0, through: 500.0, by: 2.5) {
+            let target = WeightUnit.lbs.fromKg(WeightUnit.lbs.toKg(total))
+            let loaded = PlateCalculator.calculate(target: target, bar: 45, unit: .lbs)
+                .reduce(0.0) { $0 + Double($1.count) * $1.weight }
+            let best = bestPerSide((total - 45) / 2, inventory: PlateCalculator.defaultInventoryLbs)
+            XCTAssertEqual(loaded, best, accuracy: 0.001, "\(total) lbs")
+        }
+    }
+
+    /// Brute force over every combination the inventory allows.
+    private func bestPerSide(_ limit: Double, inventory: [Double: Int]) -> Double {
+        var sums: [Double] = [0]
+        for (plate, cap) in inventory {
+            sums = sums.flatMap { sum in
+                (0...cap).map { sum + Double($0) * plate }.filter { $0 <= limit + 0.0001 }
+            }
+        }
+        return sums.max() ?? 0
+    }
+
+    /// The greedy takes 25 and then cannot fill the remaining 15, although 2x20 loads the bar exactly.
+    func testFindsCombinationWithoutHeaviestPlateWhenGreedyFallsShort() {
+        let result = PlateCalculator.calculate(target: 100, bar: 20, unit: .kg, inventory: only([25: 1, 20: 2]))
+        XCTAssertEqual(result, [PlateConfig(weight: 20, count: 2)])
+    }
+
+    func testShortTargetStillLoadsTheHeaviestReachableSum() {
+        // Per side 44 kg is not loadable. The greedy stops at 25, although 2x20 = 40 comes closer.
+        let result = PlateCalculator.calculate(target: 108, bar: 20, unit: .kg, inventory: only([25: 1, 20: 2]))
+        XCTAssertEqual(result, [PlateConfig(weight: 20, count: 2)])
+    }
+
+    /// Default inventory with every plate class but the given ones empty.
+    private func only(_ stock: [Double: Int]) -> [Double: Int] {
+        PlateCalculator.defaultInventoryKg.mapValues { _ in 0 }.merging(stock) { $1 }
+    }
+
     func testHeavyLifterDefaultInventoryReachesMaxKgTotal() {
         // 500 kg total, 20 kg bar, default inventory -> per-side = 240 -> achievable.
         let result = PlateCalculator.calculate(target: 500, bar: 20, unit: .kg)
