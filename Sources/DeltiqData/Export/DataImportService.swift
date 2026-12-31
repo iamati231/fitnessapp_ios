@@ -274,6 +274,22 @@ public enum DataImportService {
         let zipFileURL = tmpDir.appendingPathComponent("import.zip")
         try zipData.write(to: zipFileURL)
 
+        // Vor dem Entpacken: Groessen und Namen laut Inhaltsverzeichnis.
+        let archive: Archive
+        do {
+            archive = try Archive(url: zipFileURL, accessMode: .read)
+        } catch {
+            throw ImportError.zipNotReadable
+        }
+        let entries = archive.filter { $0.type == .file }
+            .map { (path: $0.path, size: $0.uncompressedSize) }
+        if let problem = ImportArchiveCheck.problem(in: entries) {
+            switch problem {
+            case .tooLarge: throw ImportError.archiveTooLarge
+            case .duplicateName(let name): throw ImportError.duplicateFile(name)
+            }
+        }
+
         let extractedDir = tmpDir.appendingPathComponent("extracted", isDirectory: true)
         try FileManager.default.createDirectory(at: extractedDir, withIntermediateDirectories: true)
         do {
@@ -287,6 +303,7 @@ public enum DataImportService {
         // Finder-Repack) auch erreicht werden — der enumerator geht tiefer
         // als nur die Top-Level.
         var files: [String: Data] = [:]
+        var readTotal: UInt64 = 0
         let enumerator = FileManager.default.enumerator(
             at: extractedDir,
             includingPropertiesForKeys: [.isRegularFileKey],
@@ -301,8 +318,17 @@ public enum DataImportService {
             if fileURL.pathComponents.contains("__MACOSX") { continue }
             if key.hasPrefix("._") || key == ".DS_Store" { continue }
 
-            let resourceValues = try? fileURL.resourceValues(forKeys: [.isRegularFileKey])
+            let resourceValues = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
             guard resourceValues?.isRegularFile == true else { continue }
+
+            // Die Angaben im Archiv koennen falsch sein: vor dem Lesen zaehlt
+            // die echte Groesse.
+            let size = UInt64(resourceValues?.fileSize ?? 0)
+            readTotal += size
+            guard size <= ImportArchiveCheck.maxFileSize,
+                  readTotal <= ImportArchiveCheck.maxTotalSize else {
+                throw ImportError.archiveTooLarge
+            }
 
             guard let data = try? Data(contentsOf: fileURL) else {
                 throw ImportError.corruptStructure
@@ -727,6 +753,10 @@ public enum DataImportService {
         case unreadableFile(String)
         /// Ersetzen abgebrochen: die Profilzeile wurde abgelehnt.
         case rejectedProfile
+        /// Entpackt groesser als `ImportArchiveCheck` erlaubt.
+        case archiveTooLarge
+        /// Zwei Eintraege mit demselben Dateinamen.
+        case duplicateFile(String)
 
         // Hartcodierte deutsche Strings ersetzt. `DeltiqData`
         // hat kein Resource-Bundle (siehe Package.swift) und kann nicht
@@ -754,6 +784,10 @@ public enum DataImportService {
                 return "\(name) could not be read, nothing was changed."
             case .rejectedProfile:
                 return "The profile in the backup is invalid, nothing was changed."
+            case .archiveTooLarge:
+                return "The archive is too large for a backup of this app, nothing was changed."
+            case .duplicateFile(let name):
+                return "The archive contains \(name) more than once, nothing was changed."
             }
         }
     }

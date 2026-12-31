@@ -75,6 +75,23 @@ final class DataImportSafetyTests: XCTestCase {
         XCTAssertEqual(try waterAmounts(ModelContext(target)), [123])
     }
 
+    // MARK: DA-11
+
+    func testTheSameTableTwiceIsRefused() throws {
+        let zip = try makeZip([
+            ("a/water_log.csv", "id,date,amount_ml\r\nW,2026-11-28T08:00:00.000Z,500\r\n"),
+            ("b/water_log.csv", "id,date,amount_ml\r\nX,2026-11-28T09:00:00.000Z,300\r\n"),
+        ])
+
+        XCTAssertThrowsError(try DataImportService.preview(zipData: zip)) { error in
+            guard let importError = error as? DataImportService.ImportError,
+                  case .duplicateFile(let name) = importError else {
+                return XCTFail("\(error)")
+            }
+            XCTAssertEqual(name, "water_log.csv")
+        }
+    }
+
     // MARK: S3-06
 
     func testSecondImportIsRejectedAndTouchesNothing() async throws {

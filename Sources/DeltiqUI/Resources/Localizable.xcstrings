@@ -65956,6 +65956,52 @@
         }
       }
     },
+    "settings.dataImport.error.archiveTooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Archiv ist für eine Sicherung dieser App zu groß, deshalb wurde nichts geändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive is too large for a backup of this app, so nothing was changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşiv bu uygulamanın yedeği için çok büyük, bu yüzden hiçbir şey değiştirilmedi."
+          }
+        }
+      }
+    },
+    "settings.dataImport.error.duplicateFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Archiv liegt %@ mehrfach, deshalb wurde nichts geändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive contains %@ more than once, so nothing was changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivde %@ birden fazla kez bulunuyor, bu yüzden hiçbir şey değiştirilmedi."
+          }
+        }
+      }
+    },
     "settings.dataImport.error.unreadableFile": {
       "extractionState": "manual",
       "localizations": {

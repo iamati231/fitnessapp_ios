@@ -63,6 +63,10 @@ extension Error {
             return String(format: String(localized: "settings.dataImport.error.unreadableFile", bundle: .module), name)
         case .rejectedProfile:
             return String(localized: "settings.dataImport.error.rejectedProfile", bundle: .module)
+        case .archiveTooLarge:
+            return String(localized: "settings.dataImport.error.archiveTooLarge", bundle: .module)
+        case .duplicateFile(let name):
+            return String(format: String(localized: "settings.dataImport.error.duplicateFile", bundle: .module), name)
         }
     }
 }
