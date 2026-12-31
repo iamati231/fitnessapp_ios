@@ -17,6 +17,20 @@ final class OnboardingReviewFixesTests: XCTestCase {
         XCTAssertTrue(try code().contains("ReminderPreferences.loadForOnboarding()"))
     }
 
+    /// OB-03: der Freigabestatus meldet nur, ob das Gewicht geschrieben werden darf. Gelesen wird trotzdem, und
+    /// "verweigert" steht erst da, wenn nichts ankam.
+    func testTheHealthPrefillDoesNotDependOnTheWriteStatus() throws {
+        let row = try body(of: "@ViewBuilder private var healthKitActionRow: some View {")
+        XCTAssertFalse(row.contains("healthKit.authorizationStatus == .sharingAuthorized"),
+                       "nach der Anfrage wird immer gelesen")
+        let denied = try XCTUnwrap(row.range(of: "case .sharingDenied:"))
+        let afterDenied = String(row[denied.upperBound...])
+        XCTAssertTrue(afterDenied.contains("healthKitSnapshotWasEmpty"))
+        XCTAssertTrue(afterDenied.contains("healthKitPullButton"))
+        XCTAssertTrue(try body(of: "private func pullHealthKitSnapshot() async {").contains(
+            "healthKitSnapshotWasEmpty = !snapshot.hasApplicableProfileFields && snapshot.weightKg == nil"))
+    }
+
     /// OB-14: der Modus beider Sheets reist als Item mit; ein zweites, im selben Tipp gesetztes Flag las der
     /// erste Aufbau noch alt.
     func testStartCheckAndBuilderSheetsCarryTheirModeAsTheSheetItem() throws {

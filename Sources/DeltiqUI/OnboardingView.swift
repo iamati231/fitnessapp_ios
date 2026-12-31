@@ -72,6 +72,8 @@ public struct OnboardingView: View {
 
     @State private var healthKitFetchInProgress: Bool = false
     @State private var healthKitDataLoaded: Bool = false
+    /// Der Abruf brachte nichts: dann darf "verweigert" stehen (OB-03).
+    @State private var healthKitSnapshotWasEmpty: Bool = false
 
     /// Flag fuer den HealthKit-DOB-Auto-Fill-Pfad. Frueher haben wir
     /// `birthDate == Self.defaultBirthDate` als Gate benutzt, das aber durch
@@ -589,25 +591,9 @@ public struct OnboardingView: View {
                     .foregroundStyle(.pink)
 
                 if healthKitDataLoaded {
-                    Text("onboarding.health.pulled", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                    healthKitPulledNote
                 } else {
-                    Button {
-                        Task { await pullHealthKitSnapshot() }
-                    } label: {
-                        if healthKitFetchInProgress {
-                            HStack { ProgressView(); Text("onboarding.health.loading", bundle: .module) }
-                        } else {
-                            Label {
-                                Text("onboarding.health.pull", bundle: .module)
-                            } icon: {
-                                Image(systemName: "arrow.down.circle")
-                            }
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(healthKitFetchInProgress)
+                    healthKitPullButton
                 }
             }
             .padding()
@@ -619,9 +605,7 @@ public struct OnboardingView: View {
             Button {
                 Task {
                     await healthKit.requestAuthorization()
-                    if healthKit.authorizationStatus == .sharingAuthorized {
-                        await pullHealthKitSnapshot()
-                    }
+                    await pullHealthKitSnapshot()
                 }
             } label: {
                 HStack(spacing: 8) {
@@ -634,21 +618,53 @@ public struct OnboardingView: View {
             .controlSize(.large)
 
         case .sharingDenied:
-            Label {
-                Text("onboarding.health.denied", bundle: .module)
-            } icon: {
-                Image(systemName: "heart.slash")
+            // Der Status meldet nur, ob das Gewicht geschrieben werden darf; lesen kann trotzdem erlaubt sein
+            // (Review OB-03). "Verweigert" steht deshalb erst da, wenn auch nichts ankam.
+            if healthKitSnapshotWasEmpty {
+                Label {
+                    Text("onboarding.health.denied", bundle: .module)
+                } icon: {
+                    Image(systemName: "heart.slash")
+                }
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.orange.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            } else if healthKitDataLoaded {
+                healthKitPulledNote
+            } else {
+                healthKitPullButton
             }
-                .font(.callout)
-                .foregroundStyle(.orange)
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.orange.opacity(0.10))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
 
         case .unavailable:
             EmptyView()
         }
+    }
+
+    private var healthKitPulledNote: some View {
+        Text("onboarding.health.pulled", bundle: .module)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+    }
+
+    private var healthKitPullButton: some View {
+        Button {
+            Task { await pullHealthKitSnapshot() }
+        } label: {
+            if healthKitFetchInProgress {
+                HStack { ProgressView(); Text("onboarding.health.loading", bundle: .module) }
+            } else {
+                Label {
+                    Text("onboarding.health.pull", bundle: .module)
+                } icon: {
+                    Image(systemName: "arrow.down.circle")
+                }
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(healthKitFetchInProgress)
     }
 
     // MARK: - Step 2: Persönliche Daten
@@ -2405,6 +2421,7 @@ public struct OnboardingView: View {
         if currentWeightKg == nil, let wk = snapshot.weightKg { currentWeightKg = wk }
 
         healthKitDataLoaded = true
+        healthKitSnapshotWasEmpty = !snapshot.hasApplicableProfileFields && snapshot.weightKg == nil
     }
 
     // MARK: - Finish + save
