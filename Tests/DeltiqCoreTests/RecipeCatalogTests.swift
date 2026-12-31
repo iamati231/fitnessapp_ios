@@ -298,6 +298,29 @@ final class RecipeCatalogTests: XCTestCase {
         }
     }
 
+    /// Review AN1-06: ein als „vegan“ markiertes Rezept enthielt Honig. Wie bei den Allergenen gelten die
+    /// Zutaten: Fleisch (Kategorie), Fisch und Meeresfrüchte, Milch, Ei, Honig.
+    func testDietaryTags_neverContradictTheIngredients() {
+        let categories = Dictionary(uniqueKeysWithValues: FoodCatalogData.all.map { ($0.id, $0.category) })
+        for recipe in RecipeCatalogData.all {
+            let ids = recipe.ingredients.map(\.ingredientID)
+            let allergens = Set(ids.flatMap { Self.ingredientAllergens[$0, default: []] })
+            let meat = ids.contains { categories[$0] == .meat }
+            let fish = !allergens.isDisjoint(with: [.fish, .shellfish])
+            let dairyEggOrHoney = !allergens.isDisjoint(with: [.lactose, .eggs]) || ids.contains("honey")
+
+            if recipe.dietaryTags.contains(.vegan) {
+                XCTAssertFalse(meat || fish || dairyEggOrHoney, "\(recipe.id) ist nicht vegan")
+            }
+            if recipe.dietaryTags.contains(.vegetarian) {
+                XCTAssertFalse(meat || fish, "\(recipe.id) ist nicht vegetarisch")
+            }
+            if recipe.dietaryTags.contains(.pescetarian) {
+                XCTAssertFalse(meat, "\(recipe.id) ist nicht pescetarisch")
+            }
+        }
+    }
+
     /// Den beiden Currys fehlt die Würzmischung in der Zutatenliste; Currypulver und -paste können
     /// Senf, Sellerie oder Krebstiere enthalten. Bis die Zutat erfasst ist, gelten sie als ungeprüft
     /// (Audit S12-01).
