@@ -1,4 +1,4 @@
-/// Fruehere deutsche Katalognamen -> kanonische englische Namen (aeltere Installationen, Backups).
+/// Fruehere Katalognamen (deutsch, oder ohne Alias umbenannt) -> kanonische Namen (aeltere Installationen, Backups).
 public enum ExerciseLegacyNames {
     public static let canonicalByLegacyName: [String: String] = [
         "Bankdrücken": "Bench Press",
@@ -261,7 +261,8 @@ public enum ExerciseLegacyNames {
         "Brust-Rücken-Dehnung": "Back & Pec Stretch",
         "Brust-Dehnung hinter Kopf": "Behind-Head Chest Stretch",
         "Rücken-Dehnung sitzend": "Seated Lower Back Stretch",
-        "Peroneus-Dehnung": "Peroneals Stretch"
+        "Peroneus-Dehnung": "Peroneals Stretch",
+        "Side-Lying Hip Adduction": "Side Lying Hip Adduction"
     ]
 
     public static func canonicalName(for name: String) -> String {

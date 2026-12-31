@@ -31,6 +31,11 @@ final class ExerciseLegacyNamesTests: XCTestCase {
         }
     }
 
+    /// Review PL2-12: ohne Alias umbenannt - Installationen aus den zwei Tagen davor zeigten die Uebung doppelt.
+    func testHyphenatedSideLyingHipAdductionResolvesToTheCatalogName() {
+        XCTAssertEqual(ExerciseLegacyNames.canonicalName(for: "Side-Lying Hip Adduction"), "Side Lying Hip Adduction")
+    }
+
     func testUnknownAndCustomNamesPassThrough() {
         XCTAssertEqual(ExerciseLegacyNames.canonicalName(for: "Mein eigener Curl"), "Mein eigener Curl")
         XCTAssertNil(ExerciseLibraryData.byName["Mein eigener Curl"])
