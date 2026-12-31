@@ -11,13 +11,17 @@ public enum CardioProgressCalculator {
         case fourWeeks, twelveWeeks, oneYear, allTime
         public var id: String { rawValue }
 
+        /// Beginn des Zeitraums: der Anfang der Woche, in die der rechnerische Stichtag faellt. Sonst zaehlt der erste
+        /// Balken nur einen Rest der Woche und sieht wie ein Einbruch aus (Review AN2-02).
         public func cutoff(now: Date = .init(), calendar: Calendar = .current) -> Date? {
+            let exact: Date?
             switch self {
-            case .fourWeeks:   return calendar.date(byAdding: .weekOfYear, value: -4, to: now)
-            case .twelveWeeks: return calendar.date(byAdding: .weekOfYear, value: -12, to: now)
-            case .oneYear:     return calendar.date(byAdding: .year, value: -1, to: now)
-            case .allTime:     return nil
+            case .fourWeeks:   exact = calendar.date(byAdding: .weekOfYear, value: -4, to: now)
+            case .twelveWeeks: exact = calendar.date(byAdding: .weekOfYear, value: -12, to: now)
+            case .oneYear:     exact = calendar.date(byAdding: .year, value: -1, to: now)
+            case .allTime:     exact = nil
             }
+            return exact.map { calendar.dateInterval(of: .weekOfYear, for: $0)?.start ?? $0 }
         }
     }
 
@@ -59,9 +63,10 @@ public enum CardioProgressCalculator {
     public static func overviewStats(
         activities: [TrainingActivity],
         period: Period,
-        now: Date = .init()
+        now: Date = .init(),
+        calendar: Calendar = .current
     ) -> OverviewStats {
-        let cutoff = period.cutoff(now: now)
+        let cutoff = period.cutoff(now: now, calendar: calendar)
         let inPeriod = activities.filter {
             if let c = cutoff, $0.date < c { return false }
             return $0.date <= now
@@ -99,7 +104,7 @@ public enum CardioProgressCalculator {
         calendar: Calendar = .current
     ) -> [CardioVolumeOverTimePoint] {
         let windowStart: Date
-        if let cutoff = period.cutoff(now: now) {
+        if let cutoff = period.cutoff(now: now, calendar: calendar) {
             windowStart = cutoff
         } else {
             windowStart = activities

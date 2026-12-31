@@ -30,9 +30,11 @@ public enum TrainingLoadAggregator {
             var setCount = 0
             var volumeKg = 0.0
         }
+        // Dieselbe Grenze wie bei den Cardio-Wochen oben: die erste Woche zaehlt ganz.
+        let firstWeek = weekStartFor(windowStart, calendar: calendar)
         var strengthBuckets: [Date: StrengthBucket] = [:]
         for activity in activities {
-            guard activity.date >= windowStart, activity.date <= now else { continue }
+            guard activity.date >= firstWeek, activity.date <= now else { continue }
             let weekStart = weekStartFor(activity.date, calendar: calendar)
             var bucket = strengthBuckets[weekStart] ?? StrengthBucket()
             bucket.setCount += activity.strengthSetCount

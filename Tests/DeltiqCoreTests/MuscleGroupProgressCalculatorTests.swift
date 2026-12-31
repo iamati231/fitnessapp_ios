@@ -370,8 +370,27 @@ final class MuscleGroupProgressCalculatorTests: XCTestCase {
     func test_corruptedAncientDateDoesNotHangWeeklyPoints() {
         let now = date(2024, 6, 10)
         let corrupted = strengthSet(on: .distantPast, muscle: .chest)
-        let recent = strengthSet(on: date(2024, 6, 3), muscle: .chest)
+        let recent = strengthSet(on: now, muscle: .chest)
         let points = Calc.weeklyPoints(sets: [corrupted, recent], period: .allTime, now: now)
         XCTAssertLessThanOrEqual(points.count, 1560, "weeklyPoints must cap its week count instead of hanging")
+        // Review AN2-09: der Deckel schneidet die alten Wochen ab, nie die neuesten.
+        XCTAssertEqual(points.last?.setsByMuscle[.chest], 1)
+    }
+
+    // MARK: - 22. Die erste Woche ist vollstaendig (Review AN2-02)
+
+    func test_periodStartsAtTheBeginningOfItsFirstWeek() {
+        var calendar = Calendar(identifier: .iso8601)   // Montag als Wochenbeginn
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let now = date(2024, 6, 13)                     // Donnerstag; vier Wochen zurueck: Do 16.05.
+        let sets = [
+            strengthSet(on: date(2024, 5, 13), muscle: .back),   // Montag derselben Woche
+            strengthSet(on: date(2024, 5, 12), muscle: .back),   // Sonntag davor
+        ]
+        let inPeriod = Calc.filtered(sets: sets, period: .fourWeeks, now: now, calendar: calendar)
+        XCTAssertEqual(Calc.overviewStats(inPeriod: inPeriod).totalWorkingSets, 1)
+        let points = Calc.weeklyPoints(inPeriod: inPeriod, period: .fourWeeks, now: now, calendar: calendar)
+        XCTAssertEqual(points.first?.weekStart, date(2024, 5, 13))
+        XCTAssertEqual(points.first?.totalSets, 1)
     }
 }

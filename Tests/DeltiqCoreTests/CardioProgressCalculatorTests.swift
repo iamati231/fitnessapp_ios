@@ -174,6 +174,26 @@ struct CardioProgressCalculatorTests {
         #expect(stats.sessionCount == 1)
     }
 
+    /// Review AN2-02: der Zeitraum beginnt am Wochenanfang, der erste Balken zeigt eine ganze Woche.
+    @Test func periodStartsAtTheBeginningOfItsFirstWeek() {
+        var calendar = Calendar(identifier: .iso8601)   // Montag als Wochenbeginn
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let day = { (month: Int, day: Int) in calendar.date(from: DateComponents(year: 2026, month: month, day: day))! }
+        let thursday = day(11, 19)                       // vier Wochen zurueck: Do 22.10.
+        let activities = [(day(10, 18), 7.0), (day(10, 19), 5.0)].map { date, km in
+            TrainingActivity(
+                date: date, runningDistanceKm: km, runningDurationSeconds: 1800,
+                isRunning: true, isCrossTrainingOnly: false, hasAmbiguousCardio: false,
+                hasStrengthActivity: false, strengthSetCount: 0, strengthVolumeKg: 0
+            )
+        }
+        let stats = CPC.overviewStats(activities: activities, period: .fourWeeks, now: thursday, calendar: calendar)
+        #expect(stats.totalDistanceKm == 5.0)
+        let points = CPC.weeklyPoints(activities: activities, period: .fourWeeks, now: thursday, calendar: calendar)
+        #expect(points.first?.weekStart == day(10, 19))
+        #expect(points.first?.runningDistanceKm == 5.0)
+    }
+
     // MARK: - allTime window (P0)
 
     @Test func allTimeIncludesSessionsOlderThan3Years() {

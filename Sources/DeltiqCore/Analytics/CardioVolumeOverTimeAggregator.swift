@@ -74,9 +74,11 @@ public enum CardioVolumeOverTimeAggregator {
             var strengthSessionCount = 0
         }
 
+        // Die erste Woche zaehlt ganz, auch wenn `windowStart` mitten in ihr liegt (Review AN2-02).
+        let firstWeek = weekStartFor(windowStart, calendar: calendar)
         var buckets: [Date: Bucket] = [:]
         for session in sessions {
-            guard session.date >= windowStart, session.date <= now else { continue }
+            guard session.date >= firstWeek, session.date <= now else { continue }
             let weekStart = weekStartFor(session.date, calendar: calendar)
             var bucket = buckets[weekStart] ?? Bucket()
 
@@ -101,13 +103,18 @@ public enum CardioVolumeOverTimeAggregator {
         }
 
         var result: [CardioVolumeOverTimePoint] = []
-        var cursor = weekStartFor(windowStart, calendar: calendar)
+        var cursor = firstWeek
         let upper = weekStartFor(now, calendar: calendar)
         // Hang-Fix: fuer .allTime ist windowStart der fruehste Lauf-eigene
         // Termin (siehe Aufrufer) - ein einzelner korrupter/absurd alter
         // Timestamp schickt diese Schleife in Millionen Iterationen und haengt
         // den Hauptthread dauerhaft. Deckel bei 1560 Wochen (30 Jahre) - weit
-        // mehr als jede reale Trainingshistorie, aber endlich.
+        // mehr als jede reale Trainingshistorie, aber endlich. Behalten werden
+        // die NEUESTEN Wochen (Review AN2-09).
+        if let earliest = calendar.date(byAdding: .weekOfYear, value: -(maxWeeksInWindow - 1), to: upper),
+           cursor < earliest {
+            cursor = weekStartFor(earliest, calendar: calendar)
+        }
         var weeksEmitted = 0
         while cursor <= upper, weeksEmitted < maxWeeksInWindow {
             let bucket = buckets[cursor] ?? Bucket()
