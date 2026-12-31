@@ -825,6 +825,20 @@ public struct AddMealView: View {
         }
     }
 
+    /// "320 kcal · Protein 12 g · KH 40 g · Fett 10 g" mit uebersetzten Kurznamen (Review AN1-22).
+    private func macroSummary(_ values: NutrientValues) -> String {
+        let protein = String(localized: "nutrition.macro.protein.short", bundle: .module)
+        let carbs = String(localized: "nutrition.macro.carbs.short", bundle: .module)
+        let fat = String(localized: "nutrition.macro.fat.short", bundle: .module)
+        let parts = [
+            NutritionDisplay.text(values.kcal, unit: "kcal", decimals: 0),
+            "\(protein) \(NutritionDisplay.text(values.proteinG, unit: "g", decimals: 1))",
+            "\(carbs) \(NutritionDisplay.text(values.carbsG, unit: "g", decimals: 1))",
+            "\(fat) \(NutritionDisplay.text(values.fatG, unit: "g", decimals: 1))"
+        ]
+        return parts.joined(separator: " · ")
+    }
+
     @ViewBuilder
     private func quantityBottomBar(for entry: FoodCatalogEntry) -> some View {
         let allowedUnits = FoodUnit.allCases.filter { entry.asCatalogItem.supports($0) }
@@ -853,7 +867,7 @@ public struct AddMealView: View {
 
             if let q = quantity, q > 0,
                let n = NutritionCalculations.nutrients(for: entry.asCatalogItem, quantity: q, unit: selectedUnit) {
-                Text("\(NutritionDisplay.text(n.kcal, unit: "kcal", decimals: 0)) · P \(NutritionDisplay.text(n.proteinG, unit: "g", decimals: 1)) · K \(NutritionDisplay.text(n.carbsG, unit: "g", decimals: 1)) · F \(NutritionDisplay.text(n.fatG, unit: "g", decimals: 1))")
+                Text(macroSummary(n))
                     .font(.caption)
                     .foregroundStyle(Color.Deltiq.textSecondary)
                     .fitnessNumberStyle()
