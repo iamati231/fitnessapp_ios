@@ -1594,6 +1594,7 @@ public enum DataImportService {
             // generiert per Default eine frische) — sonst loest
             // `meal_items.catalog_id` nach einem Restore ins Leere.
             entry.catalogID = catalogID
+            entry.productCode = row.optionalString("product_code")
             context.insert(entry)
             existingIDs.insert(catalogID)
             imported += 1

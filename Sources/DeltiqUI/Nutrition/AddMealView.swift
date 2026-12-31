@@ -76,6 +76,9 @@ public struct AddMealView: View {
 
     @State private var showingCustomFoodEntry: Bool = false
     @State private var customFoodPrefillName: String = ""
+    /// Review AN1-08: eigene und importierte Lebensmittel bearbeiten oder loeschen.
+    @State private var editingEntry: FoodCatalogEntry?
+    @State private var entryPendingDeletion: FoodCatalogEntry?
 
     @State private var aiInputText: String = ""
     @State private var isExtracting: Bool = false
@@ -197,6 +200,37 @@ public struct AddMealView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .keyboardDismissToolbar()
+                .confirmationDialog(
+                    Text("nutrition.addMeal.deleteFood.title", bundle: .module),
+                    isPresented: Binding(get: { entryPendingDeletion != nil }, set: { if !$0 { entryPendingDeletion = nil } }),
+                    titleVisibility: .visible,
+                    presenting: entryPendingDeletion
+                ) { entry in
+                    Button(role: .destructive) {
+                        deleteCatalogEntry(entry)
+                    } label: {
+                        Text("common.delete", bundle: .module)
+                    }
+                    Button(role: .cancel) {
+                    } label: {
+                        Text("common.cancel", bundle: .module)
+                    }
+                } message: { _ in
+                    Text("nutrition.addMeal.deleteFood.message", bundle: .module)
+                }
+                .sheet(item: $editingEntry) { entry in
+                    CustomFoodEntrySheet(
+                        editing: entry,
+                        onSave: { saved in
+                            editingEntry = nil
+                            // Einheit und Menge passen vielleicht nicht mehr zu den neuen Werten.
+                            if selectedEntry?.catalogID == saved.catalogID {
+                                selectEntry(saved)
+                            }
+                        },
+                        onCancel: { editingEntry = nil }
+                    )
+                }
             }
             .overlay(alignment: .bottom) {
                 if let msg = mealItemUndoToast {
@@ -443,6 +477,29 @@ public struct AddMealView: View {
             }
         }
         .listRowBackground(Color.Deltiq.surface)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if entry.source != .seeded {
+                Button(role: .destructive) {
+                    entryPendingDeletion = entry
+                } label: {
+                    Label {
+                        Text("common.delete", bundle: .module)
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
+                }
+                Button {
+                    editingEntry = entry
+                } label: {
+                    Label {
+                        Text("common.edit", bundle: .module)
+                    } icon: {
+                        Image(systemName: "pencil")
+                    }
+                }
+                .tint(Color.deltiqOrange)
+            }
+        }
     }
 
     /// Same
@@ -1293,6 +1350,13 @@ public struct AddMealView: View {
     /// through `BarcodeLookupController`'s own double-processing guard.
     private func handleBarcodeDetected(_ barcode: String) {
         showingBarcodeScanner = false
+        // Review AN1-08: schon importiert, dann den gespeicherten Eintrag nehmen statt neu online zu suchen.
+        if let code = ProductCode.normalized(barcode),
+           let known = catalogEntries.first(where: { $0.productCode == code }) {
+            onlineSearchOrigin = nil
+            selectEntry(known)
+            return
+        }
         Task { @MainActor in
             await barcodeLookup.process(barcode: barcode, errorText: barcodeErrorText)
             // Final-review-fix I1's principle applied here too: `select`
@@ -1333,17 +1397,8 @@ public struct AddMealView: View {
     /// `FoodCatalogEntry`/`MealItem` unterscheiden das ueber eine additive
     /// Bitzmaske. Es gibt hier bewusst KEIN `?? 0`.
     private func confirmOnlineImport(_ values: OnlineFoodImportValues) {
-        let entry = FoodCatalogEntry(
-            displayName: values.name,
-            source: .onlineImported,
-            category: .other,
-            kcalPer100g: values.kcalPer100g,
-            proteinPer100g: values.proteinPer100g,
-            carbsPer100g: values.carbsPer100g,
-            fatPer100g: values.fatPer100g,
-            densityGramsPerMl: values.densityGramsPerMl
-        )
-        modelContext.insert(entry)
+        let productCode = onlineSearch.selectedCandidate.flatMap { ProductCode.normalized($0.id) }
+        let entry = importedEntry(for: values, productCode: productCode)
         let origin = onlineSearchOrigin
         onlineSearch.dismissPreview()
         onlineSearch.reset()
@@ -1355,6 +1410,34 @@ public struct AddMealView: View {
         } else {
             selectEntry(entry)
         }
+    }
+
+    /// Review AN1-08: derselbe Artikel (Strichcode) wird nicht noch einmal angelegt, sondern mit
+    /// den gerade bestaetigten Werten aktualisiert.
+    private func importedEntry(for values: OnlineFoodImportValues, productCode: String?) -> FoodCatalogEntry {
+        if let productCode, let known = catalogEntries.first(where: { $0.productCode == productCode }) {
+            known.update(
+                displayName: values.name,
+                nutrients: NutrientValues(kcal: values.kcalPer100g, proteinG: values.proteinPer100g,
+                                          carbsG: values.carbsPer100g, fatG: values.fatPer100g),
+                pieceWeightGrams: known.pieceWeightGrams,
+                densityGramsPerMl: values.densityGramsPerMl ?? known.densityGramsPerMl
+            )
+            return known
+        }
+        let entry = FoodCatalogEntry(
+            displayName: values.name,
+            source: .onlineImported,
+            category: .other,
+            kcalPer100g: values.kcalPer100g,
+            proteinPer100g: values.proteinPer100g,
+            carbsPer100g: values.carbsPer100g,
+            fatPer100g: values.fatPer100g,
+            densityGramsPerMl: values.densityGramsPerMl
+        )
+        entry.productCode = productCode
+        modelContext.insert(entry)
+        return entry
     }
 
     private func saveMeal() {
@@ -1384,6 +1467,20 @@ public struct AddMealView: View {
             // war per `didSaveSuccessfully` deaktiviert, das ist für den
             // Cleanup-Retry nicht sinnvoll.
             draft.enableRetryAfterFailedCleanup()
+        }
+    }
+
+    /// Review AN1-08: schon eingetragene Mahlzeiten behalten ihre Werte (eigener Snapshot).
+    private func deleteCatalogEntry(_ entry: FoodCatalogEntry) {
+        if selectedEntry?.catalogID == entry.catalogID {
+            selectedEntry = nil
+            quantity = nil
+        }
+        modelContext.delete(entry)
+        do {
+            try modelContext.save()
+        } catch {
+            saveErrorMessage = String(localized: "nutrition.addMeal.saveFailed.message", bundle: .module)
         }
     }
 

@@ -37779,6 +37779,52 @@
         }
       }
     },
+    "nutrition.addMeal.deleteFood.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon eingetragene Mahlzeiten behalten ihre Werte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals you already logged keep their values."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha önce kaydedilen öğünler değerlerini korur."
+          }
+        }
+      }
+    },
+    "nutrition.addMeal.deleteFood.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensmittel löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete food?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besin silinsin mi?"
+          }
+        }
+      }
+    },
     "nutrition.addMeal.loadMoreLocal": {
       "extractionState": "manual",
       "localizations": {
@@ -38879,6 +38925,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yoğunluk (g/ml)"
+          }
+        }
+      }
+    },
+    "nutrition.customFood.editTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensmittel bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit food"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besini düzenle"
           }
         }
       }
