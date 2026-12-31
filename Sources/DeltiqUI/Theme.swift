@@ -600,24 +600,10 @@ public struct DeltiqHeader: View {
                     : Text("common.back", bundle: .module))
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                if !eyebrow.isEmpty {
-                    Text(eyebrow)
-                        .font(.system(size: 11, weight: .heavy))
-                        .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrangeText)
-                }
-                Text(title)
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Color.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    // Ersetzt `.navigationTitle` auf allen Screens, die
-                    // dieses Geruest nutzen — ohne eigenes Heading-Trait
-                    // waere der Screen-Titel fuer VoiceOver nicht mehr als
-                    // Ueberschrift erkennbar.
-                    .accessibilityAddTraits(.isHeader)
-            }
+            // Waechst mit der Systemschrift, aber nur bis AX2: daneben brauchen
+            // Zurueck und Aktionen ihren Platz.
+            DeltiqHeaderTitles(eyebrow: eyebrow, title: title)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
 
             Spacer(minLength: 8)
 
@@ -641,7 +627,8 @@ public struct DeltiqHeader: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .padding(.vertical, 4)
+        .frame(minHeight: 52)
     }
 
     private func headerActionIcon(_ headerAction: DeltiqHeaderAction) -> some View {
@@ -653,6 +640,37 @@ public struct DeltiqHeader: View {
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
+    }
+}
+
+/// Eigene View, damit `.dynamicTypeSize(...)` auch ihre `@ScaledMetric` begrenzt.
+private struct DeltiqHeaderTitles: View {
+    let eyebrow: String
+    let title: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11
+    @ScaledMetric(relativeTo: .title2) private var titleSize: CGFloat = 24
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if !eyebrow.isEmpty {
+                Text(eyebrow)
+                    .font(.system(size: eyebrowSize, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(Color.deltiqOrangeText)
+            }
+            Text(title)
+                .font(.system(size: titleSize, weight: .heavy, design: .rounded))
+                .foregroundStyle(Color.primary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+                // Ersetzt `.navigationTitle` auf allen Screens, die
+                // dieses Geruest nutzen — ohne eigenes Heading-Trait
+                // waere der Screen-Titel fuer VoiceOver nicht mehr als
+                // Ueberschrift erkennbar.
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 
