@@ -86,12 +86,15 @@ public struct WorkoutSummaryView: View {
     @State private var undoToast: String?
     @State private var undoAction: (() -> Void)?
     @State private var deleteTask: Task<Void, Never>?
+    /// The delete ran while this screen was not in front: leave once it is again.
+    @State private var deletedWhileAway = false
 
     /// Guard against session backing becoming invalid after modelContext.delete+save
     /// (DEL-252: dismiss-transition still evaluates body after deletion).
     @State private var isDeleted: Bool = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(session: WorkoutSession, isReadOnly: Bool = false) {
         self.session = session
@@ -117,7 +120,7 @@ public struct WorkoutSummaryView: View {
 
     public var body: some View {
         if isDeleted {
-            Color.clear
+            Color.clear.onAppear { if deletedWhileAway { dismiss() } }
         } else if !isSessionStillValid {
             Color.clear.onAppear { dismiss() }
         } else {
@@ -145,7 +148,10 @@ public struct WorkoutSummaryView: View {
                 actions: isReadOnly ? [
                     DeltiqHeaderAction(
                         systemImage: isEditingHistory ? "checkmark" : "pencil",
-                        isHighlighted: isEditingHistory
+                        isHighlighted: isEditingHistory,
+                        accessibilityLabel: isEditingHistory
+                            ? String(localized: "common.done", bundle: .module)
+                            : String(localized: "common.edit", bundle: .module)
                     ) {
                         if isEditingHistory {
                             sweepEmptyPlaceholderLogs()
@@ -260,6 +266,12 @@ public struct WorkoutSummaryView: View {
         // "Fertig"-Aktion.
         .onDisappear {
             // Feuert auch, wenn nach "Workout loeschen" nur noch `Color.clear` steht.
+            // Left within the undo period: the delete the toast announced runs now (Review UI2-12).
+            if undoAction != nil {
+                commitPendingDelete()
+                deletedWhileAway = true
+                return
+            }
             guard isReadOnly, !isDeleted, isSessionStillValid else { return }
             recalculateSessionTotals()
             // Bekannte Grenze - eine View, die bereits verschwindet,
@@ -277,6 +289,9 @@ public struct WorkoutSummaryView: View {
             if isEditingHistory {
                 rebuildRecords()
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { commitPendingDelete() }
         }
         // Default-Branch ist Cancel — User kann nicht versehentlich Workout-
         // Historie ausloeschen, sondern muss explizit "Loeschen" tappen.
@@ -636,8 +651,10 @@ public struct WorkoutSummaryView: View {
         // beruecksichtigt). Plank/Wall-Sit als Verlaufs-Nachtrag bekommen
         // damit ebenfalls genau eine Zeile.
         let isSingleSetKind = template.isCardio || template.isTimeBased
+        // Same template fields as when added during a workout: records and muscle volume go by them (Review UI2-22).
         let exercise = Exercise(
             name: template.name,
+            exerciseTemplateID: template.id,
             sets: isSingleSetKind ? 1 : 3,
             repsMin: template.isTimeBased ? 20 : 8,
             repsMax: template.isTimeBased ? 30 : 10,
@@ -645,12 +662,24 @@ public struct WorkoutSummaryView: View {
             orderIndex: nextOrder,
             isCardio: template.isCardio,
             isTimeBased: template.isTimeBased,
+            isCompound: template.isSystemCompound,
+            systemicFatigueFactor: template.systemicFatigueFactor,
+            localMuscleDamageFactor: template.localMuscleDamageFactor,
+            cnsDemandFactor: template.cnsDemandFactor,
+            axialLoadFactor: template.axialLoadFactor,
+            technicalComplexityFactor: template.technicalComplexityFactor,
+            recoveryClass: template.recoveryClass,
+            primaryMuscle: template.primaryMuscle,
+            equipment: template.equipment,
             day: nil   // orphan: kein Plan-Polluting fuer kuenftige Sessions
         )
         modelContext.insert(exercise)
+        // Before the sets: they snapshot the sport.
+        exercise.enduranceSportKind = template.enduranceSportKind
         let defaultSetCount = isSingleSetKind ? 1 : 3
         for i in 0..<defaultSetCount {
             let log = ExerciseLog(
+                date: session.startTime,
                 setIndex: i,
                 weight: 0,
                 reps: 0,
@@ -689,6 +718,7 @@ public struct WorkoutSummaryView: View {
         modelContext.insert(exercise)
         for i in 0..<3 {
             let log = ExerciseLog(
+                date: session.startTime,
                 setIndex: i,
                 weight: 0,
                 reps: 0,
@@ -830,6 +860,7 @@ public struct WorkoutSummaryView: View {
             .map(\.setIndex)
         let nextIndex = (existingIndices.max() ?? -1) + 1
         let log = ExerciseLog(
+            date: session.startTime,
             setIndex: nextIndex,
             weight: 0,
             reps: 0,
@@ -916,6 +947,16 @@ public struct WorkoutSummaryView: View {
             withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
             undoAction = nil
         }
+    }
+
+    /// Runs the delete the toast has announced, without waiting out the undo period. The app can be ended in the
+    /// background, and the workout would be back at the next start (Review UI2-12).
+    private func commitPendingDelete() {
+        guard undoAction != nil, !isDeleted else { return }
+        deleteTask?.cancel()
+        undoAction = nil
+        withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+        deleteEntireSession()
     }
 
     /// Setzt totalSets + totalVolumeKg aus den (eventuell vom User editierten)
