@@ -39,6 +39,10 @@ public enum AbsenceDeload {
     /// Nachbohren; erneut gefragt wird erst bei deutlich laengerer Pause.
     public static let suppressedUntilGapKey = "deload.absence.suppressedUntilGapDays"
 
+    /// Wann zuletzt abgelehnt wurde (Unix-Zeit): die Ablehnung gilt nur fuer diese Pause (Review GE2-02). Datenzustand
+    /// wie oben, in der `resetApp`-Loeschliste.
+    public static let suppressedAtKey = "deload.absence.suppressedAt"
+
     /// Im Onboarding angegebene Pausenlaenge (`PauseLength.rawValue`) - Grundlage der ersten Rueckfrage, solange es
     /// keine Historie gibt (#318 Punkt 5, `assessDeclaredPause`). Datenzustand wie die beiden Schluessel oben: nicht in
     /// der `SettingsPortability`-Whitelist, aber in der `resetApp`-Loeschliste.
@@ -98,8 +102,8 @@ public enum AbsenceDeload {
         guard !DeloadManager.isActive(in: context) else { return nil }
 
         let storedApplied = defaults.double(forKey: lastAppliedKey)
-        if storedApplied > 0 {
-            let applied = Date(timeIntervalSince1970: storedApplied)
+        let applied = storedApplied > 0 ? Date(timeIntervalSince1970: storedApplied) : nil
+        if let applied {
             let days = calendar.dateComponents([.day], from: applied, to: now).day ?? 0
             // Negative Werte (Uhr verstellt) gelten als "gerade erst" — lieber
             // eine Frage zu wenig als eine doppelte Reduktion.
@@ -129,7 +133,18 @@ public enum AbsenceDeload {
         // Frage.
         let priorStrengthSessions = strengthSessions.count
 
-        let suppressedRaw = defaults.integer(forKey: suppressedUntilGapKey)
+        // Review GE2-03: in dieser Pause schon gesenkt - kein zweites Mal auf die gesenkten Gewichte. Der Wiedertest-
+        // Hinweis aendert keine Gewichte und bleibt moeglich.
+        if ComebackAdvisor.isSamePause(decidedAt: applied, lastStrengthEnd: last.endTime),
+           !ComebackAdvisor.prescription(forGapDays: gapDays).needsRetest {
+            return nil
+        }
+
+        // Review GE2-02: eine Ablehnung endet mit der naechsten Kraft-Einheit.
+        let storedDeclined = defaults.double(forKey: suppressedAtKey)
+        let declinedAt = storedDeclined > 0 ? Date(timeIntervalSince1970: storedDeclined) : nil
+        let declinedInThisPause = ComebackAdvisor.isSamePause(decidedAt: declinedAt, lastStrengthEnd: last.endTime)
+        let suppressedRaw = declinedInThisPause ? defaults.integer(forKey: suppressedUntilGapKey) : 0
         let suppressed = suppressedRaw > 0 ? suppressedRaw : nil
 
         guard ComebackAdvisor.shouldSuggest(
@@ -291,6 +306,7 @@ public enum AbsenceDeload {
         // Eine angenommene Reduktion loescht eine fruehere Ablehnung —
         // sonst blockiert sie den naechsten Fall mit.
         defaults.removeObject(forKey: suppressedUntilGapKey)
+        defaults.removeObject(forKey: suppressedAtKey)
         return changed.count
     }
 
@@ -298,9 +314,11 @@ public enum AbsenceDeload {
     /// Pause (`ComebackAdvisor.shouldSuggest` vergleicht dagegen).
     public static func remember(
         declinedAtGapDays gapDays: Int,
+        now: Date = Date(),
         defaults: UserDefaults = .standard
     ) {
         defaults.set(gapDays, forKey: suppressedUntilGapKey)
+        defaults.set(now.timeIntervalSince1970, forKey: suppressedAtKey)
     }
 
     // MARK: - Intern

@@ -249,6 +249,15 @@ public enum ComebackAdvisor {
         return current.compoundFactor >= declined.compoundFactor
     }
 
+    // MARK: - Review GE2-02/GE2-03 Entscheidungen gelten fuer ihre Pause
+
+    /// Eine Ablehnung und eine angewendete Senkung gelten fuer die Pause, in der sie fielen; die endet mit der naechsten
+    /// abgeschlossenen Kraft-Einheit. `decidedAt == nil` (aelterer Stand ohne Zeitpunkt): gilt nicht.
+    public static func isSamePause(decidedAt: Date?, lastStrengthEnd: Date) -> Bool {
+        guard let decidedAt else { return false }
+        return lastStrengthEnd <= decidedAt
+    }
+
     // MARK: - DEL-239 Auswahl und Rundung
 
     /// Reduktions-Stufen, die der Nutzer in der Rueckfrage waehlen kann.
