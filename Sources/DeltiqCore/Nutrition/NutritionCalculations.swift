@@ -84,8 +84,13 @@ public struct GoalProgress: Sendable, Equatable {
 
     /// Rounded whole-number percent, NOT capped at 100 — an exceeded goal is
     /// stated plainly (e.g. "106%"), matching `Double.formattedPercentRounded`'s
-    /// rounding convention elsewhere in the app.
-    public var percent: Int { goal > 0 ? Int((current / goal * 100).rounded()) : 0 }
+    /// rounding convention elsewhere in the app. Below the goal it never rounds
+    /// up to 100 (Review AN1-11).
+    public var percent: Int {
+        guard goal > 0 else { return 0 }
+        let rounded = Int((current / goal * 100).rounded())
+        return current < goal ? min(rounded, 99) : rounded
+    }
 
     public var remaining: Double { max(goal - current, 0) }
 }

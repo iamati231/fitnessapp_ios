@@ -317,8 +317,8 @@ final class NutritionInsightGeneratorTests: XCTestCase {
         XCTAssertFalse(prompt.contains("[EXCEEDED]"), "prompt:\n\(prompt)")
     }
 
-    /// Exactly 100% counts as reached and must also show [EXCEEDED].
-    func testPrompt_exactlyReachedGoal_showsExceededLabel() {
+    /// Review AN1-11: exactly reached is reached, not exceeded.
+    func testPrompt_exactlyReachedGoal_isMetNotExceeded() {
         let input = NutritionInsightInput(
             totalKcal: 2200, totalProteinG: 150, totalCarbsG: 220, totalFatG: 70,
             calorieGoalKcal: 2200, proteinGoalG: 150, carbGoalG: 220, fatGoalG: 70,
@@ -326,7 +326,21 @@ final class NutritionInsightGeneratorTests: XCTestCase {
             proteinGoalProgress: .init(percent: 100, remaining: 0)
         )
         let prompt = NutritionInsightGenerator.prompt(for: input, locale: en)
-        XCTAssertTrue(prompt.contains("[EXCEEDED]"), "prompt:\n\(prompt)")
+        XCTAssertTrue(prompt.contains("[MET]"), "prompt:\n\(prompt)")
+        XCTAssertFalse(prompt.contains("[EXCEEDED]"), "prompt:\n\(prompt)")
+        XCTAssertTrue(NutritionInsightGenerator.instructions(for: en).contains("[MET]"))
+    }
+
+    /// Review AN1-11: 1992 of 2000 rounds to 100 %, but the goal is not reached.
+    func testPrompt_roundedPercentBelowGoal_isNotExceeded() {
+        let input = NutritionInsightInput(
+            totalKcal: 1992, totalProteinG: 40, totalCarbsG: 180, totalFatG: 60,
+            calorieGoalKcal: 2000, proteinGoalG: 150, carbGoalG: 220, fatGoalG: 70,
+            calorieGoalProgress: .init(percent: 100, remaining: 8)
+        )
+        let prompt = NutritionInsightGenerator.prompt(for: input, locale: en)
+        XCTAssertTrue(prompt.contains("8 kcal remaining) [NOT_MET]"), "prompt:\n\(prompt)")
+        XCTAssertFalse(prompt.contains("[EXCEEDED]"), "prompt:\n\(prompt)")
     }
 
     /// Instructions must explicitly forbid "not reached" when percent >= 100.

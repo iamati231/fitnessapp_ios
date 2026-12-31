@@ -116,6 +116,9 @@ final class NutritionCalculationsTests: XCTestCase {
     func testGoalProgress_goalExceeded_remainingFlooredAtZero_percentNotCappedAt100() throws {
         let progress = try XCTUnwrap(NutritionCalculations.goalProgress(current: 160, goal: 150))
         XCTAssertEqual(progress.percent, 107) // 106.66...% rounded, stated plainly past 100
+        // Review AN1-11: darunter nie 100 %, sonst gilt ein knapp verfehltes Ziel als erreicht.
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: 1992, goal: 2000)?.percent, 99)
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: 2000, goal: 2000)?.percent, 100)
         XCTAssertEqual(progress.remaining, 0)
         XCTAssertEqual(progress.fraction, 1.0) // capped, for the progress bar
     }
