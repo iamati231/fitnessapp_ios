@@ -108,8 +108,8 @@ public struct OnboardingView: View {
     // `nil` (identisch zum Bestandsnutzer-Zustand, siehe Epic: "Alte Nutzer:
     // keine Baseline = unknown").
     @State private var baselineAssessmentResult: BaselineAssessment?
-    @State private var showingBaselineCheck: Bool = false
-    @State private var baselineEntryMode: BaselineCheckFlowView.EntryMode = .guidedTest
+    /// Gesetzt = Start-Check offen. Der Modus reist als Sheet-Item mit, damit schon der erste Tipp ihn liest (OB-14).
+    @State private var baselineCheckEntry: BaselineCheckFlowView.EntryMode?
 
     // Smart-Onboarding-Epic Phase 3 (PLAN_EQUIPMENT_MATCHING_AUDIT.md):
     // dreiwertige Equipment-Erfassung. Bewusst OHNE Environment-Prefill —
@@ -183,7 +183,7 @@ public struct OnboardingView: View {
     // ZUSAMMEN mit dem UserBodyProfile, exakt wie beim Template-Pfad.
     // `selectedTemplate` und dieses Paar schliessen sich gegenseitig aus
     // (siehe `clearCustomPlan()`/`clearSelectedTemplate()`).
-    @State private var showingPlanBuilder: Bool = false
+    @State private var planBuilderEntry: PlanBuilderEntry?
     @State private var customPlanInput: PlanGeneratorInput?
     @State private var customPlanResult: PlanGenerator.Result?
     @State private var customPlanEnduranceModality: EnduranceModality?
@@ -194,8 +194,14 @@ public struct OnboardingView: View {
     @State private var planSkipped: Bool = false
     /// Die uebrigen Vorlagen sind eingeklappt; zugeklappt nennt der Titel die gewaehlte Vorlage.
     @State private var showingOtherPlans: Bool = false
-    /// Der Builder startet direkt im Ergebnis (der empfohlene eigene Plan zum Ansehen/Anpassen) statt im Ziel-Schritt.
-    @State private var builderStartsAtResult: Bool = false
+    /// Womit der Builder oeffnet: beim Ziel-Schritt oder direkt im Ergebnis (der empfohlene eigene Plan zum
+    /// Ansehen/Anpassen). Ein Sheet-Item statt zweier Flags, damit schon der erste Tipp richtig oeffnet (OB-14).
+    private enum PlanBuilderEntry: Identifiable {
+        case fromStart
+        case atResult
+
+        var id: Self { self }
+    }
     /// Evidenzbasierte Trainingsplanung (`WeeklyLoadPolicy`): freie Tage sind keine harten Einheiten. Hat der Nutzer mehr
     /// Tage gewaehlt, als die Empfehlung harte Einheiten vorsieht, erklaert die Karte das und er bestaetigt: Empfehlung oder
     /// (falls erlaubt) die Hoechstzahl. `nil` = noch nicht entschieden - "Fertig" bleibt dann gesperrt.
@@ -352,7 +358,7 @@ public struct OnboardingView: View {
             // gesetzt, da der Builder nur vom letzten Schritt
             // (`.preferencesAndPlan`) aus erreichbar ist, dessen Vorschritt
             // (`.personalInfo`) `canAdvance` bereits erzwungen hat.
-            .sheet(isPresented: $showingPlanBuilder) {
+            .sheet(item: $planBuilderEntry) { entry in
                 // `onGenerated` liefert
                 // `PlanBuilderHandoffOutcome` zurueck (siehe PlanBuilderView-Typ-Doku). Reines
                 // `@State`-Zwischenspeichern kann strukturell nicht fehlschlagen - immer `.success`.
@@ -389,7 +395,7 @@ public struct OnboardingView: View {
                 preseededExperienceTrack: resolvedExperienceTrack,
                 preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
                 preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
-                startAtResult: builderStartsAtResult,
+                startAtResult: entry == .atResult,
                 onGenerated: { input, result in
                     customPlanInput = input
                     customPlanResult = result
@@ -404,9 +410,9 @@ public struct OnboardingView: View {
             // heute?"-Check. `onFinish(nil)` (Abbruch/Sheet weggewischt)
             // laesst ein vorhandenes `baselineAssessmentResult` bewusst
             // unangetastet statt es zu loeschen.
-            .sheet(isPresented: $showingBaselineCheck) {
+            .sheet(item: $baselineCheckEntry) { entryMode in
                 BaselineCheckFlowView(
-                    entryMode: baselineEntryMode,
+                    entryMode: entryMode,
                     goal: trainingGoal,
                     // Audit B6: effektiver Planungskontext statt der bis zur Bestaetigung leeren
                     // Legacy-Projektion - sonst fragte der Pull-Pfad ein Gym nach der Klimmzugstange.
@@ -1287,16 +1293,14 @@ public struct OnboardingView: View {
                             title: String(localized: "baseline.step.cta.test", bundle: .module),
                             subtitle: String(localized: "baseline.step.cta.test.subtitle", bundle: .module)
                         ) {
-                            baselineEntryMode = .guidedTest
-                            showingBaselineCheck = true
+                            baselineCheckEntry = .guidedTest
                         }
                         baselineChoiceRow(
                             icon: "hand.point.up.left",
                             title: String(localized: "baseline.step.cta.selfAssess", bundle: .module),
                             subtitle: String(localized: "baseline.step.cta.selfAssess.subtitle", bundle: .module)
                         ) {
-                            baselineEntryMode = .selfAssessment
-                            showingBaselineCheck = true
+                            baselineCheckEntry = .selfAssessment
                         }
                         baselineChoiceRow(
                             icon: "arrow.right.circle",
@@ -1308,8 +1312,7 @@ public struct OnboardingView: View {
                     }
                 } else {
                     Button {
-                        baselineEntryMode = .selfAssessment
-                        showingBaselineCheck = true
+                        baselineCheckEntry = .selfAssessment
                     } label: {
                         Label {
                             Text("baseline.step.cta.compactLink", bundle: .module)
@@ -1350,8 +1353,7 @@ public struct OnboardingView: View {
             .foregroundStyle(.green)
 
             Button {
-                baselineEntryMode = isFullBaselineTrack ? .guidedTest : .selfAssessment
-                showingBaselineCheck = true
+                baselineCheckEntry = isFullBaselineTrack ? .guidedTest : .selfAssessment
             } label: {
                 Text("baseline.step.done.redo", bundle: .module)
             }
@@ -1571,8 +1573,7 @@ public struct OnboardingView: View {
             // "bauen" bewusst kein Vorschlag ist, sondern der Gegenentwurf dazu.
             Section {
                 Button {
-                    builderStartsAtResult = false
-                    showingPlanBuilder = true
+                    planBuilderEntry = .fromStart
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars")
@@ -1612,8 +1613,7 @@ public struct OnboardingView: View {
             if baselineAssessmentResult == nil {
                 Section {
                     Button {
-                        baselineEntryMode = .selfAssessment
-                        showingBaselineCheck = true
+                        baselineCheckEntry = .selfAssessment
                     } label: {
                         Label {
                             Text("baseline.step.cta.compactLink", bundle: .module)
@@ -1669,8 +1669,7 @@ public struct OnboardingView: View {
         let notices = PlanCoverageNotice.notices(for: generated.result, input: generated.input)
         Section {
             Button {
-                builderStartsAtResult = true
-                showingPlanBuilder = true
+                planBuilderEntry = .atResult
             } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {
@@ -1775,8 +1774,7 @@ public struct OnboardingView: View {
                 Text("onboarding.plan.conflict.noExercises", bundle: .module)
                     .font(.callout)
                 Button {
-                    builderStartsAtResult = false
-                    showingPlanBuilder = true
+                    planBuilderEntry = .fromStart
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars.inverse")
