@@ -784,29 +784,6 @@
         }
       }
     },
-    "active.placeholder.subtext": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set-Logging mit Vorgaben & Rest-Timer • Live Activities folgen im Xcode-Target."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set logging with targets & rest timer • Live Activities arrive in the Xcode target."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hedefli set kaydı ve dinlenme zamanlayıcısı • Live Activities Xcode hedefinde gelir."
-          }
-        }
-      }
-    },
     "active.restTimer.personalRecordTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -63974,6 +63951,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ile devam — %3$lld setten %2$lld. set bekliyor."
+          }
+        }
+      }
+    },
+    "rest.notification.body.lastSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: letzter Satz geschafft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: last set done."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: son set tamamlandı."
           }
         }
       }

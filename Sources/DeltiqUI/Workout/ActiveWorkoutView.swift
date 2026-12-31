@@ -334,6 +334,12 @@ public struct ActiveWorkoutView: View {
             // regulaere Plan-Sessions ohnehin ab; dieses Sheet ist dafuer
             // sowieso nicht erreichbar, siehe `onEdit`-Gate oben).
             .onDisappear {
+                // Unter die geloggten Saetze gesenkt, zaehlten die uebrigen unsichtbar weiter und waeren nicht
+                // mehr loeschbar.
+                let logged = session.logs
+                    .filter { $0.exercise?.persistentModelID == exercise.persistentModelID }
+                    .map(\.setIndex)
+                exercise.sets = SetSlots.count(exercise.sets, covering: logged)
                 TrainingDayContentSnapshotWriter.recordAdHocExerciseEdited(exercise, within: session, in: modelContext)
             }
         }
@@ -905,11 +911,6 @@ public struct ActiveWorkoutView: View {
                 }
                 .padding(.vertical, 8)
             }
-
-            Text("active.placeholder.subtext", bundle: .module)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
         }
     }
 
@@ -1108,10 +1109,11 @@ public struct ActiveWorkoutView: View {
         restTimerNotificationBody = nil
         if timerSoundEnabled || timerHapticsEnabled {
             let title = String(localized: "rest.notification.title", bundle: .module)
-            let body = String(
-                format: String(localized: "rest.notification.body", bundle: .module),
-                exercise.displayName, setIndex + 2, entry.sets
-            )
+            // Nach dem letzten Satz gibt es keinen naechsten ("Satz 4 von 3").
+            let body = setIndex + 1 >= entry.sets
+                ? String(format: String(localized: "rest.notification.body.lastSet", bundle: .module), exercise.displayName)
+                : String(format: String(localized: "rest.notification.body", bundle: .module),
+                         exercise.displayName, setIndex + 2, entry.sets)
             restTimerNotificationTitle = title
             restTimerNotificationBody = body
             Task {
@@ -1184,8 +1186,11 @@ public struct ActiveWorkoutView: View {
         // die ggf. extern geänderte Live-Gruppierung. `.removedFromLiveDay`-
         // Partner (kein Live-Objekt mehr) können ohnehin nichts mehr loggen
         // und werden bewusst nicht mitgezählt.
+        // Partner mit weniger Saetzen fallen ab ihrem letzten Satz aus der Runde, sonst startet fuer die
+        // Zusatzsaetze der anderen nie eine Pause.
         let group = resolvedExercises.compactMap { item -> Exercise? in
-            guard case .live(let entry, let exercise) = item, entry.supersetId == supersetId else { return nil }
+            guard case .live(let entry, let exercise) = item, entry.supersetId == supersetId,
+                  entry.sets > setIndex else { return nil }
             return exercise
         }
         guard !group.isEmpty else { return true }
@@ -1471,6 +1476,9 @@ public struct ActiveWorkoutView: View {
     /// wieder rausnavigiert hat.
     private func sweepEmptyAdHocSession() {
         guard !isDiscarding else { return }
+        // Ein Tab-Wechsel loest `.onDisappear` auch aus: Die Ansicht lebt dann weiter. Verlassen wird sie nur auf dem
+        // Plan-Tab (wie `TimedWorkoutPlayerView`).
+        guard navigation.selectedTab == .plan else { return }
         guard session.isAdHoc,
               !session.isCompleted,
               session.logs.isEmpty

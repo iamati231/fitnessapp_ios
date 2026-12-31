@@ -700,8 +700,16 @@ struct SetRow: View {
 
     private var checkmarkButton: some View {
         Button {
-            performCheckmarkLog()
-            // Bei isCompleted handled der Row-onTapGesture das Revert.
+            // Der Knopf schluckt den Tipp, das `onTapGesture` der Zeile sieht ihn nicht: das Zurueckholen
+            // eines erledigten Satzes gehoert deshalb auch hierher.
+            if isCompleted {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    rirExpanded = false
+                    onUnlog()
+                }
+            } else {
+                performCheckmarkLog()
+            }
         } label: {
             Image(systemName: isCompleted ? "checkmark.circle.fill" : "checkmark.circle")
                 .font(.system(size: checkmarkIconSize))
@@ -1303,67 +1311,39 @@ struct SetRow: View {
         guard !didInit else { return }
         didInit = true
 
-        // Wenn die Row als bereits-geloggt erscheint (z.B. nach Re-Render),
-        // dann nehme die Werte aus dem existingLog statt vom previousLog.
-        // Damit zeigen die TextFields nach Tap auf "Unlog" die richtigen
-        // Werte des gerade entfernten Logs an.
+        // Welche Quelle gewinnt, steht in `SetSlots.prefill`. Eine erledigte Zeile liest ihren eigenen Eintrag, damit
+        // die Felder nach dem Zurueckholen die eben entfernten Werte zeigen; ein dynamisch hinzugefuegter Satz erbt
+        // vom Satz darueber (DEL-157).
+        let values = SetSlots.prefill(
+            existing: existingLog.map { prefillEntry($0) },
+            above: seedLog.map { prefillEntry($0) },
+            previous: previousLog.map { prefillEntry($0) },
+            planned: exercise.suggestedWeight,
+            repsMin: content.repsMin,
+            repsMax: content.repsMax,
+            targetRir: content.targetRir,
+            deloadRestoredAt: exercise.deloadRestoredAt
+        )
+        weight = values.weight
+        reps = values.reps
+        rir = values.rir
+
+        // DEL-058: Cardio-Felder fuellt nur der eigene Eintrag. Sonst bleiben sie leer, der Placeholder zeigt die
+        // letzten Werte als Hint - ein Pre-Fill muesste vor dem Tippen geloescht werden.
         if let log = existingLog {
-            weight = log.weight > 0 ? log.weight : exercise.suggestedWeight
-            reps = log.reps
-            rir = log.rir
             if let d = log.distanceKm, d > 0 {
                 cardioDistanceText = d.formattedWholeOrTwoDecimals
             }
             if let s = log.durationSeconds, s > 0 {
                 cardioDurationText = PaceCalculator.formatDuration(s)
             }
-        } else if let seedLog {
-            // Dynamisch hinzugefuegter Satz ohne eigene Historie —
-            // erbt Gewicht/Reps/RIR vom Satz direkt darueber in DIESER
-            // Session, sodass der User nicht von 0 anfangen muss.
-            //
-            // Geprueft VOR previousLog (Audit-Fix Modul 19): seedLog ist die
-            // spezifischere, aktuellere Quelle (derselbe Trainingstag, Satz
-            // direkt darueber) gegenueber einem previousLog-Zufallstreffer auf
-            // denselben rohen Index aus irgendeiner frueheren Session — sonst
-            // greift DEL-157s Vererbung nie, sobald fuer denselben Index
-            // irgendwann einmal ein historischer Log existiert.
-            weight = seedLog.weight > 0 ? seedLog.weight : exercise.suggestedWeight
-            reps = seedLog.reps
-            rir = seedLog.rir
-        } else if let previousLog {
-            // Das GEPLANTE Gewicht gewinnt, wenn es NIEDRIGER ist als
-            // das letzte geloggte.
-            //
-            // Bewusst NUR nach unten: `suggestedWeight` liegt im Normalfall
-            // durch die Progression HOEHER als der letzte Log, und dort soll
-            // weiterhin der zuletzt tatsaechlich gehobene Wert vorstehen (der
-            // Nutzer entscheidet selbst, ob er heute zulegt). Ein niedrigerer
-            // Plan-Wert ist dagegen immer eine Absicht — Absenz-Deload,
-            // Overreaching-Deload oder eine manuelle Korrektur nach unten.
-            // Ausnahme: ein Satz aus der Zeit vor dem Deload-Ende drueckt den
-            // zurueckgestellten Plan-Wert nicht.
-            weight = SetWeightPrefill.weight(
-                planned: exercise.suggestedWeight,
-                lastWeight: previousLog.weight,
-                lastLoggedAt: previousLog.date,
-                lastSessionStartedAt: previousLog.session?.startTime,
-                deloadRestoredAt: exercise.deloadRestoredAt
-            )
-            reps = previousLog.reps
-            rir = previousLog.rir
-            // DEL-058 Cardio init aus previousLog — Felder bleiben leer, der
-            // Placeholder zeigt die letzten Werte als Hint. Kein Pre-Fill
-            // wuerde den User zwingen, das Feld zu loeschen, BEVOR er heute
-            // tippt — bei Lauf-Logs nicht erwuenscht.
-        } else {
-            weight = exercise.suggestedWeight
-            reps = midpoint(content.repsMin, content.repsMax)
-            rir = content.targetRir
         }
     }
 
-    private func midpoint(_ a: Int, _ b: Int) -> Int { (a + b) / 2 }
+    private func prefillEntry(_ log: ExerciseLog) -> SetSlots.Logged {
+        SetSlots.Logged(weight: log.weight, reps: log.reps, rir: log.rir, date: log.date,
+                        sessionStartedAt: log.session?.startTime)
+    }
 
     /// DEL-045-Update: Bodyweight-Fix. Strength: speicherbar sobald reps > 0
     /// (Gewicht optional, leer = 0).
@@ -1402,8 +1382,10 @@ struct SetRow: View {
             )
         } else {
             // Strength (oder Time-Based hold, das ueber stopHoldAndLog laeuft).
-            let w = content.isTimeBased ? 0.0 : (weight ?? 0)
-            values = LoggedSetValues(weight: w, reps: reps, rir: rir)
+            // Dieselben Grenzen wie in den `.onChange` der Felder: beim Abhaken mit offener Tastatur liegt der
+            // getippte Wert womoeglich erst jetzt vor, bevor `.onChange` gelaufen ist.
+            let w = content.isTimeBased ? 0.0 : min(max(weight ?? 0, 0), PlateCalculator.maxTargetKg)
+            values = LoggedSetValues(weight: w, reps: min(reps, Self.maxPlausibleReps), rir: rir)
         }
         onLogged(values)
     }

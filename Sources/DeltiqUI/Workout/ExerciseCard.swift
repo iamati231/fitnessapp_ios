@@ -783,8 +783,8 @@ struct ExerciseCard: View {
     /// verlaesst sich die Loeschung auf SwiftDatas impliziten Autosave — ein
     /// kurz danach folgender Kaltstart konnte den Satz wieder als
     /// abgeschlossen anzeigen. `removeSet` (unten) ist sicher, weil darauf
-    /// stets `TrainingDayContentSnapshotWriter.recordSetCountChange` folgt,
-    /// der selbst speichert — `unlogSet` hat keinen solchen Folgeaufruf.
+    /// stets `saveSetCount` folgt, das speichert — `unlogSet` hat keinen
+    /// solchen Folgeaufruf.
     private func unlogSet(setIndex: Int) {
         saveErrorMessage = nil
         guard let log = existingLog(forSetIndex: setIndex) else { return }
@@ -811,51 +811,55 @@ struct ExerciseCard: View {
         return existingLog(forSetIndex: index - 1)
     }
 
-    /// Haengt einen weiteren Satz-Slot an. `exercise.sets` ist die Struktur-
-    /// Quelle der Wahrheit (der ForEach rendert `0..<sets`) — ein Increment
-    /// genuegt, der neue SetRow erscheint leer + seedet sich vom Vorgaenger.
-    /// Mutation auf der Plan-/Ad-Hoc-Exercise ist gewollt: identisch zu dem,
-    /// was der ExerciseEditor taete, nur ohne den Umweg.
+    /// Haengt einen weiteren Satz-Slot an. Die Karte rendert `0..<content.sets`, den Stand DIESES Trainings; der neue
+    /// Satz erbt seine Werte vom darueberliegenden (siehe SetRow.initializeOnce). Der Plan (`exercise.sets`) macht den
+    /// Schritt mit, wie im Uebungseditor. Wurde er inzwischen geaendert, zaehlt die Karte trotzdem vom eigenen Stand.
     private func addSet() {
         // Audit-Fund Modul 22: Obergrenze fehlte hier - ExerciseEditorView
         // deckelt dasselbe Feld ueber Stepper(..., in: 1...20).
-        guard exercise.sets < 20 else { return }
+        guard content.sets < 20 else { return }
         saveErrorMessage = nil
-        exercise.sets += 1
-        // P8 Stufe-2: "+ Satz" ist eine ausdrückliche Aktion DIESER laufenden
-        // Session (gilt für jede Session, nicht nur Ad-hoc) — hält den
-        // eigenen Inhaltsstand synchron, statt beim nächsten Resolve auf den
-        // alten, eingefrorenen `sets`-Wert zurückzufallen.
-        if !TrainingDayContentSnapshotWriter.recordSetCountChange(for: exercise, in: session, context: modelContext) {
-            saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
-        }
+        let sets = content.sets + 1
+        exercise.sets = min(20, exercise.sets + 1)
+        saveSetCount(sets)
     }
 
     /// Entfernt den Satz an `index`: loescht dessen Log (falls vorhanden),
     /// schiebt die `setIndex` aller dahinterliegenden Logs um 1 nach unten
-    /// (luckenlose Nummerierung) und dekrementiert `exercise.sets`. Der
+    /// (luckenlose Nummerierung) und dekrementiert die Satzzahl. Der
     /// `structureToken` wird neu gewuerfelt, damit alle Rows frisch aus ihren
     /// neu zugeordneten Logs seeden. Der letzte verbleibende Satz ist nicht
-    /// loeschbar (Caller gated via `exercise.sets > 1`).
+    /// loeschbar (Caller gated via `content.sets > 1`).
     private func removeSet(at index: Int) {
-        guard exercise.sets > 1 else { return }
+        guard content.sets > 1 else { return }
         saveErrorMessage = nil
         withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
             if let log = existingLog(forSetIndex: index) {
                 modelContext.delete(log)
             }
             for log in sessionLogs where log.setIndex > index {
-                log.setIndex -= 1
+                log.setIndex = SetSlots.index(log.setIndex, afterRemoving: index)
             }
-            exercise.sets -= 1
-            // Rueckgabewert jetzt geprueft (kein Undo der Loeschung
-            // bei Fehlschlag — gleiches Prinzip wie `unlogSet` oben: die Row
-            // faellt bereits korrekt in den neuen Zustand, der Toast
-            // informiert nur ueber die Snapshot-Persistenz).
-            if !TrainingDayContentSnapshotWriter.recordSetCountChange(for: exercise, in: session, context: modelContext) {
+            let sets = content.sets - 1
+            exercise.sets = max(1, exercise.sets - 1)
+            saveSetCount(sets)
+            structureToken = UUID()
+        }
+    }
+
+    /// P8 Stufe-2: "+ Satz" und "Satz entfernen" sind ausdrueckliche Aktionen DIESES Trainings (gilt fuer jedes,
+    /// nicht nur Ad-hoc) - die Satzzahl geht in den eigenen Inhaltsstand, statt beim naechsten Resolve auf den alten
+    /// Wert zurueckzufallen. Ohne lesbaren Inhaltsstand (Alt-Training) speichert der Writer nichts: dann speichert die
+    /// Karte selbst und meldet nur dessen Fehler. Kein Undo bei Fehlschlag, die Zeilen stehen schon im neuen Stand
+    /// (wie `unlogSet`).
+    private func saveSetCount(_ sets: Int) {
+        if !TrainingDayContentSnapshotWriter.recordSetCountChange(for: exercise, sets: sets, in: session,
+                                                                  context: modelContext) {
+            do {
+                try modelContext.save()
+            } catch {
                 saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
             }
-            structureToken = UUID()
         }
     }
 }

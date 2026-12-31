@@ -106,9 +106,25 @@ final class ExerciseCardSaveErrorHandlingTests: XCTestCase {
             return XCTFail("addSet's end was not found")
         }
         let body = cleaned[funcStart.upperBound..<funcEnd.lowerBound]
+        XCTAssertTrue(body.contains("saveSetCount("), "addSet must persist the new set count")
+    }
+
+    /// Ohne lesbaren Snapshot gibt der Writer `false` zurueck, ohne zu speichern: dann zaehlt das eigene Speichern, und
+    /// erst dessen Fehler wird gemeldet.
+    func testSaveSetCountChecksTheWriterAndReportsOnlyAFailedSave() throws {
+        let cleaned = Self.stripLineComments(try source)
+        guard let funcStart = cleaned.range(of: "private func saveSetCount(_ sets: Int) {") else {
+            return XCTFail("saveSetCount(_:) not found at the expected signature")
+        }
+        guard let funcEnd = cleaned.range(of: "\n    }", range: funcStart.upperBound..<cleaned.endIndex) else {
+            return XCTFail("saveSetCount's end was not found")
+        }
+        let body = cleaned[funcStart.upperBound..<funcEnd.lowerBound]
         XCTAssertTrue(body.contains("if !TrainingDayContentSnapshotWriter.recordSetCountChange("),
-                      "addSet must check recordSetCountChange's return value")
-        XCTAssertTrue(body.contains("saveErrorMessage = "), "a failed snapshot write must surface an error")
+                      "the writer's return value must be checked")
+        XCTAssertTrue(body.contains("try modelContext.save()"))
+        XCTAssertTrue(body.contains("} catch {\n                saveErrorMessage = "),
+                      "a failed save must surface an error")
     }
 
     /// Wie oben, fuer `removeSet` - bewusst KEIN Undo der bereits angewandten
@@ -120,12 +136,10 @@ final class ExerciseCardSaveErrorHandlingTests: XCTestCase {
         guard let funcStart = cleaned.range(of: "private func removeSet(at index: Int) {") else {
             return XCTFail("removeSet(at:) not found at the expected signature")
         }
-        guard let funcEnd = cleaned.range(of: "\n    }\n}", range: funcStart.upperBound..<cleaned.endIndex) else {
+        guard let funcEnd = cleaned.range(of: "\n    }", range: funcStart.upperBound..<cleaned.endIndex) else {
             return XCTFail("removeSet's end was not found")
         }
         let body = cleaned[funcStart.upperBound..<funcEnd.lowerBound]
-        XCTAssertTrue(body.contains("if !TrainingDayContentSnapshotWriter.recordSetCountChange("),
-                      "removeSet must check recordSetCountChange's return value")
-        XCTAssertTrue(body.contains("saveErrorMessage = "), "a failed snapshot write must surface an error")
+        XCTAssertTrue(body.contains("saveSetCount("), "removeSet must persist the new set count")
     }
 }
