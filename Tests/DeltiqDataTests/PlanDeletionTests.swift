@@ -41,5 +41,28 @@ final class PlanDeletionTests: XCTestCase {
         XCTAssertEqual(sessions.count, 1, "das Training bleibt im Verlauf")
         XCTAssertNil(sessions.first?.day)
     }
+
+    /// Review PL1-03/PL1-17: die Sperre fuer Loeschen und Ortswechsel.
+    func testAPlanIsBusyWhileOneOfItsDaysHasAnOpenSession() throws {
+        let container = try ModelContainer(
+            for: Schema(AppSchema.types), configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Full Body 3x", programType: "custom")
+        context.insert(plan)
+        let monday = TrainingDay(name: "A", weekday: 2, type: .fullBody, plan: plan)
+        let friday = TrainingDay(name: "B", weekday: 6, type: .fullBody, plan: plan)
+        context.insert(monday)
+        context.insert(friday)
+        context.insert(WorkoutSession(isCompleted: true, day: monday))
+        try context.save()
+        XCTAssertFalse(plan.hasOpenSession)
+
+        context.insert(WorkoutSession(day: friday))
+        try context.save()
+        XCTAssertFalse(monday.hasOpenSession)
+        XCTAssertTrue(friday.hasOpenSession)
+        XCTAssertTrue(plan.hasOpenSession)
+    }
 }
 #endif

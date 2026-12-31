@@ -1110,8 +1110,10 @@ public struct DayEditorView: View {
     }
 
     private var weekdayOptions: [Int] {
-        // 2..7,1 puts Monday first and Sunday last for European users.
-        [2, 3, 4, 5, 6, 7, 1]
+        // Review PL1-06: ein Tag je Wochentag - von anderen Tagen belegte stehen nicht zur Wahl (tauschen geht im
+        // Plan-Editor per Ziehen).
+        let taken = Set(day.plan?.days.filter { $0.persistentModelID != day.persistentModelID }.map(\.weekday) ?? [])
+        return WeekdaySlots.mondayFirst.filter { $0 == day.weekday || !taken.contains($0) }
     }
 
     // MARK: Actions
@@ -1155,6 +1157,11 @@ public struct DayEditorView: View {
     private func switchPlanEnvAndAdd(conflict: PendingEquipmentConflict) {
         guard let plan = day.plan else {
             addExercise(from: conflict.template)
+            return
+        }
+        // Review PL1-17: ein offenes Training behaelt seine Uebungen.
+        guard !plan.hasOpenSession else {
+            showTransientToast(String(localized: "planEditor.environment.blockedActiveSession", bundle: .module))
             return
         }
         // Der Wechsel loescht und ersetzt Zeilen: eine per Wischen wartende Loeschung gilt ab jetzt, sonst trifft ihr

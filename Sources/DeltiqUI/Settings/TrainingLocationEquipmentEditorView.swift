@@ -431,6 +431,11 @@ struct TrainingLocationEquipmentEditorView: View {
 
     private func save() {
         guard !isSaving else { return }
+        // Review PL1-17: der Ortswechsel baut die Uebungen aller Plaene um - nicht, solange ein Training offen ist.
+        if draftEnvironment != profile.environment, plans.contains(where: \.hasOpenSession) {
+            saveErrorMessage = String(localized: "planEditor.environment.blockedActiveSession", bundle: .module)
+            return
+        }
         isSaving = true
 
         // VOR dem Schreiben erfassen — danach ist `profile.equipmentProfile`

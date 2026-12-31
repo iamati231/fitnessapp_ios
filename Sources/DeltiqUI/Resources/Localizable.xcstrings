@@ -56155,6 +56155,29 @@
         }
       }
     },
+    "planEditor.day.delete.blockedActiveSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Tag ist noch ein Training offen. Bitte erst beenden oder verwerfen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day still has an open workout. Finish or discard it first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gün için hâlâ açık bir antrenman var. Önce bitirin veya silin."
+          }
+        }
+      }
+    },
     "planEditor.day.delete.saveFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -56427,6 +56450,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hareketler yeni antrenman yerine uyarlansın mı? Uygun alternatifi olmayan hareketler planda gizlenir."
+          }
+        }
+      }
+    },
+    "planEditor.environment.blockedActiveSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während ein Training offen ist, lässt sich der Trainingsort nicht ändern. Bitte erst beenden oder verwerfen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The training location can't change while a workout is open. Finish or discard it first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık bir antrenman varken antrenman yeri değiştirilemez. Önce bitirin veya silin."
           }
         }
       }
@@ -57094,6 +57140,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Antrenman Günleri"
+          }
+        }
+      }
+    },
+    "planEditor.sync.skippedRunningWorkout": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan mit offenem Training unverändert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan with an open workout left unchanged"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık antrenmanı olan plan değiştirilmedi"
           }
         }
       }

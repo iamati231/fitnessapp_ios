@@ -443,9 +443,7 @@ public struct PlansListView: View {
     /// die Loeschung stattdessen auf UI-Ebene verhindern, statt den
     /// SwiftData-Fehler weiter zu suchen.
     internal static func plansBlockedByActiveSession(_ plans: [TrainingPlan]) -> [TrainingPlan] {
-        plans.filter { plan in
-            plan.days.contains { day in day.sessions.contains { !$0.isCompleted } }
-        }
+        plans.filter(\.hasOpenSession)
     }
 
     private func schedulePlanDelete(at offsets: IndexSet) {

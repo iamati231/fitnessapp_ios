@@ -29,7 +29,7 @@ import DeltiqData
 /// uebergebenen `plan`/`day` (ein `@Bindable`-Parameter — ein normaler
 /// Objekt-Verweis, kein SwiftUI-Rendering noetig) sowie ihre eigenen,
 /// EXPLIZITEN Parameter anfassen (`comparedTo:`/`usingSnapshot:`/
-/// `otherActivePlanIDAtOpen:amongCandidates:`) — nie `@Query`- oder
+/// `otherActivePlanIDsAtOpen:amongCandidates:`) — nie `@Query`- oder
 /// `@Environment`-rueckgebundene Properties (`allPlans`, `modelContext`,
 /// `dismiss`, `navigation`). Deshalb ist das Konstruieren der View hier
 /// sicher, obwohl kein echter SwiftUI-/`.modelContainer`-Rendering-Kontext
@@ -57,7 +57,7 @@ import DeltiqData
 /// Verdrahtung (DeltiqHeader-Chevron/Checkmark, Discard-Dialog, `.onChange`-
 /// Unterdrueckung waehrend eines Reverts, `.interactiveDismissDisabled`/
 /// `.deltiqSwipeBackEnabled`, `.onAppear`s Erfassung von
-/// `otherActivePlanIDAtOpen` aus der LIVE `allPlans`-Query) sowie
+/// `otherActivePlanIDsAtOpen` aus der LIVE `allPlans`-Query) sowie
 /// Cross-Entity-Seiteneffekte, die nicht in einer der hier getesteten reinen
 /// Funktionen liegen (Custom-Template-Ruecksync in `ExerciseEditorView.
 /// revertToSnapshot()`). Diese bleiben nur per echtem Geraete-/Simulator-
@@ -279,11 +279,10 @@ final class EditorDiscardSnapshotTests: XCTestCase {
     /// `plan.targetEnvironment = swap.oldEnv`, was denselben `.onChange`-
     /// Handler erneut feuerte und reproduzierbar in einen Adapt<->Restore-
     /// Dialog-Ping-Pong lief, aus dem Cancel nicht herausfuehrte (zweimal
-    /// unabhaengig auf dem Geraet reproduziert). Fix: `revertTargetEnvironment`
-    /// nutzt denselben `isApplyingSnapshot`-Unterdrueckungsmechanismus wie
-    /// `revertToSnapshot()`. Dieser Test deckt nur die reine Rueckschreibung
-    /// ab — das eigentliche Cascade-Verhalten haengt an SwiftUIs `.onChange`
-    /// und ist nur per Geraete-/UI-Test pruefbar (siehe Dokument, Runde 6).
+    /// unabhaengig auf dem Geraet reproduziert). Fix: nur eine Wahl im Picker
+    /// startet den Ablauf (`pickedEnvironment`). Dieser Test deckt nur die reine
+    /// Rueckschreibung ab — das eigentliche Cascade-Verhalten haengt an SwiftUIs
+    /// `.onChange` und ist nur per Geraete-/UI-Test pruefbar (siehe Dokument, Runde 6).
     func testRevertTargetEnvironmentRestoresPriorValue() throws {
         let container = try makeContainer()
         let ctx = container.mainContext
@@ -515,7 +514,7 @@ final class EditorDiscardSnapshotTests: XCTestCase {
     /// User oeffnet den Editor fuer Plan B, schaltet B an (verdraengt A ueber
     /// `setActive(true)`) und wieder aus (`setActive(false)` reaktiviert
     /// NIEMANDEN automatisch). A bleibt danach faelschlich inaktiv, obwohl
-    /// B wieder exakt im Ausgangszustand ist — `planToReactivateOnDiscard`
+    /// B wieder exakt im Ausgangszustand ist — `plansToReactivateOnDiscard`
     /// muss A trotzdem anhand der beim Oeffnen erfassten ID wiederfinden.
     func testPlanToReactivateOnDiscardSurvivesOnOffToggleSequence() throws {
         let container = try makeContainer()
@@ -535,10 +534,10 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         planB.isActive = false
 
         XCTAssertFalse(planA.isActive, "A ist nach der Toggle-Sequenz faelschlich inaktiv")
-        let found = view.planToReactivateOnDiscard(otherActivePlanIDAtOpen: otherAtOpen, amongCandidates: [planA, planB])
-        XCTAssertEqual(found?.persistentModelID, planA.persistentModelID)
+        let found = view.plansToReactivateOnDiscard(otherActivePlanIDsAtOpen: [otherAtOpen], amongCandidates: [planA, planB])
+        XCTAssertEqual(found.map(\.persistentModelID), [planA.persistentModelID])
 
-        found?.isActive = true
+        found.forEach { $0.isActive = true }
         XCTAssertTrue(planA.isActive)
         XCTAssertFalse(planB.isActive)
     }
@@ -554,9 +553,9 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         ctx.insert(planB)
 
         let view = PlanEditorView(plan: planB)
-        let found = view.planToReactivateOnDiscard(otherActivePlanIDAtOpen: planA.persistentModelID, amongCandidates: [planA, planB])
-        XCTAssertEqual(found?.persistentModelID, planA.persistentModelID)
-        XCTAssertTrue(found?.isActive ?? false, "A war die ganze Zeit aktiv - Reaktivierung ist ein No-Op")
+        let found = view.plansToReactivateOnDiscard(otherActivePlanIDsAtOpen: [planA.persistentModelID], amongCandidates: [planA, planB])
+        XCTAssertEqual(found.map(\.persistentModelID), [planA.persistentModelID])
+        XCTAssertTrue(found.first?.isActive ?? false, "A war die ganze Zeit aktiv - Reaktivierung ist ein No-Op")
     }
 
     /// Korrektur V3: war dieser Plan beim Oeffnen selbst schon aktiv (oder
@@ -567,10 +566,10 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         let plan = TrainingPlan(name: "Solo", weeks: 8, isActive: false, targetEnvironment: .gym)
         ctx.insert(plan)
         let view = PlanEditorView(plan: plan)
-        XCTAssertNil(view.planToReactivateOnDiscard(otherActivePlanIDAtOpen: nil, amongCandidates: [plan]))
+        XCTAssertTrue(view.plansToReactivateOnDiscard(otherActivePlanIDsAtOpen: [], amongCandidates: [plan]).isEmpty)
     }
 
-    /// Korrektur post-Review (Finding 2): `otherActivePlanIDAtOpen == nil`
+    /// Korrektur post-Review (Finding 2): `otherActivePlanIDsAtOpen == []`
     /// (kein anderer Plan war beim Oeffnen aktiv) darf NICHT als dirty
     /// gelten. Der urspruengliche `other?.isActive != true`-Vergleich liefert
     /// bei `nil` faelschlich `true` und markiert einen nie angefassten,
@@ -581,7 +580,7 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         let plan = TrainingPlan(name: "Solo", weeks: 8, isActive: false, targetEnvironment: .gym)
         ctx.insert(plan)
         let view = PlanEditorView(plan: plan)
-        XCTAssertFalse(view.otherActivePlanStateIsDirty(otherActivePlanIDAtOpen: nil, amongCandidates: [plan]))
+        XCTAssertFalse(view.otherActivePlanStateIsDirty(otherActivePlanIDsAtOpen: [], amongCandidates: [plan]))
     }
 
     /// Korrektur V3 (Regressionsschutz nach Finding-2-Fix): die eigentliche
@@ -601,7 +600,7 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         planB.isActive = true
         planB.isActive = false
 
-        XCTAssertTrue(view.otherActivePlanStateIsDirty(otherActivePlanIDAtOpen: otherAtOpen, amongCandidates: [planA, planB]))
+        XCTAssertTrue(view.otherActivePlanStateIsDirty(otherActivePlanIDsAtOpen: [otherAtOpen], amongCandidates: [planA, planB]))
     }
 
     /// Korrektur post-Review (Finding 2): blieb der andere Plan die ganze
@@ -615,7 +614,7 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         ctx.insert(planB)
 
         let view = PlanEditorView(plan: planB)
-        XCTAssertFalse(view.otherActivePlanStateIsDirty(otherActivePlanIDAtOpen: planA.persistentModelID, amongCandidates: [planA, planB]))
+        XCTAssertFalse(view.otherActivePlanStateIsDirty(otherActivePlanIDsAtOpen: [planA.persistentModelID], amongCandidates: [planA, planB]))
     }
 
     // MARK: - Korrektur V4 (MeasurementView)
