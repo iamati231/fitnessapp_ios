@@ -46,15 +46,6 @@ public struct SettingsHelpInfoView: View {
                     .foregroundStyle(Color.Deltiq.textSecondary)
             }
             NavigationLink {
-                ExerciseMediaCreditsView()
-            } label: {
-                DeltiqRow(
-                    icon: "photo.on.rectangle.angled",
-                    label: String(localized: "settings.about.exerciseMediaCredit", bundle: .module),
-                    showsChevron: true
-                )
-            }
-            NavigationLink {
                 OnlineFoodLookupCreditsView()
             } label: {
                 DeltiqRow(
