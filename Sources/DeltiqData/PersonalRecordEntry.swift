@@ -54,11 +54,13 @@ public final class PersonalRecordEntry {
 
     /// Cardio-Equipment-RawValue dieses PRs. `nil` = pre-DEL-156-
     /// Bestand oder Non-Cardio-PR → Computed `cardioEquipment` liefert `.none`.
+    /// Ausnahme: die Uebung "Laufband" liest sich als `.treadmill`.
     /// Trennt Cardio-PRs nach Modalitaet im Trophy-Room (Laufband ≠ Fahrrad).
     public var cardioEquipmentRaw: String? = nil
 
     public var cardioEquipment: CardioEquipment {
-        cardioEquipmentRaw.flatMap(CardioEquipment.init(rawValue:)) ?? .none
+        (cardioEquipmentRaw.flatMap(CardioEquipment.init(rawValue:)) ?? CardioEquipment.none)
+            .effective(forExerciseNamed: exerciseName)
     }
 
     /// Back-link to the session in which the PR was set. The actual delete

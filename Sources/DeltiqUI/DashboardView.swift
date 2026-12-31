@@ -3694,9 +3694,9 @@ public struct DashboardView: View {
             guard !points.isEmpty else { return nil }
             // Equipment-Suffix in der Legende, damit getrennte
             // Modalitaets-Linien unterscheidbar sind ("Laufen · Laufband").
-            let label = key.equipment == .none
-                ? key.name
-                : "\(key.name) · \(String(localized: key.equipment.localizedName))"
+            let label = key.equipment.addsInformation(toExerciseNamed: key.name)
+                ? "\(key.name) · \(String(localized: key.equipment.localizedName))"
+                : key.name
             return CardioPaceSeries(
                 exerciseName: label,
                 baseName: key.name,
