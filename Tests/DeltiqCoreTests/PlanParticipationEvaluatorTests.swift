@@ -125,7 +125,7 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
 
     func testFlexibleCadenceSurplusSessionsDoNotCreditBeyondQuota() {
         // 2 Einheiten/Woche, genau 1 Woche verstrichen -> plannedCount = 2.
-        // User trainiert an 4 verschiedenen Tagen -> nur die ersten 2 (chronologisch) zaehlen.
+        // User trainiert an 4 verschiedenen Tagen -> nur 2 davon (die besten) zaehlen.
         let input = flexibleInput(
             activatedAt: d(1, 1),
             occurrences: [
@@ -252,6 +252,38 @@ final class PlanParticipationEvaluatorTests: XCTestCase {
         let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 7)))
         XCTAssertEqual(summary.plannedCount, 2)
         XCTAssertEqual(summary.missedCount, 0)
+    }
+
+    /// Review AN2-06: ein frueh abgebrochenes Training verdraengt kein spaeter abgeschlossenes.
+    func testFlexibleCadenceCreditsTheBestDaysNotTheEarliest() {
+        let input = flexibleInput(
+            activatedAt: d(1, 1),
+            occurrences: [
+                occ(d(1, 1), .startedOnly),
+                occ(d(1, 2), .completed),
+                occ(d(1, 3), .completed),
+                occ(d(1, 4), .completed)
+            ],
+            sessionsPerWeek: 3
+        )
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 8)))
+        XCTAssertEqual(summary.completedCount, 3)
+        XCTAssertEqual(summary.startedOnlyCount, 0)
+        XCTAssertEqual(summary.missedCount, 0)
+        XCTAssertEqual(summary.extraOccurrenceCount, 1)
+    }
+
+    /// Review AN2-12: mehr als sieben Trainingstage lassen sich in keiner Woche erfuellen.
+    func testFlexibleCadenceNeverExpectsMoreThanSevenSessionsAWeek() {
+        let input = flexibleInput(
+            activatedAt: d(1, 1),
+            occurrences: (1...7).map { occ(d(1, $0), .completed) },
+            sessionsPerWeek: 8
+        )
+        let summary = requireSummary(PlanParticipationEvaluator.evaluate(input, asOf: d(1, 8)))
+        XCTAssertEqual(summary.plannedCount, 7)
+        XCTAssertEqual(summary.missedCount, 0)
+        XCTAssertEqual(summary.scheduleKindUsed, .flexibleWeeklyCadence(sessionsPerWeek: 7))
     }
 
     // MARK: - Regel 6/8: unbekanntes activatedAt / unzureichende Datengrundlage

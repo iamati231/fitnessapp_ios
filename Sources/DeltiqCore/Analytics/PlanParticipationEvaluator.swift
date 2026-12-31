@@ -279,7 +279,8 @@ public enum PlanParticipationEvaluator {
             guard input.nonRestDayCount > 0 else {
                 return .notReliablyEvaluable(.planHasNoTrainingDays)
             }
-            scheduleKindUsed = .flexibleWeeklyCadence(sessionsPerWeek: input.nonRestDayCount)
+            // Zaehlt wird je Tag hoechstens eine Einheit, mehr als sieben pro Woche waeren immer "verpasst" (Review AN2-12).
+            scheduleKindUsed = .flexibleWeeklyCadence(sessionsPerWeek: min(input.nonRestDayCount, 7))
         }
 
         // Je Kalendertag auf den staerksten Ausgang verdichten (Regel 3) —
@@ -349,9 +350,11 @@ public enum PlanParticipationEvaluator {
             plannedCount = Int(floor(Double(elapsedDays) / 7.0 * Double(sessionsPerWeek)))
             countingRules.append(.flexibleWeeklyCadence(sessionsPerWeek: sessionsPerWeek))
 
-            let sortedDays = bestOutcomeByDay.keys.sorted()
-            matchedOutcomes = sortedDays.prefix(plannedCount).compactMap { bestOutcomeByDay[$0] }
-            extraOccurrenceCount = max(0, sortedDays.count - plannedCount)
+            // Die besten Tage zaehlen, nicht die fruehesten: ein nur angefangenes Training vom Wochenanfang darf kein
+            // spaeter abgeschlossenes verdraengen (Review AN2-06).
+            let bestFirst = bestOutcomeByDay.values.sorted(by: >)
+            matchedOutcomes = Array(bestFirst.prefix(plannedCount))
+            extraOccurrenceCount = max(0, bestFirst.count - plannedCount)
             if extraOccurrenceCount > 0 {
                 countingRules.append(.occurrencesBeyondCadenceNotCredited)
             }
