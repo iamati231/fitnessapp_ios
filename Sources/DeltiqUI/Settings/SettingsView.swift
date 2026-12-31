@@ -512,6 +512,7 @@ public struct SettingsView: View {
             // RootView.task sie beim naechsten Start nach.
             _ = LibrarySeeder.seedIfNeeded(in: self.modelContext)
             try? self.modelContext.save()
+            HomeWidgets.reload()
             // Release-Gate nur auf dem Erfolgspfad. RootView
             // swappt dann automatisch zur OnboardingView (profiles.isEmpty
             // == true).

@@ -131,6 +131,25 @@ final class BackupImportSafetyTests: XCTestCase {
         }
     }
 
+    // MARK: ES-11 / OB-07
+
+    func testWidgetsReloadAfterDataChanges() throws {
+        for (file, start) in [
+            ("Sources/DeltiqUI/Settings/DataImportView.swift", "private func runImport() {"),
+            ("Sources/DeltiqUI/Settings/BackupListView.swift", "private func restore("),
+            ("Sources/DeltiqUI/Settings/SettingsView.swift", "private func resetApp("),
+        ] {
+            let body = try slice(try source(file), from: start, to: "\n    }\n")
+            XCTAssertTrue(body.contains("HomeWidgets.reload()"), file)
+        }
+        // Beim App-Start und beim Verlassen der App: Messung, Profil und alles Weitere.
+        let root = try source("Sources/DeltiqUI/RootView.swift")
+        let phaseChange = try slice(root, from: ".onChange(of: scenePhase)", to: ".task {")
+        XCTAssertTrue(phaseChange.contains("if phase == .background { HomeWidgets.reload() }"))
+        let launch = try slice(root, from: ".task {", to: "\n    }\n")
+        XCTAssertTrue(launch.contains("HomeWidgets.reload()"))
+    }
+
     // MARK: S3-07
 
     func testResetCanAlsoDeleteBackupsAndExports() throws {

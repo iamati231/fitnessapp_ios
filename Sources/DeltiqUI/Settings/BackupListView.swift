@@ -491,6 +491,7 @@ public struct BackupListView: View {
                     TimedWorkoutBackground.shared.endAll()
                     self.restTimerActivity.endRestTimer(reason: .skipped)
                     Task { await ReminderScheduler.cancelRestTimerEnd() }
+                    HomeWidgets.reload()
                     self.resultMessage = String(
                         format: String(localized: "backups.restore.done", bundle: .module),
                         result.totalImported, result.totalSkipped

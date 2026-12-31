@@ -26,9 +26,6 @@ import UniformTypeIdentifiers
 #if canImport(UIKit)
 import UIKit
 #endif
-#if canImport(WidgetKit)
-import WidgetKit
-#endif
 
 // `DataImportService.ImportError.errorDescription` (DeltiqData)
 // hat kein Resource-Bundle und liefert nur einen englischen Fallback-Text —
@@ -825,11 +822,7 @@ public struct DataImportView: View {
                     }
                     self.phase = .finished(result: result)
                     self.importProgress = nil
-                    // Import kann heutige Wasser-Einträge geändert
-                    // haben — Home-Screen-Widget sofort aktualisieren.
-                    #if canImport(WidgetKit)
-                    WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.waterWidgetKind)
-                    #endif
+                    HomeWidgets.reload()
                 }
             } catch {
                 await MainActor.run {
