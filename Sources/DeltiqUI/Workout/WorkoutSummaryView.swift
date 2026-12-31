@@ -2536,6 +2536,8 @@ private struct SetSummaryRow: View {
                       value: Binding(
                         get: { log.distanceKm },
                         set: { newValue in
+                            // Dieselbe Grenze wie in der Satzzeile (Review TR2-03).
+                            if let newValue, !(0..<PaceCalculator.maxDistanceKm).contains(newValue) { return }
                             GearOdometer.book(
                                 deltaKm: (newValue ?? 0) - (log.distanceKm ?? 0),
                                 to: log.session?.gear
@@ -2567,7 +2569,8 @@ private struct SetSummaryRow: View {
                             get: { (log.durationSeconds ?? 0) / 60 },
                             set: { newMin in
                                 let curSec = (log.durationSeconds ?? 0) % 60
-                                log.durationSeconds = newMin * 60 + curSec
+                                // `newMin * 60` liefe bei einer Riesenzahl ueber und stuerzte ab.
+                                log.durationSeconds = max(0, min(100_000, newMin)) * 60 + curSec
                             }
                           ),
                           format: .number)
