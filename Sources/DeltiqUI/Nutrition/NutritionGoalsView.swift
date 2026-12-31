@@ -67,7 +67,7 @@ public struct NutritionGoalsView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
+                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(with: .current),
                 title: String(localized: "nutrition.goals.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -155,7 +155,7 @@ public struct NutritionGoalsView: View {
         let proteinLabel = String(localized: "nutrition.goals.protein.label", bundle: .module)
         let carbsLabel = String(localized: "nutrition.goals.carbs.label", bundle: .module)
         let fatLabel = String(localized: "nutrition.goals.fat.label", bundle: .module)
-        return DeltiqSection(String(localized: "nutrition.goals.title", bundle: .module).uppercased()) {
+        return DeltiqSection(String(localized: "nutrition.goals.title", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(label: calorieLabel) {
                 intField(calorieLabel, value: Binding(
                     get: { profile.dailyCalorieGoalKcal },
@@ -185,7 +185,7 @@ public struct NutritionGoalsView: View {
 
     private func tdeeAdoptionCard(_ profile: UserBodyProfile) -> some View {
         let canAdopt = (tdeeWeightKg ?? 0) > 0
-        return DeltiqSection(String(localized: "calc.tdee.section.input", bundle: .module).uppercased()) {
+        return DeltiqSection(String(localized: "calc.tdee.section.input", bundle: .module).uppercased(with: .current)) {
             let weightLabel = String(localized: "calc.tdee.weightLabel", bundle: .module)
             DeltiqControlRow(label: weightLabel) {
                 decimalField(

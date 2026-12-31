@@ -173,7 +173,7 @@ public struct PlanEditorView: View {
         // DashboardSettingsView).
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                 title: plan.name.isEmpty ? String(localized: "tab.plan", bundle: .module) : plan.displayName,
                 onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                 actions: headerActions

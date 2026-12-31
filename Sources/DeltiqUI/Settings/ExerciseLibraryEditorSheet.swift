@@ -86,7 +86,7 @@ struct ExerciseLibraryEditorSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                     title: titleText,
                     onBack: {
                         if isEditing && isDirty {

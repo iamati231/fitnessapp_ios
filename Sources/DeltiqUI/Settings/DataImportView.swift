@@ -129,7 +129,7 @@ public struct DataImportView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "settings.dataImport.title", bundle: .module),
                 onBack: isImporting ? nil : { dismiss() }
             )
@@ -213,7 +213,7 @@ public struct DataImportView: View {
     // MARK: - Sections
 
     private var introCard: some View {
-        DeltiqSection(String(localized: "settings.dataImport.intro.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.dataImport.intro.header", bundle: .module).uppercased(with: .current)) {
             Text("settings.dataImport.intro.body", bundle: .module)
                 .font(.callout)
                 .foregroundStyle(Color.Deltiq.textSecondary)
@@ -225,7 +225,7 @@ public struct DataImportView: View {
     }
 
     private var strategyCard: some View {
-        DeltiqSection(String(localized: "settings.dataImport.strategy.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.dataImport.strategy.header", bundle: .module).uppercased(with: .current)) {
             VStack(alignment: .leading, spacing: 6) {
                 bullet("settings.dataImport.strategy.appendOnly")
                 bullet("settings.dataImport.strategy.duplicates")
@@ -242,7 +242,7 @@ public struct DataImportView: View {
     /// Warning-Look bei Auswahl.
     @ViewBuilder
     private var strategyPickerCard: some View {
-        DeltiqSection(String(localized: "settings.dataImport.strategyPicker.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.dataImport.strategyPicker.header", bundle: .module).uppercased(with: .current)) {
             DeltiqSegmentedPicker(
                 options: [
                     DeltiqSegmentedOption(
@@ -299,7 +299,7 @@ public struct DataImportView: View {
             pickButton
 
         case .picked(let filename):
-            DeltiqSection(String(localized: "settings.dataImport.picked.header", bundle: .module).uppercased()) {
+            DeltiqSection(String(localized: "settings.dataImport.picked.header", bundle: .module).uppercased(with: .current)) {
                 HStack(spacing: 8) {
                     Image(systemName: "doc.zipper")
                         .foregroundStyle(Color.Deltiq.textSecondary)
@@ -367,7 +367,7 @@ public struct DataImportView: View {
             // Live-Progress-Card statt nur Spinner. Bei großen
             // Backups (Jahre History) braucht der Import sichtbar Sekunden
             // — der User soll sehen, dass die App nicht hängt.
-            DeltiqSection(String(localized: "settings.dataImport.importing.header", bundle: .module).uppercased()) {
+            DeltiqSection(String(localized: "settings.dataImport.importing.header", bundle: .module).uppercased(with: .current)) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text(progressPhaseLabel)
@@ -420,7 +420,7 @@ public struct DataImportView: View {
 
     @ViewBuilder
     private func resultSection(result: DataImportResult) -> some View {
-        DeltiqSection(String(localized: "settings.dataImport.result.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.dataImport.result.header", bundle: .module).uppercased(with: .current)) {
             VStack(alignment: .leading, spacing: 8) {
                 resultLine(
                     labelKey: "settings.dataImport.result.imported",

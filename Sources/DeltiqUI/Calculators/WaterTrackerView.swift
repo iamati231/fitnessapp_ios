@@ -33,7 +33,7 @@ public struct WaterTrackerView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
+                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(with: .current),
                 title: String(localized: "water.title", bundle: .module),
                 onBack: { dismiss() },
                 actions: [
@@ -141,7 +141,7 @@ public struct WaterTrackerView: View {
     private var quickAddCard: some View {
         DeltiqCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(String(localized: "water.quickAdd.section", bundle: .module).uppercased())
+                Text(String(localized: "water.quickAdd.section", bundle: .module).uppercased(with: .current))
                     .font(.system(size: 11, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Color.deltiqOrange)
@@ -180,7 +180,7 @@ public struct WaterTrackerView: View {
     }
 
     private var todayEntriesSection: some View {
-        DeltiqSection(String(localized: "water.todaySection.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "water.todaySection.title", bundle: .module).uppercased(with: .current)) {
             ForEach(Array(todayEntries.enumerated()), id: \.offset) { index, entry in
                 waterEntryRow(entry, showsDivider: index < todayEntries.count - 1)
             }

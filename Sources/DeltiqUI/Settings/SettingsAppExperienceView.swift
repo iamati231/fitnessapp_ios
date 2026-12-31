@@ -50,7 +50,7 @@ public struct SettingsAppExperienceView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "settings.group.appExperience", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -104,7 +104,7 @@ public struct SettingsAppExperienceView: View {
     // MARK: Sections
 
     private var preferencesSection: some View {
-        DeltiqSection(String(localized: "settings.section.preferences", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.section.preferences", bundle: .module).uppercased(with: .current)) {
             // hintRow folgt direkt danach - ohne showsDivider:
             // false stand hier eine verwaiste Trennlinie direkt ueber dem
             // Footer-Hinweistext (genau das Muster, das laut
@@ -143,7 +143,7 @@ public struct SettingsAppExperienceView: View {
     }
 
     private var appearanceSection: some View {
-        DeltiqSection(String(localized: "settings.appearance.section", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.appearance.section", bundle: .module).uppercased(with: .current)) {
             dashboardCustomizationRow
             DeltiqSegmentedPicker(
                 options: [
@@ -160,7 +160,7 @@ public struct SettingsAppExperienceView: View {
     }
 
     private var timerFeedbackSection: some View {
-        DeltiqSection(String(localized: "settings.timer.section", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.timer.section", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(icon: "speaker.wave.2.fill", label: String(localized: "settings.timer.sound", bundle: .module)) {
                 Toggle(isOn: $timerSoundEnabled) { EmptyView() }
                     .tint(Color.deltiqOrange)
@@ -248,7 +248,7 @@ public struct SettingsAppExperienceView: View {
     }
 
     private var workoutBehaviorSection: some View {
-        DeltiqSection(String(localized: "settings.workout.section", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.workout.section", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(icon: "flame.fill", label: String(localized: "settings.workout.showWarmups", bundle: .module)) {
                 Toggle(isOn: $showWarmups) { EmptyView() }
                     .tint(Color.deltiqOrange)
@@ -335,7 +335,7 @@ public struct SettingsAppExperienceView: View {
     }
 
     private var remindersSection: some View {
-        DeltiqSection(String(localized: "settings.reminders.section", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.reminders.section", bundle: .module).uppercased(with: .current)) {
             reminderPermissionStatusRow
             // Die Mess-Erinnerung-Zeile folgt IMMER unbedingt
             // danach (direkt, oder nach der optionalen Frequenz-Picker-Zeile

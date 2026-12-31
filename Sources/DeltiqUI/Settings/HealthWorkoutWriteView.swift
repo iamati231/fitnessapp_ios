@@ -81,7 +81,7 @@ public struct HealthWorkoutWriteView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "settings.healthWrite.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -140,13 +140,13 @@ public struct HealthWorkoutWriteView: View {
     // MARK: - Einleitung / Nicht verfuegbar
 
     private var introCard: some View {
-        DeltiqSection(String(localized: "settings.healthWrite.introHeader", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.healthWrite.introHeader", bundle: .module).uppercased(with: .current)) {
             bodyText(String(localized: "settings.healthWrite.introBody", bundle: .module))
         }
     }
 
     private var unavailableCard: some View {
-        DeltiqSection(String(localized: "settings.healthWrite.accessHeader", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.healthWrite.accessHeader", bundle: .module).uppercased(with: .current)) {
             bodyText(String(localized: "measurement.healthkit.unavailable", bundle: .module))
         }
     }
@@ -154,7 +154,7 @@ public struct HealthWorkoutWriteView: View {
     // MARK: - Zugriff
 
     private var accessCard: some View {
-        DeltiqSection(String(localized: "settings.healthWrite.accessHeader", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.healthWrite.accessHeader", bundle: .module).uppercased(with: .current)) {
             accessContent
         }
     }
@@ -277,7 +277,7 @@ public struct HealthWorkoutWriteView: View {
     // MARK: - Schalter
 
     private var switchesCard: some View {
-        DeltiqSection(String(localized: "settings.healthWrite.switchesHeader", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.healthWrite.switchesHeader", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(
                 icon: "dumbbell",
                 label: String(localized: "settings.healthWrite.strengthLabel", bundle: .module),
@@ -356,7 +356,7 @@ public struct HealthWorkoutWriteView: View {
     // MARK: - Fruehere Trainings
 
     private var exportCard: some View {
-        DeltiqSection(String(localized: "settings.healthWrite.exportHeader", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "settings.healthWrite.exportHeader", bundle: .module).uppercased(with: .current)) {
             exportContent
         }
     }

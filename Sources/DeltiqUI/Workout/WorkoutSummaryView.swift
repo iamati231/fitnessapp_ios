@@ -134,7 +134,7 @@ public struct WorkoutSummaryView: View {
         // `.navigationBarBackButtonHidden(!isReadOnly)`.
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "summary.eyebrow", bundle: .module).uppercased(),
+                eyebrow: String(localized: "summary.eyebrow", bundle: .module).uppercased(with: .current),
                 title: navigationTitleText,
                 onBack: isReadOnly ? { dismiss() } : nil,
                 // History-Mode bekommt einen Edit-
@@ -1118,7 +1118,7 @@ public struct WorkoutSummaryView: View {
                     .multilineTextAlignment(.center)
                 if isEarlySaveTimedFormat {
                     DeltiqPill(
-                        (session.displayDayName + " · " + earlySaveStatusText).uppercased(),
+                        (session.displayDayName + " · " + earlySaveStatusText).uppercased(with: .current),
                         style: .neutral
                     )
                 }
@@ -2397,7 +2397,7 @@ private struct SummaryStat: View {
         VStack(spacing: 4) {
             Text(value)
                 .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
-            Text(label.uppercased()).deltiqLabel()
+            Text(label.uppercased(with: .current)).deltiqLabel()
         }
         .frame(maxWidth: .infinity)
     }

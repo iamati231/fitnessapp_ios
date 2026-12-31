@@ -78,7 +78,7 @@ public struct PlansListView: View {
         // benoetigen.
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                 title: String(localized: "plans.list.title", bundle: .module),
                 actions: [
                     DeltiqHeaderAction(systemImage: "plus", accessibilityLabel: String(localized: "common.add", bundle: .module), menu: {
@@ -228,8 +228,8 @@ public struct PlansListView: View {
         if !plans.isEmpty {
             let activeName = plans.first(where: \.isActive)?.displayName
             DeltiqContextRow([
-                activeName.map { DeltiqContextItem($0.uppercased(), style: .accent) },
-                DeltiqContextItem(pluralizedCount("plans.context.count", count: plans.count).uppercased(), style: .neutral)
+                activeName.map { DeltiqContextItem($0.uppercased(with: .current), style: .accent) },
+                DeltiqContextItem(pluralizedCount("plans.context.count", count: plans.count).uppercased(with: .current), style: .neutral)
             ].compactMap { $0 })
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -711,7 +711,7 @@ private struct PlanRow: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color.primary)
                     if content.isActive {
-                        DeltiqPill(String(localized: "plans.activeBadge", bundle: .module).uppercased(), style: .accent)
+                        DeltiqPill(String(localized: "plans.activeBadge", bundle: .module).uppercased(with: .current), style: .accent)
                     }
                 }
                 HStack(spacing: 8) {

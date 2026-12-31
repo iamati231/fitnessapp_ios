@@ -68,7 +68,7 @@ public struct RecipeDetailView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: String.LocalizationValue(mealType.localizationKey), bundle: .module).uppercased(),
+                eyebrow: String(localized: String.LocalizationValue(mealType.localizationKey), bundle: .module).uppercased(with: .current),
                 title: recipeName,
                 onBack: { dismiss() }
             )
@@ -97,7 +97,7 @@ public struct RecipeDetailView: View {
     // MARK: - Portion
 
     private var portionSection: some View {
-        DeltiqSection(String(localized: "recipe.detail.portion.label", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "recipe.detail.portion.label", bundle: .module).uppercased(with: .current)) {
             HStack {
                 Spacer()
                 Button {
@@ -144,7 +144,7 @@ public struct RecipeDetailView: View {
 
     @ViewBuilder
     private func nutritionSection(_ n: NutrientValues) -> some View {
-        DeltiqSection(String(localized: "recipe.detail.nutrition.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "recipe.detail.nutrition.title", bundle: .module).uppercased(with: .current)) {
             nutrientRow(String(localized: "nutrition.goals.calorie.label", bundle: .module), value: n.kcal, unit: "kcal")
             Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
             nutrientRow(String(localized: "nutrition.goals.protein.label", bundle: .module), value: n.proteinG, unit: "g")
@@ -179,7 +179,7 @@ public struct RecipeDetailView: View {
     // MARK: - Ingredients
 
     private var ingredientsSection: some View {
-        DeltiqSection(String(localized: "recipe.detail.ingredients.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "recipe.detail.ingredients.title", bundle: .module).uppercased(with: .current)) {
             ingredientsContent
         }
     }

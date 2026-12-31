@@ -64,7 +64,7 @@ public struct DashboardSettingsView: View {
         // die komplett auf ScrollView+DeltiqSection wechseln.
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "dashboardSettings.title", bundle: .module),
                 onBack: { dismiss() },
                 actions: headerActions

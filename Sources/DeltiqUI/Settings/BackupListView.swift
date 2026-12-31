@@ -44,7 +44,7 @@ public struct BackupListView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "backups.title", bundle: .module),
                 onBack: operation == .idle ? { dismiss() } : nil
             )

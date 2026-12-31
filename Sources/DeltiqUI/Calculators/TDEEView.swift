@@ -35,7 +35,7 @@ public struct TDEEView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(),
+                eyebrow: String(localized: "calc.index.title", bundle: .module).uppercased(with: .current),
                 title: String(localized: "calc.tdee.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -74,7 +74,7 @@ public struct TDEEView: View {
     // MARK: Sections
 
     private func profileSummaryCard(_ profile: UserBodyProfile) -> some View {
-        DeltiqSection(String(localized: "calc.tdee.section.profile", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.tdee.section.profile", bundle: .module).uppercased(with: .current)) {
             DeltiqRow(
                 label: String(localized: "onboarding.field.sex", bundle: .module),
                 value: profile.profile == .male
@@ -94,7 +94,7 @@ public struct TDEEView: View {
     }
 
     private func inputsCard(_ profile: UserBodyProfile) -> some View {
-        DeltiqSection(String(localized: "calc.tdee.section.input", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.tdee.section.input", bundle: .module).uppercased(with: .current)) {
             let weightLabel = String(localized: "calc.tdee.weightLabel", bundle: .module)
             DeltiqControlRow(label: weightLabel) {
                 decimalField(
@@ -122,7 +122,7 @@ public struct TDEEView: View {
     }
 
     private func resultsCard(_ profile: UserBodyProfile) -> some View {
-        DeltiqSection(String(localized: "calc.tdee.section.results", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "calc.tdee.section.results", bundle: .module).uppercased(with: .current)) {
             if let weightKg, weightKg > 0 {
                 let bmrMifflin = BodyCalculations.bmrMifflinStJeor(
                     weightKg: weightKg,
@@ -133,7 +133,7 @@ public struct TDEEView: View {
                 let tdee = BodyCalculations.tdee(bmr: bmrMifflin, activityFactor: activity.factor)
 
                 VStack(spacing: 4) {
-                    Text(String(localized: "calc.tdee.tdee", bundle: .module).uppercased())
+                    Text(String(localized: "calc.tdee.tdee", bundle: .module).uppercased(with: .current))
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Color.deltiqOrange)

@@ -85,7 +85,7 @@ public struct WeekPlannerView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                 title: String(localized: "mealPlanner.week.title", bundle: .module),
                 onBack: { dismiss() }
             )

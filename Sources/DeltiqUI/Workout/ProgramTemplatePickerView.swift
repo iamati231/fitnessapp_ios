@@ -37,7 +37,7 @@ public struct ProgramTemplatePickerView: View {
                 // Entwurfszustand — der Chevron schliesst deshalb immer sofort,
                 // kein Discard-Dialog noetig (unveraenderte Abbrechen-Semantik).
                 DeltiqHeader(
-                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                    eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                     title: String(localized: "picker.plan.title", bundle: .module),
                     onBack: { dismiss() }
                 )
@@ -356,7 +356,7 @@ public struct TemplatePreviewView: View {
             // "Herkunfts"-Tab moeglich, daher eine neutrale Eyebrow, die in
             // beiden Kontexten Sinn ergibt (User-Entscheidung).
             DeltiqHeader(
-                eyebrow: String(localized: "picker.plan.title", bundle: .module).uppercased(),
+                eyebrow: String(localized: "picker.plan.title", bundle: .module).uppercased(with: .current),
                 title: template.displayName,
                 onBack: { dismiss() }
             )
@@ -688,7 +688,7 @@ public struct TemplatePreviewView: View {
                 titleParts.append("\(cap) " + String(localized: "unit.minutes.short", bundle: .module))
             }
         }
-        return DeltiqSection(titleParts.joined(separator: " · ").uppercased()) {
+        return DeltiqSection(titleParts.joined(separator: " · ").uppercased(with: .current)) {
             // Templates enthalten nur noch Trainings-Tage — der
             // Rest-Day-Branch ist obsolet, bleibt aber defensiv drin fuer
             // den hypothetischen Fall einer Migration-Luecke.

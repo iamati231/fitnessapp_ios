@@ -21,7 +21,7 @@ public struct NutritionPreferencesView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.nutrition", bundle: .module).uppercased(with: .current),
                 title: String(localized: "nutrition.preferences.title", bundle: .module),
                 onBack: { dismiss() }
             )
@@ -47,7 +47,7 @@ public struct NutritionPreferencesView: View {
     // MARK: - Ernährungsform
 
     private func dietaryStyleSection(profile: UserBodyProfile) -> some View {
-        DeltiqSection(String(localized: "nutrition.preferences.style.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "nutrition.preferences.style.title", bundle: .module).uppercased(with: .current)) {
             ForEach(DietaryStyle.allCases, id: \.self) { style in
                 let isLast = style == DietaryStyle.allCases.last
                 Button {
@@ -79,7 +79,7 @@ public struct NutritionPreferencesView: View {
     // MARK: - Halal
 
     private func halalSection(profile: UserBodyProfile) -> some View {
-        DeltiqSection(String(localized: "nutrition.preferences.halal.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "nutrition.preferences.halal.title", bundle: .module).uppercased(with: .current)) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("nutrition.preferences.halal.title", bundle: .module)
@@ -107,7 +107,7 @@ public struct NutritionPreferencesView: View {
     // MARK: - Allergene
 
     private func allergenSection(profile: UserBodyProfile) -> some View {
-        DeltiqSection(String(localized: "nutrition.preferences.allergens.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "nutrition.preferences.allergens.title", bundle: .module).uppercased(with: .current)) {
             let allergens = RecipeAllergen.allCases
             ForEach(allergens, id: \.self) { allergen in
                 let isLast = allergen == allergens.last
@@ -153,7 +153,7 @@ public struct NutritionPreferencesView: View {
     @ViewBuilder
     private func excludedRecipesSection(profile: UserBodyProfile) -> some View {
         let excluded = profile.mealPlanExcludedRecipeIDsRaw
-        DeltiqSection(String(localized: "nutrition.preferences.excluded.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "nutrition.preferences.excluded.title", bundle: .module).uppercased(with: .current)) {
             if excluded.isEmpty {
                 Text("nutrition.preferences.excluded.none", bundle: .module)
                     .font(.system(size: 14))

@@ -57,7 +57,7 @@ public struct ProfileEditorView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
                 title: String(localized: "profile.editor.title", bundle: .module),
                 onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                 actions: [saveAction]
@@ -152,7 +152,7 @@ public struct ProfileEditorView: View {
 
     @ViewBuilder
     private var healthCard: some View {
-        DeltiqSection(String(localized: "profile.section.health", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.section.health", bundle: .module).uppercased(with: .current)) {
             if !healthKit.isAvailable {
                 HStack {
                     Label {
@@ -336,7 +336,7 @@ public struct ProfileEditorView: View {
     // MARK: - Sections
 
     private var personCard: some View {
-        DeltiqSection(String(localized: "profile.section.person", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.section.person", bundle: .module).uppercased(with: .current)) {
             DeltiqSegmentedPicker(
                 options: [
                     DeltiqSegmentedOption(BodyFormulaProfile.male, label: String(localized: "sex.male", bundle: .module)),
@@ -366,7 +366,7 @@ public struct ProfileEditorView: View {
     }
 
     private var bodyDataCard: some View {
-        DeltiqSection(String(localized: "profile.bodyData.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.bodyData.title", bundle: .module).uppercased(with: .current)) {
             DeltiqRow(
                 icon: "ruler",
                 label: String(localized: "profile.bodyData.title", bundle: .module),
@@ -398,7 +398,7 @@ public struct ProfileEditorView: View {
     }
 
     private var trainingLocationCard: some View {
-        DeltiqSection(String(localized: "profile.trainingLocation.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.trainingLocation.title", bundle: .module).uppercased(with: .current)) {
             DeltiqRow(
                 icon: "dumbbell",
                 label: String(localized: "profile.trainingLocation.title", bundle: .module),
@@ -442,7 +442,7 @@ public struct ProfileEditorView: View {
 
     /// Nachholen oder Korrigieren des Start-Checks aus dem Onboarding.
     private var startCheckCard: some View {
-        DeltiqSection(String(localized: "baseline.flow.title", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "baseline.flow.title", bundle: .module).uppercased(with: .current)) {
             DeltiqRow(
                 icon: "checklist",
                 label: String(localized: "baseline.flow.title", bundle: .module),
@@ -538,7 +538,7 @@ public struct ProfileEditorView: View {
     /// Wochenziel für den Trainings-Streak. Stepper 1-7 —
     /// der Kalender-Streak zählt nur Wochen, die das Ziel erfüllen.
     private var weeklyGoalCard: some View {
-        DeltiqSection(String(localized: "profile.weeklyGoal.header", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.weeklyGoal.header", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(
                 icon: "flame",
                 label: String(localized: "profile.weeklyGoal.label", bundle: .module),
@@ -563,7 +563,7 @@ public struct ProfileEditorView: View {
     /// rawValue-Mapping kuemmern). Picker-Style "menu" damit beide Werte
     /// kompakt in eine Zeile passen.
     private var coachingCard: some View {
-        DeltiqSection(String(localized: "profile.section.coach", bundle: .module).uppercased()) {
+        DeltiqSection(String(localized: "profile.section.coach", bundle: .module).uppercased(with: .current)) {
             DeltiqControlRow(label: String(localized: "profile.coaching.goal", bundle: .module)) {
                 Picker(selection: Binding(
                     get: { profile.trainingGoal },

@@ -174,7 +174,7 @@ public struct DayEditorView: View {
             // Plan-Tab bekommt tab.plan" (OFFENE-VIEWS.md), auch wenn der
             // unmittelbare Aufrufer PlanEditorView ist.
             DeltiqHeader(
-                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(),
+                eyebrow: String(localized: "tab.plan", bundle: .module).uppercased(with: .current),
                 title: day.name.isEmpty ? String(localized: "day.editor.untitled", bundle: .module) : day.planTitle,
                 onBack: { isDirty ? (showingDiscardConfirm = true) : dismiss() },
                 actions: headerActions
@@ -1810,7 +1810,7 @@ public struct DayEditorView: View {
         if format == .circuit, let rounds = day.circuitRounds {
             parts.append("\(rounds)×")
         }
-        return parts.joined(separator: " · ").uppercased()
+        return parts.joined(separator: " · ").uppercased(with: .current)
     }
 
 }
