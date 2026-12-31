@@ -37,6 +37,7 @@ final class UserFileWipeTests: XCTestCase {
             caches.appendingPathComponent("imports/import.zip"),
             caches.appendingPathComponent("import-errors.csv"),
             support.appendingPathComponent("Backups/alt.zip"),
+            support.appendingPathComponent("custom_exercise_media/clip.mp4"),
         ]
     }
 

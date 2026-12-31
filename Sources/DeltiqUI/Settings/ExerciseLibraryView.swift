@@ -423,8 +423,11 @@ public struct ExerciseLibraryView: View {
 
     private var filtered: [ExerciseTemplate] {
         var list = templates.filter { !pendingDeleteIDs.contains($0.persistentModelID) }
+        // Review PL2-07: Katalogübungen ohne Animation (z. B. Leg Press) bleiben sichtbar, mit Platzhalterbild.
+        // Ausgeblendet bleiben nur alte Vorlagen, die weder im Katalog stehen noch eine Animation haben.
         list = list.filter {
-            $0.isCustom || ExerciseMediaProvider.gifFileName(forExerciseName: $0.name) != nil
+            $0.isCustom || ExerciseLibraryData.byName[$0.name] != nil
+                || ExerciseMediaProvider.gifFileName(forExerciseName: $0.name) != nil
         }
         // Deaktivierte System-Übungen (fachlich geprüft, Ersatz
         // steht noch aus oder wurde bereits zugewiesen) nicht mehr anbieten.

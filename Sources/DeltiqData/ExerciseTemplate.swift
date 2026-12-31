@@ -75,7 +75,7 @@ public final class ExerciseTemplate {
 
     // MARK: - Issue #9 Custom exercise media
 
-    /// Relative filename stored in `<app documents>/custom_exercise_media/`.
+    /// Relative filename stored in `<application support>/custom_exercise_media/`.
     /// Nil = no local media. Lightweight migration: nil default.
     public var customMediaFilename: String? = nil
 

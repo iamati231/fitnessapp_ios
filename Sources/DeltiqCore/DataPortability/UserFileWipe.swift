@@ -20,8 +20,8 @@ public enum UserFileWipe {
     ) throws {
         var targets = documentItems.map { documents.appendingPathComponent($0) }
             + cacheItems.map { caches.appendingPathComponent($0) }
-            // Sicherungen am frueheren Ort (siehe `BackupService`).
-            + [applicationSupport.appendingPathComponent("Backups")]
+            // Sicherungen am frueheren Ort (siehe `BackupService`) und die eigenen Uebungsmedien.
+            + ["Backups", CustomExerciseMediaRules.directoryName].map { applicationSupport.appendingPathComponent($0) }
         if removingOldStore {
             targets += oldStoreItems.map { applicationSupport.appendingPathComponent($0) }
         }

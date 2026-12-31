@@ -7,7 +7,7 @@ import AVFoundation
 #endif
 
 /// Manages local media files for custom exercise demonstrations.
-/// Files live in `<app documents>/custom_exercise_media/<UUID>.<ext>`.
+/// Files live in `<application support>/custom_exercise_media/<UUID>.<ext>`.
 /// Only for `isCustom` ExerciseTemplate entries — system exercises use bundle GIFs.
 enum CustomExerciseMediaStore {
 
@@ -19,13 +19,30 @@ enum CustomExerciseMediaStore {
 
     // MARK: - File access
 
+    /// Nicht `Documents`: das sieht der Nutzer in der Dateien-App (Review PL2-15).
     static var directory: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        URL.applicationSupportDirectory
             .appendingPathComponent(CustomExerciseMediaRules.directoryName, isDirectory: true)
     }
 
+    private static var legacyDirectory: URL {
+        URL.documentsDirectory
+            .appendingPathComponent(CustomExerciseMediaRules.directoryName, isDirectory: true)
+    }
+
+    /// Beim App-Start.
+    static func moveLegacyFiles() {
+        CustomExerciseMediaRules.moveFiles(from: legacyDirectory, to: directory)
+    }
+
     static func url(forFilename filename: String) -> URL {
-        directory.appendingPathComponent(filename)
+        let current = directory.appendingPathComponent(filename)
+        let legacy = legacyDirectory.appendingPathComponent(filename)
+        // Solange eine Datei nicht umgezogen ist, bleibt sie am alten Ort lesbar.
+        if !FileManager.default.fileExists(atPath: current.path), FileManager.default.fileExists(atPath: legacy.path) {
+            return legacy
+        }
+        return current
     }
 
     static func fileExists(filename: String) -> Bool {

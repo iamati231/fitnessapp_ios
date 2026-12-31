@@ -3,8 +3,24 @@ import Foundation
 /// Regeln fuer eigene Uebungsmedien, gemeinsam fuer Editor, Ablage und Import:
 /// ein Backup darf nur Verweise setzen, die die App selbst erzeugen kann.
 public enum CustomExerciseMediaRules {
-    /// Unterordner von `Documents`.
+    /// Unterordner von `Application Support` (frueher `Documents`, siehe `moveFiles`).
     public static let directoryName = "custom_exercise_media"
+
+    /// Review PL2-15: die Dateien lagen in `Documents` und damit in der Dateien-App, wo man sie beim Aufraeumen
+    /// loeschen konnte. Verschiebt sie nach `target`. Ueberschreibt nichts; was sich nicht verschieben laesst, bleibt
+    /// liegen. Entfernt wird nur der leere alte Ordner.
+    public static func moveFiles(from legacy: URL, to target: URL, fileManager: FileManager = .default) {
+        guard let names = try? fileManager.contentsOfDirectory(atPath: legacy.path) else { return }
+        try? fileManager.createDirectory(at: target, withIntermediateDirectories: true)
+        for name in names {
+            let destination = target.appendingPathComponent(name)
+            guard !fileManager.fileExists(atPath: destination.path) else { continue }
+            try? fileManager.moveItem(at: legacy.appendingPathComponent(name), to: destination)
+        }
+        if (try? fileManager.contentsOfDirectory(atPath: legacy.path))?.isEmpty == true {
+            try? fileManager.removeItem(at: legacy)
+        }
+    }
 
     /// `<UUID>.<Endung>`, wie `CustomExerciseMediaStore` die Dateien benennt.
     public static func isValidFilename(_ name: String) -> Bool {
