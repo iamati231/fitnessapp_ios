@@ -172,13 +172,7 @@ public struct WorkoutSummaryView: View {
                             // erneut. `rebuild` ist die bereits vorhandene,
                             // korrekte "alles neu berechnen"-Operation (siehe
                             // "Aus History neu berechnen" im Trophy Room).
-                            PersonalRecordSync.rebuild(in: modelContext)
-                            do {
-                                try modelContext.save()
-                            } catch {
-                                showSaveErrorToast()
-                                return
-                            }
+                            guard rebuildRecords() else { return }
                         }
                         isEditingHistory.toggle()
                     },
@@ -261,12 +255,13 @@ public struct WorkoutSummaryView: View {
         // fuer immer die Summen von VOR seiner Aenderung — in Dashboard,
         // Wochenvolumen und History.
         //
-        // Bewusst nur ein Recompute und KEIN Platzhalter-Sweep: Recompute ist
-        // idempotent und damit unkritisch, falls SwiftUI onDisappear
+        // Bewusst nur Recompute und Rekord-Neuaufbau und KEIN Platzhalter-Sweep:
+        // beide sind idempotent und damit unkritisch, falls SwiftUI onDisappear
         // unerwartet feuert. Geloescht wird nur auf die explizite
         // "Fertig"-Aktion.
         .onDisappear {
-            guard isReadOnly else { return }
+            // Feuert auch, wenn nach "Workout loeschen" nur noch `Color.clear` steht.
+            guard isReadOnly, !isDeleted, isSessionStillValid else { return }
             recalculateSessionTotals()
             // Bekannte Grenze - eine View, die bereits verschwindet,
             // kann ihren eigenen Toast nicht zuverlaessig mehr anzeigen (die
@@ -278,6 +273,10 @@ public struct WorkoutSummaryView: View {
                 try modelContext.save()
             } catch {
                 showSaveErrorToast()
+            }
+            // Left the history editor without "done": the records follow the sets all the same (Review TR3-05).
+            if isEditingHistory {
+                rebuildRecords()
             }
         }
         // Default-Branch ist Cancel — User kann nicht versehentlich Workout-
@@ -891,6 +890,8 @@ public struct WorkoutSummaryView: View {
             showSaveErrorToast()
             return
         }
+        // Later workouts may now hold records this one had hidden (Review TR3-05).
+        rebuildRecords()
         // Aus Health importiert: merken, sonst legt der naechste Import es neu an (Review TR3-02).
         if let importedSampleID {
             DeletedHealthWorkouts.remember(importedSampleID)
@@ -921,6 +922,20 @@ public struct WorkoutSummaryView: View {
     /// ExerciseLogs neu, damit Dashboard/History-Stats korrekt bleiben.
     private func recalculateSessionTotals() {
         session.recomputeTotals()
+    }
+
+    /// Records follow the sets: after a correction or a removal they are rebuilt from the history, as the button in
+    /// the record collection does (Review TR3-05). `false` if saving failed.
+    @discardableResult
+    private func rebuildRecords() -> Bool {
+        PersonalRecordSync.rebuild(in: modelContext)
+        do {
+            try modelContext.save()
+        } catch {
+            showSaveErrorToast()
+            return false
+        }
+        return true
     }
 
     /// Entfernt Satz-Zeilen, in die nie etwas eingetragen wurde.
@@ -1801,7 +1816,11 @@ public struct WorkoutSummaryView: View {
                 if editable {
                     CardioEquipmentPicker(selection: Binding(
                         get: { exercise.cardioEquipment },
-                        set: { exercise.cardioEquipment = $0 }
+                        set: {
+                            exercise.cardioEquipment = $0
+                            // Cardio records are kept per machine (Review TR3-05).
+                            if !isReadOnly { rebuildRecords() }
+                        }
                     ))
                     .listRowBackground(Color.Deltiq.surface)
                 } else if exercise.cardioEquipment != .none {
@@ -2047,6 +2066,10 @@ public struct WorkoutSummaryView: View {
             try modelContext.save()
         } catch {
             showSaveErrorToast()
+        }
+        // The fresh summary has no "done" button that would rebuild them (Review TR3-05).
+        if !isReadOnly {
+            rebuildRecords()
         }
     }
 }

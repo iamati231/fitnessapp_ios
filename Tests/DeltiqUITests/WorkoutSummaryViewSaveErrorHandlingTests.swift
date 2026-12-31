@@ -92,10 +92,12 @@ final class WorkoutSummaryViewSaveErrorHandlingTests: XCTestCase {
         let actionBody = cleaned[actionStart.upperBound..<toggleCall.lowerBound]
 
         let catchCount = actionBody.components(separatedBy: "} catch {").count - 1
-        XCTAssertEqual(catchCount, 2, "expected exactly 2 catch blocks (one per save) before isEditingHistory.toggle()")
+        XCTAssertEqual(catchCount, 1, "expected the catch block of the edit save before isEditingHistory.toggle()")
+        XCTAssertTrue(actionBody.contains("guard rebuildRecords() else { return }"),
+                      "a failed save of the rebuilt records must keep the editor open too")
 
         let returnCount = actionBody.components(separatedBy: "return").count - 1
-        XCTAssertEqual(returnCount, 2, "each catch block must return before isEditingHistory.toggle(), so a failed save never looks like a successful 'Fertig'")
+        XCTAssertEqual(returnCount, 2, "both saves must return before isEditingHistory.toggle(), so a failed save never looks like a successful 'Fertig'")
     }
 
     private static func stripLineComments(_ text: String) -> String {

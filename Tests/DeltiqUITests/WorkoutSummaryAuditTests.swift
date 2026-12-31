@@ -7,6 +7,22 @@ final class WorkoutSummaryAuditTests: XCTestCase {
         return try XCTUnwrap(UISourceScan.functionBody(startingAt: marker, in: code), marker)
     }
 
+    /// Review TR3-05: no way of removing or changing sets leaves the records behind.
+    func testRecordsAreRebuiltAfterEveryRemoval() throws {
+        let code = try UISourceScan.code(of: "Workout/WorkoutSummaryView.swift")
+        XCTAssertTrue(try body("private func rebuildRecords() -> Bool {").contains("PersonalRecordSync.rebuild("))
+        // Left the history editor without "done".
+        XCTAssertTrue(code.contains("if isEditingHistory {\n                rebuildRecords()"))
+        // Fresh summary: another cardio machine, and swipe to delete.
+        XCTAssertTrue(code.contains("if !isReadOnly { rebuildRecords() }"))
+        XCTAssertTrue(try body("private func deleteSets(").contains("if !isReadOnly {\n            rebuildRecords()"))
+        // Deleting the whole workout, only after it is gone.
+        let delete = try body("private func deleteEntireSession() {")
+        let failure = try XCTUnwrap(delete.range(of: "isDeleted = false"))
+        let rebuild = try XCTUnwrap(delete.range(of: "rebuildRecords()"))
+        XCTAssertLessThan(failure.upperBound, rebuild.lowerBound)
+    }
+
     /// Review TR3-10: the badges are the stored records, as in the record collection. Warm-up and cool-down sets are
     /// already left out when those are written (`PersonalRecordSync`, tested in DeltiqData).
     func testBadgesShowTheStoredRecordsInsteadOfDetectingAgain() throws {
