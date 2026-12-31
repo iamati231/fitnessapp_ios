@@ -79,6 +79,7 @@ public struct ActiveWorkoutView: View {
     /// Aktuelle Page in der paginierten TabView. 0..N-1 sind die
     /// Uebungs-Pages, Page N ist die "Finish"-Seite mit Save/Discard.
     @State private var currentPageIndex: Int = 0
+    @State private var didPickStartPage = false
 
     /// Audit-Fund Modul 19: Schutz gegen einen laengst veralteten, per
     /// `asyncAfter` verzoegerten `maybeAutoAdvance`-Seitenwechsel. Wird bei
@@ -234,6 +235,7 @@ public struct ActiveWorkoutView: View {
                 totalSets: 1,
                 texts: restTimerLiveTexts(setNumber: 1, totalSets: 1)
             )
+            showFirstOpenExerciseOnce()
         }
         // Wenn ein Halte-Timer-Set startet, killt das den Rest-
         // Timer sofort. Rationale — ein laufender Pausen-Timer waehrend
@@ -957,6 +959,21 @@ public struct ActiveWorkoutView: View {
             }
         }
         return showWarmups ? resolved : resolved.filter { $0.entry.role == .workingSet }
+    }
+
+    /// "Fortsetzen" baut die Ansicht neu auf: beim ersten Erscheinen zur ersten Uebung mit offenen Saetzen blaettern,
+    /// sind alle fertig, zum Abschluss. Ein Tab-Wechsel ruft `.onAppear` erneut - dann bleibt die Seite.
+    private func showFirstOpenExerciseOnce() {
+        guard !didPickStartPage else { return }
+        didPickStartPage = true
+        guard !session.logs.isEmpty else { return }
+        let exercises = resolvedExercises
+        let open = exercises.firstIndex { item in
+            guard case .live(let entry, let exercise) = item else { return false }
+            let logged = session.logs.filter { $0.exercise?.persistentModelID == exercise.persistentModelID }
+            return logged.count < entry.sets
+        }
+        currentPageIndex = open ?? exercises.count
     }
 
     /// Verstrichene Zeit der live-tickenden Kopfzone (`context.date` aus der
