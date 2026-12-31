@@ -1524,6 +1524,8 @@ public struct DayEditorView: View {
     }
 
     private func commitExerciseDeletion(exercises: [Exercise], snapshot: [Exercise]) {
+        // Ein verworfener Spontan-Tag kann waehrend der 3 s schon weggeraeumt sein.
+        guard !day.isDeleted, day.modelContext != nil else { return }
         let hadUnsavedOrder = isExerciseOrderDirty
         let deletedIDs = Set(exercises.map(\.persistentModelID))
         let groups = Set(exercises.compactMap(\.supersetId))

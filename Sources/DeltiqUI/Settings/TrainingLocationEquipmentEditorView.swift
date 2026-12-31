@@ -553,7 +553,7 @@ struct TrainingLocationEquipmentEditorView: View {
         let context = SubstitutionContext(goal: profile.trainingGoal, experienceTrack: profile.experienceTrack)
         var haGap = false
         var newDrafts: [(planName: String, replacements: [(original: String, replacement: String)], unresolved: [String])] = []
-        for plan in plans where plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
+        for plan in plans where !plan.hasOpenSession && plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
             guard !PlanEquipmentAdaptationApplier.check(plan: plan, against: newProfile).isAvailable else { continue }
             let draft = PlanEquipmentAdaptationApplier.preview(plan: plan, against: newProfile, context: context)
             // Nur was `archiveUnresolved` wirklich ausblendet; Ungeklaertes und Cardio bleiben unveraendert.
@@ -593,7 +593,7 @@ struct TrainingLocationEquipmentEditorView: View {
     private func applyEquipmentAdaptations(against newProfile: UserEquipmentProfile) -> [String] {
         let context = SubstitutionContext(goal: profile.trainingGoal, experienceTrack: profile.experienceTrack)
         var allArchived: [String] = []
-        for plan in plans where plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
+        for plan in plans where !plan.hasOpenSession && plan.days.contains(where: { !$0.activeExercises.isEmpty }) {
             let draft = PlanEquipmentAdaptationApplier.preview(plan: plan, against: newProfile, context: context)
             if !draft.replacements.isEmpty {
                 PlanEquipmentAdaptationApplier.apply(plan: plan, draft: draft, modelContext: modelContext)
