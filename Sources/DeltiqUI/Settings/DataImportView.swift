@@ -77,6 +77,7 @@ public struct DataImportView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(AppNavigation.self) private var navigation
+    @Environment(RestTimerActivityController.self) private var restTimerActivity
 
     @State private var phase: Phase = .ready
     @State private var pickedURL: URL?
@@ -819,6 +820,8 @@ public struct DataImportView: View {
                     // (stilles Hintergrund-Audio + Live Activity) hat danach keine Session.
                     if strategy == .replace {
                         TimedWorkoutBackground.shared.endAll()
+                        self.restTimerActivity.endRestTimer(reason: .skipped)
+                        Task { await ReminderScheduler.cancelRestTimerEnd() }
                     }
                     self.phase = .finished(result: result)
                     self.importProgress = nil

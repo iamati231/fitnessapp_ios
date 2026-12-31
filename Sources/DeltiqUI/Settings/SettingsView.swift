@@ -425,6 +425,7 @@ public struct SettingsView: View {
         // kam bei dessen Abbau auch kein `onDisappear` mehr. Hier explizit beenden.
         TimedWorkoutBackground.shared.endAll()
         restTimerActivity.endRestTimer(reason: .skipped)
+        Task { await ReminderScheduler.cancelRestTimerEnd() }
 
         // 1) Navigation-State sofort zuruecksetzen — entfernt @Bindable-
         //    References auf gleich-zu-loeschende UserBodyProfile/Plan/Day.

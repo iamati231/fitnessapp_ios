@@ -490,6 +490,7 @@ public struct BackupListView: View {
                     // Live Activity) hat keine Session mehr.
                     TimedWorkoutBackground.shared.endAll()
                     self.restTimerActivity.endRestTimer(reason: .skipped)
+                    Task { await ReminderScheduler.cancelRestTimerEnd() }
                     self.resultMessage = String(
                         format: String(localized: "backups.restore.done", bundle: .module),
                         result.totalImported, result.totalSkipped

@@ -115,6 +115,22 @@ final class BackupImportSafetyTests: XCTestCase {
         XCTAssertFalse(view.contains("Dictionary(uniqueKeysWithValues: allTemplates"))
     }
 
+    // MARK: ES-10
+
+    /// Ein ersetzter oder geloeschter Bestand hat kein laufendes Training mehr:
+    /// Pausen-Timer und geplante "Pause vorbei"-Mitteilung muessen weg.
+    func testEveryDataReplacementEndsTheRestTimer() throws {
+        for (file, start) in [
+            ("Sources/DeltiqUI/Settings/DataImportView.swift", "private func runImport() {"),
+            ("Sources/DeltiqUI/Settings/BackupListView.swift", "private func restore("),
+            ("Sources/DeltiqUI/Settings/SettingsView.swift", "private func resetApp("),
+        ] {
+            let body = try slice(try source(file), from: start, to: "\n    }\n")
+            XCTAssertTrue(body.contains("restTimerActivity.endRestTimer(reason: .skipped)"), file)
+            XCTAssertTrue(body.contains("ReminderScheduler.cancelRestTimerEnd()"), file)
+        }
+    }
+
     // MARK: S3-07
 
     func testResetCanAlsoDeleteBackupsAndExports() throws {
