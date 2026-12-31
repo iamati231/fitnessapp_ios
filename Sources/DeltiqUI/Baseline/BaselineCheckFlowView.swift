@@ -75,6 +75,8 @@ struct BaselineCheckFlowView: View {
 
     @State private var path: [Route] = []
     @State private var showingDiscardConfirm = false
+    /// Exercise whose animation was tapped to play while motion is reduced.
+    @State private var playingGif: String?
 
     // Sicherheit — UX-Fix vereinfacht auf 2 Antworten (das Datenmodell
     // `SafetyStatus` ist ohnehin binaer; die vorige 3-Options-Frage
@@ -1188,8 +1190,11 @@ struct BaselineCheckFlowView: View {
 
     private func familyHeader(title: String, cue1: String, cue2: String, exerciseName: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            ExerciseGifView(exerciseName: exerciseName, displayName: title, animated: true)
+            ExerciseGifView(exerciseName: exerciseName, displayName: title, animated: true,
+                            playsWithReducedMotion: playingGif == exerciseName)
                 .frame(width: 88, height: 88)
+                // With reduced motion it is a still; a tap plays it (Review UI2-11).
+                .onTapGesture { playingGif = playingGif == exerciseName ? nil : exerciseName }
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.title3.weight(.bold))
