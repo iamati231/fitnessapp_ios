@@ -142,7 +142,7 @@ struct GifImageView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UIImageView {
-        let imageView = LoopingImageView()
+        let imageView = LoopingImageView(frame: .zero)
         imageView.contentMode = contentMode
         imageView.clipsToBounds = true
         // UIImageView würde sonst SwiftUI-onTapGesture-Aufrufer blockieren
