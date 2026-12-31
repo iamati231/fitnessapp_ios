@@ -519,18 +519,29 @@ public struct ActiveWorkoutView: View {
             .filter { $0.isCompleted && !$0.isRestDay && $0.endTime >= cutoff }
             .filter { $0.persistentModelID != session.persistentModelID } // nicht die JETZT laufende
             .filter { $0.logs.contains { $0.resolvedIsCardio } }
-            .map { sess -> (feeling: Int?, durationMin: Int, distanceKm: Double) in
-                (feeling: sess.sessionFeeling,
-                 durationMin: sess.durationMinutes,
-                 distanceKm: sess.totalDistanceKm)
+            // Review AN2-10: nur der Cardio-Anteil, nicht das ganze Krafttraining.
+            .map { sess in
+                InterferenceDetector.cardioLoad(
+                    feeling: sess.sessionFeeling,
+                    sessionMinutes: sess.durationMinutes,
+                    cardioSeconds: sess.totalCardioDurationSeconds,
+                    hasStrengthSets: sess.containsStrengthWork,
+                    distanceKm: sess.totalDistanceKm)
             }
         // Interference-Detection schaut nur auf das, was der User
         // tatsaechlich macht — gefilterte Warmup-Liste, falls Toggle off.
         // P8 Stufe-2: Namen aus dem eingefrorenen Inhaltsstand dieser Session.
-        let plannedNames = resolvedExercises.map { $0.entry.nameSnapshot }
+        let planned = resolvedExercises
+        // Eigene Uebungen erkennt der Detector am Muskel, nicht am Namen.
+        let plannedMuscles = planned.reduce(into: [String: MuscleGroup]()) { muscles, resolved in
+            if case .live(let entry, let exercise) = resolved {
+                muscles[entry.nameSnapshot] = exercise.primaryMuscle
+            }
+        }
         return InterferenceDetector.shouldWarn(
             recentCardioSessions: recentCardioTuples,
-            plannedExerciseNames: plannedNames
+            plannedExerciseNames: planned.map { $0.entry.nameSnapshot },
+            plannedMuscles: plannedMuscles
         )
     }
 
