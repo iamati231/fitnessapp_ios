@@ -50,6 +50,17 @@ final class ExternalWorkoutImportSaveErrorHandlingTests: XCTestCase {
                       "the Bool return must be @discardableResult so existing fire-and-forget callers keep compiling")
     }
 
+    /// Review TR3-12: eine gescheiterte Abfrage galt als leerer Bestand, jedes Health-Training wurde neu angelegt.
+    func testAFailedReadOfTheStoreAbortsTheImport() throws {
+        let code = try UISourceScan.code(of: "Workout/ExternalWorkoutImportService.swift")
+        let body = try XCTUnwrap(
+            UISourceScan.functionBody(startingAt: "public static func syncExternalWorkouts(", in: code)
+        )
+        XCTAssertFalse(body.contains("try? context.fetch"))
+        XCTAssertFalse(body.contains("?? []"))
+        XCTAssertEqual(body.components(separatedBy: "try context.fetch(").count - 1, 2)
+    }
+
     func testSyncExternalWorkoutsCatchesSaveFailureInsteadOfSwallowingIt() throws {
         let code = Self.stripLineComments(try source)
         guard let start = code.range(of: "public static func syncExternalWorkouts(") else {
