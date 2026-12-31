@@ -600,6 +600,8 @@ public struct WorkoutSummaryView: View {
         let logsToDelete = session.logs.filter {
             $0.exercise?.persistentModelID == exerciseID
         }
+        // Like `deleteSets`: the shoe or bike gives the kilometres back (Review TR3-11).
+        GearOdometer.book(deltaKm: -GearDistance.total(of: logsToDelete.map(\.distanceKm)), to: session.gear)
         for log in logsToDelete {
             modelContext.delete(log)
         }
