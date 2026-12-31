@@ -90,4 +90,15 @@ final class MealPlanPortionScalingTests: XCTestCase {
         let proposal = try optimized(multiplier: 1.3, calories: 330)
         XCTAssertEqual(proposal.changes.first?.proposedMultiplier, 2.0)
     }
+
+    /// AN1-17: Aus 1,37 fuehren die Knoepfe auf glatte Werte statt auf 1,87.
+    func testPortionStepsLandOnHalves() {
+        XCTAssertEqual(PortionStep.next(after: 1.37, up: true, maximum: 5), 1.5)
+        XCTAssertEqual(PortionStep.next(after: 1.37, up: false, maximum: 5), 1.0)
+        XCTAssertEqual(PortionStep.next(after: 1.5, up: true, maximum: 5), 2.0)
+        XCTAssertEqual(PortionStep.next(after: 1.5, up: false, maximum: 5), 1.0)
+        XCTAssertEqual(PortionStep.next(after: 0.5, up: false, maximum: 5), 0.5)
+        XCTAssertEqual(PortionStep.next(after: 5.0, up: true, maximum: 5), 5.0)
+        XCTAssertEqual(PortionStep.next(after: 9.8, up: true, maximum: 10), 10.0)
+    }
 }

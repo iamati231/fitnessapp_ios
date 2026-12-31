@@ -1,5 +1,15 @@
 import Foundation
 
+/// Ein Schritt an den Portionsknoepfen: auf das naechste Vielfache von 0,5 in dieser Richtung, damit nach einem
+/// skalierten Wert wie 1,37 wieder glatte Portionen moeglich sind (Review AN1-17).
+public enum PortionStep {
+    public static func next(after current: Double, up: Bool, maximum: Double) -> Double {
+        let halves = current * 2
+        let step = up ? (halves + 1e-6).rounded(.down) + 1 : (halves - 1e-6).rounded(.up) - 1
+        return min(max(step / 2, 0.5), maximum)
+    }
+}
+
 /// Gemeinsame Portionsskalierung von Generator und Optimierer, damit „Optimieren" einen passenden Plan nicht
 /// verschiebt (Review AN1-04). Mit Kalorienziel bestimmen die Kalorien den Faktor, ohne es der gewichtete
 /// Durchschnitt der Makroziele (Protein 1, Kohlenhydrate und Fett 0,5) - sonst lag der Plan weit ueber dem

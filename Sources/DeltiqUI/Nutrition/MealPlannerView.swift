@@ -654,7 +654,7 @@ public struct MealPlannerView: View {
     // MARK: - Edit Actions
 
     private func adjustPortion(_ assignment: PlannedMealAssignment, by delta: Double) {
-        let clamped = min(max(assignment.portionMultiplier + delta, 0.5), 5.0)
+        let clamped = PortionStep.next(after: assignment.portionMultiplier, up: delta > 0, maximum: 5.0)
         guard clamped != assignment.portionMultiplier else { return }
         saveErrorMessage = nil
         assignment.portionMultiplier = clamped
