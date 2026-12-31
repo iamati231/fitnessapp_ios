@@ -65,5 +65,24 @@ final class SharedStoreTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: groupURL.path),
                        "Keine (partielle) Zieldatei darf zurueckbleiben - sonst blockiert der fileExists-Gate jeden weiteren Versuch")
     }
+
+    /// Review DA-09: ohne `-wal` fehlten die juengsten Aenderungen.
+    func testFailedSidecarCopyKeepsTheOldStore() throws {
+        let fm = FileManager.default
+        let tempDir = try makeTempDir()
+        defer { try? fm.removeItem(at: tempDir) }
+
+        let oldURL = tempDir.appendingPathComponent("old.store")
+        try Data("fake-store-data".utf8).write(to: oldURL)
+        let walPath = oldURL.path + "-wal"
+        try Data("fake-wal".utf8).write(to: URL(fileURLWithPath: walPath))
+        // Ohne Leserecht scheitert die Kopie.
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: walPath)
+        defer { try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: walPath) }
+        let groupURL = tempDir.appendingPathComponent("group").appendingPathComponent("default.store")
+
+        XCTAssertFalse(SharedStore.migrateStore(from: oldURL, to: groupURL))
+        XCTAssertFalse(fm.fileExists(atPath: groupURL.path))
+    }
 }
 #endif
