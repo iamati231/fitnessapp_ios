@@ -241,6 +241,26 @@ final class BodyMeasurementTests: XCTestCase {
         XCTAssertEqual(row.upperArmRightCm, 37)
         XCTAssertNil(row.upperArmCm, "Der Mittelwert darf die Seiten-Werte nicht maskieren")
         XCTAssertNotNil(row.navyBodyFatPct)
+        XCTAssertEqual(row.combinedUpperArmCm, 36)
+    }
+
+    /// Review UI1-23: nur das Gewicht korrigieren loeschte einen importierten Koerperfett-Wert.
+    func testEditingKeepsAnImportedBodyFatValue() throws {
+        let container = try makeContainer()
+        let circumferences: [(Double?, Double?)] = [(nil, nil), (38, 84)]
+        for (neck, waist) in circumferences {
+            let row = BodyMeasurement(ageYearsAtMeasurement: 30, weightKg: 80, selectedBodyFatPct: 15)
+            container.mainContext.insert(row)
+
+            row.applyEdit(
+                weightKg: 100, heightCm: 180, profile: .male,
+                neckCm: neck, waistCm: waist, hipCm: nil, shoulderCm: nil, chestCm: nil, calfCm: nil,
+                upperArmCm: nil, upperArmChanged: false, thighCm: nil, thighChanged: false
+            )
+
+            XCTAssertEqual(row.selectedBodyFatPct, 15)
+            XCTAssertEqual(try XCTUnwrap(row.fatFreeMassKg), 85, accuracy: 0.001)
+        }
     }
 }
 #endif

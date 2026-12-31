@@ -35794,19 +35794,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bizeps %@ cm"
+            "value": "Bizeps %@ %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Biceps %@ cm"
+            "value": "Biceps %@ %@"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pazı %@ cm"
+            "value": "Pazı %@ %@"
           }
         }
       }
@@ -35935,6 +35935,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "measurement.history.showAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anzeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü göster"
           }
         }
       }
@@ -36763,6 +36786,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ağırlık"
+          }
+        }
+      }
+    },
+    "measurement.validation.weightRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte ein Gewicht zwischen %lld und %lld %@ eingeben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a weight between %lld and %lld %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ile %lld %@ arasında bir ağırlık gir."
           }
         }
       }
@@ -61625,6 +61671,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni Ölçüm Ekle"
+          }
+        }
+      }
+    },
+    "progress.current.bodyFat.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körperfett"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body Fat"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vücut yağı"
           }
         }
       }

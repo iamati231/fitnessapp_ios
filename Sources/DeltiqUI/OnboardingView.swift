@@ -2696,7 +2696,7 @@ public struct OnboardingView: View {
     }
 
     private static let heightRange: ClosedRange<Double> = 100...250
-    private static let weightRange: ClosedRange<Double> = 20...400
+    private static let weightRange = BodyCalculations.plausibleWeightKg
 
     /// Default to "30 years ago today" — sensibler Mid-point für unbekannten User.
     private static var defaultBirthDate: Date {

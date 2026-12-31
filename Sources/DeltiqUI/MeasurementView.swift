@@ -50,6 +50,7 @@ public struct MeasurementView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(HealthKitController.self) private var healthKit
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @Query private var profiles: [UserBodyProfile]
 
@@ -114,6 +115,9 @@ public struct MeasurementView: View {
     @State private var undoToast: String?
     @State private var undoAction: (() -> Void)?
     @State private var deleteTask: Task<Void, Never>?
+    /// Beim Verlassen geloescht: kommt der Bildschirm doch wieder (Tabwechsel), schliesst er sich.
+    @State private var deletedWhileAway = false
+    @State private var showsAllHistory = false
 
     public init(isTabRoot: Bool = false) {
         self.editingMeasurement = nil
@@ -210,6 +214,16 @@ public struct MeasurementView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: undoToast)
+        .onDisappear {
+            if commitPendingDelete() { deletedWhileAway = true }
+        }
+        .onAppear {
+            if deletedWhileAway { dismiss() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .background, commitPendingDelete() else { return }
+            dismiss()
+        }
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -315,8 +329,14 @@ public struct MeasurementView: View {
     private var weightDisplayBinding: Binding<Double?> {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
         return Binding(
-            get: { weightKg.map(unit.fromKg) },
-            set: { weightKg = $0.map { unit.toKg($0).rounded(toDecimals: 2) } }
+            get: { weightKg.map(unit.fromKgForInput) },
+            // kg wie getippt auf zwei Stellen. Ein lbs-Wert bleibt exakt umgerechnet, sonst stuende nach dem Speichern
+            // 155,01 statt 155 da (Review UI1-10).
+            set: { newValue in
+                weightKg = newValue.map {
+                    unit == .kg ? $0.rounded(toDecimals: 2) : unit.toKgFromInput($0, keeping: weightKg)
+                }
+            }
         )
     }
 
@@ -354,12 +374,15 @@ public struct MeasurementView: View {
         isEditMode ? loc("measurement.title.edit") : loc("measurement.title.new")
     }
 
+    /// Die Loeschfrist laeuft, solange "Rueckgaengig" angeboten wird.
+    private var isDeletePending: Bool { undoAction != nil }
+
     private var headerActions: [DeltiqHeaderAction] {
         guard let profile = profiles.first else { return [] }
         return [
             DeltiqHeaderAction(
                 systemImage: "checkmark",
-                isDisabled: !canSave(profile: profile) || isSaving,
+                isDisabled: !canSave(profile: profile) || isSaving || isDeletePending,
                 accessibilityLabel: String(localized: "common.save", bundle: .module)
             ) {
                 save(profile: profile)
@@ -438,6 +461,13 @@ public struct MeasurementView: View {
                     }
                 }
             requirementHint(isRequired: true, isMissing: (weightKg ?? 0) <= 0)
+            if let weightKg, weightKg > 0, !BodyCalculations.plausibleWeightKg.contains(weightKg) {
+                Text(weightRangeHint)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.Deltiq.error)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 6)
+            }
             if weightCameFromHealth, weightKg != nil {
                 HStack {
                     Label {
@@ -486,6 +516,15 @@ public struct MeasurementView: View {
                  ? loc("measurement.section.core.footer.female")
                  : loc("measurement.section.core.footer.male"))
         }
+    }
+
+    private var weightRangeHint: String {
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
+        let range = BodyCalculations.plausibleWeightKg
+        return String(format: loc("measurement.validation.weightRange"),
+                      Int(unit.fromKg(range.lowerBound).rounded(.up)),
+                      Int(unit.fromKg(range.upperBound).rounded(.down)),
+                      unit.weightLabel)
     }
 
     @ViewBuilder
@@ -548,7 +587,9 @@ public struct MeasurementView: View {
                 metricRow(loc("measurement.derived.bmi"),         value: derived.bmi)
                 navyRow(derived.navyBodyFatPct, profileSex: profile.profile)
                 metricRow(loc("measurement.derived.deurenberg"),  value: derived.deurenbergBodyFatPct, suffix: " %")
-                metricRow(loc("measurement.derived.fatfree"),     value: derived.fatFreeMassKg, suffix: " kg")
+                metricRow(loc("measurement.derived.fatfree"),
+                          value: WeightUnit(rawSetting: weightUnitRaw).fromKgForDisplay(derived.fatFreeMassKg),
+                          suffix: " \(WeightUnit(rawSetting: weightUnitRaw).weightLabel)")
                 metricRow(loc("measurement.derived.ffmi"),        value: derived.ffmi)
                 metricRow(loc("measurement.derived.ffmiNorm"),    value: derived.normalizedFfmi)
                 metricRow(loc("measurement.derived.bmr"),         value: derived.bmr, suffix: " kcal")
@@ -720,15 +761,20 @@ public struct MeasurementView: View {
             if historicalMeasurements.isEmpty {
                 DeltiqRow(label: loc("measurement.history.empty"), showsDivider: false)
             } else {
-                let recent = Array(historicalMeasurements.prefix(12))
-                ForEach(Array(recent.enumerated()), id: \.element.persistentModelID) { idx, m in
-                    historyRow(m, showsDivider: idx < recent.count - 1)
+                let recent = showsAllHistory ? historicalMeasurements : Array(historicalMeasurements.prefix(12))
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(recent.enumerated()), id: \.element.persistentModelID) { idx, m in
+                        historyRow(m, showsDivider: idx < recent.count - 1)
+                    }
                 }
-                if historicalMeasurements.count > 12 {
+                if historicalMeasurements.count > recent.count {
                     hintRow(
-                        String(localized: "measurement.history.older", bundle: .module)
-                            .replacingOccurrences(of: "%lld", with: "\(historicalMeasurements.count - 12)")
+                        String.localizedStringWithFormat(
+                            loc("measurement.history.older"),
+                            historicalMeasurements.count - recent.count)
                     )
+                    DeltiqRow(label: loc("measurement.history.showAll"), showsDivider: false,
+                              action: { showsAllHistory = true })
                 } else {
                     hintRow(loc("measurement.history.hint"))
                 }
@@ -912,19 +958,10 @@ public struct MeasurementView: View {
         shoulderCm = m.shoulderCm
         chestCm    = m.chestCm
         calfCm     = m.calfCm
-        bicepsCm   = m.upperArmCm ?? averageOrNil(m.upperArmLeftCm, m.upperArmRightCm)
-        thighCm    = m.thighCm    ?? averageOrNil(m.thighLeftCm, m.thighRightCm)
+        bicepsCm   = m.combinedUpperArmCm
+        thighCm    = m.combinedThighCm
         prefilledBicepsCm = bicepsCm
         prefilledThighCm  = thighCm
-    }
-
-    private func averageOrNil(_ a: Double?, _ b: Double?) -> Double? {
-        switch (a, b) {
-        case let (.some(x), .some(y)): return (x + y) / 2
-        case let (.some(x), nil):       return x
-        case let (nil, .some(y)):       return y
-        default:                        return nil
-        }
     }
 
     // MARK: - Domain glue + validation
@@ -947,7 +984,8 @@ public struct MeasurementView: View {
     ///   Maenner: Gewicht, Hals, Taille
     ///   Frauen:  Gewicht, Hals, Taille, Hüfte
     private func canSave(profile: UserBodyProfile) -> Bool {
-        guard let w = weightKg, w > 0 else { return false }
+        // Dieselben Grenzen wie im Onboarding (Review UI1-19).
+        guard let w = weightKg, BodyCalculations.plausibleWeightKg.contains(w) else { return false }
         if isEditingWeightOnlyEntry { return true }
         guard let n = neckCm, n > 0,
               let waist = waistCm, waist > 0
@@ -961,7 +999,7 @@ public struct MeasurementView: View {
     // MARK: - Save / Delete
 
     private func save(profile: UserBodyProfile) {
-        guard !isSaving, let weightKg, canSave(profile: profile) else { return }
+        guard !isSaving, !isDeletePending, let weightKg, canSave(profile: profile) else { return }
         isSaving = true
         saveErrorMessage = nil
 
@@ -1046,6 +1084,16 @@ public struct MeasurementView: View {
                 return
             }
 
+            // Was die App fuer diese Messung in Health abgelegt hatte, mitziehen (Review UI1-06).
+            let date = existing.date
+            let weight = existing.weightKg
+            let bodyFatPct = existing.bestBodyFatPct
+            let fatFreeMassKg = existing.fatFreeMassKg
+            Task { @MainActor in
+                await healthKit.replaceMeasurement(
+                    weightKg: weight, bodyFatPct: bodyFatPct, fatFreeMassKg: fatFreeMassKg, date: date)
+            }
+
             lastSavedAt = Date()
             dismiss()
         } else {
@@ -1075,12 +1123,12 @@ public struct MeasurementView: View {
 
             lastSavedAt = measurement.date
 
-            let bodyFatPct = measurement.selectedBodyFatPct
-                ?? measurement.navyBodyFatPct
-                ?? measurement.deurenbergBodyFatPct
+            let bodyFatPct = measurement.bestBodyFatPct
+            // Ein unveraendert aus Health uebernommenes Gewicht nicht als heutigen Wert zurueckschreiben (Review UI1-20).
+            let weightFromHealth = weightCameFromHealth && weightKg == lastHealthFilledWeight
             Task { @MainActor in
                 await healthKit.saveMeasurement(
-                    weightKg: measurement.weightKg,
+                    weightKg: weightFromHealth ? nil : measurement.weightKg,
                     bodyFatPct: bodyFatPct,
                     fatFreeMassKg: measurement.fatFreeMassKg,
                     date: measurement.date
@@ -1102,16 +1150,26 @@ public struct MeasurementView: View {
     /// verlaesst sich die Loeschung auf SwiftDatas impliziten Autosave und
     /// kann einen kurz danach folgenden Kaltstart nicht ueberstehen — die
     /// geloeschte Messung waere dann wieder da.
-    private func deleteCurrentMeasurement() {
-        guard let existing = editingMeasurement else { return }
+    private func deleteCurrentMeasurement() -> Bool {
+        guard let existing = editingMeasurement else { return false }
+        let date = existing.date
+        do {
+            // Erst alles Offene sichern: dann nimmt das rollback() unten nur die Loeschung zurueck (Review UI1-27).
+            try modelContext.save()
+        } catch {
+            saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
+            return false
+        }
         modelContext.delete(existing)
         do {
             try modelContext.save()
         } catch {
+            modelContext.rollback()
             saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
-            return
+            return false
         }
-        dismiss()
+        Task { @MainActor in await healthKit.deleteMeasurement(date: date) }
+        return true
     }
 
     private func scheduleMeasurementDelete() {
@@ -1128,10 +1186,18 @@ public struct MeasurementView: View {
         deleteTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
-            deleteCurrentMeasurement()
-            withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
-            undoAction = nil
+            if commitPendingDelete() { dismiss() }
         }
+    }
+
+    /// Fuehrt die angebotene Loeschung aus. Auch beim Verlassen und beim Wechsel in den Hintergrund: sonst liefe sie
+    /// spaeter gegen einen anderen Bildschirm oder gar nicht mehr (Review UI1-04).
+    private func commitPendingDelete() -> Bool {
+        guard isDeletePending else { return false }
+        deleteTask?.cancel()
+        undoAction = nil
+        withAnimation(.easeInOut(duration: 0.3)) { undoToast = nil }
+        return deleteCurrentMeasurement()
     }
 
     private func resetFields() {
@@ -1152,9 +1218,10 @@ public struct MeasurementView: View {
         guard !didAttemptHealthKitAutofill else { return }
         didAttemptHealthKitAutofill = true
 
+        // Auf zwei Stellen, wie das Feld sie zeigt (Review UI1-24).
         guard healthKit.authorizationStatus == .sharingAuthorized,
               weightKg == nil,
-              let kg = await healthKit.latestWeightKg()
+              let kg = await healthKit.latestWeightKg()?.rounded(toDecimals: 2)
         else { return }
 
         if weightKg == nil {
@@ -1165,7 +1232,7 @@ public struct MeasurementView: View {
     }
 
     private func pullLatestWeightFromHealth() async {
-        guard let kg = await healthKit.latestWeightKg() else { return }
+        guard let kg = await healthKit.latestWeightKg()?.rounded(toDecimals: 2) else { return }
         lastHealthFilledWeight = kg
         weightCameFromHealth = true
         weightKg = kg
@@ -1181,13 +1248,16 @@ public struct MeasurementView: View {
 struct HistoryRow: View {
     let measurement: BodyMeasurement
 
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
+
     var body: some View {
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(measurement.date.formatted(date: .abbreviated, time: .omitted))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.primary)
-                if let kfa = bestBodyFatPct {
+                if let kfa = measurement.bestBodyFatPct {
                     Text(String(
                         format: String(localized: "measurement.history.bodyFatAbbrev", bundle: .module),
                         kfa.truncated(to: 1).formattedTwoDecimals
@@ -1198,36 +1268,21 @@ struct HistoryRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(measurement.weightKg.truncated(to: 2).formattedTwoDecimals) kg")
+                Text("\(unit.fromKgForDisplay(measurement.weightKg).truncated(to: 2).formattedTwoDecimals) \(unit.weightLabel)")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.primary)
                     .fitnessNumberStyle()
-                if let bicepsAvg = bicepsDisplay {
+                if let biceps = measurement.combinedUpperArmCm {
                     Text(String(
                         format: String(localized: "measurement.history.biceps", bundle: .module),
-                        bicepsAvg.truncated(to: 1).formattedTwoDecimals
+                        unit.fromCm(biceps).truncated(to: 1).formattedTwoDecimals,
+                        unit.heightLabel
                     ))
                         .font(.system(size: 12))
                         .foregroundStyle(Color.Deltiq.textSecondary)
                         .fitnessNumberStyle()
                 }
             }
-        }
-    }
-
-    private var bestBodyFatPct: Double? {
-        measurement.selectedBodyFatPct
-            ?? measurement.navyBodyFatPct
-            ?? measurement.deurenbergBodyFatPct
-    }
-
-    private var bicepsDisplay: Double? {
-        if let single = measurement.upperArmCm { return single }
-        switch (measurement.upperArmLeftCm, measurement.upperArmRightCm) {
-        case let (.some(l), .some(r)): return (l + r) / 2
-        case let (.some(l), nil):       return l
-        case let (nil, .some(r)):       return r
-        default:                        return nil
         }
     }
 }

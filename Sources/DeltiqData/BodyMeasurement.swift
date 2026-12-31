@@ -200,12 +200,26 @@ extension BodyMeasurement {
         )
     }
 
+    /// Der Koerperfett-Wert, den die App zeigt und an Health gibt: gewaehlt, sonst Navy, sonst geschaetzt.
+    public var bestBodyFatPct: Double? { selectedBodyFatPct ?? navyBodyFatPct ?? deurenbergBodyFatPct }
+
+    /// Der eine Armwert, wie Formular und Listen ihn zeigen: der Einzelwert, sonst das Mittel aus links und rechts.
+    public var combinedUpperArmCm: Double? { upperArmCm ?? Self.average(upperArmLeftCm, upperArmRightCm) }
+
+    /// Wie `combinedUpperArmCm`, fuer den Oberschenkel.
+    public var combinedThighCm: Double? { thighCm ?? Self.average(thighLeftCm, thighRightCm) }
+
+    private static func average(_ a: Double?, _ b: Double?) -> Double? {
+        let present = [a, b].compactMap { $0 }
+        return present.isEmpty ? nil : present.reduce(0, +) / Double(present.count)
+    }
+
     /// Uebernimmt eine Bearbeitung aus dem Messformular. Umfaenge sind Eingaben und bleiben so, wie sie dastehen, auch
     /// ohne Hals und Taille (Review UI1-01); nur Berechnetes bleibt dann leer. Speichert nicht.
     ///
     /// Arm und Bein: Das Formular zeigt fuer links/rechts einen zusammengefassten Wert. Nur wenn der geaendert wurde,
     /// sind die Seiten-Werte ueberholt. Sonst bleibt die Aufteilung stehen; der Mittelwert wuerde sie in der Anzeige
-    /// maskieren (`bicepsDisplay` bevorzugt den Einzelwert).
+    /// maskieren (`combinedUpperArmCm` bevorzugt den Einzelwert).
     public func applyEdit(
         weightKg: Double, heightCm: Double, profile: BodyFormulaProfile,
         neckCm: Double?, waistCm: Double?, hipCm: Double?, shoulderCm: Double?, chestCm: Double?, calfCm: Double?,
@@ -213,10 +227,13 @@ extension BodyMeasurement {
     ) {
         // Am tatsaechlichen Feldstand entscheiden: eine umfangslose Zeile wird zur vollen, sobald alle Pflicht-Umfaenge da sind.
         let hasFullCircumferences = (neckCm ?? 0) > 0 && (waistCm ?? 0) > 0 && (profile == .male || (hipCm ?? 0) > 0)
-        let recomputed = hasFullCircumferences
+        // Ein gewaehlter bzw. importierter Koerperfett-Wert bleibt, das Formular hat kein Feld dafuer; fettfreie Masse
+        // und FFMI kommen dann aus ihm (Review UI1-23).
+        let recomputed = hasFullCircumferences || selectedBodyFatPct != nil
             ? BodyMeasurement.makeDerived(
                 date: date, ageYears: ageYearsAtMeasurement, weightKg: weightKg, heightCm: heightCm,
-                profile: profile, neckCm: neckCm, waistCm: waistCm, hipCm: hipCm)
+                profile: profile, neckCm: neckCm, waistCm: waistCm, hipCm: hipCm,
+                selectedBodyFatPct: selectedBodyFatPct)
             : BodyMeasurement.makeWeightOnly(
                 date: date, ageYears: ageYearsAtMeasurement, weightKg: weightKg, heightCm: heightCm, profile: profile)
 
@@ -240,7 +257,6 @@ extension BodyMeasurement {
         bmi = recomputed.bmi
         navyBodyFatPct = recomputed.navyBodyFatPct
         deurenbergBodyFatPct = recomputed.deurenbergBodyFatPct
-        selectedBodyFatPct = recomputed.selectedBodyFatPct
         fatFreeMassKg = recomputed.fatFreeMassKg
         ffmi = recomputed.ffmi
         normalizedFfmi = recomputed.normalizedFfmi

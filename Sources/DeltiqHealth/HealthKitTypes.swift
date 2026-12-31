@@ -1,6 +1,11 @@
 import Foundation
 import DeltiqCore
 
+/// The three body values the app writes to Apple Health.
+public enum HealthBodyMetric: CaseIterable, Sendable {
+    case weight, bodyFat, leanMass
+}
+
 /// Approximate authorization status as exposed to the UI.
 ///
 /// HealthKit refuses to disclose READ-side authorization for privacy reasons — only

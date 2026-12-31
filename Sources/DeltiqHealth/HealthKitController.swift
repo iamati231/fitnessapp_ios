@@ -300,23 +300,25 @@ public final class HealthKitController {
     /// `lastError` and set `measurementWriteFailed`, but don't propagate out.
     ///
     /// Pass nil for `bodyFatPct` / `fatFreeMassKg` to skip those writes (use when
-    /// the user only entered weight).
+    /// the user only entered weight). Pass nil for `weightKg` when the weight came
+    /// from Apple Health unchanged, so an old value does not become a new one.
     public func saveMeasurement(
-        weightKg: Double,
+        weightKg: Double?,
         bodyFatPct: Double?,
         fatFreeMassKg: Double?,
         date: Date
     ) async {
         #if canImport(HealthKit)
-        guard let service else { return }
+        guard let service, weightKg != nil || bodyFatPct != nil || fatFreeMassKg != nil else { return }
         // The cached status may never have been read since launch; a write would then be skipped silently.
         await refreshAllStatuses()
         guard authorizationStatus == .sharingAuthorized else { return }
         var firstError: (any Error)?
 
-        do { try await service.saveWeight(weightKg, on: date) }
-        catch { firstError = firstError ?? error }
-
+        if let weight = weightKg {
+            do { try await service.saveWeight(weight, on: date) }
+            catch { firstError = firstError ?? error }
+        }
         if let bf = bodyFatPct {
             do { try await service.saveBodyFatPercent(bf, on: date) }
             catch { firstError = firstError ?? error }
@@ -334,6 +336,36 @@ public final class HealthKitController {
             lastError = nil
         }
         #endif
+    }
+
+    /// Removes what the app wrote to Apple Health for the measurement taken at `date`; returns what was there.
+    @discardableResult
+    public func deleteMeasurement(date: Date) async -> Set<HealthBodyMetric> {
+        var removed: Set<HealthBodyMetric> = []
+        #if canImport(HealthKit)
+        guard let service else { return removed }
+        await refreshAllStatuses()
+        guard authorizationStatus == .sharingAuthorized else { return removed }
+        for metric in HealthBodyMetric.allCases {
+            do {
+                if try await service.deleteOwnSample(metric, at: date) { removed.insert(metric) }
+            } catch {
+                lastError = error
+                measurementWriteFailed = true
+            }
+        }
+        #endif
+        return removed
+    }
+
+    /// After an edit: rewrites only the values the app itself had stored there, so editing adds no new entries.
+    public func replaceMeasurement(weightKg: Double, bodyFatPct: Double?, fatFreeMassKg: Double?, date: Date) async {
+        let removed = await deleteMeasurement(date: date)
+        await saveMeasurement(
+            weightKg: removed.contains(.weight) ? weightKg : nil,
+            bodyFatPct: removed.contains(.bodyFat) ? bodyFatPct : nil,
+            fatFreeMassKg: removed.contains(.leanMass) ? fatFreeMassKg : nil,
+            date: date)
     }
 
     /// Time windows of all workouts visible to this app in `[start, end]` (own
