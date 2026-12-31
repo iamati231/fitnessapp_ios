@@ -292,10 +292,11 @@ public struct FourWeekReviewView: View {
             DeltiqCard(accentEdge: true) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(loc("fourWeekReview.concern.comeback.title")).font(.headline)
-                    Text(String(
-                        format: loc("fourWeekReview.concern.comeback.subtitle"),
-                        Int(((1.0 - prescription.compoundFactor) * 100).rounded())
-                    ))
+                    // Review GE2-04: ab einem halben Jahr Pause gibt es keinen Faktor (sonst "um etwa 0 %").
+                    Text(prescription.needsRetest
+                        ? loc("comeback.prompt.retest")
+                        : String(format: loc("fourWeekReview.concern.comeback.subtitle"),
+                                 Int(((1.0 - prescription.compoundFactor) * 100).rounded())))
                     .font(.subheadline)
                     .foregroundStyle(Color.Deltiq.textSecondary)
                     Button(loc("fourWeekReview.concern.comeback.action")) {
