@@ -168,6 +168,21 @@ final class PlanEnvironmentMigratorTests: XCTestCase {
         XCTAssertTrue(hasRestorable)
     }
 
+    /// Review PL2-03: "Anpassen" ins Studio blendet weder stillgelegte Katalog-Uebungen noch eigene ohne Geraeteangabe
+    /// aus - das Studio hat alles.
+    func testAdaptingForTheGymNeverHidesRetiredOrUnspecifiedExercises() throws {
+        let plan = makePlan(exercises: [("T-Bar Row", nil), ("Eigene ohne Angabe", nil)])
+        plan.targetEnvironment = .homeGym
+
+        XCTAssertTrue(PlanEnvironmentMigrator.previewMigrateAll(plans: [plan], toEnvironment: .gym).isEmpty)
+        let outcome = PlanEnvironmentMigrator.migrateAll(plans: [plan], toEnvironment: .gym, modelContext: context)
+        try context.save()
+
+        XCTAssertEqual(outcome.result.kept, 0)
+        let day = try XCTUnwrap(plan.days.first)
+        XCTAssertEqual(day.activeExercises.count, 2)
+    }
+
     // MARK: - Issue #335: Ortswechsel mit Ersatz
 
     /// Zuhause: kein Tausch darf eine Dublette im Tag erzeugen ("Bankdruecken" und "Bankdruecken (KH)" haben
