@@ -48,4 +48,26 @@ final class DayEditorRevertSnapshotSaveTests: XCTestCase {
         XCTAssertTrue(saveRange.upperBound < dismissRange.lowerBound,
                       "the save must happen before dismiss(), not after")
     }
+
+    /// Review PL1-07: "Verwerfen" holt auch die Ausdauer-Intervalle zurueck - jedes `endurance*`-Feld von `TrainingDay`.
+    func testTheDaySnapshotCoversEveryEnduranceField() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(
+            contentsOf: root.appendingPathComponent("Sources/DeltiqData/TrainingDay.swift"), encoding: .utf8
+        )
+        let fields = model.components(separatedBy: "public var ").dropFirst()
+            .filter { $0.hasPrefix("endurance") }
+            .map { String($0.prefix { $0 != ":" }) }
+        XCTAssertGreaterThanOrEqual(fields.count, 7, "\(fields)")
+
+        let editor = try UISourceScan.code(of: "Workout/DayEditorView.swift")
+        let capture = try XCTUnwrap(UISourceScan.functionBody(
+            startingAt: "static func capture(from day: TrainingDay) -> TrainingDaySnapshot {", in: editor))
+        let apply = try XCTUnwrap(UISourceScan.functionBody(startingAt: "func apply(to day: TrainingDay) {", in: editor))
+        for field in fields {
+            XCTAssertTrue(capture.contains("\(field): day.\(field)"), field)
+            XCTAssertTrue(apply.contains("day.\(field) = \(field)"), field)
+        }
+    }
 }
