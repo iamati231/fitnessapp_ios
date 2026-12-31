@@ -102,7 +102,7 @@ func finishTimedSession(
     // Nachgeholtes Ende eines Intervall-Laufs (gesperrter Bildschirm): sonst zaehlte die Zeit danach mit.
     endTime: Date = Date()
 ) -> Bool {
-    DeltiqHaptics.notify(.success)
+    DeltiqHaptics.timerNotify(.success)
 
     session.endTime = endTime
     let activeSeconds = max(0, endTime.timeIntervalSince(session.startTime) - pausedSeconds)
@@ -1239,7 +1239,7 @@ private struct AMRAPPlayerView: View {
         guard !isFinished, elapsedSeconds >= capSeconds else { return }
         isFinished = true
         partialRepsExerciseID = exercises.first?.persistentModelID
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         // Das Signal bei gesperrtem Bildschirm: ohne den Ton kaeme die App
         // ueber das Ende nur per Haptik (im Hintergrund wirkungslos) davon.
         playTimeUpTone(overshootSeconds: elapsedSeconds - capSeconds, enabled: timerSoundEnabled)
@@ -1266,7 +1266,7 @@ private struct AMRAPPlayerView: View {
             // "eine Zeit-Schwelle wurde ueberschritten", nicht nur fuer GO.
             TimerSoundPlayer.shared.playLong()
         }
-        DeltiqHaptics.notify(.warning)
+        DeltiqHaptics.timerNotify(.warning)
     }
 
     /// `session.roundsCompleted` wird jetzt bei
@@ -1293,7 +1293,7 @@ private struct AMRAPPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         syncBackground()
     }
 
@@ -2122,7 +2122,7 @@ private struct EMOMPlayerView: View {
             // Verlauf.
             completedMinutes = Set(1...totalMinutes)
             session.completedMinuteCount = totalMinutes
-            DeltiqHaptics.notify(.success)
+            DeltiqHaptics.timerNotify(.success)
             // Ende des Laufs hoerbar machen (bei gesperrtem Bildschirm das einzige
             // Signal) und die Live Activity auf "Geschafft" stellen.
             // Eine zugestellte Benachrichtigung hat das Ende schon angezeigt
@@ -2174,7 +2174,7 @@ private struct EMOMPlayerView: View {
                 } catch {
                     showTimedWorkoutSaveErrorToast($saveErrorMessage)
                 }
-                DeltiqHaptics.notify(.success)
+                DeltiqHaptics.timerNotify(.success)
             }
         } label: {
             HStack(spacing: 8) {
@@ -2821,7 +2821,7 @@ private struct ForTimePlayerView: View {
         // Checks (Tick-Granularitaet oder ein Hintergrund-Ruecksprung
         // koennten sonst leicht darueber liegen).
         finishedElapsedSeconds = capSeconds
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         // Das Signal bei gesperrtem Bildschirm: Haptik allein wirkt im
         // Hintergrund nicht.
         playTimeUpTone(overshootSeconds: elapsedSeconds - capSeconds, enabled: timerSoundEnabled)
@@ -2889,7 +2889,7 @@ private struct ForTimePlayerView: View {
         // `context.save()` uebersteht keinen echten Kaltstart (siehe
         // `completeRound()`-Doku, identisches Muster).
         session.forTimeCheckedRoundsRaw = Self.encodeCheckedRounds(checkedRounds, exercises: resolvedExercises)
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         if checkedBoxes == totalBoxes {
             // Review-Fund (Live-Activity-Pause-Feature, Task 3): wie Circuits
             // `completeCurrentRound()` - eine noch offene Pause wird HIER, beim

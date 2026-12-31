@@ -58,6 +58,8 @@ public struct ExerciseLibraryView: View {
     @State private var undoAction: (() -> Void)?
     @State private var deleteTask: Task<Void, Never>?
     @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
+    /// Vorgemerkt, aber noch nicht geloescht.
+    @State private var openDelete: ExerciseTemplate?
 
     @State private var selectedEquipment: Set<Equipment> = []
     @State private var selectedMuscles: Set<MuscleGroup> = []
@@ -469,9 +471,7 @@ public struct ExerciseLibraryView: View {
     /// nichts kaskadiert.
     private func deleteTemplate(_ template: ExerciseTemplate) {
         guard template.isCustom else { return }
-        if let filename = template.customMediaFilename {
-            CustomExerciseMediaStore.delete(filename: filename)
-        }
+        let filename = template.customMediaFilename
         modelContext.delete(template)
         // `delete()` wirkt sofort auf den Live-Graphen (die Zeile
         // verschwindet also schon jetzt korrekt aus der `@Query`-Liste,
@@ -481,6 +481,11 @@ public struct ExerciseLibraryView: View {
             try modelContext.save()
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
+            return
+        }
+        // Erst jetzt: Ohne gespeicherte Loeschung braucht die Uebung ihr Video noch.
+        if let filename {
+            CustomExerciseMediaStore.delete(filename: filename)
         }
     }
 
@@ -488,9 +493,13 @@ public struct ExerciseLibraryView: View {
         guard template.isCustom else { return }
         let id = template.persistentModelID
         deleteTask?.cancel()
+        // Eine noch offene Loeschung sofort ausfuehren, sonst verfiele sie (Review ES-04).
+        if let earlier = openDelete { commitTemplateDelete(earlier) }
+        openDelete = template
         withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs.insert(id) }
         undoAction = { [self] in
             deleteTask?.cancel()
+            openDelete = nil
             withAnimation(.easeInOut(duration: 0.3)) {
                 pendingDeleteIDs.remove(id)
                 undoToast = nil
@@ -503,13 +512,19 @@ public struct ExerciseLibraryView: View {
         deleteTask = Task { @MainActor [template] in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
-            deleteTemplate(template)
-            withAnimation(.easeInOut(duration: 0.3)) {
-                pendingDeleteIDs.remove(id)
-                undoToast = nil
-            }
-            undoAction = nil
+            commitTemplateDelete(template)
         }
+    }
+
+    private func commitTemplateDelete(_ template: ExerciseTemplate) {
+        let id = template.persistentModelID
+        openDelete = nil
+        deleteTemplate(template)
+        withAnimation(.easeInOut(duration: 0.3)) {
+            pendingDeleteIDs.remove(id)
+            undoToast = nil
+        }
+        undoAction = nil
     }
 
 }

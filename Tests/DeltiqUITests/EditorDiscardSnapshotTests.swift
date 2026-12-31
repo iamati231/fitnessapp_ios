@@ -227,6 +227,21 @@ final class EditorDiscardSnapshotTests: XCTestCase {
         XCTAssertEqual(profile.trainingGoal, .hybrid)
     }
 
+    /// Review ES-07: "Aus Health uebernehmen" aendert auch die Groesse.
+    func testProfileMetaSnapshotRevertsTheHeight() throws {
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let profile = UserBodyProfile(birthDate: Date(timeIntervalSince1970: 0), heightCm: 180, profile: .male)
+        ctx.insert(profile)
+        let snapshot = ProfileMetaSnapshot.capture(from: profile)
+
+        profile.heightCm = 186
+        XCTAssertNotEqual(snapshot, ProfileMetaSnapshot.capture(from: profile), "Verwerfen wird angeboten")
+        snapshot.apply(to: profile)
+
+        XCTAssertEqual(profile.heightCm, 180)
+    }
+
     // MARK: - Korrektur-Runde 3 (V1/V2/V3)
 
     /// Korrektur V2: `rebaselineTargetEnvironment()` (PlanEditorView) macht

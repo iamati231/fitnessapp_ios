@@ -685,7 +685,7 @@ struct CircuitPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         guard !alreadyChecked else { return }   // Nur beim NEUEN Abhaken pruefen, nicht beim Zurueck-Abhaken.
         if exercises.allSatisfy({ (checkedInRound[$0.persistentModelID] ?? 0) > 0 }) {
             completeCurrentRound()
@@ -729,7 +729,7 @@ struct CircuitPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         if roundsCompleted >= totalRounds {
             isFinished = true
             saveNow()
@@ -761,7 +761,7 @@ struct CircuitPlayerView: View {
         }
         hasFiredRest60 = false
         hasFiredRest30 = false
-        DeltiqHaptics.notify(.warning)
+        DeltiqHaptics.timerNotify(.warning)
         if timerSoundEnabled {
             TimerSoundPlayer.shared.playLong()
         }
@@ -778,7 +778,7 @@ struct CircuitPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         if timerSoundEnabled {
             TimerSoundPlayer.shared.playLong()
         }

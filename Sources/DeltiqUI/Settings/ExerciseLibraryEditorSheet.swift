@@ -1,6 +1,7 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
 import SwiftData
+import CoreTransferable
 import UniformTypeIdentifiers
 import PhotosUI
 import DeltiqCore
@@ -487,6 +488,17 @@ struct ExerciseLibraryEditorSheet: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                } else if existing?.isCustom == true, let link = youtubeURL, let url = URL(string: link) {
+                    Button { openURL(url) } label: {
+                        Label {
+                            Text("customExercise.media.openYouTube", bundle: .module)
+                        } icon: {
+                            Image(systemName: "play.rectangle.fill")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Color.deltiqOrange)
+                    .padding(.vertical, 8)
                 } else if existing?.isCustom != true {
                     Button { showGifSheet = true } label: {
                         ExerciseGifView(exerciseName: existing?.name ?? trimmedName, displayName: titleText)
@@ -725,12 +737,12 @@ struct ExerciseLibraryEditorSheet: View {
     private func handlePhotosPickerItem(_ item: PhotosPickerItem) async {
         mediaError = nil
         do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
+            guard let video = try await item.loadTransferable(type: PickedVideo.self) else {
                 mediaError = String(localized: "customExercise.media.importError", bundle: .module)
                 return
             }
-            let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "mp4"
-            let newFilename = try CustomExerciseMediaStore.importFromData(data, preferredExt: ext)
+            defer { try? FileManager.default.removeItem(at: video.url) }
+            let newFilename = try CustomExerciseMediaStore.importFile(at: video.url)
             if let old = mediaFilename, old != existing?.customMediaFilename {
                 CustomExerciseMediaStore.delete(filename: old)
             }
@@ -778,6 +790,26 @@ struct ExerciseLibraryEditorSheet: View {
         youtubeURL = trimmed
         mediaFilename = nil
         mediaError = nil
+    }
+}
+
+// MARK: - Video aus der Fotoauswahl
+
+/// Nimmt das Video als Datei an statt als `Data`: so greift die Groessengrenze, ohne vorher
+/// mehrere Gigabyte in den Speicher zu laden. `received.file` lebt nur waehrend des Imports,
+/// deshalb die Kopie im temporaeren Ordner (auf APFS ein Klon).
+private struct PickedVideo: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { video in
+            SentTransferredFile(video.url)
+        } importing: { received in
+            let copy = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString + "." + received.file.pathExtension)
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return PickedVideo(url: copy)
+        }
     }
 }
 

@@ -26,6 +26,11 @@ public struct BackupListView: View {
     /// — ein echter Ladefehler (Berechtigung, Datentraeger) darf nicht wie
     /// "noch nie gesichert" aussehen.
     @State private var listLoadError: String?
+    /// Meldung des letzten fehlgeschlagenen automatischen Laufs.
+    @State private var automaticBackupError: String?
+    /// Abgelehnte Zeilen der letzten Wiederherstellung und ihr Protokoll.
+    @State private var rejectedRows = 0
+    @State private var errorLogURL: URL?
 
     enum Operation: Equatable {
         case idle
@@ -50,6 +55,9 @@ public struct BackupListView: View {
                 // zu lesen und es werden bewusst keine Backups mehr geschrieben.
                 unhealthyStoreCard
                 introCard
+                if let automaticBackupError {
+                    automaticErrorCard(automaticBackupError)
+                }
                 if let listLoadError {
                     loadErrorCard(listLoadError)
                 } else if generations.isEmpty {
@@ -158,6 +166,27 @@ public struct BackupListView: View {
                 .foregroundStyle(Color.Deltiq.textSecondary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
+        }
+    }
+
+    /// Ein fehlgeschlagener Lauf im Hintergrund bliebe sonst unsichtbar.
+    private func automaticErrorCard(_ message: String) -> some View {
+        DeltiqSection {
+            VStack(alignment: .leading, spacing: 6) {
+                Label {
+                    Text("backups.automaticError.title", bundle: .module)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .font(.headline)
+                .foregroundStyle(Color.Deltiq.error)
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(Color.Deltiq.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
         }
     }
 
@@ -314,6 +343,31 @@ public struct BackupListView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
             }
+            if rejectedRows > 0 {
+                Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
+                HStack {
+                    Text("settings.dataImport.result.errors", bundle: .module)
+                    Spacer()
+                    Text(String(rejectedRows)).monospacedDigit()
+                }
+                .font(.caption)
+                .foregroundStyle(Color.Deltiq.error)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                if let errorLogURL {
+                    ShareLink(item: errorLogURL) {
+                        Label {
+                            Text("settings.dataImport.action.shareErrors", bundle: .module)
+                        } icon: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .tint(Color.deltiqOrange)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                }
+            }
             if let errorMessage {
                 Rectangle().fill(Color.Deltiq.divider).frame(height: 1)
                 Text(errorMessage)
@@ -339,6 +393,7 @@ public struct BackupListView: View {
     // MARK: Aktionen
 
     private func reload() {
+        automaticBackupError = UserDefaults.standard.string(forKey: BackupService.lastAutoBackupErrorKey)
         do {
             generations = try BackupService.listGenerations()
             listLoadError = nil
@@ -408,6 +463,8 @@ public struct BackupListView: View {
         operation = .restoring
         resultMessage = nil
         errorMessage = nil
+        rejectedRows = 0
+        errorLogURL = nil
         let ctx = modelContext
         Task { @MainActor in
             do {
@@ -433,10 +490,15 @@ public struct BackupListView: View {
                     // Live Activity) hat keine Session mehr.
                     TimedWorkoutBackground.shared.endAll()
                     self.restTimerActivity.endRestTimer(reason: .skipped)
+                    Task { await ReminderScheduler.cancelRestTimerEnd() }
+                    HomeWidgets.reload()
                     self.resultMessage = String(
                         format: String(localized: "backups.restore.done", bundle: .module),
                         result.totalImported, result.totalSkipped
                     )
+                    // Sonst liest der Nutzer "wiederhergestellt" und merkt den Verlust erst spaeter.
+                    self.rejectedRows = result.errorRows
+                    self.errorLogURL = Self.writeErrorLog(result.errorsCSV)
                     self.operation = .idle
                 }
                 // Die wiederhergestellten Erinnerungs-Schalter (settings.csv) sind
@@ -456,6 +518,18 @@ public struct BackupListView: View {
                     self.reload()
                 }
             }
+        }
+    }
+
+    private static func writeErrorLog(_ csv: Data?) -> URL? {
+        guard let csv else { return nil }
+        let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("import-errors.csv")
+        do {
+            try csv.write(to: url)
+            return url
+        } catch {
+            return nil
         }
     }
 

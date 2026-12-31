@@ -532,7 +532,7 @@ struct EnduranceIntervalPlayerView: View {
         }
         // Nachgeholte Wechsel von vorhin bleiben stumm (Review TR1-01).
         if Date().timeIntervalSince(anchor) <= 2 {
-            DeltiqHaptics.notify(.warning)
+            DeltiqHaptics.timerNotify(.warning)
             if timerSoundEnabled {
                 TimerSoundPlayer.shared.playLong()
             }
@@ -598,7 +598,7 @@ struct EnduranceIntervalPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         syncBackground()
     }
 
@@ -621,7 +621,7 @@ struct EnduranceIntervalPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.notify(.success)
+        DeltiqHaptics.timerNotify(.success)
         syncBackground()
     }
 

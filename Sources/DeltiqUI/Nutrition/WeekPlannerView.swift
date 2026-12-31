@@ -54,8 +54,7 @@ public struct WeekPlannerView: View {
 
     /// Nährwert-Summe für einen Tag. `nil` wenn kein Plan vorhanden.
     private func planTotals(for day: Date) -> (nutrients: NutrientValues, hasUnknown: Bool)? {
-        let normalized = Calendar.current.startOfDay(for: day)
-        guard let plan = allPlans.first(where: { $0.date == normalized }),
+        guard let plan = DailyMealPlan.plan(on: day, in: allPlans),
               !plan.assignments.isEmpty else { return nil }
         var values: [NutrientValues] = []
         var hasIssue = false
@@ -75,8 +74,7 @@ public struct WeekPlannerView: View {
     /// Enthält der Plan des Tages ein Rezept, das gegen die Ernährungsfilter verstößt?
     private func hasRestrictedRecipe(on day: Date) -> Bool {
         guard let preferences = profiles.first?.nutritionPreferences else { return false }
-        let normalized = Calendar.current.startOfDay(for: day)
-        let planned = Set(allPlans.first { $0.date == normalized }?.assignments.map(\.recipeID) ?? [])
+        let planned = Set(DailyMealPlan.plan(on: day, in: allPlans)?.assignments.map(\.recipeID) ?? [])
         return recipeCatalog.contains {
             planned.contains($0.id) && !preferences.restrictions(violatedBy: $0).isEmpty
         }

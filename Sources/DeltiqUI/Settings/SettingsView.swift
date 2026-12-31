@@ -425,11 +425,14 @@ public struct SettingsView: View {
         // kam bei dessen Abbau auch kein `onDisappear` mehr. Hier explizit beenden.
         TimedWorkoutBackground.shared.endAll()
         restTimerActivity.endRestTimer(reason: .skipped)
+        Task { await ReminderScheduler.cancelRestTimerEnd() }
 
         // 1) Navigation-State sofort zuruecksetzen — entfernt @Bindable-
         //    References auf gleich-zu-loeschende UserBodyProfile/Plan/Day.
         navigation.workoutPath = NavigationPath()
         navigation.toolsPath = NavigationPath()
+        navigation.nutritionPath = NavigationPath()
+        navigation.progressPath = NavigationPath()
         navigation.selectedTab = .dashboard
 
         // 2) AppStorage-Keys sofort wegwerfen (synchron OK, kein Model).
@@ -452,7 +455,15 @@ public struct SettingsView: View {
                     WorkoutPauseStore.defaultsKey,
                     // Nach dem Zuruecksetzen ist der Bestand leer: Der Health-Import darf alles wieder holen.
                     DeletedHealthWorkouts.defaultsKey,
-                    AppTourStatus.initialInvitationHandledKey] {
+                    AppTourStatus.initialInvitationHandledKey,
+                    // Merker zum geloeschten Bestand (Review ES-16).
+                    "pref_checkin_card_skip_until", "plateau_insight_last_shown_at",
+                    "coaching_rotation_index", "pref_bar_type_by_exercise",
+                    BackupService.lastAutoBackupKey, BackupService.lastAutoBackupErrorKey] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        // Die gemerkten KI-Texte zum Ernaehrungstag haben je einen eigenen Schluessel.
+        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("nut_insight_") {
             UserDefaults.standard.removeObject(forKey: key)
         }
 
@@ -501,6 +512,7 @@ public struct SettingsView: View {
             // RootView.task sie beim naechsten Start nach.
             _ = LibrarySeeder.seedIfNeeded(in: self.modelContext)
             try? self.modelContext.save()
+            HomeWidgets.reload()
             // Release-Gate nur auf dem Erfolgspfad. RootView
             // swappt dann automatisch zur OnboardingView (profiles.isEmpty
             // == true).

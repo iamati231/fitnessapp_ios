@@ -93,7 +93,7 @@ public enum SharedStore {
         if let groupURL = groupStoreURL {
             let groupStoreExisted = FileManager.default.fileExists(atPath: groupURL.path)
             guard migrateDefaultStoreIfNeeded(to: groupURL) else {
-                // Kopie der Haupt-Store-Datei ist fehlgeschlagen -
+                // Eine Kopie der Store-Dateien ist fehlgeschlagen -
                 // `oldURL` enthaelt nachweislich echte Nutzerdaten (sonst waere
                 // die Migration bereits erfolgreich/No-Op zurueckgekehrt), aber
                 // sie liessen sich nicht an `groupURL` kopieren. Hier darf NIE
@@ -101,7 +101,7 @@ public enum SharedStore {
                 // auf den unveraenderten Alt-Store (Code unten, identisch zum
                 // bestehenden Oeffnen-Fehlschlag-Pfad), als Notzustand markiert.
                 health = .fellBackAfterGroupStoreFailure(
-                    "migrateDefaultStoreIfNeeded: Kopie der Haupt-Store-Datei fehlgeschlagen"
+                    "migrateDefaultStoreIfNeeded: Kopie der Store-Dateien fehlgeschlagen"
                 )
                 return makeLegacyContainer(schema: schema)
             }
@@ -159,8 +159,8 @@ public enum SharedStore {
     /// wenn der Group-Store schon existiert oder es keinen Alt-Store gibt
     /// (frische Installation — SwiftData legt den Store dann direkt am
     /// Group-Pfad an). `false`, wenn ein echter Alt-Store existierte, aber
-    /// die Kopie der Haupt-Datei fehlschlug — der Aufrufer darf dann NICHT
-    /// einen (leeren) Container an `groupURL` oeffnen/anlegen.
+    /// eine der Kopien fehlschlug — der Aufrufer darf dann NICHT einen (leeren)
+    /// Container an `groupURL` oeffnen/anlegen.
     ///
     /// Reihenfolge bewusst: erst Sidecars (-shm/-wal), die Haupt-Datei
     /// ZULETZT. Existenz der Haupt-Datei ist das "Migration fertig"-Signal —
@@ -185,22 +185,26 @@ public enum SharedStore {
 
         guard fm.fileExists(atPath: oldURL.path) else { return true }
 
-        for suffix in ["-shm", "-wal"] {
-            let from = URL(fileURLWithPath: oldURL.path + suffix)
-            let to = URL(fileURLWithPath: groupURL.path + suffix)
-            try? fm.removeItem(at: to)
-            if fm.fileExists(atPath: from.path) {
-                try? fm.copyItem(at: from, to: to)
-            }
-        }
         do {
+            for suffix in ["-shm", "-wal"] {
+                let from = URL(fileURLWithPath: oldURL.path + suffix)
+                let to = URL(fileURLWithPath: groupURL.path + suffix)
+                try? fm.removeItem(at: to)
+                if fm.fileExists(atPath: from.path) {
+                    // Ohne `-wal` fehlten die juengsten Aenderungen: ein Fehler zaehlt
+                    // wie bei der Haupt-Datei.
+                    try fm.copyItem(at: from, to: to)
+                }
+            }
             try fm.copyItem(at: oldURL, to: groupURL)
             return true
         } catch {
             // Keine (partielle) Zieldatei zuruecklassen - die wuerde
             // den `fileExists`-Gate oben beim naechsten Start faelschlich als
             // "schon migriert" blockieren und den Fehlschlag dauerhaft maskieren.
-            try? fm.removeItem(at: groupURL)
+            for suffix in ["", "-shm", "-wal"] {
+                try? fm.removeItem(at: URL(fileURLWithPath: groupURL.path + suffix))
+            }
             return false
         }
     }

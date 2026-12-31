@@ -17,6 +17,7 @@ import DeltiqActivities
 public struct RootView: View {
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
 
     @Query private var profiles: [UserBodyProfile]
 
@@ -85,6 +86,14 @@ public struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .deltiqOpenNutrition)) { _ in
             navigation.selectedTab = .nutrition
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Die Widgets sieht man erst ausserhalb der App: beim Verlassen neu laden.
+            if phase == .background { HomeWidgets.reload() }
+            // Wer die Mitteilungen erst jetzt in iOS erlaubt hat, bekaeme sonst bis zum
+            // naechsten Kaltstart keine Erinnerung. Ohne Erlaubnis tut der Aufruf nichts.
+            guard phase == .active, !profiles.isEmpty else { return }
+            Task { await ReminderPreferencesApplier.applyStoredSchedules() }
         }
         .task {
             // DEL-134-Recovery: wenn der vorige Reset-Versuch mid-flight
@@ -214,6 +223,9 @@ public struct RootView: View {
             // Defaults. Idempotent — Predicate filtert auf
             // experienceTrackRaw == nil.
             ExperienceTrackBackfill.runIfNeeded(in: modelContext)
+
+            // Sonst bleibt z.B. nach einem App-Update der alte Stand oder "App einmal oeffnen" stehen.
+            HomeWidgets.reload()
 
             // Erinnerungen gegen die gespeicherten Schalter abgleichen: Die
             // geplanten Benachrichtigungen liegen im System und gehen z.B. bei

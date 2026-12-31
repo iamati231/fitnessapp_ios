@@ -21,6 +21,8 @@ public enum SettingsPortability {
     public enum Kind: Sendable {
         case bool
         case int
+        /// Kommazahl; Werte ausserhalb des Bereichs werden uebersprungen.
+        case double(ClosedRange<Double>)
         case string
     }
 
@@ -41,6 +43,8 @@ public enum SettingsPortability {
         ("pref_timer_background_audio",       .bool),
         ("pref_pr_celebrations",              .bool),
         ("pref_preroll_seconds",              .int),
+        // Stangengewicht fuer die Plaettchen-Rechnung, in kg.
+        ("pref_bar_weight_kg",                .double(0...100)),
         // Erinnerungen
         ("pref_water_reminder",               .bool),
         ("pref_water_reminder_hours",         .int),
@@ -70,6 +74,8 @@ public enum SettingsPortability {
                 return (entry.key, defaults.bool(forKey: entry.key) ? "true" : "false")
             case .int:
                 return (entry.key, String(defaults.integer(forKey: entry.key)))
+            case .double:
+                return (entry.key, String(defaults.double(forKey: entry.key)))
             case .string:
                 guard let value = defaults.string(forKey: entry.key) else { return nil }
                 return (entry.key, value)
@@ -101,7 +107,12 @@ public enum SettingsPortability {
                 default: skipped += 1; continue
                 }
             case .int:
-                guard let value = Int(row.value) else { skipped += 1; continue }
+                guard var value = Int(row.value) else { skipped += 1; continue }
+                // Die Timer-Spieler lesen den Vorlauf ungeprueft.
+                if row.key == "pref_preroll_seconds" { value = min(60, max(0, value)) }
+                defaults.set(value, forKey: row.key)
+            case .double(let range):
+                guard let value = Double(row.value), range.contains(value) else { skipped += 1; continue }
                 defaults.set(value, forKey: row.key)
             case .string:
                 if row.key == DeletedHealthWorkouts.defaultsKey {

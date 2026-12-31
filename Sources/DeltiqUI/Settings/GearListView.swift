@@ -22,6 +22,8 @@ public struct GearListView: View {
     @State private var undoAction: (() -> Void)?
     @State private var deleteTask: Task<Void, Never>?
     @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
+    /// Vorgemerkt, aber noch nicht geloescht.
+    @State private var openDelete: Gear?
 
     public init() {}
 
@@ -223,9 +225,13 @@ public struct GearListView: View {
         pendingDelete = nil
         let id = gear.persistentModelID
         deleteTask?.cancel()
+        // Eine noch offene Loeschung sofort ausfuehren, sonst verfiele sie (Review ES-04).
+        if let earlier = openDelete { commitGearDelete(earlier) }
+        openDelete = gear
         withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs.insert(id) }
         undoAction = { [self] in
             deleteTask?.cancel()
+            openDelete = nil
             withAnimation(.easeInOut(duration: 0.3)) {
                 pendingDeleteIDs.remove(id)
                 undoToast = nil
@@ -238,15 +244,21 @@ public struct GearListView: View {
         deleteTask = Task { @MainActor [gear] in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
-            deleteErrorMessage = nil
-            modelContext.delete(gear)
-            do { try modelContext.save() } catch { deleteErrorMessage = error.localizedDescription }
-            withAnimation(.easeInOut(duration: 0.3)) {
-                pendingDeleteIDs.remove(id)
-                undoToast = nil
-            }
-            undoAction = nil
+            commitGearDelete(gear)
         }
+    }
+
+    private func commitGearDelete(_ gear: Gear) {
+        let id = gear.persistentModelID
+        openDelete = nil
+        deleteErrorMessage = nil
+        modelContext.delete(gear)
+        do { try modelContext.save() } catch { deleteErrorMessage = error.localizedDescription }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            pendingDeleteIDs.remove(id)
+            undoToast = nil
+        }
+        undoAction = nil
     }
 }
 

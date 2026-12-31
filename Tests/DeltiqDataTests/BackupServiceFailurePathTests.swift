@@ -99,8 +99,8 @@ final class BackupServiceFailurePathTests: XCTestCase {
 
     /// Modul-6-Audit: dokumentiert den Mechanismus hinter dem Restore-Bug in
     /// `BackupListView.restore()`. `store()` rotiert bei jedem Aufruf auf
-    /// `maxGenerations` (siehe dortiger Kommentar) — ist die Rotation bereits
-    /// am Limit, faellt bei der naechsten `store()`-Buchung automatisch die
+    /// `maxGenerations` je Anlass — ist das Kontingent eines Anlasses voll,
+    /// faellt bei der naechsten Buchung desselben Anlasses automatisch die
     /// AELTESTE Generation raus. Ein Caller, der eine bestimmte Generation
     /// noch lesen will, MUSS das vor einem weiteren `store()`-Aufruf tun,
     /// sonst kann genau diese Generation darunter verschwinden.
@@ -110,7 +110,7 @@ final class BackupServiceFailurePathTests: XCTestCase {
             for i in 0..<BackupService.maxGenerations {
                 let generation = try BackupService.store(
                     bundle: makeBundle(),
-                    reason: .automatic,
+                    reason: .preImport,
                     now: Date(timeIntervalSince1970: Double(i) * 100)
                 )
                 if i == 0 { oldest = generation }
@@ -119,8 +119,8 @@ final class BackupServiceFailurePathTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: oldest.url.path),
                            "sanity check: the oldest generation must exist right after the rotation fills up")
 
-            // Eine weitere Buchung (z.B. die preImport-Sicherung vor einem
-            // Restore) bei bereits vollem Rotations-Limit.
+            // Eine weitere Buchung desselben Anlasses (z.B. die preImport-
+            // Sicherung vor einem Restore) bei bereits vollem Kontingent.
             _ = try BackupService.store(
                 bundle: makeBundle(),
                 reason: .preImport,
@@ -132,6 +132,25 @@ final class BackupServiceFailurePathTests: XCTestCase {
                 "die aelteste Generation faellt aus der Rotation, sobald eine weitere Buchung am Limit dazukommt - "
                     + "ein Caller darf eine Zielgeneration also nie ERST NACH einer solchen Buchung lesen"
             )
+        }
+    }
+
+    /// Review DA-05/ES-05: die Sicherung von vor einem Reset und die automatischen
+    /// ueberleben beliebig viele neuere Sicherungen anderer Anlaesse.
+    func testNewerBackupsOfOtherReasonsKeepTheOlderOnes() throws {
+        try withTempBackupsDirectory { _ in
+            let preReset = try BackupService.store(
+                bundle: makeBundle(), reason: .preReset, now: Date(timeIntervalSince1970: 100))
+            let automatic = try BackupService.store(
+                bundle: makeBundle(), reason: .automatic, now: Date(timeIntervalSince1970: 200))
+            for i in 0..<(BackupService.maxGenerations * 2) {
+                _ = try BackupService.store(
+                    bundle: makeBundle(), reason: i % 2 == 0 ? .manual : .preImport,
+                    now: Date(timeIntervalSince1970: Double(300 + i * 100)))
+            }
+
+            XCTAssertTrue(FileManager.default.fileExists(atPath: preReset.url.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: automatic.url.path))
         }
     }
 

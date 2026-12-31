@@ -1934,6 +1934,29 @@
         }
       }
     },
+    "backups.automaticError.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die letzte automatische Sicherung ist fehlgeschlagen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last automatic backup failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son otomatik yedekleme başarısız oldu"
+          }
+        }
+      }
+    },
     "backups.createNow": {
       "extractionState": "manual",
       "localizations": {
@@ -2147,19 +2170,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltiq sichert deine Daten automatisch, wenn du die App verlässt — höchstens einmal pro Tag. Die letzten fünf Sicherungen bleiben erhalten und liegen in der Dateien-App."
+            "value": "Deltiq sichert deine Daten automatisch, wenn du die App verlässt — höchstens einmal pro Tag. Je Art (automatisch, manuell, vor Import, vor Zurücksetzen) bleiben die letzten fünf Sicherungen erhalten. Du findest sie in der Dateien-App. Ausnahme: Deine eigenen GIFs und Videos zu Übungen sind nicht enthalten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltiq backs up your data automatically when you leave the app — at most once a day. The five most recent backups are kept and stored in the Files app."
+            "value": "Deltiq backs up your data automatically when you leave the app — at most once a day. For each type (automatic, manual, before import, before reset) the five most recent backups are kept. You find them in the Files app. One exception: your own exercise GIFs and videos are not included."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltiq, uygulamadan çıktığında verilerini otomatik olarak yedekler — günde en fazla bir kez. En son beş yedek saklanır ve Dosyalar uygulamasında bulunur."
+            "value": "Deltiq, uygulamadan çıktığında verilerini otomatik olarak yedekler — günde en fazla bir kez. Her tür için (otomatik, elle, içe aktarmadan önce, sıfırlamadan önce) en son beş yedek saklanır. Yedekleri Dosyalar uygulamasında bulursun. Tek istisna: egzersizlere eklediğin kendi GIF ve videoların dahil değildir."
           }
         }
       }
@@ -65525,19 +65548,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Creates a ZIP archive containing every piece of data Deltiq stores about you — workouts, sets, measurements, plans, personal records and gear. All in plain CSV files that Excel, Numbers, or any spreadsheet tool can open."
+            "value": "Creates a ZIP archive containing every piece of data Deltiq stores about you — workouts, sets, measurements, plans, personal records and gear. All in plain CSV files that Excel, Numbers, or any spreadsheet tool can open. One exception: your own exercise GIFs and videos are not included."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erstellt ein ZIP-Archiv mit allen Daten, die Deltiq über dich speichert — Workouts, Sätze, Körpermessungen, Pläne, persönliche Rekorde und Ausrüstung. Alles als CSV-Dateien, die Excel, Numbers oder jedes Tabellen-Tool öffnen kann."
+            "value": "Erstellt ein ZIP-Archiv mit allen Daten, die Deltiq über dich speichert — Workouts, Sätze, Körpermessungen, Pläne, persönliche Rekorde und Ausrüstung. Alles als CSV-Dateien, die Excel, Numbers oder jedes Tabellen-Tool öffnen kann. Ausnahme: Deine eigenen GIFs und Videos zu Übungen sind nicht enthalten."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltiq'in seninle ilgili sakladığı her veriyi içeren bir ZIP arşivi oluşturur — antrenmanlar, setler, ölçümler, planlar, kişisel rekorlar ve ekipman. Hepsi Excel, Numbers veya herhangi bir tablo aracının açabileceği basit CSV dosyaları olarak."
+            "value": "Deltiq'in seninle ilgili sakladığı her veriyi içeren bir ZIP arşivi oluşturur — antrenmanlar, setler, ölçümler, planlar, kişisel rekorlar ve ekipman. Hepsi Excel, Numbers veya herhangi bir tablo aracının açabileceği basit CSV dosyaları olarak. Tek istisna: egzersizlere eklediğin kendi GIF ve videoların dahil değildir."
           }
         }
       }
@@ -65630,6 +65653,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "ZIP dosyası seç"
+          }
+        }
+      }
+    },
+    "settings.dataImport.action.pickOther": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Datei wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another file"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka dosya seç"
           }
         }
       }
@@ -65818,6 +65864,52 @@
         }
       }
     },
+    "settings.dataImport.error.archiveTooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Archiv ist für eine Sicherung dieser App zu groß, deshalb wurde nichts geändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive is too large for a backup of this app, so nothing was changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşiv bu uygulamanın yedeği için çok büyük, bu yüzden hiçbir şey değiştirilmedi."
+          }
+        }
+      }
+    },
+    "settings.dataImport.error.duplicateFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Archiv liegt %@ mehrfach, deshalb wurde nichts geändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive contains %@ more than once, so nothing was changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivde %@ birden fazla kez bulunuyor, bu yüzden hiçbir şey değiştirilmedi."
+          }
+        }
+      }
+    },
     "settings.dataImport.error.unreadableFile": {
       "extractionState": "manual",
       "localizations": {
@@ -65893,19 +65985,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a Deltiq export ZIP (created on this or another device) and we'll merge the data into your library. Existing workouts, records, measurements and plans stay untouched; your profile and app settings are taken from the archive."
+            "value": "Pick a Deltiq export ZIP (created on this or another device) and we'll merge the data into your library. Existing workouts, records, measurements and plans stay untouched; your profile and app settings are taken from the archive. One exception: your own exercise GIFs and videos are not included."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle ein Deltiq-Export-ZIP (auf diesem oder einem anderen Gerät erstellt) und wir spielen die Daten in deine Bibliothek ein. Bestehende Workouts, Rekorde, Messungen und Pläne bleiben unangetastet; Profil und App-Einstellungen werden aus dem Archiv übernommen."
+            "value": "Wähle ein Deltiq-Export-ZIP (auf diesem oder einem anderen Gerät erstellt) und wir spielen die Daten in deine Bibliothek ein. Bestehende Workouts, Rekorde, Messungen und Pläne bleiben unangetastet; Profil und App-Einstellungen werden aus dem Archiv übernommen. Ausnahme: Deine eigenen GIFs und Videos zu Übungen sind nicht enthalten."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir Deltiq dışa aktarma ZIP'i seç (bu veya başka bir cihazda oluşturulmuş) ve verileri kütüphanene birleştirelim. Mevcut antrenmanların, rekorların, ölçümlerin ve planların değişmez; profil ve uygulama ayarların arşivden alınır."
+            "value": "Bir Deltiq dışa aktarma ZIP'i seç (bu veya başka bir cihazda oluşturulmuş) ve verileri kütüphanene birleştirelim. Mevcut antrenmanların, rekorların, ölçümlerin ve planların değişmez; profil ve uygulama ayarların arşivden alınır. Tek istisna: egzersizlere eklediğin kendi GIF ve videoların dahil değildir."
           }
         }
       }
@@ -67746,6 +67838,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Health sorgulanamadı (cihaz kilitli mi?). Hiçbir şey yazılmadı."
+          }
+        }
+      }
+    },
+    "settings.healthWrite.errorResetFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zurücksetzen ließ sich nicht speichern. Alles bleibt, wie es war."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reset could not be saved. Nothing has changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıfırlama kaydedilemedi. Hiçbir şey değişmedi."
           }
         }
       }

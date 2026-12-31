@@ -73,6 +73,7 @@ public struct HealthWorkoutWriteView: View {
         case deviceLocked
         case generic
         case storeFallback
+        case resetFailed
     }
 
     public init() {}
@@ -663,6 +664,8 @@ public struct HealthWorkoutWriteView: View {
             return String(localized: "settings.healthWrite.errorGeneric", bundle: .module)
         case .storeFallback:
             return String(localized: "settings.healthWrite.errorStoreFallback", bundle: .module)
+        case .resetFailed:
+            return String(localized: "settings.healthWrite.errorResetFailed", bundle: .module)
         }
     }
 
@@ -678,7 +681,13 @@ public struct HealthWorkoutWriteView: View {
             return
         }
         if resetMarkers {
-            HealthExportMarker.reset(in: modelContext)
+            do {
+                try HealthExportMarker.reset(in: modelContext)
+            } catch {
+                // Ohne Zuruecksetzen wuerde die Pruefung die markierten Trainings still auslassen.
+                exportPhase = .failed(.resetFailed)
+                return
+            }
             refreshMarkedCount()
         }
         exportPhase = .checking

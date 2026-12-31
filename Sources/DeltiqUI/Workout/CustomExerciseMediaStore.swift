@@ -57,28 +57,6 @@ enum CustomExerciseMediaStore {
 
     static let maxBytes = 100_000_000
 
-    /// Imports from raw Data (PhotosPicker path — no security scope needed).
-    /// Writes a temp file for duration validation, then copies to storage.
-    static func importFromData(_ data: Data, preferredExt: String) throws -> String {
-        guard data.count <= maxBytes else { throw CustomMediaError.fileTooLarge }
-        let ext = preferredExt.isEmpty ? "mp4" : preferredExt
-        let dir = directory
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let filename = UUID().uuidString + "." + ext
-
-        #if canImport(AVFoundation)
-        if ext != "gif" {
-            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + ext)
-            try data.write(to: tmp)
-            defer { try? FileManager.default.removeItem(at: tmp) }
-            try validateDuration(AVURLAsset(url: tmp).duration)
-        }
-        #endif
-
-        try data.write(to: dir.appendingPathComponent(filename))
-        return filename
-    }
-
     /// Opens security-scoped URL, copies file to storage, returns filename.
     /// Throws `CustomMediaError` on failure.
     static func `import`(from url: URL) throws -> String {
@@ -86,7 +64,12 @@ enum CustomExerciseMediaStore {
             throw CustomMediaError.accessDenied
         }
         defer { url.stopAccessingSecurityScopedResource() }
+        return try importFile(at: url)
+    }
 
+    /// Wie `import(from:)` fuer eine Datei im eigenen Zugriffsbereich (Fotoauswahl). Groesse
+    /// und Dauer werden an der Datei geprueft, ohne sie in den Speicher zu laden.
+    static func importFile(at url: URL) throws -> String {
         // Size check via metadata — avoids loading the full file into RAM.
         if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > maxBytes {
             throw CustomMediaError.fileTooLarge

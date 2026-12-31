@@ -30,13 +30,16 @@ final class MealPlanCSVTests: XCTestCase {
     }
 
     func testPlanThatAlreadyHasMealsIsSkipped() throws {
-        let result = MealPlanCSV.planRows(try CSVReader(plans), occupied: [january(10)])
+        for zone in ["Europe/Berlin", "Europe/Istanbul"] {
+            let result = MealPlanCSV.planRows(
+                try CSVReader(plans), occupied: [2026_01_10], timeZone: try XCTUnwrap(TimeZone(identifier: zone)))
 
-        XCTAssertEqual(result.rows.map(\.exportID), ["P2"])
-        XCTAssertEqual(result.skipped, 1)
+            XCTAssertEqual(result.rows.map(\.exportID), ["P2"], zone)
+            XCTAssertEqual(result.skipped, 1, zone)
+        }
     }
 
-    /// Die App findet einen Plan über genau diesen Zeitpunkt - Schreiben und Lesen dürfen ihn nicht ändern.
+    /// Aus genau diesem Zeitpunkt liest die App den Tag - Schreiben und Lesen dürfen ihn nicht ändern.
     func testStoredInstantSurvivesWriterAndReader() throws {
         var writer = CSVWriter(headers: ["id", "date_utc"])
         writer.appendRow(["P1", CSVWriter.iso8601(january(10))])

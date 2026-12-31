@@ -121,6 +121,21 @@ final class MealPlanBackupRestoreTests: XCTestCase {
         XCTAssertEqual(try meals(in: target.mainContext), ["local"])
     }
 
+    /// Review DA-07: derselbe Tag, in einer anderen Zeitzone angelegt.
+    func testAppendKeepsADayThatWasPlannedInAnotherTimeZone() async throws {
+        let source = try makeContainer()
+        addPlan(to: source.mainContext, recipeIDs: ["backup"]).date = day.addingTimeInterval(-3600)
+        let data = try backup(of: source.mainContext)
+        let target = try makeContainer()
+        addPlan(to: target.mainContext, recipeIDs: ["local"])
+        try target.mainContext.save()
+
+        _ = try await DataImportService.performImport(zipData: data, context: target.mainContext)
+
+        XCTAssertEqual(try meals(in: target.mainContext), ["local"])
+        XCTAssertEqual(try target.mainContext.fetchCount(FetchDescriptor<DailyMealPlan>()), 1)
+    }
+
     func testAppendFillsAnEmptyPlanOfTheSameDay() async throws {
         let source = try makeContainer()
         addPlan(to: source.mainContext, recipeIDs: ["backup"])

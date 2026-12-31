@@ -124,6 +124,26 @@ final class SettingsPortabilityTests: XCTestCase {
         XCTAssertEqual(result.skipped, 2)
     }
 
+    /// Review DA-13: das Stangengewicht der Plaettchen-Rechnung wandert mit.
+    func testBarWeightTravelsAndRejectsAbsurdValues() {
+        defaults.set(15.5, forKey: "pref_bar_weight_kg")
+        XCTAssertEqual(SettingsPortability.collect(from: defaults).map { $0.value }, ["15.5"])
+
+        let result = SettingsPortability.apply([("pref_bar_weight_kg", "1e30")], to: defaults)
+
+        XCTAssertEqual(result.skipped, 1)
+        XCTAssertEqual(defaults.double(forKey: "pref_bar_weight_kg"), 15.5)
+    }
+
+    /// Review DA-03: ein riesiger Vorlauf liesse die Zeit-Workouts nie starten.
+    func testPrerollSecondsAreLimited() {
+        _ = SettingsPortability.apply([("pref_preroll_seconds", "100000")], to: defaults)
+        XCTAssertEqual(defaults.integer(forKey: "pref_preroll_seconds"), 60)
+
+        _ = SettingsPortability.apply([("pref_preroll_seconds", "-5")], to: defaults)
+        XCTAssertEqual(defaults.integer(forKey: "pref_preroll_seconds"), 0)
+    }
+
     /// Die Erinnerungs-Planung (Core: `ReminderPreferences`) liest dieselben
     /// fuenf Keys, die der Export/Import mitnimmt. Driften die Listen
     /// auseinander, plant ein Import andere Werte, als die settings.csv

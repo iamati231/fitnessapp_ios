@@ -49,6 +49,20 @@ final class CSVRoundtripTests: XCTestCase {
         XCTAssertEqual(rows[1]["name"], "sagt \"hi\"")
     }
 
+    /// Review DA-14: ein Anfuehrungszeichen mitten im Feld (von Hand bearbeitet)
+    /// zog alle folgenden Zeilen in ein einziges Feld.
+    func testStrayQuoteInsideAFieldDoesNotSwallowTheFollowingRows() throws {
+        let reader = try CSVReader("id,name\r\n1,20\" Scheibe\r\n2,Bank\r\n")
+
+        XCTAssertEqual(reader.rows().map { $0["name"] }, ["20\" Scheibe", "Bank"])
+    }
+
+    func testQuoteAfterLeadingSpaceStillOpensAQuotedField() throws {
+        let reader = try CSVReader("id,name\n1, \"Bank, flach\"\n")
+
+        XCTAssertEqual(reader.rows().map { $0["name"] }, [" Bank, flach"])
+    }
+
     /// Bugfix (Audit): `lineNumber` darf nicht einfach `idx + 2` sein — eine
     /// in Anführungszeichen eingebettete echte Zeilenumbruch verschiebt jede
     /// NACHFOLGENDE Zeile um die Anzahl zusätzlicher physischer Zeilen, nicht

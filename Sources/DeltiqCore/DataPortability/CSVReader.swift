@@ -170,7 +170,14 @@ public struct CSVReader {
             // Not in quotes
             switch s {
             case quote:
-                inQuotes = true
+                // Nur am Feldanfang (davor hoechstens Leerraum oder das BOM) beginnt
+                // ein Zitat. Mitten im Feld, etwa 20" in einer von Hand bearbeiteten
+                // Datei, zog es sonst alle folgenden Zeilen mit sich.
+                if currentField.unicodeScalars.allSatisfy({ $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" }) {
+                    inQuotes = true
+                } else {
+                    currentField.unicodeScalars.append(quote)
+                }
             case comma:
                 currentRecord.append(currentField)
                 currentField = ""
@@ -235,21 +242,27 @@ extension CSVRow {
             ?? CSVRow.iso8601NoFraction.date(from: raw)
     }
 
+    /// Groesser wird kein Wert, den die App schreibt. Alles darueber, `inf` und
+    /// `nan` stammen aus einer bearbeiteten Datei und braechen spaeter bei
+    /// `Int(...)` oder beim Rechnen ab.
+    private static let largestPlausibleNumber = 1_000_000_000
+
     /// Locale-independent `Double` parser. Empty → nil. We DO NOT accept
     /// `","` as decimal separator — the exporter only ever emits `.` and
     /// accepting `,` here would collide with the field delimiter on
     /// malformed inputs.
     public func double(_ key: String) -> Double? {
         let raw = self[key]
-        guard !raw.isEmpty else { return nil }
-        return Double(raw)
+        guard !raw.isEmpty, let value = Double(raw),
+              abs(value) <= Double(CSVRow.largestPlausibleNumber) else { return nil }
+        return value
     }
 
     /// `Int` parser. Empty → nil.
     public func int(_ key: String) -> Int? {
-        let raw = self[key]
-        guard !raw.isEmpty else { return nil }
-        return Int(raw)
+        guard let value = Int(self[key]),
+              value.magnitude <= UInt(CSVRow.largestPlausibleNumber) else { return nil }
+        return value
     }
 
     /// Boolean parser. `true` / `1` → true, `false` / `0` / empty → false.

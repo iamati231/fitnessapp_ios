@@ -85,6 +85,13 @@ public enum DeltiqHaptics {
         #endif
     }
 
+    /// Wie `notify`, zusaetzlich an den Schalter "Vibrieren" gebunden (Zeit-, Zirkel- und
+    /// Intervall-Player).
+    public static func timerNotify(_ type: Notification) {
+        guard UserDefaults.standard.object(forKey: "pref_timer_haptics") as? Bool ?? true else { return }
+        notify(type)
+    }
+
     public static func selection() {
         #if canImport(UIKit) && !os(watchOS)
         guard isEnabled else { return }

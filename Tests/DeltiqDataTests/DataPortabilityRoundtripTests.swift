@@ -164,6 +164,30 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(imported.first?.deloadRestoredAt, restoredAt)
     }
 
+    /// Review DA-06 und DA-12: beides ging bisher beim Wiederherstellen verloren.
+    func testHiddenByLocationFlagAndAmrapStationSurviveRoundtrip() async throws {
+        let source = try makeContainer()
+        try seed(source.mainContext)
+        let exercise = try XCTUnwrap(source.mainContext.fetch(FetchDescriptor<Exercise>()).first)
+        exercise.isArchived = true
+        exercise.archivedByEnvironmentChange = true
+        let session = try XCTUnwrap(source.mainContext.fetch(FetchDescriptor<WorkoutSession>()).first)
+        session.partialReps = 4
+        session.partialRepsExerciseName = "Bench Press"
+        session.partialRepsExerciseIndex = 2
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+
+        let target = try makeContainer()
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .replace)
+
+        let restored = try XCTUnwrap(target.mainContext.fetch(FetchDescriptor<Exercise>()).first)
+        XCTAssertTrue(restored.archivedByEnvironmentChange)
+        let restoredSession = try XCTUnwrap(target.mainContext.fetch(FetchDescriptor<WorkoutSession>()).first)
+        XCTAssertEqual(restoredSession.partialRepsExerciseIndex, 2)
+    }
+
     func testReimportIntoSameStoreSkipsDuplicates() async throws {
         // Append-Import in den GLEICHEN Store: alles Duplikat, nichts doppelt.
         let container = try makeContainer()

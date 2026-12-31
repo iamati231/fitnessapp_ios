@@ -78,17 +78,22 @@ public struct PeriodicCheckInView: View {
 
     public init() {}
 
-    /// True sobald mindestens eine Frage beantwortet oder eine Beschwerden-
-    /// Notiz getippt wurde — der reine `.skip`-Ausgangszustand ist NICHT
-    /// dirty (sonst würde ein unberührter Screen fälschlich einen Verwerfen-
-    /// Dialog zeigen, bevor der User überhaupt etwas eingegeben hat).
-    private var isDirty: Bool {
+    /// Ohne mindestens eine Antwort gibt es nichts zu speichern. Die Notiz allein
+    /// zaehlt nicht, sie wird nur zusammen mit "Ja" gespeichert.
+    private var hasAnswer: Bool {
         frequencyAnswer != .skip
             || durationAnswer != .skip
             || exertionAnswer != .skip
             || complaintsAnswer != .skip
             || goalAnswer != .skip
-            || !complaintsNote.isEmpty
+    }
+
+    /// True sobald mindestens eine Frage beantwortet oder eine Beschwerden-
+    /// Notiz getippt wurde — der reine `.skip`-Ausgangszustand ist NICHT
+    /// dirty (sonst würde ein unberührter Screen fälschlich einen Verwerfen-
+    /// Dialog zeigen, bevor der User überhaupt etwas eingegeben hat).
+    private var isDirty: Bool {
+        hasAnswer || !complaintsNote.isEmpty
     }
 
     public var body: some View {
@@ -105,11 +110,11 @@ public struct PeriodicCheckInView: View {
                         // Rueckblick) -- `isSaving` allein kann einen echten
                         // Doppeltap deshalb nie blocken (ein zweiter Tap wird
                         // erst verarbeitet, NACHDEM `save()` bereits komplett
-                        // zurueckgekehrt ist). Nach einem erfolgreichen Save
-                        // bleibt der Haken deshalb zusaetzlich gesperrt, bis
-                        // der User tatsaechlich wieder etwas aendert
-                        // (`isDirty` wird dadurch wieder `true`).
-                        isDisabled: isSaving || (didJustSave && !isDirty),
+                        // zurueckgekehrt ist). `save()` setzt aber alle
+                        // Antworten auf `.skip`, und ohne Antwort ist der Haken
+                        // gesperrt: kein leerer Eintrag, auch nicht beim ersten
+                        // Tap auf dem unberuehrten Screen.
+                        isDisabled: isSaving || !hasAnswer,
                         accessibilityLabel: String(localized: "common.save", bundle: .module)
                     ) {
                         save()
@@ -152,6 +157,8 @@ public struct PeriodicCheckInView: View {
             dismiss()
         }
         .task { loadLastCheckInDate() }
+        // Die Bestaetigung gilt nur, bis wieder etwas geaendert wird.
+        .onChange(of: isDirty) { _, dirty in if dirty { didJustSave = false } }
     }
 
     /// Einmaliger Fetch statt `@Query` (siehe Typ-Dokumentation oben) —
