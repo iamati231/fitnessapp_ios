@@ -632,8 +632,8 @@ struct SetRow: View {
     private var displayWeightBinding: Binding<Double?> {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
         return Binding(
-            get: { weight.map(unit.fromKg) },
-            set: { weight = $0.map(unit.toKg) }
+            get: { weight.map(unit.fromKgForInput) },
+            set: { value in weight = value.map { unit.toKgFromInput($0, keeping: weight) } }
         )
     }
 
@@ -1312,8 +1312,7 @@ struct SetRow: View {
             reps = log.reps
             rir = log.rir
             if let d = log.distanceKm, d > 0 {
-                cardioDistanceText = d == d.rounded()
-                    ? "\(Int(d))" : d.truncated(to: 2).formattedTwoDecimals
+                cardioDistanceText = d.formattedWholeOrTwoDecimals
             }
             if let s = log.durationSeconds, s > 0 {
                 cardioDurationText = PaceCalculator.formatDuration(s)
@@ -1602,10 +1601,7 @@ struct SetRow: View {
     private func cardioBitsString(distance: Double?, duration: Int?) -> String {
         var parts: [String] = []
         if let distance, distance > 0 {
-            let dStr = distance == distance.rounded()
-                ? "\(Int(distance))"
-                : distance.truncated(to: 2).formattedTwoDecimals
-            parts.append("\(dStr) km")
+            parts.append("\(distance.formattedWholeOrTwoDecimals) km")
         }
         if let duration, duration > 0 {
             parts.append(PaceCalculator.formatDuration(duration))

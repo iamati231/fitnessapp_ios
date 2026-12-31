@@ -119,13 +119,14 @@ public enum PaceCalculator {
     }
 
     /// Parst eine Distanz-Eingabe in km. Komma → Punkt-Normalisierung.
-    /// Returns nil bei <= 0 oder unparsable.
+    /// Returns nil bei <= 0, unparsable oder ab 10.000 km: ohne Obergrenze speicherte "99999999999999999999", und
+    /// jede Anzeige mit `Int(distance)` stuerzte ab (Review TR2-03).
     public static func parseDistanceToKm(_ raw: String) -> Double? {
         let normalized = raw.trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: ",", with: ".")
         guard !normalized.isEmpty,
               let km = Double(normalized),
-              km > 0
+              km > 0, km < 10_000
         else { return nil }
         return km
     }

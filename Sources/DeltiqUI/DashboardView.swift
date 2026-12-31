@@ -3281,8 +3281,7 @@ public struct DashboardView: View {
     }
 
     private func formatDistance(_ km: Double) -> String {
-        if km == km.rounded() { return "\(Int(km))" }
-        return km.truncated(to: 2).formattedTwoDecimals
+        km.formattedWholeOrTwoDecimals
     }
 
     // MARK: - DEL-082 Muscle-Heatmap

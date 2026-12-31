@@ -368,10 +368,7 @@ struct HistorySessionRow: View {
     private var totalDistanceText: String {
         let total = session.workingSetLogs.compactMap(\.distanceKm).reduce(0.0, +)
         guard total > 0 else { return "—" }
-        if total == total.rounded() {
-            return "\(Int(total)) km"
-        }
-        return "\(total.truncated(to: 2).formattedTwoDecimals) km"
+        return "\(total.formattedWholeOrTwoDecimals) km"
     }
 
     private var averagePaceText: String {

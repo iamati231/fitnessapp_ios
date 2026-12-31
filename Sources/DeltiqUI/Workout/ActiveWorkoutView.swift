@@ -633,9 +633,8 @@ public struct ActiveWorkoutView: View {
     private func formatTotalDistance(stripUnit: Bool = false) -> String {
         let total = session.logs.compactMap(\.distanceKm).reduce(0.0, +)
         guard total > 0 else { return "—" }
-        let valueStr: String = (total == total.rounded())
-            ? "\(Int(total))"
-            : total.truncated(to: 2).formattedTwoDecimals
+        // Nicht `Int(total)`: ein frueher gespeicherter Riesenwert liesse die App abstuerzen (Review TR2-03).
+        let valueStr = total.formattedWholeOrTwoDecimals
         guard !stripUnit else { return valueStr }
         return String(format: String(localized: "active.finish.valueWithKm", bundle: .module), valueStr)
     }
