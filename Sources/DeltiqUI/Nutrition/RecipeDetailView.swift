@@ -265,7 +265,9 @@ public struct RecipeDetailView: View {
             }
         }
 
-        let entry = MealEntry(date: date, mealType: mealType)
+        // `date` ist nur der Plantag (00:00) - das Tagebuch zeigt eine Uhrzeit (Review AN1-16).
+        let entry = MealEntry(date: SelectedDay.planMoment(on: date, mealType: mealType, now: Date()),
+                              mealType: mealType)
         modelContext.insert(entry)
         var insertedItems: [MealItem] = []
 
