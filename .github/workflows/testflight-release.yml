@@ -66,7 +66,7 @@ jobs:
   test-gate:
     name: Release-Gate — Swift-Package-Tests
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -75,8 +75,31 @@ jobs:
           xcodebuild -version
           swift --version
 
+      # Ohne diese Datei wuerde der Migrationstest im Gate still uebersprungen (wie in apple-ci-comparison.yml).
+      - name: Legacy-Fixture fuer den Migrationstest erzeugen
+        run: |
+          set -e
+          FIXTURE=/tmp/deltiq_legacy_fixture.sqlite
+          swift run CoachingEraFixtureGenerator "$FIXTURE"
+          swift run CoachingEraFixtureEnricher "$FIXTURE"
+          if [ ! -f "$FIXTURE" ] || [ "$(wc -c < "$FIXTURE")" -lt 4096 ]; then
+            echo "FAIL: Legacy fixture missing or incomplete" >&2
+            exit 1
+          fi
+
       - name: Swift-Package-Tests (muss grün sein, bevor archiviert wird)
         run: swift test --parallel
+
+      # Die UIKit-Tests uebersetzt nur der Simulator. Noch nicht blockierend: sie sind hier nie gelaufen.
+      - name: UIKit-Tests im Simulator (nicht blockierend)
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          set -e
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+          DEVICE=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE "[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}")
+          xcodebuild test -project "$XCODE_PROJECT" -scheme DeltiqUITests -destination "id=$DEVICE" CODE_SIGNING_ALLOWED=NO
 
   build-and-sign:
     name: Archivieren + Signieren (.ipa)
