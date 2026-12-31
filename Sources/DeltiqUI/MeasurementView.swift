@@ -462,7 +462,7 @@ public struct MeasurementView: View {
                 }
             requirementHint(isRequired: true, isMissing: (weightKg ?? 0) <= 0)
             if let weightKg, weightKg > 0, !BodyCalculations.plausibleWeightKg.contains(weightKg) {
-                Text(weightRangeHint)
+                Text(WeightUnit(rawSetting: weightUnitRaw).weightRangeHint)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.Deltiq.error)
                     .padding(.horizontal, 14)
@@ -516,15 +516,6 @@ public struct MeasurementView: View {
                  ? loc("measurement.section.core.footer.female")
                  : loc("measurement.section.core.footer.male"))
         }
-    }
-
-    private var weightRangeHint: String {
-        let unit = WeightUnit(rawSetting: weightUnitRaw)
-        let range = BodyCalculations.plausibleWeightKg
-        return String(format: loc("measurement.validation.weightRange"),
-                      Int(unit.fromKg(range.lowerBound).rounded(.up)),
-                      Int(unit.fromKg(range.upperBound).rounded(.down)),
-                      unit.weightLabel)
     }
 
     @ViewBuilder

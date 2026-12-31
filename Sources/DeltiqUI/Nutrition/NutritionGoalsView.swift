@@ -49,6 +49,17 @@ public struct NutritionGoalsView: View {
         ActivityLevel.effective(saved: activityRaw, suggestion: activitySuggestion)
     }
 
+    private var weightUnit: WeightUnit { WeightUnit(rawSetting: weightUnitRaw) }
+
+    /// Das Feld zeigt die eingestellte Einheit, gerechnet wird in kg (Review AN2-03).
+    private var tdeeWeightBinding: Binding<Double?> {
+        let unit = weightUnit
+        return Binding(
+            get: { tdeeWeightKg.map(unit.fromKgForInput) },
+            set: { newValue in tdeeWeightKg = newValue.map { unit.toKgFromInput($0, keeping: tdeeWeightKg) } }
+        )
+    }
+
     @State private var tdeeGoalType: CalorieGoalType = .maintenance
     @State private var didPreselectGoalType = false
     /// Sehr niedriges Ziel, das noch auf die Rueckfrage wartet; das Profil ist bis dahin unveraendert.
@@ -99,8 +110,9 @@ public struct NutritionGoalsView: View {
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
         .onAppear {
+            // Nur eine Messung zaehlt als aktuelles Gewicht, nie das Zielgewicht (Review AN2-08).
             if tdeeWeightKg == nil {
-                tdeeWeightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
+                tdeeWeightKg = measurements.first?.weightKg
             }
             // Einmal je Oeffnen: eine eigene Wahl bleibt stehen, solange der Screen offen ist.
             if !didPreselectGoalType {
@@ -184,18 +196,20 @@ public struct NutritionGoalsView: View {
     }
 
     private func tdeeAdoptionCard(_ profile: UserBodyProfile) -> some View {
-        let canAdopt = (tdeeWeightKg ?? 0) > 0
+        // Nur ein moegliches Gewicht darf zum Ziel werden (Review AN2-05).
+        let canAdopt = tdeeWeightKg.map { BodyCalculations.plausibleWeightKg.contains($0) } ?? false
         return DeltiqSection(String(localized: "calc.tdee.section.input", bundle: .module).uppercased(with: .current)) {
-            let weightLabel = String(localized: "calc.tdee.weightLabel", bundle: .module)
+            let weightLabel = String(format: String(localized: "calc.tdee.weightLabel", bundle: .module),
+                                     weightUnit.weightLabel)
             DeltiqControlRow(label: weightLabel) {
                 decimalField(
                     weightLabel,
-                    value: $tdeeWeightKg,
-                    placeholder: String(
-                        format: String(localized: "calc.tdee.weightPlaceholder", bundle: .module),
-                        profile.goalWeightKg.map { "\(Int($0))" } ?? "80"
-                    )
+                    value: tdeeWeightBinding,
+                    placeholder: weightUnit.weightPlaceholder(goalWeightKg: profile.goalWeightKg)
                 )
+            }
+            if (tdeeWeightKg ?? 0) > 0, !canAdopt {
+                hintRow(weightUnit.weightRangeHint)
             }
             DeltiqControlRow(
                 label: String(localized: "calc.tdee.activity", bundle: .module),

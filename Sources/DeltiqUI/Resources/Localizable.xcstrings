@@ -7046,19 +7046,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gewicht (kg)"
+            "value": "Gewicht (%@)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weight (kg)"
+            "value": "Weight (%@)"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ağırlık (kg)"
+            "value": "Ağırlık (%@)"
           }
         }
       }
