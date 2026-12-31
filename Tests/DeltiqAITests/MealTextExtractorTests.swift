@@ -186,6 +186,42 @@ final class MealTextExtractorTests: XCTestCase {
         XCTAssertTrue(candidates[0].hasNoCatalogMatch)
     }
 
+    // MARK: App-Review AN1-10 — short words must not offer dozens of buttons
+
+    private func names(for foodText: String, catalog names: [String]) -> [String] {
+        let catalog = names.map { MealTextCatalogEntry(catalogID: $0, name: $0) }
+        return MealTextExtractor.matchCatalog(foodText: foodText, catalog: catalog).matches.map(\.name)
+    }
+
+    func testShortWord_matchesWordStartsAndEndsOnly() {
+        let catalog = ["Weizenbrot", "Weißer Reis (gekocht)", "Heidelbeeren", "Rührei", "Ei (roh)", "Eiweiß (roh)"]
+        XCTAssertEqual(names(for: "Ei", catalog: catalog), ["Ei (roh)", "Rührei", "Eiweiß (roh)"])
+        XCTAssertEqual(names(for: "Öl", catalog: ["Olivenöl", "Sardinen, in Öl", "Kartoffel"]),
+                       ["Sardinen, in Öl", "Olivenöl"])
+    }
+
+    func testPlural_findsTheSingular() {
+        XCTAssertEqual(names(for: "Eier", catalog: ["Weizenbrot", "Ei (gekocht)"]), ["Ei (gekocht)"])
+        XCTAssertEqual(names(for: "Bananen", catalog: ["Banane"]), ["Banane"])
+    }
+
+    func testPlural_isTriedEvenWhenOtherWordStartsMatch() {
+        XCTAssertEqual(names(for: "Tomaten", catalog: ["Tomatensaft", "Tomate (roh)"]), ["Tomate (roh)", "Tomatensaft"])
+    }
+
+    func testShortSingularCountsOnlyAsWholeWord() {
+        XCTAssertEqual(names(for: "Tee", catalog: ["Tempeh", "Pute"]), [], "Tee darf nicht als Te alles anbieten")
+    }
+
+    func testMidWordHitsOnlyWhenNothingElseFits() {
+        XCTAssertEqual(names(for: "izen", catalog: ["Weizenbrot", "Reis"]), ["Weizenbrot"])
+    }
+
+    func testLongListsAreCut() {
+        let catalog = (1...20).map { "Milch \($0)" }
+        XCTAssertEqual(names(for: "Milch", catalog: catalog).count, 8)
+    }
+
     // MARK: Availability gate (mirrors NutritionAIAvailabilityTests)
 
     func testUnavailable_neverCallsTheBackend() async {

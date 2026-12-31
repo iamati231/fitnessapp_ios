@@ -266,28 +266,67 @@ public struct MealTextExtractor: Sendable {
     }
 
     /// Case-/diacritic-insensitive exact match first (the only kind that counts
-    /// as "confident" — I1 fix); falls back to substring match in either
-    /// direction (e.g. "Reis" matching "Reis, gekocht") when no exact match
-    /// exists, flagged as NOT exact so the UI always routes it through manual
-    /// pick instead of a one-tap suggestion. Pure string comparison only — the
-    /// actual nutrient lookup always goes through Core.
+    /// as "confident" — I1 fix); otherwise at most eight entries for manual pick,
+    /// flagged as NOT exact so the UI never offers a one-tap suggestion: whole
+    /// words first, then word starts or ends ("Rührei"), hits in the middle of a
+    /// word only when nothing else fits (Review AN1-10: "Ei" offered 37 buttons).
+    /// Without a whole-word hit a plural is also tried as singular. Pure string
+    /// comparison only — the actual nutrient lookup always goes through Core.
     static func matchCatalog(foodText: String, catalog: [MealTextCatalogEntry]) -> (matches: [MealTextCatalogEntry], isExact: Bool) {
         let exact = catalog.filter { isExactNameMatch($0.name, foodText) }
         if !exact.isEmpty { return (exact, true) }
-        let substring = catalog.filter { isSubstringMatch($0.name, foodText) }
-        return (substring, false)
+        var ranks = catalog.map { matchRank(of: foodText, against: $0.name) }
+        if !ranks.contains(0) {
+            for singular in singularGuesses(foodText) {
+                // A short guess ("Ei", "Te") only counts as a whole word.
+                let worst = singular.count < 4 ? 0 : 1
+                ranks = zip(ranks, catalog).map { current, entry -> Int? in
+                    let guess = matchRank(of: singular, against: entry.name).flatMap { $0 <= worst ? $0 : nil }
+                    return [current, guess].compactMap { $0 }.min()
+                }
+            }
+        }
+        var hits = zip(ranks, catalog).compactMap { rank, entry in rank.map { (rank: $0, entry: entry) } }
+        if hits.contains(where: { $0.rank < 2 }) { hits.removeAll { $0.rank == 2 } }
+        hits.sort { ($0.rank, $0.entry.name.count, $0.entry.name) < ($1.rank, $1.entry.name.count, $1.entry.name) }
+        return (hits.prefix(8).map(\.entry), false)
     }
 
     private static func isExactNameMatch(_ lhs: String, _ rhs: String) -> Bool {
         lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
-    // `localizedCaseInsensitiveContains` ist case- aber NICHT
-    // diacritic-insensitive, anders als `isExactNameMatch` oben - ein Katalogname
-    // mit Umlaut ("Hähnchenbrust") fand sonst keinen Substring-Treffer gegen
-    // diakritikfreien Text ("Hahnchenbrust").
-    private static func isSubstringMatch(_ lhs: String, _ rhs: String) -> Bool {
-        lhs.range(of: rhs, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            || rhs.range(of: lhs, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    /// 0: whole words, 1: start or end of a word, 2: in the middle.
+    private static func matchRank(of term: String, against name: String) -> Int? {
+        // The other direction ("Gebratene Hähnchenbrust" names "Hähnchenbrust")
+        // only counts as a good hit when the whole name appears as words.
+        let reversed = wordRank(of: name, in: term).map { $0 == 0 ? 0 : 2 }
+        return [wordRank(of: term, in: name), reversed].compactMap { $0 }.min()
+    }
+
+    // `.diacriticInsensitive`: ein Katalogname mit Umlaut ("Hähnchenbrust") muss
+    // auch gegen diakritikfreien Text ("Hahnchenbrust") gefunden werden.
+    private static func wordRank(of needle: String, in text: String) -> Int? {
+        var best: Int?
+        var searchRange = text.startIndex..<text.endIndex
+        while let range = text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive], range: searchRange) {
+            let startsWord = range.lowerBound == text.startIndex || !isWordCharacter(text[text.index(before: range.lowerBound)])
+            let endsWord = range.upperBound == text.endIndex || !isWordCharacter(text[range.upperBound])
+            let rank = startsWord && endsWord ? 0 : (startsWord || endsWord ? 1 : 2)
+            best = min(best ?? rank, rank)
+            searchRange = text.index(after: range.lowerBound)..<text.endIndex
+        }
+        return best
+    }
+
+    private static func isWordCharacter(_ character: Character) -> Bool {
+        character.isLetter || character.isNumber
+    }
+
+    /// "Eier" → "Ei", "Tomaten" → "Tomat", "yumurtalar" → "yumurta", "eggs" → "egg".
+    private static func singularGuesses(_ term: String) -> [String] {
+        ["lar", "ler", "en", "er", "es", "n", "e", "s"].compactMap { suffix in
+            term.count > suffix.count + 1 && term.lowercased().hasSuffix(suffix) ? String(term.dropLast(suffix.count)) : nil
+        }
     }
 }
