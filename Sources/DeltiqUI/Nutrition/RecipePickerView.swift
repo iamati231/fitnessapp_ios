@@ -26,10 +26,9 @@ struct RecipePickerView: View {
         let eligible = MealPlanGenerator.eligibleRecipes(in: recipeCatalog, for: mealType, preferences: preferences)
             .filter { $0.id != currentRecipeID }
         guard !searchText.isEmpty else { return eligible }
-        let query = searchText.lowercased()
         return eligible.filter {
             String(localized: String.LocalizationValue($0.nameKey), bundle: .module)
-                .lowercased().contains(query)
+                .localizedStandardContains(searchText)
         }
     }
 

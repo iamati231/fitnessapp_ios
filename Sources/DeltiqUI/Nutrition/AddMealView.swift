@@ -1127,7 +1127,8 @@ public struct AddMealView: View {
             items = items.filter { $0.category == selectedCategory }
         }
         guard !trimmed.isEmpty else { return items }
-        return items.filter { resolvedName(for: $0).localizedCaseInsensitiveContains(trimmed) }
+        // Findet auch ohne Umlaute und Sonderzeichen: „hahnchen“ → „Hähnchen“, „sut“ → „Süt“ (Review AN1-18).
+        return items.filter { resolvedName(for: $0).localizedStandardContains(trimmed) }
     }
 
     private var mealTextExtractor: MealTextExtractor {
