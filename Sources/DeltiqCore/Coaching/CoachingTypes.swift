@@ -267,3 +267,18 @@ public enum CoachingContext: String, Sendable {
     /// gestern aber < 1,5 l geloggt. Sanfter Hydrations-Hinweis.
     case hydrationLow
 }
+
+public extension CoachingContext {
+    /// Duerfen die `.hybrid`-Texte einspringen, wenn es fuer `goal` keinen eigenen gibt?
+    ///
+    /// Nicht fuer `.endurance`: die Texte schreiben Krafttraining vor. Bei `.functional` nicht nach einer
+    /// Morgeneinheit, denn genau diese Texte sprechen vom Hybrid-Ziel (Review OB-04). Die Hinweise zu Ruhetag,
+    /// Ueberlastung und Plateau sind zielneutral und bleiben.
+    func fallsBackToHybridTexts(for goal: TrainingGoal) -> Bool {
+        switch goal {
+        case .endurance: return false
+        case .functional: return self != .morningStrengthDone && self != .morningCardioDone
+        case .hybrid, .strength, .hypertrophy, .weightLoss: return true
+        }
+    }
+}
