@@ -114,6 +114,14 @@ public enum SessionDurationEstimator {
         )
     }
 
+    /// End of a workout that is closed later ("save and start new"). One left open longer than a training lasts
+    /// ended with its last logged set, not now - otherwise a Monday workout closed on Wednesday lasted two days and
+    /// its time window hid every imported run in between (Review TR3-04).
+    public static func closingDate(start: Date, lastLogged: Date?, now: Date) -> Date {
+        guard now.timeIntervalSince(start) > ExternalWorkoutDedup.maxOpenSessionDuration else { return now }
+        return min(max(start, lastLogged ?? start), now)
+    }
+
     /// Bestehendes Training: NUR der sichere Fall — die gespeicherte Dauer ist
     /// kürzer als die eingetragene Cardio-Zeit. Das war nie ein live
     /// aufgezeichnetes Training; die Cardio-Zeit ist dann eine untere Grenze der
