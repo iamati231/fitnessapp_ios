@@ -104,6 +104,22 @@ public struct PlanGeneratorTypeSelection: Codable, Sendable, Hashable {
     }
 }
 
+extension PlanGeneratorTypeSelection {
+    /// Review GE1-12: gespeicherte Staende kommen auch aus Sicherungen. Eine negative Tageszahl bricht
+    /// `0..<daysPerWeek` ab, eine riesige laesst Speicher und Rechnung volllaufen.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            kind: try values.decode(TrainingTypeKind.self, forKey: .kind),
+            daysPerWeek: min(max(try values.decode(Int.self, forKey: .daysPerWeek), 0), 7),
+            sessionDurationMinutes: min(max(try values.decode(Int.self, forKey: .sessionDurationMinutes), 0), 600),
+            experience: try values.decode(DifficultyLevel.self, forKey: .experience),
+            timeFormat: try values.decodeIfPresent(WorkoutTimeFormat.self, forKey: .timeFormat),
+            equipmentPool: try values.decodeIfPresent(Set<Equipment>.self, forKey: .equipmentPool)
+        )
+    }
+}
+
 /// README 2.20: gesammelte Antworten aus Schritt 1+2 des "Plan bauen"-
 /// Assistenten. Wird als JSON auf `TrainingPlan.generatorInputRaw`
 /// gespeichert, damit "neu rechnen" spaeter weiss, wonach gerechnet wurde -
@@ -168,6 +184,9 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// "Neu rechnen" dieselbe Woche wiederherstellt. `nil` (alle Bestandsplaene, fehlender JSON-Key, die allermeisten
     /// Eingaben) = keine Erholungstage, Verhalten exakt wie bisher.
     public let activeRecoveryDays: Int?
+
+    /// `activeRecoveryDays`, auf eine Woche begrenzt (Review GE1-12).
+    public var recoveryDayCount: Int { min(max(activeRecoveryDays ?? 0, 0), 7) }
 
     public init(
         selections: [PlanGeneratorTypeSelection],
@@ -262,14 +281,25 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// (vorher ebenfalls stehengelassen, obwohl `PlanGenerator.generate` es
     /// selbst nicht liest — andere/kuenftige Konsumenten duerfen sich trotzdem
     /// auf den aktuellen Stand verlassen koennen).
+    ///
+    /// Review GE2-08: eine bewusst gewaehlte Art bleibt, solange das neue Profil alles dafuer hat. Neu abgeleitet wird
+    /// nur, wenn sie nicht mehr geht oder der Plan der obersten Art des alten Profils gefolgt ist - dann wirkt auch
+    /// eine Erweiterung.
     public func withEquipmentProfile(_ profile: UserEquipmentProfile) -> PlanGeneratorInput {
         let preferences = profile.legacyEquipmentPreferences
+        let storedTopKind = equipmentProfile.map {
+            GoalDrivenPlanSelectionBuilder.preferredStrengthKind(from: $0.legacyEquipmentPreferences)
+        }
         let strengthKinds = GoalDrivenPlanSelectionBuilder.preferredStrengthKinds(from: preferences)
         let newKind = GoalDrivenPlanSelectionBuilder.preferredStrengthKind(from: preferences)
         let newPool: Set<Equipment>? = strengthKinds.count > 1 ? Set(strengthKinds.compactMap(\.equipmentFilter)) : nil
 
         let reDerivedSelections = selections.map { selection -> PlanGeneratorTypeSelection in
             guard !selection.kind.isCardio else { return selection }
+            let used = selection.equipmentPool ?? Set([selection.kind.equipmentFilter].compactMap { $0 })
+            if used.isSubset(of: preferences), selection.kind != storedTopKind, selection.kind != newKind {
+                return selection
+            }
             return PlanGeneratorTypeSelection(
                 kind: newKind,
                 daysPerWeek: selection.daysPerWeek,

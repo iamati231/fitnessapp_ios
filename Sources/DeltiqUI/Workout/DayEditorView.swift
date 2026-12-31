@@ -1524,6 +1524,8 @@ public struct DayEditorView: View {
     }
 
     private func commitExerciseDeletion(exercises: [Exercise], snapshot: [Exercise]) {
+        // Ein verworfener Spontan-Tag kann waehrend der 3 s schon weggeraeumt sein.
+        guard !day.isDeleted, day.modelContext != nil else { return }
         let hadUnsavedOrder = isExerciseOrderDirty
         let deletedIDs = Set(exercises.map(\.persistentModelID))
         let groups = Set(exercises.compactMap(\.supersetId))
@@ -1686,9 +1688,18 @@ public struct DayEditorView: View {
         )
         // Audit S6-01: die Pausen eines Zeit-Trainings zaehlen nicht zur Dauer.
         let paused = WorkoutPauseStore.load(sessionStart: startedAt).total(now: end)
+        // Review TR1-02: ein Zeit-Training endet spaetestens an seinem Deckel.
+        let cappedEnd = PlayerTiming.runEnd(
+            start: startedAt, pausedSeconds: paused,
+            activeLimit: PlayerTiming.activeLimitSeconds(
+                format: open.contentSnapshotTimeFormat, capMinutes: open.contentSnapshotTimeCapMinutes,
+                finishTimeSeconds: open.finishTimeSeconds
+            ),
+            now: end
+        )
         // Scheitert das Speichern, nimmt der Abschluss alles zurueck, und es geht NICHT in eine neue Session.
         do {
-            try SessionCompletion.complete(open, endingAt: end, pausedSeconds: paused, in: modelContext)
+            try SessionCompletion.complete(open, endingAt: cappedEnd, pausedSeconds: paused, in: modelContext)
         } catch {
             showTransientToast(String(localized: "day.editor.save.failed", bundle: .module))
             return

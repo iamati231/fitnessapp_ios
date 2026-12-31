@@ -132,7 +132,9 @@ struct EnduranceIntervalPlayerView: View {
         return String(localized: String.LocalizationValue(sportKind.titleKey), bundle: .module)
     }
 
-    private var phaseDisplayName: String {
+    private var phaseDisplayName: String { Self.displayName(for: phase) }
+
+    private static func displayName(for phase: EnduranceIntervalPhase) -> String {
         switch phase {
         case .warmup:   return String(localized: "timedWorkout.enduranceIntervals.warmup", bundle: .module)
         case .work:     return String(localized: "timedWorkout.enduranceIntervals.work", bundle: .module)
@@ -538,6 +540,7 @@ struct EnduranceIntervalPlayerView: View {
             }
         }
         syncBackground()
+        planPhaseSignals()
     }
 
     /// Gemeinsamer Uebergangs-Pfad fuer natuerlich abgelaufene UND manuell
@@ -600,6 +603,7 @@ struct EnduranceIntervalPlayerView: View {
         }
         DeltiqHaptics.timerNotify(.success)
         syncBackground()
+        planPhaseSignals()
     }
 
     private func resumePhase() {
@@ -623,6 +627,7 @@ struct EnduranceIntervalPlayerView: View {
         }
         DeltiqHaptics.timerNotify(.success)
         syncBackground()
+        planPhaseSignals()
     }
 
     private func remainingPhaseSeconds(at now: Date = Date()) -> Int? {
@@ -651,12 +656,43 @@ struct EnduranceIntervalPlayerView: View {
     private func startBackground() {
         background.begin(for: session, format: .enduranceIntervals, soundEnabled: timerSoundEnabled)
         syncBackground()
+        planPhaseSignals()
+    }
+
+    /// Review TR1-04: ohne laufendes Hintergrund-Audio melden Mitteilungen die kommenden Abschnitte. Pausiert,
+    /// in einer Belastung ohne Dauer oder fertig: der Aufruf raeumt sie ab.
+    private func planPhaseSignals() {
+        var signals: [ReminderScheduler.TimerSignal] = []
+        if timerSoundEnabled, !isFinished, let phaseEndDate, phaseEndDate > Date() {
+            signals = IntervalSequence.signals(
+                from: IntervalSequence.Step(phase: phase, round: currentRoundNumber),
+                remainingSeconds: Int(phaseEndDate.timeIntervalSinceNow.rounded(.up)),
+                totalRounds: totalRounds,
+                workSeconds: workDurationSeconds, restSeconds: restSeconds, cooldownSeconds: cooldownSeconds
+            ).map { signal in
+                ReminderScheduler.TimerSignal(
+                    delaySeconds: signal.delaySeconds,
+                    title: signal.next.map { Self.displayName(for: $0.phase) }
+                        ?? String(localized: "timedWorkout.forTime.finishedLabel", bundle: .module),
+                    body: signalBody(signal.next)
+                )
+            }
+        }
+        background.planFallbackSignals(signals)
+    }
+
+    private func signalBody(_ next: IntervalSequence.Step?) -> String {
+        guard let next, next.phase == .work || next.phase == .rest else { return session.displayDayName }
+        return String(
+            format: String(localized: "timedWorkout.circuit.roundContext", bundle: .module), next.round, totalRounds
+        )
     }
 
     private func syncBackground(resend: Bool = false) {
         background.sync(
             TimedLiveContent.enduranceIntervals(
-                anchor: session.startTime,
+                // Review TR1-12: beendete Pausen zaehlen nicht zur Gesamtzeit.
+                anchor: session.startTime.addingTimeInterval(pauseOffset),
                 currentPhase: phase,
                 phaseEndDate: phaseEndDate,
                 pausedRemainingSeconds: pausedRemainingSeconds,
@@ -666,7 +702,8 @@ struct EnduranceIntervalPlayerView: View {
                 isFinished: isFinished,
                 now: Date()
             ),
-            resend: resend
+            resend: resend,
+            pausedSince: pauseStart
         )
     }
 

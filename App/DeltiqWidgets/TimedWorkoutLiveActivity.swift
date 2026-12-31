@@ -335,7 +335,7 @@ private struct TimedExerciseLines: View {
 
     var body: some View {
         let content = context.state.content
-        if content.phase == .running, let current = content.currentExercise {
+        if content.phase == .running || content.phase == .paused, let current = content.currentExercise {
             VStack(alignment: .leading, spacing: 2) {
                 Text(current)
                     .font(.headline)

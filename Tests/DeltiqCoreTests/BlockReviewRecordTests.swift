@@ -106,4 +106,34 @@ final class BlockReviewRecordTests: XCTestCase {
         let decoded = try JSONDecoder().decode([BlockReviewRecord].self, from: data)
         XCTAssertEqual(decoded, records)
     }
+
+    // MARK: - Review GE2-10: unlesbare Werte kosten keine Historie
+
+    private let stored = "[{\"completedAt\":700000000,\"shownOutcome\":{\"laterCase\":{}},\"futureField\":1}]"
+
+    private func newRecord() -> BlockReviewRecord {
+        BlockReviewRecord(
+            blockStart: nil, completedAt: Date(timeIntervalSinceReferenceDate: 710_000_000), decision: .keptAsIs,
+            shownOutcome: .keepAsIs, shownDataGaps: [])
+    }
+
+    func testAnUnknownShownOutcomeDoesNotLoseTheEntry() throws {
+        let entries = try JSONDecoder().decode([BlockReviewRecord].self, from: Data(stored.utf8))
+        XCTAssertEqual(entries.map(\.completedAt), [Date(timeIntervalSinceReferenceDate: 700_000_000)])
+        XCTAssertNil(entries.first?.shownOutcome)
+    }
+
+    func testAppendingKeepsStoredEntriesAsTheyAre() throws {
+        let json = try XCTUnwrap(BlockReviewRecord.historyJSON(appending: newRecord(), to: stored))
+        XCTAssertTrue(json.contains("laterCase"), json)
+        XCTAssertTrue(json.contains("futureField"), json)
+        let entries = try JSONDecoder().decode([BlockReviewRecord].self, from: Data(json.utf8))
+        XCTAssertEqual(entries.count, 2)
+        XCTAssertEqual(entries.last, newRecord())
+    }
+
+    func testNothingIsAppendedToSomethingThatIsNotAList() {
+        XCTAssertNil(BlockReviewRecord.historyJSON(appending: newRecord(), to: "{}"))
+        XCTAssertNil(BlockReviewRecord.historyJSON(appending: newRecord(), to: "[{"))
+    }
 }

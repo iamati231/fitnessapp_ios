@@ -224,6 +224,15 @@ final class ComebackAdvisorTests: XCTestCase {
         ))
     }
 
+    // MARK: - Review GE2-02/GE2-03: eine Entscheidung gilt fuer ihre Pause
+
+    func testADecisionBelongsToThePauseUntilTheNextStrengthSession() {
+        let decided = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertTrue(ComebackAdvisor.isSamePause(decidedAt: decided, lastStrengthEnd: decided.addingTimeInterval(-86_400)))
+        XCTAssertFalse(ComebackAdvisor.isSamePause(decidedAt: decided, lastStrengthEnd: decided.addingTimeInterval(3_600)))
+        XCTAssertFalse(ComebackAdvisor.isSamePause(decidedAt: nil, lastStrengthEnd: decided), "aelterer Stand ohne Zeitpunkt")
+    }
+
     // MARK: - DEL-239 Rasterung und Auswahl
 
     func testReductionSnapsDownToIncrement() {

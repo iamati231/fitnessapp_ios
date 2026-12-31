@@ -450,9 +450,9 @@ public struct SettingsView: View {
         // einem Wipe gibt es keine Trainings-Historie mehr, also auch keine
         // Absenz, auf die sie sich beziehen koennten.
         for key in ["deload_until", "lastDataExportAt",
-                    AbsenceDeload.lastAppliedKey, AbsenceDeload.suppressedUntilGapKey,
+                    AbsenceDeload.lastAppliedKey, AbsenceDeload.suppressedUntilGapKey, AbsenceDeload.suppressedAtKey,
                     AbsenceDeload.declaredPauseKey,
-                    WorkoutPauseStore.defaultsKey,
+                    WorkoutPauseStore.defaultsKey, WorkoutPauseStore.seenMinutesKey,
                     // Nach dem Zuruecksetzen ist der Bestand leer: Der Health-Import darf alles wieder holen.
                     DeletedHealthWorkouts.defaultsKey,
                     AppTourStatus.initialInvitationHandledKey,

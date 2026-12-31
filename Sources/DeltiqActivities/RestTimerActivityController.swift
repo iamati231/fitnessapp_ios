@@ -115,6 +115,14 @@ public final class RestTimerActivityController {
         }) {
             current = mine
             lastError = nil
+            // Review TR1-05: lief die Pause ab, waehrend App oder Ansicht weg waren, nicht stehen lassen.
+            let state = mine.content.state
+            if state.phase == .resting, !state.isFinished, state.endDate <= Date() {
+                await performSwitchToLogging(
+                    exerciseName: state.exerciseName, setNumber: state.setNumber,
+                    totalSets: state.totalSets, texts: state.texts
+                )
+            }
             return
         }
 
@@ -253,12 +261,9 @@ public final class RestTimerActivityController {
             totalSets: totalSets,
             texts: texts
         )
-        // staleDate leicht hinter endDate — iOS rendert den "vorbei"-State
-        // kurz weiter, selbst wenn wir vor dem expliziten End-Call crashen.
-        let newContent = ActivityContent(
-            state: newState,
-            staleDate: endDate.addingTimeInterval(60)
-        )
+        // Review TR1-05: veraltet ab dem Pausenende - dann zeichnet iOS neu und das Widget
+        // zeigt "Pause vorbei", auch wenn die App nichts mehr meldet.
+        let newContent = ActivityContent(state: newState, staleDate: endDate)
 
         let allActivities = Activity<RestTimerAttributes>.activities
         if let reusable = current ?? allActivities.first(where: { $0.activityState != .ended }) {
@@ -320,11 +325,7 @@ public final class RestTimerActivityController {
             totalSets: lastState.totalSets,
             texts: lastState.texts
         )
-        let newContent = ActivityContent(
-            state: newState,
-            staleDate: endDate.addingTimeInterval(60)
-        )
-        await current.update(newContent)
+        await current.update(ActivityContent(state: newState, staleDate: endDate))
         #endif
     }
 
@@ -377,6 +378,24 @@ public final class RestTimerActivityController {
             }
         }
         self.current = nil
+        #endif
+    }
+
+    /// Review TR1-07: Nach einem Neustart steht sonst die Anzeige eines Trainings, das es nicht mehr
+    /// offen gibt. `openSessionKeys`: die `sessionKey` aller offenen Trainings.
+    public func endOrphans(openSessionKeys: Set<String>) {
+        enqueue { [self] in
+            await performEndOrphans(openSessionKeys: openSessionKeys)
+        }
+    }
+
+    private func performEndOrphans(openSessionKeys: Set<String>) async {
+        #if os(iOS)
+        for activity in Activity<RestTimerAttributes>.activities
+        where !openSessionKeys.contains(activity.attributes.sessionKey) {
+            await activity.end(nil, dismissalPolicy: .immediate)
+            if current?.id == activity.id { current = nil }
+        }
         #endif
     }
 

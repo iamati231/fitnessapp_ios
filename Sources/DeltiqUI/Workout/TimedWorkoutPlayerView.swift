@@ -1107,11 +1107,16 @@ private struct AMRAPPlayerView: View {
         session.partialRepsExerciseIndex = partialReps > 0 ? partialRepsExercise?.orderIndex : nil
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .amrap
+        let paused = pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
             prCelebrationsEnabled: prCelebrationsEnabled,
-            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
+            pausedSeconds: paused,
+            // Review TR1-02: die Dauer endet mit dem Lauf, nicht beim Tipp auf "Speichern".
+            endTime: PlayerTiming.runEnd(
+                start: session.startTime, pausedSeconds: paused, activeLimit: capSeconds
+            )
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         } else {
@@ -1174,7 +1179,8 @@ private struct AMRAPPlayerView: View {
                     runEnd: effectiveStart.addingTimeInterval(TimeInterval(capSeconds)),
                     counter: roundsCompleted
                 ),
-                resend: resend
+                resend: resend,
+                pausedSince: pauseStart
             )
             return
         }
@@ -1237,7 +1243,10 @@ private struct AMRAPPlayerView: View {
         guard !isFinished, elapsedSeconds >= capSeconds else { return }
         isFinished = true
         partialRepsExerciseID = exercises.first?.persistentModelID
-        DeltiqHaptics.timerNotify(.success)
+        // Review TR1-06: wer erst spaeter zurueckkehrt, bekommt kein nachgeholtes Signal.
+        if PlayerTiming.isSignalDue(overshootSeconds: elapsedSeconds - capSeconds) {
+            DeltiqHaptics.timerNotify(.success)
+        }
         // Das Signal bei gesperrtem Bildschirm: ohne den Ton kaeme die App
         // ueber das Ende nur per Haptik (im Hintergrund wirkungslos) davon.
         playTimeUpTone(overshootSeconds: elapsedSeconds - capSeconds, enabled: timerSoundEnabled)
@@ -1444,6 +1453,8 @@ private struct EMOMPlayerView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var completedMinutes: Set<Int> = []
+    /// Review TR1-03: gesetzt, wenn die Zeit schon beim Oeffnen des Players abgelaufen war.
+    @State private var minutesSeenBeforeReopening: Int?
     @State private var isFinished = false
     @State private var showingDiscardConfirm = false
     /// Nutzer-Feedback: haelt fest, welche Minute beim LETZTEN Resync
@@ -1528,6 +1539,12 @@ private struct EMOMPlayerView: View {
             let totalMinutesAtInit = max(1, session.contentSnapshotTimeCapMinutes ?? 12)
             let elapsedAtInit = pause.elapsedSeconds(since: session.startTime)
             _lastKnownMinute = State(initialValue: min(elapsedAtInit / 60 + 1, totalMinutesAtInit))
+            // Review TR1-03: dann zaehlt beim Deckel nicht jede Minute als geschafft.
+            if session.completedMinuteCount != nil, elapsedAtInit >= totalMinutesAtInit * 60 {
+                _minutesSeenBeforeReopening = State(
+                    initialValue: WorkoutPauseStore.seenMinutes(sessionStart: session.startTime)
+                )
+            }
         }
         if let existingCount = session.completedMinuteCount {
             prerollTotal = 0
@@ -1926,13 +1943,18 @@ private struct EMOMPlayerView: View {
         guard prerollRemaining == 0 else { return }
         guard !hasSaved else { return }
         session.completedMinuteCount = completedMinutes.count
-        session.completedTarget = isFinished
+        session.completedTarget = isFinished && completedMinutes.count >= totalMinutes
         session.timeFormatSnapshot = .emom
+        let paused = pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
             prCelebrationsEnabled: prCelebrationsEnabled,
-            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
+            pausedSeconds: paused,
+            // Review TR1-02: die Dauer endet mit dem Lauf, nicht beim Tipp auf "Speichern".
+            endTime: PlayerTiming.runEnd(
+                start: session.startTime, pausedSeconds: paused, activeLimit: totalMinutes * 60
+            )
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         } else {
@@ -1996,9 +2018,12 @@ private struct EMOMPlayerView: View {
                     runStart: session.startTime,
                     runEnd: effectiveStart.addingTimeInterval(TimeInterval(totalMinutes * 60)),
                     counter: currentMinute,
-                    counterTotal: totalMinutes
+                    counterTotal: totalMinutes,
+                    // Review TR1-14: auch pausiert steht da, welche Uebung dran ist.
+                    currentExercise: currentExercise?.displayName
                 ),
-                resend: resend
+                resend: resend,
+                pausedSince: pauseStart
             )
             return
         }
@@ -2118,9 +2143,16 @@ private struct EMOMPlayerView: View {
             // unabhaengig davon ob "Minute geschafft" jedes Mal angetippt
             // wurde - sonst landet ein voll absolviertes EMOM als 0 im
             // Verlauf.
-            completedMinutes = Set(1...totalMinutes)
-            session.completedMinuteCount = totalMinutes
-            DeltiqHaptics.timerNotify(.success)
+            // Review TR1-03: aber nur, wenn der Player bis zum Ende dabei war.
+            completedMinutes = PlayerTiming.emomCreditedMinutes(
+                totalMinutes: totalMinutes, tapped: completedMinutes,
+                minutesSeenBeforeReopening: minutesSeenBeforeReopening
+            )
+            session.completedMinuteCount = completedMinutes.count
+            WorkoutPauseStore.saveSeenMinutes(completedMinutes.count, sessionStart: session.startTime)
+            if PlayerTiming.isSignalDue(overshootSeconds: totalElapsedSeconds - totalMinutes * 60) {
+                DeltiqHaptics.timerNotify(.success)
+            }
             // Ende des Laufs hoerbar machen (bei gesperrtem Bildschirm das einzige
             // Signal) und die Live Activity auf "Geschafft" stellen.
             // Eine zugestellte Benachrichtigung hat das Ende schon angezeigt
@@ -2132,6 +2164,8 @@ private struct EMOMPlayerView: View {
             syncBackground()
             return
         }
+        // Review TR1-03: merkt sich, wie weit der Player den Lauf begleitet hat.
+        WorkoutPauseStore.saveSeenMinutes(totalElapsedSeconds / 60, sessionStart: session.startTime)
         guard currentMinute != lastKnownMinute else { return }
         // `secondsIntoMinute <= 2`: nur ein LIVE erlebter Uebergang bekommt den Ton. Kehrt
         // die App erst spaeter zurueck (Hintergrund-Audio durch einen Anruf unterbrochen,
@@ -2164,6 +2198,7 @@ private struct EMOMPlayerView: View {
                 // ohne `context.save()` uebersteht keinen echten Kaltstart
                 // (siehe `completeRound()`-Doku, identisches Muster).
                 session.completedMinuteCount = completedMinutes.count
+                WorkoutPauseStore.saveSeenMinutes(currentMinute, sessionStart: session.startTime)
                 // Fehler sichtbar machen, die bereits abgehakte
                 // Minute aber NICHT zurueckdrehen (real geschafft, siehe
                 // AMRAPs `completeRound()`-Begruendung).
@@ -2694,11 +2729,16 @@ private struct ForTimePlayerView: View {
         session.finishTimeSeconds = resultElapsedSeconds
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .forTime
+        let paused = pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
             prCelebrationsEnabled: prCelebrationsEnabled,
-            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
+            pausedSeconds: paused,
+            // Review TR1-02: die Dauer endet mit dem Lauf, nicht beim Tipp auf "Speichern".
+            endTime: PlayerTiming.runEnd(
+                start: session.startTime, pausedSeconds: paused, activeLimit: finishedElapsedSeconds ?? capSeconds
+            )
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         } else {
@@ -2768,7 +2808,8 @@ private struct ForTimePlayerView: View {
                     counter: checkedBoxes,
                     counterTotal: totalBoxes
                 ),
-                resend: resend
+                resend: resend,
+                pausedSince: pauseStart
             )
             return
         }
@@ -2819,7 +2860,10 @@ private struct ForTimePlayerView: View {
         // Checks (Tick-Granularitaet oder ein Hintergrund-Ruecksprung
         // koennten sonst leicht darueber liegen).
         finishedElapsedSeconds = capSeconds
-        DeltiqHaptics.timerNotify(.success)
+        // Review TR1-06: wer erst spaeter zurueckkehrt, bekommt kein nachgeholtes Signal.
+        if PlayerTiming.isSignalDue(overshootSeconds: elapsedSeconds - capSeconds) {
+            DeltiqHaptics.timerNotify(.success)
+        }
         // Das Signal bei gesperrtem Bildschirm: Haptik allein wirkt im
         // Hintergrund nicht.
         playTimeUpTone(overshootSeconds: elapsedSeconds - capSeconds, enabled: timerSoundEnabled)

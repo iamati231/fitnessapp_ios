@@ -78,14 +78,16 @@ public enum FourWeekReviewDueStatus {
     /// Beginn des AKTUELL offenen Blocks. Nach dem letzten Abschluss der
     /// Kalendertag DANACH (ein Abschlusstag zählt vollständig noch zum
     /// abgeschlossenen Block — siehe Typ-Dokumentation, "Grenzzeitpunkte
-    /// nicht doppelt zählen"). Vor jedem Abschluss (erster Block) der
+    /// nicht doppelt zählen"), nach einer späteren erneuten Aktivierung erst
+    /// diese (Review GE2-11). Vor jedem Abschluss (erster Block) der
     /// bekannte Aktivierungs-/Beobachtungsanker, unverändert wie in P7.
     public static func currentBlockStart(for plan: TrainingPlan, calendar: Calendar = .current) -> Date? {
-        guard let last = history(for: plan).last else {
-            return plan.activatedAt ?? plan.reviewObservationStartedAt
-        }
-        let completionDay = calendar.startOfDay(for: last.completedAt)
-        return calendar.date(byAdding: .day, value: 1, to: completionDay)
+        FourWeekReviewDueCalculator.currentBlockStart(
+            lastCompletedAt: history(for: plan).last?.completedAt,
+            activatedAt: plan.activatedAt,
+            observationStartedAt: plan.reviewObservationStartedAt,
+            calendar: calendar
+        )
     }
 
     /// 28 Tage für den allerersten Block (P7, unverändert), danach 42 Tage
@@ -177,17 +179,27 @@ public enum FourWeekReviewDueStatus {
         guard currentBlockStart(for: plan, calendar: calendar) == expectedBlockStart else {
             return false
         }
-        var entries = history(for: plan)
-        entries.append(BlockReviewRecord(
+        let previous = history(for: plan)
+        // Review GE2-07: ein Folgeblock, der erst morgen beginnt, laesst sich nicht abschliessen.
+        guard FourWeekReviewDueCalculator.canComplete(
+            blockStart: expectedBlockStart, isFirstBlock: previous.isEmpty, now: now
+        ) else { return false }
+        let record = BlockReviewRecord(
             blockStart: expectedBlockStart,
             completedAt: now,
             decision: decision,
             shownOutcome: shownReview.outcome,
             shownDataGaps: shownReview.dataGaps
-        ))
-        guard let data = try? JSONEncoder().encode(entries),
-              let json = String(data: data, encoding: .utf8)
-        else { return false }
+        )
+        // Review GE2-10: an die gespeicherte Liste anhaengen, nie neu aus dem Gelesenen schreiben; ist sie keine
+        // Liste, bleibt sie unangetastet.
+        let json: String?
+        if let stored = plan.blockReviewHistoryJSON, !stored.isEmpty {
+            json = BlockReviewRecord.historyJSON(appending: record, to: stored)
+        } else {
+            json = (try? JSONEncoder().encode(previous + [record])).flatMap { String(data: $0, encoding: .utf8) }
+        }
+        guard let json else { return false }
 
         let originalHistoryJSON = plan.blockReviewHistoryJSON
         let originalCompletedAt = plan.reviewCompletedAt

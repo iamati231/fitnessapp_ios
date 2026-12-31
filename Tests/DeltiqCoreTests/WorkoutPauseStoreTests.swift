@@ -34,6 +34,29 @@ final class WorkoutPauseStoreTests: XCTestCase {
         XCTAssertEqual(WorkoutPauseStore.Pause(offset: 120).total(now: start.addingTimeInterval(900)), 120)
     }
 
+    /// Review TR1-03: welche EMOM-Minuten der Player gesehen hat.
+    func testSeenMinutesAreKeptUntilTheWorkoutEnds() {
+        XCTAssertEqual(WorkoutPauseStore.seenMinutes(sessionStart: start, from: defaults), 0)
+
+        WorkoutPauseStore.saveSeenMinutes(3, sessionStart: start, to: defaults)
+        WorkoutPauseStore.saveSeenMinutes(1, sessionStart: start, to: defaults)
+        XCTAssertEqual(WorkoutPauseStore.seenMinutes(sessionStart: start, from: defaults), 3, "nie weniger")
+
+        WorkoutPauseStore.clear(sessionStart: start, in: defaults)
+        XCTAssertEqual(WorkoutPauseStore.seenMinutes(sessionStart: start, from: defaults), 0)
+    }
+
+    func testPruningDropsTheSeenMinutesOfClosedWorkouts() {
+        let other = start.addingTimeInterval(3600)
+        WorkoutPauseStore.saveSeenMinutes(3, sessionStart: start, to: defaults)
+        WorkoutPauseStore.saveSeenMinutes(5, sessionStart: other, to: defaults)
+
+        WorkoutPauseStore.prune(keeping: [other], in: defaults)
+
+        XCTAssertEqual(WorkoutPauseStore.seenMinutes(sessionStart: start, from: defaults), 0)
+        XCTAssertEqual(WorkoutPauseStore.seenMinutes(sessionStart: other, from: defaults), 5)
+    }
+
     func testElapsedSecondsStandStillDuringARunningPause() {
         let pause = WorkoutPauseStore.Pause(offset: 60, since: start.addingTimeInterval(300))
 

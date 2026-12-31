@@ -154,13 +154,19 @@ public struct FourWeekReviewView: View {
     /// Doppeltippen liegt jetzt in `completeCurrentBlock` selbst
     /// (`expectedBlockStart`), nicht mehr im Ausblenden dieses Buttons.
     private var completeAction: DeltiqHeaderAction? {
-        guard reviewedPlan != nil else { return nil }
+        guard reviewedPlan != nil, blockHasStarted else { return nil }
         return DeltiqHeaderAction(
             systemImage: "checkmark",
             accessibilityLabel: loc("fourWeekReview.complete.action")
         ) {
             completeReview()
         }
+    }
+
+    /// Review GE2-07/12: nach einem Abschluss beginnt der naechste Block erst morgen.
+    private var blockHasStarted: Bool {
+        FourWeekReviewDueCalculator.canComplete(
+            blockStart: currentBlockStart, isFirstBlock: blockHistory.isEmpty, now: Date())
     }
 
     /// Rein passive Anzeige (kein Snooze/Benachrichtigung in dieser Stufe,
@@ -292,10 +298,11 @@ public struct FourWeekReviewView: View {
             DeltiqCard(accentEdge: true) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(loc("fourWeekReview.concern.comeback.title")).font(.headline)
-                    Text(String(
-                        format: loc("fourWeekReview.concern.comeback.subtitle"),
-                        Int(((1.0 - prescription.compoundFactor) * 100).rounded())
-                    ))
+                    // Review GE2-04: ab einem halben Jahr Pause gibt es keinen Faktor (sonst "um etwa 0 %").
+                    Text(prescription.needsRetest
+                        ? loc("comeback.prompt.retest")
+                        : String(format: loc("fourWeekReview.concern.comeback.subtitle"),
+                                 Int(((1.0 - prescription.compoundFactor) * 100).rounded())))
                     .font(.subheadline)
                     .foregroundStyle(Color.Deltiq.textSecondary)
                     Button(loc("fourWeekReview.concern.comeback.action")) {
@@ -392,7 +399,9 @@ public struct FourWeekReviewView: View {
             case .planNotCurrentlyActive:
                 return loc("fourWeekReview.dataGap.participation.noActivePlan")
             case .evaluationBeforeActivation:
-                return loc("fourWeekReview.dataGap.participation.beforeActivation")
+                return blockHasStarted
+                    ? loc("fourWeekReview.dataGap.participation.beforeActivation")
+                    : loc("fourWeekReview.dataGap.participation.newBlockTomorrow")
             case .planHasNoTrainingDays:
                 return loc("fourWeekReview.dataGap.participation.noTrainingDays")
             case .noOpportunityDueYet:

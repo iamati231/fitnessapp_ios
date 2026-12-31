@@ -70,4 +70,55 @@ final class PlanGeneratorRunningTests: XCTestCase {
         XCTAssertEqual(reps(.intermediate, 90), 8)
         XCTAssertEqual(reps(.advanced, 45), 8)
     }
+
+    // MARK: - Review GE1-04 / GE1-05: harte Laeufe nie hintereinander, auch mit Schwerpunkt
+
+    private func week(strength: Int = 0, running: Int, focus: TrainingFocus? = nil) -> PlanGenerator.Result {
+        var selections: [PlanGeneratorTypeSelection] = []
+        if strength > 0 {
+            selections.append(PlanGeneratorTypeSelection(
+                kind: .barbell, daysPerWeek: strength, sessionDurationMinutes: 45, experience: .advanced))
+        }
+        selections.append(PlanGeneratorTypeSelection(
+            kind: .running, daysPerWeek: running, sessionDurationMinutes: 45, experience: .advanced))
+        return PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: selections, equipmentPreferences: [.barbell], usesFixedWeekdays: false, trainingFocus: focus))
+    }
+
+    private func inWeekOrder(_ result: PlanGenerator.Result) -> [PlanGenerator.Result.GeneratedDay] {
+        result.days.sorted { $0.spec.sequenceIndex < $1.spec.sequenceIndex }
+    }
+
+    private func isHard(_ day: PlanGenerator.Result.GeneratedDay) -> Bool {
+        day.spec.exercises.contains { $0.name == "Tempo Run" || $0.name == "Intervals" }
+    }
+
+    func testHardRunsNeverFollowEachOther() {
+        for running in 2...7 {
+            for strength in 0...(7 - running) {
+                for focus in [nil, TrainingFocus.lowerBody] {
+                    let hard = inWeekOrder(week(strength: strength, running: running, focus: focus)).map(isHard)
+                    // Bei sieben Tagen folgt auf den letzten wieder der erste.
+                    for index in hard.indices where index + 1 < hard.count || hard.count == 7 {
+                        XCTAssertFalse(
+                            hard[index] && hard[(index + 1) % hard.count],
+                            "\(strength) Kraft, \(running) Laeufe, \(focus?.rawValue ?? "-"): Tag \(index + 1)")
+                    }
+                }
+            }
+        }
+    }
+
+    func testSixAndSevenRunDaysKeepThreeHardOnes() {
+        XCTAssertEqual(week(running: 6).days.filter(isHard).count, 3)
+        XCTAssertEqual(week(running: 7).days.filter(isHard).count, 3)
+    }
+
+    func testAWeekWithATrainingFocusIsSpreadToo() {
+        let result = week(strength: 3, running: 3, focus: .upperBody)
+        XCTAssertNotEqual(
+            inWeekOrder(result).map { $0.spec.type == .cardio }, [false, false, false, true, true, true],
+            "erst Kraft, dann alle Laeufe")
+        XCTAssertEqual(result.explanationKey, "planBuilder.result.explanation.spread")
+    }
 }

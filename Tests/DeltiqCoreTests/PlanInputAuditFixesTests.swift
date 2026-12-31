@@ -24,6 +24,64 @@ final class PlanInputAuditFixesTests: XCTestCase {
         XCTAssertEqual(stored.refreshing(baselineBands: high, experienceTrack: nil).experienceTrack, .experienced)
     }
 
+    /// Review GE1-12: ein bearbeiteter oder kaputter Stand darf "Neu rechnen" nicht abbrechen lassen.
+    func testDecodingClampsDayCountAndDurationFromAnEditedBackup() throws {
+        func decoded(days: Int, minutes: Int) throws -> PlanGeneratorTypeSelection {
+            let json = "{\"kind\":\"barbell\",\"daysPerWeek\":\(days),\"sessionDurationMinutes\":\(minutes),"
+                + "\"experience\":\"intermediate\"}"
+            return try JSONDecoder().decode(PlanGeneratorTypeSelection.self, from: Data(json.utf8))
+        }
+        let negative = try decoded(days: -2, minutes: -30)
+        XCTAssertEqual(negative.daysPerWeek, 0)
+        XCTAssertEqual(negative.sessionDurationMinutes, 0)
+        let huge = try decoded(days: 900, minutes: Int.max / 2)
+        XCTAssertEqual(huge.daysPerWeek, 7)
+        XCTAssertEqual(huge.sessionDurationMinutes, 600)
+        XCTAssertEqual(
+            try decoded(days: 3, minutes: 45),
+            PlanGeneratorTypeSelection(kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)
+        )
+    }
+
+    func testAnAbsurdRecoveryDayCountStaysWithinAWeek() {
+        let result = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(kind: .barbell, daysPerWeek: 2, sessionDurationMinutes: 45, experience: .intermediate)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, activeRecoveryDays: 5_000
+        ))
+        XCTAssertEqual(result.days.count, 2 + 7)
+    }
+
+    /// Review GE2-08: "Neu rechnen" nach einer Geraeteaenderung behaelt die bewusst gewaehlte Trainingsart.
+    func testANewEquipmentProfileKeepsADeliberatelyChosenKind() {
+        func profile(_ items: [EquipmentItem]) -> UserEquipmentProfile {
+            var profile = UserEquipmentProfile()
+            for item in items { profile.availability[item] = .available }
+            profile.confirmRemainingAsUnavailable()
+            return profile
+        }
+        func stored(_ kind: TrainingTypeKind, _ old: UserEquipmentProfile?) -> PlanGeneratorInput {
+            PlanGeneratorInput(
+                selections: [PlanGeneratorTypeSelection(kind: kind, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)],
+                equipmentPreferences: [], usesFixedWeekdays: false, equipmentProfile: old)
+        }
+        func kind(_ input: PlanGeneratorInput, after new: UserEquipmentProfile) -> TrainingTypeKind? {
+            input.withEquipmentProfile(new).selections.first?.kind
+        }
+        let gym = profile([.barbell, .dumbbell, .flatBench])
+        let gymWithBar = profile([.barbell, .dumbbell, .flatBench, .pullUpBar])
+        // Koerpergewicht trotz Studio gewaehlt: bleibt, das neue Profil wird uebernommen.
+        let chosen = stored(.bodyweight, gym)
+        XCTAssertEqual(chosen.withEquipmentProfile(gymWithBar).selections, chosen.selections)
+        XCTAssertEqual(chosen.withEquipmentProfile(gymWithBar).equipmentProfile, gymWithBar)
+        // Ohne gespeichertes Profil bleibt eine machbare Wahl ebenfalls.
+        XCTAssertEqual(kind(stored(.kettlebell, nil), after: profile([.barbell, .kettlebell])), .kettlebell)
+        // Folgte der Plan der obersten Art des alten Profils, wirkt eine Erweiterung.
+        XCTAssertEqual(kind(stored(.dumbbell, profile([.dumbbell])), after: gym), .barbell)
+        // Geht die Art nicht mehr, wird neu abgeleitet.
+        XCTAssertEqual(kind(stored(.barbell, gym), after: profile([.dumbbell])), .dumbbell)
+        XCTAssertEqual(kind(stored(.kettlebell, nil), after: profile([])), .bodyweight)
+    }
+
     /// Review PL1-05: die festen Wochentage zaehlen erst beim Anlegen - der Builder behaelt dann den Entwurf.
     func testFixedWeekdaysDoNotChangeTheProposedWeek() {
         let fixed = input()

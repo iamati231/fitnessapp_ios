@@ -95,4 +95,40 @@ final class FourWeekReviewDueCalculatorTests: XCTestCase {
         )
         XCTAssertEqual(state, .unknown)
     }
+
+    // MARK: - Review GE2-07/11/12
+
+    private func day(_ offset: Int) -> Date {
+        calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: reference))!
+    }
+
+    func testTheBlockAfterACompletionStartsTheNextDayButNotBeforeAReactivation() {
+        let completed = day(10).addingTimeInterval(3_600)
+        func start(completed: Date?, activated: Date?, observed: Date? = nil) -> Date? {
+            FourWeekReviewDueCalculator.currentBlockStart(
+                lastCompletedAt: completed, activatedAt: activated, observationStartedAt: observed, calendar: calendar)
+        }
+        XCTAssertEqual(start(completed: nil, activated: day(0)), day(0))
+        XCTAssertEqual(start(completed: nil, activated: nil, observed: day(2)), day(2))
+        XCTAssertEqual(start(completed: completed, activated: day(0)), day(11))
+        XCTAssertEqual(start(completed: completed, activated: day(100)), day(100), "die Pause davor zaehlt nicht")
+    }
+
+    func testACheckInOfTheCompletionDayBelongsToTheNextBlock() {
+        let completed = day(10).addingTimeInterval(3_600)
+        func since(_ blockStart: Date?) -> Date? {
+            FourWeekReviewDueCalculator.checkInStart(blockStart: blockStart, lastCompletedAt: completed, calendar: calendar)
+        }
+        XCTAssertEqual(since(day(11)), completed)
+        XCTAssertEqual(since(day(100)), day(100), "nach einer erneuten Aktivierung zaehlt erst diese")
+        XCTAssertEqual(
+            FourWeekReviewDueCalculator.checkInStart(blockStart: day(0), lastCompletedAt: nil, calendar: calendar), day(0))
+    }
+
+    func testALaterBlockCanOnlyBeCompletedOnceItHasStarted() {
+        XCTAssertFalse(FourWeekReviewDueCalculator.canComplete(blockStart: day(1), isFirstBlock: false, now: day(0)))
+        XCTAssertTrue(FourWeekReviewDueCalculator.canComplete(blockStart: day(1), isFirstBlock: false, now: day(1)))
+        XCTAssertTrue(FourWeekReviewDueCalculator.canComplete(blockStart: day(1), isFirstBlock: true, now: day(0)))
+        XCTAssertTrue(FourWeekReviewDueCalculator.canComplete(blockStart: nil, isFirstBlock: false, now: day(0)))
+    }
 }

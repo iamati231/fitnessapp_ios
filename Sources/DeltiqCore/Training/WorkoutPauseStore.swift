@@ -29,41 +29,68 @@ public enum WorkoutPauseStore {
     }
 
     public static func load(sessionStart: Date, from defaults: UserDefaults = .standard) -> Pause {
-        all(defaults)[key(sessionStart)] ?? Pause()
+        pauses(defaults)[key(sessionStart)] ?? Pause()
     }
 
     public static func save(_ pause: Pause, sessionStart: Date, to defaults: UserDefaults = .standard) {
-        var states = all(defaults)
+        var states = pauses(defaults)
         states[key(sessionStart)] = pause
-        write(states, to: defaults)
+        write(states, defaultsKey, to: defaults)
+    }
+
+    /// Minuten eines EMOM, die der Player selbst gesehen hat (Review TR1-03).
+    public static let seenMinutesKey = "workout_seen_minutes"
+
+    public static func seenMinutes(sessionStart: Date, from defaults: UserDefaults = .standard) -> Int {
+        seen(defaults)[key(sessionStart)] ?? 0
+    }
+
+    /// Waechst nur: eine kleinere Angabe aendert nichts.
+    public static func saveSeenMinutes(_ minutes: Int, sessionStart: Date, to defaults: UserDefaults = .standard) {
+        var states = seen(defaults)
+        guard minutes > states[key(sessionStart)] ?? 0 else { return }
+        states[key(sessionStart)] = minutes
+        write(states, seenMinutesKey, to: defaults)
     }
 
     public static func clear(sessionStart: Date, in defaults: UserDefaults = .standard) {
-        var states = all(defaults)
+        var states = pauses(defaults)
         states[key(sessionStart)] = nil
-        write(states, to: defaults)
+        write(states, defaultsKey, to: defaults)
+        var minutes = seen(defaults)
+        minutes[key(sessionStart)] = nil
+        write(minutes, seenMinutesKey, to: defaults)
     }
 
     /// Entfernt alles ausser den offenen Trainings (verworfene oder anderswo beendete).
     public static func prune(keeping starts: [Date], in defaults: UserDefaults = .standard) {
         let open = Set(starts.map { key($0) })
-        write(all(defaults).filter { open.contains($0.key) }, to: defaults)
+        write(pauses(defaults).filter { open.contains($0.key) }, defaultsKey, to: defaults)
+        write(seen(defaults).filter { open.contains($0.key) }, seenMinutesKey, to: defaults)
     }
 
     private static func key(_ start: Date) -> String {
         String(Int(start.timeIntervalSince1970))
     }
 
-    private static func all(_ defaults: UserDefaults) -> [String: Pause] {
-        defaults.data(forKey: defaultsKey)
-            .flatMap { try? JSONDecoder().decode([String: Pause].self, from: $0) } ?? [:]
+    private static func pauses(_ defaults: UserDefaults) -> [String: Pause] {
+        all(defaultsKey, defaults)
     }
 
-    private static func write(_ states: [String: Pause], to defaults: UserDefaults) {
+    private static func seen(_ defaults: UserDefaults) -> [String: Int] {
+        all(seenMinutesKey, defaults)
+    }
+
+    private static func all<Value: Decodable>(_ name: String, _ defaults: UserDefaults) -> [String: Value] {
+        defaults.data(forKey: name)
+            .flatMap { try? JSONDecoder().decode([String: Value].self, from: $0) } ?? [:]
+    }
+
+    private static func write<Value: Encodable>(_ states: [String: Value], _ name: String, to defaults: UserDefaults) {
         if states.isEmpty {
-            defaults.removeObject(forKey: defaultsKey)
+            defaults.removeObject(forKey: name)
         } else {
-            defaults.set(try? JSONEncoder().encode(states), forKey: defaultsKey)
+            defaults.set(try? JSONEncoder().encode(states), forKey: name)
         }
     }
 }

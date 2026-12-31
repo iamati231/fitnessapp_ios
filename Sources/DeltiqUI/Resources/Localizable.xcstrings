@@ -31235,6 +31235,29 @@
         }
       }
     },
+    "fourWeekReview.dataGap.participation.newBlockTomorrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Block ab morgen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new block starts tomorrow."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni blok yarın başlıyor."
+          }
+        }
+      }
+    },
     "fourWeekReview.dataGap.participation.noActivePlan": {
       "extractionState": "manual",
       "localizations": {
@@ -55632,19 +55655,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ pro Woche"
+            "value": "ca. %@ pro Woche"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per week"
+            "value": "about %@ per week"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haftada %@"
+            "value": "Haftada yaklaşık %@"
           }
         }
       }

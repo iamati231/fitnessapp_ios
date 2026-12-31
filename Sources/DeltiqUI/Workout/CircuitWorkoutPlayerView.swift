@@ -372,6 +372,9 @@ struct CircuitPlayerView: View {
                 }
                 if prerollRemaining > 0 {
                     timedWorkoutPrerollStartBar { finishPreroll() }
+                } else if isFinished {
+                    // Review TR1-11: scheiterte das Speichern, geht es auch hier unten.
+                    finishBar
                 } else if restEndDate != nil {
                     restSkipBar
                 } else if circuitMode == .toFailure {
@@ -586,6 +589,7 @@ struct CircuitPlayerView: View {
     private func startBackground() {
         background.begin(for: session, format: .circuit, soundEnabled: timerSoundEnabled)
         syncBackground()
+        planRestSignal()
     }
 
     /// Billig genug fuer jeden Tick: `TimedLiveContent` aendert sich nur beim
@@ -766,9 +770,12 @@ struct CircuitPlayerView: View {
             TimerSoundPlayer.shared.playLong()
         }
         syncBackground()
+        planRestSignal()
     }
 
     private func endRest() {
+        // Review TR1-06: eine laengst abgelaufene Pause (spaete Rueckkehr) endet still.
+        let signalDue = restEndDate.map { PlayerTiming.isSignalDue(end: $0) } ?? true
         restEndDate = nil
         session.circuitRestEndDate = nil
         // Fehler sichtbar machen, Pausen-Ende selbst NICHT
@@ -778,11 +785,31 @@ struct CircuitPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.timerNotify(.success)
-        if timerSoundEnabled {
-            TimerSoundPlayer.shared.playLong()
+        if signalDue {
+            DeltiqHaptics.timerNotify(.success)
+            if timerSoundEnabled {
+                TimerSoundPlayer.shared.playLong()
+            }
         }
         syncBackground()
+        planRestSignal()
+    }
+
+    /// Review TR1-04: ohne laufendes Hintergrund-Audio meldet eine Mitteilung das Pausenende. Ohne laufende
+    /// Pause raeumt der Aufruf sie ab.
+    private func planRestSignal() {
+        var signals: [ReminderScheduler.TimerSignal] = []
+        if timerSoundEnabled, let remaining = remainingRestSeconds(), remaining > 0 {
+            signals = [ReminderScheduler.TimerSignal(
+                delaySeconds: remaining,
+                title: String(localized: "rest.notification.title", bundle: .module),
+                body: String(
+                    format: String(localized: "timedWorkout.circuit.roundContext", bundle: .module),
+                    min(roundsCompleted + 1, totalRounds), totalRounds
+                )
+            )]
+        }
+        background.planFallbackSignals(signals)
     }
 
     /// Wanduhr-Ablesung der laufenden Pause, `nil` wenn gerade keine Pause
@@ -810,11 +837,11 @@ struct CircuitPlayerView: View {
     /// diesen Schutz nicht braucht, weil er hier gar nicht mehr steht.
     private func checkRestElapsed() {
         guard let remaining = remainingRestSeconds() else { return }
-        if restSeconds > 60, remaining <= 60, !hasFiredRest60 {
+        if restSeconds > 60, remaining <= 60, remaining > 0, !hasFiredRest60 {
             hasFiredRest60 = true
             if timerSoundEnabled { TimerSoundPlayer.shared.playShort() }
         }
-        if restSeconds > 30, remaining <= 30, !hasFiredRest30 {
+        if restSeconds > 30, remaining <= 30, remaining > 0, !hasFiredRest30 {
             hasFiredRest30 = true
             if timerSoundEnabled { TimerSoundPlayer.shared.playShort() }
         }
@@ -828,6 +855,20 @@ struct CircuitPlayerView: View {
             endRest()
         } label: {
             Text("timedWorkout.circuit.skipRest", bundle: .module)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .deltiqButtonStyle()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color.Deltiq.surface.ignoresSafeArea(edges: .bottom))
+    }
+
+    private var finishBar: some View {
+        Button {
+            saveNow()
+        } label: {
+            Text("timedWorkout.finish.save", bundle: .module)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)

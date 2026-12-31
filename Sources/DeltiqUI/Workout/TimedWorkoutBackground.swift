@@ -55,6 +55,8 @@ final class TimedWorkoutBackground {
     private(set) var activeToken: Int?
     private var run: Run?
     private var lastSent: TimedLiveContent?
+    /// Review TR1-09: stoppt das stille Audio nach einer langen Pause.
+    private var pauseStop: Task<Void, Never>?
     /// Darf fuer den laufenden Lauf Hintergrund-Audio laufen (Schalter + Ton an)?
     private var audioWanted = false
 
@@ -85,6 +87,9 @@ final class TimedWorkoutBackground {
             // Signale erst nach dem Vorlauf - ein Cancel hier konkurriert mit nichts.
             Task { await ReminderScheduler.cancelEMOMSignals() }
         }
+        if Self.usesTimerSignals(run?.format) {
+            Task { await ReminderScheduler.cancelTimerSignals() }
+        }
         run = nil
         lastSent = nil
         audioWanted = soundEnabled && Self.audioPreferenceEnabled()
@@ -103,6 +108,7 @@ final class TimedWorkoutBackground {
         lastToken += 1
         activeToken = lastToken
         let replacedEMOM = run?.format == .emom
+        let replacedSignals = Self.usesTimerSignals(run?.format)
         run = Run(
             sessionKey: sessionKey,
             format: format,
@@ -114,6 +120,10 @@ final class TimedWorkoutBackground {
             // Cancel hier konkurrierte mit dessen Planung, denn die Kennungen sind je
             // Minute fest).
             Task { await ReminderScheduler.cancelEMOMSignals() }
+        }
+        if replacedSignals, !Self.usesTimerSignals(format) {
+            // Ein neuer Zirkel/Intervall-Lauf ersetzt die Signale selbst.
+            Task { await ReminderScheduler.cancelTimerSignals() }
         }
         lastSent = nil
         audioWanted = soundEnabled && Self.audioPreferenceEnabled()
@@ -128,7 +138,8 @@ final class TimedWorkoutBackground {
     /// hat: beim Zurueckkehren in den Vordergrund, wo eine Live Activity, deren
     /// Anlegen im Hintergrund scheiterte (ActivityKit startet nur im Vordergrund),
     /// nachgeholt werden kann - ohne das schluckt der Vergleich unten den Inhalt.
-    func sync(_ content: TimedLiveContent, token: Int, resend: Bool = false) {
+    /// `pausedSince`: Beginn der laufenden manuellen Pause, `nil` = laeuft (Review TR1-09).
+    func sync(_ content: TimedLiveContent, token: Int, resend: Bool = false, pausedSince: Date? = nil) {
         guard token == activeToken, let run else {
             #if DEBUG
             TimedWorkoutBackgroundDiagnostics.recordSync(
@@ -139,7 +150,9 @@ final class TimedWorkoutBackground {
             return
         }
         if audioWanted {
-            if content.needsAudioInBackground {
+            // Review TR1-09: nach langer Pause bleibt das Audio aus, bis es weitergeht - auch beim Tab-Wechsel.
+            let pauseExpired = pausedSince.map { PlayerTiming.pausedAudioSecondsLeft(pausedSince: $0) <= 0 } ?? false
+            if content.needsAudioInBackground, !pauseExpired {
                 // Billig: haelt den Player am Laufen und stellt ihn nach einer
                 // Unterbrechung wieder her.
                 let wasRunning = audio.isRunning
@@ -150,6 +163,9 @@ final class TimedWorkoutBackground {
                     // zusaetzlich zu den Toenen der App.
                     Task { await ReminderScheduler.cancelEMOMSignals() }
                 }
+                if !wasRunning, audio.isRunning, Self.usesTimerSignals(run.format) {
+                    Task { await ReminderScheduler.cancelTimerSignals() }
+                }
             } else {
                 // Nichts, was ein Ton ankuendigen muesste (Ende erreicht, Auf Zeit ohne
                 // Limit, Zirkel-Arbeitsphase): Das stille Audio muss nicht laufen. Der
@@ -159,6 +175,7 @@ final class TimedWorkoutBackground {
                 audio.stop()
             }
         }
+        planPauseStop(pausedSince: pausedSince, token: token)
         let changed = content != lastSent
         #if DEBUG
         TimedWorkoutBackgroundDiagnostics.recordSync(
@@ -178,6 +195,32 @@ final class TimedWorkoutBackground {
         )
     }
 
+    /// Die Player takten waehrend einer Pause nicht, deshalb ein eigener Zeitgeber (Review TR1-09). Er laeuft,
+    /// solange das stille Audio die App am Leben haelt.
+    private func planPauseStop(pausedSince: Date?, token: Int) {
+        pauseStop?.cancel()
+        pauseStop = nil
+        guard let pausedSince, audio.isRunning else { return }
+        let secondsLeft = PlayerTiming.pausedAudioSecondsLeft(pausedSince: pausedSince)
+        pauseStop = Task { [self] in
+            try? await Task.sleep(for: .seconds(secondsLeft))
+            guard !Task.isCancelled, activeToken == token else { return }
+            audio.stop()
+        }
+    }
+
+    /// Review TR1-04: Zirkel-Pause und Intervall-Abschnitte brauchen ohne laufendes Audio Mitteilungen.
+    /// Nach `sync` rufen, damit `audio.isRunning` stimmt; leer = nichts mehr ankuendigen.
+    func planFallbackSignals(_ signals: [ReminderScheduler.TimerSignal], token: Int) {
+        guard token == activeToken else { return }
+        let needed = audio.isRunning ? [] : signals
+        Task { await ReminderScheduler.scheduleTimerSignals(needed) }
+    }
+
+    private static func usesTimerSignals(_ format: WorkoutTimeFormat?) -> Bool {
+        format == .circuit || format == .enduranceIntervals
+    }
+
     /// Der Player verschwindet: Audio aus, Live Activity weg.
     func end(token: Int) {
         guard token == activeToken else { return }
@@ -192,10 +235,13 @@ final class TimedWorkoutBackground {
 
     private func tearDown() {
         let wasEMOM = run?.format == .emom
+        let usedSignals = Self.usesTimerSignals(run?.format)
         activeToken = nil
         run = nil
         lastSent = nil
         audioWanted = false
+        pauseStop?.cancel()
+        pauseStop = nil
         audio.stop()
         activities.end()
         if wasEMOM {
@@ -203,6 +249,9 @@ final class TimedWorkoutBackground {
             // Hier statt im Player: Das Token schuetzt einen neueren Lauf davor, dass
             // der Abgang eines alten Players dessen frisch geplante Signale loescht.
             Task { await ReminderScheduler.cancelEMOMSignals() }
+        }
+        if usedSignals {
+            Task { await ReminderScheduler.cancelTimerSignals() }
         }
     }
 
@@ -325,9 +374,15 @@ final class TimedWorkoutBackgroundRun {
     }
 
     @MainActor
-    func sync(_ content: TimedLiveContent, resend: Bool = false) {
+    func sync(_ content: TimedLiveContent, resend: Bool = false, pausedSince: Date? = nil) {
         guard let token else { return }
-        TimedWorkoutBackground.shared.sync(content, token: token, resend: resend)
+        TimedWorkoutBackground.shared.sync(content, token: token, resend: resend, pausedSince: pausedSince)
+    }
+
+    @MainActor
+    func planFallbackSignals(_ signals: [ReminderScheduler.TimerSignal]) {
+        guard let token else { return }
+        TimedWorkoutBackground.shared.planFallbackSignals(signals, token: token)
     }
 
     @MainActor
@@ -366,7 +421,7 @@ extension WorkoutSession {
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
 func playTimeUpTone(overshootSeconds: Int, enabled: Bool) {
-    guard enabled, overshootSeconds <= 2 else { return }
+    guard enabled, PlayerTiming.isSignalDue(overshootSeconds: overshootSeconds) else { return }
     TimerSoundPlayer.shared.playLong()
 }
 #endif

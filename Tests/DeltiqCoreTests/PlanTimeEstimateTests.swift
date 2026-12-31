@@ -196,4 +196,17 @@ final class PlanTimeEstimateTests: XCTestCase {
         }
         XCTAssertTrue(offeredWithoutBudget, "Kontrolle: ohne Dauer-Vorgabe wird mindestens eine dieser Vorlagen angeboten - die Regel greift nur MIT Vorgabe")
     }
+
+    /// Review GE1-06: das Planbau-Ergebnis nennt die geschaetzte Zeit der Woche, nicht die gewuenschte.
+    func testWeeklyMinutesAddUpTheEstimatedDaysAndReportUnestimableWeeks() {
+        let selection = PlanGeneratorTypeSelection(
+            kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 120, experience: .intermediate)
+        let input = PlanGeneratorInput(selections: [selection], equipmentPreferences: [.barbell], usesFixedWeekdays: false)
+        let days = PlanGenerator.generate(from: input).days.map(\.spec)
+        let total = days.reduce(0) { $0 + (PlanTimeEstimate.seconds(of: $1) ?? 0) }
+        XCTAssertEqual(PlanTimeEstimate.weeklyMinutes(of: days), Int((Double(total) / 60).rounded()))
+        XCTAssertLessThan(PlanTimeEstimate.weeklyMinutes(of: days) ?? .max, input.weeklyTrainingMinutes)
+        let open = DaySpec(name: "Offen", type: .custom, sequenceIndex: 1, exercises: [], timeFormat: .amrap)
+        XCTAssertNil(PlanTimeEstimate.weeklyMinutes(of: days + [open]))
+    }
 }

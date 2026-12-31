@@ -73,10 +73,12 @@ public enum DayAnalyzer {
         let muscleFocus = computeMuscleFocus(working: working)
 
         let loadScore = computeLoadScore(working: working)
-        let loadCategory = categorize(loadScore: loadScore)
 
         let systemicScore = computeSystemicScore(working: working)
         let systemicLoad = categorize(loadScore: systemicScore, scale: .systemic)
+
+        // Review GE2-06: bei reinem Cardio bestimmt die Dauer beide Achsen.
+        let loadCategory = isCardioOnly ? systemicLoad : categorize(loadScore: loadScore)
 
         let durationRange = computeDurationRange(working: working)
 
@@ -93,7 +95,10 @@ public enum DayAnalyzer {
             isCardioOnly: isCardioOnly
         )
 
-        let isEstimated = working.contains { $0.sets <= 0 || $0.repsMin <= 0 }
+        // Cardio traegt repsMin 0 - ob seine Dauer feststeht, sagt die Dauerrechnung.
+        let isEstimated = working.contains { ex in
+            ex.sets <= 0 || (ex.isCardio ? cardioSet(of: ex).isEstimated : ex.repsMin <= 0)
+        }
 
         return DayAnalysis(
             loadScore: loadScore,
@@ -362,10 +367,8 @@ public enum DayAnalyzer {
     /// Faktoren + axialLoad. Wird zur Recovery-Empfehlung herangezogen.
     ///
     /// Drei-Wege-Branch:
-    ///   * Cardio: pauschaler Mini-Beitrag (0.5 pro Satz). Cardio
-    ///     belastet das ZNS anders als schwere Compounds — Ausnahme
-    ///     waeren HIIT-Intervalle, die hier aber nicht separat
-    ///     klassifiziert sind.
+    ///   * Cardio: nach der Dauer (`CardioEstimate.systemicPoints`),
+    ///     Review GE2-06.
     ///   * Compound-Lift: voller perSet × intensity-Score.
     ///   * Isolation: gleicher perSet, aber durch `0.15`-Dampener stark
     ///     gedrosselt. Curls + Maschinen belasten das ZNS kaum.
@@ -377,7 +380,7 @@ public enum DayAnalyzer {
         var score: Double = 0
         for ex in working {
             if ex.isCardio {
-                score += Double(ex.sets) * 0.5
+                score += Double(max(ex.sets, 0)) * CardioEstimate.systemicPoints(seconds: cardioSet(of: ex).seconds)
                 continue
             }
             let isolationDampener: Double = ex.isCompound ? 1.0 : 0.15
@@ -476,15 +479,18 @@ public enum DayAnalyzer {
         return minMin...maxMin
     }
 
-    /// Arbeitszeit pro Satz, range. Cardio nutzt targetDurationMinutes
-    /// wenn gesetzt; sonst Default-Range basierend auf Typ.
+    private static func cardioSet(of ex: Exercise) -> (seconds: Int, isEstimated: Bool) {
+        CardioEstimate.secondsPerSet(
+            sets: ex.sets, durationMinutes: ex.targetDurationMinutes, distanceKm: ex.targetDistanceKm,
+            paceMinutesPerKm: ex.targetPaceMinutesPerKm, sport: ex.enduranceSportKind)
+    }
+
+    /// Arbeitszeit pro Satz, range. Cardio nutzt Dauer oder Strecke (`CardioEstimate`).
     private static func workTimePerSet(exercise ex: Exercise) -> (lower: Int, upper: Int) {
         if ex.isCardio {
             // Cardio: Dauer ist die Übung selbst, nicht ein Satz × Pause.
-            // Wir mappen targetDurationMinutes auf eine ungefähre Range.
-            let mins = ex.targetDurationMinutes ?? 20
-            let totalSec = mins * 60
-            return (lower: totalSec, upper: totalSec + 60)
+            let totalSec = cardioSet(of: ex).seconds
+            return (lower: totalSec, upper: totalSec + min(60, totalSec / 10))
         }
         if ex.isTimeBased {
             // Time-Based (Plank, Wall-Sit): Sekunden = repsMin Range.

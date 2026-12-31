@@ -250,27 +250,26 @@ public final class ExerciseLog {
 
     // MARK: - DEL-099 Scoring-Convenience
     //
-    // Delegiert an `ExerciseScoring` (Core). Wenn die Live-Exercise-Referenz
-    // weg ist (gelöschter Plan, orphan-Log), faellt der Score auf 0 — historische
-    // Recovery-Stats brauchen die statischen Faktoren und die persistieren wir
-    // nicht auf dem Log selbst (waere doppelter State; falls das Bug-Surface
-    // wird, ist Snapshot der naechste Schritt).
+    // Delegiert an `ExerciseScoring` (Core). Die statischen Faktoren stehen nicht
+    // auf dem Log selbst (waere doppelter State). Ist die Live-Exercise-Referenz
+    // weg (gelöschter Plan, orphan-Log), schaetzt die CNS-Last den Faktor aus
+    // Katalog bzw. Standardwert; die Muskel-Last faellt weiter auf 0.
 
     /// CNS-Last dieses einzelnen Logs. Cardio + Time-based: Dauer * Faktor.
-    /// Strength: Set-Load-Formel mit Gewicht + RIR.
+    /// Strength: Set-Load-Formel mit Gewicht + RIR. Ist die Uebung geloescht,
+    /// gilt der Faktor zum gemerkten Namen (Review GE2-14).
     public var cnsFatigueScore: Double {
-        guard let exercise else { return 0.0 }
-        if exercise.isCardio || exercise.isTimeBased {
+        guard let factor = exercise?.cnsDemandFactor
+            ?? resolvedExerciseName.map(ExerciseScoring.cnsDemandFactor(ofDeletedExercise:))
+        else { return 0.0 }
+        let isTimeBased = exercise?.isTimeBased ?? resolvedIsTimeBased
+        if (exercise?.isCardio ?? resolvedIsCardio) || isTimeBased {
             return ExerciseScoring.timeBasedScore(
-                durationSeconds: durationSeconds ?? (exercise.isTimeBased ? reps : 0),
-                factor: exercise.cnsDemandFactor
+                durationSeconds: durationSeconds ?? (isTimeBased ? reps : 0),
+                factor: factor
             )
         }
-        return ExerciseScoring.strengthCNSScore(
-            weightKg: weight,
-            rir: rir,
-            cnsDemandFactor: exercise.cnsDemandFactor
-        )
+        return ExerciseScoring.strengthCNSScore(weightKg: weight, rir: rir, cnsDemandFactor: factor)
     }
 
     /// Lokale-Muskel-Belastung dieses einzelnen Logs. Reps + RIR fliessen

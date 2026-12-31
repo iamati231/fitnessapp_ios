@@ -176,6 +176,42 @@ final class FourWeekReviewDueStatusTests: XCTestCase {
         XCTAssertEqual(plan.reviewDecision, .keptAsIs, "die zweite (falsche) Decision darf die erste nicht ueberschreiben")
     }
 
+    /// Review GE2-07: der naechste Block beginnt erst morgen - ein weiterer Tipp am selben Tag aendert nichts.
+    func testABlockThatHasNotStartedCannotBeCompleted() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Plan", programType: "custom", isActive: true)
+        plan.activatedAt = d(2024, 1, 1)
+        context.insert(plan)
+        try context.save()
+        func complete() -> Bool {
+            FourWeekReviewDueStatus.completeCurrentBlock(
+                for: plan, expectedBlockStart: FourWeekReviewDueStatus.currentBlockStart(for: plan, calendar: utc),
+                decision: .keptAsIs, shownReview: stubReview(), now: d(2024, 2, 1), calendar: utc, in: context
+            )
+        }
+        XCTAssertTrue(complete())
+        XCTAssertFalse(complete())
+        XCTAssertEqual(FourWeekReviewDueStatus.history(for: plan).count, 1)
+    }
+
+    /// Review GE2-10: eine unlesbare Historie wird nicht ueberschrieben.
+    func testAnUnreadableHistoryIsNotOverwritten() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let plan = TrainingPlan(name: "Plan", programType: "custom", isActive: true)
+        plan.activatedAt = d(2024, 1, 1)
+        plan.blockReviewHistoryJSON = "kaputt"
+        context.insert(plan)
+        try context.save()
+
+        XCTAssertFalse(FourWeekReviewDueStatus.completeCurrentBlock(
+            for: plan, expectedBlockStart: FourWeekReviewDueStatus.currentBlockStart(for: plan, calendar: utc),
+            decision: .keptAsIs, shownReview: stubReview(), now: d(2024, 2, 1), calendar: utc, in: context
+        ))
+        XCTAssertEqual(plan.blockReviewHistoryJSON, "kaputt")
+    }
+
     // MARK: - Blockhistorie bleibt erhalten
 
     func testCompletingTwoBlocksInSequenceKeepsBothInHistory() throws {

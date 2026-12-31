@@ -114,6 +114,8 @@ public enum PlanGenerator {
         let enduranceSportKind: TrainingTypeKind?
         /// Nur fuer die Reihenfolge, wenn sie nach einer anderen Haerte als `hardness` gehen soll (`GentleCardio`).
         var spreadHardness: Double? = nil
+        /// Tempo- oder Intervalllauf nach Plan (auch wenn `GentleCardio` ihn zum ruhigen Lauf macht).
+        var isHardRun = false
     }
 
     /// `shuffle`: Bugfix (Nutzer-Feedback) - `generate(from:)` war komplett
@@ -157,9 +159,9 @@ public enum PlanGenerator {
         // bekommt wie ein Wiedereinsteiger die niedrigere Obergrenze - sonst unterschieden sich beide Plaene.
         let ceilingTrack: ExperienceTrack? =
             ReturnerDosing.applies(track: input.experienceTrack, firstWeekIntensity: input.firstWeekIntensity) ? .returner : input.experienceTrack
-        let focusForSpread = input.trainingFocus ?? .balanced
+        // Verteilt wird auch mit Schwerpunkt, sonst stuenden erst alle Krafttage, dann alle Laeufe (Review GE1-05).
         let ordered = renumberedInWeekOrder(capWeeklyVolume(
-            focusForSpread == .balanced ? spreadByHardness(candidates) : candidates,
+            separateHardRuns(spreadByHardness(candidates)),
             ceiling: WeeklyLoadPolicy.weeklyEffectiveSetCeiling(track: ceilingTrack)
         ))
         // Die Badges rechnen wie die Reihenfolge ohne Check: sonst rueckt neben entschaerften Laeufen ein unveraenderter
@@ -167,35 +169,38 @@ public enum PlanGenerator {
         let levels = loadLevels(for: ordered.map { $0.spreadHardness ?? $0.hardness })
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
         // `WeeklyLoadPolicy`). Ohne sie ist `layout` die Identitaet - Reihenfolge und `sequenceIndex` wie bisher.
-        let recoveryDays = max(input.activeRecoveryDays ?? 0, 0)
-        let days = ActiveRecoveryDay.layout(trainingDays: ordered.count, recoveryDays: recoveryDays)
-            .enumerated().map { position, slot -> Result.GeneratedDay in
-                switch slot {
-                case .training(let index):
-                    let candidate = ordered[index]
-                    return Result.GeneratedDay(
-                        spec: DaySpec(
-                            name: candidate.name,
-                            localizationKey: candidate.localizationKey,
-                            type: candidate.dayType,
-                            sequenceIndex: position + 1,
-                            exercises: candidate.exercises,
-                            timeFormat: candidate.timeFormat,
-                            timeCapMinutes: candidate.timeCapMinutes,
-                            enduranceSportKind: candidate.enduranceSportKind
-                        ),
-                        // Ein entschaerfter Ausdauertag ist nie mehr als "Locker", auch neben noch leichteren Tagen.
-                        loadLevel: GentleCardio.applies(input.baselineBands)
-                            && candidate.dayType == .cardio && candidate.timeFormat == nil ? .easy : levels[index],
-                        focusMuscle: candidate.focusMuscle,
-                        unitID: candidate.unitID
-                    )
-                case .recovery:
-                    // Die Stellen der Erholung haengen nur an den Anzahlen, nicht an Profil oder Start-Check.
-                    return Result.GeneratedDay(
-                        spec: ActiveRecoveryDay.spec(sequenceIndex: position + 1), loadLevel: .easy, unitID: -(position + 1))
-                }
+        let recoveryDays = input.recoveryDayCount
+        let slots = ActiveRecoveryDay.layout(trainingDays: ordered.count, recoveryDays: recoveryDays)
+        let days = slots.enumerated().map { position, slot -> Result.GeneratedDay in
+            switch slot {
+            case .training(let index):
+                let candidate = ordered[index]
+                return Result.GeneratedDay(
+                    spec: DaySpec(
+                        name: candidate.name,
+                        localizationKey: candidate.localizationKey,
+                        type: candidate.dayType,
+                        sequenceIndex: position + 1,
+                        exercises: candidate.exercises,
+                        timeFormat: candidate.timeFormat,
+                        timeCapMinutes: candidate.timeCapMinutes,
+                        enduranceSportKind: candidate.enduranceSportKind
+                    ),
+                    // Ein entschaerfter Ausdauertag ist nie mehr als "Locker", auch neben noch leichteren Tagen.
+                    loadLevel: GentleCardio.applies(input.baselineBands)
+                        && candidate.dayType == .cardio && candidate.timeFormat == nil ? .easy : levels[index],
+                    focusMuscle: candidate.focusMuscle,
+                    unitID: candidate.unitID
+                )
+            case .recovery:
+                // Die Stellen der Erholung haengen nur an den Anzahlen; ihr Inhalt nur an den gemeldeten Beschwerden.
+                return Result.GeneratedDay(
+                    spec: ActiveRecoveryDay.spec(
+                        sequenceIndex: position + 1, variant: slots[..<position].filter { $0 == .recovery }.count,
+                        complaints: input.baselineSafetyStatus == .flagged),
+                    loadLevel: .easy, unitID: -(position + 1))
             }
+        }
 
         // Die Erholungstage sind die auffaelligste Besonderheit der Woche - ihre Begruendung geht der
         // Verteilungs-Erklaerung vor.
@@ -507,6 +512,7 @@ public enum PlanGenerator {
         )
         let exerciseCountByBudget = max(1, min(7, (selection.sessionDurationMinutes * 60) / fullCost))
         let exerciseCount = min(exerciseCountByDuration, exerciseCountByBudget)
+        let isShortPlan = selection.daysPerWeek <= 2 && exerciseCount <= 3
         let budgetSeconds = selection.sessionDurationMinutes * 60
         let additionCost: (ExerciseTemplateSpec) -> Int = {
             additionSeconds(
@@ -521,6 +527,8 @@ public enum PlanGenerator {
         // einzelne Geräteart nennen, die den Tag gar nicht exklusiv traegt.
         let isMixedEquipment = equipmentSet.count > 1
 
+        // Sanfter Einstieg ueber den ganzen Plan: eine Entscheidung fuer EMOM und Baseline-Dosierung.
+        let dosesWholePlan = ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity)
         var result: [Candidate] = []
         // F4: Soft-Wochenpenalty — Uebungen, die an Tag N gewaehlt wurden,
         // werden an Tag N+1 niedriger gerankt (nicht verboten).
@@ -531,15 +539,21 @@ public enum PlanGenerator {
             // Kettlebell-Vorlagen-Stil (README 2.9) statt jede Trainingsart
             // gleich zu behandeln.
             if selection.kind == .kettlebell, selection.daysPerWeek >= 3, dayIndex == selection.daysPerWeek - 1 {
-                result.append(kettlebellEmomCandidate(
-                    // Ohne Lueckenfueller: im EMOM greift keine Dosierung.
-                    pool: regular, muscleOrder: muscleOrder, kindLabel: kindLabel, kindKey: kindKey,
-                    isMixedEquipment: isMixedEquipment,
-                    sessionDurationMinutes: selection.sessionDurationMinutes,
-                    shuffle: shuffle,
-                    experience: selection.experience
-                ))
-                continue
+                // Ohne Lueckenfueller: im EMOM greift keine Dosierung. Unter drei Uebungen lohnt sich keine Rotation,
+                // dann wird es ein gewoehnlicher Tag (Review GE1-09).
+                let rotation = emomRotation(
+                    pool: regular, muscleOrder: muscleOrder, goal: goal, experience: selection.experience,
+                    weeklyNames: weeklyNames, shuffle: shuffle)
+                if rotation.count >= 3 {
+                    let isGentle = selection.experience == .beginner || dosesWholePlan
+                    result.append(kettlebellEmomCandidate(
+                        rotation: rotation, kindLabel: kindLabel, kindKey: kindKey,
+                        isMixedEquipment: isMixedEquipment,
+                        sessionDurationMinutes: selection.sessionDurationMinutes,
+                        experience: selection.experience, isGentle: isGentle, bands: baselineBands
+                    ))
+                    continue
+                }
             }
 
             let dayType = splitDayType(daysPerWeek: selection.daysPerWeek, dayIndex: dayIndex)
@@ -577,7 +591,9 @@ public enum PlanGenerator {
                     let fresh = isSplitDay ? available.filter { c in
                         selectedSpecs.filter { $0.primaryMuscle == muscle && $0.planPattern == c.planPattern }.count < 2
                     } : []
-                    let choices = fresh.isEmpty ? available : fresh
+                    // Kurze Plaene: Mehrgelenksuebungen zuerst (Kniebeuge statt Beinstrecker, Review GE1-07).
+                    let compounds = isShortPlan ? available.filter { $0.planPattern.isMultiJoint } : []
+                    let choices = !compounds.isEmpty ? compounds : fresh.isEmpty ? available : fresh
                     let spec = shuffle
                         ? choices.randomElement()!
                         : choices.max(by: {
@@ -596,7 +612,11 @@ public enum PlanGenerator {
             // 1-3 Tage: Rotation ueber alle Muskeln. Ab 4 Tagen ist jeder Tag ein Split-Tag (Review GE1-01): erst
             // seine Muskeln, auch mehrfach, die uebrigen nur, wenn die nichts mehr hergeben.
             let startAt = selection.daysPerWeek < 4 ? dayIndex % dayMuscleOrder.count : 0
-            let rotated = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+            let slots = isShortPlan ? shortPlanSlots(dayIndex: dayIndex) : []
+            let slotOrder = slots.flatMap { $0 }
+            let rotated = isShortPlan
+                ? slotOrder + muscleOrder.filter { !slotOrder.contains($0) }
+                : Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
             let splitOrder = selection.daysPerWeek < 4 ? [] : fillOrder(for: dayType)
             func fill(skipping skipped: [MuscleGroup] = []) {
                 // Die Split-Muskeln duerfen sich wiederholen, auch wenn der Schwerpunkt sie schon hatte.
@@ -607,6 +627,10 @@ public enum PlanGenerator {
                 pick(from: rest, target: exerciseCount, capped: false)
             }
             if focus == .balanced {
+                // Kurze Plaene: je Platz genau eine Uebung; gibt ein Platz nichts her, fuellt `fill` auf.
+                for slot in slots where selectedSpecs.count < exerciseCount {
+                    pick(from: slot, target: selectedSpecs.count + 1)
+                }
                 fill()
             } else {
                 let region = focus.region!
@@ -677,7 +701,7 @@ public enum PlanGenerator {
         // nur vorsichtiger" - wie bei Vorlagen, deren Uebungen die Dosierung auch nie aendert); Einstiegspunkt fuer
         // `generate`, `targetedAlternatives` und damit Vorschau, Speichern, Neu rechnen und Alternativen. Wer schon
         // im ganzen Plan dosiert wird (`strengthVolume`), bekommt die Regel nie ein zweites Mal.
-        if !ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity) {
+        if !dosesWholePlan {
             // Lueckenfueller auch ohne "sehr niedrig" vorsichtig: eine Wiederholung mehr Reserve. Die Saetze bleiben,
             // sonst bekaemen die Grunduebungen weniger Volumen als die Curls daneben. Nie doppelt.
             let gapFillers = Set(fillers.map(\.name))
@@ -690,6 +714,17 @@ public enum PlanGenerator {
             }
         }
         return result
+    }
+
+    /// Review GE1-07: bei 1-2 Tagen und hoechstens drei Uebungen reichte die feste Rotation (Brust, Ruecken,
+    /// Schultern, ...) nicht bis zu den Beinen. Dann je ein Platz fuer Beine, Druecken und Ziehen; der zweite Tag zieht
+    /// vor dem Druecken, damit auch zwei Uebungen je Tag in der Woche alles abdecken.
+    private static func shortPlanSlots(dayIndex: Int) -> [[MuscleGroup]] {
+        let push: [MuscleGroup] = [.chest, .shoulders, .triceps]
+        let pull: [MuscleGroup] = [.back, .biceps]
+        return dayIndex % 2 == 0
+            ? [[.quads, .glutes, .hamstrings], push, pull]
+            : [[.hamstrings, .glutes, .quads], pull, [.shoulders, .chest, .triceps]]
     }
 
     /// Phase 3 Teil 2 (D7): ein Ganzkoerpertag bei 1-3 Trainingstagen hiess nach
@@ -1270,31 +1305,25 @@ public enum PlanGenerator {
     /// 10 Minuten lohnt sich die Rotation kaum, ueber 30 waere ein
     /// "Finisher" kein Finisher mehr.
     private static func kettlebellEmomCandidate(
-        pool: [ExerciseTemplateSpec],
-        muscleOrder: [MuscleGroup],
+        rotation: [ExerciseTemplateSpec],
         kindLabel: String,
         kindKey: String,
         isMixedEquipment: Bool,
         sessionDurationMinutes: Int,
-        shuffle: Bool,
-        experience: DifficultyLevel
+        experience: DifficultyLevel,
+        isGentle: Bool,
+        bands: BaselineBands?
     ) -> Candidate {
-        let byMuscle = groupedByMuscle(pool, shuffle: shuffle)
+        // Review GE1-09: Einsteiger, Wiedereinsteiger und eine sanfte erste Woche bekommen eine kuerzere Runde und
+        // weniger Wiederholungen je Minute, ein schwaches Bewegungsmuster ebenfalls weniger Wiederholungen.
+        let effectiveMinutes = min(isGentle ? 16 : 30, max(10, sessionDurationMinutes))
+        let rounds = max(1, effectiveMinutes / 4)
         var exercises: [ExerciseSpec] = []
         var hardness = 0.0
-        var muscleCursor = 0
-        var guardCount = 0
-        let effectiveMinutes = min(30, max(10, sessionDurationMinutes))
-        let rounds = max(1, effectiveMinutes / 4)
-        while exercises.count < 4, guardCount < muscleOrder.count * 2 {
-            defer { guardCount += 1 }
-            let muscle = muscleOrder[muscleCursor % muscleOrder.count]
-            muscleCursor += 1
-            // Phase 5: "12" sind Wiederholungen pro Minute - eine Zeit-Uebung (Plank, Farmer's Walk) im
-            // gemischten Pool waere dort "12 Sekunden" (die Einheit folgt dem Katalog).
-            guard let group = byMuscle[muscle], let spec = group.first(where: { !$0.isTimeBased }) else { continue }
-            if exercises.contains(where: { $0.name == spec.name }) { continue }
-            exercises.append(ExerciseSpec(name: spec.name, sets: 1, repsMin: 12, repsMax: 12))
+        for spec in rotation {
+            let band = bands?.band(for: spec.primaryMuscle)
+            let reps = isGentle || band == .veryLow || band == .low ? 8 : 12
+            exercises.append(ExerciseSpec(name: spec.name, sets: 1, repsMin: reps, repsMax: reps))
             hardness += strengthHardness(spec, sets: rounds, experience: experience)
         }
         return Candidate(
@@ -1311,6 +1340,36 @@ public enum PlanGenerator {
             dayType: .fullBody,
             enduranceSportKind: nil
         )
+    }
+
+    /// Review GE1-09: die bis zu vier Uebungen der EMOM-Runde - je Muskel die bestbewertete, Kettlebell zuerst, ohne
+    /// Zeit-Uebungen ("12" sind Wiederholungen je Minute, eine Plank waere dort 12 Sekunden). Leer, wenn keine
+    /// Kettlebell-Uebung uebrig ist.
+    private static func emomRotation(
+        pool: [ExerciseTemplateSpec], muscleOrder: [MuscleGroup], goal: TrainingGoal, experience: DifficultyLevel,
+        weeklyNames: Set<String>, shuffle: Bool
+    ) -> [ExerciseTemplateSpec] {
+        let byMuscle = groupedByMuscle(pool.filter { !$0.isTimeBased }, shuffle: shuffle)
+        var picked: [ExerciseTemplateSpec] = []
+        for kettlebellOnly in [true, false] {
+            for muscle in muscleOrder where picked.count < 4 && !picked.contains(where: { $0.primaryMuscle == muscle }) {
+                let group = (byMuscle[muscle] ?? []).filter { !kettlebellOnly || $0.equipment == .kettlebell }
+                // Mehrgelenkuebungen zuerst, sonst landet eine Yogahaltung in der Runde.
+                let compounds = group.filter { $0.planPattern.isMultiJoint }
+                let choices = compounds.isEmpty ? group : compounds
+                let cnsLoad = picked.reduce(0.0) { $0 + $1.cnsDemandFactor }
+                let best = shuffle
+                    ? choices.first
+                    : choices.max {
+                        exerciseScore($0, goal: goal, experience: experience, cnsLoadToday: cnsLoad, weeklyNames: weeklyNames)
+                            < exerciseScore($1, goal: goal, experience: experience, cnsLoadToday: cnsLoad, weeklyNames: weeklyNames)
+                    }
+                if let best { picked.append(best) }
+            }
+        }
+        guard picked.contains(where: { $0.equipment == .kettlebell }) else { return [] }
+        func position(_ spec: ExerciseTemplateSpec) -> Int { muscleOrder.firstIndex(of: spec.primaryMuscle) ?? 0 }
+        return picked.sorted { position($0) < position($1) }
     }
 
     private static func strengthHardness(
@@ -1786,8 +1845,10 @@ public enum PlanGenerator {
         // Review GE1-02: Einsteiger laufen nur locker, der Tempoanteil ist begrenzt (Rest locker), und die Zahl der
         // Intervalle haengt an Dauer und Stufe.
         let cycle: [RunZone] = [.easy, .interval, .tempo]
-        let planned = (0..<selection.daysPerWeek).map {
-            selection.experience == .beginner ? .easy : cycle[$0 % cycle.count]
+        // Review GE1-04: hoechstens drei harte Laeufe je Woche - bei sechs oder sieben Lauftagen stuenden sonst zwingend
+        // zwei hintereinander. Ab dem sechsten Lauf wird deshalb locker gelaufen.
+        let planned = (0..<selection.daysPerWeek).map { index -> RunZone in
+            selection.experience == .beginner || index >= 5 ? .easy : cycle[index % cycle.count]
         }
         let advanced = selection.experience == .advanced
         let tempoMinutes = min(minutes, advanced ? 30 : 20)
@@ -1842,7 +1903,8 @@ public enum PlanGenerator {
                 focusMuscle: nil,
                 dayType: .cardio,
                 enduranceSportKind: .running,
-                spreadHardness: planned[dayIndex].baseHardness * plannedFactor
+                spreadHardness: planned[dayIndex].baseHardness * plannedFactor,
+                isHardRun: planned[dayIndex] != .easy
             )
         }
         disambiguateDuplicateNames(&result)
@@ -1949,6 +2011,33 @@ public enum PlanGenerator {
         let splitSelections = Set(candidates.filter { split.contains($0.dayType) }.map { $0.unitID / 100 })
         var inOrder = candidates.filter { splitSelections.contains($0.unitID / 100) }.makeIterator()
         return result.map { splitSelections.contains($0.unitID / 100) ? inOrder.next() ?? $0 : $0 }
+    }
+
+    /// Review GE1-04: die Mischung nach Haerte kann zwei Tempo-/Intervalllaeufe hintereinander legen (bei sieben Tagen
+    /// auch ueber die Wochengrenze). Dann tauschen nur die Ausdauertage untereinander die Plaetze; Krafttage bleiben, wo
+    /// sie sind (Split-Abfolge, Review GE1-08).
+    private static func separateHardRuns(_ candidates: [Candidate]) -> [Candidate] {
+        let count = candidates.count
+        func follows(_ slot: Int, _ taken: Set<Int>) -> Bool {
+            taken.contains(slot - 1) || (count == 7 && slot == 6 && taken.contains(0))
+        }
+        let hard = candidates.indices.filter { candidates[$0].isHardRun }
+        guard hard.enumerated().contains(where: { follows($0.element, Set(hard.prefix($0.offset))) }) else {
+            return candidates
+        }
+        let runSlots = candidates.indices.filter { candidates[$0].dayType == .cardio }
+        var taken: Set<Int> = []
+        for slot in runSlots where taken.count < hard.count && !follows(slot, taken) { taken.insert(slot) }
+        // Mehr harte als freie Plaetze (nur mit einer bearbeiteten Datei moeglich): der Rest bleibt irgendwo.
+        for slot in runSlots where taken.count < hard.count { taken.insert(slot) }
+        var hardRuns = hard.map { candidates[$0] }.makeIterator()
+        var others = runSlots.filter { !candidates[$0].isHardRun }.map { candidates[$0] }.makeIterator()
+        var result = candidates
+        for slot in runSlots {
+            guard let next = taken.contains(slot) ? hardRuns.next() : others.next() else { return candidates }
+            result[slot] = next
+        }
+        return result
     }
 
     /// Bildet jede Haerte auf ihre Position innerhalb der Spannweite DIESES
