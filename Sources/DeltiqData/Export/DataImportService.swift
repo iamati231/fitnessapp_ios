@@ -1247,7 +1247,7 @@ public enum DataImportService {
     private static func importMeasurements(csv: Data, context: ModelContext) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         // Dedup-Index: (date.timeIntervalSince1970 rounded to second, weightKg×100)
         // — so überleben Floating-Wackler im Sub-mg-Bereich.
@@ -1319,7 +1319,7 @@ public enum DataImportService {
     private static func importWaterLog(csv: Data, context: ModelContext) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         let existing = try context.fetch(FetchDescriptor<WaterEntry>())
         var dupSet = Set<String>()
@@ -1387,7 +1387,7 @@ public enum DataImportService {
     private static func importPeriodicCheckIns(csv: Data, context: ModelContext) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         let existing = try context.fetch(FetchDescriptor<PeriodicCheckIn>())
         func key(for c: PeriodicCheckIn) -> String {
@@ -1448,7 +1448,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         let existing = try context.fetch(FetchDescriptor<MealEntry>())
         func key(_ date: Date, _ mealType: String) -> String {
@@ -1502,7 +1502,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         var existingIDs = Set(try context.fetch(FetchDescriptor<FoodCatalogEntry>()).map(\.catalogID))
 
@@ -1643,7 +1643,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         var errors: [RowError] = []
         var imported = 0
@@ -1742,7 +1742,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         // Dedup-Index: startTime → existierende Session. Sub-Sekunde
         // genügt (kein User wird zwei Workouts in der gleichen Sekunde
@@ -1810,6 +1810,7 @@ public enum DataImportService {
                 roundsCompleted: row.int("rounds_completed"),
                 partialReps: row.int("partial_reps"),
                 partialRepsExerciseName: row.optionalString("partial_reps_exercise_name"),
+                partialRepsExerciseIndex: row.int("partial_reps_exercise_index"),
                 finishTimeSeconds: row.int("finish_time_seconds"),
                 forTimeCheckedRoundsRaw: row.optionalString("for_time_checked_rounds_raw"),
                 completedMinuteCount: row.int("completed_minute_count"),
@@ -1868,7 +1869,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         var errors: [RowError] = []
         var imported = 0
@@ -1976,6 +1977,8 @@ public enum DataImportService {
             // zurückschreiben, Snapshot leer lassen — der Import landet im
             // sauberen Nicht-Deload-Zustand.
             e.deloadRestoredAt = row.date("deload_restored_at_utc")
+            // Fehlende Spalte (Altbackup) = nicht vom Ortswechsel ausgeblendet.
+            e.archivedByEnvironmentChange = row.bool("archived_by_environment_change") ?? false
             if let original = row.double("deload_original_weight"), original > 0 {
                 e.suggestedWeight = original
                 // Das ist ein Deload-Ende: die Saetze aus dem Backup duerfen nicht vorbelegen (`SetWeightPrefill`).
@@ -2019,7 +2022,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         // Dedup-Strategie für Logs: session.startTime + logDate + setIndex +
         // nameSnapshot (DEL-225: logDate ist neu, siehe `logKey`).
@@ -2193,7 +2196,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         func key(mealDate: Date?, catalogID: String?, name: String, quantity: Double, unit: String) -> String {
             let d = mealDate.map { Int($0.timeIntervalSince1970) } ?? -1
@@ -2285,7 +2288,7 @@ public enum DataImportService {
     ) throws -> (Int, Int, [RowError]) {
         let text = String(data: csv, encoding: .utf8) ?? ""
         let reader: CSVReader
-        do { reader = try CSVReader(text) } catch { return (0, 0, []) }
+        do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
         let existing = try context.fetch(FetchDescriptor<PersonalRecordEntry>())
         var dupSet = Set<String>()

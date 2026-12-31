@@ -758,7 +758,10 @@ public enum DataExportService {
             "target_pace_minutes_per_km", "coaching_rationale",
             // Additive Spalte: Zeitpunkt des letzten Deload-Endes - ohne sie fuellte nach einem Restore wieder
             // der Satz aus der Deload-Woche vor.
-            "deload_restored_at_utc"
+            "deload_restored_at_utc",
+            // Additive Spalte: ohne sie holt der Rueckweg zum alten Trainingsort die
+            // beim Wechsel ausgeblendeten Uebungen nach einem Restore nicht mehr zurueck.
+            "archived_by_environment_change"
         ])
         for e in items {
             // Imperatives Append statt großem Array-Literal — Swift's
@@ -807,6 +810,7 @@ public enum DataExportService {
             row.append(CSVWriter.decimal(e.targetPaceMinutesPerKm, fractionDigits: 4))
             row.append(e.coachingRationale ?? "")
             row.append(e.deloadRestoredAt.map { CSVWriter.iso8601($0) } ?? "")
+            row.append(CSVWriter.bool(e.archivedByEnvironmentChange))
             w.appendRow(row)
         }
         return w.data()
@@ -851,7 +855,10 @@ public enum DataExportService {
             // nichts, er sichert nur. Fehlt die Spalte in einem Altbackup,
             // liefert der Import `nil` (= "nie erfasst"), niemals ein
             // nachtraeglich erfundener Startzustand.
-            "content_snapshot_json", "content_snapshot_captured_at_utc"
+            "content_snapshot_json", "content_snapshot_captured_at_utc",
+            // Additive Spalte: bei zwei gleichnamigen Stationen entscheidet nur der
+            // Index, an welcher die angebrochene AMRAP-Runde haengt.
+            "partial_reps_exercise_index"
         ])
         for s in items {
             var row: [String] = [
@@ -893,6 +900,7 @@ public enum DataExportService {
             row.append(s.healthKitSampleUUID ?? "")
             row.append(s.contentSnapshotJSON ?? "")
             row.append(s.contentSnapshotCapturedAt.map { CSVWriter.iso8601($0) } ?? "")
+            row.append(s.partialRepsExerciseIndex.map(String.init) ?? "")
             w.appendRow(row)
         }
         return w.data()

@@ -39,6 +39,14 @@ final class DataImportTotalParseFailureTests: XCTestCase {
         return source[catchRange.lowerBound..<lineEnd.lowerBound]
     }
 
+    /// Review DA-10: galt nur fuer vier Leser; etwa eine Trainingsdatei mit
+    /// fremder Zeichenkodierung verschwand ohne jede Meldung.
+    func testNoReaderSwallowsATotalParseFailure() throws {
+        let source = try source
+        XCTAssertFalse(source.contains("catch { return (0, 0, []) }"))
+        XCTAssertGreaterThan(source.components(separatedBy: "try CSVReader(text)").count, 17)
+    }
+
     func testTotalCSVParseFailureProducesARowErrorInsteadOfAnEmptyArray() throws {
         let source = try source
         let markers = [
