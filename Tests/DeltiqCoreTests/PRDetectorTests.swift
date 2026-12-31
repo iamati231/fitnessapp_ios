@@ -16,6 +16,32 @@ final class PRDetectorTests: XCTestCase {
                     date: date ?? now)
     }
 
+    // MARK: - History index (Review TR3-15)
+
+    /// `rebuild` hands `detectPRs` only the earlier lifts of the workout's own exercises. The records have to be the
+    /// same as with the whole history.
+    func testHistoryIndexReturnsOnlyMatchingLiftsAndGivesTheSameRecords() {
+        func treadmill(_ km: Double, _ date: Date) -> LiftAttempt {
+            LiftAttempt(exerciseName: "Easy Run", weightKg: 0, reps: 0, date: date, isCardio: true,
+                        distanceKm: km, durationSeconds: Int(km * 360), cardioEquipment: .treadmill)
+        }
+        let earlier = [bench(80, 8, weekAgo), squat(140, 5, weekAgo), treadmill(5, weekAgo), run(10.0, 60 * 60, weekAgo)]
+        let session = [bench(85, 8), treadmill(6, now)]
+        var history = PRDetector.History()
+        history.add(earlier)
+
+        let matching = history.matching(session)
+
+        XCTAssertEqual(Set(matching), [earlier[0], earlier[2]])
+        XCTAssertEqual(records(session, against: matching), records(session, against: earlier))
+        XCTAssertFalse(records(session, against: matching).isEmpty)
+    }
+
+    private func records(_ session: [LiftAttempt], against history: [LiftAttempt]) -> [String] {
+        PRDetector.detectPRs(sessionLifts: session, history: history)
+            .map { "\($0.exerciseName) \($0.kind.rawValue) \($0.previousValue) -> \($0.newValue)" }
+    }
+
     // MARK: Empty / first-session edge cases
 
     func testEmptySessionProducesNoPRs() {
@@ -382,16 +408,28 @@ final class PRDetectorTests: XCTestCase {
     func testMixedSession_anyWeightedAttemptTriggersWeightedLogic() {
         // Same exercise, mixed session: one bodyweight set + one weighted set.
         // The single weighted attempt anywhere flips the category to .weighted.
-        // History only has bodyweight, so weighted PRs are easy wins.
+        // History only has bodyweight, so weighted PRs are easy wins. The bodyweight
+        // set still competes for the rep record (Review TR3-08).
         let prs = PRDetector.detectPRs(
             sessionLifts: [pullup(0, 14), pullup(5, 6)],
             history: [pullup(0, 10, weekAgo)]
         )
         let kinds = Set(prs.map(\.kind))
-        XCTAssertFalse(kinds.contains(.maxReps),
-                       "Mixed bodyweight + weighted = weighted branch only")
+        XCTAssertEqual(prs.first { $0.kind == .maxReps }?.previousValue, 10)
+        XCTAssertEqual(prs.first { $0.kind == .maxReps }?.reps, 14)
         XCTAssertTrue(kinds.contains(.heaviestWeight),
                       "5kg over a 0kg history is a heaviestWeight PR")
+    }
+
+    /// Review TR3-08: one belt set in the history ended rep records for good.
+    func testBodyweightRepRecordsContinueAfterAWeightedSet() {
+        let prs = PRDetector.detectPRs(
+            sessionLifts: [pullup(0, 15)],
+            history: [pullup(0, 10, weekAgo), pullup(5, 5, weekAgo)]
+        )
+        XCTAssertEqual(prs.map(\.kind), [.maxReps])
+        XCTAssertEqual(prs.first?.previousValue, 10)
+        XCTAssertEqual(prs.first?.newValue, 15)
     }
 
     func testHistoryWeightedSessionBodyweight_stillWeightedBranch() {
@@ -498,6 +536,44 @@ final class PRDetectorTests: XCTestCase {
         )
         XCTAssertTrue(prs.contains { $0.kind == .longestDistance })
         XCTAssertTrue(prs.contains { $0.kind == .heaviestWeight })
+    }
+
+    /// One cardio set of the workout that started at `session`.
+    private func cardioSet(_ km: Double, _ seconds: Int?, session: Date) -> LiftAttempt {
+        LiftAttempt(exerciseName: "Easy Run", weightKg: 0, reps: 0, date: session, isCardio: true,
+                    distanceKm: km, durationSeconds: seconds, sessionStart: session)
+    }
+
+    /// Review TR3-13: two 5 km runs on one day counted as a 10 km baseline.
+    func testCardioHistoryIsGroupedPerWorkoutNotPerDay() {
+        let morning = weekAgo.addingTimeInterval(10 * 3600)
+        let evening = weekAgo.addingTimeInterval(11 * 3600)
+        let prs = PRDetector.detectPRs(
+            sessionLifts: [cardioSet(8, 48 * 60, session: now)],
+            history: [cardioSet(5, 30 * 60, session: morning), cardioSet(5, 30 * 60, session: evening)]
+        )
+        XCTAssertEqual(prs.first { $0.kind == .longestDistance }?.previousValue, 5)
+    }
+
+    func testCardioSetsOfOneWorkoutStillAddUp() {
+        let prs = PRDetector.detectPRs(
+            sessionLifts: [cardioSet(5, 30 * 60, session: now)],
+            history: [cardioSet(3, 18 * 60, session: weekAgo), cardioSet(3, 18 * 60, session: weekAgo)]
+        )
+        XCTAssertFalse(prs.contains { $0.kind == .longestDistance }, "3 km + 3 km beats 5 km")
+    }
+
+    /// A set with a distance but no time made the pace too fast.
+    func testCardioPaceUsesOnlySetsWithDistanceAndTime() {
+        let history = [cardioSet(5, 30 * 60, session: weekAgo), cardioSet(5, nil, session: weekAgo)]
+        let faster = PRDetector.detectPRs(sessionLifts: [cardioSet(5, 28 * 60, session: now)], history: history)
+        XCTAssertEqual(faster.first { $0.kind == .fastestPace }?.previousValue ?? 0, 6.0, accuracy: 0.001)
+
+        let untimed = PRDetector.detectPRs(
+            sessionLifts: [cardioSet(5, 30 * 60, session: now), cardioSet(5, nil, session: now)],
+            history: [cardioSet(5, 28 * 60, session: weekAgo)]
+        )
+        XCTAssertFalse(untimed.contains { $0.kind == .fastestPace })
     }
 
     // MARK: - Zeitformate (README 2.9): detectTimedFormatPR

@@ -62,6 +62,26 @@ final class WeightUnitTests: XCTestCase {
         XCTAssertEqual(simulatedStoredKg, originalKg, accuracy: 1e-9)
     }
 
+    /// Review TR2-21: a planned 60 kg showed as 132.2773... in the lbs weight field.
+    func testInputValueRoundsConvertedPlanValuesToOneDecimal() {
+        XCTAssertEqual(WeightUnit.lbs.fromKgForInput(60), 132.3)
+        XCTAssertEqual(WeightUnit.kg.fromKgForInput(WeightUnit.lbs.toKg(135)), 61.2)
+    }
+
+    /// What was typed must come back unchanged, in either unit.
+    func testInputValueKeepsTypedValues() {
+        XCTAssertEqual(WeightUnit.lbs.fromKgForInput(WeightUnit.lbs.toKg(136.25)), 136.25)
+        XCTAssertEqual(WeightUnit.kg.fromKgForInput(71.25), 71.25)
+    }
+
+    /// Die Felder schreiben beim Bestaetigen den gezeigten Text zurueck - 60 kg duerfen dabei nicht zu 60.01 werden
+    /// (sonst ein Rekord ohne neue Leistung).
+    func testWritingBackTheShownValueKeepsTheStoredWeight() {
+        XCTAssertEqual(WeightUnit.lbs.toKgFromInput(132.3, keeping: 60), 60)
+        XCTAssertEqual(WeightUnit.lbs.toKgFromInput(135, keeping: 60), WeightUnit.lbs.toKg(135))
+        XCTAssertEqual(WeightUnit.lbs.toKgFromInput(135, keeping: nil), WeightUnit.lbs.toKg(135))
+    }
+
     /// Backt die Dashboard-Delta-Entscheidung ab (DashboardView.swift,
     /// `weeklyWeightDelta().map(dashboardWeightUnit.fromKg)`): die
     /// Konvertierung hat keinen Offset, daher ist das Konvertieren einer
@@ -74,5 +94,11 @@ final class WeightUnitTests: XCTestCase {
         XCTAssertEqual(WeightUnit.lbs.fromKg(deltaKg),
                         WeightUnit.lbs.fromKg(a) - WeightUnit.lbs.fromKg(b),
                         accuracy: 1e-9)
+    }
+
+    /// Review TR3-09: a value typed as 135 lbs reads as 135 again; kilograms are shown as stored.
+    func testDisplayValueReadsLikeTheInputField() {
+        XCTAssertEqual(WeightUnit.lbs.fromKgForDisplay(WeightUnit.lbs.toKg(135)), 135)
+        XCTAssertEqual(WeightUnit.kg.fromKgForDisplay(116.6667), 116.6667)
     }
 }

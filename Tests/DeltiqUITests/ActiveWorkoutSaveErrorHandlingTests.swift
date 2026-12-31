@@ -43,9 +43,12 @@ final class ActiveWorkoutSaveErrorHandlingTests: XCTestCase {
     /// (die laut eigener Doku annimmt, dass die Session bereits gespeichert ist).
     func testFinishWorkoutReturnsBeforeNavigatingOnSaveFailure() throws {
         let cleaned = Self.stripLineComments(try source)
-        let body = try Self.body(of: "private func finishWorkout() {", in: cleaned, closingIndent: "    ")
+        let body = try Self.body(
+            of: "private func finishWorkout(gear: Gear?, feeling: Int) {", in: cleaned, closingIndent: "    "
+        )
 
-        guard let tryRange = body.range(of: "try modelContext.save()") else {
+        // Speichern und Zuruecknehmen liegen in `SessionCompletion` (Review TR3-04).
+        guard let tryRange = body.range(of: "try SessionCompletion.complete(") else {
             return XCTFail("must use do/catch instead of relying on implicit autosave")
         }
         guard let catchRange = body.range(of: "} catch {", range: tryRange.upperBound..<body.endIndex) else {

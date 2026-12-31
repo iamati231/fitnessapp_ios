@@ -65,6 +65,17 @@ public extension WorkoutSession {
         return estimate
     }
 
+    /// Verschiebt die ganze Session auf einen anderen Beginn: Ende und Satzdaten gehen um dieselbe Differenz mit
+    /// (Review TR3-06). Die Dauer bleibt.
+    func moveStart(to newStart: Date) {
+        let shift = newStart.timeIntervalSince(startTime)
+        startTime = newStart
+        endTime = endTime.addingTimeInterval(shift)
+        for log in logs {
+            log.date = log.date.addingTimeInterval(shift)
+        }
+    }
+
     /// Bestehende, abgeschlossene Session: setzt die gespeicherte Dauer auf die
     /// eingetragene Cardio-Zeit (siehe `SessionDurationEstimator.repairedMinutes`):
     /// bei einem einzelnen Lauf in beide Richtungen, bei mehreren Cardio-Saetzen

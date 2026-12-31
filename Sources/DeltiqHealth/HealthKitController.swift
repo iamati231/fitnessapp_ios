@@ -32,6 +32,10 @@ public final class HealthKitController {
     /// erfolgreichen Schreibvorgang).
     public private(set) var lastSyncDate: Date?
     public private(set) var lastError: (any Error)?
+    /// The last write of a measurement failed; cleared by the next one that succeeds. The measurement screen says so.
+    public private(set) var measurementWriteFailed = false
+    /// The last read of other apps' workouts failed, which is not the same as finding none. The settings say so.
+    public private(set) var workoutImportFailed = false
 
     /// `internal` statt `private`, damit `HealthKitControllerLastSyncTests`
     /// (`@testable import`) denselben Key verwendet statt ihn zu duplizieren.
@@ -265,19 +269,23 @@ public final class HealthKitController {
     }
 
     /// Pulls running/cycling workouts written by OTHER apps since `since`
-    /// (all-time when `nil`). Empty on any failure — same nil/empty-on-failure
-    /// contract as the other reads, errors land in `lastError`. Does NOT gate
+    /// (all-time when `nil`). THROWS when the query fails, so the import does not
+    /// take a failure for "nothing to import" (`workoutImportFailed`, the error
+    /// also lands in `lastError`). Does NOT gate
     /// on `authorizationStatus` (that only reflects the WRITE-side status —
     /// see `HealthKitAuthorizationStatus` — and would incorrectly block this
     /// read even when workout-read was separately granted).
-    public func fetchExternalWorkouts(since: Date?) async -> [ExternalWorkoutSample] {
+    public func fetchExternalWorkouts(since: Date?) async throws -> [ExternalWorkoutSample] {
         #if canImport(HealthKit)
         guard let service else { return [] }
         do {
-            return try await service.fetchExternalWorkouts(since: since)
+            let samples = try await service.fetchExternalWorkouts(since: since)
+            workoutImportFailed = false
+            return samples
         } catch {
             lastError = error
-            return []
+            workoutImportFailed = true
+            throw error
         }
         #else
         return []
@@ -289,7 +297,7 @@ public final class HealthKitController {
     /// Best-effort write of a complete body-composition snapshot. Each metric is
     /// written independently — if body-fat fails (e.g., user revoked sharing for
     /// that type only), weight may still go through. Errors accumulate into
-    /// `lastError` but don't propagate out.
+    /// `lastError` and set `measurementWriteFailed`, but don't propagate out.
     ///
     /// Pass nil for `bodyFatPct` / `fatFreeMassKg` to skip those writes (use when
     /// the user only entered weight).
@@ -300,7 +308,10 @@ public final class HealthKitController {
         date: Date
     ) async {
         #if canImport(HealthKit)
-        guard let service, authorizationStatus == .sharingAuthorized else { return }
+        guard let service else { return }
+        // The cached status may never have been read since launch; a write would then be skipped silently.
+        await refreshAllStatuses()
+        guard authorizationStatus == .sharingAuthorized else { return }
         var firstError: (any Error)?
 
         do { try await service.saveWeight(weightKg, on: date) }
@@ -315,6 +326,7 @@ public final class HealthKitController {
             catch { firstError = firstError ?? error }
         }
 
+        measurementWriteFailed = firstError != nil
         if let firstError {
             lastError = firstError
         } else {

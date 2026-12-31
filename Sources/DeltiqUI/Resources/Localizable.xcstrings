@@ -784,29 +784,6 @@
         }
       }
     },
-    "active.placeholder.subtext": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set-Logging mit Vorgaben & Rest-Timer • Live Activities folgen im Xcode-Target."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set logging with targets & rest timer • Live Activities arrive in the Xcode target."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hedefli set kaydı ve dinlenme zamanlayıcısı • Live Activities Xcode hedefinde gelir."
-          }
-        }
-      }
-    },
     "active.restTimer.personalRecordTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -1313,6 +1290,305 @@
         }
       }
     },
+    "activeSet.checkmark.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satz fertig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set done"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set tamamlandı"
+          }
+        }
+      }
+    },
+    "activeSet.checkmark.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satz speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save set"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seti kaydet"
+          }
+        }
+      }
+    },
+    "activeSet.checkmark.saveHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppeltippe, um den Satz zu speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-tap to save the set"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seti kaydetmek için çift dokunun"
+          }
+        }
+      }
+    },
+    "activeSet.checkmark.undoHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppeltippe, um den Satz zur Bearbeitung zurückzuholen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-tap to reopen the set for editing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seti yeniden düzenlemek için çift dokunun"
+          }
+        }
+      }
+    },
+    "activeSet.correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrigieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzelt"
+          }
+        }
+      }
+    },
+    "activeSet.field.distance.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanz in Kilometern, Satz %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance in kilometers, set %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesafe (km), set %lld"
+          }
+        }
+      }
+    },
+    "activeSet.field.duration.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauer in Minuten und Sekunden, Satz %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration in minutes and seconds, set %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süre (dakika ve saniye), set %lld"
+          }
+        }
+      }
+    },
+    "activeSet.field.reps.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholungen, Satz %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps, set %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar sayısı, set %lld"
+          }
+        }
+      }
+    },
+    "activeSet.field.weight.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht in %1$@, Satz %2$lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight in %1$@, set %2$lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ağırlık (%1$@), set %2$lld"
+          }
+        }
+      }
+    },
+    "activeSet.hold.getReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mach dich bereit …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get ready …"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırlan …"
+          }
+        }
+      }
+    },
+    "activeSet.hold.go": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GO!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GO!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BAŞLA!"
+          }
+        }
+      }
+    },
+    "activeSet.hold.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los geht's!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here we go!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlıyoruz!"
+          }
+        }
+      }
+    },
+    "activeSet.hold.stopAndSave": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppen & speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop & save"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durdur ve kaydet"
+          }
+        }
+      }
+    },
     "activeSet.rirCapsule.accessibilityHint": {
       "extractionState": "manual",
       "localizations": {
@@ -1355,6 +1631,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "RIR %@"
+          }
+        }
+      }
+    },
+    "activeSet.rirSlider.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIR, Satz %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIR, set %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIR, set %lld"
           }
         }
       }
@@ -35351,6 +35650,29 @@
         }
       }
     },
+    "measurement.healthkit.writeFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die letzte Messung wurde nicht nach Apple Health geschrieben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last measurement was not written to Apple Health."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son ölçüm Apple Health'e yazılamadı."
+          }
+        }
+      }
+    },
     "measurement.hint.broadest": {
       "extractionState": "manual",
       "localizations": {
@@ -57742,6 +58064,305 @@
         }
       }
     },
+    "pr.volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vol"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vol"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hac"
+          }
+        }
+      }
+    },
+    "pr.celebration.estimated": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geschätzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "estimated"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tahmini"
+          }
+        }
+      }
+    },
+    "pr.celebration.moreOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 weiterer Rekord"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 more record"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 rekor daha"
+          }
+        }
+      }
+    },
+    "pr.celebration.moreOther": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld weitere Rekorde"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld more records"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld rekor daha"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.estimated1RM": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer 1RM-Rekord!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New 1RM record!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni 1RM rekoru!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.heaviestWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Maximalgewicht!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New max weight!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni maksimum ağırlık!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.bestSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Bestsatz!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New best set!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni en iyi set!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.maxReps": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Reps-Rekord!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New rep record!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni tekrar rekoru!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.maxHoldSeconds": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Bestzeit!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New best hold!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni en iyi süre!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.longestDistance": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Längste Distanz!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest distance!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En uzun mesafe!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.fastestPace": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Best-Pace!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New best pace!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni en iyi tempo!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.mostRounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Bestrunde!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New round record!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni tur rekoru!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.fastestTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue WOD-Bestzeit!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New WOD best time!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni WOD süre rekoru!"
+          }
+        }
+      }
+    },
     "prHistory.allRecords": {
       "extractionState": "manual",
       "localizations": {
@@ -61592,19 +62213,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neues Ziel: %@ kg"
+            "value": "Neues Ziel: %1$@ %2$@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New target: %@ kg"
+            "value": "New target: %1$@ %2$@"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni hedef: %@ kg"
+            "value": "Yeni hedef: %1$@ %2$@"
           }
         }
       }
@@ -63974,6 +64595,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ile devam — %3$lld setten %2$lld. set bekliyor."
+          }
+        }
+      }
+    },
+    "rest.notification.body.lastSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: letzter Satz geschafft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: last set done."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: son set tamamlandı."
           }
         }
       }
@@ -67401,6 +68045,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deltiq, antrenmanları Apple Health'ten okur – diğer uygulamalardan (örn. Adidas Running, Strava) koşu ve bisiklet verileri, orada göründükten sonra otomatik olarak alınır. Deltiq bu uygulamalarla doğrudan bağlantı kurmaz."
+          }
+        }
+      }
+    },
+    "settings.health.importFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Import aus Apple Health ist fehlgeschlagen. Beim nächsten Start versucht Deltiq es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing from Apple Health failed. Deltiq tries again at the next start."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health'ten içe aktarma başarısız oldu. Deltiq bir sonraki açılışta yeniden dener."
           }
         }
       }
@@ -71964,19 +72631,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld Satz • %2$@ kg Volumen"
+            "value": "%1$lld Satz • %2$@ %3$@ Volumen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld set • %2$@ kg volume"
+            "value": "%1$lld set • %2$@ %3$@ volume"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld set • %2$@ kg hacim"
+            "value": "%1$lld set • %2$@ %3$@ hacim"
           }
         }
       }
@@ -71987,19 +72654,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld Sätze • %2$@ kg Volumen"
+            "value": "%1$lld Sätze • %2$@ %3$@ Volumen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld sets • %2$@ kg volume"
+            "value": "%1$lld sets • %2$@ %3$@ volume"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld set • %2$@ kg hacim"
+            "value": "%1$lld set • %2$@ %3$@ hacim"
           }
         }
       }
@@ -72303,25 +72970,25 @@
         }
       }
     },
-    "summary.hero.unit.volumeKg": {
+    "summary.hero.unit.volume": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg Volumen"
+            "value": "%@ Volumen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg volume"
+            "value": "%@ volume"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg hacim"
+            "value": "%@ hacim"
           }
         }
       }

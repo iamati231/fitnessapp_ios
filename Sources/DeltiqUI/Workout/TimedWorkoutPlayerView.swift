@@ -104,13 +104,6 @@ func finishTimedSession(
 ) -> Bool {
     DeltiqHaptics.timerNotify(.success)
 
-    session.endTime = endTime
-    let activeSeconds = max(0, endTime.timeIntervalSince(session.startTime) - pausedSeconds)
-    session.durationMinutes = max(0, Int(activeSeconds / 60))
-    // P8 Stufe-2: kein erneuter capture-Aufruf — siehe
-    // ActiveWorkoutView.finishWorkout für die Begründung. Gilt für alle vier
-    // Zeitformate (AMRAP/EMOM/Auf Zeit/Circuit), die diese Funktion teilen.
-    session.isCompleted = true
     // Sonst bleibt's beim init-Default 0 - ActiveWorkoutView.finishWorkout()
     // setzt das analog aus der Plan-Uebungsliste (siehe dort), Zeitformat-
     // Tage haben aber nie ExerciseLogs, aus denen es sich sonst herleiten liesse.
@@ -118,7 +111,7 @@ func finishTimedSession(
     // existierenden Live-Objekte), NICHT mehr aus dem ggf. zwischenzeitlich
     // extern veränderten Live-Tag — gleiches Prinzip wie
     // `ActiveWorkoutView.finishWorkout`s `resolvedExercises.count`.
-    session.exerciseCount = {
+    let exerciseCount: Int = {
         guard let day = session.liveDay else { return 0 }
         switch session.contentSnapshotState {
         case .available(let snapshot):
@@ -130,25 +123,30 @@ func finishTimedSession(
         }
     }()
 
-    let detectedPR = PersonalRecordSync.recordTimedFormatPR(for: session, in: modelContext)
-    // README 2.16 (28c): gleiche Tonlage-Kopplung wie ActiveWorkoutView.finishWorkout()
-    // - hier ohne @Query, da finishTimedSession eine freie Funktion ist.
-    let tone = (try? modelContext.fetch(FetchDescriptor<UserBodyProfile>()))?.first?.coachingTone ?? .analytical
-    let celebration = prCelebrationsEnabled
-        ? PRCelebration.make(from: detectedPR.map { [$0] } ?? [], tone: tone)
-        : nil
-
     // TestingBot-Regressionscheck (Block B, Deltiq-Abnahme): dieselbe
     // Luecke wie bei den Live-Fortschritts-Schreibstellen (siehe
     // `completeRound()`-Doku) - ohne explizites Save ueberstehen weder der
     // Abschluss-Zustand noch ein schneller Kill direkt danach einen
-    // echten Kaltstart.
+    // echten Kaltstart. Der gemeinsame Abschluss speichert und nimmt bei
+    // einem Fehler Abschluss und Rekord zurueck (Review TR3-07).
+    // P8 Stufe-2: kein erneuter capture-Aufruf, siehe
+    // ActiveWorkoutView.finishWorkout.
+    let detectedPR: PersonalRecord?
     do {
-        try modelContext.save()
+        detectedPR = try SessionCompletion.completeTimed(
+            session, endingAt: endTime, pausedSeconds: pausedSeconds, exerciseCount: exerciseCount, in: modelContext
+        )
     } catch {
         return false
     }
     WorkoutPauseStore.clear(sessionStart: session.startTime)
+
+    // README 2.16 (28c): gleiche Tonlage-Kopplung wie ActiveWorkoutView.finishWorkout()
+    // - hier ohne @Query, da finishTimedSession eine freie Funktion ist.
+    let tone = (try? modelContext.fetch(FetchDescriptor<UserBodyProfile>()))?.first?.coachingTone ?? .analytical
+    let celebration = prCelebrationsEnabled
+        ? PRCelebration.make(from: detectedPR.map { [$0] } ?? [], tone: tone, texts: .localized)
+        : nil
 
     // pushLive/Celebration sind externe, nicht
     // wiederholbare Seiteneffekte - muessen NACH dem erfolgreichen Save

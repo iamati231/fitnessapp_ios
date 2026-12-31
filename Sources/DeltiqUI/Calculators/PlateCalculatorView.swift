@@ -269,13 +269,15 @@ public struct PlateCalculatorView: View {
         let actualPlates   = Set(inventory.keys)
         if expectedPlates != actualPlates {
             inventory = unit.defaultInventory
-            barWeight = unit == .kg ? 20 : 45
+            barWeight = unit.defaultBar
         }
+        // With kg the initial inventory already matches, so the bar field stayed empty.
+        if barWeight == nil { barWeight = unit.defaultBar }
     }
 
     private func resetForCurrentUnit() {
         targetWeight = nil
-        barWeight = unit == .kg ? 20 : 45
+        barWeight = unit.defaultBar
         inventory = unit.defaultInventory
     }
 

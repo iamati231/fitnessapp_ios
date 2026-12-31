@@ -7,7 +7,7 @@ import DeltiqCore
 /// `PersonalRecordEntry` table. Two flavors:
 ///
 ///   - **`recordPRs(for:in:)`** — incremental, called from
-///     `ActiveWorkoutView.finishWorkout()`. Detects PRs for a single just-
+///     `SessionCompletion`. Detects PRs for a single just-
 ///     completed session against all earlier completed sessions and inserts
 ///     `PersonalRecordEntry` rows.
 ///
@@ -139,9 +139,12 @@ public enum PersonalRecordSync {
     /// every completed session in chronological order. Each session sees only
     /// the sessions BEFORE it as history, matching the live save-hook semantics.
     ///
+    /// `keepingRecordsWithoutSession`: rows without a session (imported records) cannot be detected again. The
+    /// rebuilds that run on their own after an edit keep them; only the button in the record collection wipes all.
+    ///
     /// Returns the number of PR rows produced (useful for a confirmation toast).
     @discardableResult
-    public static func rebuild(in context: ModelContext) -> Int {
+    public static func rebuild(in context: ModelContext, keepingRecordsWithoutSession: Bool = false) -> Int {
         // 1) Pull every REAL completed session (no rest-day-markers), oldest-
         //    first — BEFORE staging any deletion. A `(try? ...) ?? []` here
         //    would turn "fetch failed" into "no history", and the caller's
@@ -157,10 +160,10 @@ public enum PersonalRecordSync {
         // 2) Only now wipe existing PR rows — the sessions needed to rebuild
         //    them are already in hand.
         guard let existing = try? context.fetch(FetchDescriptor<PersonalRecordEntry>()) else { return 0 }
-        for row in existing { context.delete(row) }
+        for row in existing where !(keepingRecordsWithoutSession && row.session == nil) { context.delete(row) }
 
         // 3) Walk chronologically, accumulating history-as-we-go.
-        var historyLifts: [LiftAttempt] = []
+        var history = PRDetector.History()
         // Zeitformat-Sessions (AMRAP/EMOM/Auf Zeit) schreiben
         // nie `ExerciseLog`s, `sessionLifts` ist fuer sie also immer leer -
         // ohne diesen zweiten Akkumulator erkannte ein Rebuild ihre PRs nie
@@ -174,7 +177,7 @@ public enum PersonalRecordSync {
 
         for session in sessions {
             let sessionLifts = liftAttempts(from: session.logs)
-            let prs = PRDetector.detectPRs(sessionLifts: sessionLifts, history: historyLifts)
+            let prs = PRDetector.detectPRs(sessionLifts: sessionLifts, history: history.matching(sessionLifts))
             for record in prs {
                 let entry = PersonalRecordEntry(record: record, session: session)
                 context.insert(entry)
@@ -182,7 +185,7 @@ public enum PersonalRecordSync {
             }
             // Append AFTER detection — the current session shouldn't be its
             // own history (matches the strict-greater-than contract).
-            historyLifts.append(contentsOf: sessionLifts)
+            history.add(sessionLifts)
 
             if let format = session.timeFormatSnapshot, let wodName = session.dayName {
                 let attempt = TimedWorkoutAttempt(
@@ -230,7 +233,8 @@ public enum PersonalRecordSync {
                 distanceKm: log.distanceKm,
                 durationSeconds: log.durationSeconds,
                 // Equipment fuer die PR-Gruppierung pro Modalitaet.
-                cardioEquipment: log.resolvedCardioEquipment
+                cardioEquipment: log.resolvedCardioEquipment,
+                sessionStart: log.session?.startTime
             )
         }
     }
@@ -402,7 +406,8 @@ public enum PersonalRecordSync {
                     distanceKm: log.distanceKm,
                     durationSeconds: log.durationSeconds,
                     // Equipment fuer die PR-Gruppierung pro Modalitaet.
-                    cardioEquipment: log.resolvedCardioEquipment
+                    cardioEquipment: log.resolvedCardioEquipment,
+                    sessionStart: logSession.startTime
                 )
             }
     }

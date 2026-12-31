@@ -149,7 +149,7 @@ struct EnduranceIntervalPlayerView: View {
         guard let km = workDistanceKm else {
             return String(localized: "timedWorkout.enduranceIntervals.openTarget", bundle: .module)
         }
-        let value = km == km.rounded() ? "\(Int(km))" : km.truncated(to: 2).formattedTwoDecimals
+        let value = km.formattedWholeOrTwoDecimals
         return "\(value) " + String(localized: "unit.km.lower", bundle: .module)
     }
 

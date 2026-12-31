@@ -6,6 +6,10 @@ import Foundation
 /// die Berechnung 1:1 auf Windows-CI testen koennen.
 public enum PaceCalculator {
 
+    /// Distanzen ab hier sind Tippfehler. Ohne Grenze speicherte "99999999999999999999", und jede Anzeige mit
+    /// `Int(...)` stuerzte ab (Review TR2-03).
+    public static let maxDistanceKm = 10_000.0
+
     // MARK: - Pace
 
     /// Berechnet die Pace in min/km aus `distanceKm` und `durationSeconds`.
@@ -18,7 +22,7 @@ public enum PaceCalculator {
 
     /// Formatiert eine min/km-Pace als "M:SS /km"-String. Nil → Platzhalter.
     public static func formatPace(_ minutesPerKm: Double?) -> String {
-        guard let minutesPerKm, minutesPerKm.isFinite, minutesPerKm > 0 else {
+        guard let minutesPerKm, minutesPerKm > 0, minutesPerKm < 100_000 else {
             return "—:—— /km"
         }
         let totalSeconds = Int((minutesPerKm * 60.0).rounded())
@@ -31,7 +35,7 @@ public enum PaceCalculator {
     /// abgeschnitten statt gerundet. Die kleine Toleranz faengt Gleitkomma-Reste
     /// ab — 65 min fuer 15 km ergaben sonst 4:19 statt 4:20.
     public static func truncatedClock(_ minutes: Double) -> String {
-        guard minutes.isFinite, minutes > 0 else { return "—:——" }
+        guard minutes > 0, minutes < 100_000 else { return "—:——" }
         let totalSeconds = Int(minutes * 60.0 + 1e-6)
         return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
     }
@@ -119,13 +123,13 @@ public enum PaceCalculator {
     }
 
     /// Parst eine Distanz-Eingabe in km. Komma → Punkt-Normalisierung.
-    /// Returns nil bei <= 0 oder unparsable.
+    /// Returns nil bei unparsable Eingaben, unter einem Meter oder ab `maxDistanceKm`.
     public static func parseDistanceToKm(_ raw: String) -> Double? {
         let normalized = raw.trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: ",", with: ".")
         guard !normalized.isEmpty,
               let km = Double(normalized),
-              km > 0
+              km >= 0.001, km < maxDistanceKm
         else { return nil }
         return km
     }

@@ -31,6 +31,9 @@ public struct LiftAttempt: Sendable, Hashable {
     /// bilden.
     public let cardioEquipment: CardioEquipment
 
+    /// Start of the workout the set belongs to; `PRDetector` sums cardio history per workout with it.
+    public let sessionStart: Date?
+
     public init(
         exerciseName: String,
         exerciseTemplateID: UUID? = nil,
@@ -41,7 +44,8 @@ public struct LiftAttempt: Sendable, Hashable {
         isTimeBased: Bool = false,
         distanceKm: Double? = nil,
         durationSeconds: Int? = nil,
-        cardioEquipment: CardioEquipment = .none
+        cardioEquipment: CardioEquipment = .none,
+        sessionStart: Date? = nil
     ) {
         self.exerciseName = exerciseName
         self.exerciseTemplateID = exerciseTemplateID
@@ -53,6 +57,7 @@ public struct LiftAttempt: Sendable, Hashable {
         self.distanceKm = distanceKm
         self.durationSeconds = durationSeconds
         self.cardioEquipment = cardioEquipment
+        self.sessionStart = sessionStart
     }
 
     /// Weight × reps. The standard "set volume" metric used by `WorkoutAnalytics.bestSet`,

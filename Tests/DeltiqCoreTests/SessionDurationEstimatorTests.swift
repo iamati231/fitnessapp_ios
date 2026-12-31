@@ -171,6 +171,23 @@ final class SessionDurationEstimatorTests: XCTestCase {
         XCTAssertEqual(estimate(wall: 60, [run(20 * 3600)]).minutes, SessionDurationEstimator.maximumMinutes)
     }
 
+    // MARK: - Ende eines spaeter abgeschlossenen Trainings (Review TR3-04)
+
+    func testARecentOpenWorkoutEndsNow() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let start = now.addingTimeInterval(-3600)
+        XCTAssertEqual(SessionDurationEstimator.closingDate(start: start, lastLogged: start.addingTimeInterval(60), now: now), now)
+    }
+
+    func testAForgottenWorkoutEndsWithItsLastSet() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let start = now.addingTimeInterval(-48 * 3600)
+        let lastSet = start.addingTimeInterval(50 * 60)
+        XCTAssertEqual(SessionDurationEstimator.closingDate(start: start, lastLogged: lastSet, now: now), lastSet)
+        XCTAssertEqual(SessionDurationEstimator.closingDate(start: start, lastLogged: nil, now: now), start,
+                       "without a set nothing tells how long it lasted")
+    }
+
     // MARK: - Reparatur bestehender Trainings
 
     func testRepairRaisesAShortStoredDurationToTheLoggedCardioTime() {

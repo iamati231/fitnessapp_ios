@@ -166,12 +166,19 @@ enum HealthWorkoutWriter {
 
     /// Schreibt ein soeben beendetes Training nach Apple Health — gemaess den
     /// Schaltern (Kraft/Cardio), der Klassifikation und der Trainings-
-    /// Berechtigung (die der Service beim Schreiben frisch prueft).
+    /// Berechtigung (die der Service beim Schreiben frisch prueft). Vorher der
+    /// Abgleich mit den in Health sichtbaren Workouts wie beim Export: Die Uhr
+    /// kann dasselbe Training schon eingetragen haben (Review TR3-16).
+    /// Gesperrtes iPhone (ein Intervall-Lauf endet von selbst bei dunklem
+    /// Bildschirm): Lesen geht nicht, Schreiben puffert Health, also wird ohne
+    /// Abgleich geschrieben. Bei anderen Abfragefehlern wird nichts geschrieben;
+    /// ohne Marker holt der Export es nach (ein Doppel ist schwerer zu beheben
+    /// als eine Luecke).
     ///
     /// Best-effort und still, wie bisher: Der Aufrufer (Abschluss-Flow,
-    /// Navigation zur Zusammenfassung) wird nie blockiert. Der Draft wird
-    /// SYNCHRON als Wert gebaut; der `Task` fasst die Session nicht mehr an
-    /// (nur ueber den Start-Zeitpunkt wird sie fuer den Marker neu gesucht).
+    /// Navigation zur Zusammenfassung) wird nie blockiert. Alles aus der Session
+    /// liest `candidate(for:)` SYNCHRON als Wert; der `Task` fasst sie nicht mehr
+    /// an (nur ueber den Start-Zeitpunkt wird sie fuer den Marker neu gesucht).
     ///
     /// Nach BESTAETIGTEM Schreiben (`.written`) bekommt die Session den
     /// Export-Marker: Eine spaeter im Verlauf geaenderte Dauer oder Startzeit
@@ -187,13 +194,28 @@ enum HealthWorkoutWriter {
             enabledCategories: prefs.enabledCategories,
             now: Date()
         )
-        guard case .write(let plan) = decision else { return }
-        let healthDraft = Self.draft(from: plan)
+        guard case .write = decision, let range = HealthWorkoutPlanner.queryRange(for: [snapshot]) else { return }
         let startTime = snapshot.startTime
         pendingLiveExportStartTimes.insert(startTime)
         Task {
             defer { pendingLiveExportStartTimes.remove(startTime) }
-            let outcome = try? await healthKit.saveWorkout(healthDraft)
+            let windows: [HealthWorkoutWindow]
+            do {
+                windows = try await healthKit.fetchWorkoutWindows(from: range.start, to: range.end)
+            } catch HealthKitError.databaseInaccessible {
+                windows = []
+            } catch {
+                return
+            }
+            guard case .write(let plan) = HealthWorkoutPlanner.decide(
+                      snapshot,
+                      enabledCategories: prefs.enabledCategories,
+                      existingWindows: windows.map { (start: $0.startDate, end: $0.endDate) },
+                      ownWindows: windows.filter { $0.isOwnSource }.map { (start: $0.startDate, end: $0.endDate) },
+                      now: Date()
+                  )
+            else { return }
+            let outcome = try? await healthKit.saveWorkout(Self.draft(from: plan))
             guard case .written? = outcome else { return }
             WorkoutHealthExportService.markExported(startTime: startTime, in: context)
             try? context.save()

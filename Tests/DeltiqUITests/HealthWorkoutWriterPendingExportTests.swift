@@ -47,6 +47,19 @@ final class HealthWorkoutWriterPendingExportTests: XCTestCase {
         XCTAssertLessThan(taskRange.upperBound, deferRange.lowerBound)
     }
 
+    /// Review TR3-16: without the windows in Health a workout the watch had already recorded was written a second
+    /// time. A failed read writes nothing; without the marker the export picks the workout up later. A locked
+    /// phone (interval run ending with the screen off) still writes: Health caches writes but refuses reads.
+    func testPushLiveComparesWithHealthBeforeWriting() throws {
+        let code = try UISourceScan.code(of: "Workout/HealthWorkoutWriter.swift")
+        let body = try XCTUnwrap(UISourceScan.functionBody(startingAt: "static func pushLive(", in: code))
+        XCTAssertTrue(body.contains("catch HealthKitError.databaseInaccessible"))
+        let read = try XCTUnwrap(body.range(of: "try await healthKit.fetchWorkoutWindows("))
+        let compare = try XCTUnwrap(body.range(of: "existingWindows:", range: read.upperBound..<body.endIndex))
+        XCTAssertNotNil(body.range(of: "healthKit.saveWorkout(", range: compare.upperBound..<body.endIndex))
+        XCTAssertNil(body.range(of: "healthKit.saveWorkout(", range: body.startIndex..<compare.lowerBound))
+    }
+
     /// `WorkoutHealthExportService.prepare()` must skip a session whose
     /// startTime is still pending a live export, BEFORE building a candidate
     /// for it - otherwise it would plan and write a duplicate.

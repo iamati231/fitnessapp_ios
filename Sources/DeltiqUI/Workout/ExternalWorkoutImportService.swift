@@ -25,7 +25,9 @@ public enum ExternalWorkoutImportService {
     /// (per `healthKitSampleUUID`) und solche, die zeitlich schon mit einer
     /// bestehenden Session ueberlappen (z.B. manuell nacherfasst), und legt
     /// fuer den Rest automatisch eine neue `WorkoutSession` an. Best-effort —
-    /// wirft nie, HealthKit-Fehler landen bereits in `healthKit.lastError`.
+    /// wirft nie, gibt aber `false` zurueck, wenn Health oder der Bestand nicht
+    /// gelesen oder nicht gespeichert werden konnte. Einen Lesefehler in Health
+    /// zeigt die Einstellung ueber `healthKit.workoutImportFailed`.
     /// Audit-Fix (Modul (e)): der abschliessende `context.save()` wird jetzt
     /// abgefangen statt mit `try?` stillschweigend verschluckt zu werden —
     /// ohne das blieben frisch eingefuegte Sessions/Exercises/Logs bei einem
@@ -38,12 +40,29 @@ public enum ExternalWorkoutImportService {
         healthKit: HealthKitController,
         context: ModelContext
     ) async -> Bool {
-        let samples = await healthKit.fetchExternalWorkouts(since: nil)
+        let samples: [ExternalWorkoutSample]
+        do {
+            samples = try await healthKit.fetchExternalWorkouts(since: nil)
+        } catch {
+            print("[ExternalWorkoutImportService] Health nicht lesbar: \(error)")
+            return false
+        }
         guard !samples.isEmpty else { return true }
 
-        let existing = (try? context.fetch(FetchDescriptor<WorkoutSession>(
-            predicate: #Predicate<WorkoutSession> { $0.isCompleted == true && $0.isRestDay == false }
-        ))) ?? []
+        // Scheitert eine Abfrage, ist nicht bekannt, was schon da ist: nichts anlegen, sonst doppelt (Review TR3-12).
+        let existing: [WorkoutSession]
+        let open: [WorkoutSession]
+        do {
+            existing = try context.fetch(FetchDescriptor<WorkoutSession>(
+                predicate: #Predicate<WorkoutSession> { $0.isCompleted == true && $0.isRestDay == false }
+            ))
+            open = try context.fetch(FetchDescriptor<WorkoutSession>(
+                predicate: #Predicate<WorkoutSession> { $0.isCompleted == false && $0.isRestDay == false }
+            ))
+        } catch {
+            print("[ExternalWorkoutImportService] Bestand nicht lesbar, Import abgebrochen: \(error)")
+            return false
+        }
 
         // Geloeschte gelten als bekannt, sonst kaemen sie bei jedem Start wieder (Review TR3-02).
         let deletedIDs = DeletedHealthWorkouts.all()
@@ -64,9 +83,6 @@ public enum ExternalWorkoutImportService {
         var existingWindows = existing.map { (start: $0.startTime, end: $0.endTime) }
         // Auch offene Einheiten zaehlen (Review TR3-03). Uebersprungenes kommt beim naechsten Lauf wieder zur Pruefung,
         // wird also importiert, falls die offene Einheit verworfen wird.
-        let open = (try? context.fetch(FetchDescriptor<WorkoutSession>(
-            predicate: #Predicate<WorkoutSession> { $0.isCompleted == false && $0.isRestDay == false }
-        ))) ?? []
         let now = Date()
         existingWindows += open.map { ExternalWorkoutDedup.openSessionWindow(start: $0.startTime, now: now) }
         // Auch die zweite Kopie eines geloeschten Laufs (andere App, andere Kennung) nicht neu anlegen.

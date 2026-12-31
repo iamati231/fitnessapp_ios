@@ -149,6 +149,21 @@ final class PaceCalculatorTests: XCTestCase {
         XCTAssertEqual(PaceCalculator.parseDistanceToKm("10"), 10.0)
     }
 
+    /// Review TR2-03: an absurd distance crashed the set row on every reopen (`Int(distance)`).
+    func testParseDistanceRejectsImplausiblyLargeValues() {
+        XCTAssertNil(PaceCalculator.parseDistanceToKm("99999999999999999999"))
+        XCTAssertNil(PaceCalculator.parseDistanceToKm("10000"))
+        XCTAssertNil(PaceCalculator.parseDistanceToKm("inf"))
+        XCTAssertEqual(PaceCalculator.parseDistanceToKm("9999"), 9999)
+        XCTAssertNil(PaceCalculator.parseDistanceToKm("0.0000001"), "under a metre the pace is no number")
+    }
+
+    /// Already stored or imported values must not crash the pace texts either.
+    func testAbsurdPacesShowThePlaceholder() {
+        XCTAssertEqual(PaceCalculator.formatPace(1e300), "—:—— /km")
+        XCTAssertEqual(PaceCalculator.truncatedClock(1e300), "—:——")
+    }
+
     func testParseDistanceInvalidReturnsNil() {
         XCTAssertNil(PaceCalculator.parseDistanceToKm(""))
         XCTAssertNil(PaceCalculator.parseDistanceToKm("0"))

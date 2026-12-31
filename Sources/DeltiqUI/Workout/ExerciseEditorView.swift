@@ -79,8 +79,10 @@ public struct ExerciseEditorView: View {
     private var suggestedWeightBinding: Binding<Double?> {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
         return Binding(
-            get: { exercise.suggestedWeight.map(unit.fromKg) },
-            set: { exercise.suggestedWeight = $0.map(unit.toKg) }
+            get: { exercise.suggestedWeight.map(unit.fromKgForInput) },
+            set: { value in
+                exercise.suggestedWeight = value.map { unit.toKgFromInput($0, keeping: exercise.suggestedWeight) }
+            }
         )
     }
 

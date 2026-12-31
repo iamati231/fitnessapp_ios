@@ -49,12 +49,14 @@ final class ExerciseCardAddSetUpperBoundTests: XCTestCase {
         }
         let body = cleaned[funcStart.upperBound..<funcEnd.lowerBound]
 
-        XCTAssertTrue(body.contains("guard exercise.sets < 20 else { return }"),
-                      "addSet() must refuse to increment exercise.sets once it reaches the editor's 20-cap")
+        // Die Karte zaehlt vom Stand des Trainings (`content.sets`); der Plan bleibt ebenfalls im Editor-Rahmen.
+        XCTAssertTrue(body.contains("guard content.sets < 20 else { return }"),
+                      "addSet() must refuse to add a set once the session reaches the editor's 20-cap")
+        XCTAssertTrue(body.contains("exercise.sets = min(20, exercise.sets + 1)"))
 
         // Guard must run BEFORE the increment, otherwise sets can still reach 21.
-        guard let guardRange = body.range(of: "guard exercise.sets < 20 else { return }"),
-              let incrementRange = body.range(of: "exercise.sets += 1") else {
+        guard let guardRange = body.range(of: "guard content.sets < 20 else { return }"),
+              let incrementRange = body.range(of: "content.sets + 1") else {
             return XCTFail("expected both the guard and the increment in addSet()")
         }
         XCTAssertTrue(guardRange.upperBound < incrementRange.lowerBound,

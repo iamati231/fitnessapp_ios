@@ -84,7 +84,8 @@ final class WorkoutSummarySetRowLiveModelCrashTests: XCTestCase {
         let text = try source
         // editRow's TextField/Stepper bindings must still write through the
         // live model - only the display-only paths were snapshotted.
-        XCTAssertTrue(text.contains("value: $log.weight") || text.contains("$log.weight"),
+        // The weight goes through the unit of the settings (Review TR3-09), still live on the model.
+        XCTAssertTrue(text.contains("set: { log.weight = weightUnit.toKgFromInput($0, keeping: log.weight) }"),
                       "editRow must keep a live two-way binding to log.weight for its TextField")
         XCTAssertTrue(text.contains("$log.reps"),
                       "editRow must keep a live two-way binding to log.reps for its TextField")

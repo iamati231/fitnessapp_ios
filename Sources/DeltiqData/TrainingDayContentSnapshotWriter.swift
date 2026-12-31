@@ -236,9 +236,12 @@ public enum TrainingDayContentSnapshotWriter {
     /// Gibt `false` zurück und ändert NICHTS, wenn `session.isCompleted`,
     /// kein Snapshot existiert (`.notCaptured`/`.unreadable`) oder keine
     /// passende Eintrags-Identität gefunden wird.
+    /// `sets` ist die neue Satzzahl DIESES Trainings, falls sie von `exercise.sets`
+    /// (Plan) abweicht: `ExerciseCard` zaehlt vom eingefrorenen Stand aus.
     @discardableResult
     public static func recordSetCountChange(
         for exercise: Exercise,
+        sets: Int? = nil,
         in session: WorkoutSession,
         context: ModelContext
     ) -> Bool {
@@ -260,7 +263,7 @@ public enum TrainingDayContentSnapshotWriter {
             isCardio: entry.isCardio,
             isTimeBased: entry.isTimeBased,
             cardioEquipment: entry.cardioEquipment,
-            sets: exercise.sets,
+            sets: sets ?? exercise.sets,
             repsMin: entry.repsMin,
             repsMax: entry.repsMax,
             restSeconds: entry.restSeconds,

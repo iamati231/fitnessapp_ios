@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
+import SwiftData
 import DeltiqCore
 import DeltiqData
 #if canImport(UIKit)
@@ -87,6 +88,9 @@ struct SetRow: View {
     /// Uebung `.isCardio == true` ist; ansonsten bleiben die Felder leer.
     @State private var cardioDistanceText: String = ""
     @State private var cardioDurationText: String = ""
+
+    /// Was `initializeOnce` ohne Entwurf gezeigt haette: nur was davon abweicht, ist getippt.
+    @State private var prefilled: SetDrafts<PersistentIdentifier>.Values?
 
     @State private var holdState: HoldState = .idle
     @State private var holdTimer: Timer?
@@ -220,6 +224,7 @@ struct SetRow: View {
         if content.isCardio {
             cardioSetRow
                 .onAppear { initializeOnce() }
+                .onChange(of: typedValues) { _, values in rememberDraft(values) }
         } else if content.isTimeBased {
             timeBasedSetView
                 .onAppear { initializeOnce() }
@@ -243,6 +248,7 @@ struct SetRow: View {
         } else {
             compactSetRow
                 .onAppear { initializeOnce() }
+                .onChange(of: typedValues) { _, values in rememberDraft(values) }
         }
     }
 
@@ -623,6 +629,10 @@ struct SetRow: View {
                     weight = 0
                 }
             }
+            .accessibilityLabel(Text(String(
+                format: String(localized: "activeSet.field.weight.a11y", bundle: .module),
+                weightUnitRaw == "lbs" ? "lbs" : "kg", setIndex + 1
+            )))
     }
 
     /// `weight` bleibt die kanonische kg-Groesse (Cap/History/Logging oben
@@ -632,8 +642,8 @@ struct SetRow: View {
     private var displayWeightBinding: Binding<Double?> {
         let unit = WeightUnit(rawSetting: weightUnitRaw)
         return Binding(
-            get: { weight.map(unit.fromKg) },
-            set: { weight = $0.map(unit.toKg) }
+            get: { weight.map(unit.fromKgForInput) },
+            set: { value in weight = value.map { unit.toKgFromInput($0, keeping: weight) } }
         )
     }
 
@@ -670,6 +680,7 @@ struct SetRow: View {
                     reps = 0
                 }
             }
+            .accessibilityLabel(fieldLabel("activeSet.field.reps.a11y"))
     }
 
     /// Geteilte Log-Aktion fuer Checkmark-Tap UND die Rechts-Wisch-Geste
@@ -700,18 +711,28 @@ struct SetRow: View {
 
     private var checkmarkButton: some View {
         Button {
-            performCheckmarkLog()
-            // Bei isCompleted handled der Row-onTapGesture das Revert.
+            // Der Knopf schluckt den Tipp, das `onTapGesture` der Zeile sieht ihn nicht: das Zurueckholen
+            // eines erledigten Satzes gehoert deshalb auch hierher.
+            if isCompleted {
+                // Der zweite Tipp eines schnellen Doppeltipps loeschte sonst den eben gespeicherten Satz.
+                if let log = existingLog, Date().timeIntervalSince(log.date) < 0.6 { return }
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    rirExpanded = false
+                    onUnlog()
+                }
+            } else {
+                performCheckmarkLog()
+            }
         } label: {
             Image(systemName: isCompleted ? "checkmark.circle.fill" : "checkmark.circle")
                 .font(.system(size: checkmarkIconSize))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(checkmarkColor)
                 .scaleEffect((isCompleted && !reduceMotion) ? 1.06 : 1.0)
-                .accessibilityLabel(isCompleted ? "Satz fertig" : "Satz speichern")
-                .accessibilityHint(isCompleted
-                    ? "Doppeltippe, um den Satz zur Bearbeitung zurueckzuholen"
-                    : "Doppeltippe, um den Satz zu speichern")
+                .accessibilityLabel(Text(isCompleted ? "activeSet.checkmark.done" : "activeSet.checkmark.save",
+                                         bundle: .module))
+                .accessibilityHint(Text(isCompleted ? "activeSet.checkmark.undoHint" : "activeSet.checkmark.saveHint",
+                                        bundle: .module))
         }
         .buttonStyle(.plain)
         .disabled(!canLog && !isCompleted)
@@ -810,6 +831,8 @@ struct SetRow: View {
             )
             .tint(Color.deltiqOrange)
             .frame(minHeight: 24)
+            .accessibilityLabel(fieldLabel("activeSet.rirSlider.a11y"))
+            .accessibilityValue(Text(rir.formattedRIR))
             .background(alignment: .center) {
                 HStack(spacing: 0) {
                     ForEach(0..<11) { index in
@@ -912,7 +935,8 @@ struct SetRow: View {
                 Button {
                     withAnimation { onUnlog() }
                 } label: {
-                    Label("Korrigieren", systemImage: "arrow.uturn.backward.circle")
+                    Label(String(localized: "activeSet.correct", bundle: .module),
+                          systemImage: "arrow.uturn.backward.circle")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -992,13 +1016,13 @@ struct SetRow: View {
             // UX-203: Mono-Digits, damit der 3/2/1-Countdown visuell stabil
             // bleibt (Proportional-Glyphen liessen die Zahl pro Sekunde
             // leicht "wackeln", weil die Glyph-Breite je Ziffer variiert).
-            Text(secondsLeft == 0 ? "GO!" : "\(secondsLeft)")
+            Text(secondsLeft == 0 ? String(localized: "activeSet.hold.go", bundle: .module) : "\(secondsLeft)")
                 .font(.system(size: 80, weight: .black, design: .rounded).monospacedDigit())
                 .foregroundStyle(Color.deltiqOrange)
                 .frame(maxWidth: .infinity)
                 .contentTransition(.numericText())
                 .animation(.easeOut(duration: 0.2), value: secondsLeft)
-            Text(secondsLeft == 0 ? "Los geht's!" : "Mach dich bereit ...")
+            Text(secondsLeft == 0 ? "activeSet.hold.start" : "activeSet.hold.getReady", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -1045,7 +1069,7 @@ struct SetRow: View {
                 HStack {
                     Spacer()
                     Image(systemName: "stop.fill")
-                    Text(reached ? "Satz speichern" : "Stoppen & speichern")
+                    Text(reached ? "activeSet.checkmark.save" : "activeSet.hold.stopAndSave", bundle: .module)
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                 }
@@ -1303,68 +1327,62 @@ struct SetRow: View {
         guard !didInit else { return }
         didInit = true
 
-        // Wenn die Row als bereits-geloggt erscheint (z.B. nach Re-Render),
-        // dann nehme die Werte aus dem existingLog statt vom previousLog.
-        // Damit zeigen die TextFields nach Tap auf "Unlog" die richtigen
-        // Werte des gerade entfernten Logs an.
+        // Welche Quelle gewinnt, steht in `SetSlots.prefill`. Eine erledigte Zeile liest ihren eigenen Eintrag, damit
+        // die Felder nach dem Zurueckholen die eben entfernten Werte zeigen; ein dynamisch hinzugefuegter Satz erbt
+        // vom Satz darueber (DEL-157).
+        let values = SetSlots.prefill(
+            existing: existingLog.map { prefillEntry($0) },
+            above: seedLog.map { prefillEntry($0) },
+            previous: previousLog.map { prefillEntry($0) },
+            planned: exercise.suggestedWeight,
+            repsMin: content.repsMin,
+            repsMax: content.repsMax,
+            targetRir: content.targetRir,
+            deloadRestoredAt: exercise.deloadRestoredAt
+        )
+        var shown = SetDrafts<PersistentIdentifier>.Values(weight: values.weight, reps: values.reps, rir: values.rir,
+                                                           distanceText: "", durationText: "")
+        // DEL-058: Cardio-Felder fuellt nur der eigene Eintrag. Sonst bleiben sie leer, der Placeholder zeigt die
+        // letzten Werte als Hint - ein Pre-Fill muesste vor dem Tippen geloescht werden.
         if let log = existingLog {
-            weight = log.weight > 0 ? log.weight : exercise.suggestedWeight
-            reps = log.reps
-            rir = log.rir
             if let d = log.distanceKm, d > 0 {
-                cardioDistanceText = d == d.rounded()
-                    ? "\(Int(d))" : d.truncated(to: 2).formattedTwoDecimals
+                shown.distanceText = d.formattedWholeOrTwoDecimals
             }
             if let s = log.durationSeconds, s > 0 {
-                cardioDurationText = PaceCalculator.formatDuration(s)
+                shown.durationText = PaceCalculator.formatDuration(s)
             }
-        } else if let seedLog {
-            // Dynamisch hinzugefuegter Satz ohne eigene Historie —
-            // erbt Gewicht/Reps/RIR vom Satz direkt darueber in DIESER
-            // Session, sodass der User nicht von 0 anfangen muss.
-            //
-            // Geprueft VOR previousLog (Audit-Fix Modul 19): seedLog ist die
-            // spezifischere, aktuellere Quelle (derselbe Trainingstag, Satz
-            // direkt darueber) gegenueber einem previousLog-Zufallstreffer auf
-            // denselben rohen Index aus irgendeiner frueheren Session — sonst
-            // greift DEL-157s Vererbung nie, sobald fuer denselben Index
-            // irgendwann einmal ein historischer Log existiert.
-            weight = seedLog.weight > 0 ? seedLog.weight : exercise.suggestedWeight
-            reps = seedLog.reps
-            rir = seedLog.rir
-        } else if let previousLog {
-            // Das GEPLANTE Gewicht gewinnt, wenn es NIEDRIGER ist als
-            // das letzte geloggte.
-            //
-            // Bewusst NUR nach unten: `suggestedWeight` liegt im Normalfall
-            // durch die Progression HOEHER als der letzte Log, und dort soll
-            // weiterhin der zuletzt tatsaechlich gehobene Wert vorstehen (der
-            // Nutzer entscheidet selbst, ob er heute zulegt). Ein niedrigerer
-            // Plan-Wert ist dagegen immer eine Absicht — Absenz-Deload,
-            // Overreaching-Deload oder eine manuelle Korrektur nach unten.
-            // Ausnahme: ein Satz aus der Zeit vor dem Deload-Ende drueckt den
-            // zurueckgestellten Plan-Wert nicht.
-            weight = SetWeightPrefill.weight(
-                planned: exercise.suggestedWeight,
-                lastWeight: previousLog.weight,
-                lastLoggedAt: previousLog.date,
-                lastSessionStartedAt: previousLog.session?.startTime,
-                deloadRestoredAt: exercise.deloadRestoredAt
-            )
-            reps = previousLog.reps
-            rir = previousLog.rir
-            // DEL-058 Cardio init aus previousLog — Felder bleiben leer, der
-            // Placeholder zeigt die letzten Werte als Hint. Kein Pre-Fill
-            // wuerde den User zwingen, das Feld zu loeschen, BEVOR er heute
-            // tippt — bei Lauf-Logs nicht erwuenscht.
-        } else {
-            weight = exercise.suggestedWeight
-            reps = midpoint(content.repsMin, content.repsMax)
-            rir = content.targetRir
         }
+        prefilled = shown
+
+        // Getippte, noch nicht abgehakte Werte gehen der Vorbelegung vor.
+        if existingLog == nil,
+           let draft = SetDraftStore.drafts.values(session: session.persistentModelID,
+                                                   exercise: exercise.persistentModelID, set: setIndex) {
+            shown = draft
+        }
+        weight = shown.weight
+        reps = shown.reps
+        rir = shown.rir
+        cardioDistanceText = shown.distanceText
+        cardioDurationText = shown.durationText
     }
 
-    private func midpoint(_ a: Int, _ b: Int) -> Int { (a + b) / 2 }
+    private var typedValues: SetDrafts<PersistentIdentifier>.Values {
+        SetDrafts<PersistentIdentifier>.Values(weight: weight, reps: reps, rir: rir,
+                                               distanceText: cardioDistanceText, durationText: cardioDurationText)
+    }
+
+    /// Nur was von der Vorbelegung abweicht, ist ein Entwurf: sonst hielte die Zeile einen alten Vorschlag fest.
+    private func rememberDraft(_ values: SetDrafts<PersistentIdentifier>.Values) {
+        guard let prefilled, !isCompleted else { return }
+        SetDraftStore.drafts.keep(values == prefilled ? nil : values, session: session.persistentModelID,
+                                  exercise: exercise.persistentModelID, set: setIndex)
+    }
+
+    private func prefillEntry(_ log: ExerciseLog) -> SetSlots.Logged {
+        SetSlots.Logged(weight: log.weight, reps: log.reps, rir: log.rir, date: log.date,
+                        sessionStartedAt: log.session?.startTime)
+    }
 
     /// DEL-045-Update: Bodyweight-Fix. Strength: speicherbar sobald reps > 0
     /// (Gewicht optional, leer = 0).
@@ -1403,8 +1421,10 @@ struct SetRow: View {
             )
         } else {
             // Strength (oder Time-Based hold, das ueber stopHoldAndLog laeuft).
-            let w = content.isTimeBased ? 0.0 : (weight ?? 0)
-            values = LoggedSetValues(weight: w, reps: reps, rir: rir)
+            // Dieselben Grenzen wie in den `.onChange` der Felder: beim Abhaken mit offener Tastatur liegt der
+            // getippte Wert womoeglich erst jetzt vor, bevor `.onChange` gelaufen ist.
+            let w = content.isTimeBased ? 0.0 : min(max(weight ?? 0, 0), PlateCalculator.maxTargetKg)
+            values = LoggedSetValues(weight: w, reps: min(reps, Self.maxPlausibleReps), rir: rir)
         }
         onLogged(values)
     }
@@ -1505,6 +1525,7 @@ struct SetRow: View {
                 .multilineTextAlignment(.center)
                 .disabled(isCompleted)
                 .opacity(isCompleted ? 0.6 : 1.0)
+                .accessibilityLabel(fieldLabel("activeSet.field.distance.a11y"))
             Text(String(localized: "unit.km.upper", bundle: .module))
                 .deltiqLabel()
                 .frame(width: 22, alignment: .leading)
@@ -1526,6 +1547,12 @@ struct SetRow: View {
             .multilineTextAlignment(.center)
             .disabled(isCompleted)
             .opacity(isCompleted ? 0.6 : 1.0)
+            .accessibilityLabel(fieldLabel("activeSet.field.duration.a11y"))
+    }
+
+    /// Name eines Satzfelds fuer VoiceOver: was es ist und welcher Satz. Ohne ihn liest es nur "BW", "-" oder "0.0".
+    private func fieldLabel(_ key: String.LocalizationValue) -> Text {
+        Text(String(format: String(localized: key, bundle: .module), setIndex + 1))
     }
 
     /// Live-Pace-Anzeige in Neon-Orange. Recomputed pro Tastenanschlag
@@ -1602,10 +1629,7 @@ struct SetRow: View {
     private func cardioBitsString(distance: Double?, duration: Int?) -> String {
         var parts: [String] = []
         if let distance, distance > 0 {
-            let dStr = distance == distance.rounded()
-                ? "\(Int(distance))"
-                : distance.truncated(to: 2).formattedTwoDecimals
-            parts.append("\(dStr) km")
+            parts.append("\(distance.formattedWholeOrTwoDecimals) km")
         }
         if let duration, duration > 0 {
             parts.append(PaceCalculator.formatDuration(duration))
@@ -1781,8 +1805,17 @@ private struct PlatePopoverContent: View {
         let parts = plates
             .sorted { $0.weight > $1.weight }
             .map { p in "\(p.count)× \(p.weight.formattedWholeOrTwoDecimals)" }
-        return "Pro Seite: " + parts.joined(separator: " · ") + " \(unit.rawValue)"
+        return String(localized: "calc.plate.perSide", bundle: .module) + ": " + parts.joined(separator: " · ")
+            + " \(unit.rawValue)"
     }
+}
+
+// MARK: - Entwuerfe
+
+/// Getippte, noch nicht abgehakte Werte aller Satzzeilen (`SetDrafts`).
+@MainActor
+enum SetDraftStore {
+    static var drafts = SetDrafts<PersistentIdentifier>()
 }
 
 // MARK: - DEL-058 LoggedSetValues

@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// Persisted personal-record event — written from `ActiveWorkoutView.finishWorkout()`
+/// Persisted personal-record event — written from `SessionCompletion`
 /// whenever `PRDetector` reports a new record. The Trophy Room (`PRHistoryView`)
 /// queries this table directly so it never has to re-walk the entire log history.
 ///
@@ -98,6 +98,23 @@ public final class PersonalRecordEntry {
     /// should treat unknown kinds as "skip this row" rather than crashing.
     public var kind: PersonalRecord.Kind? {
         PersonalRecord.Kind(rawValue: kindRaw)
+    }
+
+    /// The value behind this row, for the record badges of the workout summary. `nil` for a kind this build does not
+    /// know.
+    public var record: PersonalRecord? {
+        guard let kind else { return nil }
+        return PersonalRecord(
+            kind: kind,
+            exerciseName: exerciseName,
+            exerciseTemplateID: exerciseTemplateID,
+            weightKg: weightKg,
+            reps: reps,
+            previousValue: previousValue,
+            newValue: value,
+            achievedAt: date,
+            cardioEquipment: cardioEquipment
+        )
     }
 
     /// Convenience constructor from a value-type `PersonalRecord` produced by

@@ -59,15 +59,15 @@ final class TimedWorkoutPlayerSideEffectOrderingTests: XCTestCase {
                       "the PR celebration notification must only be scheduled AFTER the catch block - otherwise a retry after a failed save fires it twice")
     }
 
-    /// `detectedPR`/`celebration` muessen weiterhin VOR dem Save berechnet werden -
-    /// `recordTimedFormatPR` mutiert den modelContext und muss Teil desselben Save sein.
+    /// Der Rekord gehoert weiter in dieselbe Transaktion: `completeTimed` (DeltiqData) legt ihn vor seinem Save an und
+    /// nimmt ihn bei einem Fehler zurueck (Review TR3-07).
     func testPRDetectionStillHappensBeforeSave() throws {
         let cleaned = Self.stripLineComments(try source)
         guard let funcStart = cleaned.range(of: "func finishTimedSession(") else {
             return XCTFail("finishTimedSession not found")
         }
-        guard let detect = cleaned.range(of: "PersonalRecordSync.recordTimedFormatPR(", range: funcStart.upperBound..<cleaned.endIndex) else {
-            return XCTFail("PersonalRecordSync.recordTimedFormatPR(...) not found")
+        guard let detect = cleaned.range(of: "SessionCompletion.completeTimed(", range: funcStart.upperBound..<cleaned.endIndex) else {
+            return XCTFail("SessionCompletion.completeTimed(...) not found")
         }
         guard let catchReturn = cleaned.range(of: "} catch {\n        return false\n    }", range: funcStart.upperBound..<cleaned.endIndex) else {
             return XCTFail("finishTimedSession must catch a failed save and return false")

@@ -40,7 +40,9 @@ public enum PlateCalculator {
 
     /// Greedy with per-plate cap. Iterates plates heaviest-first; for each plate,
     /// takes `min(needed, cap)`. The leftover spills into smaller plates so the
-    /// breakdown stays loadable with the user's actual inventory.
+    /// breakdown stays loadable with the user's actual inventory. If the greedy stack
+    /// misses the target and another combination gets closer, that one is returned
+    /// (25 + 20 + 20 kg stock, 40 kg per side: 2x20 instead of only the 25).
     ///
     /// `plates` MUST be sorted heaviest-first.
     /// `inventory[plate]` missing -> treated as `Int.max` (unlimited).
@@ -60,14 +62,57 @@ public enum PlateCalculator {
             if remaining < 0.01 { break }
             let cap = inventory[plate] ?? .max
             if cap <= 0 { continue }
-            let needed = Int(remaining / plate)
+            // Tolerance for values that came through a kg/lbs round trip (49.999999999999986 is 50).
+            let needed = Int((remaining + 1e-6) / plate)
             let count = min(needed, cap)
             if count > 0 {
                 result.append(PlateConfig(weight: plate, count: count))
                 remaining -= Double(count) * plate
             }
         }
-        return result
+        guard remaining >= 0.01 else { return result }
+        let closest = closestStack(perSide: perSide, plates: plates, inventory: inventory)
+        return load(closest) > load(result) + 0.001 ? closest : result
+    }
+
+    private static func load(_ stack: [PlateConfig]) -> Double {
+        stack.reduce(0) { $0 + Double($1.count) * $1.weight }
+    }
+
+    /// The largest load per side that is still `<= perSide`, using as many heavy plates as that load allows.
+    private static func closestStack(perSide: Double, plates: [Double], inventory: [Double: Int]) -> [PlateConfig] {
+        let usable = plates.filter { $0 > 0 && (inventory[$0] ?? .max) > 0 }
+        // Count in whole multiples of the common plate step (in hundredths), so the sums are exact.
+        var sizes = usable.map { Int(($0 * 100).rounded()) }
+        let step = sizes.reduce(0, greatestCommonDivisor)
+        guard step > 0 else { return [] }
+        sizes = sizes.map { $0 / step }
+        let goal = Int(perSide * 100 + 1e-4) / step
+        let caps = usable.map { inventory[$0] ?? .max }
+
+        // reachable[i][sum]: the plates from index i on can make exactly `sum`.
+        var reachable = [[Bool]](repeating: [Bool](repeating: false, count: goal + 1), count: usable.count + 1)
+        reachable[usable.count][0] = true
+        for index in stride(from: usable.count - 1, through: 0, by: -1) {
+            for sum in 0...goal {
+                let most = min(caps[index], sum / sizes[index])
+                reachable[index][sum] = (0...most).contains { reachable[index + 1][sum - $0 * sizes[index]] }
+            }
+        }
+
+        guard var rest = (0...goal).last(where: { reachable[0][$0] }) else { return [] }
+        var stack: [PlateConfig] = []
+        for index in usable.indices {
+            let most = min(caps[index], rest / sizes[index])
+            let count = (0...most).reversed().first { reachable[index + 1][rest - $0 * sizes[index]] } ?? 0
+            if count > 0 { stack.append(PlateConfig(weight: usable[index], count: count)) }
+            rest -= count * sizes[index]
+        }
+        return stack
+    }
+
+    private static func greatestCommonDivisor(_ a: Int, _ b: Int) -> Int {
+        b == 0 ? a : greatestCommonDivisor(b, a % b)
     }
 
     // MARK: Convenience
