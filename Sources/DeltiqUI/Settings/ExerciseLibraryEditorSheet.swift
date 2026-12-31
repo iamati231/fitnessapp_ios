@@ -487,6 +487,17 @@ struct ExerciseLibraryEditorSheet: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                } else if existing?.isCustom == true, let link = youtubeURL, let url = URL(string: link) {
+                    Button { openURL(url) } label: {
+                        Label {
+                            Text("customExercise.media.openYouTube", bundle: .module)
+                        } icon: {
+                            Image(systemName: "play.rectangle.fill")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Color.deltiqOrange)
+                    .padding(.vertical, 8)
                 } else if existing?.isCustom != true {
                     Button { showGifSheet = true } label: {
                         ExerciseGifView(exerciseName: existing?.name ?? trimmedName, displayName: titleText)

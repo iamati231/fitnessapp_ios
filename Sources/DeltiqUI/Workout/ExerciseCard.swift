@@ -48,6 +48,10 @@ struct ExerciseCard: View {
     var onReplace: (() -> Void)? = nil
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.openURL) private var openURL
+
+    /// Video-Link der eigenen Vorlage, falls hinterlegt (`loadYouTubeLink`).
+    @State private var youTubeLink: URL?
 
     /// Wird bei einem Satz-DELETE neu gewuerfelt. Fliesst in die
     /// `.id()` jeder SetRow ein, sodass nach dem Reindexen alle Rows frisch
@@ -365,6 +369,16 @@ struct ExerciseCard: View {
         .sheet(isPresented: $showingGifSheet) {
             ExerciseGifSheet(exerciseName: exercise.name, displayName: exercise.displayName)
         }
+        .task(id: exercise.exerciseTemplateID) { loadYouTubeLink() }
+    }
+
+    /// Nur eigene Vorlagen tragen einen Link.
+    private func loadYouTubeLink() {
+        youTubeLink = nil
+        guard let templateID = exercise.exerciseTemplateID else { return }
+        let descriptor = FetchDescriptor<ExerciseTemplate>(predicate: #Predicate { $0.id == templateID })
+        let link = (try? modelContext.fetch(descriptor))?.first?.customYouTubeURL
+        youTubeLink = link.flatMap { URL(string: $0) }
     }
 
     /// Kleiner Play-Button statt des frueheren Inline-GIFs (siehe
@@ -373,7 +387,18 @@ struct ExerciseCard: View {
     /// Platzhalter-Icon fuer eine nicht vorhandene Ressource.
     @ViewBuilder
     private var gifButton: some View {
-        if hasGif {
+        if let youTubeLink {
+            Button {
+                openURL(youTubeLink)
+            } label: {
+                Image(systemName: "play.rectangle.fill")
+                    .font(.title3)
+                    .foregroundStyle(Color.deltiqOrange)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text("customExercise.media.openYouTube", bundle: .module))
+        } else if hasGif {
             Button {
                 showingGifSheet = true
             } label: {
