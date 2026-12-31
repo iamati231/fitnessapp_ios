@@ -90,14 +90,36 @@ final class MeasurementPersistenceTests: XCTestCase {
         "fatFreeMassKg", "ffmi", "normalizedFfmi", "bmr",
     ]
 
+    /// Die Felder, die `BodyMeasurement.applyEdit` beschreibt, aus dessen Quelltext gelesen: so faellt ein neu
+    /// dazugekommenes Feld ohne Schnappschuss auf.
+    private func fieldsAssignedByApplyEdit() throws -> Set<String> {
+        let source = try readSource("Sources/DeltiqData/BodyMeasurement.swift")
+        guard let signature = source.range(of: "public func applyEdit("),
+              let bodyStart = source.range(of: ") {", range: signature.upperBound..<source.endIndex),
+              let bodyEnd = source.range(of: "\n    }", range: bodyStart.upperBound..<source.endIndex)
+        else { return [] }
+        let names = source[bodyStart.upperBound..<bodyEnd.lowerBound].split(separator: "\n").compactMap { rawLine -> String? in
+            var line = rawLine.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("self.") { line.removeFirst("self.".count) }
+            guard let equals = line.range(of: " = ") else { return nil }
+            // `let x = ...` faellt hier heraus, weil vor dem `=` dann mehr als ein Wort steht.
+            let name = String(line[..<equals.lowerBound])
+            return name.allSatisfy { $0.isLetter || $0.isNumber } ? name : nil
+        }
+        return Set(names)
+    }
+
     func testFailedSaveSnapshotsAndRestoresAllTwentyMutatedMeasurementFields() throws {
         let source = try measurementViewSource
         guard let editBranchStart = source.range(of: "if let existing = editingMeasurement {") else {
             return XCTFail("the editingMeasurement branch was not found at the expected signature")
         }
-        guard let mutationStart = source.range(of: "let hasFullCircumferences", range: editBranchStart.upperBound..<source.endIndex) else {
+        guard let mutationStart = source.range(of: "existing.applyEdit(", range: editBranchStart.upperBound..<source.endIndex) else {
             return XCTFail("the mutation block was not found where expected")
         }
+        let mutated = try fieldsAssignedByApplyEdit()
+        XCTAssertGreaterThanOrEqual(mutated.count, 20, "BodyMeasurement.applyEdit was not read correctly")
+        XCTAssertEqual(mutated.subtracting(Self.rollbackFields), [], "applyEdit writes a field that save(profile:) does not restore")
         guard let catchStart = source.range(of: "} catch {", range: editBranchStart.upperBound..<source.endIndex) else {
             return XCTFail("the edit branch's catch block was not found")
         }
