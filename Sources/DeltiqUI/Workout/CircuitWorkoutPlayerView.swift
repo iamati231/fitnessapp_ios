@@ -769,6 +769,8 @@ struct CircuitPlayerView: View {
     }
 
     private func endRest() {
+        // Review TR1-06: eine laengst abgelaufene Pause (spaete Rueckkehr) endet still.
+        let signalDue = restEndDate.map { PlayerTiming.isSignalDue(end: $0) } ?? true
         restEndDate = nil
         session.circuitRestEndDate = nil
         // Fehler sichtbar machen, Pausen-Ende selbst NICHT
@@ -778,9 +780,11 @@ struct CircuitPlayerView: View {
         } catch {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         }
-        DeltiqHaptics.timerNotify(.success)
-        if timerSoundEnabled {
-            TimerSoundPlayer.shared.playLong()
+        if signalDue {
+            DeltiqHaptics.timerNotify(.success)
+            if timerSoundEnabled {
+                TimerSoundPlayer.shared.playLong()
+            }
         }
         syncBackground()
     }
@@ -810,11 +814,11 @@ struct CircuitPlayerView: View {
     /// diesen Schutz nicht braucht, weil er hier gar nicht mehr steht.
     private func checkRestElapsed() {
         guard let remaining = remainingRestSeconds() else { return }
-        if restSeconds > 60, remaining <= 60, !hasFiredRest60 {
+        if restSeconds > 60, remaining <= 60, remaining > 0, !hasFiredRest60 {
             hasFiredRest60 = true
             if timerSoundEnabled { TimerSoundPlayer.shared.playShort() }
         }
-        if restSeconds > 30, remaining <= 30, !hasFiredRest30 {
+        if restSeconds > 30, remaining <= 30, remaining > 0, !hasFiredRest30 {
             hasFiredRest30 = true
             if timerSoundEnabled { TimerSoundPlayer.shared.playShort() }
         }

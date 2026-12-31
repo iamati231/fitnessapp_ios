@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
+import DeltiqCore
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -146,7 +147,10 @@ struct RestTimerBar: View {
         .onReceive(tick) { now in
             guard !hasFiredCompletionFeedback, remaining(at: now) == 0 else { return }
             hasFiredCompletionFeedback = true
-            triggerEndOfRestFeedback()
+            // Review TR1-06: nach spaeter Rueckkehr hat die Mitteilung das Ende schon gemeldet.
+            if PlayerTiming.isSignalDue(end: endDate, now: now) {
+                triggerEndOfRestFeedback()
+            }
             let workItem = DispatchWorkItem { onDismiss(.completed) }
             pendingAutoDismiss = workItem
             DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: workItem)

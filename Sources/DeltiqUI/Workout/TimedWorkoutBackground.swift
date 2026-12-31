@@ -366,7 +366,7 @@ extension WorkoutSession {
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
 func playTimeUpTone(overshootSeconds: Int, enabled: Bool) {
-    guard enabled, overshootSeconds <= 2 else { return }
+    guard enabled, PlayerTiming.isSignalDue(overshootSeconds: overshootSeconds) else { return }
     TimerSoundPlayer.shared.playLong()
 }
 #endif

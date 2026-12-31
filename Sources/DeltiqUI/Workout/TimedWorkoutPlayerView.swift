@@ -1242,7 +1242,10 @@ private struct AMRAPPlayerView: View {
         guard !isFinished, elapsedSeconds >= capSeconds else { return }
         isFinished = true
         partialRepsExerciseID = exercises.first?.persistentModelID
-        DeltiqHaptics.timerNotify(.success)
+        // Review TR1-06: wer erst spaeter zurueckkehrt, bekommt kein nachgeholtes Signal.
+        if PlayerTiming.isSignalDue(overshootSeconds: elapsedSeconds - capSeconds) {
+            DeltiqHaptics.timerNotify(.success)
+        }
         // Das Signal bei gesperrtem Bildschirm: ohne den Ton kaeme die App
         // ueber das Ende nur per Haptik (im Hintergrund wirkungslos) davon.
         playTimeUpTone(overshootSeconds: elapsedSeconds - capSeconds, enabled: timerSoundEnabled)
@@ -2852,7 +2855,10 @@ private struct ForTimePlayerView: View {
         // Checks (Tick-Granularitaet oder ein Hintergrund-Ruecksprung
         // koennten sonst leicht darueber liegen).
         finishedElapsedSeconds = capSeconds
-        DeltiqHaptics.timerNotify(.success)
+        // Review TR1-06: wer erst spaeter zurueckkehrt, bekommt kein nachgeholtes Signal.
+        if PlayerTiming.isSignalDue(overshootSeconds: elapsedSeconds - capSeconds) {
+            DeltiqHaptics.timerNotify(.success)
+        }
         // Das Signal bei gesperrtem Bildschirm: Haptik allein wirkt im
         // Hintergrund nicht.
         playTimeUpTone(overshootSeconds: elapsedSeconds - capSeconds, enabled: timerSoundEnabled)
