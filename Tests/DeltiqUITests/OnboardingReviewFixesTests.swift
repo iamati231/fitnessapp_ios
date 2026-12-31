@@ -58,6 +58,21 @@ final class OnboardingReviewFixesTests: XCTestCase {
         XCTAssertTrue(source.contains(".sheet(item: $planBuilderEntry)"))
     }
 
+    /// OB-18: die Antworten werden gemerkt und erst verworfen, wenn das Profil gespeichert ist, eine Sicherung eines
+    /// mitbringt oder die App zurueckgesetzt wird.
+    func testTheAnswersSurviveARestartUntilAProfileExists() throws {
+        XCTAssertTrue(try body(of: "public init() {").contains("OnboardingDraft.load()"))
+        XCTAssertTrue(try code().contains(".onChange(of: currentDraft) { _, draft in draft.save() }"))
+
+        let finish = try body(of: "private func finishOnboarding() {")
+        let failedSave = try XCTUnwrap(finish.range(of: "profileSaveFailed = true"))
+        let cleared = try XCTUnwrap(finish.range(of: "OnboardingDraft.clear()"))
+        XCTAssertGreaterThan(cleared.lowerBound, failedSave.lowerBound, "nur nach gelungenem Speichern")
+        XCTAssertTrue(try body(of: "private func handleBackupImport(_ result: Result<[URL], Error>) {")
+            .contains("OnboardingDraft.clear()"))
+        XCTAssertTrue(try UISourceScan.code(of: "Settings/SettingsView.swift").contains("OnboardingDraft.defaultsKey"))
+    }
+
     /// OB-15: solange eine Sicherung eingelesen wird, fuehrt weder "Weiter" noch "Fertig" weiter - sonst entstehen
     /// zwei Profile (das eingelesene und das aus dem Onboarding).
     func testRunningBackupImportBlocksContinueAndFinish() throws {

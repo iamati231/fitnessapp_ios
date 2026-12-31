@@ -240,6 +240,51 @@ public struct OnboardingView: View {
         let existingReminderPreferences = ReminderPreferences.loadForOnboarding()
         _enableWaterReminder = State(initialValue: existingReminderPreferences.waterEnabled)
         _enableMeasurementReminder = State(initialValue: existingReminderPreferences.measurementEnabled)
+        if let draft = OnboardingDraft.load() {
+            restore(draft)
+        }
+    }
+
+    /// Antworten eines abgebrochenen Onboardings (OB-18).
+    private mutating func restore(_ draft: OnboardingDraft) {
+        // Ohne die Angaben des ersten Schritts beginnt es wieder dort.
+        let firstStepAnswered = draft.birthDate != nil && draft.heightCm != nil && draft.currentWeightKg != nil
+        _step = State(initialValue: firstStepAnswered ? Step(rawValue: draft.step) ?? .personalInfo : .personalInfo)
+        _profileSex = State(initialValue: draft.profileSex)
+        if let birthDate = draft.birthDate {
+            _birthDate = State(initialValue: birthDate)
+            _birthDateWasEdited = State(initialValue: true)
+        }
+        _heightCm = State(initialValue: draft.heightCm)
+        _firstName = State(initialValue: draft.firstName)
+        _currentWeightKg = State(initialValue: draft.currentWeightKg)
+        _goalWeightKg = State(initialValue: draft.goalWeightKg)
+        _environment = State(initialValue: draft.environment)
+        _trainingGoal = State(initialValue: draft.trainingGoal)
+        _coachingTone = State(initialValue: draft.coachingTone)
+        _trainingFocus = State(initialValue: draft.trainingFocus)
+        _weeklyGoal = State(initialValue: draft.weeklyGoal)
+        _enduranceModality = State(initialValue: draft.enduranceModality)
+        _trainingHistoryAnswer = State(initialValue: draft.trainingHistoryAnswer)
+        _pauseLength = State(initialValue: draft.pauseLength)
+        _priorExperienceDuration = State(initialValue: draft.priorExperienceDuration)
+        _baselineAssessmentResult = State(initialValue: draft.baselineAssessment)
+        _equipmentProfile = State(initialValue: draft.equipmentProfile)
+        _equipmentProfileConfirmedComplete = State(initialValue: draft.equipmentConfirmed)
+        _planSkipped = State(initialValue: draft.planSkipped)
+    }
+
+    private var currentDraft: OnboardingDraft {
+        OnboardingDraft(
+            step: step.rawValue, profileSex: profileSex, birthDate: birthDateWasEdited ? birthDate : nil,
+            heightCm: heightCm, firstName: firstName, currentWeightKg: currentWeightKg, goalWeightKg: goalWeightKg,
+            environment: environment, trainingGoal: trainingGoal, coachingTone: coachingTone,
+            trainingFocus: trainingFocus, weeklyGoal: weeklyGoal, enduranceModality: enduranceModality,
+            trainingHistoryAnswer: trainingHistoryAnswer, pauseLength: pauseLength,
+            priorExperienceDuration: priorExperienceDuration, baselineAssessment: baselineAssessmentResult,
+            equipmentProfile: equipmentProfile, equipmentConfirmed: equipmentProfileConfirmedComplete,
+            planSkipped: planSkipped
+        )
     }
 
     public var body: some View {
@@ -436,6 +481,7 @@ public struct OnboardingView: View {
             }
         }
         .onChange(of: profileSex) { trainingFocus = TrainingFocus.suggested(for: profileSex) }
+        .onChange(of: currentDraft) { _, draft in draft.save() }
     }
 
     // MARK: - Progress indicator
@@ -560,6 +606,7 @@ public struct OnboardingView: View {
                         // nach seiner eigenen Auswahl (ein Berechtigungsdialog
                         // mitten in Schritt 1 waere dort fehl am Platz).
                         guard (importResult.imported["profile.csv"] ?? 0) > 0 else { return }
+                        OnboardingDraft.clear()
                         let reminders = ReminderPreferences.load()
                         if reminders.waterEnabled || reminders.measurementEnabled {
                             await prNotifications.requestAuthorization()
@@ -2593,6 +2640,7 @@ public struct OnboardingView: View {
             isFinishingOnboarding = false
             return
         }
+        OnboardingDraft.clear()
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
         //    automatisch andere Pläne — bei einem frischen Profil eh leer.
