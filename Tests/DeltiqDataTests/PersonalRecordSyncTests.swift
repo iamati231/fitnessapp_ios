@@ -209,6 +209,29 @@ final class PersonalRecordSyncTests: XCTestCase {
         XCTAssertEqual(heaviest.first?.value, 85)
     }
 
+    /// Imported records without a session cannot be detected again, so an automatic rebuild keeps them.
+    func testRebuildCanKeepRecordsWithoutSession() throws {
+        makeSession(weight: 80, reps: 5, date: day(1))
+        makeSession(weight: 85, reps: 5, date: day(2))
+        context.insert(PersonalRecordEntry(
+            date: day(99),
+            exerciseName: "Kreuzheben",
+            kindRaw: PersonalRecord.Kind.heaviestWeight.rawValue,
+            value: 120,
+            previousValue: 0,
+            weightKg: 120,
+            reps: 1
+        ))
+        try context.save()
+
+        PersonalRecordSync.rebuild(in: context, keepingRecordsWithoutSession: true)
+        try context.save()
+
+        let records = try allPREs()
+        XCTAssertEqual(records.filter { $0.session == nil }.map(\.value), [120])
+        XCTAssertTrue(records.contains { $0.session != nil && $0.value == 85 })
+    }
+
     func testRebuildOnEmptyStoreProducesZeroEntries() throws {
         let inserted = PersonalRecordSync.rebuild(in: context)
         try context.save()

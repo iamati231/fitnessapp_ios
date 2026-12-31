@@ -337,11 +337,12 @@ public enum HealthWorkoutPlanner {
     }
 
     /// Fenster, unter denen die Session schon (live) nach Health geschrieben
-    /// worden sein kann, bevor Beginn oder Dauer im Verlauf geaendert wurden.
-    /// Der History-Editor aendert nie `endTime`; es bleibt also das Ende der
-    /// urspruenglichen Aufzeichnung:
-    /// - nur die Dauer geaendert: `[startTime, endTime]`
-    /// - nur der Beginn geaendert: `[endTime - durationMinutes, endTime]`
+    /// worden sein kann, bevor die Dauer im Verlauf geaendert wurde (dabei
+    /// bleibt `endTime` stehen). Ein verschobener Beginn zieht das Ende mit
+    /// (Review TR3-06): Einen Live-Eintrag ohne Export-Marker findet der
+    /// Abgleich danach nur noch bei kleiner Verschiebung.
+    /// - `[startTime, endTime]`
+    /// - `[endTime - durationMinutes, endTime]`
     /// Beides nur, wenn es vom effektiven Fenster abweicht (sonst dieselbe
     /// Pruefung). Welche der beiden Vermutungen stimmt, ist nicht erkennbar (und
     /// bei gleichzeitig geaenderten Werten stimmt keine) — deshalb werden beide

@@ -139,9 +139,12 @@ public enum PersonalRecordSync {
     /// every completed session in chronological order. Each session sees only
     /// the sessions BEFORE it as history, matching the live save-hook semantics.
     ///
+    /// `keepingRecordsWithoutSession`: rows without a session (imported records) cannot be detected again. The
+    /// rebuilds that run on their own after an edit keep them; only the button in the record collection wipes all.
+    ///
     /// Returns the number of PR rows produced (useful for a confirmation toast).
     @discardableResult
-    public static func rebuild(in context: ModelContext) -> Int {
+    public static func rebuild(in context: ModelContext, keepingRecordsWithoutSession: Bool = false) -> Int {
         // 1) Pull every REAL completed session (no rest-day-markers), oldest-
         //    first — BEFORE staging any deletion. A `(try? ...) ?? []` here
         //    would turn "fetch failed" into "no history", and the caller's
@@ -157,7 +160,7 @@ public enum PersonalRecordSync {
         // 2) Only now wipe existing PR rows — the sessions needed to rebuild
         //    them are already in hand.
         guard let existing = try? context.fetch(FetchDescriptor<PersonalRecordEntry>()) else { return 0 }
-        for row in existing { context.delete(row) }
+        for row in existing where !(keepingRecordsWithoutSession && row.session == nil) { context.delete(row) }
 
         // 3) Walk chronologically, accumulating history-as-we-go.
         var history = PRDetector.History()

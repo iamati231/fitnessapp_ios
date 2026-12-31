@@ -714,6 +714,8 @@ struct SetRow: View {
             // Der Knopf schluckt den Tipp, das `onTapGesture` der Zeile sieht ihn nicht: das Zurueckholen
             // eines erledigten Satzes gehoert deshalb auch hierher.
             if isCompleted {
+                // Der zweite Tipp eines schnellen Doppeltipps loeschte sonst den eben gespeicherten Satz.
+                if let log = existingLog, Date().timeIntervalSince(log.date) < 0.6 { return }
                 withAnimation(.easeInOut(duration: 0.2)) {
                     rirExpanded = false
                     onUnlog()
