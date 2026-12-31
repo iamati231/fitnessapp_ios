@@ -231,8 +231,8 @@ public struct HealthExportSelection: Sendable, Equatable {
 
 /// Die EINE Entscheidungsfunktion fuer "Wird dieses Training nach Apple
 /// Health geschrieben, und wie?" — gemeinsam fuer das Schreiben nach jedem
-/// beendeten Training (ohne Health-Fenster) und den Export frueherer
-/// Trainings (mit den Fenstern der in Health sichtbaren Workouts).
+/// beendeten Training und den Export frueherer Trainings (beide mit den
+/// Fenstern der in Health sichtbaren Workouts).
 ///
 /// Reihenfolge der Pruefungen (jede Stufe ist getestet):
 /// 1. Eligibility: abgeschlossen, kein Ruhetag, nicht importiert, nicht schon
