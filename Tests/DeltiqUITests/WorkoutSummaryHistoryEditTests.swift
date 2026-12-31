@@ -6,14 +6,18 @@ final class WorkoutSummaryHistoryEditTests: XCTestCase {
         try UISourceScan.code(of: "Workout/WorkoutSummaryView.swift")
     }
 
-    /// UI2-21: ein im Verlauf nachgetragener Satz gehoert zum Tag des Trainings, nicht zu heute.
+    /// UI2-21: ein im Verlauf nachgetragener Satz gehoert zum Tag des Trainings, nicht zu heute. Je Uebung um ihre
+    /// Stelle versetzt, damit zwei gleichnamige Bloecke beim Wiederherstellen beide bleiben (Review zu PR 427).
     func testSetsAddedInTheHistoryCarryTheSessionDate() throws {
-        let calls = try code().components(separatedBy: "ExerciseLog(\n").dropFirst()
+        let code = try code()
+        let calls = code.components(separatedBy: "ExerciseLog(\n").dropFirst()
         XCTAssertEqual(calls.count, 3)
         for call in calls {
             let head = String(call.prefix(80))
-            XCTAssertTrue(head.contains("date: session.startTime"), head)
+            XCTAssertTrue(head.contains("date: historyLogDate(exercise)"), head)
         }
+        let date = try XCTUnwrap(UISourceScan.functionBody(startingAt: "private func historyLogDate(", in: code))
+        XCTAssertTrue(date.contains("session.startTime.addingTimeInterval(TimeInterval(exercise.orderIndex))"), date)
     }
 
     /// UI2-22: eine nachgetragene Bibliotheksuebung behaelt Vorlage und Muskelgruppe.
