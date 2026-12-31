@@ -332,6 +332,28 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(plan.customName, TrainingPlan.blankPlanName)
     }
 
+    /// Review PL2-10: spontane und neue "+"-Tage sind von der App benannt. Festgeschrieben als eigener Name blieben
+    /// sie in jeder Sprache deutsch; schon festgeschriebene spontane Tage werden wieder frei.
+    func testBackfillCustomNamesLeavesAppNamedDaysTranslatable() {
+        let spontaneous = TrainingDay(
+            name: "Spontanes Training", weekday: 2, type: .custom, localizationKey: "session.adHoc.dayName"
+        )
+        let frozen = TrainingDay(name: "Spontanes Training", weekday: 3, type: .custom)
+        frozen.customName = "Spontanes Training"
+        let plan = TrainingPlan(name: "Plan", programType: "custom")
+        context.insert(plan)
+        let numbered = TrainingDay(
+            name: "Tag 1", weekday: 2, type: .custom, plan: plan, localizationKey: "planEditor.day.numbered#1"
+        )
+        for day in [spontaneous, frozen, numbered] { context.insert(day) }
+
+        _ = LibrarySeeder.backfillCustomNamesIfNeeded(in: context)
+
+        XCTAssertNil(spontaneous.customName)
+        XCTAssertNil(frozen.customName)
+        XCTAssertNil(numbered.customName)
+    }
+
     // MARK: - Bugfix (Audit): backfillPlanLocalizationKeysIfNeeded Tag-Level-Gate
 
     /// Ein Tag kann zurueckbleiben, obwohl sein Plan laengst einen Key hat -

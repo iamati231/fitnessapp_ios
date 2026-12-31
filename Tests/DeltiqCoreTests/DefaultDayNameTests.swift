@@ -15,6 +15,19 @@ final class DefaultDayNameTests: XCTestCase {
         XCTAssertEqual(next.localizationKey, "planEditor.day.numbered#2")
     }
 
+    /// Review PL2-10: was die App selbst benannt hat, darf nie als eigener Name festgeschrieben werden.
+    func testNamesTheAppGaveAreRecognised() {
+        XCTAssertTrue(DefaultDayName.isAppGiven(name: "Tag 2", localizationKey: "planEditor.day.numbered#2", isInPlan: true))
+        XCTAssertTrue(DefaultDayName.isAppGiven(name: "Spontanes Training", localizationKey: nil, isInPlan: false))
+        XCTAssertTrue(DefaultDayName.isAppGiven(
+            name: "Spontanes Workout", localizationKey: "session.adHoc.dayName", isInPlan: false
+        ))
+        // Alte "+"-Tage ohne Schluessel und selbst so genannte Plantage bleiben, wie sie sind.
+        XCTAssertFalse(DefaultDayName.isAppGiven(name: "Tag 2", localizationKey: nil, isInPlan: true))
+        XCTAssertFalse(DefaultDayName.isAppGiven(name: "Spontanes Training", localizationKey: nil, isInPlan: true))
+        XCTAssertFalse(DefaultDayName.isAppGiven(name: "Push", localizationKey: nil, isInPlan: false))
+    }
+
     func testRestDaysUseTheRestKey() {
         XCTAssertEqual(DefaultDayName.rest.name, "Ruhetag")
         XCTAssertEqual(DefaultDayName.rest.localizationKey, "day.restDay.title")

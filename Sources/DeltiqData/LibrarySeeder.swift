@@ -616,6 +616,9 @@ public enum LibrarySeeder {
             // unser Auto-Rest-Day "Ruhetag". Alles andere ist Custom.
             let isSystemDefault: Bool = {
                 if day.type == .rest && day.name == "Ruhetag" { return true }
+                if DefaultDayName.isAppGiven(
+                    name: day.name, localizationKey: day.localizationKey, isInPlan: day.plan != nil
+                ) { return true }
                 // Wizard-Tage: Name stammt aus dem generierten `DaySpec`, ein
                 // Template-Origin existiert nicht. `generatorSequenceIndex`
                 // ist der Erzeugungs-Beweis (nur `build` stempelt ihn); ohne
@@ -651,6 +654,14 @@ public enum LibrarySeeder {
             predicate: #Predicate { $0.generatorSequenceIndex != nil && $0.customName != nil }
         ))) ?? []
         for day in frozenDays where day.customName == day.name {
+            day.customName = nil
+        }
+        // Spontane Tage, die dieser Pass frueher eingefroren hat (Review PL2-10).
+        let namedDays = (try? context.fetch(FetchDescriptor<TrainingDay>(
+            predicate: #Predicate { $0.customName != nil }
+        ))) ?? []
+        for day in namedDays where day.plan == nil
+            && DefaultDayName.adHocNames.contains(day.name) && day.customName == day.name {
             day.customName = nil
         }
 
