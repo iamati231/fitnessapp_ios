@@ -3,6 +3,7 @@ import SwiftUI
 import SwiftData
 import DeltiqCore
 import DeltiqData
+import DeltiqHealth
 
 /// Kombinierte Körperdaten-Karte — Größe, aktuelles Gewicht (mit Datum) und
 /// optionales Zielgewicht an EINEM Ort, statt auf `bodyCard`/`goalCard`
@@ -26,6 +27,7 @@ struct BodyDataEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(HealthKitController.self) private var healthKit: HealthKitController?
 
     /// `draftWeightKg`/`draftGoalWeightKg` bleiben kanonisch kg (Speicherung,
     /// `isDirty`, `canSave`, `save()` unveraendert) - nur Anzeige/Eingabe der
@@ -302,6 +304,15 @@ struct BodyDataEditorView: View {
             saveErrorMessage = String(localized: "day.editor.save.failed", bundle: .module)
             isSaving = false
             return
+        }
+        // Wie der Messungs-Bildschirm nach Health schreiben, sonst steht dort das alte
+        // Gewicht. Reine Gewichtseingabe, also ohne geschaetzte Werte.
+        if let healthKit, let measurement = insertedMeasurement {
+            let weightKg = measurement.weightKg
+            let date = measurement.date
+            Task { @MainActor in
+                await healthKit.saveMeasurement(weightKg: weightKg, bodyFatPct: nil, fatFreeMassKg: nil, date: date)
+            }
         }
         onSave()
         dismiss()
