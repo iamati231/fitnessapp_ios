@@ -357,6 +357,7 @@ public struct DashboardView: View {
                 .containerRelativeFrame(.horizontal)
             }
             .scrollContentBackground(.hidden)
+            .deltiqScrollEdgeFade()
             .scrollPosition(id: $dashScrollID, anchor: .top)
             .onChange(of: navigation.scrollToTopTrigger[.dashboard]) { _, _ in
                 // Bereits oben → kein nil-Reset nötig (würde Cards kurz nach oben floaten lassen).

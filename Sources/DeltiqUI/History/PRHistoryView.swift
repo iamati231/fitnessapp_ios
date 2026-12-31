@@ -347,7 +347,8 @@ private struct ExerciseTrophySection: View {
                         .clipShape(Capsule())
                     }
                 }
-                Text(String(format: String(localized: "trophy.exercise.summary", bundle: .module),
+                Text(String(format: String(localized: group.entries.count == 1
+                                ? "trophy.exercise.summary.one" : "trophy.exercise.summary", bundle: .module),
                             group.entries.count,
                             group.latestDate.formatted(date: .abbreviated, time: .omitted)))
                     .font(.caption)
@@ -361,6 +362,7 @@ private struct ExerciseTrophySection: View {
                     .frame(width: 22, height: 22)
                     .background(Color.deltiqOrange.gradient)
                     .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .accessibilityLabel(Text(PRKindStyle.shortLabel(kind)))
             }
         }
     }

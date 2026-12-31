@@ -78718,6 +78718,29 @@
         }
       }
     },
+    "trophy.exercise.summary.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld PR • zuletzt %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld PR • last %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld PR • son %2$@"
+          }
+        }
+      }
+    },
     "trophy.exercise.summary": {
       "extractionState": "manual",
       "localizations": {

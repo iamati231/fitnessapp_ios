@@ -312,9 +312,11 @@ struct HistorySessionRow: View {
                 Image(systemName: "clock").accessibilityHidden(true)
                 Text(durationText)
                 Text("•").accessibilityHidden(true)
-                Image(systemName: "scalemass").accessibilityHidden(true)
-                Text(volumeText)
-                Text("•").accessibilityHidden(true)
+                if hasVolume {
+                    Image(systemName: "scalemass").accessibilityHidden(true)
+                    Text(volumeText)
+                    Text("•").accessibilityHidden(true)
+                }
                 Image(systemName: "figure.run").accessibilityHidden(true)
                 Text(totalDistanceText)
             }
@@ -322,7 +324,8 @@ struct HistorySessionRow: View {
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(durationText), \(spokenVolume), \(totalDistanceText)"))
+            .accessibilityLabel(Text(verbatim: [durationText, hasVolume ? spokenVolume : nil, totalDistanceText]
+                .compactMap { $0 }.joined(separator: ", ")))
 
         case .pureStrength:
             HStack(spacing: 6) {
@@ -331,17 +334,23 @@ struct HistorySessionRow: View {
                 Text("•").accessibilityHidden(true)
                 Image(systemName: "list.number").accessibilityHidden(true)
                 Text("\(session.totalSets)")
-                Text("•").accessibilityHidden(true)
-                Image(systemName: "scalemass").accessibilityHidden(true)
-                Text(volumeText)
+                if hasVolume {
+                    Text("•").accessibilityHidden(true)
+                    Image(systemName: "scalemass").accessibilityHidden(true)
+                    Text(volumeText)
+                }
             }
             .font(.caption)
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(durationText), \(spokenSets), \(spokenVolume)"))
+            .accessibilityLabel(Text(verbatim: [durationText, spokenSets, hasVolume ? spokenVolume : nil]
+                .compactMap { $0 }.joined(separator: ", ")))
         }
     }
+
+    /// Ohne Gewicht (Koerpergewicht, als Kraft erfasster Lauf) steht keine "0 kg" da.
+    private var hasVolume: Bool { session.totalVolumeKg > 0 }
 
     private var volumeText: String {
         let unit = WeightUnit(rawSetting: weightUnitRaw)

@@ -461,10 +461,25 @@ public struct DeltiqScreenModifier: ViewModifier {
         }
         .scrollContentBackground(.hidden)
         .background(Color.Deltiq.background.ignoresSafeArea())
+        .deltiqScrollEdgeFade()
         .scrollPosition(id: $scrollID, anchor: .top)
         .onChange(of: scrollToTopTrigger) { _, _ in
             scrollID = nil
             Task { @MainActor in withAnimation(.smooth(duration: 0.5)) { scrollID = "deltiq-screen-top" } }
+        }
+    }
+}
+
+extension View {
+    /// Scroll-Kante (layout.md): Inhalt blendet unter der Kopfzeile aus, statt hart abzubrechen.
+    /// In Ruhe liegt der Verlauf nur ueber dem 12-pt-Innenabstand.
+    func deltiqScrollEdgeFade() -> some View {
+        overlay(alignment: .top) {
+            LinearGradient(colors: [Color.Deltiq.background, Color.Deltiq.background.opacity(0)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 12)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }

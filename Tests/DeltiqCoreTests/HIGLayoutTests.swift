@@ -24,4 +24,28 @@ final class HIGLayoutTests: XCTestCase {
         let title = history.components(separatedBy: "Text(session.displayDayName)").last?.prefix(200) ?? ""
         XCTAssertTrue(title.contains(".lineLimit(2)"), "a workout name may use a second line")
     }
+
+    func testHistoryRowsHideAZeroVolume() throws {
+        let history = try source("History/WorkoutHistoryView.swift")
+        XCTAssertTrue(history.contains("private var hasVolume: Bool { session.totalVolumeKg > 0 }"))
+        XCTAssertEqual(history.components(separatedBy: "if hasVolume {").count - 1, 2, "mixed and strength rows")
+    }
+
+    func testASingleRecordIsNotPluralised() throws {
+        XCTAssertTrue(try source("History/PRHistoryView.swift").contains("\"trophy.exercise.summary.one\""))
+        let catalog = try source("Resources/Localizable.xcstrings")
+        XCTAssertTrue(catalog.contains("\"trophy.exercise.summary.one\""))
+        XCTAssertTrue(catalog.contains("%1$lld PR • zuletzt %2$@"))
+        XCTAssertTrue(catalog.contains("%1$lld PR • last %2$@"))
+    }
+
+    func testRecordKindIconsHaveSpokenNames() throws {
+        let records = try source("History/PRHistoryView.swift")
+        XCTAssertTrue(records.contains(".accessibilityLabel(Text(PRKindStyle.shortLabel(kind)))"))
+    }
+
+    func testScrollingContentFadesUnderTheHeader() throws {
+        XCTAssertTrue(try source("Theme.swift").contains("func deltiqScrollEdgeFade() -> some View"))
+        XCTAssertTrue(try source("DashboardView.swift").contains(".deltiqScrollEdgeFade()"))
+    }
 }
