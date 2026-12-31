@@ -82,10 +82,13 @@ public struct NutritionDayView: View {
     @State private var showingDatePicker = false
 
     // Task F: optional local AI coaching text. `nil` = not (yet) shown, either
-    // still generating or the last attempt failed — the rest of the screen
-    // (totals, goals, meal list) never depends on any of this.
+    // still generating or the last attempt failed (`insightFailed`) — the rest
+    // of the screen (totals, goals, meal list) never depends on any of this.
     @State private var insightText: String?
     @State private var isGeneratingInsight = false
+    @State private var insightFailed = false
+    /// Zaehlt "Erneut versuchen"; Teil von `InsightContext`, damit `.task(id:)` neu laeuft.
+    @State private var insightAttempt = 0
 
     /// main-navigation Plan, 2026-10-22, Task 1: seit diesem Tab-Root-Einsatz
     /// braucht der Screen zwei Modi, analog zu `MeasurementView.isEditMode`
@@ -395,9 +398,8 @@ public struct NutritionDayView: View {
 
     /// Task F: optional local coaching/analysis text. Never rendered unless
     /// `showsInsightSection` is true (Brief: AI available AND day has >=1
-    /// meal) — while generation is pending or failed, this just shows
-    /// nothing but the (already-visible, because `showsInsightSection` is
-    /// already true) section header, never an invented number.
+    /// meal) — while generation is pending this shows a spinner, after a failed
+    /// attempt one line with retry (Review AN1-12), never an invented number.
     private var insightSection: some View {
         DeltiqSection(String(localized: "nutrition.day.insight.header", bundle: .module).uppercased(with: .current)) {
             VStack(alignment: .leading, spacing: 6) {
@@ -407,6 +409,17 @@ public struct NutritionDayView: View {
                     Text(insightText)
                         .font(.system(size: 15))
                         .foregroundStyle(Color.primary)
+                } else if insightFailed {
+                    Text("nutrition.day.insight.failed", bundle: .module)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Color.Deltiq.textSecondary)
+                    Button {
+                        insightAttempt += 1
+                    } label: {
+                        Text("nutrition.day.insight.retry", bundle: .module)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.borderless)
                 }
                 // Mandatory, visible labeling (Brief): every AI-generated
                 // text must carry this — never unlabeled AI text next to the
@@ -554,6 +567,8 @@ public struct NutritionDayView: View {
         /// the stale, wrong-language `insightText` from before the switch
         /// just stayed on screen.
         let languageCode: String
+        /// Review AN1-12: "Erneut versuchen" aendert nur diesen Wert.
+        let attempt: Int
     }
 
     private var insightContext: InsightContext {
@@ -565,7 +580,8 @@ public struct NutritionDayView: View {
             proteinGoal: profile?.dailyProteinGoalG,
             carbGoal: profile?.dailyCarbGoalG,
             fatGoal: profile?.dailyFatGoalG,
-            languageCode: locale.language.languageCode?.identifier ?? "en"
+            languageCode: locale.language.languageCode?.identifier ?? "en",
+            attempt: insightAttempt
         )
     }
 
@@ -626,10 +642,12 @@ public struct NutritionDayView: View {
         // a total, a goal or the language changes.
         if let cached = NutritionInsightCache.text(in: storedInsights, day: day, signature: signature) {
             insightText = cached
+            insightFailed = false
             return
         }
 
         insightText = nil
+        insightFailed = false
         let isToday = Calendar.current.isDateInToday(context.day)
         let hourOfDay = isToday ? Calendar.current.component(.hour, from: Date()) : nil
         let input = NutritionInsightInput(
@@ -649,7 +667,7 @@ public struct NutritionDayView: View {
         )
         isGeneratingInsight = true
         // `.unavailable` can't happen here (just checked by `showsInsightSection`
-        // above), and any other failure (e.g. guardrail refusal) just leaves
+        // above), and any other failure (e.g. guardrail refusal) leaves
         // `insightText` nil — the rest of the screen is unaffected either way.
         let result = try? await insightGenerator.generateInsight(for: input)
         // M2 fix: `.task(id:)` cancels this task when the user navigates to a
@@ -661,6 +679,7 @@ public struct NutritionDayView: View {
         isGeneratingInsight = false
         if let result { storeInsight(result, day: day, signature: signature) }
         insightText = result
+        insightFailed = result == nil
     }
 
     private struct GoalRow {

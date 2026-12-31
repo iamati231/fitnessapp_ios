@@ -39159,6 +39159,29 @@
         }
       }
     },
+    "nutrition.day.insight.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Hinweis konnte gerade nicht erstellt werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tip couldn't be created right now."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İpucu şu anda oluşturulamadı."
+          }
+        }
+      }
+    },
     "nutrition.day.insight.header": {
       "extractionState": "manual",
       "localizations": {
@@ -39178,6 +39201,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beslenme koçu"
+          }
+        }
+      }
+    },
+    "nutrition.day.insight.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar dene"
           }
         }
       }
