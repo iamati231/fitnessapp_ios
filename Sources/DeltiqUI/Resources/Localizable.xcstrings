@@ -57742,6 +57742,29 @@
         }
       }
     },
+    "plans.duplicate.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Kopie)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (copy)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (kopya)"
+          }
+        }
+      }
+    },
     "plans.empty.hint": {
       "extractionState": "manual",
       "localizations": {

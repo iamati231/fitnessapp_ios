@@ -65,6 +65,7 @@ public struct PlansListView: View {
     @State private var undoAction: (() -> Void)?
     @State private var deleteTask: Task<Void, Never>?
     @State private var pendingDeleteIDs: Set<PersistentIdentifier> = []
+    @State private var openDelete: [TrainingPlan]?
 
     public init() {}
 
@@ -417,7 +418,7 @@ public struct PlansListView: View {
             name: TrainingPlan.blankPlanName,
             weeks: 12,
             isActive: plans.isEmpty,                       // first plan is active by default
-            targetEnvironment: .gym,
+            targetEnvironment: profiles.first?.environment ?? .gym,
             // `name` bleibt der deutsche System-Name (Namens-Lookups), die
             // Anzeige kommt ueber den Katalog: "New Plan" / "Yeni Plan".
             localizationKey: TrainingPlan.blankPlanLocalizationKey
@@ -447,85 +448,22 @@ public struct PlansListView: View {
         }
     }
 
-    private func deletePlans(at offsets: IndexSet) {
+    private func schedulePlanDelete(at offsets: IndexSet) {
         let plansToDelete = offsets.map { plans[$0] }
+        // Sofort sagen statt erst "geloescht" melden und 4 Sekunden spaeter sperren (Review PL1-19).
         guard Self.plansBlockedByActiveSession(plansToDelete).isEmpty else {
             deletePlanErrorMessage = String(localized: "plans.delete.blockedActiveSession", bundle: .module)
             return
         }
-        // Löschen des AKTIVEN Plans
-        // crashte reproduzierbar (App faellt auf den Home-Screen zurueck) —
-        // ein zweiter, von der PlanRow-Loesung oben nicht abgedeckter Crash-
-        // Pfad. `DashboardView` (als Tab-Geschwister staendig im Speicher,
-        // SwiftUI's `TabView` haelt alle Tabs aktiv) liest an >10 Stellen
-        // direkt `activePlans.first`-Properties (`.displayName`, `.days`,
-        // tief verschachtelt bis zu `.activeExercises`) — exakt dieselbe
-        // Gefahrenklasse wie der `PlanRow`-Crash oben, nur in einer fuer
-        // einen vollstaendigen Werte-Schnappschuss viel zu grossen, tief
-        // verschachtelten View (kein kleiner, gezielter Fix dort moeglich,
-        // ohne Dashboards gesamte Plan-/Tag-/Uebungs-Logik umzubauen).
-        // Fix nach demselben bereits bewaehrten Muster wie `session.day =
-        // nil` vor einem Plan-Delete (siehe Git-Historie dieser Datei,
-        // Commit "SwiftData 'Context is missing'"): die abhaengige
-        // Eigenschaft (`isActive`) SYNCHRON, VOR jedem Save, auf den
-        // sicheren Wert setzen. SwiftData/`@Query` spiegeln In-Memory-
-        // Aenderungen am Context sofort wider, auch vor einem `save()` —
-        // jeder nachfolgende Lesezugriff auf `activePlans` (gleich durch
-        // welchen Ausloeser: den Query-eigenen Refresh ODER eine durch die
-        // Objekt-Invalidierung erneut aufgerufene Dashboard-`body`) sieht
-        // diesen Plan dann bereits als inaktiv und `activePlans.first`
-        // liefert ihn nicht mehr — die riskanten Properties werden nie
-        // mehr gelesen.
-        //
-        // Nachtrag (echter TestingBot-Crash-Log, Loeschen des LETZTEN/
-        // einzigen Plans): dieser `isActive`-Fix deckt nur Lesezugriffe ab,
-        // die auf DERSELBEN Ebene wie `activePlans.first` liegen. Ein
-        // bereits VOR dem Delete gerendertes, tief verschachteltes
-        // ViewBuilder-Closure (`DashboardView.exercisesList`, liest
-        // `day.activeExercises`) kann SwiftUI/Observation unabhaengig davon
-        // erneut aufrufen, sobald die geloeschte `TrainingDay`-Relationship
-        // selbst ihre Aenderung meldet — das war entgegen der obigen Doku
-        // doch ein kleiner, gezielter Fix: siehe `PlanDayExerciseItem` in
-        // `DashboardView.swift`.
-        for plan in plansToDelete where plan.isActive {
-            plan.isActive = false
-        }
-        for plan in plansToDelete {
-            for day in plan.days {
-                modelContext.delete(day)
-            }
-        }
-        do {
-            try modelContext.save()
-        } catch {
-            deletePlanErrorMessage = error.localizedDescription
-            return
-        }
-        for plan in plansToDelete {
-            modelContext.delete(plan)
-        }
-        // Kein `context.rollback()` bei Fehler — wirkt auf den GESAMTEN,
-        // geteilten Context und wuerde unabhaengige, anderswo bereits
-        // bestaetigte Aenderungen mit zerstoeren (siehe
-        // `PlanGeneratorInstantiator`-Typ-Doku, gleiche Begruendung wie
-        // `DayEditorView.deleteExercises`). Stattdessen nur sichtbarer
-        // Fehlerhinweis — der User sieht den Plan in der Liste weiterhin
-        // als entfernt, auch wenn der Save scheiterte, und kann es erneut
-        // versuchen.
-        do {
-            try modelContext.save()
-        } catch {
-            deletePlanErrorMessage = error.localizedDescription
-        }
-    }
-
-    private func schedulePlanDelete(at offsets: IndexSet) {
-        let plansToDelete = offsets.map { plans[$0] }
         let ids = Set(plansToDelete.map(\.persistentModelID))
         deleteTask?.cancel()
+        // Eine noch offene Loeschung sofort ausfuehren, sonst verfiele sie (Review PL1-04).
+        if let earlier = openDelete { commitDeletePlans(earlier) }
+        openDelete = plansToDelete
         withAnimation(.easeInOut(duration: 0.3)) { pendingDeleteIDs = ids }
         undoAction = { [self] in
             deleteTask?.cancel()
+            openDelete = nil
             withAnimation(.easeInOut(duration: 0.3)) {
                 pendingDeleteIDs = []
                 undoToast = nil
@@ -547,25 +485,17 @@ public struct PlansListView: View {
         }
     }
 
+    /// Laufendes Training sperrt das Loeschen (SwiftData stuerzt sonst ab, Nutzerentscheid: in der Oberflaeche
+    /// verhindern). Die Loeschfolge selbst steckt in `PlanDeletion`.
     private func commitDeletePlans(_ plansToDelete: [TrainingPlan]) {
+        openDelete = nil
         guard Self.plansBlockedByActiveSession(plansToDelete).isEmpty else {
             pendingDeleteIDs = []
             deletePlanErrorMessage = String(localized: "plans.delete.blockedActiveSession", bundle: .module)
             return
         }
-        for plan in plansToDelete where plan.isActive { plan.isActive = false }
-        for plan in plansToDelete {
-            for day in plan.days { modelContext.delete(day) }
-        }
         do {
-            try modelContext.save()
-        } catch {
-            deletePlanErrorMessage = error.localizedDescription
-            return
-        }
-        for plan in plansToDelete { modelContext.delete(plan) }
-        do {
-            try modelContext.save()
+            try PlanDeletion.delete(plansToDelete, in: modelContext)
         } catch {
             deletePlanErrorMessage = error.localizedDescription
         }
@@ -580,7 +510,7 @@ public struct PlansListView: View {
     /// Tiefkopie des Plans inkl. Tagen, Uebungen und allen
     /// Trainings-Parametern. Die Kopie startet als `isActive = false`
     /// (User soll bewusst entscheiden, ob er auf die Variante umschaltet)
-    /// und bekommt einen "(Kopie)"-Suffix im Namen.
+    /// und bekommt einen uebersetzten "(Kopie)"-Zusatz im Namen.
     ///
     /// `isTemplate` bleibt `false` — Templates sind Read-Only-Library-
     /// Seeds, eine User-Duplikat wandert in den editierbaren Plan-Bestand.
@@ -594,7 +524,8 @@ public struct PlansListView: View {
         // User koennte beide Kopien nicht unterscheiden. Custom-Name "X (Kopie)"
         // geht durch den name-Fallback in TrainingPlan.displayName.
         let copy = TrainingPlan(
-            name: "\(source.displayName) (Kopie)",
+            name: String(localized: "plans.duplicate.name", bundle: .module)
+                .replacingOccurrences(of: "%@", with: source.displayName),
             programType: source.programType,
             descriptionText: source.descriptionText,
             weeks: source.weeks,
@@ -651,7 +582,8 @@ public struct PlansListView: View {
                     repsMax: ex.repsMax,
                     restSeconds: ex.restSeconds,
                     notes: ex.notes,
-                    suggestedWeight: ex.suggestedWeight,
+                    // Waehrend einer Entlastung zaehlt das Ausgangsgewicht, sonst bliebe die Kopie reduziert.
+                    suggestedWeight: ex.deloadOriginalWeight ?? ex.suggestedWeight,
                     orderIndex: ex.orderIndex,
                     targetRir: ex.targetRir,
                     weightReducedNote: ex.weightReducedNote,
@@ -676,6 +608,8 @@ public struct PlansListView: View {
                 )
                 exCopy.targetPaceMinutesPerKm = ex.targetPaceMinutesPerKm
                 exCopy.coachingRationale = ex.coachingRationale
+                exCopy.cardioEquipmentRaw = ex.cardioEquipmentRaw
+                exCopy.enduranceSportKindRaw = ex.enduranceSportKindRaw
                 modelContext.insert(exCopy)
             }
         }

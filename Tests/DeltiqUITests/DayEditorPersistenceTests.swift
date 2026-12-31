@@ -145,7 +145,7 @@ final class DayEditorPersistenceTests: XCTestCase {
     }
 
     /// TestingBot-Regressionscheck (Block A, Deltiq-Abnahme): derselbe
-    /// Musterfehler wie oben, diesmal in `PlansListView.deletePlans(at:)`.
+    /// Musterfehler wie oben, diesmal in der Plan-Loeschung der `PlansListView` (heute `PlanDeletion`).
     /// Reproduziert auf echtem Geraet: Plan mit laufender (nicht
     /// abgeschlossener) Session loeschen, sofort Force-Quit + Kaltstart —
     /// Plan UND Session waren danach wieder da, die Loeschung war nie auf
@@ -214,13 +214,8 @@ final class DayEditorPersistenceTests: XCTestCase {
             context.insert(planToKeep)
             try context.save()
 
-            // Exakt die Sequenz aus `deletePlans(at:)` nach dem Fix: den Tag
-            // loeschen und committen, ERST DANACH den jetzt tage-losen Plan
-            // in einem ZWEITEN, getrennten Save loeschen.
-            context.delete(day)
-            try context.save()
-            context.delete(planToDelete)
-            try context.save()
+            // Die Loeschfolge der Plan-Liste selbst (Tage zuerst, Plan im zweiten Save).
+            try PlanDeletion.delete([planToDelete], in: context)
         }
 
         // `PersistentIdentifier` ist NICHT ueber einen Container-Neustart

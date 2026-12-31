@@ -8,6 +8,7 @@ final class UndoDeletionOrderTests: XCTestCase {
         let screens = [
             ("Settings/GearListView.swift", "private func scheduleGearDelete", "commitGearDelete(earlier)"),
             ("Settings/ExerciseLibraryView.swift", "private func scheduleTemplateDelete", "commitTemplateDelete(earlier)"),
+            ("Workout/PlansListView.swift", "private func schedulePlanDelete", "commitDeletePlans(earlier)"),
         ]
         for (file, schedule, commit) in screens {
             let source = try UISourceScan.code(of: file)
