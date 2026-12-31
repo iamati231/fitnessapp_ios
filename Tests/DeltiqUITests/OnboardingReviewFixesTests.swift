@@ -1,0 +1,21 @@
+import XCTest
+
+/// Verdrahtung der Review-Befunde im Onboarding (OB-*). Quelltext-Pruefung: `OnboardingView` hat keine testbare
+/// Laufzeit-Oberflaeche.
+final class OnboardingReviewFixesTests: XCTestCase {
+
+    private func code() throws -> String {
+        try UISourceScan.code(of: "OnboardingView.swift")
+    }
+
+    private func body(of marker: String) throws -> String {
+        try XCTUnwrap(UISourceScan.functionBody(startingAt: marker, in: try code()), "\(marker) nicht gefunden")
+    }
+
+    /// OB-15: solange eine Sicherung eingelesen wird, fuehrt weder "Weiter" noch "Fertig" weiter - sonst entstehen
+    /// zwei Profile (das eingelesene und das aus dem Onboarding).
+    func testRunningBackupImportBlocksContinueAndFinish() throws {
+        XCTAssertTrue(try body(of: "private var stepNavigationBar: some View {").contains("|| backupImportRunning)"))
+        XCTAssertTrue(try body(of: "private func finishOnboarding() {").contains("!backupImportRunning"))
+    }
+}

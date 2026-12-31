@@ -2241,7 +2241,8 @@ public struct OnboardingView: View {
                 Label(primaryActionTitle, systemImage: primaryActionIcon)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(!canAdvance || isFinishingOnboarding)
+            // Waehrend eine Sicherung eingelesen wird, geht es nicht weiter: sie bringt ihr eigenes Profil mit (OB-15).
+            .disabled(!canAdvance || isFinishingOnboarding || backupImportRunning)
         }
     }
 
@@ -2423,8 +2424,8 @@ public struct OnboardingView: View {
         // ueber `.disabled` gesperrt) UND `DayPickerSheet.onConfirm`. Der
         // Schutz sitzt deshalb HIER, nicht nur an einem der beiden Buttons,
         // damit wirklich jede doppelte Ausloesung abgefangen wird, egal
-        // welcher Pfad sie ausloest.
-        guard !isFinishingOnboarding else { return }
+        // welcher Pfad sie ausloest. Nicht waehrend eine Sicherung eingelesen wird (OB-15).
+        guard !isFinishingOnboarding, !backupImportRunning else { return }
         isFinishingOnboarding = true
         let age = Calendar.current.dateComponents([.year], from: birthDate, to: Date()).year ?? 0
 
