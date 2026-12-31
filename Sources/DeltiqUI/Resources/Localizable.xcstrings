@@ -14630,6 +14630,29 @@
         }
       }
     },
+    "common.nextDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next day"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki gün"
+          }
+        }
+      }
+    },
     "common.no": {
       "extractionState": "manual",
       "localizations": {
@@ -14649,6 +14672,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hayır"
+          }
+        }
+      }
+    },
+    "common.previousDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriger Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous day"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki gün"
           }
         }
       }

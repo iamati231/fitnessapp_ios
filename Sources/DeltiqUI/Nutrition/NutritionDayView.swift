@@ -261,7 +261,7 @@ public struct NutritionDayView: View {
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("common.back", bundle: .module))
+                .accessibilityLabel(Text("common.previousDay", bundle: .module))
 
                 Spacer()
 
@@ -287,6 +287,7 @@ public struct NutritionDayView: View {
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text("common.nextDay", bundle: .module))
             }
             .frame(maxWidth: .infinity)
         }
