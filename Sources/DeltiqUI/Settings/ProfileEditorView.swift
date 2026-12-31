@@ -379,7 +379,8 @@ public struct ProfileEditorView: View {
             hintRow(String(localized: "profile.bodyData.summary.footer", bundle: .module))
         }
         .sheet(isPresented: $showingBodyDataEditor) {
-            BodyDataEditorView(profile: profile)
+            // Was dort gespeichert wird, nimmt "Verwerfen" hier nicht zurueck.
+            BodyDataEditorView(profile: profile) { snapshot.heightCm = profile.heightCm }
         }
     }
 
@@ -643,6 +644,8 @@ struct ProfileMetaSnapshot: Equatable {
     var trainingGoal: TrainingGoal
     var trainingFocus: TrainingFocus
     var coachingTone: CoachingTone
+    /// Aendert sich hier nur durch "Aus Health uebernehmen".
+    var heightCm: Double
 
     static func capture(from profile: UserBodyProfile) -> ProfileMetaSnapshot {
         ProfileMetaSnapshot(
@@ -651,7 +654,8 @@ struct ProfileMetaSnapshot: Equatable {
             weeklyWorkoutGoal: profile.weeklyWorkoutGoal,
             trainingGoal: profile.trainingGoal,
             trainingFocus: profile.trainingFocus,
-            coachingTone: profile.coachingTone
+            coachingTone: profile.coachingTone,
+            heightCm: profile.heightCm
         )
     }
 
@@ -662,6 +666,7 @@ struct ProfileMetaSnapshot: Equatable {
         profile.trainingGoal = trainingGoal
         profile.trainingFocus = trainingFocus
         profile.coachingTone = coachingTone
+        profile.heightCm = heightCm
     }
 }
 

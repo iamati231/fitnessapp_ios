@@ -22,6 +22,7 @@ import DeltiqData
 @available(iOS 17.0, macOS 14.0, *)
 struct BodyDataEditorView: View {
     @Bindable var profile: UserBodyProfile
+    private let onSave: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -50,8 +51,10 @@ struct BodyDataEditorView: View {
     @State private var isSaving = false
     @State private var saveErrorMessage: String?
 
-    init(profile: UserBodyProfile) {
+    /// `onSave` laeuft nach erfolgreichem Speichern.
+    init(profile: UserBodyProfile, onSave: @escaping () -> Void = {}) {
         self.profile = profile
+        self.onSave = onSave
         _draftHeightCm = State(initialValue: profile.heightCm)
         _draftGoalWeightKg = State(initialValue: profile.goalWeightKg)
         _draftWeightKg = State(initialValue: nil)
@@ -300,6 +303,7 @@ struct BodyDataEditorView: View {
             isSaving = false
             return
         }
+        onSave()
         dismiss()
     }
 
