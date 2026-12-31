@@ -39,6 +39,19 @@ final class ThemeHIGContrastAndTypeSizeTests: XCTestCase {
         )
     }
 
+    /// App-Review UI2-09: nicht gewaehlte Tabs lagen bei 35% Deckkraft, rund 2,4:1.
+    func testUnselectedTabsAreReadable() throws {
+        let root = try UISourceScan.code(of: "RootView.swift")
+        XCTAssertTrue(root.contains("deltiqLight: .black.opacity(0.6), deltiqDark: .white.opacity(0.6)"))
+    }
+
+    /// App-Review UI2-25: 44-pt-Trefferflaeche fuer Zurueck und Kopfzeilen-Aktionen, Abschnittstitel als Ueberschrift.
+    func testHeaderTapTargetsAndSectionHeadings() throws {
+        let theme = try themeSource
+        XCTAssertEqual(theme.components(separatedBy: ".frame(width: 44, height: 44)").count - 1, 2)
+        XCTAssertEqual(theme.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 2)
+    }
+
     func testNoEyebrowOrSectionLabelsBelowHIGMinimumTypeSize() throws {
         let contents = try themeSource
         XCTAssertFalse(

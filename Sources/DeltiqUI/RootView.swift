@@ -585,7 +585,7 @@ struct MainTabView: View {
     }
 
     /// Signature-Geruest 1.11: Hintergrund #1C1C1E @ 92%, aktiver Tab Orange,
-    /// inaktiv Weiss ~35%. Native `TabView`/`Label`-Styling laesst sich nur
+    /// inaktiv Weiss ~60% (die ~35% der Vorgabe waren mit rund 2,4:1 schlecht lesbar, Review UI2-09). Native `TabView`/`Label`-Styling laesst sich nur
     /// bis zu einem gewissen Grad treffen — `UITabBarAppearance` kommt der
     /// Vorgabe deutlich naeher als reines SwiftUI-`.tint()`, aber Blur-Radius
     /// und die 1pt-Oberkante aus dem Handoff sind damit nicht exakt
@@ -599,7 +599,7 @@ struct MainTabView: View {
         // Dieselbe Hell/Dunkel-Verzweigung wie `Color.Deltiq.surface`
         // (Theme.swift) — der Tab-Bar-Hintergrund ist adaptiv, die
         // Icon-Farbe muss es also ebenfalls sein.
-        let normalColor = UIColor(Color(deltiqLight: .black.opacity(0.35), deltiqDark: .white.opacity(0.35)))
+        let normalColor = UIColor(Color(deltiqLight: .black.opacity(0.6), deltiqDark: .white.opacity(0.6)))
         let selectedColor = UIColor(Color.deltiqOrange)
         appearance.stackedLayoutAppearance.normal.iconColor = normalColor
         appearance.stackedLayoutAppearance.normal.titleTextAttributes = [
