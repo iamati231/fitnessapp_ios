@@ -95,4 +95,10 @@ final class WeightUnitTests: XCTestCase {
                         WeightUnit.lbs.fromKg(a) - WeightUnit.lbs.fromKg(b),
                         accuracy: 1e-9)
     }
+
+    /// Review TR3-09: a value typed as 135 lbs reads as 135 again; kilograms are shown as stored.
+    func testDisplayValueReadsLikeTheInputField() {
+        XCTAssertEqual(WeightUnit.lbs.fromKgForDisplay(WeightUnit.lbs.toKg(135)), 135)
+        XCTAssertEqual(WeightUnit.kg.fromKgForDisplay(116.6667), 116.6667)
+    }
 }

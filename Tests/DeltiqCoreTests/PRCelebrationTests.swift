@@ -139,6 +139,30 @@ final class PRCelebrationTests: XCTestCase {
                        "Full long name shouldn't survive the shortener")
     }
 
+    // MARK: Language and unit from the caller (Review TR3-09)
+
+    func testTextsAndUnitComeFromTheCaller() {
+        let texts = PRCelebration.Texts(
+            titles: [.heaviestWeight: "New max weight!"], previous: "prev", estimated: "estimated",
+            reps: "reps", seconds: "sec", rounds: "rounds", volume: "vol",
+            oneMore: "+1 more record", severalMoreFormat: "+%lld more records", locale: Locale(identifier: "en_US"))
+        // 45.3592 kg are exactly 100 lbs.
+        let heaviest = record(.heaviestWeight, exercise: "Bench", weight: 45.3592, previous: 40, new: 45.3592)
+        let dips = record(.maxReps, exercise: "Dips", weight: 0, reps: 12, previous: 10, new: 12)
+
+        let cel = PRCelebration.make(from: [dips, heaviest], tone: .analytical, unit: .lbs, texts: texts)!
+
+        XCTAssertEqual(cel.title, "New max weight!")
+        XCTAssertEqual(cel.body, "Bench — 100 lbs (prev 88.20 lbs)  •  +1 more record")
+        XCTAssertEqual(cel.activityLine, "100 lbs Bench")
+    }
+
+    func testGermanTextsCoverEveryKind() {
+        for kind in PersonalRecord.Kind.allCases {
+            XCTAssertNotNil(PRCelebration.Texts.german.titles[kind], "\(kind)")
+        }
+    }
+
     // MARK: Stable ordering when priorities tie
 
     func testTiedPriorityIsAlphabeticallyStable() {

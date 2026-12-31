@@ -17,8 +17,15 @@ public enum PRCelebration {
     /// tragen sie schon nur in dieser einen Tonlage, hier zieht dieselbe
     /// Regel ein. `tone` hat einen Default, damit bestehende Aufrufer
     /// (Tests) unveraendert bleiben; Produktionsaufrufer geben die
-    /// tatsaechliche `UserBodyProfile.coachingTone` mit.
-    public static func make(from records: [PersonalRecord], tone: CoachingTone = .motivating) -> Celebration? {
+    /// tatsaechliche `UserBodyProfile.coachingTone` mit, dazu Einheit und
+    /// Texte in der Sprache der App (Review TR3-09). Core kennt den Katalog
+    /// der Oberflaeche nicht.
+    public static func make(
+        from records: [PersonalRecord],
+        tone: CoachingTone = .motivating,
+        unit: WeightUnit = .kg,
+        texts: Texts = .german
+    ) -> Celebration? {
         guard !records.isEmpty else { return nil }
 
         // Sort by display priority; ties resolved by exerciseName for stability.
@@ -32,10 +39,13 @@ public enum PRCelebration {
         let headline = sorted[0]
         let remaining = sorted.count - 1
 
-        let title = title(for: headline, tone: tone)
-        var body = detail(for: headline)
+        let title = title(for: headline, tone: tone, texts: texts)
+        var body = detail(for: headline, unit: unit, texts: texts)
         if remaining > 0 {
-            body += "  •  +\(remaining) weitere\(remaining == 1 ? "r" : "") Rekord\(remaining == 1 ? "" : "e")"
+            let more = remaining == 1
+                ? texts.oneMore
+                : texts.severalMoreFormat.replacingOccurrences(of: "%lld", with: "\(remaining)")
+            body += "  •  \(more)"
         }
 
         // Compact one-liner for the Live Activity (limited horizontal space).
@@ -44,19 +54,19 @@ public enum PRCelebration {
             let exercise = shortenExercise(headline.exerciseName)
             switch headline.kind {
             case .maxReps:
-                return "\(trophyPrefix)\(headline.reps) Wdh \(exercise)"
+                return "\(trophyPrefix)\(headline.reps) \(texts.reps) \(exercise)"
             case .maxHoldSeconds:
                 return "\(trophyPrefix)\(headline.reps)s \(exercise)"
             case .estimated1RM, .heaviestWeight:
-                return "\(trophyPrefix)\(formatNumber(headline.newValue)) kg \(exercise)"
+                return "\(trophyPrefix)\(weight(headline.newValue, unit, texts)) \(unit.weightLabel) \(exercise)"
             case .bestSet:
-                return "\(trophyPrefix)\(formatNumber(headline.weightKg))×\(headline.reps) \(exercise)"
+                return "\(trophyPrefix)\(weight(headline.weightKg, unit, texts))×\(headline.reps) \(exercise)"
             case .longestDistance:
-                return "\(trophyPrefix)\(formatNumber(headline.newValue)) km \(exercise)"
+                return "\(trophyPrefix)\(formatNumber(headline.newValue, texts.locale)) km \(exercise)"
             case .fastestPace:
                 return "\(trophyPrefix)\(PaceCalculator.formatPace(headline.newValue)) \(exercise)"
             case .mostRounds:
-                return "\(trophyPrefix)\(safeInt(headline.newValue)) Runden \(exercise)"
+                return "\(trophyPrefix)\(safeInt(headline.newValue)) \(texts.rounds) \(exercise)"
             case .fastestTime:
                 return "\(trophyPrefix)\(formatDuration(headline.newValue)) \(exercise)"
             }
@@ -87,51 +97,120 @@ public enum PRCelebration {
         }
     }
 
+    // MARK: - Texts
+
+    /// The words of a celebration in one language. `german` is the default; the app passes its catalog's texts.
+    public struct Texts: Sendable {
+        public let titles: [PersonalRecord.Kind: String]
+        public let previous: String
+        public let estimated: String
+        public let reps: String
+        public let seconds: String
+        public let rounds: String
+        /// The word behind "kg-" for a set volume.
+        public let volume: String
+        public let oneMore: String
+        /// With `%lld` for the number.
+        public let severalMoreFormat: String
+        /// Decides the decimal separator.
+        public let locale: Locale
+
+        public init(
+            titles: [PersonalRecord.Kind: String],
+            previous: String,
+            estimated: String,
+            reps: String,
+            seconds: String,
+            rounds: String,
+            volume: String,
+            oneMore: String,
+            severalMoreFormat: String,
+            locale: Locale
+        ) {
+            self.titles = titles
+            self.previous = previous
+            self.estimated = estimated
+            self.reps = reps
+            self.seconds = seconds
+            self.rounds = rounds
+            self.volume = volume
+            self.oneMore = oneMore
+            self.severalMoreFormat = severalMoreFormat
+            self.locale = locale
+        }
+
+        public static let german = Texts(
+            titles: [
+                .estimated1RM: "Neuer 1RM-Rekord!",
+                .heaviestWeight: "Neues Maximalgewicht!",
+                .bestSet: "Neuer Bestsatz!",
+                .maxReps: "Neuer Reps-Rekord!",
+                .maxHoldSeconds: "Neue Bestzeit!",
+                .longestDistance: "Längste Distanz!",
+                .fastestPace: "Neue Best-Pace!",
+                .mostRounds: "Neue Bestrunde!",
+                .fastestTime: "Neue WOD-Bestzeit!",
+            ],
+            previous: "vorher",
+            estimated: "geschätzt",
+            reps: "Wdh",
+            seconds: "Sek",
+            rounds: "Runden",
+            volume: "Vol",
+            oneMore: "+1 weiterer Rekord",
+            severalMoreFormat: "+%lld weitere Rekorde",
+            locale: Locale(identifier: "de_DE")
+        )
+    }
+
     // MARK: - Title / detail per kind
 
-    private static func title(for record: PersonalRecord, tone: CoachingTone) -> String {
-        let base: String
+    private static func title(for record: PersonalRecord, tone: CoachingTone, texts: Texts) -> String {
+        let base = texts.titles[record.kind] ?? ""
         let emoji: String
         switch record.kind {
-        case .estimated1RM:     base = "Neuer 1RM-Rekord!";       emoji = "🏆"
-        case .heaviestWeight:   base = "Neues Maximalgewicht!";   emoji = "💪"
-        case .bestSet:          base = "Neuer Bestsatz!";         emoji = "📈"
-        case .maxReps:          base = "Neuer Reps-Rekord!";      emoji = "🔥"
-        case .maxHoldSeconds:   base = "Neue Bestzeit!";          emoji = "⏱️"
-        case .longestDistance:  base = "Längste Distanz!";        emoji = "🎉"
-        case .fastestPace:      base = "Neue Best-Pace!";         emoji = "🔥"
-        case .mostRounds:       base = "Neue Bestrunde!";         emoji = "🎉"
-        case .fastestTime:      base = "Neue WOD-Bestzeit!";      emoji = "⚡"
+        case .estimated1RM:     emoji = "🏆"
+        case .heaviestWeight:   emoji = "💪"
+        case .bestSet:          emoji = "📈"
+        case .maxReps:          emoji = "🔥"
+        case .maxHoldSeconds:   emoji = "⏱️"
+        case .longestDistance:  emoji = "🎉"
+        case .fastestPace:      emoji = "🔥"
+        case .mostRounds:       emoji = "🎉"
+        case .fastestTime:      emoji = "⚡"
         }
         guard tone == .motivating else { return base }
         return "\(base) \(emoji)"
     }
 
-    private static func detail(for record: PersonalRecord) -> String {
+    private static func detail(for record: PersonalRecord, unit: WeightUnit, texts: Texts) -> String {
+        let name = record.exerciseName
+        let label = unit.weightLabel
+        let previous = texts.previous
+        let now = formatNumber(record.newValue, texts.locale)
+        let before = formatNumber(record.previousValue, texts.locale)
         switch record.kind {
         case .estimated1RM:
-            return "\(record.exerciseName) — \(formatNumber(record.newValue)) kg geschätzt (vorher \(formatNumber(record.previousValue)) kg)"
+            return "\(name) — \(weight(record.newValue, unit, texts)) \(label) \(texts.estimated) (\(previous) \(weight(record.previousValue, unit, texts)) \(label))"
         case .heaviestWeight:
-            return "\(record.exerciseName) — \(formatNumber(record.newValue)) kg (vorher \(formatNumber(record.previousValue)) kg)"
+            return "\(name) — \(weight(record.newValue, unit, texts)) \(label) (\(previous) \(weight(record.previousValue, unit, texts)) \(label))"
         case .bestSet:
-            return "\(record.exerciseName) — \(formatNumber(record.weightKg)) kg × \(record.reps) (\(formatNumber(record.newValue)) kg-Vol)"
+            return "\(name) — \(weight(record.weightKg, unit, texts)) \(label) × \(record.reps) (\(weight(record.newValue, unit, texts)) \(label)-\(texts.volume))"
         case .maxReps:
-            return "\(record.exerciseName) — \(record.reps) Wdh (vorher \(safeInt(record.previousValue.rounded())))"
+            return "\(name) — \(record.reps) \(texts.reps) (\(previous) \(safeInt(record.previousValue.rounded())))"
         case .maxHoldSeconds:
-            return "\(record.exerciseName) — \(record.reps) Sek (vorher \(safeInt(record.previousValue.rounded())) Sek)"
+            return "\(name) — \(record.reps) \(texts.seconds) (\(previous) \(safeInt(record.previousValue.rounded())) \(texts.seconds))"
         case .longestDistance:
-            return "\(record.exerciseName) — \(formatNumber(record.newValue)) km (vorher \(formatNumber(record.previousValue)) km)"
+            return "\(name) — \(now) km (\(previous) \(before) km)"
         case .fastestPace:
-            return "\(record.exerciseName) — \(PaceCalculator.formatPace(record.newValue)) (vorher \(PaceCalculator.formatPace(record.previousValue)))"
+            return "\(name) — \(PaceCalculator.formatPace(record.newValue)) (\(previous) \(PaceCalculator.formatPace(record.previousValue)))"
         case .mostRounds:
             // Siehe PRHistoryView.swift
             // fuer die Begruendung des reps > 0-Gates.
-            guard record.reps > 0 else {
-                return "\(record.exerciseName) — \(safeInt(record.newValue)) Runden (vorher \(safeInt(record.previousValue)) Runden)"
-            }
-            return "\(record.exerciseName) — \(safeInt(record.newValue)) Runden + \(record.reps) Wdh (vorher \(safeInt(record.previousValue)) Runden)"
+            let partial = record.reps > 0 ? " + \(record.reps) \(texts.reps)" : ""
+            return "\(name) — \(safeInt(record.newValue)) \(texts.rounds)\(partial) (\(previous) \(safeInt(record.previousValue)) \(texts.rounds))"
         case .fastestTime:
-            return "\(record.exerciseName) — \(formatDuration(record.newValue)) (vorher \(formatDuration(record.previousValue)))"
+            return "\(name) — \(formatDuration(record.newValue)) (\(previous) \(formatDuration(record.previousValue)))"
         }
     }
 
@@ -159,13 +238,18 @@ public enum PRCelebration {
         return String(name.prefix(13)) + "…"
     }
 
-    private static func formatNumber(_ value: Double) -> String {
+    /// A stored kg value in the user's unit.
+    private static func weight(_ kg: Double, _ unit: WeightUnit, _ texts: Texts) -> String {
+        formatNumber(kg.isFinite ? unit.fromKgForDisplay(kg) : kg, texts.locale)
+    }
+
+    private static func formatNumber(_ value: Double, _ locale: Locale) -> String {
         if value.isFinite, value == value.rounded() {
             return "\(safeInt(value))"
         }
-        // 2 decimal places, German locale (comma) for consistency with the rest of the UI.
+        // 2 decimal places, with the decimal separator of the texts' language.
         let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = locale
         formatter.minimumFractionDigits = 2
         formatter.maximumFractionDigits = 2
         return formatter.string(from: NSNumber(value: value)) ?? "\(value)"

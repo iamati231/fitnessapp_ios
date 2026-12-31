@@ -37,6 +37,12 @@ public enum WeightUnit: String, Sendable {
         return abs(value - typed) < 1e-6 ? typed : value.rounded(toDecimals: 1)
     }
 
+    /// A stored kg value for a read-only display in this unit: kilograms as stored, converted values like the input
+    /// fields show them (61.23497 kg reads as 135 lbs).
+    public func fromKgForDisplay(_ kg: Double) -> Double {
+        self == .kg ? kg : fromKgForInput(kg)
+    }
+
     /// The kg value an edited field stores. A write-back of the shown text keeps the stored value, so showing 132.3 lbs
     /// does not turn 60 kg into 60.01.
     public func toKgFromInput(_ value: Double, keeping current: Double?) -> Double {
