@@ -138,11 +138,9 @@ public final class TrainingDay {
     public func changeType(to newType: DayType) {
         type = newType
         guard newType != .rest, hasRestName else { return }
-        let taken = Set((plan?.days ?? []).map(\.name))
-        var number = 1
-        while taken.contains("Tag \(number)") { number += 1 }
-        name = "Tag \(number)"
-        localizationKey = nil
+        let next = DefaultDayName.numbered(taken: plan?.takenDayNames ?? [])
+        name = next.name
+        localizationKey = next.localizationKey
     }
 
     /// Inverse — alle archivierten Snapshots. Wird vom
@@ -280,6 +278,11 @@ public final class TrainingDay {
 }
 
 // MARK: - Core protocol conformances
+
+public extension TrainingPlan {
+    /// Schon vergebene Tagesnamen (auch selbst eingetragene) fuer `DefaultDayName.numbered`.
+    var takenDayNames: Set<String> { Set(days.flatMap { [$0.name, $0.customName].compactMap { $0 } }) }
+}
 
 /// Lets `PlanNavigator.sortByWeekdayMondayFirst` sort `[TrainingDay]` directly
 /// without the view layer projecting weekdays into a separate value array.

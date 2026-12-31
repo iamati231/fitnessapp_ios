@@ -1135,16 +1135,14 @@ public struct PlanEditorView: View {
         let usedWeekdays = Set(plan.days.map(\.weekday))
         let nextWeekday = mondayFirstCycle.first { !usedWeekdays.contains($0) }
             ?? mondayFirstCycle[plan.days.count % mondayFirstCycle.count]
-        let defaultName: String
-        switch type {
-        case .rest: defaultName = "Ruhetag"
-        default:    defaultName = "Tag \(plan.days.count + 1)"
-        }
+        // Review PL1-13/PL1-24: erste freie Nummer, und ein Schluessel, damit die Anzeige der Sprache folgt.
+        let named = type == .rest ? DefaultDayName.rest : DefaultDayName.numbered(taken: plan.takenDayNames)
         let day = TrainingDay(
-            name: defaultName,
+            name: named.name,
             weekday: nextWeekday,
             type: type,
-            plan: plan
+            plan: plan,
+            localizationKey: named.localizationKey
         )
         modelContext.insert(day)
         // Derselbe Musterfehler wie bei

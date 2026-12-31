@@ -56178,6 +56178,29 @@
         }
       }
     },
+    "planEditor.day.numbered": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gün"
+          }
+        }
+      }
+    },
     "planEditor.days.add.limitReached": {
       "extractionState": "manual",
       "localizations": {

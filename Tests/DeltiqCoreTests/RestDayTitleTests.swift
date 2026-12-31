@@ -15,6 +15,8 @@ final class RestDayTitleTests: XCTestCase {
         // Der Start-Durchlauf schreibt den Platzhalter auch als `customName` fest.
         XCTAssertTrue(replaces(customName: "Tag 2"))
         XCTAssertTrue(replaces(customName: "", key: ""))
+        // Review PL1-24: neue Tage tragen den Platzhalter jetzt mit Schluessel.
+        XCTAssertTrue(replaces(key: "planEditor.day.numbered#2"))
     }
 
     func testATrainingDayKeepsThePlaceholder() {
