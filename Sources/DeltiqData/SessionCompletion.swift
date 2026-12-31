@@ -82,5 +82,44 @@ public enum SessionCompletion {
         }
         return records
     }
+
+    /// The same for the timed formats (AMRAP, EMOM, For Time, Circuit, intervals): wall-clock duration without the
+    /// pauses and their own record, no progression. The caller sets the result of the format first. A failed save
+    /// takes the completion and the record back, so a second try does not store the record twice (Review TR3-07).
+    @discardableResult
+    public static func completeTimed(
+        _ session: WorkoutSession,
+        endingAt end: Date,
+        pausedSeconds: TimeInterval,
+        exerciseCount: Int,
+        in context: ModelContext,
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws -> PersonalRecord? {
+        let priorEndTime = session.endTime
+        let priorDurationMinutes = session.durationMinutes
+        let priorExerciseCount = session.exerciseCount
+        let priorIsCompleted = session.isCompleted
+        let priorInsertedIDs = Set(context.insertedModelsArray.map(\.persistentModelID))
+
+        session.endTime = end
+        session.durationMinutes = max(0, Int(max(0, end.timeIntervalSince(session.startTime) - pausedSeconds) / 60))
+        session.exerciseCount = exerciseCount
+        session.isCompleted = true
+        let record = PersonalRecordSync.recordTimedFormatPR(for: session, in: context)
+
+        do {
+            try save(context)
+        } catch {
+            session.endTime = priorEndTime
+            session.durationMinutes = priorDurationMinutes
+            session.exerciseCount = priorExerciseCount
+            session.isCompleted = priorIsCompleted
+            for inserted in context.insertedModelsArray where !priorInsertedIDs.contains(inserted.persistentModelID) {
+                context.delete(inserted)
+            }
+            throw error
+        }
+        return record
+    }
 }
 #endif

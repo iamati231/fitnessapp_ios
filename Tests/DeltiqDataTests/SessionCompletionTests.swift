@@ -100,5 +100,43 @@ final class SessionCompletionTests: XCTestCase {
         XCTAssertEqual(gear.currentDistanceKm, 100, accuracy: 0.001, "sonst buchte der naechste Versuch doppelt")
         XCTAssertTrue(try context.fetch(FetchDescriptor<PersonalRecordEntry>()).isEmpty)
     }
+
+    /// Review TR3-07: a failed save of a timed workout left it completed with its record, and the second try stored the
+    /// record again.
+    func testAFailedSaveOfATimedWorkoutTakesTheRecordBack() throws {
+        let earlier = WorkoutSession(
+            startTime: start.addingTimeInterval(-7 * 86_400), endTime: start.addingTimeInterval(-7 * 86_400),
+            durationMinutes: 20, exerciseCount: 3, isCompleted: true, dayName: "Cindy",
+            timeFormatSnapshot: .amrap, roundsCompleted: 12
+        )
+        context.insert(earlier)
+        let open = WorkoutSession(
+            startTime: start, endTime: start, durationMinutes: 0, exerciseCount: 0, isCompleted: false,
+            dayName: "Cindy", timeFormatSnapshot: .amrap, roundsCompleted: 15
+        )
+        context.insert(open)
+        try context.save()
+
+        XCTAssertThrowsError(try SessionCompletion.completeTimed(
+            open, endingAt: start.addingTimeInterval(1500), pausedSeconds: 300, exerciseCount: 3,
+            in: context, save: { _ in throw SaveFailed() }
+        ))
+
+        XCTAssertFalse(open.isCompleted)
+        XCTAssertEqual(open.endTime, start)
+        XCTAssertEqual(open.durationMinutes, 0)
+        XCTAssertEqual(open.exerciseCount, 0)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<PersonalRecordEntry>()).isEmpty)
+
+        let record = try SessionCompletion.completeTimed(
+            open, endingAt: start.addingTimeInterval(1500), pausedSeconds: 300, exerciseCount: 3, in: context
+        )
+
+        XCTAssertEqual(record?.kind, .mostRounds)
+        XCTAssertTrue(open.isCompleted)
+        XCTAssertEqual(open.durationMinutes, 20)
+        XCTAssertEqual(open.exerciseCount, 3)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<PersonalRecordEntry>()).count, 1)
+    }
 }
 #endif
