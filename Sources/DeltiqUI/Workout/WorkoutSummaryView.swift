@@ -15,13 +15,6 @@ public struct WorkoutSummaryView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppNavigation.self) private var navigation
 
-    /// All ExerciseLogs across the model. Filtered in-memory for the PR-detection
-    /// history. SwiftData `@Query` doesn't (yet) reliably support nested-relationship
-    /// predicates like `$0.session?.isCompleted == true`, so we keep the predicate
-    /// in Swift instead.
-    @Query(sort: \ExerciseLog.date)
-    private var allLogs: [ExerciseLog]
-
     /// Aktive Gears fuer den History-Gear-Picker (Schuhe/Fahrrad).
     /// Gespiegelt von `FinishWorkoutSheet`.
     @Query(filter: #Predicate<Gear> { $0.isActive == true },
@@ -246,6 +239,7 @@ public struct WorkoutSummaryView: View {
         // DashboardView's `.onChange(of: completedSessions, initial: true)`.
         .onChange(of: session.logs.count, initial: true) { _, _ in
             refreshExercisesWithLogs()
+            refreshAchievements()
         }
         // Sicherheitsnetz gegen dauerhaft falsche Summen. Der
         // Edit-Mode rechnete `totalSets`/`totalVolumeKg` NUR im "Fertig"-
@@ -1049,31 +1043,29 @@ public struct WorkoutSummaryView: View {
 
     /// UX-202: nicht-PR Erfolge fuer den Reward-Moment. Read-only —
     /// `WorkoutAchievementDetector` macht alle Vergleiche aus den
-    /// History-Sessions (`allLogs.compactMap(\.session)`) gegen die
-    /// aktuelle Session.
-    private var achievements: [WorkoutAchievementDetector.Achievement] {
-        // History via Session-Set aus allLogs ableiten. Set-Dedup laeuft
-        // ueber persistentModelID; minimaler Overhead, vermeidet einen
-        // zweiten @Query.
+    /// History-Sessions (jede Session mit mindestens einem Satz) gegen die
+    /// aktuelle Session. Wird beim Erscheinen und nach einem geloeschten Satz
+    /// berechnet statt bei jedem Neuzeichnen, weil es alle Saetze liest
+    /// (Review TR3-15). Im Verlauf gibt es keine Erfolge.
+    @discardableResult
+    private func refreshAchievements() -> [WorkoutAchievementDetector.Achievement] {
+        guard !isReadOnly else { return [] }
+        let logs = (try? modelContext.fetch(FetchDescriptor<ExerciseLog>())) ?? []
         var seen: Set<PersistentIdentifier> = []
-        var history: [WorkoutSession] = []
-        for log in allLogs {
-            guard let s = log.session,
-                  !seen.contains(s.persistentModelID) else { continue }
-            seen.insert(s.persistentModelID)
-            history.append(s)
-        }
-        return WorkoutAchievementDetector.detect(
+        let history = logs.compactMap(\.session).filter { seen.insert($0.persistentModelID).inserted }
+        let found = WorkoutAchievementDetector.detect(
             session: session,
             history: history,
             // Audit-Fund Modul 19: `now` NICHT implizit auf den Default
-            // (.now, bei jeder Neuauswertung dieser Computed Property frisch
-            // gezogen) belassen - sonst kann ein bereits gezeigtes Badge
-            // nach Mitternacht kommentarlos verschwinden, waehrend der User
-            // noch auf dem Summary-Screen ist. `endTime` ist der stabile,
-            // bei `finishWorkout()` einmalig eingefrorene Zeitpunkt.
+            // (.now, bei jeder Neuauswertung frisch gezogen) belassen - sonst
+            // kann ein bereits gezeigtes Badge nach Mitternacht kommentarlos
+            // verschwinden, waehrend der User noch auf dem Summary-Screen ist.
+            // `endTime` ist der stabile, bei `finishWorkout()` einmalig
+            // eingefrorene Zeitpunkt.
             now: session.endTime
         )
+        achievements = found
+        return found
     }
 
     @ViewBuilder
@@ -1165,7 +1157,7 @@ public struct WorkoutSummaryView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                         DeltiqHaptics.notify(.success)
                     }
-                } else if !achievements.isEmpty {
+                } else if !refreshAchievements().isEmpty {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                         DeltiqHaptics.impact(.soft)
                     }
@@ -1972,6 +1964,8 @@ public struct WorkoutSummaryView: View {
     /// Referenzen nicht und brauchen kein Rebuild. Gleiches Prinzip wie
     /// `StrengthProgressView.cachedLogs`.
     @State private var exercisesWithLogs: [ExerciseLogGroup] = []
+
+    @State private var achievements: [WorkoutAchievementDetector.Achievement] = []
 
     private func refreshExercisesWithLogs() {
         exercisesWithLogs = ExerciseLogGrouping.group(session.logs)

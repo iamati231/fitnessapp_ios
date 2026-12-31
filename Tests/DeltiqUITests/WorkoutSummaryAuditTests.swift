@@ -31,6 +31,14 @@ final class WorkoutSummaryAuditTests: XCTestCase {
         XCTAssertTrue(try body("private var storedRecords: [StoredRecord] {").contains("session.personalRecords"))
     }
 
+    /// Review TR3-15: redraws (every keystroke in the history editor) must not load all sets again.
+    func testSummaryDoesNotQueryEverySetOfTheStore() throws {
+        let code = try UISourceScan.code(of: "Workout/WorkoutSummaryView.swift")
+        XCTAssertFalse(code.contains("var allLogs"))
+        XCTAssertTrue(code.contains("@State private var achievements"))
+        XCTAssertTrue(try body("private func refreshAchievements()").contains("guard !isReadOnly else { return [] }"))
+    }
+
     /// Review TR3-11: removing an exercise in the history gives its kilometres back to the shoe or bike.
     func testRemovingAnExerciseBooksItsKilometresBackBeforeDeleting() throws {
         let body = try body("private func removeExerciseFromSession(")
