@@ -100,6 +100,23 @@ public final class PersonalRecordEntry {
         PersonalRecord.Kind(rawValue: kindRaw)
     }
 
+    /// The value behind this row, for the record badges of the workout summary. `nil` for a kind this build does not
+    /// know.
+    public var record: PersonalRecord? {
+        guard let kind else { return nil }
+        return PersonalRecord(
+            kind: kind,
+            exerciseName: exerciseName,
+            exerciseTemplateID: exerciseTemplateID,
+            weightKg: weightKg,
+            reps: reps,
+            previousValue: previousValue,
+            newValue: value,
+            achievedAt: date,
+            cardioEquipment: cardioEquipment
+        )
+    }
+
     /// Convenience constructor from a value-type `PersonalRecord` produced by
     /// `PRDetector.detectPRs`. The session is attached separately because it's
     /// a `@Model` reference that the caller already has in hand.

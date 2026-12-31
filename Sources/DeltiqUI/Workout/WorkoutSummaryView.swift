@@ -212,7 +212,7 @@ public struct WorkoutSummaryView: View {
                 if isEditingSets, let format = session.timeFormatSnapshot {
                     editTimedResultSection(format)
                 }
-                if !personalRecords.isEmpty {
+                if !storedRecords.isEmpty {
                     prSection
                 }
                 // Smart-Progression-Celebration nur im New-Mode, nicht
@@ -971,68 +971,27 @@ public struct WorkoutSummaryView: View {
 
     // MARK: - Personal Records
 
-    private var personalRecords: [PersonalRecord] {
-        PRDetector.detectPRs(sessionLifts: sessionLifts, history: historicalLifts)
+    /// One stored record row. Identity is the row, so a badge keeps its state across redraws.
+    private struct StoredRecord: Identifiable {
+        let id: PersistentIdentifier
+        let record: PersonalRecord
     }
 
-    /// Snapshot-first. Logs ohne Snapshot UND ohne Live-Exercise
-    /// werden uebersprungen, sonst greifen wir auf die persistierten Snapshot-
-    /// Felder zu, sodass Plan-Side-Mutations die PR-Detection nicht stoeren.
-    /// Warmup-/Cooldown-Saetze raus, sonst zeigt dieses Vorschau-
-    /// Badge einen PR, den `PersonalRecordSync` (dieselbe Rollen-Pruefung,
-    /// gleicher Audit-Fund) nie persistiert.
-    private var sessionLifts: [LiftAttempt] {
-        session.logs.compactMap { log -> LiftAttempt? in
-            guard let name = log.resolvedExerciseName, log.resolvedIsWorkingSet else { return nil }
-            return LiftAttempt(
-                exerciseName: name,
-                // Stabile ID durchreichen,
-                // damit diese Vorschau-Detection mit PersonalRecordSync
-                // konsistent gruppiert (sonst koennte das Summary-Badge einem
-                // spaeter persistierten Trophy-Room-Eintrag widersprechen).
-                exerciseTemplateID: log.resolvedExerciseTemplateID,
-                weightKg: log.weight,
-                reps: log.reps,
-                date: log.date,
-                isCardio: log.resolvedIsCardio,
-                isTimeBased: log.resolvedIsTimeBased,
-                distanceKm: log.distanceKm,
-                durationSeconds: log.durationSeconds,
-                sessionStart: session.startTime
-            )
-        }
-    }
-
-    /// All logs from completed sessions OTHER than this one — the baseline against
-    /// which `PRDetector` measures. DEL-051: nutzt Snapshot-Felder.
-    private var historicalLifts: [LiftAttempt] {
-        let thisSessionID = session.persistentModelID
-        return allLogs.compactMap { log -> LiftAttempt? in
-            guard let name = log.resolvedExerciseName,
-                  log.resolvedIsWorkingSet,
-                  let logSession = log.session,
-                  logSession.isCompleted,
-                  logSession.persistentModelID != thisSessionID
-            else { return nil }
-            return LiftAttempt(
-                exerciseName: name,
-                exerciseTemplateID: log.resolvedExerciseTemplateID,
-                weightKg: log.weight,
-                reps: log.reps,
-                date: log.date,
-                isCardio: log.resolvedIsCardio,
-                isTimeBased: log.resolvedIsTimeBased,
-                distanceKm: log.distanceKm,
-                durationSeconds: log.durationSeconds,
-                sessionStart: logSession.startTime
-            )
-        }
+    /// The records saved with this workout, the same rows the record collection shows (Review TR3-10).
+    private var storedRecords: [StoredRecord] {
+        session.personalRecords
+            .compactMap { entry in entry.record.map { StoredRecord(id: entry.persistentModelID, record: $0) } }
+            .sorted { lhs, rhs in
+                let left = (lhs.record.exerciseName, lhs.record.kind.displayPriority, lhs.record.cardioEquipment.rawValue)
+                let right = (rhs.record.exerciseName, rhs.record.kind.displayPriority, rhs.record.cardioEquipment.rawValue)
+                return left < right
+            }
     }
 
     private var prSection: some View {
         Section {
-            ForEach(personalRecords) { record in
-                PRBadge(record: record)
+            ForEach(storedRecords) { stored in
+                PRBadge(record: stored.record)
             }
             .listRowBackground(Color.Deltiq.surface)
         } header: {
@@ -1187,7 +1146,7 @@ public struct WorkoutSummaryView: View {
                 // der zweite markiert den Bonus-Moment "und du hast einen
                 // Rekord gebrochen". Wenn keine PRs aber Achievements
                 // vorhanden, fallback auf einen leiseren `.soft`-Impact.
-                if !personalRecords.isEmpty {
+                if !storedRecords.isEmpty {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                         DeltiqHaptics.notify(.success)
                     }

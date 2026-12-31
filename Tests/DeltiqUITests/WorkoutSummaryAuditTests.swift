@@ -7,6 +7,14 @@ final class WorkoutSummaryAuditTests: XCTestCase {
         return try XCTUnwrap(UISourceScan.functionBody(startingAt: marker, in: code), marker)
     }
 
+    /// Review TR3-10: the badges are the stored records, as in the record collection. Warm-up and cool-down sets are
+    /// already left out when those are written (`PersonalRecordSync`, tested in DeltiqData).
+    func testBadgesShowTheStoredRecordsInsteadOfDetectingAgain() throws {
+        let code = try UISourceScan.code(of: "Workout/WorkoutSummaryView.swift")
+        XCTAssertFalse(code.contains("PRDetector.detectPRs("))
+        XCTAssertTrue(try body("private var storedRecords: [StoredRecord] {").contains("session.personalRecords"))
+    }
+
     /// Review TR3-11: removing an exercise in the history gives its kilometres back to the shoe or bike.
     func testRemovingAnExerciseBooksItsKilometresBackBeforeDeleting() throws {
         let body = try body("private func removeExerciseFromSession(")
