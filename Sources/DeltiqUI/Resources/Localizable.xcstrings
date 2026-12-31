@@ -35282,6 +35282,29 @@
         }
       }
     },
+    "measurement.derived.navy.implausible": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht berechenbar, bitte Maße prüfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not computable, check your measurements"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplanamıyor, ölçüleri kontrol edin"
+          }
+        }
+      }
+    },
     "measurement.derived.navy.label": {
       "extractionState": "manual",
       "localizations": {

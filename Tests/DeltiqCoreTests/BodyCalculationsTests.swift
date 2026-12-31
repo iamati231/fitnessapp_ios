@@ -53,6 +53,20 @@ final class BodyCalculationsTests: XCTestCase {
         XCTAssertNil(BodyCalculations.navyBodyFat(profile: .male, heightCm: 180, neckCm: 50, waistCm: 50))
     }
 
+    /// Review AN2-04: ein Tippfehler bei Hals oder Taille ergibt keinen unmoeglichen Koerperfettwert.
+    func testNavyResultsOutsideThePlausibleRangeAreNotComputable() {
+        // Waist 70, neck 40, height 180: about -0.6 %.
+        XCTAssertNil(BodyCalculations.navyBodyFat(profile: .male, heightCm: 180, neckCm: 40, waistCm: 70))
+        // Waist 880 instead of 88: far above 70 %.
+        XCTAssertNil(BodyCalculations.navyBodyFat(profile: .male, heightCm: 180, neckCm: 38, waistCm: 880))
+        XCTAssertNil(BodyCalculations.navyBodyFat(profile: .female, heightCm: 170, neckCm: 33, waistCm: 750, hipCm: 95))
+        let derived = BodyCalculations.computeDerivedFields(
+            weightKg: 80, heightCm: 180, ageYears: 30, profile: .male, neckCm: 40, waistCm: 70, hipCm: nil)
+        XCTAssertNil(derived.navyBodyFatPct)
+        XCTAssertEqual(derived.selectedBodyFatPct, derived.deurenbergBodyFatPct, accuracy: 1e-12)
+        XCTAssertEqual(derived.bmr, 1780.0, accuracy: 1e-12)
+    }
+
     // MARK: Deurenberg
 
     func testDeurenbergMaleRoundInputs() {

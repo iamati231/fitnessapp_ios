@@ -829,6 +829,12 @@ public struct MeasurementView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.primary)
                     .fitnessNumberStyle()
+            } else if hasNavyInputs(profileSex) {
+                // Alle Masse da, aber kein moegliches Ergebnis: sagen, woran es liegt (Review AN2-04).
+                Text("measurement.derived.navy.implausible", bundle: .module)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.Deltiq.textSecondary)
+                    .multilineTextAlignment(.trailing)
             } else {
                 // Leere Werte als "—" statt "0,00" - hier gibt
                 // es zwar schon einen Fallback-Satz statt einer nackten
@@ -965,6 +971,11 @@ public struct MeasurementView: View {
     }
 
     // MARK: - Domain glue + validation
+
+    /// Die Umfaenge, die die Navy-Formel fuer dieses Profil braucht, sind eingetragen.
+    private func hasNavyInputs(_ sex: BodyFormulaProfile) -> Bool {
+        (neckCm ?? 0) > 0 && (waistCm ?? 0) > 0 && (sex == .male || (hipCm ?? 0) > 0)
+    }
 
     private func derivedMetrics(for profile: UserBodyProfile) -> DerivedBodyMetrics? {
         guard let weightKg, weightKg > 0, profile.heightCm > 0 else { return nil }
