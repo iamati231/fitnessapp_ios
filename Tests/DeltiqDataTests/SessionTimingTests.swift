@@ -198,6 +198,23 @@ final class SessionTimingTests: XCTestCase {
         XCTAssertNil(session.exactDurationText)
     }
 
+    // MARK: - moveStart (Beginn im Verlauf geaendert)
+
+    /// Review TR3-06: a changed start moves the end and the set dates along; the duration stays.
+    func testMovingTheStartMovesEndAndSetDates() {
+        let session = makeSession(durationMinutes: 45)
+        session.endTime = start.addingTimeInterval(45 * 60)
+        addLifts(to: session, count: 2)
+        let newStart = start.addingTimeInterval(-2 * 86_400)
+
+        session.moveStart(to: newStart)
+
+        XCTAssertEqual(session.startTime, newStart)
+        XCTAssertEqual(session.endTime, newStart.addingTimeInterval(45 * 60))
+        XCTAssertEqual(session.logs.map(\.date), [newStart, newStart])
+        XCTAssertEqual(session.durationMinutes, 45)
+    }
+
     // MARK: - repairDuration (bestehende Einheiten)
 
     /// Alter nachgetragener Lauf: 1 Min gespeichert, Beginn und Ende bleiben

@@ -23,6 +23,13 @@ final class WorkoutSummaryAuditTests: XCTestCase {
         XCTAssertLessThan(failure.upperBound, rebuild.lowerBound)
     }
 
+    /// Review TR3-06: the history date picker moves end and set dates too.
+    func testHistoryDatePickerMovesTheWholeWorkout() throws {
+        let code = try UISourceScan.code(of: "Workout/WorkoutSummaryView.swift")
+        XCTAssertFalse(code.contains("DatePicker(selection: $session.startTime"))
+        XCTAssertTrue(code.contains("session.moveStart(to: $0)"))
+    }
+
     /// Review TR3-10: the badges are the stored records, as in the record collection. Warm-up and cool-down sets are
     /// already left out when those are written (`PersonalRecordSync`, tested in DeltiqData).
     func testBadgesShowTheStoredRecordsInsteadOfDetectingAgain() throws {

@@ -399,7 +399,8 @@ public struct WorkoutSummaryView: View {
     /// Wird oben in der List eingeblendet, ueber statsSection.
     private var editMetaSection: some View {
         Section {
-            DatePicker(selection: $session.startTime,
+            // End and set dates move along with the start (Review TR3-06).
+            DatePicker(selection: Binding(get: { session.startTime }, set: { session.moveStart(to: $0) }),
                        displayedComponents: [.date, .hourAndMinute]) {
                 Text("summary.date", bundle: .module)
                     .font(.system(size: 15))
