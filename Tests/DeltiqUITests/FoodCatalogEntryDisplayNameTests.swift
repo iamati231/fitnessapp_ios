@@ -71,6 +71,27 @@ final class FoodCatalogEntryDisplayNameTests: XCTestCase {
         XCTAssertEqual(resolved, "Nutella", "benutzerdefinierte/online-importierte Namen duerfen nie automatisch uebersetzt werden")
     }
 
+    /// Review PR 428: ein umbenanntes eigenes Lebensmittel aendert fruehere Tagebucheintraege nicht.
+    func testRenamingAUserFoodLeavesLoggedMealsWithTheirName() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let entry = FoodCatalogEntry(
+            displayName: "Skyr",
+            source: .userCreated,
+            category: .other,
+            kcalPer100g: 63,
+            proteinPer100g: 11,
+            carbsPer100g: 4,
+            fatPer100g: 0.2
+        )
+        context.insert(entry)
+        try context.save()
+
+        let resolved = resolvedMealItemName(nameSnapshot: "Magerquark", catalogID: entry.catalogID, catalogEntries: [entry])
+
+        XCTAssertEqual(resolved, "Magerquark")
+    }
+
     func testMissingCatalogIDFallsBackToTheFrozenSnapshot() {
         let resolved = resolvedMealItemName(nameSnapshot: "Legacy-Eintrag", catalogID: nil, catalogEntries: [])
         XCTAssertEqual(resolved, "Legacy-Eintrag")

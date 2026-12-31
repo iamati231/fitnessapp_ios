@@ -161,6 +161,29 @@ final class OnlineFoodBarcodeLookupClientTests: XCTestCase {
         }
     }
 
+    // MARK: Review AN1-15 — numbers as text, 429
+
+    func test_lookup_withNumbersAsText_readsThem() async throws {
+        let json = #"{"code":"1","status":1,"product":{"product_name":"Text","nutriments":{"energy-kj_100g":"418.4","fat_100g":""}}}"#
+        stub(status: 200, body: Data(json.utf8))
+
+        let candidate = try await makeClient().lookup(barcode: "1")
+
+        XCTAssertEqual(try XCTUnwrap(candidate.kcalPer100g), 100, accuracy: 0.001)
+        XCTAssertNil(candidate.fatPer100g)
+    }
+
+    func test_lookup_withHTTP429_throwsRateLimited() async throws {
+        stub(status: 429, body: Data())
+
+        do {
+            _ = try await makeClient().lookup(barcode: "1")
+            XCTFail("expected rateLimited")
+        } catch let error as OnlineFoodSearchError {
+            XCTAssertEqual(error, .rateLimited)
+        }
+    }
+
     // MARK: Test 5: network error, invalid JSON, and rate limit map correctly
 
     func test_lookup_withNoNetwork_throwsNoNetwork() async throws {

@@ -32,6 +32,14 @@ public enum ExerciseInstructionsProvider {
         return _cache?[normalizedName]
     }
 
+    /// All names that have instructions (for the coverage test).
+    static var keys: [String] {
+        _lock.lock()
+        defer { _lock.unlock() }
+        if _cache == nil { _load() }
+        return _cache.map { Array($0.keys) } ?? []
+    }
+
     // MARK: – private
 
     private static func _load() {

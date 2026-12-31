@@ -568,7 +568,7 @@ public enum DataExportService {
         var w = CSVWriter(headers: [
             "catalog_id", "display_name", "source", "category",
             "kcal_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g",
-            "piece_weight_grams", "density_grams_per_ml", "known_nutrients"
+            "piece_weight_grams", "density_grams_per_ml", "known_nutrients", "product_code"
         ])
         for e in items {
             w.appendRow([
@@ -582,7 +582,8 @@ public enum DataExportService {
                 CSVWriter.decimal(e.fatPer100g),
                 CSVWriter.decimal(e.pieceWeightGrams),
                 CSVWriter.decimal(e.densityGramsPerMl),
-                String(e.knownNutrientMaskRaw)
+                String(e.knownNutrientMaskRaw),
+                e.productCode ?? ""
             ])
         }
         return w.data()

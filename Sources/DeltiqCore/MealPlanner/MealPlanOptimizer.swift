@@ -30,7 +30,7 @@ public struct OptimizedPlanProposal: Sendable, Identifiable {
     /// Aktuelle Tagessumme (aus berechnbaren Slots).
     public let currentTotals: NutrientValues
     public let proposedTotals: NutrientValues
-    /// Nil wenn keine Warnung. Nutzerorientierter Text, Deutsch.
+    /// Nil wenn keine Warnung. Codes, siehe `MealPlanWarning`.
     public let warning: String?
 
     public var hasChanges: Bool { changes.contains { $0.hasChange } }
@@ -43,7 +43,7 @@ public enum OptimizationError: Error, Equatable {
 
 /// Deterministischer Tagesplan-Optimierer. Pure-function ohne SwiftData-Abhängigkeit.
 ///
-/// Passt Portionsfaktoren uniform an, um Kalorien- und Makroziele zu erreichen.
+/// Passt Portionsfaktoren uniform an (siehe `PortionScaling`), um Kalorien- oder Makroziele zu erreichen.
 /// Schlägt Rezeptalternativen vor, wenn ein Slot keine berechenbaren Nährwerte hat
 /// oder sein Rezept gegen die Ernährungsfilter verstößt. Ein unpassendes Rezept ohne
 /// Ersatz bekommt nie eine größere Portion.
@@ -64,7 +64,7 @@ public enum MealPlanOptimizer {
         preferences: UserNutritionPreferences
     ) -> Result<OptimizedPlanProposal, OptimizationError> {
 
-        guard calorieGoal != nil || proteinGoal != nil || carbGoal != nil || fatGoal != nil else {
+        guard [calorieGoal.map(Double.init), proteinGoal, carbGoal, fatGoal].contains(where: { ($0 ?? 0) > 0 }) else {
             return .failure(.noGoalSet)
         }
         guard !assignments.isEmpty else {
@@ -138,35 +138,18 @@ public enum MealPlanOptimizer {
         let basisTotals = NutrientValues.sum(resolvedSlots.map { $0.basisNutrients ?? unknown })
         let hasUnresolvableSlots = resolvedSlots.contains { $0.currentNutrients == nil }
 
-        // Schritt 3: Gewichteten Skalierungsfaktor berechnen.
-        // Unbekannte Dimensionen fließen nicht als 0 ein (OFF-01).
-        var multipliers: [(value: Double, weight: Double)] = []
-        var hasUnknownDimensions = false
+        // Schritt 3: Skalierungsfaktor berechnen. Unbekannte Dimensionen fließen nicht als 0 ein (OFF-01).
+        func scaling(_ totals: NutrientValues) -> PortionScaling? {
+            PortionScaling(calorieGoal: calorieGoal, proteinGoal: proteinGoal, carbGoal: carbGoal, fatGoal: fatGoal,
+                           nutrients: totals)
+        }
+        let target = scaling(basisTotals)
 
-        if let goal = calorieGoal {
-            if let v = basisTotals.kcal.value, v > 0 { multipliers.append((Double(goal) / v, 1.0)) }
-            else { hasUnknownDimensions = true }
-        }
-        if let goal = proteinGoal {
-            if let v = basisTotals.proteinG.value, v > 0 { multipliers.append((goal / v, 1.0)) }
-            else { hasUnknownDimensions = true }
-        }
-        if let goal = carbGoal {
-            if let v = basisTotals.carbsG.value, v > 0 { multipliers.append((goal / v, 0.5)) }
-            else { hasUnknownDimensions = true }
-        }
-        if let goal = fatGoal {
-            if let v = basisTotals.fatG.value, v > 0 { multipliers.append((goal / v, 0.5)) }
-            else { hasUnknownDimensions = true }
-        }
+        var warnings: [MealPlanWarning] = []
+        if hasUnresolvableSlots || target?.hasUnusableGoal != false { warnings.append(.partialOptimization) }
 
-        var warning: String?
-        if hasUnresolvableSlots || hasUnknownDimensions {
-            warning = "Einige Nährwerte sind unbekannt. Optimierung nur teilweise möglich."
-        }
-
-        // Kein nutzbarer Multiplikator → Nährwerte vollständig unbekannt.
-        guard !multipliers.isEmpty else {
+        // Kein rechenbares Ziel → Nährwerte vollständig unbekannt.
+        guard let target else {
             let unchangedChanges = resolvedSlots.map { slot in
                 OptimizedPlanProposal.SlotChange(
                     mealType: slot.mealType,
@@ -183,57 +166,59 @@ public enum MealPlanOptimizer {
                 changes: unchangedChanges,
                 currentTotals: currentTotals,
                 proposedTotals: basisTotals,
-                warning: "Nährwertangaben unvollständig: Portionsskalierung nicht möglich."
+                warning: MealPlanWarning.scalingImpossible.code
             ))
         }
 
-        let totalWeight = multipliers.reduce(0.0) { $0 + $1.weight }
-        let rawScaleFactor = multipliers.reduce(0.0) { $0 + $1.value * $1.weight } / totalWeight
-
-        if multipliers.count >= 2 {
-            let values = multipliers.map(\.value)
-            if let minM = values.min(), let maxM = values.max(), maxM - minM > 0.4 {
-                let conflict = String(format: "Zielkonflikt: Portionsgrößen-Spannung ×%.1f–×%.1f.", minM, maxM)
-                warning = warning.map { $0 + " | " + conflict } ?? conflict
-            }
+        if let conflict = target.conflict {
+            warnings.append(.goalConflict(min: conflict.lowerBound, max: conflict.upperBound,
+                                          followsCalories: target.followsCalories))
         }
 
-        // Schritt 4: Pro Slot — neuen Portionsfaktor (0.5-Schritte, [0.5, 5.0]) und Nährwerte.
-        var changes: [OptimizedPlanProposal.SlotChange] = []
-        var proposedComponents: [NutrientValues] = []
-
-        for slot in resolvedSlots {
-            let rawProposed = slot.originalMultiplier * rawScaleFactor
-            var proposed = min(max((rawProposed / 0.5).rounded() * 0.5, 0.5), 5.0)
+        // Schritt 4: Neue Portionsfaktoren (0.5-Schritte, [0.5, 5.0]).
+        var multipliers = resolvedSlots.map { slot -> Double in
+            let rawProposed = slot.originalMultiplier * target.factor
+            let proposed = min(max((rawProposed / 0.5).rounded() * 0.5, 0.5), 5.0)
             // Unpassendes Rezept ohne Ersatz: nie mehr davon vorschlagen als schon geplant.
             if !slot.restrictions.isEmpty && slot.resolvedRecipeID == slot.originalRecipeID {
-                proposed = min(proposed, slot.originalMultiplier)
+                return min(proposed, slot.originalMultiplier)
             }
+            return proposed
+        }
 
-            let proposedNutrients = nutrients(slot.resolvedRecipeID, proposed)
-            // Wie in Schritt 2: ein nicht aufloesbarer Slot traegt als
-            // voll-unbekannter Platzhalter bei statt zu entfallen (Modul 17).
-            proposedComponents.append(proposedNutrients ?? unknown)
+        // Ein nicht aufloesbarer Slot traegt wie in Schritt 2 als voll-unbekannter Platzhalter bei (Modul 17).
+        func proposedSum(_ multipliers: [Double]) -> NutrientValues {
+            NutrientValues.sum(zip(resolvedSlots, multipliers).map {
+                nutrients($0.resolvedRecipeID, $1) ?? unknown
+            })
+        }
 
-            changes.append(OptimizedPlanProposal.SlotChange(
+        // Halbe Schritte koennen weiter vom Ziel liegen als die jetzigen Portionen, etwa direkt nach dem
+        // Erzeugen: dann bleiben die Portionen (Review AN1-04).
+        if let rounded = scaling(proposedSum(multipliers)), abs(rounded.factor - 1) >= abs(target.factor - 1) {
+            multipliers = resolvedSlots.map(\.originalMultiplier)
+        }
+
+        let changes = zip(resolvedSlots, multipliers).map { slot, proposed in
+            OptimizedPlanProposal.SlotChange(
                 mealType: slot.mealType,
                 currentRecipeID: slot.originalRecipeID,
                 proposedRecipeID: slot.resolvedRecipeID,
                 currentMultiplier: slot.originalMultiplier,
                 proposedMultiplier: proposed,
                 currentNutrients: slot.currentNutrients,
-                proposedNutrients: proposedNutrients,
+                proposedNutrients: nutrients(slot.resolvedRecipeID, proposed),
                 restrictions: slot.restrictions
-            ))
+            )
         }
 
-        let proposedTotals = NutrientValues.sum(proposedComponents)
+        let proposedTotals = proposedSum(multipliers)
 
         return .success(OptimizedPlanProposal(
             changes: changes,
             currentTotals: currentTotals,
             proposedTotals: proposedTotals,
-            warning: warning
+            warning: MealPlanWarning.text(warnings)
         ))
     }
 }

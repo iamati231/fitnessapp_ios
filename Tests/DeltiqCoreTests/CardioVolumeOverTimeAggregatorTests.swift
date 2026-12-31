@@ -191,4 +191,27 @@ final class CardioVolumeOverTimeAggregatorTests: XCTestCase {
         )
         XCTAssertLessThanOrEqual(points.count, 1560, "aggregate must cap its week count instead of hanging")
     }
+
+    /// Review AN2-09: der Deckel schneidet die alten Wochen ab, nie die neuesten.
+    func testTheCapKeepsTheNewestWeeks() {
+        let points = CardioVolumeOverTimeAggregator.aggregate(
+            sessions: [running(on: date(2024, 6, 3), km: 5, seconds: 1500)],
+            windowStart: .distantPast, now: date(2024, 6, 3)
+        )
+        XCTAssertEqual(points.count, 1560)
+        XCTAssertEqual(points.last?.runningDistanceKm, 5)
+    }
+
+    /// Review AN2-02: der erste Balken enthaelt die ganze Woche des Fensterbeginns.
+    func testTheFirstBarCountsItsWholeWeek() {
+        var calendar = Calendar(identifier: .iso8601)   // Montag als Wochenbeginn
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let points = CardioVolumeOverTimeAggregator.aggregate(
+            sessions: [running(on: date(2024, 5, 12), km: 7, seconds: 2400), running(on: date(2024, 5, 13), km: 5, seconds: 1500)],
+            windowStart: date(2024, 5, 16), now: date(2024, 6, 13), calendar: calendar
+        )
+        XCTAssertEqual(points.first?.weekStart, date(2024, 5, 13))
+        XCTAssertEqual(points.first?.runningDistanceKm, 5)
+        XCTAssertEqual(points.reduce(0.0) { $0 + $1.runningDistanceKm }, 5, "der Sonntag davor gehoert nicht dazu")
+    }
 }

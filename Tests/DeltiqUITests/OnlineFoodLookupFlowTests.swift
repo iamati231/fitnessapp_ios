@@ -443,6 +443,30 @@ final class OnlineFoodLookupFlowTests: XCTestCase {
         XCTAssertNil(values, "ein leerer Name darf nicht bestaetigbar sein")
     }
 
+    /// Review AN1-20: Die Werte eines Getraenks gelten je 100 ml, die Menge muss also in ml gehen.
+    func testDrinkImportCanBeEnteredInMilliliters() throws {
+        let values = try XCTUnwrap(OnlineFoodImportValues(
+            name: "Limonade",
+            kcalPer100g: 42,
+            proteinPer100g: 0,
+            carbsPer100g: 10,
+            fatPer100g: 0,
+            isDrink: true
+        ))
+        let entry = FoodCatalogEntry(
+            displayName: values.name,
+            source: .onlineImported,
+            category: .other,
+            kcalPer100g: values.kcalPer100g,
+            proteinPer100g: values.proteinPer100g,
+            carbsPer100g: values.carbsPer100g,
+            fatPer100g: values.fatPer100g,
+            densityGramsPerMl: values.densityGramsPerMl
+        )
+        let nutrients = try XCTUnwrap(NutritionCalculations.nutrients(for: entry.asCatalogItem, quantity: 250, unit: .milliliter))
+        XCTAssertEqual(nutrients.kcal.value, 105)
+    }
+
     // MARK: - Final-review fix (I1): online-search results must be scoped to the entry point that started them
 
     func testManualSearchResultsAreScopedToManualOrigin() throws {
@@ -689,6 +713,53 @@ final class OnlineFoodSearchControllerPaginationTests: XCTestCase {
                 ? OnlineFoodSearchPage(candidates: [OnlineFoodSearchControllerPaginationTests.candidateA], page: 1, hasMore: true)
                 : OnlineFoodSearchPage(candidates: [OnlineFoodSearchControllerPaginationTests.candidateC], page: 1, hasMore: false)
         }
+    }
+
+    /// Review AN1-19: the search text changed while the request was still running.
+    private final class ResetDuringSearchSearcher: OnlineFoodSearching, @unchecked Sendable {
+        var duringSearch: (@MainActor () -> Void)?
+
+        func search(query: String, locale: Locale, page: Int) async throws -> OnlineFoodSearchPage {
+            await duringSearch?()
+            return OnlineFoodSearchPage(candidates: [OnlineFoodSearchControllerPaginationTests.candidateA], page: 1, hasMore: true)
+        }
+    }
+
+    func testResetDuringASearchDiscardsTheLateResult() async {
+        let searcher = ResetDuringSearchSearcher()
+        let controller = OnlineFoodSearchController(searcher: searcher)
+        searcher.duringSearch = { controller.reset() }
+
+        await controller.search(query: "joghurt", locale: Locale(identifier: "de_DE")) { _ in "" }
+
+        XCTAssertTrue(controller.candidates.isEmpty)
+        XCTAssertFalse(controller.hasMoreResults)
+        XCTAssertFalse(controller.isSearching)
+        XCTAssertEqual(controller.lastQuery, "")
+    }
+
+    /// Review PR 428: a new search starts while the next page is still loading.
+    private final class SearchDuringLoadMoreSearcher: OnlineFoodSearching, @unchecked Sendable {
+        var duringLoadMore: (@MainActor () async -> Void)?
+
+        func search(query: String, locale: Locale, page: Int) async throws -> OnlineFoodSearchPage {
+            if page > 1 { await duringLoadMore?() }
+            return OnlineFoodSearchPage(candidates: [OnlineFoodSearchControllerPaginationTests.candidateA], page: page, hasMore: true)
+        }
+    }
+
+    func testNewSearchDuringLoadMoreLeavesLoadMoreUsable() async {
+        let searcher = SearchDuringLoadMoreSearcher()
+        let controller = OnlineFoodSearchController(searcher: searcher)
+        searcher.duringLoadMore = {
+            await controller.search(query: "zweite", locale: Locale(identifier: "de_DE")) { _ in "" }
+        }
+
+        await controller.search(query: "erste", locale: Locale(identifier: "de_DE")) { _ in "" }
+        await controller.loadMore { _ in "" }
+
+        XCTAssertEqual(controller.lastQuery, "zweite")
+        XCTAssertFalse(controller.isLoadingMore)
     }
 
     // Pagination test: starting a NEW search on the SAME controller resets

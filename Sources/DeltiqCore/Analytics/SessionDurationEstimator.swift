@@ -131,6 +131,8 @@ public enum SessionDurationEstimator {
         // Ein einzelner Lauf: die Laufzeit ist die Dauer — in BEIDE Richtungen
         // (eine zu kurze Wanduhr ebenso wie ein offen gelassenes Training).
         if let run = singleRunSeconds(in: logs) {
+            // Unter einer Minute waere die Dauer 0: ein kurzer Satz sagt nichts ueber das Training (Review AN2-16).
+            guard run >= 60 else { return nil }
             let minutes = min(run / 60, maximumMinutes)
             return minutes != storedMinutes ? minutes : nil
         }

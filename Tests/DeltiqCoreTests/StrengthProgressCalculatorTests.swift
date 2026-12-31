@@ -442,6 +442,15 @@ struct StrengthProgressCalculatorTests {
         #expect(sets.count == 1)
     }
 
+    /// Review AN2-11: sobald ein Satz mit Gewicht vorkommt, zaehlen Saetze ohne Gewicht nicht mehr nach ihren Wiederholungen.
+    @Test func weightedSetsRankAboveBodyweightSetsOfTheSameExercise() {
+        let logs = [makeLog(name: "Pull-up", weightKg: 0, reps: 20),
+                    makeLog(name: "Pull-up", weightKg: 5, reps: 3),
+                    makeLog(name: "Pull-up", weightKg: 0, reps: 12)]
+        let sets = SPC.bestSets(logs: logs, exerciseName: "Pull-up", templateID: nil)
+        #expect(sets.map(\.reps) == [3, 20, 12])
+    }
+
     @Test func nonPositiveDurationExcludedFromBestSetsForTimeBasedExercise() {
         let logs = [
             makeLog(name: "Plank", weightKg: 0, reps: 30, isTimeBased: true),

@@ -118,7 +118,7 @@ public struct OpenFoodFactsSearchClient: OnlineFoodSearching {
         guard let httpResponse = response as? HTTPURLResponse else {
             throw OnlineFoodSearchError.invalidResponse
         }
-        if httpResponse.statusCode == 503 {
+        if httpResponse.statusCode == 503 || httpResponse.statusCode == 429 {
             throw OnlineFoodSearchError.rateLimited
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
@@ -142,7 +142,10 @@ public struct OpenFoodFactsSearchClient: OnlineFoodSearching {
             return OnlineFoodSearchPage(candidates: [], page: page, hasMore: false)
         }
 
-        let candidates = decoded.hits.compactMap { $0.toCandidate() }
+        // Review AN1-15: ein unlesbarer Treffer faellt einzeln weg; ist keiner lesbar, ist die Antwort kaputt.
+        let hits = decoded.hits.compactMap(\.value)
+        guard !hits.isEmpty else { throw OnlineFoodSearchError.invalidResponse }
+        let candidates = hits.compactMap { $0.toCandidate() }
         guard !candidates.isEmpty else {
             if page == 1 { throw OnlineFoodSearchError.noResults }
             return OnlineFoodSearchPage(candidates: [], page: page, hasMore: false)
@@ -156,8 +159,8 @@ public struct OpenFoodFactsSearchClient: OnlineFoodSearching {
         // last one. Either way this terminates — it can never loop forever,
         // since a non-full page always yields `hasMore == false`.
         let hasMore: Bool
-        if let pageCount = decoded.pageCount, pageCount > 0 {
-            hasMore = page < pageCount
+        if let pageCount = decoded.pageCount?.value, pageCount > 0 {
+            hasMore = Double(page) < pageCount
         } else {
             hasMore = decoded.hits.count >= Self.pageSize
         }
@@ -167,8 +170,8 @@ public struct OpenFoodFactsSearchClient: OnlineFoodSearching {
 
 /// `SuccessSearchResponse` as far as this module needs it.
 private struct SearchResponse: Decodable {
-    let hits: [Hit]
-    let pageCount: Int?
+    let hits: [Lossy<Hit>]
+    let pageCount: LenientNumber?
 
     enum CodingKeys: String, CodingKey {
         case hits
@@ -180,7 +183,7 @@ private struct Hit: Decodable {
     let code: String?
     let productName: String?
     let brands: [String]?
-    let nutriments: Nutriments?
+    let nutriments: Lossy<Nutriments>?
 
     enum CodingKeys: String, CodingKey {
         case code
@@ -198,22 +201,22 @@ private struct Hit: Decodable {
             id: code ?? UUID().uuidString,
             name: name,
             brand: (joinedBrand?.isEmpty ?? true) ? nil : joinedBrand,
-            kcalPer100g: nutriments?.kcalPer100g,
-            proteinPer100g: nutriments?.proteins100g,
-            carbsPer100g: nutriments?.carbohydrates100g,
-            fatPer100g: nutriments?.fat100g,
-            sugarPer100g: nutriments?.sugars100g
+            kcalPer100g: nutriments?.value?.kcalPer100g,
+            proteinPer100g: nutriments?.value?.proteins100g?.value,
+            carbsPer100g: nutriments?.value?.carbohydrates100g?.value,
+            fatPer100g: nutriments?.value?.fat100g?.value,
+            sugarPer100g: nutriments?.value?.sugars100g?.value
         )
     }
 }
 
 private struct Nutriments: Decodable {
-    let energyKcal100g: Double?
-    let energyKj100g: Double?
-    let proteins100g: Double?
-    let carbohydrates100g: Double?
-    let fat100g: Double?
-    let sugars100g: Double?
+    let energyKcal100g: LenientNumber?
+    let energyKj100g: LenientNumber?
+    let proteins100g: LenientNumber?
+    let carbohydrates100g: LenientNumber?
+    let fat100g: LenientNumber?
+    let sugars100g: LenientNumber?
 
     enum CodingKeys: String, CodingKey {
         case energyKcal100g = "energy-kcal_100g"
@@ -227,6 +230,6 @@ private struct Nutriments: Decodable {
     // Some real OFF products report energy only in kJ; converting (standard
     // factor, 1 kcal = 4.184 kJ) beats showing "missing" for a real value.
     var kcalPer100g: Double? {
-        energyKcal100g ?? energyKj100g.map { $0 / 4.184 }
+        energyKcal100g?.value ?? energyKj100g?.value.map { $0 / 4.184 }
     }
 }

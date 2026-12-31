@@ -25,6 +25,11 @@ struct OnlineFoodImportValues: Equatable {
     let proteinPer100g: Double?
     let carbsPer100g: Double?
     let fatPer100g: Double?
+    /// Getraenk: die Werte gelten je 100 ml, deshalb zaehlt 1 ml als 1 g und die Menge
+    /// laesst sich auch in ml eintragen (Review AN1-20).
+    let isDrink: Bool
+
+    var densityGramsPerMl: Double? { isDrink ? 1.0 : nil }
 
     /// Alle vier Werte bekannt (Normalfall bei manuell angelegten und
     /// vollstaendigen Online-Eintraegen).
@@ -42,7 +47,7 @@ struct OnlineFoodImportValues: Equatable {
     /// Naehrwert bekannt ist. Ein negativer Wert ist ein Eingabefehler, kein
     /// „unbekannt" — sonst wuerde ein Tippfehler stillschweigend zu einer
     /// Luecke.
-    init?(name: String, kcalPer100g: Double?, proteinPer100g: Double?, carbsPer100g: Double?, fatPer100g: Double?) {
+    init?(name: String, kcalPer100g: Double?, proteinPer100g: Double?, carbsPer100g: Double?, fatPer100g: Double?, isDrink: Bool = false) {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return nil }
         let values = [kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g]
@@ -53,6 +58,7 @@ struct OnlineFoodImportValues: Equatable {
         self.proteinPer100g = proteinPer100g
         self.carbsPer100g = carbsPer100g
         self.fatPer100g = fatPer100g
+        self.isDrink = isDrink
     }
 }
 
@@ -78,10 +84,13 @@ struct OnlineFoodCandidatePreviewSheet: View {
     @State private var proteinPer100g: Double?
     @State private var carbsPer100g: Double?
     @State private var fatPer100g: Double?
-    @State private var sugarPer100g: Double?
+    @State private var isDrink: Bool
+    /// Nur zur Anzeige: ein Katalogeintrag hat kein Zuckerfeld (Review AN1-20).
+    private let sugarPer100g: Double?
 
     init(
         candidate: OnlineFoodCandidate,
+        isDrink: Bool = false,
         onConfirm: @escaping (OnlineFoodImportValues) -> Void,
         onCancel: @escaping () -> Void,
         onCreateManually: @escaping (String) -> Void
@@ -94,7 +103,8 @@ struct OnlineFoodCandidatePreviewSheet: View {
         _proteinPer100g = State(initialValue: candidate.proteinPer100g)
         _carbsPer100g = State(initialValue: candidate.carbsPer100g)
         _fatPer100g = State(initialValue: candidate.fatPer100g)
-        _sugarPer100g = State(initialValue: candidate.sugarPer100g)
+        sugarPer100g = candidate.sugarPer100g
+        _isDrink = State(initialValue: isDrink)
     }
 
     var body: some View {
@@ -118,7 +128,7 @@ struct OnlineFoodCandidatePreviewSheet: View {
                     macroRow("nutrition.onlineImport.kcalLabel", value: $kcalPer100g, accessibilityKey: "nutrition.onlineImport.kcalLabel")
                     macroRow("nutrition.onlineImport.proteinLabel", value: $proteinPer100g, accessibilityKey: "nutrition.onlineImport.proteinLabel")
                     macroRow("nutrition.onlineImport.carbsLabel", value: $carbsPer100g, accessibilityKey: "nutrition.onlineImport.carbsLabel")
-                    macroRow("nutrition.onlineImport.sugarLabel", value: $sugarPer100g, accessibilityKey: "nutrition.onlineImport.sugarLabel")
+                    sugarRow
                     macroRow("nutrition.onlineImport.fatLabel", value: $fatPer100g, accessibilityKey: "nutrition.onlineImport.fatLabel")
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -140,6 +150,14 @@ struct OnlineFoodCandidatePreviewSheet: View {
                     }
                 }
                 Section {
+                    Toggle(isOn: $isDrink) {
+                        Text("nutrition.onlineImport.drink", bundle: .module)
+                    }
+                    .tint(Color.deltiqOrange)
+                } footer: {
+                    Text("nutrition.onlineImport.drink.hint", bundle: .module)
+                }
+                Section {
                     Button {
                         onCreateManually(name)
                     } label: {
@@ -157,6 +175,20 @@ struct OnlineFoodCandidatePreviewSheet: View {
             .background(Color.Deltiq.background.ignoresSafeArea())
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
+    }
+
+    private var sugarRow: some View {
+        HStack {
+            Text("nutrition.onlineImport.sugarLabel", bundle: .module)
+            Spacer()
+            if let sugarPer100g {
+                Text(sugarPer100g, format: .number)
+            } else {
+                Text("nutrition.onlineImport.unknown", bundle: .module)
+            }
+        }
+        .foregroundStyle(Color.Deltiq.textSecondary)
+        .accessibilityElement(children: .combine)
     }
 
     /// „70" bzw. „unbekannt" — nie „0", wenn nichts geliefert wurde.
@@ -192,7 +224,8 @@ struct OnlineFoodCandidatePreviewSheet: View {
             kcalPer100g: kcalPer100g,
             proteinPer100g: proteinPer100g,
             carbsPer100g: carbsPer100g,
-            fatPer100g: fatPer100g
+            fatPer100g: fatPer100g,
+            isDrink: isDrink
         )
     }
 

@@ -149,6 +149,7 @@ public struct NutritionInsightGenerator: Sendable {
     any above-direction language for a [NOT_MET] line. \
     A line marked [EXCEEDED] means the user is OVER the target — they consumed \
     MORE than the goal. NEVER say the goal has not been reached for an [EXCEEDED] line. \
+    A line marked [MET] means the target was reached exactly, not exceeded. \
     The phrase after "over goal" tells you exactly by how much the goal was \
     exceeded — repeat that number only. \
     Progress toward goals — when a percentage is given, that percentage — never \
@@ -472,15 +473,15 @@ public struct NutritionInsightGenerator: Sendable {
 
     private static func progressLine(label: String, current: Int?, goal: Int?, unit: String, progress: NutritionInsightInput.GoalProgress?, strings: PromptStrings) -> String? {
         guard let current, let goal, let progress else { return nil }
-        if progress.percent >= 100 {
-            let overageStr = progress.overage > 0
-                ? ", \(safeInt(progress.overage)) \(unit) \(strings.overGoal)"
-                : ""
-            return "\(label): \(current) \(unit) \(strings.of) \(goal) \(unit) \(strings.goalWord) (\(progress.percent)% \(strings.reached)\(overageStr)) [\(strings.exceeded)]"
+        let start = "\(label): \(current) \(unit) \(strings.of) \(goal) \(unit) \(strings.goalWord) (\(progress.percent)% \(strings.reached)"
+        // Review AN1-11: die Marke folgt den Istwerten, nicht dem gerundeten Prozentwert.
+        if progress.overage > 0 {
+            return start + ", \(safeInt(progress.overage)) \(unit) \(strings.overGoal)) [\(strings.exceeded)]"
         }
+        if progress.remaining <= 0 { return start + ") [MET]" }
         // [NOT_MET] label is the symmetric counterpart to [EXCEEDED] — prevents the model
         // from using "over goal" direction language for an under-goal line.
-        return "\(label): \(current) \(unit) \(strings.of) \(goal) \(unit) \(strings.goalWord) (\(progress.percent)% \(strings.reached), \(safeInt(progress.remaining)) \(unit) \(strings.remaining)) [\(strings.notMet)]"
+        return start + ", \(safeInt(progress.remaining)) \(unit) \(strings.remaining)) [\(strings.notMet)]"
     }
 
     private static func dayContextLabel(hour: Int, strings: PromptStrings) -> String {

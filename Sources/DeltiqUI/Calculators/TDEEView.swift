@@ -30,6 +30,17 @@ public struct TDEEView: View {
         ActivityLevel.effective(saved: activityRaw, suggestion: activitySuggestion)
     }
 
+    private var weightUnit: WeightUnit { WeightUnit(rawSetting: weightUnitRaw) }
+
+    /// Das Feld zeigt die eingestellte Einheit, gerechnet wird in kg (Review AN2-03).
+    private var weightBinding: Binding<Double?> {
+        let unit = weightUnit
+        return Binding(
+            get: { weightKg.map(unit.fromKgForInput) },
+            set: { newValue in weightKg = newValue.map { unit.toKgFromInput($0, keeping: weightKg) } }
+        )
+    }
+
     public init() {}
 
     public var body: some View {
@@ -65,8 +76,9 @@ public struct TDEEView: View {
         .deltiqSwipeBackEnabled()
         .keyboardDismissToolbar()
         .onAppear {
+            // Nur eine Messung zaehlt als aktuelles Gewicht, nie das Zielgewicht (Review AN2-08).
             if weightKg == nil {
-                weightKg = measurements.first?.weightKg ?? profiles.first?.goalWeightKg
+                weightKg = measurements.first?.weightKg
             }
         }
     }
@@ -95,15 +107,13 @@ public struct TDEEView: View {
 
     private func inputsCard(_ profile: UserBodyProfile) -> some View {
         DeltiqSection(String(localized: "calc.tdee.section.input", bundle: .module).uppercased(with: .current)) {
-            let weightLabel = String(localized: "calc.tdee.weightLabel", bundle: .module)
+            let weightLabel = String(format: String(localized: "calc.tdee.weightLabel", bundle: .module),
+                                     weightUnit.weightLabel)
             DeltiqControlRow(label: weightLabel) {
                 decimalField(
                     weightLabel,
-                    value: $weightKg,
-                    placeholder: String(
-                        format: String(localized: "calc.tdee.weightPlaceholder", bundle: .module),
-                        profile.goalWeightKg.map { "\(Int($0))" } ?? "80"
-                    )
+                    value: weightBinding,
+                    placeholder: weightUnit.weightPlaceholder(goalWeightKg: profile.goalWeightKg)
                 )
             }
             DeltiqControlRow(label: String(localized: "calc.tdee.activity", bundle: .module), showsDivider: false) {
@@ -123,7 +133,8 @@ public struct TDEEView: View {
 
     private func resultsCard(_ profile: UserBodyProfile) -> some View {
         DeltiqSection(String(localized: "calc.tdee.section.results", bundle: .module).uppercased(with: .current)) {
-            if let weightKg, weightKg > 0 {
+            // Ausserhalb der Grenzen wird nicht gerechnet: eine riesige Zahl liesse die App abstuerzen (Review AN2-05).
+            if let weightKg, BodyCalculations.plausibleWeightKg.contains(weightKg) {
                 let bmrMifflin = BodyCalculations.bmrMifflinStJeor(
                     weightKg: weightKg,
                     heightCm: profile.heightCm,
@@ -172,7 +183,9 @@ public struct TDEEView: View {
                     ))
                 }
             } else {
-                Text("calc.tdee.weightRequired", bundle: .module)
+                Text((weightKg ?? 0) > 0
+                     ? weightUnit.weightRangeHint
+                     : String(localized: "calc.tdee.weightRequired", bundle: .module))
                     .foregroundStyle(Color.Deltiq.textSecondary)
                     .font(.callout)
                     .padding(.horizontal, 14)

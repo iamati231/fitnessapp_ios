@@ -230,6 +230,34 @@ final class DataPortabilityRoundtripTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<BodyMeasurement>()), 1)
     }
 
+    /// Review PR 428: zwei Geraete haben dasselbe Produkt importiert, eines mit korrigierten Werten. Beim Anhaengen
+    /// bleibt der Strichcode nur am vorhandenen Eintrag, sonst trifft ein erneuter Scan mal den einen, mal den anderen.
+    func testAppendingABackupLeavesTheBarcodeOnTheExistingFood() async throws {
+        func quark(protein: Double) -> FoodCatalogEntry {
+            let entry = FoodCatalogEntry(
+                displayName: "Quark", source: .onlineImported, category: .other,
+                kcalPer100g: 67, proteinPer100g: protein, carbsPer100g: 4, fatPer100g: 0.2
+            )
+            entry.productCode = "4000000000001"
+            return entry
+        }
+        let source = try makeContainer()
+        source.mainContext.insert(quark(protein: 10))
+        try source.mainContext.save()
+        let bundle = try DataExportService.makeExport(context: source.mainContext)
+        let target = try makeContainer()
+        let local = quark(protein: 12)
+        target.mainContext.insert(local)
+        try target.mainContext.save()
+
+        _ = try await DataImportService.performImport(
+            zipData: bundle.data, context: target.mainContext, strategy: .appendOnly)
+
+        let entries = try target.mainContext.fetch(FetchDescriptor<FoodCatalogEntry>())
+        XCTAssertEqual(entries.count, 2)
+        XCTAssertEqual(entries.filter { $0.productCode == "4000000000001" }.map(\.catalogID), [local.catalogID])
+    }
+
     func testReplaceImportWipesBeforeRestore() async throws {
         // Replace: Store enthält EXTRA-Daten, die nicht im ZIP sind — nach
         // dem Replace-Import müssen sie weg sein.

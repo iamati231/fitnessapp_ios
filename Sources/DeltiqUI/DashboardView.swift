@@ -3421,7 +3421,9 @@ public struct DashboardView: View {
         // Achsen-Label (Tag + Monat) genau am rechten Plot-Rand
         // zentrieren, wo es ohne reservierten Rand abgeschnitten
         // wurde (nur die fuehrende Tagesziffer blieb sichtbar).
-        let domain = rawDomain.lowerBound...rawDomain.upperBound.addingTimeInterval(3 * 86_400)
+        // Die erste Woche zaehlt ganz (Review AN2-02), ihr Balken darf nicht links aus dem Diagramm ragen.
+        let lower = min(rawDomain.lowerBound, points.first?.weekStart ?? rawDomain.lowerBound)
+        let domain = lower...rawDomain.upperBound.addingTimeInterval(3 * 86_400)
         // Review UI1-11: Diagrammwerte in der eingestellten Einheit, ungerundet.
         let unit = dashboardWeightUnit
         let volumeLabel = String(format: String(localized: "chart.axis.volume", bundle: .module), unit.weightLabel)

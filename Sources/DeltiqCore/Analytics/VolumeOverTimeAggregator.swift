@@ -31,9 +31,9 @@ public enum VolumeOverTimeAggregator {
     ///
     /// - Parameter logs: pro Log ein Tuple. `isCardio`/`isTimeBased` true →
     ///   wird übersprungen (kein Volume-Begriff).
-    /// - Parameter windowStart: linke Kante des Charts. Der Aggregator
-    ///   springt vom `windowStart`-Wochenbeginn aus weiter, sodass die
-    ///   Buckets sauber an Kalenderwochen ausgerichtet sind.
+    /// - Parameter windowStart: linke Kante des Charts. Die erste Woche zaehlt
+    ///   ganz, auch wenn `windowStart` mitten in ihr liegt - sonst sieht ihr
+    ///   Balken wie ein Einbruch aus (Review AN2-02).
     /// - Parameter now: rechte Kante (default `Date()`).
     /// - Parameter calendar: Locale-Sensible Wochengrenze.
     public static func aggregate(
@@ -42,23 +42,29 @@ public enum VolumeOverTimeAggregator {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> [VolumeWeekPoint] {
+        let firstWeek = weekStartFor(windowStart, calendar: calendar)
         var bucketTotals: [Date: Double] = [:]
         for log in logs {
             guard !log.isCardio, !log.isTimeBased else { continue }
-            guard log.date >= windowStart, log.date <= now else { continue }
+            guard log.date >= firstWeek, log.date <= now else { continue }
             let weekStart = weekStartFor(log.date, calendar: calendar)
             let setVolume = log.weightKg * Double(log.reps)
             bucketTotals[weekStart, default: 0] += setVolume
         }
 
         var result: [VolumeWeekPoint] = []
-        var cursor = weekStartFor(windowStart, calendar: calendar)
+        var cursor = firstWeek
         let upper = weekStartFor(now, calendar: calendar)
         // Hang-Fix: ein korrupter/absurd alter `windowStart` (z.B. ein Epoch-
         // oder distantPast-Datum beim Aufrufer) schickt diese Schleife in
         // Millionen Iterationen und haengt den Hauptthread dauerhaft. Deckel
         // bei 1560 Wochen (30 Jahre) - weit mehr als jede reale
-        // Trainingshistorie, aber endlich.
+        // Trainingshistorie, aber endlich. Behalten werden die NEUESTEN Wochen
+        // (Review AN2-09).
+        if let earliest = calendar.date(byAdding: .weekOfYear, value: -(Self.maxWeeksInWindow - 1), to: upper),
+           cursor < earliest {
+            cursor = weekStartFor(earliest, calendar: calendar)
+        }
         var weeksEmitted = 0
         while cursor <= upper, weeksEmitted < Self.maxWeeksInWindow {
             let volume = bucketTotals[cursor] ?? 0

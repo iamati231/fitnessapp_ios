@@ -38,9 +38,12 @@ final class OnlineFoodSearchController: ObservableObject {
     /// Query/locale/next-page state for `loadMore()` — set fresh by every
     /// `search()` call, so a "load more" tap always continues the CURRENT
     /// search, never a stale one.
-    private var lastQuery: String = ""
+    private(set) var lastQuery: String = ""
     private var lastLocale: Locale = .current
     private var nextPage: Int = 1
+    /// Waechst mit jeder Suche und jedem `reset()`; eine spaeter eintreffende Antwort einer frueheren
+    /// Runde wird verworfen (Review AN1-19).
+    private var generation = 0
 
     init(searcher: OnlineFoodSearching) {
         self.searcher = searcher
@@ -55,22 +58,29 @@ final class OnlineFoodSearchController: ObservableObject {
         // while one is already in flight is a no-op, never a second request
         // (Open Food Facts' ~10/min rate limit).
         guard !isSearching else { return }
+        generation += 1
+        let round = generation
         isSearching = true
+        // A page still loading belongs to the old search and no longer resets this itself (review PR 428).
+        isLoadingMore = false
         errorMessage = nil
         candidates = []
         hasMoreResults = false
         lastQuery = query
         lastLocale = locale
         nextPage = 1
-        defer { isSearching = false }
+        defer { if round == generation { isSearching = false } }
         do {
             let page = try await searcher.search(query: query, locale: locale, page: 1)
+            guard round == generation else { return }
             candidates = page.candidates
             hasMoreResults = page.hasMore
             nextPage = page.page + 1
         } catch let error as OnlineFoodSearchError {
+            guard round == generation else { return }
             errorMessage = errorText(error)
         } catch {
+            guard round == generation else { return }
             errorMessage = errorText(.invalidResponse)
         }
     }
@@ -86,17 +96,21 @@ final class OnlineFoodSearchController: ObservableObject {
     func loadMore(errorText: (OnlineFoodSearchError) -> String) async {
         guard hasMoreResults, !isSearching, !isLoadingMore else { return }
         isLoadingMore = true
-        defer { isLoadingMore = false }
+        let round = generation
+        defer { if round == generation { isLoadingMore = false } }
         do {
             let page = try await searcher.search(query: lastQuery, locale: lastLocale, page: nextPage)
+            guard round == generation else { return }
             errorMessage = nil
             let existingIDs = Set(candidates.map(\.id))
             candidates.append(contentsOf: page.candidates.filter { !existingIDs.contains($0.id) })
             hasMoreResults = page.hasMore
             nextPage = page.page + 1
         } catch let error as OnlineFoodSearchError {
+            guard round == generation else { return }
             errorMessage = errorText(error)
         } catch {
+            guard round == generation else { return }
             errorMessage = errorText(.invalidResponse)
         }
     }
@@ -119,8 +133,13 @@ final class OnlineFoodSearchController: ObservableObject {
 
     /// Clears the results list/error after a successful import, so a
     /// re-opened "no results" state doesn't still show the just-imported
-    /// candidate list.
+    /// candidate list, and when the search text no longer is the searched one.
+    /// A request still running is ignored from then on.
     func reset() {
+        generation += 1
+        isSearching = false
+        isLoadingMore = false
+        lastQuery = ""
         candidates = []
         errorMessage = nil
         selectedCandidate = nil

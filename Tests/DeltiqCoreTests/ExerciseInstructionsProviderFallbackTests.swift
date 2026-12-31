@@ -19,4 +19,12 @@ final class ExerciseInstructionsProviderFallbackTests: XCTestCase {
         let steps = ExerciseInstructionsProvider.Steps(de: [], en: ["Step 1", "Step 2"], tr: [])
         XCTAssertEqual(steps.preferred(languageCode: "tr"), ["Step 1", "Step 2"])
     }
+
+    /// Review AN2-13: Anleitungen, die keiner Uebung gehoeren, sieht niemand.
+    func testEveryInstructionBelongsToALibraryExercise() {
+        let known = Set(ExerciseLibraryData.all.map { ExerciseMediaProvider.normalizedKey(for: $0.name) })
+        let orphans = ExerciseInstructionsProvider.keys.filter { !known.contains($0) }.sorted()
+        XCTAssertFalse(ExerciseInstructionsProvider.keys.isEmpty)
+        XCTAssertEqual(orphans, [])
+    }
 }

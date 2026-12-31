@@ -118,7 +118,7 @@ public struct OpenFoodFactsBarcodeLookupClient: OnlineFoodBarcodeLookup {
         if httpResponse.statusCode == 404 {
             throw OnlineFoodSearchError.noResults
         }
-        if httpResponse.statusCode == 503 {
+        if httpResponse.statusCode == 503 || httpResponse.statusCode == 429 {
             throw OnlineFoodSearchError.rateLimited
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
@@ -154,7 +154,7 @@ private struct ProductResponse: Decodable {
 private struct Product: Decodable {
     let productName: String?
     let brands: String?
-    let nutriments: Nutriments?
+    let nutriments: Lossy<Nutriments>?
 
     enum CodingKeys: String, CodingKey {
         case productName = "product_name"
@@ -171,10 +171,10 @@ private struct Product: Decodable {
             id: code,
             name: name,
             brand: (trimmedBrands?.isEmpty ?? true) ? nil : trimmedBrands,
-            kcalPer100g: nutriments?.kcalPer100g,
-            proteinPer100g: nutriments?.proteins100g,
-            carbsPer100g: nutriments?.carbohydrates100g,
-            fatPer100g: nutriments?.fat100g
+            kcalPer100g: nutriments?.value?.kcalPer100g,
+            proteinPer100g: nutriments?.value?.proteins100g?.value,
+            carbsPer100g: nutriments?.value?.carbohydrates100g?.value,
+            fatPer100g: nutriments?.value?.fat100g?.value
         )
     }
 }
@@ -184,11 +184,11 @@ private struct Product: Decodable {
 /// different files with independent response-decoding lifecycles and the
 /// type itself is ~10 lines.
 private struct Nutriments: Decodable {
-    let energyKcal100g: Double?
-    let energyKj100g: Double?
-    let proteins100g: Double?
-    let carbohydrates100g: Double?
-    let fat100g: Double?
+    let energyKcal100g: LenientNumber?
+    let energyKj100g: LenientNumber?
+    let proteins100g: LenientNumber?
+    let carbohydrates100g: LenientNumber?
+    let fat100g: LenientNumber?
 
     enum CodingKeys: String, CodingKey {
         case energyKcal100g = "energy-kcal_100g"
@@ -199,6 +199,6 @@ private struct Nutriments: Decodable {
     }
 
     var kcalPer100g: Double? {
-        energyKcal100g ?? energyKj100g.map { $0 / 4.184 }
+        energyKcal100g?.value ?? energyKj100g?.value.map { $0 / 4.184 }
     }
 }

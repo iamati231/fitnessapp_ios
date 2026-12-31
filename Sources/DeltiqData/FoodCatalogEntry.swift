@@ -56,6 +56,9 @@ public final class FoodCatalogEntry {
     /// Nutzer/aus der Online-Quelle hat Vorrang, siehe `AddMealView.
     /// resolvedName(for:)`.
     public var displayName: String?
+    /// Additiv, `nil` ohne Strichcode: importierte Eintraege tragen den normalisierten Code
+    /// (`ProductCode`), damit derselbe Artikel nicht noch einmal angelegt wird (Review AN1-08).
+    public var productCode: String?
 
     public init(from item: FoodCatalogItem) {
         self.catalogID = item.id
@@ -112,6 +115,24 @@ public final class FoodCatalogEntry {
         ))
         self.source = source
         self.displayName = displayName
+    }
+
+    /// Review AN1-08: Werte eines eigenen oder importierten Eintrags neu setzen. Unbekannte Werte
+    /// bleiben unbekannt (OFF-01), Stueckgewicht und Dichte zaehlen nur, wenn sie groesser als 0 sind.
+    public func update(displayName: String, nutrients: NutrientValues, pieceWeightGrams: Double?, densityGramsPerMl: Double?) {
+        self.displayName = displayName
+        kcalPer100g = nutrients.kcal.value ?? FoodCatalogEntry.unknownPlaceholder
+        proteinPer100g = nutrients.proteinG.value ?? FoodCatalogEntry.unknownPlaceholder
+        carbsPer100g = nutrients.carbsG.value ?? FoodCatalogEntry.unknownPlaceholder
+        fatPer100g = nutrients.fatG.value ?? FoodCatalogEntry.unknownPlaceholder
+        knownNutrientMaskRaw = KnownValue.mask(
+            kcal: !nutrients.kcal.isUnknown,
+            protein: !nutrients.proteinG.isUnknown,
+            carbs: !nutrients.carbsG.isUnknown,
+            fat: !nutrients.fatG.isUnknown
+        )
+        self.pieceWeightGrams = pieceWeightGrams.flatMap { $0 > 0 ? $0 : nil }
+        self.densityGramsPerMl = densityGramsPerMl.flatMap { $0 > 0 ? $0 : nil }
     }
 
     /// Platzhalter-Zahl, die fuer einen unbekannten Wert gespeichert wird.

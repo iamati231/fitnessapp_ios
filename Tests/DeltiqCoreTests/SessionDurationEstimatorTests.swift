@@ -224,6 +224,13 @@ final class SessionDurationEstimatorTests: XCTestCase {
         XCTAssertNil(SessionDurationEstimator.repairedMinutes(storedMinutes: 700, logs: [run(20 * 3600), run(60)]))
     }
 
+    /// Review AN2-16: ein einzelner Satz unter einer Minute sagt nichts ueber die Trainingsdauer.
+    func testRepairLeavesASingleSetUnderOneMinuteAlone() {
+        XCTAssertNil(SessionDurationEstimator.repairedMinutes(storedMinutes: 12, logs: [run(45)]))
+        XCTAssertNil(SessionDurationEstimator.repairedMinutes(storedMinutes: 1, logs: [run(59)]))
+        XCTAssertEqual(SessionDurationEstimator.repairedMinutes(storedMinutes: 12, logs: [run(60)]), 1)
+    }
+
     // MARK: - Genaue Dauer
 
     func testExactSecondsWhenStartAndEndMatchTheStoredMinutes() {

@@ -47,6 +47,17 @@ final class NutritionCalculationsTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(try XCTUnwrap(result).kcal.value), 155 * 1.2, accuracy: 0.0001) // 2 × 60g = 120g
     }
 
+    /// Review AN1-21: Stueckgewicht oder Dichte 0 machte aus „1 Stueck“ 0 kcal.
+    func testZeroPieceWeightOrDensityCountsAsNotGiven() {
+        let item = FoodCatalogItem(id: "eigen", nameKey: "eigen", category: .other, kcalPer100g: 100,
+                                   proteinPer100g: 1, carbsPer100g: 1, fatPer100g: 1,
+                                   pieceWeightGrams: 0, densityGramsPerMl: -1)
+        XCTAssertFalse(item.supports(.piece))
+        XCTAssertFalse(item.supports(.milliliter))
+        XCTAssertNil(NutritionCalculations.nutrients(for: item, quantity: 1, unit: .piece))
+        XCTAssertTrue(item.supports(.gram))
+    }
+
     func testNonPositiveQuantityReturnsNil() {
         XCTAssertNil(NutritionCalculations.nutrients(for: chicken, quantity: 0, unit: .gram))
         XCTAssertNil(NutritionCalculations.nutrients(for: chicken, quantity: -5, unit: .gram))
@@ -113,9 +124,19 @@ final class NutritionCalculationsTests: XCTestCase {
         XCTAssertEqual(progress.fraction, 40.0 / 150.0, accuracy: 0.0001)
     }
 
+    /// Review AN1-24: Riesensummen liessen die Umrechnung in `Int` und damit die Tagesansicht abstuerzen.
+    func testGoalProgress_hugeTotalsDoNotTrap() {
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: 1e30, goal: 2000)?.percent, 1_000_000)
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: .infinity, goal: 2000)?.percent, 1_000_000)
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: .nan, goal: 2000)?.percent, 0)
+    }
+
     func testGoalProgress_goalExceeded_remainingFlooredAtZero_percentNotCappedAt100() throws {
         let progress = try XCTUnwrap(NutritionCalculations.goalProgress(current: 160, goal: 150))
         XCTAssertEqual(progress.percent, 107) // 106.66...% rounded, stated plainly past 100
+        // Review AN1-11: darunter nie 100 %, sonst gilt ein knapp verfehltes Ziel als erreicht.
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: 1992, goal: 2000)?.percent, 99)
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: 2000, goal: 2000)?.percent, 100)
         XCTAssertEqual(progress.remaining, 0)
         XCTAssertEqual(progress.fraction, 1.0) // capped, for the progress bar
     }

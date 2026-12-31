@@ -105,7 +105,7 @@ public struct RecipeDetailView: View {
                     // gegen den Ausgangswert - sonst rutscht ein nicht auf
                     // 0.5 gerastertes Startportion (z.B. von der
                     // Ziel-Skalierung) unter die eigene 0.5-Untergrenze.
-                    portionMultiplier = max(portionMultiplier - 0.5, 0.5)
+                    portionMultiplier = PortionStep.next(after: portionMultiplier, up: false, maximum: 10.0)
                 } label: {
                     Image(systemName: "minus")
                         .font(.system(size: 14, weight: .semibold))
@@ -123,7 +123,7 @@ public struct RecipeDetailView: View {
                     .multilineTextAlignment(.center)
 
                 Button {
-                    portionMultiplier = min(portionMultiplier + 0.5, 10.0)
+                    portionMultiplier = PortionStep.next(after: portionMultiplier, up: true, maximum: 10.0)
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 14, weight: .semibold))
@@ -265,7 +265,9 @@ public struct RecipeDetailView: View {
             }
         }
 
-        let entry = MealEntry(date: date, mealType: mealType)
+        // `date` ist nur der Plantag (00:00) - das Tagebuch zeigt eine Uhrzeit (Review AN1-16).
+        let entry = MealEntry(date: SelectedDay.planMoment(on: date, mealType: mealType, now: Date()),
+                              mealType: mealType)
         modelContext.insert(entry)
         var insertedItems: [MealItem] = []
 

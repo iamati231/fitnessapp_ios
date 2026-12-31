@@ -21,8 +21,12 @@ public enum BodyCalculations {
 
     // MARK: Navy body-fat % (Hodgdon & Beckett — measurements in inches)
 
+    /// Body fat outside this range is not a body composition but a wrong measurement.
+    public static let plausibleBodyFatPct: ClosedRange<Double> = 2...70
+
     /// US Navy direct-regression formula. Returns `nil` if inputs are out of valid
-    /// domain (non-positive measurements, missing hip for female, log10 of <=0).
+    /// domain (non-positive measurements, missing hip for female, log10 of <=0) or the
+    /// result is outside `plausibleBodyFatPct`, e.g. after a typo in neck or waist (Review AN2-04).
     ///
     /// Male:   %BF = 86.010 * log10(waist - neck) - 70.041 * log10(height) + 36.76
     /// Female: %BF = 163.205 * log10(waist + hip - neck) - 97.684 * log10(height) - 78.387
@@ -37,19 +41,21 @@ public enum BodyCalculations {
         let height = cmToInches(heightCm)
         let neck = cmToInches(neckCm)
         let waist = cmToInches(waistCm)
+        let percentage: Double
 
         switch profile {
         case .male:
             let waistMinusNeck = waist - neck
             guard waistMinusNeck > 0 else { return nil }
-            return 86.010 * log10(waistMinusNeck) - 70.041 * log10(height) + 36.76
+            percentage = 86.010 * log10(waistMinusNeck) - 70.041 * log10(height) + 36.76
         case .female:
             guard let hipCm, hipCm > 0 else { return nil }
             let hip = cmToInches(hipCm)
             let denom = waist + hip - neck
             guard denom > 0 else { return nil }
-            return 163.205 * log10(denom) - 97.684 * log10(height) - 78.387
+            percentage = 163.205 * log10(denom) - 97.684 * log10(height) - 78.387
         }
+        return plausibleBodyFatPct.contains(percentage) ? percentage : nil
     }
 
     // MARK: Deurenberg body-fat % (BMI-based)

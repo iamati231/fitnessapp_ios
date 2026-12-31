@@ -7046,19 +7046,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gewicht (kg)"
+            "value": "Gewicht (%@)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weight (kg)"
+            "value": "Weight (%@)"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ağırlık (kg)"
+            "value": "Ağırlık (%@)"
           }
         }
       }
@@ -14630,6 +14630,29 @@
         }
       }
     },
+    "common.nextDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next day"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki gün"
+          }
+        }
+      }
+    },
     "common.no": {
       "extractionState": "manual",
       "localizations": {
@@ -14649,6 +14672,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hayır"
+          }
+        }
+      }
+    },
+    "common.previousDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriger Tag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous day"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki gün"
           }
         }
       }
@@ -35282,6 +35328,29 @@
         }
       }
     },
+    "measurement.derived.navy.implausible": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht berechenbar, bitte Maße prüfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not computable, check your measurements"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplanamıyor, ölçüleri kontrol edin"
+          }
+        }
+      }
+    },
     "measurement.derived.navy.label": {
       "extractionState": "manual",
       "localizations": {
@@ -37710,6 +37779,52 @@
         }
       }
     },
+    "nutrition.addMeal.deleteFood.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon eingetragene Mahlzeiten behalten ihre Werte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals you already logged keep their values."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha önce kaydedilen öğünler değerlerini korur."
+          }
+        }
+      }
+    },
+    "nutrition.addMeal.deleteFood.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensmittel löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete food?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besin silinsin mi?"
+          }
+        }
+      }
+    },
     "nutrition.addMeal.loadMoreLocal": {
       "extractionState": "manual",
       "localizations": {
@@ -38028,6 +38143,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "örn. 100"
+          }
+        }
+      }
+    },
+    "nutrition.addMeal.quantityTooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstens %@ je Eintrag."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most %@ per entry."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her kayıt için en fazla %@."
           }
         }
       }
@@ -38791,6 +38929,29 @@
         }
       }
     },
+    "nutrition.customFood.editTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensmittel bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit food"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besini düzenle"
+          }
+        }
+      }
+    },
     "nutrition.customFood.fatLabel": {
       "extractionState": "manual",
       "localizations": {
@@ -39136,6 +39297,29 @@
         }
       }
     },
+    "nutrition.day.insight.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Hinweis konnte gerade nicht erstellt werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tip couldn't be created right now."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İpucu şu anda oluşturulamadı."
+          }
+        }
+      }
+    },
     "nutrition.day.insight.header": {
       "extractionState": "manual",
       "localizations": {
@@ -39155,6 +39339,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beslenme koçu"
+          }
+        }
+      }
+    },
+    "nutrition.day.insight.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar dene"
           }
         }
       }
@@ -44954,6 +45161,167 @@
         }
       }
     },
+    "mealPlanner.warning.catalogMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Lebensmittelkatalog fehlt: Die Portionen wurden nicht angepasst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The food catalog is missing: portions were not adjusted."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gıda kataloğu eksik: porsiyonlar ayarlanmadı."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.goalConflictCalories": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorien- und Makroziele passen nicht zusammen (×%1$@ bis ×%2$@). Die Portionen richten sich nach den Kalorien."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calorie and macro goals don't fit together (×%1$@ to ×%2$@). Portions follow the calorie goal."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalori ve makro hedefleri birbiriyle uyuşmuyor (×%1$@ – ×%2$@). Porsiyonlar kalori hedefine göre ayarlanır."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.goalConflictMacros": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Makroziele passen nicht zusammen (×%1$@ bis ×%2$@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your macro goals don't fit together (×%1$@ to ×%2$@)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makro hedefleri birbiriyle uyuşmuyor (×%1$@ – ×%2$@)."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.nutrientsIncomplete": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nährwerte unvollständig: Die Portionen sind nur ungefähr angepasst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete nutrition data: portions are only approximately adjusted."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besin değerleri eksik: porsiyonlar yalnızca yaklaşık olarak ayarlandı."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.onlyOneRecipe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %@ passt nur ein Rezept."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one recipe fits %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için yalnızca bir tarif uygun."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.partialOptimization": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Nährwerte sind unbekannt. Die Optimierung ist nur teilweise möglich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some nutrition values are unknown. Optimization is only partly possible."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bazı besin değerleri bilinmiyor. Optimizasyon yalnızca kısmen mümkün."
+          }
+        }
+      }
+    },
+    "mealPlanner.warning.scalingImpossible": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nährwerte unvollständig: Die Portionen konnten nicht angepasst werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete nutrition data: portions could not be adjusted."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besin değerleri eksik: porsiyonlar ayarlanamadı."
+          }
+        }
+      }
+    },
     "nutrition.goals.title": {
       "extractionState": "manual",
       "localizations": {
@@ -45318,6 +45686,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bunun yerine besini kendin oluştur"
+          }
+        }
+      }
+    },
+    "nutrition.onlineImport.drink": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getränk"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drink"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçecek"
+          }
+        }
+      }
+    },
+    "nutrition.onlineImport.drink.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Getränke: die Werte gelten dann je 100 ml, und du kannst die Menge auch in ml eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For drinks: the values then count per 100 ml, and you can also enter the amount in ml."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçecekler için: değerler 100 ml başına sayılır ve miktarı ml olarak da girebilirsin."
           }
         }
       }
@@ -76451,6 +76865,29 @@
         }
       }
     },
+    "water.deleteEntry.accessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag löschen: %1$lld ml, %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete entry: %1$lld ml, %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydı sil: %1$lld ml, %2$@"
+          }
+        }
+      }
+    },
     "water.goalReached": {
       "extractionState": "manual",
       "localizations": {
@@ -76585,6 +77022,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugünü Sıfırla"
+          }
+        }
+      }
+    },
+    "water.resetToday.confirmTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Einträge von heute löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all of today's entries?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünkü tüm kayıtlar silinsin mi?"
           }
         }
       }

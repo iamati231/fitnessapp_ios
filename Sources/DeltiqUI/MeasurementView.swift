@@ -462,7 +462,7 @@ public struct MeasurementView: View {
                 }
             requirementHint(isRequired: true, isMissing: (weightKg ?? 0) <= 0)
             if let weightKg, weightKg > 0, !BodyCalculations.plausibleWeightKg.contains(weightKg) {
-                Text(weightRangeHint)
+                Text(WeightUnit(rawSetting: weightUnitRaw).weightRangeHint)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.Deltiq.error)
                     .padding(.horizontal, 14)
@@ -516,15 +516,6 @@ public struct MeasurementView: View {
                  ? loc("measurement.section.core.footer.female")
                  : loc("measurement.section.core.footer.male"))
         }
-    }
-
-    private var weightRangeHint: String {
-        let unit = WeightUnit(rawSetting: weightUnitRaw)
-        let range = BodyCalculations.plausibleWeightKg
-        return String(format: loc("measurement.validation.weightRange"),
-                      Int(unit.fromKg(range.lowerBound).rounded(.up)),
-                      Int(unit.fromKg(range.upperBound).rounded(.down)),
-                      unit.weightLabel)
     }
 
     @ViewBuilder
@@ -829,6 +820,12 @@ public struct MeasurementView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.primary)
                     .fitnessNumberStyle()
+            } else if hasNavyInputs(profileSex) {
+                // Alle Masse da, aber kein moegliches Ergebnis: sagen, woran es liegt (Review AN2-04).
+                Text("measurement.derived.navy.implausible", bundle: .module)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.Deltiq.textSecondary)
+                    .multilineTextAlignment(.trailing)
             } else {
                 // Leere Werte als "—" statt "0,00" - hier gibt
                 // es zwar schon einen Fallback-Satz statt einer nackten
@@ -965,6 +962,11 @@ public struct MeasurementView: View {
     }
 
     // MARK: - Domain glue + validation
+
+    /// Die Umfaenge, die die Navy-Formel fuer dieses Profil braucht, sind eingetragen.
+    private func hasNavyInputs(_ sex: BodyFormulaProfile) -> Bool {
+        (neckCm ?? 0) > 0 && (waistCm ?? 0) > 0 && (sex == .male || (hipCm ?? 0) > 0)
+    }
 
     private func derivedMetrics(for profile: UserBodyProfile) -> DerivedBodyMetrics? {
         guard let weightKg, weightKg > 0, profile.heightCm > 0 else { return nil }

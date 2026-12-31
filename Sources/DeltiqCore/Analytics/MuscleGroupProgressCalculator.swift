@@ -35,13 +35,16 @@ public enum MuscleGroupProgressCalculator {
         case fourWeeks, twelveWeeks, oneYear, allTime
         public var id: String { rawValue }
 
+        /// Wie `CardioProgressCalculator.Period.cutoff`: Beginn ist der Anfang der Woche des Stichtags (Review AN2-02).
         public func cutoff(now: Date = .init(), calendar: Calendar = .current) -> Date? {
+            let exact: Date?
             switch self {
-            case .fourWeeks:   return calendar.date(byAdding: .weekOfYear, value: -4, to: now)
-            case .twelveWeeks: return calendar.date(byAdding: .weekOfYear, value: -12, to: now)
-            case .oneYear:     return calendar.date(byAdding: .year, value: -1, to: now)
-            case .allTime:     return nil
+            case .fourWeeks:   exact = calendar.date(byAdding: .weekOfYear, value: -4, to: now)
+            case .twelveWeeks: exact = calendar.date(byAdding: .weekOfYear, value: -12, to: now)
+            case .oneYear:     exact = calendar.date(byAdding: .year, value: -1, to: now)
+            case .allTime:     exact = nil
             }
+            return exact.map { calendar.dateInterval(of: .weekOfYear, for: $0)?.start ?? $0 }
         }
     }
 
@@ -161,7 +164,8 @@ public enum MuscleGroupProgressCalculator {
         now: Date = .init(),
         calendar: Calendar = .current
     ) -> [WeeklyMusclePoint] {
-        weeklyPoints(inPeriod: filtered(sets: sets, period: period, now: now), period: period, now: now, calendar: calendar)
+        weeklyPoints(inPeriod: filtered(sets: sets, period: period, now: now, calendar: calendar),
+                     period: period, now: now, calendar: calendar)
     }
 
     /// See `overviewStats(inPeriod:)` - same "filter once, reuse" rationale.
@@ -183,7 +187,7 @@ public enum MuscleGroupProgressCalculator {
         }
 
         let windowStart: Date
-        if let cutoff = period.cutoff(now: now) {
+        if let cutoff = period.cutoff(now: now, calendar: calendar) {
             windowStart = cutoff
         } else {
             // allTime: anchor at earliest qualifying set so no data is silently dropped.
@@ -198,7 +202,12 @@ public enum MuscleGroupProgressCalculator {
         // ein Epoch- oder distantPast-Datum) schickt diese Schleife in
         // Millionen Iterationen und haengt den Hauptthread dauerhaft. Deckel
         // bei 1560 Wochen (30 Jahre) - weit mehr als jede reale Trainings-
-        // historie, aber endlich.
+        // historie, aber endlich. Behalten werden die NEUESTEN Wochen, sonst
+        // waere gerade die laufende nicht dabei (Review AN2-09).
+        if let earliest = calendar.date(byAdding: .weekOfYear, value: -(Self.maxWeeksInWindow - 1), to: upper),
+           cursor < earliest {
+            cursor = weekStart(for: earliest, calendar: calendar)
+        }
         var weeksEmitted = 0
         while cursor <= upper, weeksEmitted < Self.maxWeeksInWindow {
             result.append(WeeklyMusclePoint(
@@ -261,9 +270,10 @@ public enum MuscleGroupProgressCalculator {
     public static func filtered(
         sets: [MuscleLoggedSet],
         period: Period,
-        now: Date = .init()
+        now: Date = .init(),
+        calendar: Calendar = .current
     ) -> [MuscleLoggedSet] {
-        let cutoff = period.cutoff(now: now)
+        let cutoff = period.cutoff(now: now, calendar: calendar)
         return sets.filter { s in
             guard !s.isCardio else { return false }
             if let c = cutoff, s.date < c { return false }
