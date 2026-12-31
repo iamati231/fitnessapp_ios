@@ -59,8 +59,8 @@ final class TreadmillEquipmentDataTests: XCTestCase {
     func testRunsWithAndWithoutDeviceAreOneRecordSeries() throws {
         let chosen = makeExercise("Treadmill")
         chosen.cardioEquipment = .treadmill
-        logRun(makeExercise("Treadmill"), km: 5, minutes: 30, day: 1)
-        logRun(chosen, km: 3, minutes: 20, day: 2)
+        logRun(makeExercise("Treadmill"), km: 3, minutes: 20, day: 1)
+        logRun(chosen, km: 5, minutes: 30, day: 2)
         try context.save()
 
         PersonalRecordSync.rebuild(in: context)
@@ -68,8 +68,8 @@ final class TreadmillEquipmentDataTests: XCTestCase {
 
         let records = try context.fetch(FetchDescriptor<PersonalRecordEntry>())
         XCTAssertFalse(records.isEmpty)
-        // Der zweite Lauf ist kuerzer und langsamer: in derselben Reihe ist er kein Rekord.
-        XCTAssertEqual(Set(records.map(\.date)), [Date(timeIntervalSince1970: 86_400)])
+        // Ein Rekord braucht einen frueheren Lauf zum Vergleich: in zwei getrennten Reihen gaebe es hier keinen.
+        XCTAssertEqual(Set(records.map(\.date)), [Date(timeIntervalSince1970: 2 * 86_400)])
         XCTAssertTrue(records.allSatisfy { $0.cardioEquipment == .treadmill })
     }
 
