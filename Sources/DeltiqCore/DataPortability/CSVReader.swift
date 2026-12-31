@@ -170,7 +170,14 @@ public struct CSVReader {
             // Not in quotes
             switch s {
             case quote:
-                inQuotes = true
+                // Nur am Feldanfang (davor hoechstens Leerraum oder das BOM) beginnt
+                // ein Zitat. Mitten im Feld, etwa 20" in einer von Hand bearbeiteten
+                // Datei, zog es sonst alle folgenden Zeilen mit sich.
+                if currentField.unicodeScalars.allSatisfy({ $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" }) {
+                    inQuotes = true
+                } else {
+                    currentField.unicodeScalars.append(quote)
+                }
             case comma:
                 currentRecord.append(currentField)
                 currentField = ""
