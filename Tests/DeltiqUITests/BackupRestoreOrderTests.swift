@@ -67,6 +67,19 @@ final class BackupRestoreOrderTests: XCTestCase {
         )
     }
 
+    /// Review ES-06: abgelehnte Zeilen wurden beim Wiederherstellen verschwiegen.
+    func testRestoreReportsRejectedRows() throws {
+        let source = try source
+        guard let restoreStart = source.range(of: "private func restore(_ generation: BackupService.Generation) {"),
+              let catchStart = source.range(of: "} catch {", range: restoreStart.upperBound..<source.endIndex)
+        else {
+            return XCTFail("restore(_:) not found")
+        }
+        let success = source[restoreStart.upperBound..<catchStart.lowerBound]
+        XCTAssertTrue(success.contains("result.errorRows"))
+        XCTAssertTrue(success.contains("result.errorsCSV"))
+    }
+
     /// Audit-Fund: derselbe Fall wie `SettingsViewResetSaveErrorHandlingTests`
     /// (Settings-Epic Phase 5, Teil 6) fuer `SettingsView.resetApp()` - eine
     /// laufende Pause-Activity ueberlebte dort frueher den Reset, bis
