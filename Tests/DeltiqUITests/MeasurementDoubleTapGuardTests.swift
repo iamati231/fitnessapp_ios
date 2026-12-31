@@ -24,8 +24,8 @@
 /// Equipment-Anpassungs-Dialog, der ohne Dismiss weggewischt werden kann),
 /// explizit zurueckgesetzt. `PeriodicCheckInView` (der im Review konkret
 /// bestaetigte Bug: ein echter Doppeltap legte einen zweiten, komplett
-/// leeren All-skip-Rueckblick an) dismisst nie und bekommt stattdessen eine
-/// zusaetzliche `didJustSave && !isDirty`-Sperre am Speichern-Haken.
+/// leeren All-skip-Rueckblick an) dismisst nie und sperrt stattdessen den
+/// Speichern-Haken, solange keine Frage beantwortet ist.
 ///
 /// Da dieses Repo keinen echten SwiftUI-Render-Harness hat, der einen
 /// physischen Doppeltap auf einen Button simulieren kann (siehe
@@ -90,21 +90,26 @@ final class MeasurementDoubleTapGuardTests: XCTestCase {
         }
     }
 
-    func testPeriodicCheckInViewDisablesSaveAfterSuccessUntilDirtyAgain() throws {
-        // Konkret bestaetigter Bug: PeriodicCheckInView dismisst NICHT bei
-        // Erfolg (bleibt offen fuer den naechsten Rueckblick) -- `isSaving`
-        // allein kann einen echten Doppeltap deshalb nie blocken, da ein
-        // zweiter Tap erst verarbeitet wird, nachdem save() bereits
-        // zurueckgekehrt ist. Die eigentliche Sperre muss zusaetzlich
-        // `didJustSave && !isDirty` auswerten, damit ein zweiter Tap nach
-        // einem erfolgreichen Save (alle Antworten wieder auf .skip) keinen
-        // zweiten, leeren Eintrag anlegen kann.
-        let source = try contents(of: "Settings/PeriodicCheckInView.swift")
-        XCTAssertTrue(
-            source.contains("isDisabled: isSaving || (didJustSave && !isDirty)"),
-            "PeriodicCheckInViews Speichern-Haekchen muss zusaetzlich zu isSaving auch "
-                + "\"didJustSave && !isDirty\" auswerten."
-        )
+    func testPeriodicCheckInViewNeedsAnAnswerToSave() throws {
+        // PeriodicCheckInView dismisst NICHT bei Erfolg -- `isSaving` allein kann
+        // einen echten Doppeltap deshalb nie blocken. Ohne Antwort ist der Haken
+        // gesperrt (Review ES-17); weil save() alle Antworten auf .skip setzt,
+        // deckt das auch den zweiten Tap nach einem erfolgreichen Save ab.
+        let source = try UISourceScan.code(of: "Settings/PeriodicCheckInView.swift")
+        XCTAssertTrue(source.contains("isDisabled: isSaving || !hasAnswer"))
+        let rule = try XCTUnwrap(UISourceScan.functionBody(startingAt: "private var hasAnswer: Bool", in: source))
+        for answer in ["frequency", "duration", "exertion", "complaints", "goal"] {
+            XCTAssertTrue(rule.contains("\(answer)Answer != .skip"), answer)
+        }
+        let save = try XCTUnwrap(UISourceScan.functionBody(startingAt: "private func save()", in: source))
+        for answer in ["frequency", "duration", "exertion", "complaints", "goal"] {
+            XCTAssertTrue(save.contains("\(answer)Answer = .skip"), answer)
+        }
+    }
+
+    func testPeriodicCheckInSavedHintEndsWithTheNextChange() throws {
+        let source = try UISourceScan.code(of: "Settings/PeriodicCheckInView.swift")
+        XCTAssertTrue(source.contains(".onChange(of: isDirty) { _, dirty in if dirty { didJustSave = false } }"))
     }
 
     func testTrainingLocationEquipmentEditorResetsIsSavingOnTheNonDismissingAdaptationBranch() throws {
