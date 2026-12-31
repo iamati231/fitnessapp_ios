@@ -430,6 +430,8 @@ public struct SettingsView: View {
         //    References auf gleich-zu-loeschende UserBodyProfile/Plan/Day.
         navigation.workoutPath = NavigationPath()
         navigation.toolsPath = NavigationPath()
+        navigation.nutritionPath = NavigationPath()
+        navigation.progressPath = NavigationPath()
         navigation.selectedTab = .dashboard
 
         // 2) AppStorage-Keys sofort wegwerfen (synchron OK, kein Model).
