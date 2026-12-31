@@ -928,7 +928,7 @@ public struct WorkoutSummaryView: View {
     /// the record collection does (Review TR3-05). `false` if saving failed.
     @discardableResult
     private func rebuildRecords() -> Bool {
-        PersonalRecordSync.rebuild(in: modelContext)
+        PersonalRecordSync.rebuild(in: modelContext, keepingRecordsWithoutSession: true)
         do {
             try modelContext.save()
         } catch {

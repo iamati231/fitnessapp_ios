@@ -169,8 +169,11 @@ enum HealthWorkoutWriter {
     /// Berechtigung (die der Service beim Schreiben frisch prueft). Vorher der
     /// Abgleich mit den in Health sichtbaren Workouts wie beim Export: Die Uhr
     /// kann dasselbe Training schon eingetragen haben (Review TR3-16).
-    /// Scheitert die Abfrage, wird nichts geschrieben; ohne Marker holt der
-    /// Export es nach (ein Doppel ist schwerer zu beheben als eine Luecke).
+    /// Gesperrtes iPhone (ein Intervall-Lauf endet von selbst bei dunklem
+    /// Bildschirm): Lesen geht nicht, Schreiben puffert Health, also wird ohne
+    /// Abgleich geschrieben. Bei anderen Abfragefehlern wird nichts geschrieben;
+    /// ohne Marker holt der Export es nach (ein Doppel ist schwerer zu beheben
+    /// als eine Luecke).
     ///
     /// Best-effort und still, wie bisher: Der Aufrufer (Abschluss-Flow,
     /// Navigation zur Zusammenfassung) wird nie blockiert. Alles aus der Session
@@ -196,8 +199,15 @@ enum HealthWorkoutWriter {
         pendingLiveExportStartTimes.insert(startTime)
         Task {
             defer { pendingLiveExportStartTimes.remove(startTime) }
-            guard let windows = try? await healthKit.fetchWorkoutWindows(from: range.start, to: range.end),
-                  case .write(let plan) = HealthWorkoutPlanner.decide(
+            let windows: [HealthWorkoutWindow]
+            do {
+                windows = try await healthKit.fetchWorkoutWindows(from: range.start, to: range.end)
+            } catch HealthKitError.databaseInaccessible {
+                windows = []
+            } catch {
+                return
+            }
+            guard case .write(let plan) = HealthWorkoutPlanner.decide(
                       snapshot,
                       enabledCategories: prefs.enabledCategories,
                       existingWindows: windows.map { (start: $0.startDate, end: $0.endDate) },
