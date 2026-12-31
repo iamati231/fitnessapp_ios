@@ -265,6 +265,15 @@ public struct OnboardingView: View {
 
                 Divider()
 
+                if profileSaveFailed {
+                    Text("day.editor.save.failed", bundle: .module)
+                        .font(.footnote)
+                        .foregroundStyle(Color.Deltiq.error)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding([.horizontal, .top])
+                }
+
                 stepNavigationBar
                     .padding(.horizontal)
                     .padding(.vertical, 12)
@@ -2398,6 +2407,8 @@ public struct OnboardingView: View {
     // MARK: - Finish + save
 
     @State private var isFinishingOnboarding = false
+    /// "Fertig" konnte nicht speichern; der Hinweis steht ueber der Navigationsleiste (OB-08).
+    @State private var profileSaveFailed = false
 
     /// Welcher Plan bei „Fertig" übernommen wird. Eine explizite Auswahl
     /// gewinnt immer — über die Vorschau+„Diesen Plan wählen" (`explicit`)
@@ -2425,6 +2436,7 @@ public struct OnboardingView: View {
         // welcher Pfad sie ausloest. Nicht waehrend eine Sicherung eingelesen wird (OB-15).
         guard !isFinishingOnboarding, !backupImportRunning else { return }
         isFinishingOnboarding = true
+        profileSaveFailed = false
         let age = Calendar.current.dateComponents([.year], from: birthDate, to: Date()).year ?? 0
 
         // Vorname trimmen + auf nil normalisieren wenn leer.
@@ -2509,9 +2521,8 @@ public struct OnboardingView: View {
         // der genau das garantiert glaubte. Ein Kaltstart direkt danach
         // haette den User komplett zurueck auf Schritt 1 geworfen, ohne
         // jede Erinnerung an seine Antworten - der am haeufigsten
-        // durchlaufene Screen der App. `profileDidSave` gated die
-        // optionalen Plan-Zweige: ein Plan auf einem nicht persistierten
-        // Profil zu erzeugen waere ohnehin sinnlos.
+        // durchlaufene Screen der App. Scheitert das Speichern, ist hier Schluss:
+        // ein Plan auf einem nicht persistierten Profil waere ohnehin sinnlos.
         // P0 Onboarding-Planempfehlung: hat der Nutzer nichts ausdruecklich gewaehlt, uebernimmt "Fertig" die
         // Empfehlung - eine Vorlage ODER, wenn der Katalog keine passende hat, den aus den Antworten erzeugten Plan
         // (dasselbe Input/Result-Paar, das die Karte zeigt, wie ein Builder-Ergebnis 1:1 uebernommen). Ein bewusstes
@@ -2527,16 +2538,16 @@ public struct OnboardingView: View {
         let customPlanResult = self.customPlanResult ?? generatedRecommendation?.result
         let recommendedTemplate = planSkipped ? nil : rankedTemplates.first
 
-        let profileDidSave: Bool
         do {
             try modelContext.save()
-            profileDidSave = true
         } catch {
-            profileDidSave = false
-            // Audit-Fix B7a: Deadlock loesen — Nutzer kann "Fertig" erneut tippen.
+            // Nichts davon darf im Kontext bleiben, sonst legt der naechste Tipp Profil und Messung doppelt an
+            // (Review OB-08). Kein Plan, keine Erinnerungen: der Nutzer bleibt hier und kann "Fertig" erneut tippen.
+            modelContext.delete(measurement)
+            modelContext.delete(profile)
+            profileSaveFailed = true
             isFinishingOnboarding = false
-            // Audit-Fix B7b: Dashboard-Hinweis auch ohne geplanten Plan (vorher nur mit).
-            OnboardingPlanCreationNotice.markFailed()
+            return
         }
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
@@ -2544,7 +2555,7 @@ public struct OnboardingView: View {
         // `selectedWeekdays` kommt aus dem DayPickerSheet. Wenn der
         //    User direkt "Fertig" ohne Plan drueckt, ist die Liste leer und
         //    der Instantiator nutzt seine Defaults (defaultWeekdays(for:)).
-        if profileDidSave, let template = Self.templateToAdopt(
+        if let template = Self.templateToAdopt(
             explicit: selectedTemplate, hasCustomPlan: customPlanInput != nil, recommended: recommendedTemplate
         ) {
             // Smart-Onboarding-Epic Phase 5.4 (PLAN_SUBSTITUTION_ENGINE.md
@@ -2606,7 +2617,7 @@ public struct OnboardingView: View {
                     OnboardingPlanCreationNotice.markFailed()
                 }
             }
-        } else if profileDidSave, let customPlanInput, let customPlanResult {
+        } else if let customPlanInput, let customPlanResult {
             // Der im Builder-
             // Sheet vorberechnete Result wird 1:1 uebernommen (nicht neu
             // gerechnet) — sonst wiche der instanziierte Plan von der im

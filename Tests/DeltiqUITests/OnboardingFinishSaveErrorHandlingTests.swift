@@ -51,55 +51,30 @@ final class OnboardingFinishSaveErrorHandlingTests: XCTestCase {
         XCTAssertTrue(catchRange.lowerBound > tryRange.upperBound)
     }
 
-    /// Both optional plan branches must be gated on the save having
-    /// actually succeeded — creating a plan against a profile that never
-    /// persisted would be pointless.
-    func testBothPlanBranchesAreGatedOnProfileDidSave() throws {
-        let cleaned = Self.stripLineComments(try source)
-        XCTAssertTrue(
-            cleaned.contains("if profileDidSave, let template = Self.templateToAdopt("),
-            "the template-adopt branch must require a successful profile save first"
-        )
-        XCTAssertTrue(
-            cleaned.contains("} else if profileDidSave, let customPlanInput, let customPlanResult {"),
-            "the custom-plan branch must require a successful profile save first"
-        )
+    private static func profileSaveCatchBody(_ cleaned: String) throws -> String {
+        let saveRange = try XCTUnwrap(cleaned.range(of: "try modelContext.save()"))
+        let catchRange = try XCTUnwrap(cleaned.range(of: "} catch {", range: saveRange.upperBound..<cleaned.endIndex))
+        let closingRange = try XCTUnwrap(cleaned.range(of: "\n        }", range: catchRange.upperBound..<cleaned.endIndex))
+        return String(cleaned[catchRange.upperBound..<closingRange.lowerBound])
     }
 
-    /// Audit-Fix B7a: on profile save failure, `isFinishingOnboarding` must be
-    /// reset so the user can tap "Fertig" again without force-quitting.
-    func testIsFinishingOnboardingResetOnProfileSaveFailure() throws {
-        let cleaned = Self.stripLineComments(try source)
-        // Find the profile save catch block.
-        guard let saveRange = cleaned.range(of: "try modelContext.save()"),
-              let catchRange = cleaned.range(of: "} catch {", range: saveRange.upperBound..<cleaned.endIndex),
-              let closingRange = cleaned.range(of: "\n        }", range: catchRange.upperBound..<cleaned.endIndex) else {
-            return XCTFail("profile save catch block not found")
+    /// Review OB-08: nach einem gescheiterten Speichern bleibt nichts im Kontext, sonst legt der naechste Tipp
+    /// Profil und Messung doppelt an. Und es geht nicht weiter: kein Plan, keine Erinnerungen, keine Abfrage.
+    func testFailedProfileSaveRemovesBothRowsAndStops() throws {
+        let catchBody = try Self.profileSaveCatchBody(Self.stripLineComments(try source))
+        for line in ["modelContext.delete(measurement)", "modelContext.delete(profile)", "return"] {
+            XCTAssertTrue(catchBody.contains(line), "\(line) fehlt im catch-Block")
         }
-        let catchBody = String(cleaned[catchRange.upperBound..<closingRange.lowerBound])
-        XCTAssertTrue(
-            catchBody.contains("isFinishingOnboarding = false"),
-            "isFinishingOnboarding must be reset in the profile save catch block so the user can retry"
-        )
     }
 
-    /// Audit-Fix B7b: the dashboard notice must fire unconditionally on profile
-    /// save failure — not only when a plan was intended.
-    func testMarkFailedCalledUnconditionallyOnProfileSaveFailure() throws {
+    /// Audit-Fix B7: der Knopf geht wieder auf und der Schritt meldet den Fehler. Die Dashboard-Meldung "Plan nicht
+    /// erstellt" gehoert nicht hierher: sie ueberlebte den zweiten, gelungenen Versuch (OB-08).
+    func testFailedProfileSaveIsReportedInOnboardingAndAllowsARetry() throws {
         let cleaned = Self.stripLineComments(try source)
-        guard let saveRange = cleaned.range(of: "try modelContext.save()"),
-              let catchRange = cleaned.range(of: "} catch {", range: saveRange.upperBound..<cleaned.endIndex),
-              let closingRange = cleaned.range(of: "\n        }", range: catchRange.upperBound..<cleaned.endIndex) else {
-            return XCTFail("profile save catch block not found")
-        }
-        let catchBody = String(cleaned[catchRange.upperBound..<closingRange.lowerBound])
-        XCTAssertFalse(
-            catchBody.contains("if "),
-            "markFailed() must not be conditional in the profile save catch block"
-        )
-        XCTAssertTrue(
-            catchBody.contains("OnboardingPlanCreationNotice.markFailed()"),
-            "markFailed() must be called in the profile save catch block"
-        )
+        let catchBody = try Self.profileSaveCatchBody(cleaned)
+        XCTAssertTrue(catchBody.contains("isFinishingOnboarding = false"))
+        XCTAssertTrue(catchBody.contains("profileSaveFailed = true"))
+        XCTAssertFalse(catchBody.contains("OnboardingPlanCreationNotice"))
+        XCTAssertTrue(cleaned.contains("if profileSaveFailed {"), "die Meldung fehlt im Onboarding")
     }
 }

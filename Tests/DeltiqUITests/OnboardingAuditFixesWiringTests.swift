@@ -32,12 +32,10 @@ final class OnboardingAuditFixesWiringTests: XCTestCase {
         XCTAssertTrue(source[baselineSheet.upperBound...].prefix(700).contains("equipmentPlanningContext.builderEquipmentPreferences"), "B6")
     }
 
-    func testAFailedProfileSaveStillTellsTheUserAboutTheLostPlan() throws {
+    func testAFailedProfileSaveStillTellsTheUser() throws {
         let finish = try body(of: "private func finishOnboarding() {")
         let saveRange = try XCTUnwrap(finish.range(of: "try modelContext.save()"))
-        let catchRange = try XCTUnwrap(finish.range(of: "profileDidSave = false", range: saveRange.upperBound..<finish.endIndex))
-        let afterCatch = finish[catchRange.upperBound...].prefix(600)
-        XCTAssertTrue(afterCatch.contains("OnboardingPlanCreationNotice.markFailed()"), "B7")
+        XCTAssertTrue(finish[saveRange.upperBound...].prefix(900).contains("profileSaveFailed = true"), "B7")
     }
 }
 #endif
