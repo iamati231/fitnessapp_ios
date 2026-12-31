@@ -135,6 +135,27 @@ public enum PRDetector {
         }
     }
 
+    // MARK: History index
+
+    /// Earlier lifts, split the way `detectPRs` groups them. A caller that walks many workouts then hands over only
+    /// the lifts that can matter instead of the whole history each time (Review TR3-15).
+    public struct History {
+        private var lifts: [GroupKey: [LiftAttempt]] = [:]
+
+        public init() {}
+
+        public mutating func add(_ attempts: [LiftAttempt]) {
+            for attempt in attempts {
+                lifts[GroupKey(attempt), default: []].append(attempt)
+            }
+        }
+
+        /// The stored lifts of the same exercises (and cardio equipment) as `attempts`.
+        public func matching(_ attempts: [LiftAttempt]) -> [LiftAttempt] {
+            Set(attempts.map(GroupKey.init)).flatMap { lifts[$0] ?? [] }
+        }
+    }
+
     // MARK: Grouping
 
     /// Trennt Cardio-PRs nach Equipment; fuer Non-Cardio ist `equipment`

@@ -160,7 +160,7 @@ public enum PersonalRecordSync {
         for row in existing { context.delete(row) }
 
         // 3) Walk chronologically, accumulating history-as-we-go.
-        var historyLifts: [LiftAttempt] = []
+        var history = PRDetector.History()
         // Zeitformat-Sessions (AMRAP/EMOM/Auf Zeit) schreiben
         // nie `ExerciseLog`s, `sessionLifts` ist fuer sie also immer leer -
         // ohne diesen zweiten Akkumulator erkannte ein Rebuild ihre PRs nie
@@ -174,7 +174,7 @@ public enum PersonalRecordSync {
 
         for session in sessions {
             let sessionLifts = liftAttempts(from: session.logs)
-            let prs = PRDetector.detectPRs(sessionLifts: sessionLifts, history: historyLifts)
+            let prs = PRDetector.detectPRs(sessionLifts: sessionLifts, history: history.matching(sessionLifts))
             for record in prs {
                 let entry = PersonalRecordEntry(record: record, session: session)
                 context.insert(entry)
@@ -182,7 +182,7 @@ public enum PersonalRecordSync {
             }
             // Append AFTER detection — the current session shouldn't be its
             // own history (matches the strict-greater-than contract).
-            historyLifts.append(contentsOf: sessionLifts)
+            history.add(sessionLifts)
 
             if let format = session.timeFormatSnapshot, let wodName = session.dayName {
                 let attempt = TimedWorkoutAttempt(

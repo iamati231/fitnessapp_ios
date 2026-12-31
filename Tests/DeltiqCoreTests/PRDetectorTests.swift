@@ -16,6 +16,32 @@ final class PRDetectorTests: XCTestCase {
                     date: date ?? now)
     }
 
+    // MARK: - History index (Review TR3-15)
+
+    /// `rebuild` hands `detectPRs` only the earlier lifts of the workout's own exercises. The records have to be the
+    /// same as with the whole history.
+    func testHistoryIndexReturnsOnlyMatchingLiftsAndGivesTheSameRecords() {
+        func treadmill(_ km: Double, _ date: Date) -> LiftAttempt {
+            LiftAttempt(exerciseName: "Easy Run", weightKg: 0, reps: 0, date: date, isCardio: true,
+                        distanceKm: km, durationSeconds: Int(km * 360), cardioEquipment: .treadmill)
+        }
+        let earlier = [bench(80, 8, weekAgo), squat(140, 5, weekAgo), treadmill(5, weekAgo), run(10.0, 60 * 60, weekAgo)]
+        let session = [bench(85, 8), treadmill(6, now)]
+        var history = PRDetector.History()
+        history.add(earlier)
+
+        let matching = history.matching(session)
+
+        XCTAssertEqual(Set(matching), [earlier[0], earlier[2]])
+        XCTAssertEqual(records(session, against: matching), records(session, against: earlier))
+        XCTAssertFalse(records(session, against: matching).isEmpty)
+    }
+
+    private func records(_ session: [LiftAttempt], against history: [LiftAttempt]) -> [String] {
+        PRDetector.detectPRs(sessionLifts: session, history: history)
+            .map { "\($0.exerciseName) \($0.kind.rawValue) \($0.previousValue) -> \($0.newValue)" }
+    }
+
     // MARK: Empty / first-session edge cases
 
     func testEmptySessionProducesNoPRs() {
