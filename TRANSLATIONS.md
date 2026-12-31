@@ -2422,7 +2422,6 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | Key | Deutsch (DE) | English (EN) | Türkçe (TR) |
 |---|---|---|---|
 | `settings.about.bundle` | Bundle | Bundle | Bundle |
-| `settings.about.exerciseMediaCredit` | Übungs-GIFs | Exercise GIFs | Egzersiz GIF'leri |
 | `settings.about.version` | Version | Version | Sürüm |
 | `settings.action.reset` | App zurücksetzen | Reset App | Uygulamayı Sıfırla |
 | `settings.appearance.dark` | Dunkel | Dark | Koyu |
@@ -2433,10 +2432,6 @@ Tabellenformat: leere EN/TR-Spalten brauchen Übersetzung. Plural-Keys sind sepa
 | `settings.confirm.reset.action` | Alles löschen | Delete everything | Her şeyi sil |
 | `settings.confirm.reset.message` | Profil, alle Messungen, Pläne und Trainings-Sessions gehen UNWIDERRUFLICH verloren. Die App startet danach im Onboarding. | Profile, all measurements, plans, and workouts will be IRRECOVERABLY lost. The app will start in onboarding. | Profil, tüm ölçümler, planlar ve antrenman oturumları GERİ ALINAMAZ şekilde silinecek. Uygulama ardından tekrar onboarding'den başlayacak. |
 | `settings.confirm.reset.title` | App wirklich zurücksetzen? | Really reset the app? | Uygulamayı gerçekten sıfırlamak istiyor musun? |
-| `settings.credits.exerciseMedia.attribution` | © Gym visual — https://gymvisual.com/ | © Gym visual — https://gymvisual.com/ | © Gym visual — https://gymvisual.com/ |
-| `settings.credits.exerciseMedia.body` | Die animierten Übungs-GIFs stammen aus einem offenen Datensatz. Laut dessen eigener Hinweis-Datei gehören die Bildrechte Gym visual und werden mit deren Erlaubnis weitergegeben. | The animated exercise GIFs come from an open dataset. According to that dataset's own notice, the image rights belong to Gym visual and are redistributed with their permission. | Animasyonlu egzersiz GIF'leri açık bir veri setinden alınmıştır. Bu veri setinin kendi bildirim dosyasına göre görsel hakları Gym visual'a aittir ve onların izniyle yeniden paylaşılmaktadır. |
-| `settings.credits.exerciseMedia.sources` | Quelle: github.com/hasaneyldrm/exercises-dataset (Daten, MIT-Lizenz) und github.com/arvids-unavailable/openGym (Bilddateien). Volle Bedingungen: gymvisual.com/content/3-terms-and-conditions-of-use | Source: github.com/hasaneyldrm/exercises-dataset (data, MIT license) and github.com/arvids-unavailable/openGym (image files). Full terms: gymvisual.com/content/3-terms-and-conditions-of-use | Kaynak: github.com/hasaneyldrm/exercises-dataset (veri, MIT lisansı) ve github.com/arvids-unavailable/openGym (görsel dosyaları). Tam koşullar: gymvisual.com/content/3-terms-and-conditions-of-use |
-| `settings.credits.exerciseMedia.title` | Übungs-GIFs | Exercise GIFs | Egzersiz GIF'leri |
 | `settings.credits.onlineFoodLookup.attribution` | Daten von Open Food Facts, lizenziert unter der Open Database License (ODbL). | Data from Open Food Facts, licensed under the Open Database License (ODbL). | Open Food Facts verileri, Açık Veritabanı Lisansı (ODbL) altında lisanslanmıştır. |
 | `settings.credits.onlineFoodLookup.body` | Die Online-Suche für unbekannte Lebensmittel nutzt die offene Datenbank Open Food Facts. | The online search for unknown foods uses the open Open Food Facts database. | Bilinmeyen besinler için çevrimiçi arama, açık Open Food Facts veritabanını kullanır. |
 | `settings.credits.onlineFoodLookup.copyright` | © Open Food Facts Mitwirkende | (c) Open Food Facts contributors | © Open Food Facts katkıda bulunanlar |
