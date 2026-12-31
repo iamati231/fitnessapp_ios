@@ -19,4 +19,25 @@ final class AppResetCompletenessTests: XCTestCase {
             XCTAssertTrue(reset.contains("navigation.\(path) = NavigationPath()"), "\(path) bleibt stehen")
         }
     }
+
+    /// Review ES-16: Merker zum geloeschten Bestand. Manche Schluessel stehen im
+    /// Reset als Text, ein Tippfehler bliebe sonst unbemerkt.
+    func testResetRemovesTheMarkersUnderTheNamesTheyAreStoredWith() throws {
+        let settings = try UISourceScan.code(of: "Settings/SettingsView.swift")
+        let reset = try XCTUnwrap(UISourceScan.functionBody(
+            startingAt: "private func resetApp(removingFiles: Bool) async {", in: settings))
+        let markers = [
+            ("pref_checkin_card_skip_until", "DashboardView.swift"),
+            ("plateau_insight_last_shown_at", "DashboardView.swift"),
+            ("coaching_rotation_index", "DashboardView.swift"),
+            ("pref_bar_type_by_exercise", "Workout/SetRow.swift"),
+            ("nut_insight_", "Nutrition/NutritionDayView.swift"),
+        ]
+        for (key, file) in markers {
+            XCTAssertTrue(try UISourceScan.code(of: file).contains("\"\(key)"), "\(key) heisst in \(file) anders")
+            XCTAssertTrue(reset.contains("\"\(key)"), "\(key) bleibt stehen")
+        }
+        XCTAssertTrue(reset.contains("BackupService.lastAutoBackupKey"))
+        XCTAssertTrue(reset.contains("BackupService.lastAutoBackupErrorKey"))
+    }
 }
