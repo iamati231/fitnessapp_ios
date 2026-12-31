@@ -24,6 +24,21 @@ final class PlanInputAuditFixesTests: XCTestCase {
         XCTAssertEqual(stored.refreshing(baselineBands: high, experienceTrack: nil).experienceTrack, .experienced)
     }
 
+    /// Review PL1-05: die festen Wochentage zaehlen erst beim Anlegen - der Builder behaelt dann den Entwurf.
+    func testFixedWeekdaysDoNotChangeTheProposedWeek() {
+        let fixed = input()
+        let flexible = PlanGeneratorInput(
+            selections: fixed.selections, equipmentPreferences: fixed.equipmentPreferences,
+            usesFixedWeekdays: false, trainingGoal: .strength
+        )
+
+        XCTAssertTrue(fixed.generatesSameWeek(as: flexible))
+        XCTAssertEqual(PlanGenerator.generate(from: fixed).days.map(\.spec),
+                       PlanGenerator.generate(from: flexible).days.map(\.spec))
+        XCTAssertFalse(fixed.generatesSameWeek(as: input(bands: .conservative)))
+        XCTAssertFalse(fixed.generatesSameWeek(as: input(track: .returner)))
+    }
+
     func testRefreshingKeepsEverythingElseOfTheInput() {
         let high = BaselineBands(push: .high, legs: .high, pull: .high, core: .high, cardio: .unknown)
         let stored = input()

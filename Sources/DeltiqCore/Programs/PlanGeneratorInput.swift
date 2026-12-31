@@ -113,11 +113,11 @@ public struct PlanGeneratorTypeSelection: Codable, Sendable, Hashable {
 public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     public let selections: [PlanGeneratorTypeSelection]
     public let equipmentPreferences: Set<Equipment>
-    public let usesFixedWeekdays: Bool
+    public private(set) var usesFixedWeekdays: Bool
     /// Nur relevant wenn `usesFixedWeekdays == true`. Apple-Calendar-Schema
     /// (1 = Sonntag ... 7 = Samstag), gleiche Konvention wie
     /// `ProgramInstantiator.instantiate(selectedWeekdays:)`.
-    public let fixedWeekdays: [Int]
+    public private(set) var fixedWeekdays: [Int]
     /// Trainingsziel fuer score-basierte Uebungsauswahl in
     /// `PlanGenerator.strengthCandidates` — `nil` (Bestandsplaene vor diesem
     /// Feld) waehlt den balancierten `.functional`-Pfad. Fehlender JSON-Key
@@ -195,6 +195,15 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
         self.firstWeekIntensity = firstWeekIntensity
         self.activeRecoveryDays = activeRecoveryDays
         self.trainingFocus = trainingFocus
+    }
+
+    /// `true`, wenn beide Eingaben denselben Wochenvorschlag ergeben. Die festen Wochentage zaehlen dafuer nicht:
+    /// `PlanGenerator` liest sie nicht, sie werden erst beim Anlegen des Plans vergeben (Review PL1-05).
+    public func generatesSameWeek(as other: PlanGeneratorInput) -> Bool {
+        var own = self
+        own.usesFixedWeekdays = other.usesFixedWeekdays
+        own.fixedWeekdays = other.fixedWeekdays
+        return own == other
     }
 
     public func withBaselineBands(_ bands: BaselineBands?) -> PlanGeneratorInput {
