@@ -61,6 +61,8 @@ final class OnlineFoodSearchController: ObservableObject {
         generation += 1
         let round = generation
         isSearching = true
+        // A page still loading belongs to the old search and no longer resets this itself (review PR 428).
+        isLoadingMore = false
         errorMessage = nil
         candidates = []
         hasMoreResults = false

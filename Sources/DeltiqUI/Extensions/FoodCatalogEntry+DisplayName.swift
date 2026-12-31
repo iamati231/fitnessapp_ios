@@ -30,16 +30,17 @@ public func resolvedName(for entry: FoodCatalogEntry) -> String {
 
 /// `catalogID` is `nil` for pre-OFF-01 legacy rows or if the matching
 /// `FoodCatalogEntry` was since deleted — falls back to the frozen
-/// `nameSnapshot` in both cases, exactly today's (pre-fix) behavior. When
-/// the entry still exists, `resolvedName(for:)` already handles both the
-/// catalog (locale-following) and user/online (frozen) cases correctly.
+/// `nameSnapshot` in both cases. Only catalog (seeded) names follow the app
+/// language. Own and imported foods can be renamed since review AN1-08, so a
+/// logged meal keeps the name it was saved with (review PR 428).
 public func resolvedMealItemName(
     nameSnapshot: String,
     catalogID: String?,
     catalogEntries: [FoodCatalogEntry]
 ) -> String {
     guard let catalogID,
-          let entry = catalogEntries.first(where: { $0.catalogID == catalogID })
+          let entry = catalogEntries.first(where: { $0.catalogID == catalogID }),
+          entry.source == .seeded
     else { return nameSnapshot }
     return resolvedName(for: entry)
 }

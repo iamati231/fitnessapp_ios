@@ -1541,7 +1541,10 @@ public enum DataImportService {
         let reader: CSVReader
         do { reader = try CSVReader(text) } catch { return (0, 0, [.init(line: 0, reason: "Datei nicht lesbar/korrupt (CSV-Parse fehlgeschlagen)")]) }
 
-        var existingIDs = Set(try context.fetch(FetchDescriptor<FoodCatalogEntry>()).map(\.catalogID))
+        let existing = try context.fetch(FetchDescriptor<FoodCatalogEntry>())
+        var existingIDs = Set(existing.map(\.catalogID))
+        // Ein Strichcode gehoert zu einem Eintrag: der vorhandene behaelt ihn, sonst waere ein Scan mehrdeutig.
+        var takenCodes = Set(existing.compactMap(\.productCode))
 
         var errors: [RowError] = []
         var imported = 0
@@ -1594,7 +1597,9 @@ public enum DataImportService {
             // generiert per Default eine frische) — sonst loest
             // `meal_items.catalog_id` nach einem Restore ins Leere.
             entry.catalogID = catalogID
-            entry.productCode = row.optionalString("product_code")
+            if let code = row.optionalString("product_code"), takenCodes.insert(code).inserted {
+                entry.productCode = code
+            }
             context.insert(entry)
             existingIDs.insert(catalogID)
             imported += 1

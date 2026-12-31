@@ -738,6 +738,30 @@ final class OnlineFoodSearchControllerPaginationTests: XCTestCase {
         XCTAssertEqual(controller.lastQuery, "")
     }
 
+    /// Review PR 428: a new search starts while the next page is still loading.
+    private final class SearchDuringLoadMoreSearcher: OnlineFoodSearching, @unchecked Sendable {
+        var duringLoadMore: (@MainActor () async -> Void)?
+
+        func search(query: String, locale: Locale, page: Int) async throws -> OnlineFoodSearchPage {
+            if page > 1 { await duringLoadMore?() }
+            return OnlineFoodSearchPage(candidates: [OnlineFoodSearchControllerPaginationTests.candidateA], page: page, hasMore: true)
+        }
+    }
+
+    func testNewSearchDuringLoadMoreLeavesLoadMoreUsable() async {
+        let searcher = SearchDuringLoadMoreSearcher()
+        let controller = OnlineFoodSearchController(searcher: searcher)
+        searcher.duringLoadMore = {
+            await controller.search(query: "zweite", locale: Locale(identifier: "de_DE")) { _ in "" }
+        }
+
+        await controller.search(query: "erste", locale: Locale(identifier: "de_DE")) { _ in "" }
+        await controller.loadMore { _ in "" }
+
+        XCTAssertEqual(controller.lastQuery, "zweite")
+        XCTAssertFalse(controller.isLoadingMore)
+    }
+
     // Pagination test: starting a NEW search on the SAME controller resets
     // its previous page/hasMore state, never carries it into the new search.
     func testNewSearchOnSameControllerResetsPaginationState() async {
