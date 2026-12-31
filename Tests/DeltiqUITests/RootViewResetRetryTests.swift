@@ -27,7 +27,8 @@ final class RootViewResetRetryTests: XCTestCase {
                       "the failure branch must offer a way to retry the save")
     }
 
-    func testRetryAttemptsSaveWithoutReDeleting() throws {
+    /// App-Review UI2-24: brach der erste Versuch beim Vormerken ab, liesse ein blosses Speichern den Rest stehen.
+    func testRetryRunsTheWholeDeletionAgainBeforeSaving() throws {
         let text = try source
         guard let start = text.range(of: "private func retryFailedReset() {") else {
             return XCTFail("retryFailedReset() not found")
@@ -36,15 +37,18 @@ final class RootViewResetRetryTests: XCTestCase {
             return XCTFail("end of retryFailedReset() not found")
         }
         let body = text[start.upperBound..<end.lowerBound]
-        XCTAssertTrue(body.contains("modelContext.save()"),
-                      "retry must re-attempt the save — the deletes are already queued from the first attempt")
-        XCTAssertFalse(body.contains("UserDataWipe"),
-                        "retry must not re-issue the deletes — only the save should be retried")
+        let wipe = try XCTUnwrap(body.range(of: "UserDataWipe.deleteForReset(in: modelContext)"))
+        let save = try XCTUnwrap(body.range(of: "modelContext.save()"))
+        XCTAssertLessThan(wipe.upperBound, save.lowerBound)
+        let settings = try UISourceScan.code(of: "Settings/SettingsView.swift")
+        XCTAssertTrue(settings.contains("UserDataWipe.deleteForReset(in: self.modelContext)"),
+                      "reset and retry must delete the same records")
     }
 
     func testRelaunchRecoveryAlsoClearsFailureMessage() throws {
         let text = try source
-        guard let start = text.range(of: "if isResetting {\n                isResetting = false") else {
+        // Only at launch: the task runs again when the placeholder replaces the tabs (Review UI2-24).
+        guard let start = text.range(of: "if !recoveredAtLaunch, isResetting {\n                isResetting = false") else {
             return XCTFail("DEL-134 relaunch-recovery block not found at the expected shape")
         }
         guard let end = text.range(of: "\n            }", range: start.upperBound..<text.endIndex) else {

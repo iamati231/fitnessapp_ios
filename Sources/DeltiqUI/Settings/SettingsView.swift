@@ -474,12 +474,10 @@ public struct SettingsView: View {
         //    sieht dann das Empty-State und swappt sauber auf Onboarding.
         DispatchQueue.main.async {
             do {
-                try UserDataWipe.deleteSharedUserData(in: self.modelContext)
-                // ExerciseTemplate bleibt reset-spezifisch: ALLE Templates
-                // (System eingeschlossen) weg, danach Neu-Seed unten — ein
+                // Samt ALLER Templates (System eingeschlossen), danach Neu-Seed unten — ein
                 // Replace-Import loescht stattdessen nur Custom-Templates
                 // (siehe `DataImportService.wipeAllUserData`).
-                try UserDataWipe.deleteEach(of: ExerciseTemplate.self, in: self.modelContext)
+                try UserDataWipe.deleteForReset(in: self.modelContext)
                 try self.modelContext.save()
             } catch {
                 // Ab hier ist `isResetting` schon
