@@ -96,7 +96,7 @@ public enum PlanQualityAnalyzer {
         _ result: PlanGenerator.Result, input: PlanGeneratorInput
     ) -> [PlanQualityReport.Finding] {
         let recovery = result.days.map(\.spec).filter(ActiveRecoveryDay.isRecoveryDay)
-        let requested = max(input.activeRecoveryDays ?? 0, 0)
+        let requested = input.recoveryDayCount
         var issues: [PlanQualityReport.Finding] = []
         // Ein ganz leerer Plan ist schon als `emptyPlan`/`emptyPool` gemeldet - kein zweiter Befund dazu.
         if !result.days.isEmpty, recovery.count != requested {

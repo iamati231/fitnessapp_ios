@@ -104,6 +104,22 @@ public struct PlanGeneratorTypeSelection: Codable, Sendable, Hashable {
     }
 }
 
+extension PlanGeneratorTypeSelection {
+    /// Review GE1-12: gespeicherte Staende kommen auch aus Sicherungen. Eine negative Tageszahl bricht
+    /// `0..<daysPerWeek` ab, eine riesige laesst Speicher und Rechnung volllaufen.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            kind: try values.decode(TrainingTypeKind.self, forKey: .kind),
+            daysPerWeek: min(max(try values.decode(Int.self, forKey: .daysPerWeek), 0), 7),
+            sessionDurationMinutes: min(max(try values.decode(Int.self, forKey: .sessionDurationMinutes), 0), 600),
+            experience: try values.decode(DifficultyLevel.self, forKey: .experience),
+            timeFormat: try values.decodeIfPresent(WorkoutTimeFormat.self, forKey: .timeFormat),
+            equipmentPool: try values.decodeIfPresent(Set<Equipment>.self, forKey: .equipmentPool)
+        )
+    }
+}
+
 /// README 2.20: gesammelte Antworten aus Schritt 1+2 des "Plan bauen"-
 /// Assistenten. Wird als JSON auf `TrainingPlan.generatorInputRaw`
 /// gespeichert, damit "neu rechnen" spaeter weiss, wonach gerechnet wurde -
@@ -168,6 +184,9 @@ public struct PlanGeneratorInput: Codable, Sendable, Hashable {
     /// "Neu rechnen" dieselbe Woche wiederherstellt. `nil` (alle Bestandsplaene, fehlender JSON-Key, die allermeisten
     /// Eingaben) = keine Erholungstage, Verhalten exakt wie bisher.
     public let activeRecoveryDays: Int?
+
+    /// `activeRecoveryDays`, auf eine Woche begrenzt (Review GE1-12).
+    public var recoveryDayCount: Int { min(max(activeRecoveryDays ?? 0, 0), 7) }
 
     public init(
         selections: [PlanGeneratorTypeSelection],

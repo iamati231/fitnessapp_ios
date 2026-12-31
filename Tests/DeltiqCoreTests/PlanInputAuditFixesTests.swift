@@ -24,6 +24,33 @@ final class PlanInputAuditFixesTests: XCTestCase {
         XCTAssertEqual(stored.refreshing(baselineBands: high, experienceTrack: nil).experienceTrack, .experienced)
     }
 
+    /// Review GE1-12: ein bearbeiteter oder kaputter Stand darf "Neu rechnen" nicht abbrechen lassen.
+    func testDecodingClampsDayCountAndDurationFromAnEditedBackup() throws {
+        func decoded(days: Int, minutes: Int) throws -> PlanGeneratorTypeSelection {
+            let json = "{\"kind\":\"barbell\",\"daysPerWeek\":\(days),\"sessionDurationMinutes\":\(minutes),"
+                + "\"experience\":\"intermediate\"}"
+            return try JSONDecoder().decode(PlanGeneratorTypeSelection.self, from: Data(json.utf8))
+        }
+        let negative = try decoded(days: -2, minutes: -30)
+        XCTAssertEqual(negative.daysPerWeek, 0)
+        XCTAssertEqual(negative.sessionDurationMinutes, 0)
+        let huge = try decoded(days: 900, minutes: Int.max / 2)
+        XCTAssertEqual(huge.daysPerWeek, 7)
+        XCTAssertEqual(huge.sessionDurationMinutes, 600)
+        XCTAssertEqual(
+            try decoded(days: 3, minutes: 45),
+            PlanGeneratorTypeSelection(kind: .barbell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .intermediate)
+        )
+    }
+
+    func testAnAbsurdRecoveryDayCountStaysWithinAWeek() {
+        let result = PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(kind: .barbell, daysPerWeek: 2, sessionDurationMinutes: 45, experience: .intermediate)],
+            equipmentPreferences: [.barbell], usesFixedWeekdays: false, activeRecoveryDays: 5_000
+        ))
+        XCTAssertEqual(result.days.count, 2 + 7)
+    }
+
     /// Review PL1-05: die festen Wochentage zaehlen erst beim Anlegen - der Builder behaelt dann den Entwurf.
     func testFixedWeekdaysDoNotChangeTheProposedWeek() {
         let fixed = input()

@@ -167,7 +167,7 @@ public enum PlanGenerator {
         let levels = loadLevels(for: ordered.map { $0.spreadHardness ?? $0.hardness })
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
         // `WeeklyLoadPolicy`). Ohne sie ist `layout` die Identitaet - Reihenfolge und `sequenceIndex` wie bisher.
-        let recoveryDays = max(input.activeRecoveryDays ?? 0, 0)
+        let recoveryDays = input.recoveryDayCount
         let days = ActiveRecoveryDay.layout(trainingDays: ordered.count, recoveryDays: recoveryDays)
             .enumerated().map { position, slot -> Result.GeneratedDay in
                 switch slot {
