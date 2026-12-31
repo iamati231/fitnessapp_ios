@@ -607,7 +607,7 @@ public struct OnboardingView: View {
                         // mitten in Schritt 1 waere dort fehl am Platz).
                         guard (importResult.imported["profile.csv"] ?? 0) > 0 else { return }
                         OnboardingDraft.clear()
-                        let reminders = ReminderPreferences.load()
+                        let reminders = ReminderPreferences.settleForOnboarding()
                         if reminders.waterEnabled || reminders.measurementEnabled {
                             await prNotifications.requestAuthorization()
                         }

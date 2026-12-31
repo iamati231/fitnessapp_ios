@@ -42,6 +42,12 @@ final class OnboardingReviewFixesTests: XCTestCase {
         XCTAssertTrue(editor.contains("max(profile.birthDate, BodyCalculations.latestBirthDate())"))
     }
 
+    /// OB-02: auch nach einem Sicherungs-Import im Onboarding ist nur an, was die Sicherung als an mitbringt.
+    func testBackupImportInOnboardingTurnsOnNothingUnchosen() throws {
+        let handler = try body(of: "private func handleBackupImport(_ result: Result<[URL], Error>) {")
+        XCTAssertTrue(handler.contains("let reminders = ReminderPreferences.settleForOnboarding()"))
+    }
+
     /// OB-11: auch der Health-Abruf im Profil bietet kein Datum unter dem Mindestalter an.
     func testTheProfileHealthPullDropsAnUnderageBirthDate() throws {
         let editor = try UISourceScan.code(of: "Settings/ProfileEditorView.swift")

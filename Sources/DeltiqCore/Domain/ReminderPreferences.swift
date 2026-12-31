@@ -49,6 +49,15 @@ public struct ReminderPreferences: Equatable, Sendable {
         return preferences
     }
 
+    /// Schreibt die Schalter von `loadForOnboarding` fest: nach einem Sicherungs-Import im Onboarding nehmen spaetere
+    /// Leser (Einstellungen, Planung) sonst "an" an, wo die Sicherung nichts mitbrachte (Review OB-02).
+    public static func settleForOnboarding(in defaults: UserDefaults = .standard) -> ReminderPreferences {
+        let preferences = loadForOnboarding(from: defaults)
+        defaults.set(preferences.waterEnabled, forKey: waterEnabledKey)
+        defaults.set(preferences.measurementEnabled, forKey: measurementEnabledKey)
+        return preferences
+    }
+
     // MARK: UserDefaults-Keys (identisch zu den @AppStorage-Keys der SettingsView)
 
     public static let waterEnabledKey = "pref_water_reminder"
