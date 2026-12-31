@@ -186,6 +186,8 @@ public struct OnboardingView: View {
     @State private var planBuilderEntry: PlanBuilderEntry?
     @State private var customPlanInput: PlanGeneratorInput?
     @State private var customPlanResult: PlanGenerator.Result?
+    /// Dasselbe Paar, wie der Baukasten es geliefert hat: jeder Start-Check rechnet von hier aus neu (OB-16).
+    @State private var builtCustomPlan: (input: PlanGeneratorInput, result: PlanGenerator.Result)?
     @State private var customPlanEnduranceModality: EnduranceModality?
     @State private var enduranceModality: EnduranceModality?
 
@@ -406,6 +408,7 @@ public struct OnboardingView: View {
                 preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
                 startAtResult: entry == .atResult,
                 onGenerated: { input, result in
+                    builtCustomPlan = (input, result)
                     customPlanInput = input
                     customPlanResult = result
                     planSkipped = false
@@ -1362,7 +1365,8 @@ public struct OnboardingView: View {
             .foregroundStyle(.green)
 
             Button {
-                baselineCheckEntry = isFullBaselineTrack ? .guidedTest : .selfAssessment
+                // Wie der Link auf der Plan-Seite: die Selbsteinschaetzung.
+                baselineCheckEntry = .selfAssessment
             } label: {
                 Text("baseline.step.done.redo", bundle: .module)
             }
@@ -1619,8 +1623,11 @@ public struct OnboardingView: View {
                     .font(.footnote)
             }
 
-            if baselineAssessmentResult == nil {
-                Section {
+            // Auch nach einem Ergebnis bleibt der Check erreichbar, etwa nach einer falsch getippten Antwort (OB-16).
+            Section {
+                if let baselineAssessmentResult {
+                    baselineCapturedSummary(baselineAssessmentResult)
+                } else {
                     Button {
                         baselineCheckEntry = .selfAssessment
                     } label: {
@@ -2214,6 +2221,7 @@ public struct OnboardingView: View {
     // Custom-Plan-Pfad schliessen sich gegenseitig aus - jede Bestaetigung
     // des einen Pfads verwirft den bereits begonnenen anderen Pfad.
     private func clearCustomPlan() {
+        builtCustomPlan = nil
         customPlanInput = nil
         customPlanResult = nil
         customPlanEnduranceModality = nil
@@ -2355,17 +2363,15 @@ public struct OnboardingView: View {
     /// bleibt, aber was ohne Check berechnet wurde, folgt jetzt dem Check: die gewaehlte Vorlage loest
     /// `finishOnboarding()` neu auf (`ResolvedPlanSelection.isStale` sieht nur das Equipment), ein Baukasten-Plan wird
     /// hier neu gerechnet, wenn der Check an ihm etwas aendert. Verloere er dabei Tage oder Uebungen eines Tags ganz,
-    /// faellt er weg und es gilt wieder die Empfehlung.
+    /// faellt er weg und es gilt wieder die Empfehlung. Gerechnet wird immer von `builtCustomPlan` aus, damit ein
+    /// wiederholter Check den vorigen zuruecknimmt und ein weggefallener Plan wiederkommen kann.
     private func applyStartCheck(_ result: BaselineAssessment) {
         baselineAssessmentResult = result
         resolvedPlanSelection = nil
-        guard let input = customPlanInput, let plan = customPlanResult else { return }
-        if let checked = PlanGenerator.applyingStartCheck(result, to: plan, input: input) {
-            customPlanInput = checked.input
-            customPlanResult = checked.result
-        } else {
-            clearCustomPlan()
-        }
+        guard let built = builtCustomPlan else { return }
+        let checked = PlanGenerator.applyingStartCheck(result, to: built.result, input: built.input)
+        customPlanInput = checked?.input
+        customPlanResult = checked?.result
     }
 
     // MARK: - Validation
