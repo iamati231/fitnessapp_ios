@@ -112,7 +112,9 @@ final class PlanGeneratorEmptiedPoolTests: XCTestCase {
 
     func testTheKettlebellBasicsStayGentle() {
         XCTAssertEqual(kettlebellDoses(kettlebellInput(), basics: true), ["3x RIR 2.0"])
-        XCTAssertEqual(kettlebellDoses(kettlebellInput(), basics: false), ["3x RIR 1.0"])
+        // Ohne EMOM (zu wenige Uebungen dafuer, Review GE1-09) ist der dritte Tag ein gewoehnlicher, die Wochenabdeckung
+        // ergaenzt dort auch mit zwei Saetzen.
+        XCTAssertEqual(kettlebellDoses(kettlebellInput(), basics: false), ["3x RIR 1.0", "2x RIR 1.0"])
         XCTAssertEqual(kettlebellDoses(kettlebellInput(bands: allVeryLow), basics: true), ["2x RIR 2.0"])
         XCTAssertEqual(kettlebellDoses(kettlebellInput(experience: .intermediate), basics: true), ["3x RIR 1.0"])
     }

@@ -170,34 +170,34 @@ public enum PlanGenerator {
         // P0 Onboarding-Planempfehlung: `activeRecoveryDays` Erholungstage zwischen den harten Tagen (siehe
         // `WeeklyLoadPolicy`). Ohne sie ist `layout` die Identitaet - Reihenfolge und `sequenceIndex` wie bisher.
         let recoveryDays = input.recoveryDayCount
-        let days = ActiveRecoveryDay.layout(trainingDays: ordered.count, recoveryDays: recoveryDays)
-            .enumerated().map { position, slot -> Result.GeneratedDay in
-                switch slot {
-                case .training(let index):
-                    let candidate = ordered[index]
-                    return Result.GeneratedDay(
-                        spec: DaySpec(
-                            name: candidate.name,
-                            localizationKey: candidate.localizationKey,
-                            type: candidate.dayType,
-                            sequenceIndex: position + 1,
-                            exercises: candidate.exercises,
-                            timeFormat: candidate.timeFormat,
-                            timeCapMinutes: candidate.timeCapMinutes,
-                            enduranceSportKind: candidate.enduranceSportKind
-                        ),
-                        // Ein entschaerfter Ausdauertag ist nie mehr als "Locker", auch neben noch leichteren Tagen.
-                        loadLevel: GentleCardio.applies(input.baselineBands)
-                            && candidate.dayType == .cardio && candidate.timeFormat == nil ? .easy : levels[index],
-                        focusMuscle: candidate.focusMuscle,
-                        unitID: candidate.unitID
-                    )
-                case .recovery:
-                    // Die Stellen der Erholung haengen nur an den Anzahlen, nicht an Profil oder Start-Check.
-                    return Result.GeneratedDay(
-                        spec: ActiveRecoveryDay.spec(sequenceIndex: position + 1), loadLevel: .easy, unitID: -(position + 1))
-                }
+        let slots = ActiveRecoveryDay.layout(trainingDays: ordered.count, recoveryDays: recoveryDays)
+        let days = slots.enumerated().map { position, slot -> Result.GeneratedDay in
+            switch slot {
+            case .training(let index):
+                let candidate = ordered[index]
+                return Result.GeneratedDay(
+                    spec: DaySpec(
+                        name: candidate.name,
+                        localizationKey: candidate.localizationKey,
+                        type: candidate.dayType,
+                        sequenceIndex: position + 1,
+                        exercises: candidate.exercises,
+                        timeFormat: candidate.timeFormat,
+                        timeCapMinutes: candidate.timeCapMinutes,
+                        enduranceSportKind: candidate.enduranceSportKind
+                    ),
+                    // Ein entschaerfter Ausdauertag ist nie mehr als "Locker", auch neben noch leichteren Tagen.
+                    loadLevel: GentleCardio.applies(input.baselineBands)
+                        && candidate.dayType == .cardio && candidate.timeFormat == nil ? .easy : levels[index],
+                    focusMuscle: candidate.focusMuscle,
+                    unitID: candidate.unitID
+                )
+            case .recovery:
+                // Die Stellen der Erholung haengen nur an den Anzahlen; ihr Inhalt nur an den gemeldeten Beschwerden.
+                return Result.GeneratedDay(
+                    spec: ActiveRecoveryDay.spec(sequenceIndex: position + 1), loadLevel: .easy, unitID: -(position + 1))
             }
+        }
 
         // Die Erholungstage sind die auffaelligste Besonderheit der Woche - ihre Begruendung geht der
         // Verteilungs-Erklaerung vor.
@@ -534,15 +534,22 @@ public enum PlanGenerator {
             // Kettlebell-Vorlagen-Stil (README 2.9) statt jede Trainingsart
             // gleich zu behandeln.
             if selection.kind == .kettlebell, selection.daysPerWeek >= 3, dayIndex == selection.daysPerWeek - 1 {
-                result.append(kettlebellEmomCandidate(
-                    // Ohne Lueckenfueller: im EMOM greift keine Dosierung.
-                    pool: regular, muscleOrder: muscleOrder, kindLabel: kindLabel, kindKey: kindKey,
-                    isMixedEquipment: isMixedEquipment,
-                    sessionDurationMinutes: selection.sessionDurationMinutes,
-                    shuffle: shuffle,
-                    experience: selection.experience
-                ))
-                continue
+                // Ohne Lueckenfueller: im EMOM greift keine Dosierung. Unter drei Uebungen lohnt sich keine Rotation,
+                // dann wird es ein gewoehnlicher Tag (Review GE1-09).
+                let rotation = emomRotation(
+                    pool: regular, muscleOrder: muscleOrder, goal: goal, experience: selection.experience,
+                    weeklyNames: weeklyNames, shuffle: shuffle)
+                if rotation.count >= 3 {
+                    let isGentle = selection.experience == .beginner
+                        || ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity)
+                    result.append(kettlebellEmomCandidate(
+                        rotation: rotation, kindLabel: kindLabel, kindKey: kindKey,
+                        isMixedEquipment: isMixedEquipment,
+                        sessionDurationMinutes: selection.sessionDurationMinutes,
+                        experience: selection.experience, isGentle: isGentle, bands: baselineBands
+                    ))
+                    continue
+                }
             }
 
             let dayType = splitDayType(daysPerWeek: selection.daysPerWeek, dayIndex: dayIndex)
@@ -1294,31 +1301,25 @@ public enum PlanGenerator {
     /// 10 Minuten lohnt sich die Rotation kaum, ueber 30 waere ein
     /// "Finisher" kein Finisher mehr.
     private static func kettlebellEmomCandidate(
-        pool: [ExerciseTemplateSpec],
-        muscleOrder: [MuscleGroup],
+        rotation: [ExerciseTemplateSpec],
         kindLabel: String,
         kindKey: String,
         isMixedEquipment: Bool,
         sessionDurationMinutes: Int,
-        shuffle: Bool,
-        experience: DifficultyLevel
+        experience: DifficultyLevel,
+        isGentle: Bool,
+        bands: BaselineBands?
     ) -> Candidate {
-        let byMuscle = groupedByMuscle(pool, shuffle: shuffle)
+        // Review GE1-09: Einsteiger, Wiedereinsteiger und eine sanfte erste Woche bekommen eine kuerzere Runde und
+        // weniger Wiederholungen je Minute, ein schwaches Bewegungsmuster ebenfalls weniger Wiederholungen.
+        let effectiveMinutes = min(isGentle ? 16 : 30, max(10, sessionDurationMinutes))
+        let rounds = max(1, effectiveMinutes / 4)
         var exercises: [ExerciseSpec] = []
         var hardness = 0.0
-        var muscleCursor = 0
-        var guardCount = 0
-        let effectiveMinutes = min(30, max(10, sessionDurationMinutes))
-        let rounds = max(1, effectiveMinutes / 4)
-        while exercises.count < 4, guardCount < muscleOrder.count * 2 {
-            defer { guardCount += 1 }
-            let muscle = muscleOrder[muscleCursor % muscleOrder.count]
-            muscleCursor += 1
-            // Phase 5: "12" sind Wiederholungen pro Minute - eine Zeit-Uebung (Plank, Farmer's Walk) im
-            // gemischten Pool waere dort "12 Sekunden" (die Einheit folgt dem Katalog).
-            guard let group = byMuscle[muscle], let spec = group.first(where: { !$0.isTimeBased }) else { continue }
-            if exercises.contains(where: { $0.name == spec.name }) { continue }
-            exercises.append(ExerciseSpec(name: spec.name, sets: 1, repsMin: 12, repsMax: 12))
+        for spec in rotation {
+            let band = bands?.band(for: spec.primaryMuscle)
+            let reps = isGentle || band == .veryLow || band == .low ? 8 : 12
+            exercises.append(ExerciseSpec(name: spec.name, sets: 1, repsMin: reps, repsMax: reps))
             hardness += strengthHardness(spec, sets: rounds, experience: experience)
         }
         return Candidate(
@@ -1335,6 +1336,36 @@ public enum PlanGenerator {
             dayType: .fullBody,
             enduranceSportKind: nil
         )
+    }
+
+    /// Review GE1-09: die bis zu vier Uebungen der EMOM-Runde - je Muskel die bestbewertete, Kettlebell zuerst, ohne
+    /// Zeit-Uebungen ("12" sind Wiederholungen je Minute, eine Plank waere dort 12 Sekunden). Leer, wenn keine
+    /// Kettlebell-Uebung uebrig ist.
+    private static func emomRotation(
+        pool: [ExerciseTemplateSpec], muscleOrder: [MuscleGroup], goal: TrainingGoal, experience: DifficultyLevel,
+        weeklyNames: Set<String>, shuffle: Bool
+    ) -> [ExerciseTemplateSpec] {
+        let byMuscle = groupedByMuscle(pool.filter { !$0.isTimeBased }, shuffle: shuffle)
+        var picked: [ExerciseTemplateSpec] = []
+        for kettlebellOnly in [true, false] {
+            for muscle in muscleOrder where picked.count < 4 && !picked.contains(where: { $0.primaryMuscle == muscle }) {
+                let group = (byMuscle[muscle] ?? []).filter { !kettlebellOnly || $0.equipment == .kettlebell }
+                // Mehrgelenkuebungen zuerst, sonst landet eine Yogahaltung in der Runde.
+                let compounds = group.filter { $0.planPattern.isMultiJoint }
+                let choices = compounds.isEmpty ? group : compounds
+                let cnsLoad = picked.reduce(0.0) { $0 + $1.cnsDemandFactor }
+                let best = shuffle
+                    ? choices.first
+                    : choices.max {
+                        exerciseScore($0, goal: goal, experience: experience, cnsLoadToday: cnsLoad, weeklyNames: weeklyNames)
+                            < exerciseScore($1, goal: goal, experience: experience, cnsLoadToday: cnsLoad, weeklyNames: weeklyNames)
+                    }
+                if let best { picked.append(best) }
+            }
+        }
+        guard picked.contains(where: { $0.equipment == .kettlebell }) else { return [] }
+        func position(_ spec: ExerciseTemplateSpec) -> Int { muscleOrder.firstIndex(of: spec.primaryMuscle) ?? 0 }
+        return picked.sorted { position($0) < position($1) }
     }
 
     private static func strengthHardness(

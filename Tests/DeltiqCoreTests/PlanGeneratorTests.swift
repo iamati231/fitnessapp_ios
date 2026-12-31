@@ -180,6 +180,50 @@ final class PlanGeneratorTests: XCTestCase {
         XCTAssertEqual(veryLong.days.first { $0.spec.timeFormat == .emom }?.spec.timeCapMinutes, 30, "ueber 30 Minuten waere ein \"Finisher\" kein Finisher mehr")
     }
 
+    private func emomDay(
+        _ experience: DifficultyLevel, pool: Set<Equipment>, bands: BaselineBands? = nil
+    ) -> DaySpec? {
+        PlanGenerator.generate(from: PlanGeneratorInput(
+            selections: [PlanGeneratorTypeSelection(
+                kind: .kettlebell, daysPerWeek: 3, sessionDurationMinutes: 45, experience: experience,
+                equipmentPool: pool)],
+            equipmentPreferences: pool, usesFixedWeekdays: false, baselineBands: bands
+        )).days.map(\.spec).first { $0.timeFormat == .emom }
+    }
+
+    private func isKettlebell(_ exercise: ExerciseSpec) -> Bool {
+        ExerciseLibraryData.byName[exercise.name]?.equipment == .kettlebell
+    }
+
+    /// Review GE1-09: der EMOM-Finisher nimmt Kettlebell-Uebungen, mindestens drei, und schont Einsteiger.
+    func testKettlebellEmomPrefersKettlebellsAndGoesEasyOnBeginners() throws {
+        let mixed = try XCTUnwrap(emomDay(.beginner, pool: [.kettlebell, .bodyweight]))
+        XCTAssertGreaterThanOrEqual(mixed.exercises.count, 3, "\(mixed.exercises.map(\.name))")
+        XCTAssertGreaterThanOrEqual(mixed.exercises.filter(isKettlebell).count, 2, "\(mixed.exercises.map(\.name))")
+        XCTAssertTrue(mixed.exercises.allSatisfy { ExerciseLibraryData.byName[$0.name]?.planPattern.isMultiJoint == true },
+                      "\(mixed.exercises.map(\.name))")
+        XCTAssertEqual(Set(mixed.exercises.map(\.repsMax)), [8])
+        XCTAssertLessThanOrEqual(mixed.timeCapMinutes ?? 99, 16)
+
+        // Nur Kettlebell, Einsteiger: zu wenige Uebungen fuer eine Rotation, dann ein gewoehnlicher Tag.
+        XCTAssertNil(emomDay(.beginner, pool: [.kettlebell]))
+
+        let advanced = try XCTUnwrap(emomDay(.advanced, pool: [.kettlebell]))
+        XCTAssertGreaterThanOrEqual(advanced.exercises.count, 3)
+        XCTAssertEqual(advanced.timeCapMinutes, 30)
+        XCTAssertEqual(Set(advanced.exercises.map(\.repsMax)), [12])
+    }
+
+    func testKettlebellEmomLowersRepsForAWeakPattern() throws {
+        let bands = BaselineBands(push: .low, legs: .high, pull: .high, core: .high, cardio: .unknown)
+        let day = try XCTUnwrap(emomDay(.advanced, pool: [.kettlebell, .bodyweight], bands: bands))
+        for exercise in day.exercises {
+            let muscle = try XCTUnwrap(ExerciseLibraryData.byName[exercise.name]?.primaryMuscle)
+            let isPush = [.chest, .shoulders, .triceps].contains(muscle)
+            XCTAssertEqual(exercise.repsMax, isPush ? 8 : 12, exercise.name)
+        }
+    }
+
     func testKettlebellTwoDaysHasNoEmomFinisher() {
         // README 2.20: der Finisher gilt nur ab >=3 Tagen.
         let result = PlanGenerator.generate(from: input([selection(.kettlebell, days: 2)]))
