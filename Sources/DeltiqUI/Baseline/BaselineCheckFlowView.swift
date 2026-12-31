@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
+import UIKit
 import DeltiqCore
 
 /// Eigenstaendiger Sub-Wizard als Sheet fuer den optionalen Start-Check
@@ -176,6 +177,19 @@ struct BaselineCheckFlowView: View {
                 // Ohne Fortschritt (`!isDirty`) bleibt es normal moeglich.
                 .interactiveDismissDisabled(isDirty)
         }
+        .onChange(of: keepsScreenAwake) { _, awake in setIdleTimer(disabled: awake) }
+        .onDisappear { setIdleTimer(disabled: false) }
+    }
+
+    /// Solange ein Zeittest sichtbar laeuft, soll der Bildschirm nicht sperren (Review OB-17).
+    private var keepsScreenAwake: Bool {
+        (path.last == .legs && legsTimer.phase == .running) || (path.last == .core && coreTimer.phase == .running)
+    }
+
+    private func setIdleTimer(disabled: Bool) {
+        #if os(iOS)
+        UIApplication.shared.isIdleTimerDisabled = disabled
+        #endif
     }
 
     /// "bereits bearbeitete Bewegungsfamilie" (oder Sicherheitsfrage/
@@ -451,7 +465,8 @@ struct BaselineCheckFlowView: View {
         case .push: if pushMode == .skip { pushMode = fallback }
         case .legs: if legsMode == .skip { legsMode = fallback }
         case .pull: if pullMode == .skip { pullMode = fallback }
-        case .core, .cardio, .intensity, .result: break
+        case .core: coreSkipped = false
+        case .cardio, .intensity, .result: break
         }
     }
 
@@ -674,7 +689,8 @@ struct BaselineCheckFlowView: View {
 
                         timerControls(phase: legsTimer.phase, now: context.date, timer: $legsTimer)
                     }
-                    .onChange(of: remaining == 0) { _, reachedZero in
+                    // `initial`: war die Zeit schon um, als die Seite wieder erschien, endet der Test trotzdem (OB-09).
+                    .onChange(of: remaining == 0, initial: true) { _, reachedZero in
                         if reachedZero, legsTimer.phase == .running {
                             legsTimer.finish(now: context.date)
                         }
@@ -860,7 +876,7 @@ struct BaselineCheckFlowView: View {
                                 .buttonStyle(.bordered)
                             }
                         }
-                        .onChange(of: elapsedRaw >= 60) { _, reachedCap in
+                        .onChange(of: elapsedRaw >= 60, initial: true) { _, reachedCap in
                             if reachedCap, coreTimer.phase == .running {
                                 coreSeconds = 60
                                 coreTimer.finish(now: context.date)
