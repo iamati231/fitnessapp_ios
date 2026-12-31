@@ -2147,19 +2147,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltiq sichert deine Daten automatisch, wenn du die App verlässt — höchstens einmal pro Tag. Die letzten fünf Sicherungen bleiben erhalten und liegen in der Dateien-App."
+            "value": "Deltiq sichert deine Daten automatisch, wenn du die App verlässt — höchstens einmal pro Tag. Je Art (automatisch, manuell, vor Import, vor Zurücksetzen) bleiben die letzten fünf Sicherungen erhalten. Du findest sie in der Dateien-App."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltiq backs up your data automatically when you leave the app — at most once a day. The five most recent backups are kept and stored in the Files app."
+            "value": "Deltiq backs up your data automatically when you leave the app — at most once a day. For each type (automatic, manual, before import, before reset) the five most recent backups are kept. You find them in the Files app."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deltiq, uygulamadan çıktığında verilerini otomatik olarak yedekler — günde en fazla bir kez. En son beş yedek saklanır ve Dosyalar uygulamasında bulunur."
+            "value": "Deltiq, uygulamadan çıktığında verilerini otomatik olarak yedekler — günde en fazla bir kez. Her tür için (otomatik, elle, içe aktarmadan önce, sıfırlamadan önce) en son beş yedek saklanır. Yedekleri Dosyalar uygulamasında bulursun."
           }
         }
       }

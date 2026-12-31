@@ -5,10 +5,11 @@ import DeltiqCore
 
 /// Automatische Backup-Generationen.
 ///
-/// **Rotation.** Es werden die `maxGenerations` jüngsten Generationen
-/// behalten, aeltere fallen raus. Grund fuer mehrere Generationen statt einer:
-/// eine stille Datenkorruption faellt oft erst Tage spaeter auf, und ein
-/// einzelnes Backup waere dann schon mit dem kaputten Stand ueberschrieben.
+/// **Rotation.** Je Anlass (automatisch, manuell, vor Import, vor Reset) werden die
+/// `maxGenerations` jüngsten Generationen behalten, aeltere fallen raus. Grund
+/// fuer mehrere Generationen statt einer: eine stille Datenkorruption faellt oft
+/// erst Tage spaeter auf, und ein einzelnes Backup waere dann schon mit dem
+/// kaputten Stand ueberschrieben.
 public enum BackupService {
 
     /// Gruende, aus denen der Service bewusst NICHT sichert.
@@ -246,8 +247,8 @@ public enum BackupService {
         return result.sorted { $0.createdAt > $1.createdAt }
     }
 
-    /// Loescht die aeltesten Generationen, bis nur noch `keeping` übrig sind.
-    /// Zusaetzlich werden liegengebliebene `_writing_*.tmp`-Reste entfernt.
+    /// Loescht je Anlass die aeltesten Generationen, bis nur noch `keeping` übrig
+    /// sind. Zusaetzlich werden liegengebliebene `_writing_*.tmp`-Reste entfernt.
     public static func pruneOldGenerations(keeping: Int) throws {
         let dir = try backupsDirectory()
         let all = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
@@ -255,9 +256,10 @@ public enum BackupService {
             try? FileManager.default.removeItem(at: leftover)
         }
 
-        let generations = try listGenerations()
-        guard generations.count > keeping else { return }
-        for old in generations.dropFirst(keeping) {
+        let expired = BackupRetention.expired(
+            try listGenerations(), keeping: keeping, reason: \.reason, date: \.createdAt
+        )
+        for old in expired {
             try? FileManager.default.removeItem(at: old.url)
         }
     }
