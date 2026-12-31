@@ -284,20 +284,7 @@ public struct ActiveWorkoutView: View {
                 showGearPicker: sessionHasLoggedCardio,
                 onConfirm: { feeling, gear in
                     showingFinishConfirm = false
-                    session.sessionFeeling = feeling.rawValue
-                    // Gear zuweisen + Cardio-Distanz auf
-                    // Gear buchen (auch bei Mixed Workouts). `distanceKm` ist
-                    // bei Strength-Logs nil → totalKm zaehlt nur die Cardio-km.
-                    if let gear, sessionHasLoggedCardio {
-                        session.gear = gear
-                        // Buchung ueber GearOdometer — den einen
-                        // Schreiber von currentDistanceKm.
-                        GearOdometer.book(
-                            deltaKm: GearOdometer.distanceKm(of: session),
-                            to: gear
-                        )
-                    }
-                    finishWorkout()
+                    finishWorkout(gear: sessionHasLoggedCardio ? gear : nil, feeling: feeling.rawValue)
                 },
                 onCancel: { showingFinishConfirm = false }
             )
@@ -1213,89 +1200,30 @@ public struct ActiveWorkoutView: View {
 
     // MARK: Lifecycle
 
-    private func finishWorkout() {
+    private func finishWorkout(gear: Gear?, feeling: Int) {
         // UX-204: Success-Notification-Haptik zum Workout-Ende. Drei kurze
         // Impulse (das Standard-`.success` Pattern auf iOS) markieren den
         // Reward-Moment haptisch — synchron zum Spring-In des grossen
         // Checkmarks auf WorkoutSummaryView, der gleich erscheint.
         DeltiqHaptics.notify(.success)
 
-        // Audit-Fix Modul 19: Snapshot aller Felder, die dieser Aufruf unten
-        // mutiert, fuer einen gezielten Rollback bei gescheitertem Save.
-        // KEIN `modelContext.rollback()` - das wuerde auch unabhaengige,
-        // anderswo im Context pendente Aenderungen verwerfen (Konvention
-        // dieses Repos, siehe z.B. ExerciseCard.logSet/addAdHocExercise).
-        let priorStartTime = session.startTime
-        let priorEndTime = session.endTime
-        let priorDurationMinutes = session.durationMinutes
-        let priorTotalSets = session.totalSets
-        let priorTotalVolumeKg = session.totalVolumeKg
-        let priorExerciseCount = session.exerciseCount
-        let priorSuggestedWeights = (session.liveDay?.activeExercises ?? []).map { ($0, $0.suggestedWeight) }
-        let priorInsertedIDs = Set(modelContext.insertedModelsArray.map(\.persistentModelID))
-
-        // Ende und Dauer: live aufgezeichnet = Wanduhr; nachgetragen (z.B. ein Lauf,
-        // der erst nach dem Laufen eingetragen wird) = eingetragene Cardio-Zeit
-        // bzw. eine Schaetzung aus den Saetzen, dann mit zurueckgesetztem Beginn.
-        // MUSS vor dem Health-Push unten stehen, der Beginn und Dauer liest.
-        session.finalizeTiming(endingAt: Date())
-        // Aggregate ueber den einen Schreiber (recomputeTotals).
-        // exerciseCount zaehlt das, was der User tatsaechlich gemacht
-        // hat — wenn Warmups versteckt waren, fliessen sie nicht in die
-        // History-Stat. Deshalb explizit uebergeben statt abgeleitet.
-        session.recomputeTotals(exerciseCount: resolvedExercises.count)
-        // P8 Stufe-2: ABSICHTLICH KEIN erneuter
-        // `TrainingDayContentSnapshotWriter.capture`-Aufruf hier — der bei
-        // Erzeugung (bzw. durch Ad-hoc-Edits) bereits vorhandene Stand wird
-        // eingefroren, nicht aus dem (ggf. zwischenzeitlich extern
-        // veränderten) Live-Tag neu erzeugt.
-        session.isCompleted = true
-
-        // Persist any newly-set PRs to the Trophy Room (`PersonalRecordEntry`).
-        // Runs against all OTHER completed sessions in the store as history —
-        // strict-greater-than only, so a tied session produces no rows.
-        let detectedPRs = PersonalRecordSync.recordPRs(for: session, in: modelContext)
-
-        // DEL-052/053 — Smart Auto-Progression. Iteriert ueber die
-        // Plan-Uebungen der Session, evaluiert pro Uebung "Double-Progression"
-        // und schreibt das neue Ziel-Gewicht in `Exercise.suggestedWeight`.
-        // Side-effects sind unkritisch fuer die nachfolgenden Steps —
-        // PR-Sync + HealthKit-Push haben die Logs schon konsumiert.
-        // Die `ProgressionApplicator`-Result wird IM SUMMARY-VIEW erneut
-        // (read-only) berechnet, daher hier Discard.
-        _ = ProgressionApplicator.apply(to: session, in: modelContext)
-
-        // Bis hierhin haengt der komplette Finish
-        // (finalizeTiming/recomputeTotals/isCompleted/PR-Sync/Progression)
-        // am impliziten SwiftData-Autosave - ein Kaltstart direkt nach
-        // "Speichern" konnte die ganze fertig trainierte Session verlieren,
-        // obwohl die UI (Haptik oben) schon Erfolg signalisiert hatte.
-        // WorkoutSummaryView geht laut eigener Doku davon aus, dass die
-        // Session an dieser Stelle bereits gespeichert ist - bei einem
-        // Fehler NICHT dorthin navigieren, sondern Toast + Abbruch, der
-        // User kann "Workout beenden" erneut antippen.
+        // Zeiten, Summen, Schuh-/Rad-Kilometer, Rekorde, Progression und Speichern — derselbe Abschluss wie
+        // "Speichern & neu starten". exerciseCount zaehlt, was der User tatsaechlich gemacht hat (versteckte
+        // Aufwaermsaetze nicht), deshalb explizit. KEIN erneuter `TrainingDayContentSnapshotWriter.capture`
+        // (P8 Stufe-2): der Stand vom Start wird eingefroren, nicht aus dem Live-Tag neu erzeugt.
+        let detectedPRs: [PersonalRecord]
         do {
-            try modelContext.save()
+            detectedPRs = try SessionCompletion.complete(
+                session,
+                endingAt: Date(),
+                exerciseCount: resolvedExercises.count,
+                sessionFeeling: feeling,
+                gear: gear,
+                in: modelContext
+            )
         } catch {
-            // Audit-Fix Modul 19: gezielter Undo nur dessen, was DIESER
-            // Aufruf selbst mutiert/eingefuegt hat (siehe Snapshot oben) -
-            // sonst bleibt die Session nach einem gescheiterten Save als
-            // `isCompleted = true` im Speicher stehen, bis ein spaeterer
-            // impliziter Autosave sie lautlos genau so uebernimmt, ohne dass
-            // Health-Push, PR-Feier oder Summary-Navigation je liefen.
-            session.startTime = priorStartTime
-            session.endTime = priorEndTime
-            session.durationMinutes = priorDurationMinutes
-            session.totalSets = priorTotalSets
-            session.totalVolumeKg = priorTotalVolumeKg
-            session.exerciseCount = priorExerciseCount
-            session.isCompleted = false
-            for (exercise, weight) in priorSuggestedWeights {
-                exercise.suggestedWeight = weight
-            }
-            for inserted in modelContext.insertedModelsArray where !priorInsertedIDs.contains(inserted.persistentModelID) {
-                modelContext.delete(inserted)
-            }
+            // WorkoutSummaryView geht davon aus, dass die Session gespeichert ist: nicht dorthin, sondern Toast -
+            // "Workout beenden" laesst sich erneut antippen.
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
             return
         }

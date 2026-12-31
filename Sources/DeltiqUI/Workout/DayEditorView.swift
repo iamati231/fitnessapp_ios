@@ -4,6 +4,7 @@ import SwiftData
 import DeltiqActivities
 import DeltiqCore
 import DeltiqData
+import DeltiqHealth
 
 /// Edits a single `TrainingDay`: name, weekday, type, intensity, plus the ordered list
 /// of exercises. Hosts the "Training starten" action — creates a `WorkoutSession` and
@@ -19,6 +20,8 @@ public struct DayEditorView: View {
     /// gebraucht, um die Live Activity einer hier verworfenen offenen
     /// Session zu beenden (siehe `discardOpenSessionAndStartNew`).
     @Environment(RestTimerActivityController.self) private var restTimerActivity
+    /// Health-Eintrag beim "Speichern & neu starten"; optional, damit eine Umgebung ohne nicht abstuerzt.
+    @Environment(HealthKitController.self) private var healthKit: HealthKitController?
 
     // `editMode` ist auf macOS/watchOS unavailable (SwiftUI.EnvironmentValues.
     // editMode). Das Package deklariert macOS 14 als Mindestversion, damit
@@ -1646,39 +1649,34 @@ public struct DayEditorView: View {
         navigation.workoutPath.append(ActiveSessionRoute(session: open))
     }
 
-    /// DEL-042 "Speichern & neu starten": markiere die alte Session als
-    /// isCompleted=true (mit den bisher geloggten Saetzen), rechne totals
-    /// und starte dann eine neue Session.
+    /// DEL-042 "Speichern & neu starten": schliesst die alte Session ab wie "Workout beenden" (Rekorde, Progression,
+    /// Health) und startet dann eine neue.
     private func completeOpenSessionAndStartNew() {
         guard let open = openSessions.first else {
             actuallyStartNewSession()
             return
         }
-        let now = Date()
-        open.endTime = now
+        // Die Pausen-Ablage haengt am Beginn, den der Abschluss bei einem nachgetragenen Training zuruecksetzt.
+        let startedAt = open.startTime
+        // Ein vergessenes Training endet mit seinem letzten Satz, nicht jetzt (Review TR3-04).
+        let end = SessionDurationEstimator.closingDate(
+            start: startedAt, lastLogged: open.loggedSets.map(\.date).max(), now: Date()
+        )
         // Audit S6-01: die Pausen eines Zeit-Trainings zaehlen nicht zur Dauer.
-        let paused = WorkoutPauseStore.load(sessionStart: open.startTime).total(now: now)
-        open.durationMinutes = max(0, Int((now.timeIntervalSince(open.startTime) - paused) / 60))
-        // Aggregate ueber den einen Schreiber. `exerciseCount` bleibt
-        // hier absichtlich unangetastet — die Session traegt den Wert, den sie
-        // beim Start bekommen hat.
-        open.recomputeTotals()
-        // P8 Stufe-2: kein erneuter capture-Aufruf — siehe
-        // ActiveWorkoutView.finishWorkout für die Begründung.
-        open.isCompleted = true
-        // Bei einem fehlgeschlagenen Save
-        // NICHT weiter in `actuallyStartNewSession()` - das wuerde den User
-        // unbemerkt in eine neue Session schicken, waehrend die alte in einem
-        // unklaren Zwischenzustand haengt. Nichts wird zurueckgerollt: `open`
-        // bleibt mit isCompleted=true im ModelContext pending, ein erneuter
-        // Tap auf "Training starten" versucht es automatisch wieder.
+        let paused = WorkoutPauseStore.load(sessionStart: startedAt).total(now: end)
+        // Scheitert das Speichern, nimmt der Abschluss alles zurueck, und es geht NICHT in eine neue Session.
         do {
-            try modelContext.save()
+            try SessionCompletion.complete(open, endingAt: end, pausedSeconds: paused, in: modelContext)
         } catch {
             showTransientToast(String(localized: "day.editor.save.failed", bundle: .module))
             return
         }
-        WorkoutPauseStore.clear(sessionStart: open.startTime)
+        WorkoutPauseStore.clear(sessionStart: startedAt)
+        // Die Live Activity der alten Session liefe sonst verwaist weiter.
+        restTimerActivity.endRestTimer(reason: .skipped)
+        if let healthKit {
+            HealthWorkoutWriter.pushLive(session: open, healthKit: healthKit, context: modelContext)
+        }
         actuallyStartNewSession()
     }
 

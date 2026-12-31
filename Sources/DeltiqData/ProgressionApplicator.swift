@@ -14,7 +14,7 @@ import DeltiqCore
 ///   5. UI-Layer bekommt eine Liste `[ProgressionOutcome]` zurueck fuer
 ///      die Celebration in WorkoutSummary.
 ///
-/// Wird aus `ActiveWorkoutView.finishWorkout()` aufgerufen, NACH dem
+/// Wird aus `SessionCompletion` aufgerufen, NACH dem
 /// PR-Sync. Pure side-effects: schreibt Felder, ruft NICHT `save()` — der
 /// modelContext-autosave handled das.
 public enum ProgressionApplicator {

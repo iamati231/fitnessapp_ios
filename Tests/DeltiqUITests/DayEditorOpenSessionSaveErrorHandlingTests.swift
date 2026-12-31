@@ -39,9 +39,10 @@ final class DayEditorOpenSessionSaveErrorHandlingTests: XCTestCase {
         }
         let body = source[funcStart.upperBound..<funcEnd.lowerBound]
 
-        XCTAssertTrue(body.contains("do {\n            try modelContext.save()\n        } catch {"),
-                       "must use do/catch instead of try? modelContext.save()")
-        XCTAssertFalse(body.contains("try? modelContext.save()"))
+        // Speichern und Zuruecknehmen liegen in `SessionCompletion` (Review TR3-04).
+        XCTAssertTrue(body.contains("do {\n            try SessionCompletion.complete("),
+                       "must save through the shared completion, inside do/catch")
+        XCTAssertFalse(body.contains("try? "))
         XCTAssertTrue(body.contains("showTransientToast(String(localized: \"day.editor.save.failed\""),
                        "failure must surface via the established showTransientToast(...) pattern")
 

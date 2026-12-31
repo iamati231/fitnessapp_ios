@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import DeltiqCore
 
-/// Persisted personal-record event — written from `ActiveWorkoutView.finishWorkout()`
+/// Persisted personal-record event — written from `SessionCompletion`
 /// whenever `PRDetector` reports a new record. The Trophy Room (`PRHistoryView`)
 /// queries this table directly so it never has to re-walk the entire log history.
 ///

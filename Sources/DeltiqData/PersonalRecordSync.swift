@@ -7,7 +7,7 @@ import DeltiqCore
 /// `PersonalRecordEntry` table. Two flavors:
 ///
 ///   - **`recordPRs(for:in:)`** — incremental, called from
-///     `ActiveWorkoutView.finishWorkout()`. Detects PRs for a single just-
+///     `SessionCompletion`. Detects PRs for a single just-
 ///     completed session against all earlier completed sessions and inserts
 ///     `PersonalRecordEntry` rows.
 ///
