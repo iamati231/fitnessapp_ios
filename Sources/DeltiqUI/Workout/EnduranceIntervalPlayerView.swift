@@ -656,7 +656,8 @@ struct EnduranceIntervalPlayerView: View {
     private func syncBackground(resend: Bool = false) {
         background.sync(
             TimedLiveContent.enduranceIntervals(
-                anchor: session.startTime,
+                // Review TR1-12: beendete Pausen zaehlen nicht zur Gesamtzeit.
+                anchor: session.startTime.addingTimeInterval(pauseOffset),
                 currentPhase: phase,
                 phaseEndDate: phaseEndDate,
                 pausedRemainingSeconds: pausedRemainingSeconds,

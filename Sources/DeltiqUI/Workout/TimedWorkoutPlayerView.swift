@@ -2017,7 +2017,9 @@ private struct EMOMPlayerView: View {
                     runStart: session.startTime,
                     runEnd: effectiveStart.addingTimeInterval(TimeInterval(totalMinutes * 60)),
                     counter: currentMinute,
-                    counterTotal: totalMinutes
+                    counterTotal: totalMinutes,
+                    // Review TR1-14: auch pausiert steht da, welche Uebung dran ist.
+                    currentExercise: currentExercise?.displayName
                 ),
                 resend: resend
             )

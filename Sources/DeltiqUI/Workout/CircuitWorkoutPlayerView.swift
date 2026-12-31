@@ -372,6 +372,9 @@ struct CircuitPlayerView: View {
                 }
                 if prerollRemaining > 0 {
                     timedWorkoutPrerollStartBar { finishPreroll() }
+                } else if isFinished {
+                    // Review TR1-11: scheiterte das Speichern, geht es auch hier unten.
+                    finishBar
                 } else if restEndDate != nil {
                     restSkipBar
                 } else if circuitMode == .toFailure {
@@ -832,6 +835,20 @@ struct CircuitPlayerView: View {
             endRest()
         } label: {
             Text("timedWorkout.circuit.skipRest", bundle: .module)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .deltiqButtonStyle()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color.Deltiq.surface.ignoresSafeArea(edges: .bottom))
+    }
+
+    private var finishBar: some View {
+        Button {
+            saveNow()
+        } label: {
+            Text("timedWorkout.finish.save", bundle: .module)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
