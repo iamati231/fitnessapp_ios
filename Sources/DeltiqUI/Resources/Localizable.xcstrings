@@ -1934,6 +1934,29 @@
         }
       }
     },
+    "backups.automaticError.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die letzte automatische Sicherung ist fehlgeschlagen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last automatic backup failed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son otomatik yedekleme başarısız oldu"
+          }
+        }
+      }
+    },
     "backups.createNow": {
       "extractionState": "manual",
       "localizations": {

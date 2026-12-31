@@ -278,16 +278,24 @@ public enum BackupService {
     /// glauben, es sei schon gesichert.
     public static let lastAutoBackupKey = "backup.lastAutomaticAt"
 
+    /// Meldung des letzten fehlgeschlagenen automatischen Laufs; die
+    /// Sicherungsliste zeigt sie, ein gelungener Lauf loescht sie.
+    public static let lastAutoBackupErrorKey = "backup.lastAutomaticError"
+
     /// Erzeugt eine automatische Generation, falls faellig. Wird beim Wechsel
     /// der App in den Hintergrund gerufen — dort ist ein kurzer, synchroner
-    /// Schreibvorgang unkritisch und der Zustand gerade konsistent.
+    /// Schreibvorgang unkritisch und der Zustand gerade konsistent. Ausnahme ist
+    /// ein laufender Import: Er haelt Loeschungen und halbe Daten ungespeichert im
+    /// selben Kontext.
     ///
-    /// Fehler werden bewusst geschluckt: ein fehlgeschlagenes Hintergrund-
-    /// Backup darf niemals den App-Lifecycle stoeren. Es wird lediglich der
-    /// Zeitstempel nicht gesetzt, sodass der naechste Versuch erneut greift.
+    /// Fehler werden nicht geworfen: ein fehlgeschlagenes Hintergrund-
+    /// Backup darf niemals den App-Lifecycle stoeren. Die Meldung wird gemerkt
+    /// (`lastAutoBackupErrorKey`) und der Zeitstempel nicht gesetzt, sodass der
+    /// naechste Versuch erneut greift.
     ///
     /// - Returns: die erzeugte Generation, oder `nil` wenn nichts faellig war
     ///   bzw. der Versuch fehlschlug.
+    @MainActor
     @discardableResult
     public static func runAutomaticBackupIfDue(
         context: ModelContext,
@@ -301,22 +309,15 @@ public enum BackupService {
         // der naechste Hintergrund-Wechsel es erneut versucht, sobald der
         // Store wieder gesund ist.
         if case .fellBackAfterGroupStoreFailure = SharedStore.health { return nil }
+        if DataImportService.isImporting { return nil }
 
         let stored = defaults.double(forKey: lastAutoBackupKey)
         let lastBackupAt: Date? = stored > 0 ? Date(timeIntervalSince1970: stored) : nil
 
-        // "Hat der User Daten?" — eine abgeschlossene Session genuegt als
-        // Signal. Ohne diese Pruefung wuerde eine frische Installation leere
-        // Generationen anlegen, die spaeter die Rotation belegen und echte
-        // Backups verdraengen.
-        var descriptor = FetchDescriptor<WorkoutSession>()
-        descriptor.fetchLimit = 1
-        let hasData = ((try? context.fetchCount(descriptor)) ?? 0) > 0
-
         guard BackupSchedule.shouldCreateBackup(
             lastBackupAt: lastBackupAt,
             now: now,
-            hasData: hasData
+            hasData: hasUserData(in: context)
         ) else { return nil }
 
         do {
@@ -327,10 +328,25 @@ public enum BackupService {
                 now: now
             )
             defaults.set(now.timeIntervalSince1970, forKey: lastAutoBackupKey)
+            defaults.removeObject(forKey: lastAutoBackupErrorKey)
             return generation
         } catch {
+            defaults.set(error.localizedDescription, forKey: lastAutoBackupErrorKey)
             return nil
         }
+    }
+
+    /// Gibt es etwas zu sichern? Nicht nur Trainings: auch wer nur Ernaehrung,
+    /// Wasser oder Koerpermasse erfasst, braucht eine Sicherung. Vor dem
+    /// Onboarding ist alles leer, dann entsteht keine leere Generation.
+    private static func hasUserData(in context: ModelContext) -> Bool {
+        func hasAny<T: PersistentModel>(_ type: T.Type) -> Bool {
+            var descriptor = FetchDescriptor<T>()
+            descriptor.fetchLimit = 1
+            return ((try? context.fetchCount(descriptor)) ?? 0) > 0
+        }
+        return hasAny(UserBodyProfile.self) || hasAny(WorkoutSession.self)
+            || hasAny(BodyMeasurement.self) || hasAny(MealEntry.self) || hasAny(WaterEntry.self)
     }
 
 }

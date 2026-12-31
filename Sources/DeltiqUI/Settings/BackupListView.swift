@@ -26,6 +26,8 @@ public struct BackupListView: View {
     /// — ein echter Ladefehler (Berechtigung, Datentraeger) darf nicht wie
     /// "noch nie gesichert" aussehen.
     @State private var listLoadError: String?
+    /// Meldung des letzten fehlgeschlagenen automatischen Laufs.
+    @State private var automaticBackupError: String?
 
     enum Operation: Equatable {
         case idle
@@ -50,6 +52,9 @@ public struct BackupListView: View {
                 // zu lesen und es werden bewusst keine Backups mehr geschrieben.
                 unhealthyStoreCard
                 introCard
+                if let automaticBackupError {
+                    automaticErrorCard(automaticBackupError)
+                }
                 if let listLoadError {
                     loadErrorCard(listLoadError)
                 } else if generations.isEmpty {
@@ -158,6 +163,27 @@ public struct BackupListView: View {
                 .foregroundStyle(Color.Deltiq.textSecondary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
+        }
+    }
+
+    /// Ein fehlgeschlagener Lauf im Hintergrund bliebe sonst unsichtbar.
+    private func automaticErrorCard(_ message: String) -> some View {
+        DeltiqSection {
+            VStack(alignment: .leading, spacing: 6) {
+                Label {
+                    Text("backups.automaticError.title", bundle: .module)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .font(.headline)
+                .foregroundStyle(Color.Deltiq.error)
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(Color.Deltiq.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
         }
     }
 
@@ -339,6 +365,7 @@ public struct BackupListView: View {
     // MARK: Aktionen
 
     private func reload() {
+        automaticBackupError = UserDefaults.standard.string(forKey: BackupService.lastAutoBackupErrorKey)
         do {
             generations = try BackupService.listGenerations()
             listLoadError = nil
