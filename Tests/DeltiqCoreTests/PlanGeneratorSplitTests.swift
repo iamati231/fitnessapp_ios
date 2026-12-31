@@ -102,4 +102,36 @@ final class PlanGeneratorSplitTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(day.spec.exercises.count, 5, "\(day.spec.type)")
         }
     }
+
+    /// Review GE1-07: eine kurze Einheit an 1-2 Tagen trainiert Beine, Druecken und Ziehen, nicht nur den Oberkoerper.
+    func testShortPlansTrainTheLegsOnEveryDay() {
+        let legs: Set<MuscleGroup> = [.quads, .hamstrings, .glutes]
+        let push: Set<MuscleGroup> = [.chest, .shoulders, .triceps]
+        let pull: Set<MuscleGroup> = [.back, .biceps]
+        let setups: [(TrainingTypeKind, Set<Equipment>)] = [(.machine, studio), (.bodyweight, [.bodyweight])]
+        for (kind, equipment) in setups {
+            for count in [1, 2] {
+                for minutes in [15, 20] {
+                    for experience in DifficultyLevel.allCases {
+                        let result = PlanGenerator.generate(from: PlanGeneratorInput(
+                            selections: [PlanGeneratorTypeSelection(
+                                kind: kind, daysPerWeek: count, sessionDurationMinutes: minutes,
+                                experience: experience, equipmentPool: equipment)],
+                            equipmentPreferences: equipment, usesFixedWeekdays: false, trainingGoal: .hypertrophy))
+                        let label = "\(kind), \(count) Tage, \(minutes) min, \(experience): "
+                            + "\(result.days.map { $0.spec.exercises.map(\.name) })"
+                        for day in result.days { XCTAssertFalse(muscles(day).isDisjoint(with: legs), label) }
+                        // Druecken und Ziehen zaehlen fuer die Woche: die Abdeckung darf sie auf die Tage verteilen.
+                        let week = result.days.reduce(into: Set<MuscleGroup>()) { $0.formUnion(muscles($1)) }
+                        XCTAssertFalse(week.isDisjoint(with: push), label)
+                        // Ein Tag mit zwei Uebungen hat nur Platz fuer Beine und Druecken.
+                        if count == 2 || result.days.contains(where: { $0.spec.exercises.count >= 3 }),
+                           kind != .bodyweight {
+                            XCTAssertFalse(week.isDisjoint(with: pull), label)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

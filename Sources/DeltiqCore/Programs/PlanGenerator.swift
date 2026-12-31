@@ -509,6 +509,7 @@ public enum PlanGenerator {
         )
         let exerciseCountByBudget = max(1, min(7, (selection.sessionDurationMinutes * 60) / fullCost))
         let exerciseCount = min(exerciseCountByDuration, exerciseCountByBudget)
+        let isShortPlan = selection.daysPerWeek <= 2 && exerciseCount <= 3
         let budgetSeconds = selection.sessionDurationMinutes * 60
         let additionCost: (ExerciseTemplateSpec) -> Int = {
             additionSeconds(
@@ -579,7 +580,9 @@ public enum PlanGenerator {
                     let fresh = isSplitDay ? available.filter { c in
                         selectedSpecs.filter { $0.primaryMuscle == muscle && $0.planPattern == c.planPattern }.count < 2
                     } : []
-                    let choices = fresh.isEmpty ? available : fresh
+                    // Kurze Plaene: Mehrgelenksuebungen zuerst (Kniebeuge statt Beinstrecker, Review GE1-07).
+                    let compounds = isShortPlan ? available.filter { $0.planPattern.isMultiJoint } : []
+                    let choices = !compounds.isEmpty ? compounds : fresh.isEmpty ? available : fresh
                     let spec = shuffle
                         ? choices.randomElement()!
                         : choices.max(by: {
@@ -598,7 +601,11 @@ public enum PlanGenerator {
             // 1-3 Tage: Rotation ueber alle Muskeln. Ab 4 Tagen ist jeder Tag ein Split-Tag (Review GE1-01): erst
             // seine Muskeln, auch mehrfach, die uebrigen nur, wenn die nichts mehr hergeben.
             let startAt = selection.daysPerWeek < 4 ? dayIndex % dayMuscleOrder.count : 0
-            let rotated = Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
+            let slots = isShortPlan ? shortPlanSlots(dayIndex: dayIndex) : []
+            let slotOrder = slots.flatMap { $0 }
+            let rotated = isShortPlan
+                ? slotOrder + muscleOrder.filter { !slotOrder.contains($0) }
+                : Array(dayMuscleOrder.dropFirst(startAt)) + Array(dayMuscleOrder.prefix(startAt))
             let splitOrder = selection.daysPerWeek < 4 ? [] : fillOrder(for: dayType)
             func fill(skipping skipped: [MuscleGroup] = []) {
                 // Die Split-Muskeln duerfen sich wiederholen, auch wenn der Schwerpunkt sie schon hatte.
@@ -609,6 +616,10 @@ public enum PlanGenerator {
                 pick(from: rest, target: exerciseCount, capped: false)
             }
             if focus == .balanced {
+                // Kurze Plaene: je Platz genau eine Uebung; gibt ein Platz nichts her, fuellt `fill` auf.
+                for slot in slots where selectedSpecs.count < exerciseCount {
+                    pick(from: slot, target: selectedSpecs.count + 1)
+                }
                 fill()
             } else {
                 let region = focus.region!
@@ -692,6 +703,17 @@ public enum PlanGenerator {
             }
         }
         return result
+    }
+
+    /// Review GE1-07: bei 1-2 Tagen und hoechstens drei Uebungen reichte die feste Rotation (Brust, Ruecken,
+    /// Schultern, ...) nicht bis zu den Beinen. Dann je ein Platz fuer Beine, Druecken und Ziehen; der zweite Tag zieht
+    /// vor dem Druecken, damit auch zwei Uebungen je Tag in der Woche alles abdecken.
+    private static func shortPlanSlots(dayIndex: Int) -> [[MuscleGroup]] {
+        let push: [MuscleGroup] = [.chest, .shoulders, .triceps]
+        let pull: [MuscleGroup] = [.back, .biceps]
+        return dayIndex % 2 == 0
+            ? [[.quads, .glutes, .hamstrings], push, pull]
+            : [[.hamstrings, .glutes, .quads], pull, [.shoulders, .chest, .triceps]]
     }
 
     /// Phase 3 Teil 2 (D7): ein Ganzkoerpertag bei 1-3 Trainingstagen hiess nach

@@ -212,32 +212,33 @@ final class PlanGeneratorStartCheckTests: XCTestCase {
     }
 
     func testACheckThatWouldDoseAnInsertedExerciseRecalculates() throws {
-        // Gym (unbestaetigt), Starter, 2 x 15 Minuten, Muskelaufbau: der erste Vorschlag hat keine Beinuebung.
+        // Gym (unbestaetigt), Starter, 1 x 15 Minuten, Muskelaufbau: der erste Vorschlag hat keine Zuguebung.
         let context = EquipmentPlanningResolver.resolve(
             environment: .gym, individualProfile: UserEquipmentProfile(), confirmedComplete: false)
         guard case .generated(let plan) = OnboardingPlanRecommender.generate(OnboardingPlanRequest(
-            goal: .hypertrophy, track: .starter, days: 2, environment: .gym, equipmentContext: context,
+            goal: .hypertrophy, track: .starter, days: 1, environment: .gym, equipmentContext: context,
             confirmedLegacyEquipment: [], enduranceModality: nil, sessionMinutes: 15))
         else { return XCTFail("Kein Plan") }
-        let check = selfCheck(legs: .unsureNoCleanRep)
+        XCTAssertFalse(specs(plan.result).flatMap(\.exercises).contains {
+            ExerciseLibraryData.byName[$0.name]?.primaryMuscle == .back
+        })
+        let check = selfCheck(pull: .unsureNoCleanRep)
         let bands = BaselineAssessmentEvaluator.evaluate(check)
         // An der erzeugten Woche aendert der Check nichts ...
         XCTAssertEqual(
             specs(PlanGenerator.generate(from: plan.input.withStartCheck(
                 bands: bands, safetyStatus: .clear, firstWeekIntensity: .comfortablyChallenging))),
             specs(plan.result))
-        // ... ein neuer Vorschlag kann aber Goblet Squat mit den normalen Saetzen bringen (hier fest eingesetzt).
-        let goblet = try XCTUnwrap(ExerciseLibraryData.byName["Goblet Squat"])
-        XCTAssertTrue(PlanGenerator.strengthPool(
+        // ... ein neuer Vorschlag kann aber eine Zuguebung mit den normalen Saetzen bringen (hier fest eingesetzt).
+        let row = try XCTUnwrap(PlanGenerator.strengthPool(
             for: plan.input.selections[0], baselineBands: plan.input.baselineBands,
             equipmentProfile: plan.input.equipmentProfile
-        ).contains { $0.name == goblet.name })
-        XCTAssertTrue(ExerciseAlternativeFinder.meetsBaseline(goblet, bands: bands))
+        ).first { $0.primaryMuscle == .back && ExerciseAlternativeFinder.meetsBaseline($0, bands: bands) })
         let edited = try editing(plan.result) { draft in
             let day = draft.days[0]
             let replaced = day.exercises[0]
             let spec = ExerciseAlternativeFinder.adjustedSpec(
-                replacing: replaced.spec, with: goblet, alongside: day.exercises.map(\.spec), experience: .beginner)
+                replacing: replaced.spec, with: row, alongside: day.exercises.map(\.spec), experience: .beginner)
             XCTAssertEqual(spec.sets, 3)
             XCTAssertEqual(spec.targetRir, 2)
             XCTAssertTrue(draft.replaceExercise(dayID: day.id, exerciseID: replaced.id, with: spec))
