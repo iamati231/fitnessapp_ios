@@ -76474,6 +76474,29 @@
         }
       }
     },
+    "water.deleteEntry.accessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag löschen: %1$lld ml, %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete entry: %1$lld ml, %2$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydı sil: %1$lld ml, %2$@"
+          }
+        }
+      }
+    },
     "water.goalReached": {
       "extractionState": "manual",
       "localizations": {
@@ -76608,6 +76631,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugünü Sıfırla"
+          }
+        }
+      }
+    },
+    "water.resetToday.confirmTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Einträge von heute löschen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all of today's entries?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünkü tüm kayıtlar silinsin mi?"
           }
         }
       }

@@ -27,6 +27,7 @@ public struct WaterTrackerView: View {
     private var allEntries: [WaterEntry]
 
     @State private var saveErrorMessage: String?
+    @State private var showingResetConfirm = false
 
     public init() {}
 
@@ -44,7 +45,7 @@ public struct WaterTrackerView: View {
                     // unnoetig fragil waere.
                     DeltiqHeaderAction(systemImage: "ellipsis", accessibilityLabel: String(localized: "common.moreOptions", bundle: .module), menu: {
                         Button(role: .destructive) {
-                            deleteTodayEntries()
+                            showingResetConfirm = true
                         } label: {
                             Text("water.resetToday", bundle: .module)
                         }
@@ -71,6 +72,21 @@ public struct WaterTrackerView: View {
             timedWorkoutSaveErrorOverlay(saveErrorMessage)
         }
         .deltiqSwipeBackEnabled()
+        // Review AN2-15: alle Eintraege von heute weg - nicht auf einen Tipp.
+        .confirmationDialog(
+            Text("water.resetToday.confirmTitle", bundle: .module),
+            isPresented: $showingResetConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                deleteTodayEntries()
+            } label: {
+                Text("water.resetToday", bundle: .module)
+            }
+            Button(role: .cancel) {} label: {
+                Text("common.cancel", bundle: .module)
+            }
+        }
     }
 
     // MARK: Sections
@@ -207,6 +223,9 @@ public struct WaterTrackerView: View {
                         .foregroundStyle(Color.Deltiq.textTertiary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(String(
+                    format: String(localized: "water.deleteEntry.accessibility", bundle: .module),
+                    entry.amountMl, entry.date.formatted(date: .omitted, time: .shortened))))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
