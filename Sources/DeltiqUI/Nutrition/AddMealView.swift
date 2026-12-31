@@ -287,7 +287,8 @@ public struct AddMealView: View {
             // dismiss — same effect as `onlineSearch.dismissPreview()`.
             .sheet(item: $onlineSearch.selectedCandidate) { candidate in
                 OnlineFoodCandidatePreviewSheet(
-                    candidate: candidate,
+                    candidate: previewCandidate(candidate),
+                    isDrink: knownImport(candidate.id)?.densityGramsPerMl != nil,
                     onConfirm: { confirmOnlineImport($0) },
                     onCancel: { onlineSearch.dismissPreview() },
                     // OFF-01: manueller Weg aus der Vorschau heraus, wenn
@@ -1351,8 +1352,7 @@ public struct AddMealView: View {
     private func handleBarcodeDetected(_ barcode: String) {
         showingBarcodeScanner = false
         // Review AN1-08: schon importiert, dann den gespeicherten Eintrag nehmen statt neu online zu suchen.
-        if let code = ProductCode.normalized(barcode),
-           let known = catalogEntries.first(where: { $0.productCode == code }) {
+        if let known = knownImport(barcode) {
             onlineSearchOrigin = nil
             selectEntry(known)
             return
@@ -1412,16 +1412,35 @@ public struct AddMealView: View {
         }
     }
 
+    /// Review AN1-08: der schon importierte Eintrag mit demselben Strichcode.
+    private func knownImport(_ rawCode: String) -> FoodCatalogEntry? {
+        guard let code = ProductCode.normalized(rawCode) else { return nil }
+        return catalogEntries.first { $0.productCode == code }
+    }
+
+    /// Ist der Artikel schon gespeichert, zeigt die Vorschau die gespeicherten (vielleicht korrigierten)
+    /// Werte, damit ein erneuter Import sie nicht unbemerkt ueberschreibt (Review AN1-08).
+    private func previewCandidate(_ candidate: OnlineFoodCandidate) -> OnlineFoodCandidate {
+        guard let known = knownImport(candidate.id) else { return candidate }
+        let nutrients = known.nutrientsPer100g
+        return OnlineFoodCandidate(
+            id: candidate.id, name: known.displayName ?? candidate.name, brand: candidate.brand,
+            kcalPer100g: nutrients.kcal.value, proteinPer100g: nutrients.proteinG.value,
+            carbsPer100g: nutrients.carbsG.value, fatPer100g: nutrients.fatG.value,
+            sugarPer100g: candidate.sugarPer100g
+        )
+    }
+
     /// Review AN1-08: derselbe Artikel (Strichcode) wird nicht noch einmal angelegt, sondern mit
     /// den gerade bestaetigten Werten aktualisiert.
     private func importedEntry(for values: OnlineFoodImportValues, productCode: String?) -> FoodCatalogEntry {
-        if let productCode, let known = catalogEntries.first(where: { $0.productCode == productCode }) {
+        if let productCode, let known = knownImport(productCode) {
             known.update(
                 displayName: values.name,
                 nutrients: NutrientValues(kcal: values.kcalPer100g, proteinG: values.proteinPer100g,
                                           carbsG: values.carbsPer100g, fatG: values.fatPer100g),
                 pieceWeightGrams: known.pieceWeightGrams,
-                densityGramsPerMl: values.densityGramsPerMl ?? known.densityGramsPerMl
+                densityGramsPerMl: known.densityGramsPerMl ?? values.densityGramsPerMl
             )
             return known
         }

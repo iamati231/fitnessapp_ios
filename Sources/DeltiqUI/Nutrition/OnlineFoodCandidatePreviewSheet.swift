@@ -84,12 +84,13 @@ struct OnlineFoodCandidatePreviewSheet: View {
     @State private var proteinPer100g: Double?
     @State private var carbsPer100g: Double?
     @State private var fatPer100g: Double?
-    @State private var isDrink = false
+    @State private var isDrink: Bool
     /// Nur zur Anzeige: ein Katalogeintrag hat kein Zuckerfeld (Review AN1-20).
     private let sugarPer100g: Double?
 
     init(
         candidate: OnlineFoodCandidate,
+        isDrink: Bool = false,
         onConfirm: @escaping (OnlineFoodImportValues) -> Void,
         onCancel: @escaping () -> Void,
         onCreateManually: @escaping (String) -> Void
@@ -103,6 +104,7 @@ struct OnlineFoodCandidatePreviewSheet: View {
         _carbsPer100g = State(initialValue: candidate.carbsPer100g)
         _fatPer100g = State(initialValue: candidate.fatPer100g)
         sugarPer100g = candidate.sugarPer100g
+        _isDrink = State(initialValue: isDrink)
     }
 
     var body: some View {
