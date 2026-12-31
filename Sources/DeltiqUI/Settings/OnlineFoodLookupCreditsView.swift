@@ -6,7 +6,7 @@ import SwiftUI
 /// Online-Suche fuer unbekannte Lebensmittel (Task 4/5, DeltiqFoodLookup)
 /// fragt die ODbL-lizenzierte Open-Food-Facts-Datenbank ab. Die ODbL verlangt
 /// einen sichtbaren Lizenzhinweis + Link zur Quelle — siehe
-/// https://opendatacommons.org/licenses/odbl/1-0/. Muster: `ExerciseMediaCreditsView`.
+/// https://opendatacommons.org/licenses/odbl/1-0/.
 ///
 /// Settings-Restructure-Task (2026-10-23), Teil C1: Open Food Facts' eigene
 /// Attribution-Vorgabe (https://wiki.openfoodfacts.org/ODBL_License) schlaegt
