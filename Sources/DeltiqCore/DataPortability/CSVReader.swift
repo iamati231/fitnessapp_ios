@@ -235,21 +235,27 @@ extension CSVRow {
             ?? CSVRow.iso8601NoFraction.date(from: raw)
     }
 
+    /// Groesser wird kein Wert, den die App schreibt. Alles darueber, `inf` und
+    /// `nan` stammen aus einer bearbeiteten Datei und braechen spaeter bei
+    /// `Int(...)` oder beim Rechnen ab.
+    private static let largestPlausibleNumber = 1_000_000_000
+
     /// Locale-independent `Double` parser. Empty → nil. We DO NOT accept
     /// `","` as decimal separator — the exporter only ever emits `.` and
     /// accepting `,` here would collide with the field delimiter on
     /// malformed inputs.
     public func double(_ key: String) -> Double? {
         let raw = self[key]
-        guard !raw.isEmpty else { return nil }
-        return Double(raw)
+        guard !raw.isEmpty, let value = Double(raw),
+              abs(value) <= Double(CSVRow.largestPlausibleNumber) else { return nil }
+        return value
     }
 
     /// `Int` parser. Empty → nil.
     public func int(_ key: String) -> Int? {
-        let raw = self[key]
-        guard !raw.isEmpty else { return nil }
-        return Int(raw)
+        guard let value = Int(self[key]),
+              value.magnitude <= UInt(CSVRow.largestPlausibleNumber) else { return nil }
+        return value
     }
 
     /// Boolean parser. `true` / `1` → true, `false` / `0` / empty → false.

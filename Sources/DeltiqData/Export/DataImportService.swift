@@ -886,7 +886,7 @@ public enum DataImportService {
             apply("equipment_by_location") { p.equipmentByLocationRaw = StoredLocationEquipment.merged(p.equipmentByLocationRaw, with: splitMulti(row["equipment_by_location"])) }
             apply("dashboard_widgets") { p.activeDashboardWidgetsRaw = splitMulti(row["dashboard_widgets"]) }
             apply("hero_metric_slots") { p.heroMetricSlotsRaw = splitMulti(row["hero_metric_slots"]) }
-            apply("weekly_workout_goal") { p.weeklyWorkoutGoal = row.int("weekly_workout_goal") ?? 1 }
+            apply("weekly_workout_goal") { p.weeklyWorkoutGoal = min(7, max(1, row.int("weekly_workout_goal") ?? 1)) }
 
             apply("experience_track") { p.experienceTrackRaw = row.optionalString("experience_track") }
             apply("training_focus") { p.trainingFocusRaw = row.optionalString("training_focus") }
@@ -910,10 +910,10 @@ public enum DataImportService {
             apply("baseline_pull_self_assessment") { p.baselinePullSelfAssessmentRaw = row.optionalString("baseline_pull_self_assessment") }
             apply("baseline_desired_first_week_intensity") { p.baselineDesiredFirstWeekIntensityRaw = row.optionalString("baseline_desired_first_week_intensity") }
 
-            apply("daily_calorie_goal_kcal") { p.dailyCalorieGoalKcal = row.int("daily_calorie_goal_kcal") }
-            apply("daily_protein_goal_g") { p.dailyProteinGoalG = row.double("daily_protein_goal_g") }
-            apply("daily_carb_goal_g") { p.dailyCarbGoalG = row.double("daily_carb_goal_g") }
-            apply("daily_fat_goal_g") { p.dailyFatGoalG = row.double("daily_fat_goal_g") }
+            apply("daily_calorie_goal_kcal") { p.dailyCalorieGoalKcal = row.int("daily_calorie_goal_kcal").flatMap { $0 >= 0 ? $0 : nil } }
+            apply("daily_protein_goal_g") { p.dailyProteinGoalG = row.double("daily_protein_goal_g").flatMap { $0 >= 0 ? $0 : nil } }
+            apply("daily_carb_goal_g") { p.dailyCarbGoalG = row.double("daily_carb_goal_g").flatMap { $0 >= 0 ? $0 : nil } }
+            apply("daily_fat_goal_g") { p.dailyFatGoalG = row.double("daily_fat_goal_g").flatMap { $0 >= 0 ? $0 : nil } }
 
             if target == nil {
                 context.insert(p)
@@ -1267,7 +1267,7 @@ public enum DataImportService {
                   // ungerundeten Wert enthalten — beim Import runden statt
                   // die Verunreinigung weiterzutragen (fliesst auch in den
                   // Dedup-Key ein, der bleibt dadurch konsistent).
-                  let weight = row.double("weight_kg")?.rounded(toDecimals: 2), weight > 0 else {
+                  let weight = row.double("weight_kg")?.rounded(toDecimals: 2), weight > 0, weight <= 1000 else {
                 errors.append(.init(line: row.lineNumber, reason: "missing date_utc or invalid weight_kg"))
                 continue
             }
@@ -1705,7 +1705,7 @@ public enum DataImportService {
             let day = TrainingDay(
                 name: name,
                 customName: row.optionalString("custom_name"),
-                weekday: row.int("weekday") ?? 1,
+                weekday: row.int("weekday").flatMap { (1...7).contains($0) ? $0 : nil } ?? 1,
                 type: type,
                 nextIntensity: intensity,
                 plan: plan,
@@ -1827,7 +1827,7 @@ public enum DataImportService {
                 importSourceName: row.optionalString("import_source_name"),
                 healthKitSampleUUID: row.optionalString("healthkit_sample_uuid")
             )
-            if let feeling = row.int("session_feeling") {
+            if let feeling = row.int("session_feeling"), SessionFeeling(rawValue: feeling) != nil {
                 s.sessionFeeling = feeling
             }
             // P8 Stufe-2: Snapshot-Payload 1:1 uebernehmen, NICHT ueber
@@ -1914,8 +1914,10 @@ public enum DataImportService {
             let repsMin = row.int("reps_min") ?? 8
             let repsMax = row.int("reps_max") ?? 12
             let restSeconds = row.int("rest_seconds") ?? 90
-            guard sets >= 0, repsMin >= 0, repsMax >= 0, restSeconds >= 0 else {
-                errors.append(.init(line: row.lineNumber, reason: "negative sets/reps_min/reps_max/rest_seconds"))
+            // Auch nach oben begrenzt: die Trainingsansicht legt je Satz eine Zeile an.
+            guard (0...100).contains(sets), (0...10_000).contains(repsMin), (0...10_000).contains(repsMax),
+                  (0...86_400).contains(restSeconds) else {
+                errors.append(.init(line: row.lineNumber, reason: "sets/reps_min/reps_max/rest_seconds out of range"))
                 continue
             }
 
