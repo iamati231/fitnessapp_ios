@@ -116,11 +116,17 @@ jobs:
           sed -i '' "s/CURRENT_PROJECT_VERSION: '[0-9]*'/CURRENT_PROJECT_VERSION: '$NEXT'/" project.yml
           grep CURRENT_PROJECT_VERSION project.yml
 
+      # Die Eingabe kommt ueber env an, nie direkt ins Skript: sonst liefe ihr Inhalt als Shell-Code.
       - name: Marketing-Version setzen (nur falls als Input angegeben)
+        env:
+          VERSION: ${{ inputs.marketing_version }}
         run: |
           set -e
-          VERSION="${{ inputs.marketing_version }}"
           if [ -n "$VERSION" ]; then
+            if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+              echo "marketing_version muss wie 0.1.74 aussehen" >&2
+              exit 1
+            fi
             sed -i '' "s/MARKETING_VERSION: '[^']*'/MARKETING_VERSION: '$VERSION'/" project.yml
             echo "Marketing-Version gesetzt: $VERSION"
           else
@@ -198,11 +204,13 @@ jobs:
 
       - name: Lauf-Metadaten festhalten
         if: always()
+        env:
+          VERSION_INPUT: ${{ inputs.marketing_version }}
         run: |
           {
             echo "Commit: ${{ github.sha }}"
-            echo "Branch/Ref: ${{ github.ref }}"
-            echo "Marketing-Version-Input: ${{ inputs.marketing_version }}"
+            echo "Branch/Ref: $GITHUB_REF"
+            echo "Marketing-Version-Input: $VERSION_INPUT"
             echo "Workflow-Run: ${{ github.run_id }} (attempt ${{ github.run_attempt }})"
             echo "project.yml Versionsfelder:"
             grep -E "CURRENT_PROJECT_VERSION|MARKETING_VERSION" project.yml
