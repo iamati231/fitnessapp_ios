@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(SwiftData) && canImport(UIKit)
 import SwiftUI
+import SwiftData
 import DeltiqCore
 import DeltiqData
 #if canImport(UIKit)
@@ -87,6 +88,9 @@ struct SetRow: View {
     /// Uebung `.isCardio == true` ist; ansonsten bleiben die Felder leer.
     @State private var cardioDistanceText: String = ""
     @State private var cardioDurationText: String = ""
+
+    /// Was `initializeOnce` ohne Entwurf gezeigt haette: nur was davon abweicht, ist getippt.
+    @State private var prefilled: SetDrafts<PersistentIdentifier>.Values?
 
     @State private var holdState: HoldState = .idle
     @State private var holdTimer: Timer?
@@ -220,6 +224,7 @@ struct SetRow: View {
         if content.isCardio {
             cardioSetRow
                 .onAppear { initializeOnce() }
+                .onChange(of: typedValues) { _, values in rememberDraft(values) }
         } else if content.isTimeBased {
             timeBasedSetView
                 .onAppear { initializeOnce() }
@@ -243,6 +248,7 @@ struct SetRow: View {
         } else {
             compactSetRow
                 .onAppear { initializeOnce() }
+                .onChange(of: typedValues) { _, values in rememberDraft(values) }
         }
     }
 
@@ -1332,20 +1338,43 @@ struct SetRow: View {
             targetRir: content.targetRir,
             deloadRestoredAt: exercise.deloadRestoredAt
         )
-        weight = values.weight
-        reps = values.reps
-        rir = values.rir
-
+        var shown = SetDrafts<PersistentIdentifier>.Values(weight: values.weight, reps: values.reps, rir: values.rir,
+                                                           distanceText: "", durationText: "")
         // DEL-058: Cardio-Felder fuellt nur der eigene Eintrag. Sonst bleiben sie leer, der Placeholder zeigt die
         // letzten Werte als Hint - ein Pre-Fill muesste vor dem Tippen geloescht werden.
         if let log = existingLog {
             if let d = log.distanceKm, d > 0 {
-                cardioDistanceText = d.formattedWholeOrTwoDecimals
+                shown.distanceText = d.formattedWholeOrTwoDecimals
             }
             if let s = log.durationSeconds, s > 0 {
-                cardioDurationText = PaceCalculator.formatDuration(s)
+                shown.durationText = PaceCalculator.formatDuration(s)
             }
         }
+        prefilled = shown
+
+        // Getippte, noch nicht abgehakte Werte gehen der Vorbelegung vor.
+        if existingLog == nil,
+           let draft = SetDraftStore.drafts.values(session: session.persistentModelID,
+                                                   exercise: exercise.persistentModelID, set: setIndex) {
+            shown = draft
+        }
+        weight = shown.weight
+        reps = shown.reps
+        rir = shown.rir
+        cardioDistanceText = shown.distanceText
+        cardioDurationText = shown.durationText
+    }
+
+    private var typedValues: SetDrafts<PersistentIdentifier>.Values {
+        SetDrafts<PersistentIdentifier>.Values(weight: weight, reps: reps, rir: rir,
+                                               distanceText: cardioDistanceText, durationText: cardioDurationText)
+    }
+
+    /// Nur was von der Vorbelegung abweicht, ist ein Entwurf: sonst hielte die Zeile einen alten Vorschlag fest.
+    private func rememberDraft(_ values: SetDrafts<PersistentIdentifier>.Values) {
+        guard let prefilled, !isCompleted else { return }
+        SetDraftStore.drafts.keep(values == prefilled ? nil : values, session: session.persistentModelID,
+                                  exercise: exercise.persistentModelID, set: setIndex)
     }
 
     private func prefillEntry(_ log: ExerciseLog) -> SetSlots.Logged {
@@ -1777,6 +1806,14 @@ private struct PlatePopoverContent: View {
         return String(localized: "calc.plate.perSide", bundle: .module) + ": " + parts.joined(separator: " · ")
             + " \(unit.rawValue)"
     }
+}
+
+// MARK: - Entwuerfe
+
+/// Getippte, noch nicht abgehakte Werte aller Satzzeilen (`SetDrafts`).
+@MainActor
+enum SetDraftStore {
+    static var drafts = SetDrafts<PersistentIdentifier>()
 }
 
 // MARK: - DEL-058 LoggedSetValues

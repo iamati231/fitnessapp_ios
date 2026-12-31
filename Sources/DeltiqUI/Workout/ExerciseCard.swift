@@ -840,6 +840,8 @@ struct ExerciseCard: View {
             for log in sessionLogs where log.setIndex > index {
                 log.setIndex = SetSlots.index(log.setIndex, afterRemoving: index)
             }
+            SetDraftStore.drafts.removeSet(index, session: session.persistentModelID,
+                                           exercise: exercise.persistentModelID)
             let sets = content.sets - 1
             exercise.sets = max(1, exercise.sets - 1)
             saveSetCount(sets)
