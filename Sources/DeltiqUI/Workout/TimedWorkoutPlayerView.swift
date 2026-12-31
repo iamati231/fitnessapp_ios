@@ -1107,11 +1107,16 @@ private struct AMRAPPlayerView: View {
         session.partialRepsExerciseIndex = partialReps > 0 ? partialRepsExercise?.orderIndex : nil
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .amrap
+        let paused = pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
             prCelebrationsEnabled: prCelebrationsEnabled,
-            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
+            pausedSeconds: paused,
+            // Review TR1-02: die Dauer endet mit dem Lauf, nicht beim Tipp auf "Speichern".
+            endTime: PlayerTiming.runEnd(
+                start: session.startTime, pausedSeconds: paused, activeLimit: capSeconds
+            )
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         } else {
@@ -1928,11 +1933,16 @@ private struct EMOMPlayerView: View {
         session.completedMinuteCount = completedMinutes.count
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .emom
+        let paused = pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
             prCelebrationsEnabled: prCelebrationsEnabled,
-            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
+            pausedSeconds: paused,
+            // Review TR1-02: die Dauer endet mit dem Lauf, nicht beim Tipp auf "Speichern".
+            endTime: PlayerTiming.runEnd(
+                start: session.startTime, pausedSeconds: paused, activeLimit: totalMinutes * 60
+            )
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         } else {
@@ -2694,11 +2704,16 @@ private struct ForTimePlayerView: View {
         session.finishTimeSeconds = resultElapsedSeconds
         session.completedTarget = isFinished
         session.timeFormatSnapshot = .forTime
+        let paused = pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
         if !finishTimedSession(
             session, modelContext: modelContext, healthKit: healthKit,
             prNotifications: prNotifications, navigation: navigation,
             prCelebrationsEnabled: prCelebrationsEnabled,
-            pausedSeconds: pauseOffset + (pauseStart.map { Date().timeIntervalSince($0) } ?? 0)
+            pausedSeconds: paused,
+            // Review TR1-02: die Dauer endet mit dem Lauf, nicht beim Tipp auf "Speichern".
+            endTime: PlayerTiming.runEnd(
+                start: session.startTime, pausedSeconds: paused, activeLimit: finishedElapsedSeconds ?? capSeconds
+            )
         ) {
             showTimedWorkoutSaveErrorToast($saveErrorMessage)
         } else {
