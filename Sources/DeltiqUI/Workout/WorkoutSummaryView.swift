@@ -458,7 +458,7 @@ public struct WorkoutSummaryView: View {
                 // sein echtes Minuten-Ziel als Obergrenze, nicht ein
                 // kuenstlicher 60-Min-Mindestwert, der einen kurzen EMOM-
                 // Deckel (z.B. 12 Min) sonst aushebeln wuerde.
-                Stepper(value: completedMinuteCountBinding, in: 0...(session.contentSnapshotTimeCapMinutes ?? 60)) {
+                Stepper(value: completedMinuteCountBinding, in: 0...max(0, session.contentSnapshotTimeCapMinutes ?? 60)) {
                     LabeledContent {
                         Text(String(format: String(localized: "summary.durationMinutes", bundle: .module),
                                     completedMinuteCountBinding.wrappedValue))
@@ -484,7 +484,7 @@ public struct WorkoutSummaryView: View {
                 // Gleiche Obergrenze wie EMOM oben: existiert der Tag noch,
                 // ist seine tatsaechliche Rundenzahl die sinnvolle Grenze,
                 // sonst ein grosszuegiger Fallback.
-                Stepper(value: circuitRoundsCompletedBinding, in: 0...(session.contentSnapshotCircuitRounds ?? 20)) {
+                Stepper(value: circuitRoundsCompletedBinding, in: 0...max(0, session.contentSnapshotCircuitRounds ?? 20)) {
                     LabeledContent {
                         Text(circuitRoundsCompletedValueText)
                             .foregroundStyle(Color.Deltiq.textSecondary)
@@ -501,7 +501,7 @@ public struct WorkoutSummaryView: View {
                 // Ergebniswerte (anders als bei Zirkel/EMOM gibt es hier
                 // keine kontinuierliche Groesse wie "Minuten"/"Rundenzahl
                 // bei beliebiger Obergrenze").
-                Stepper(value: enduranceRoundsCompletedBinding, in: 0...(session.contentSnapshotEnduranceIntervalRounds ?? 20)) {
+                Stepper(value: enduranceRoundsCompletedBinding, in: 0...max(0, session.contentSnapshotEnduranceIntervalRounds ?? 20)) {
                     LabeledContent {
                         Text(enduranceRoundsCompletedValueText)
                             .foregroundStyle(Color.Deltiq.textSecondary)
@@ -1408,7 +1408,8 @@ public struct WorkoutSummaryView: View {
         }
         switch session.sessionCategory {
         case .pureCardio:
-            let km = session.logs.compactMap(\.distanceKm).reduce(0.0, +)
+            // Wie Distanz und Pace darunter: nur Arbeitssaetze, ohne Ein- und Auslaufen.
+            let km = session.workingSetLogs.compactMap(\.distanceKm).reduce(0.0, +)
             if km > 0 {
                 let str = km.formattedWholeOrTwoDecimals
                 return HeroStat(value: str, unit: String(localized: "summary.hero.unit.km", bundle: .module))
