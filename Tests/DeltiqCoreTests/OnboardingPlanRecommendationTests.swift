@@ -895,8 +895,9 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         // Abschluss: der erzeugte Plan wird 1:1 uebernommen (dasselbe Paar, das die Karte zeigt).
         XCTAssertTrue(view.contains("self.customPlanInput ?? generatedRecommendation?.input"))
         XCTAssertTrue(view.contains("self.customPlanResult ?? generatedRecommendation?.result"))
-        // "Ansehen & anpassen" oeffnet den Builder direkt im Ergebnis.
-        XCTAssertTrue(view.contains("startAtResult: builderStartsAtResult"))
+        // "Ansehen & anpassen" oeffnet den Builder direkt im Ergebnis - als Sheet-Item, damit der erste Tipp es trifft.
+        XCTAssertTrue(view.contains("planBuilderEntry = .atResult"))
+        XCTAssertTrue(view.contains("startAtResult: entry == .atResult"))
 
         let builder = try Self.source("Sources/DeltiqUI/Workout/PlanBuilderView.swift")
         XCTAssertTrue(builder.contains("startAtResult: Bool = false"))

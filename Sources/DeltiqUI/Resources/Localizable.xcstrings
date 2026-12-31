@@ -4700,19 +4700,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nach 4–6 Wochen schauen wir gemeinsam, ob sich etwas verändert hat — verglichen nur mit deinem eigenen Start, nie mit anderen."
+            "value": "Du kannst den Start-Check jederzeit in deinem Profil wiederholen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In 4–6 weeks we'll check together whether anything has changed — compared only to your own starting point, never to others."
+            "value": "You can repeat the Start Check in your profile at any time."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "4-6 hafta sonra birlikte bir şey değişti mi diye bakacağız — sadece kendi başlangıcınla karşılaştırarak, asla başkalarıyla değil."
+            "value": "Başlangıç Kontrolü'nü istediğin zaman profilinden tekrarlayabilirsin."
           }
         }
       }
@@ -46307,6 +46307,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adet"
+          }
+        }
+      }
+    },
+    "onboarding.birthdate.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte wähle dein Geburtsdatum. Deltiq ist ab %lld Jahren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your date of birth. Deltiq is for ages %lld and up."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğum tarihini seç. Deltiq %lld yaş ve üzeri içindir."
+          }
+        }
+      }
+    },
+    "onboarding.body.heightRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte eine Größe zwischen %lld und %lld cm eingeben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a height between %lld and %lld cm."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ile %lld cm arasında bir boy gir."
           }
         }
       }

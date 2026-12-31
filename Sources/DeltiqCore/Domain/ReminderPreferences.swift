@@ -39,6 +39,25 @@ public struct ReminderPreferences: Equatable, Sendable {
         self.measurementHour = measurementHour
     }
 
+    /// Startwerte fuer das Onboarding. Dort gibt es keine Schalter, also ist nur an, was schon gespeichert an war (etwa
+    /// nach "App zuruecksetzen") - sonst folgten auf "Fertig" eine Mitteilungs-Abfrage ohne Erklaerung und Erinnerungen,
+    /// die niemand gewaehlt hat (Review OB-02).
+    public static func loadForOnboarding(from defaults: UserDefaults = .standard) -> ReminderPreferences {
+        var preferences = load(from: defaults)
+        preferences.waterEnabled = (defaults.object(forKey: waterEnabledKey) as? Bool) ?? false
+        preferences.measurementEnabled = (defaults.object(forKey: measurementEnabledKey) as? Bool) ?? false
+        return preferences
+    }
+
+    /// Schreibt die Schalter von `loadForOnboarding` fest: nach einem Sicherungs-Import im Onboarding nehmen spaetere
+    /// Leser (Einstellungen, Planung) sonst "an" an, wo die Sicherung nichts mitbrachte (Review OB-02).
+    public static func settleForOnboarding(in defaults: UserDefaults = .standard) -> ReminderPreferences {
+        let preferences = loadForOnboarding(from: defaults)
+        defaults.set(preferences.waterEnabled, forKey: waterEnabledKey)
+        defaults.set(preferences.measurementEnabled, forKey: measurementEnabledKey)
+        return preferences
+    }
+
     // MARK: UserDefaults-Keys (identisch zu den @AppStorage-Keys der SettingsView)
 
     public static let waterEnabledKey = "pref_water_reminder"

@@ -36,6 +36,20 @@ final class RootViewAppTourTimingTests: XCTestCase {
                        "merely appearing must not persist the flag — only an actual response to the invitation may")
     }
 
+    /// Review OB-19: bei Bestandsnutzern stehen die Tabs schon unter dem Start-Bild - die Tour wartet, bis es weg ist.
+    func testTheTourWaitsForTheLaunchIntro() throws {
+        let text = try source
+        XCTAssertTrue(text.contains("guard !isLaunchIntroShowing, !hasHandledInitialAppTour else { return }"))
+        XCTAssertTrue(text.contains(".onChange(of: isLaunchIntroShowing)"))
+        let app = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("App/Deltiq/DeltiqApp.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(app.contains("RootView(isLaunchIntroShowing: showLaunchIntro)"))
+    }
+
     func testSheetDismissalMarksTheInvitationHandled() throws {
         let text = try source
         guard let sheetStart = text.range(of: ".sheet(isPresented: Binding(") else {

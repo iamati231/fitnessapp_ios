@@ -459,6 +459,7 @@ public struct SettingsView: View {
                     // Merker zum geloeschten Bestand (Review ES-16).
                     "pref_checkin_card_skip_until", "plateau_insight_last_shown_at",
                     "coaching_rotation_index", "pref_bar_type_by_exercise",
+                    OnboardingDraft.defaultsKey,
                     BackupService.lastAutoBackupKey, BackupService.lastAutoBackupErrorKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }

@@ -77,6 +77,17 @@ final class CoachingTypesTests: XCTestCase {
         XCTAssertEqual(TrainingGoal.selectableInUI(current: .hybrid), TrainingGoal.currentlySelectableInUI)
     }
 
+    /// Review OB-04: `functional` hat keine eigenen Coaching-Texte. Die Hybrid-Texte nach einer Morgeneinheit
+    /// sprechen aber ausdruecklich vom Hybrid-Ziel und duerfen dort nicht einspringen.
+    func testFunctionalGoalNeverBorrowsTheTextsAboutTheHybridGoal() {
+        XCTAssertFalse(CoachingContext.morningStrengthDone.fallsBackToHybridTexts(for: .functional))
+        XCTAssertFalse(CoachingContext.morningCardioDone.fallsBackToHybridTexts(for: .functional))
+        XCTAssertTrue(CoachingContext.restDay.fallsBackToHybridTexts(for: .functional))
+        XCTAssertTrue(CoachingContext.cnsOverloaded.fallsBackToHybridTexts(for: .functional))
+        XCTAssertTrue(CoachingContext.morningCardioDone.fallsBackToHybridTexts(for: .strength))
+        XCTAssertFalse(CoachingContext.restDay.fallsBackToHybridTexts(for: .endurance))
+    }
+
     /// Tonfall-Cases muessen alle ein Label, ein SF-Symbol und einen
     /// Beschreibungstext liefern — sonst zerschiesst es die OnboardingCard
     /// (leere Subtitle-Zeile).

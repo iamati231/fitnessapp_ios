@@ -66,6 +66,16 @@ final class SharedStoreTests: XCTestCase {
                        "Keine (partielle) Zieldatei darf zurueckbleiben - sonst blockiert der fileExists-Gate jeden weiteren Versuch")
     }
 
+    /// Review OB-06: ohne Kennung waere die Sperre fuer das Widget wirkungslos.
+    func testSchemaFingerprintCoversEveryModelAndIsStable() throws {
+        let fingerprint = try XCTUnwrap(SharedStore.schemaFingerprint)
+
+        for type in AppSchema.types {
+            XCTAssertTrue(fingerprint.contains("\(String(describing: type))="))
+        }
+        XCTAssertEqual(SharedStore.schemaFingerprint, fingerprint)
+    }
+
     /// Review DA-09: ohne `-wal` fehlten die juengsten Aenderungen.
     func testFailedSidecarCopyKeepsTheOldStore() throws {
         let fm = FileManager.default

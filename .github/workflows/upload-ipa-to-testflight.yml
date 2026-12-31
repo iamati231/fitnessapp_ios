@@ -8,14 +8,25 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 jobs:
   upload:
     runs-on: macos-latest
     environment: appstore-release
     steps:
+      # Die Eingabe kommt ueber env an, nie direkt ins Skript: sonst liefe ihr Inhalt als Shell-Code.
       - name: Download .ipa
+        env:
+          IPA_URL: ${{ inputs.ipa_url }}
         run: |
-          curl -L "${{ github.event.inputs.ipa_url }}" -o app.ipa
+          set -euo pipefail
+          case "$IPA_URL" in
+            https://*) ;;
+            *) echo "ipa_url muss mit https:// beginnen" >&2; exit 1 ;;
+          esac
+          curl --fail --location --proto '=https' --proto-redir '=https' --output app.ipa "$IPA_URL"
           ls -lh app.ipa
 
       - name: Install codemagic-cli-tools

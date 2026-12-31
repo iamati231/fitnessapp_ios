@@ -19,8 +19,9 @@ import UniformTypeIdentifiers
 /// Am Ende:
 ///   - `UserBodyProfile` wird inserted
 ///   - Initial `BodyMeasurement` mit dem aktuellen Gewicht (+ derived metrics)
-///   - Reminder-Präferenzen werden mit Defaults (beide `true`) in `UserDefaults`
-///     geschrieben; Notification-Permission wird angefragt
+///   - Reminder-Präferenzen werden in `UserDefaults` geschrieben (beim ersten
+///     Mal beide aus, einschaltbar in den Einstellungen); Notification-Permission
+///     wird nur angefragt, wenn eine an ist
 ///   - Wenn ein Plan gewählt: `ProgramInstantiator` materialisiert ihn als
 ///     aktiven `TrainingPlan`
 ///
@@ -71,6 +72,8 @@ public struct OnboardingView: View {
 
     @State private var healthKitFetchInProgress: Bool = false
     @State private var healthKitDataLoaded: Bool = false
+    /// Der Abruf brachte nichts: dann darf "verweigert" stehen (OB-03).
+    @State private var healthKitSnapshotWasEmpty: Bool = false
 
     /// Flag fuer den HealthKit-DOB-Auto-Fill-Pfad. Frueher haben wir
     /// `birthDate == Self.defaultBirthDate` als Gate benutzt, das aber durch
@@ -108,8 +111,8 @@ public struct OnboardingView: View {
     // `nil` (identisch zum Bestandsnutzer-Zustand, siehe Epic: "Alte Nutzer:
     // keine Baseline = unknown").
     @State private var baselineAssessmentResult: BaselineAssessment?
-    @State private var showingBaselineCheck: Bool = false
-    @State private var baselineEntryMode: BaselineCheckFlowView.EntryMode = .guidedTest
+    /// Gesetzt = Start-Check offen. Der Modus reist als Sheet-Item mit, damit schon der erste Tipp ihn liest (OB-14).
+    @State private var baselineCheckEntry: BaselineCheckFlowView.EntryMode?
 
     // Smart-Onboarding-Epic Phase 3 (PLAN_EQUIPMENT_MATCHING_AUDIT.md):
     // dreiwertige Equipment-Erfassung. Bewusst OHNE Environment-Prefill —
@@ -160,8 +163,8 @@ public struct OnboardingView: View {
         environment == .gym && !equipmentProfileConfirmedComplete ? UserEquipmentProfile() : equipmentProfile
     }
 
-    @State private var enableWaterReminder: Bool = true
-    @State private var enableMeasurementReminder: Bool = true
+    @State private var enableWaterReminder: Bool = false
+    @State private var enableMeasurementReminder: Bool = false
     @State private var selectedTemplate: ProgramTemplate?
 
     /// Smart-Onboarding-Epic Phase 5.4 (PLAN_SUBSTITUTION_ENGINE.md Abschnitt
@@ -183,9 +186,11 @@ public struct OnboardingView: View {
     // ZUSAMMEN mit dem UserBodyProfile, exakt wie beim Template-Pfad.
     // `selectedTemplate` und dieses Paar schliessen sich gegenseitig aus
     // (siehe `clearCustomPlan()`/`clearSelectedTemplate()`).
-    @State private var showingPlanBuilder: Bool = false
+    @State private var planBuilderEntry: PlanBuilderEntry?
     @State private var customPlanInput: PlanGeneratorInput?
     @State private var customPlanResult: PlanGenerator.Result?
+    /// Dasselbe Paar, wie der Baukasten es geliefert hat: jeder Start-Check rechnet von hier aus neu (OB-16).
+    @State private var builtCustomPlan: (input: PlanGeneratorInput, result: PlanGenerator.Result)?
     @State private var customPlanEnduranceModality: EnduranceModality?
     @State private var enduranceModality: EnduranceModality?
 
@@ -194,8 +199,14 @@ public struct OnboardingView: View {
     @State private var planSkipped: Bool = false
     /// Die uebrigen Vorlagen sind eingeklappt; zugeklappt nennt der Titel die gewaehlte Vorlage.
     @State private var showingOtherPlans: Bool = false
-    /// Der Builder startet direkt im Ergebnis (der empfohlene eigene Plan zum Ansehen/Anpassen) statt im Ziel-Schritt.
-    @State private var builderStartsAtResult: Bool = false
+    /// Womit der Builder oeffnet: beim Ziel-Schritt oder direkt im Ergebnis (der empfohlene eigene Plan zum
+    /// Ansehen/Anpassen). Ein Sheet-Item statt zweier Flags, damit schon der erste Tipp richtig oeffnet (OB-14).
+    private enum PlanBuilderEntry: Identifiable {
+        case fromStart
+        case atResult
+
+        var id: Self { self }
+    }
     /// Evidenzbasierte Trainingsplanung (`WeeklyLoadPolicy`): freie Tage sind keine harten Einheiten. Hat der Nutzer mehr
     /// Tage gewaehlt, als die Empfehlung harte Einheiten vorsieht, erklaert die Karte das und er bestaetigt: Empfehlung oder
     /// (falls erlaubt) die Hoechstzahl. `nil` = noch nicht entschieden - "Fertig" bleibt dann gesperrt.
@@ -219,20 +230,61 @@ public struct OnboardingView: View {
     @State private var backupImportRunning = false
 
     /// Settings-Epic Phase 4 (docs/SETTINGS_UX_AUDIT.md, Befund REM-02):
-    /// seedet die Reminder-Toggles aus bereits gespeicherten Praeferenzen
-    /// statt sie hart auf `true` zu setzen. Bei einem GENUINEN Erst-
-    /// Onboarding liefert `ReminderPreferences.load()` exakt dieselben
-    /// Vorgabewerte (keine Keys vorhanden) — unveraendertes Verhalten. Bei
-    /// einem ERZWUNGENEN Re-Onboarding (z.B. nach "App zuruecksetzen", das
-    /// diese Keys bewusst NICHT loescht) wuerde `finishOnboarding()` weiter
-    /// unten sonst die erhaltene Praeferenz mit dem hartkodierten
-    /// Vorgabewert ueberschreiben, sobald der User die Toggles hier
-    /// unveraendert laesst — genau der Bruch, den die Reset-Zusage
-    /// ausschliesst.
+    /// uebernimmt bereits gespeicherte Praeferenzen, statt sie zu
+    /// ueberschreiben. Bei einem ERZWUNGENEN Re-Onboarding (z.B. nach "App
+    /// zuruecksetzen", das diese Keys bewusst NICHT loescht) schriebe
+    /// `finishOnboarding()` weiter unten sonst einen Vorgabewert darueber —
+    /// genau der Bruch, den die Reset-Zusage ausschliesst. Bei einem GENUINEN
+    /// Erst-Onboarding ist nichts an (Review OB-02).
     public init() {
-        let existingReminderPreferences = ReminderPreferences.load()
+        let existingReminderPreferences = ReminderPreferences.loadForOnboarding()
         _enableWaterReminder = State(initialValue: existingReminderPreferences.waterEnabled)
         _enableMeasurementReminder = State(initialValue: existingReminderPreferences.measurementEnabled)
+        if let draft = OnboardingDraft.load() {
+            restore(draft)
+        }
+    }
+
+    /// Antworten eines abgebrochenen Onboardings (OB-18).
+    private mutating func restore(_ draft: OnboardingDraft) {
+        // Ohne die Angaben des ersten Schritts beginnt es wieder dort.
+        let firstStepAnswered = draft.birthDate != nil && draft.heightCm != nil && draft.currentWeightKg != nil
+        _step = State(initialValue: firstStepAnswered ? Step(rawValue: draft.step) ?? .personalInfo : .personalInfo)
+        _profileSex = State(initialValue: draft.profileSex)
+        if let birthDate = draft.birthDate {
+            _birthDate = State(initialValue: birthDate)
+            _birthDateWasEdited = State(initialValue: true)
+        }
+        _heightCm = State(initialValue: draft.heightCm)
+        _firstName = State(initialValue: draft.firstName)
+        _currentWeightKg = State(initialValue: draft.currentWeightKg)
+        _goalWeightKg = State(initialValue: draft.goalWeightKg)
+        _environment = State(initialValue: draft.environment)
+        _trainingGoal = State(initialValue: draft.trainingGoal)
+        _coachingTone = State(initialValue: draft.coachingTone)
+        _trainingFocus = State(initialValue: draft.trainingFocus)
+        _weeklyGoal = State(initialValue: draft.weeklyGoal)
+        _enduranceModality = State(initialValue: draft.enduranceModality)
+        _trainingHistoryAnswer = State(initialValue: draft.trainingHistoryAnswer)
+        _pauseLength = State(initialValue: draft.pauseLength)
+        _priorExperienceDuration = State(initialValue: draft.priorExperienceDuration)
+        _baselineAssessmentResult = State(initialValue: draft.baselineAssessment)
+        _equipmentProfile = State(initialValue: draft.equipmentProfile)
+        _equipmentProfileConfirmedComplete = State(initialValue: draft.equipmentConfirmed)
+        _planSkipped = State(initialValue: draft.planSkipped)
+    }
+
+    private var currentDraft: OnboardingDraft {
+        OnboardingDraft(
+            step: step.rawValue, profileSex: profileSex, birthDate: birthDateWasEdited ? birthDate : nil,
+            heightCm: heightCm, firstName: firstName, currentWeightKg: currentWeightKg, goalWeightKg: goalWeightKg,
+            environment: environment, trainingGoal: trainingGoal, coachingTone: coachingTone,
+            trainingFocus: trainingFocus, weeklyGoal: weeklyGoal, enduranceModality: enduranceModality,
+            trainingHistoryAnswer: trainingHistoryAnswer, pauseLength: pauseLength,
+            priorExperienceDuration: priorExperienceDuration, baselineAssessment: baselineAssessmentResult,
+            equipmentProfile: equipmentProfile, equipmentConfirmed: equipmentProfileConfirmedComplete,
+            planSkipped: planSkipped
+        )
     }
 
     public var body: some View {
@@ -258,6 +310,15 @@ public struct OnboardingView: View {
                 .animation(.easeInOut(duration: 0.25), value: step)
 
                 Divider()
+
+                if profileSaveFailed {
+                    Text("day.editor.save.failed", bundle: .module)
+                        .font(.footnote)
+                        .foregroundStyle(Color.Deltiq.error)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding([.horizontal, .top])
+                }
 
                 stepNavigationBar
                     .padding(.horizontal)
@@ -352,7 +413,7 @@ public struct OnboardingView: View {
             // gesetzt, da der Builder nur vom letzten Schritt
             // (`.preferencesAndPlan`) aus erreichbar ist, dessen Vorschritt
             // (`.personalInfo`) `canAdvance` bereits erzwungen hat.
-            .sheet(isPresented: $showingPlanBuilder) {
+            .sheet(item: $planBuilderEntry) { entry in
                 // `onGenerated` liefert
                 // `PlanBuilderHandoffOutcome` zurueck (siehe PlanBuilderView-Typ-Doku). Reines
                 // `@State`-Zwischenspeichern kann strukturell nicht fehlschlagen - immer `.success`.
@@ -389,8 +450,9 @@ public struct OnboardingView: View {
                 preseededExperienceTrack: resolvedExperienceTrack,
                 preseededFirstWeekIntensity: onboardingFirstWeekIntensity,
                 preseededUseMaximumTrainingDays: frequencyChoice == .maximum,
-                startAtResult: builderStartsAtResult,
+                startAtResult: entry == .atResult,
                 onGenerated: { input, result in
+                    builtCustomPlan = (input, result)
                     customPlanInput = input
                     customPlanResult = result
                     planSkipped = false
@@ -404,9 +466,9 @@ public struct OnboardingView: View {
             // heute?"-Check. `onFinish(nil)` (Abbruch/Sheet weggewischt)
             // laesst ein vorhandenes `baselineAssessmentResult` bewusst
             // unangetastet statt es zu loeschen.
-            .sheet(isPresented: $showingBaselineCheck) {
+            .sheet(item: $baselineCheckEntry) { entryMode in
                 BaselineCheckFlowView(
-                    entryMode: baselineEntryMode,
+                    entryMode: entryMode,
                     goal: trainingGoal,
                     // Audit B6: effektiver Planungskontext statt der bis zur Bestaetigung leeren
                     // Legacy-Projektion - sonst fragte der Pull-Pfad ein Gym nach der Klimmzugstange.
@@ -419,6 +481,7 @@ public struct OnboardingView: View {
             }
         }
         .onChange(of: profileSex) { trainingFocus = TrainingFocus.suggested(for: profileSex) }
+        .onChange(of: currentDraft) { _, draft in draft.save() }
     }
 
     // MARK: - Progress indicator
@@ -543,7 +606,8 @@ public struct OnboardingView: View {
                         // nach seiner eigenen Auswahl (ein Berechtigungsdialog
                         // mitten in Schritt 1 waere dort fehl am Platz).
                         guard (importResult.imported["profile.csv"] ?? 0) > 0 else { return }
-                        let reminders = ReminderPreferences.load()
+                        OnboardingDraft.clear()
+                        let reminders = ReminderPreferences.settleForOnboarding()
                         if reminders.waterEnabled || reminders.measurementEnabled {
                             await prNotifications.requestAuthorization()
                         }
@@ -574,25 +638,9 @@ public struct OnboardingView: View {
                     .foregroundStyle(.pink)
 
                 if healthKitDataLoaded {
-                    Text("onboarding.health.pulled", bundle: .module)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                    healthKitPulledNote
                 } else {
-                    Button {
-                        Task { await pullHealthKitSnapshot() }
-                    } label: {
-                        if healthKitFetchInProgress {
-                            HStack { ProgressView(); Text("onboarding.health.loading", bundle: .module) }
-                        } else {
-                            Label {
-                                Text("onboarding.health.pull", bundle: .module)
-                            } icon: {
-                                Image(systemName: "arrow.down.circle")
-                            }
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(healthKitFetchInProgress)
+                    healthKitPullButton
                 }
             }
             .padding()
@@ -604,9 +652,7 @@ public struct OnboardingView: View {
             Button {
                 Task {
                     await healthKit.requestAuthorization()
-                    if healthKit.authorizationStatus == .sharingAuthorized {
-                        await pullHealthKitSnapshot()
-                    }
+                    await pullHealthKitSnapshot()
                 }
             } label: {
                 HStack(spacing: 8) {
@@ -619,21 +665,53 @@ public struct OnboardingView: View {
             .controlSize(.large)
 
         case .sharingDenied:
-            Label {
-                Text("onboarding.health.denied", bundle: .module)
-            } icon: {
-                Image(systemName: "heart.slash")
+            // Der Status meldet nur, ob das Gewicht geschrieben werden darf; lesen kann trotzdem erlaubt sein
+            // (Review OB-03). "Verweigert" steht deshalb erst da, wenn auch nichts ankam.
+            if healthKitSnapshotWasEmpty {
+                Label {
+                    Text("onboarding.health.denied", bundle: .module)
+                } icon: {
+                    Image(systemName: "heart.slash")
+                }
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.orange.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            } else if healthKitDataLoaded {
+                healthKitPulledNote
+            } else {
+                healthKitPullButton
             }
-                .font(.callout)
-                .foregroundStyle(.orange)
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.orange.opacity(0.10))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
 
         case .unavailable:
             EmptyView()
         }
+    }
+
+    private var healthKitPulledNote: some View {
+        Text("onboarding.health.pulled", bundle: .module)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+    }
+
+    private var healthKitPullButton: some View {
+        Button {
+            Task { await pullHealthKitSnapshot() }
+        } label: {
+            if healthKitFetchInProgress {
+                HStack { ProgressView(); Text("onboarding.health.loading", bundle: .module) }
+            } else {
+                Label {
+                    Text("onboarding.health.pull", bundle: .module)
+                } icon: {
+                    Image(systemName: "arrow.down.circle")
+                }
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(healthKitFetchInProgress)
     }
 
     // MARK: - Step 2: Persönliche Daten
@@ -692,7 +770,7 @@ public struct OnboardingView: View {
 
                 DatePicker(
                     selection: $birthDate,
-                    in: Self.minBirthDate ... Date(),
+                    in: Self.minBirthDate ... BodyCalculations.latestBirthDate(),
                     displayedComponents: .date
                 ) {
                     Text("onboarding.field.birthdate", bundle: .module)
@@ -704,6 +782,13 @@ public struct OnboardingView: View {
                 }
             } header: {
                 Text("onboarding.section.profile", bundle: .module)
+            } footer: {
+                // Solange "Weiter" deshalb gesperrt ist, steht hier der Grund (OB-11).
+                if !birthDateWasEdited || !BodyCalculations.meetsMinimumAge(birthDate: birthDate) {
+                    Text(String(format: String(localized: "onboarding.birthdate.required", bundle: .module),
+                                BodyCalculations.minimumAgeYears))
+                        .font(.footnote)
+                }
             }
 
             Section {
@@ -715,8 +800,17 @@ public struct OnboardingView: View {
                 if let weight = currentWeightKg, weight <= 0 {
                     Text("onboarding.body.weightZero", bundle: .module)
                         .foregroundStyle(.red)
+                } else if let weight = currentWeightKg, !Self.weightRange.contains(weight) {
+                    Text(WeightUnit.kg.weightRangeHint)
+                        .foregroundStyle(.red)
+                } else if let height = heightCm, !Self.heightRange.contains(height) {
+                    Text(heightRangeHint)
+                        .foregroundStyle(.red)
                 } else if currentWeightKg == nil {
                     Text("onboarding.body.weightRequired", bundle: .module)
+                        .font(.footnote)
+                } else if heightCm == nil {
+                    Text(heightRangeHint)
                         .font(.footnote)
                 } else {
                     Text("onboarding.body.weightInitial", bundle: .module)
@@ -728,6 +822,11 @@ public struct OnboardingView: View {
                 decimalField(String(localized: "onboarding.field.goalWeightKg", bundle: .module), value: $goalWeightKg, roundsToWeightPrecision: true)
             } header: {
                 Text("onboarding.section.goals", bundle: .module)
+            } footer: {
+                if let goal = goalWeightKg, !Self.weightRange.contains(goal) {
+                    Text(WeightUnit.kg.weightRangeHint)
+                        .foregroundStyle(.red)
+                }
             }
 
             Section {
@@ -1287,16 +1386,14 @@ public struct OnboardingView: View {
                             title: String(localized: "baseline.step.cta.test", bundle: .module),
                             subtitle: String(localized: "baseline.step.cta.test.subtitle", bundle: .module)
                         ) {
-                            baselineEntryMode = .guidedTest
-                            showingBaselineCheck = true
+                            baselineCheckEntry = .guidedTest
                         }
                         baselineChoiceRow(
                             icon: "hand.point.up.left",
                             title: String(localized: "baseline.step.cta.selfAssess", bundle: .module),
                             subtitle: String(localized: "baseline.step.cta.selfAssess.subtitle", bundle: .module)
                         ) {
-                            baselineEntryMode = .selfAssessment
-                            showingBaselineCheck = true
+                            baselineCheckEntry = .selfAssessment
                         }
                         baselineChoiceRow(
                             icon: "arrow.right.circle",
@@ -1308,8 +1405,7 @@ public struct OnboardingView: View {
                     }
                 } else {
                     Button {
-                        baselineEntryMode = .selfAssessment
-                        showingBaselineCheck = true
+                        baselineCheckEntry = .selfAssessment
                     } label: {
                         Label {
                             Text("baseline.step.cta.compactLink", bundle: .module)
@@ -1350,8 +1446,8 @@ public struct OnboardingView: View {
             .foregroundStyle(.green)
 
             Button {
-                baselineEntryMode = isFullBaselineTrack ? .guidedTest : .selfAssessment
-                showingBaselineCheck = true
+                // Wie der Link auf der Plan-Seite: die Selbsteinschaetzung.
+                baselineCheckEntry = .selfAssessment
             } label: {
                 Text("baseline.step.done.redo", bundle: .module)
             }
@@ -1571,8 +1667,7 @@ public struct OnboardingView: View {
             // "bauen" bewusst kein Vorschlag ist, sondern der Gegenentwurf dazu.
             Section {
                 Button {
-                    builderStartsAtResult = false
-                    showingPlanBuilder = true
+                    planBuilderEntry = .fromStart
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars")
@@ -1609,11 +1704,13 @@ public struct OnboardingView: View {
                     .font(.footnote)
             }
 
-            if baselineAssessmentResult == nil {
-                Section {
+            // Auch nach einem Ergebnis bleibt der Check erreichbar, etwa nach einer falsch getippten Antwort (OB-16).
+            Section {
+                if let baselineAssessmentResult {
+                    baselineCapturedSummary(baselineAssessmentResult)
+                } else {
                     Button {
-                        baselineEntryMode = .selfAssessment
-                        showingBaselineCheck = true
+                        baselineCheckEntry = .selfAssessment
                     } label: {
                         Label {
                             Text("baseline.step.cta.compactLink", bundle: .module)
@@ -1669,8 +1766,7 @@ public struct OnboardingView: View {
         let notices = PlanCoverageNotice.notices(for: generated.result, input: generated.input)
         Section {
             Button {
-                builderStartsAtResult = true
-                showingPlanBuilder = true
+                planBuilderEntry = .atResult
             } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {
@@ -1775,8 +1871,7 @@ public struct OnboardingView: View {
                 Text("onboarding.plan.conflict.noExercises", bundle: .module)
                     .font(.callout)
                 Button {
-                    builderStartsAtResult = false
-                    showingPlanBuilder = true
+                    planBuilderEntry = .fromStart
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "wand.and.stars.inverse")
@@ -2207,6 +2302,7 @@ public struct OnboardingView: View {
     // Custom-Plan-Pfad schliessen sich gegenseitig aus - jede Bestaetigung
     // des einen Pfads verwirft den bereits begonnenen anderen Pfad.
     private func clearCustomPlan() {
+        builtCustomPlan = nil
         customPlanInput = nil
         customPlanResult = nil
         customPlanEnduranceModality = nil
@@ -2241,7 +2337,8 @@ public struct OnboardingView: View {
                 Label(primaryActionTitle, systemImage: primaryActionIcon)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(!canAdvance || isFinishingOnboarding)
+            // Waehrend eine Sicherung eingelesen wird, geht es nicht weiter: sie bringt ihr eigenes Profil mit (OB-15).
+            .disabled(!canAdvance || isFinishingOnboarding || backupImportRunning)
         }
     }
 
@@ -2347,22 +2444,22 @@ public struct OnboardingView: View {
     /// bleibt, aber was ohne Check berechnet wurde, folgt jetzt dem Check: die gewaehlte Vorlage loest
     /// `finishOnboarding()` neu auf (`ResolvedPlanSelection.isStale` sieht nur das Equipment), ein Baukasten-Plan wird
     /// hier neu gerechnet, wenn der Check an ihm etwas aendert. Verloere er dabei Tage oder Uebungen eines Tags ganz,
-    /// faellt er weg und es gilt wieder die Empfehlung.
+    /// faellt er weg und es gilt wieder die Empfehlung. Gerechnet wird immer von `builtCustomPlan` aus, damit ein
+    /// wiederholter Check den vorigen zuruecknimmt und ein weggefallener Plan wiederkommen kann.
     private func applyStartCheck(_ result: BaselineAssessment) {
         baselineAssessmentResult = result
         resolvedPlanSelection = nil
-        guard let input = customPlanInput, let plan = customPlanResult else { return }
-        if let checked = PlanGenerator.applyingStartCheck(result, to: plan, input: input) {
-            customPlanInput = checked.input
-            customPlanResult = checked.result
-        } else {
-            clearCustomPlan()
-        }
+        guard let built = builtCustomPlan else { return }
+        let checked = PlanGenerator.applyingStartCheck(result, to: built.result, input: built.input)
+        customPlanInput = checked?.input
+        customPlanResult = checked?.result
     }
 
     // MARK: - Validation
 
     private func validatePersonalInfo() -> Bool {
+        // Kein still uebernommenes Vorgabe-Datum (OB-11).
+        guard birthDateWasEdited, BodyCalculations.meetsMinimumAge(birthDate: birthDate) else { return false }
         guard let heightCm, Self.heightRange.contains(heightCm) else { return false }
         guard let currentWeightKg, Self.weightRange.contains(currentWeightKg) else { return false }
         if let goalWeightKg, !Self.weightRange.contains(goalWeightKg) { return false }
@@ -2383,6 +2480,7 @@ public struct OnboardingView: View {
         // keeps the code safe if this is called multiple times.
         if let dob = snapshot.dateOfBirth, !birthDateWasEdited {
             birthDate = dob
+            birthDateWasEdited = true
         }
         switch snapshot.sex {
         case .male:    profileSex = .male
@@ -2394,11 +2492,14 @@ public struct OnboardingView: View {
         if currentWeightKg == nil, let wk = snapshot.weightKg { currentWeightKg = wk }
 
         healthKitDataLoaded = true
+        healthKitSnapshotWasEmpty = !snapshot.hasApplicableProfileFields && snapshot.weightKg == nil
     }
 
     // MARK: - Finish + save
 
     @State private var isFinishingOnboarding = false
+    /// "Fertig" konnte nicht speichern; der Hinweis steht ueber der Navigationsleiste (OB-08).
+    @State private var profileSaveFailed = false
 
     /// Welcher Plan bei „Fertig" übernommen wird. Eine explizite Auswahl
     /// gewinnt immer — über die Vorschau+„Diesen Plan wählen" (`explicit`)
@@ -2423,9 +2524,10 @@ public struct OnboardingView: View {
         // ueber `.disabled` gesperrt) UND `DayPickerSheet.onConfirm`. Der
         // Schutz sitzt deshalb HIER, nicht nur an einem der beiden Buttons,
         // damit wirklich jede doppelte Ausloesung abgefangen wird, egal
-        // welcher Pfad sie ausloest.
-        guard !isFinishingOnboarding else { return }
+        // welcher Pfad sie ausloest. Nicht waehrend eine Sicherung eingelesen wird (OB-15).
+        guard !isFinishingOnboarding, !backupImportRunning else { return }
         isFinishingOnboarding = true
+        profileSaveFailed = false
         let age = Calendar.current.dateComponents([.year], from: birthDate, to: Date()).year ?? 0
 
         // Vorname trimmen + auf nil normalisieren wenn leer.
@@ -2510,9 +2612,8 @@ public struct OnboardingView: View {
         // der genau das garantiert glaubte. Ein Kaltstart direkt danach
         // haette den User komplett zurueck auf Schritt 1 geworfen, ohne
         // jede Erinnerung an seine Antworten - der am haeufigsten
-        // durchlaufene Screen der App. `profileDidSave` gated die
-        // optionalen Plan-Zweige: ein Plan auf einem nicht persistierten
-        // Profil zu erzeugen waere ohnehin sinnlos.
+        // durchlaufene Screen der App. Scheitert das Speichern, ist hier Schluss:
+        // ein Plan auf einem nicht persistierten Profil waere ohnehin sinnlos.
         // P0 Onboarding-Planempfehlung: hat der Nutzer nichts ausdruecklich gewaehlt, uebernimmt "Fertig" die
         // Empfehlung - eine Vorlage ODER, wenn der Katalog keine passende hat, den aus den Antworten erzeugten Plan
         // (dasselbe Input/Result-Paar, das die Karte zeigt, wie ein Builder-Ergebnis 1:1 uebernommen). Ein bewusstes
@@ -2528,24 +2629,25 @@ public struct OnboardingView: View {
         let customPlanResult = self.customPlanResult ?? generatedRecommendation?.result
         let recommendedTemplate = planSkipped ? nil : rankedTemplates.first
 
-        let profileDidSave: Bool
         do {
             try modelContext.save()
-            profileDidSave = true
         } catch {
-            profileDidSave = false
-            // Audit-Fix B7a: Deadlock loesen — Nutzer kann "Fertig" erneut tippen.
+            // Nichts davon darf im Kontext bleiben, sonst legt der naechste Tipp Profil und Messung doppelt an
+            // (Review OB-08). Kein Plan, keine Erinnerungen: der Nutzer bleibt hier und kann "Fertig" erneut tippen.
+            modelContext.delete(measurement)
+            modelContext.delete(profile)
+            profileSaveFailed = true
             isFinishingOnboarding = false
-            // Audit-Fix B7b: Dashboard-Hinweis auch ohne geplanten Plan (vorher nur mit).
-            OnboardingPlanCreationNotice.markFailed()
+            return
         }
+        OnboardingDraft.clear()
 
         // 3) Plan-Template (optional). ProgramInstantiator deaktiviert
         //    automatisch andere Pläne — bei einem frischen Profil eh leer.
         // `selectedWeekdays` kommt aus dem DayPickerSheet. Wenn der
         //    User direkt "Fertig" ohne Plan drueckt, ist die Liste leer und
         //    der Instantiator nutzt seine Defaults (defaultWeekdays(for:)).
-        if profileDidSave, let template = Self.templateToAdopt(
+        if let template = Self.templateToAdopt(
             explicit: selectedTemplate, hasCustomPlan: customPlanInput != nil, recommended: recommendedTemplate
         ) {
             // Smart-Onboarding-Epic Phase 5.4 (PLAN_SUBSTITUTION_ENGINE.md
@@ -2607,7 +2709,7 @@ public struct OnboardingView: View {
                     OnboardingPlanCreationNotice.markFailed()
                 }
             }
-        } else if profileDidSave, let customPlanInput, let customPlanResult {
+        } else if let customPlanInput, let customPlanResult {
             // Der im Builder-
             // Sheet vorberechnete Result wird 1:1 uebernommen (nicht neu
             // gerechnet) — sonst wiche der instanziierte Plan von der im
@@ -2696,6 +2798,10 @@ public struct OnboardingView: View {
     }
 
     private static let heightRange: ClosedRange<Double> = 100...250
+    private var heightRangeHint: String {
+        String(format: String(localized: "onboarding.body.heightRange", bundle: .module),
+               Int(Self.heightRange.lowerBound), Int(Self.heightRange.upperBound))
+    }
     private static let weightRange = BodyCalculations.plausibleWeightKg
 
     /// Default to "30 years ago today" — sensibler Mid-point für unbekannten User.

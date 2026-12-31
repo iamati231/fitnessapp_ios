@@ -3,9 +3,9 @@ import SwiftUI
 import UIKit
 
 /// Kurze Marken-Intro-Animation direkt nach dem Kaltstart. Laeuft als
-/// Overlay UEBER `RootView`, waehrend deren Seeding-`.task` im Hintergrund
-/// weiterlaeuft - blockiert also nichts und ist per Tap jederzeit
-/// uebersprungbar.
+/// Overlay UEBER `RootView` und ist per Tap uebersprungbar. Deren
+/// Seeding-`.task` laeuft auf demselben Haupt-Thread: solange er arbeitet
+/// (vor allem beim ersten Start), steht die Animation.
 ///
 /// Der native `UILaunchScreen` (Info.plist) bleibt bewusst leer/statisch:
 /// Apples HIG verbietet es, den System-Launch-Screen selbst zu animieren

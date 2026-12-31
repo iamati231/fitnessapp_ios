@@ -3,7 +3,7 @@ import Foundation
 /// Ausdauerform fuer Ausdauer- und Hybrid-Plaene: Laufen, Radfahren oder
 /// beides. Wird von `GoalDrivenPlanSelectionBuilder` benutzt, um die
 /// Trainingstage auf die gewaehlten Disziplinen aufzuteilen.
-public enum EnduranceModality: String, Sendable, Hashable, CaseIterable {
+public enum EnduranceModality: String, Codable, Sendable, Hashable, CaseIterable {
     case running
     case cycling
     case both

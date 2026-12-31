@@ -21,6 +21,35 @@ final class ReminderPreferencesTests: XCTestCase {
         ))
     }
 
+    /// Review OB-02: das Onboarding hat keine Erinnerungs-Schalter - dort ist nur an, was schon gespeichert an war
+    /// (etwa nach "App zuruecksetzen"), sonst nichts.
+    func testOnboardingTurnsOnOnlyWhatWasStoredAsOn() {
+        let defaults = makeDefaults()
+        XCTAssertFalse(ReminderPreferences.loadForOnboarding(from: defaults).waterEnabled)
+        XCTAssertFalse(ReminderPreferences.loadForOnboarding(from: defaults).measurementEnabled)
+
+        defaults.set(true, forKey: ReminderPreferences.waterEnabledKey)
+        defaults.set(false, forKey: ReminderPreferences.measurementEnabledKey)
+        defaults.set(5, forKey: ReminderPreferences.waterIntervalHoursKey)
+
+        let stored = ReminderPreferences.loadForOnboarding(from: defaults)
+        XCTAssertTrue(stored.waterEnabled)
+        XCTAssertFalse(stored.measurementEnabled)
+        XCTAssertEqual(stored.waterIntervalHours, 5)
+    }
+
+    /// Review OB-02: nach einem Import im Onboarding gelten fehlende Schalter auch fuer spaetere Leser als aus.
+    func testSettlingForOnboardingWritesTheSwitchesEveryLaterReaderSees() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: ReminderPreferences.measurementEnabledKey)
+
+        let settled = ReminderPreferences.settleForOnboarding(in: defaults)
+
+        XCTAssertFalse(settled.waterEnabled)
+        XCTAssertTrue(settled.measurementEnabled)
+        XCTAssertEqual(ReminderPreferences.load(from: defaults), settled)
+    }
+
     func testStoredValuesAreRespected() {
         let defaults = makeDefaults()
         defaults.set(false, forKey: ReminderPreferences.waterEnabledKey)

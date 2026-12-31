@@ -1,6 +1,8 @@
 #if canImport(SwiftData)
 import Foundation
+import CoreData
 import SwiftData
+import DeltiqCore
 
 /// App-Group-geteilter SwiftData-Store, damit die Widget-Extension
 /// (interaktives Wasser-Widget) denselben Datenbestand lesen + beschreiben
@@ -19,6 +21,10 @@ import SwiftData
 /// bevor die App je lief), saehe die App beim naechsten Start einen
 /// existierenden — aber LEEREN — Group-Store und wuerde die Migration
 /// ueberspringen: Bestandsdaten waeren scheinbar weg.
+///
+/// Ausserdem oeffnet es ihn nur, wenn die App ihn schon mit demselben
+/// Datenmodell geoeffnet hat (`StoreSchemaMarker`): eine Schema-Migration
+/// laeuft nie zuerst im Widget-Prozess.
 public enum SharedStore {
 
     /// Muss mit der App Group im Apple Developer Portal + beiden
@@ -87,6 +93,15 @@ public enum SharedStore {
     /// `public(set)`) — kein globaler Architekturumbau, nur ein gezielter Test-Zugriff.
     public internal(set) static var health: Health = .legacyStoreOnly
 
+    /// Tabellen und Felder dieses Builds; App und Widget rechnen dasselbe aus.
+    static var schemaFingerprint: String? {
+        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: AppSchema.types) else { return nil }
+        return model.entityVersionHashesByName
+            .sorted { $0.key < $1.key }
+            .map { "\($0.key)=\($0.value.base64EncodedString())" }
+            .joined(separator: "\n")
+    }
+
     public static func makeAppContainer() -> ModelContainer {
         let schema = Schema(AppSchema.types)
 
@@ -109,6 +124,9 @@ public enum SharedStore {
                 let config = ModelConfiguration(schema: schema, url: groupURL)
                 let container = try ModelContainer(for: schema, configurations: config)
                 health = .ok
+                if let fingerprint = schemaFingerprint {
+                    StoreSchemaMarker.record(fingerprint, forStoreAt: groupURL)
+                }
                 return container
             } catch {
                 // Hier stand vorher "die Default-Store-Originale wurden
@@ -212,13 +230,19 @@ public enum SharedStore {
     // MARK: - Widget-Seite
 
     /// Container fuer die Widget-Extension. Gibt nil zurueck, wenn der
-    /// Group-Store (noch) nicht existiert — das Widget zeigt dann einen
+    /// Group-Store (noch) nicht existiert oder die App ihn noch nicht mit
+    /// diesem Datenmodell geoeffnet hat — das Widget zeigt dann einen
     /// "App einmal oeffnen"-Hinweis und legt insbesondere KEINEN leeren
     /// Store an (siehe Type-Doc oben).
     public static func widgetContainer() -> ModelContainer? {
         guard let groupURL = groupStoreURL,
               FileManager.default.fileExists(atPath: groupURL.path)
         else { return nil }
+        // Ohne berechenbare Kennung (nil) bleibt es beim Oeffnen wie bisher.
+        if let fingerprint = schemaFingerprint,
+           !StoreSchemaMarker.matches(fingerprint, storeAt: groupURL) {
+            return nil
+        }
         let schema = Schema(AppSchema.types)
         let config = ModelConfiguration(schema: schema, url: groupURL)
         return try? ModelContainer(for: schema, configurations: config)

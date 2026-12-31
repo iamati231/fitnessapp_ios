@@ -168,7 +168,9 @@ public struct ProfileEditorView: View {
                 .padding(.vertical, 12)
             } else {
                 switch healthKit.authorizationStatus {
-                case .sharingAuthorized:
+                // Review OB-03: der Status meldet nur, ob das Gewicht geschrieben werden darf;
+                // lesen kann trotzdem erlaubt sein.
+                case .sharingAuthorized, .sharingDenied:
                     Button {
                         Task { await requestHealthPull() }
                     } label: {
@@ -194,7 +196,9 @@ public struct ProfileEditorView: View {
                     .disabled(healthKitFetchInProgress)
 
                     if healthPullFoundNothing {
-                        hintRow(String(localized: "profile.health.pullConfirm.nothingFound", bundle: .module))
+                        hintRow(healthKit.authorizationStatus == .sharingDenied
+                            ? String(localized: "profile.health.denied", bundle: .module)
+                            : String(localized: "profile.health.pullConfirm.nothingFound", bundle: .module))
                     }
                     if !healthKitFilledFields.isEmpty {
                         HStack {
@@ -217,9 +221,7 @@ public struct ProfileEditorView: View {
                     Button {
                         Task {
                             await healthKit.requestAuthorization()
-                            if healthKit.authorizationStatus == .sharingAuthorized {
-                                await requestHealthPull()
-                            }
+                            await requestHealthPull()
                         }
                     } label: {
                         HStack {
@@ -236,19 +238,6 @@ public struct ProfileEditorView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.deltiqOrange)
-                case .sharingDenied:
-                    HStack {
-                        Label {
-                            Text("profile.health.denied", bundle: .module)
-                        } icon: {
-                            Image(systemName: "heart.slash")
-                        }
-                        Spacer()
-                    }
-                    .font(.caption)
-                    .foregroundStyle(Color.deltiqOrange)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
                 case .unavailable:
                     EmptyView()
                 }
@@ -266,7 +255,12 @@ public struct ProfileEditorView: View {
         healthKitFetchInProgress = true
         defer { healthKitFetchInProgress = false }
 
-        let snapshot = await healthKit.loadOnboardingSnapshot()
+        var snapshot = await healthKit.loadOnboardingSnapshot()
+        // Review OB-11: ein Datum unter dem Mindestalter wird weder angeboten noch uebernommen.
+        if let dob = snapshot.dateOfBirth, !BodyCalculations.meetsMinimumAge(birthDate: dob) {
+            snapshot = OnboardingHealthSnapshot(
+                dateOfBirth: nil, sex: snapshot.sex, heightCm: snapshot.heightCm, weightKg: snapshot.weightKg)
+        }
         guard snapshot.hasApplicableProfileFields else {
             healthPullFoundNothing = true
             return
@@ -354,7 +348,7 @@ public struct ProfileEditorView: View {
             DeltiqControlRow(label: String(localized: "onboarding.field.birthdate", bundle: .module), showsDivider: false) {
                 DatePicker(
                     selection: $profile.birthDate,
-                    in: Self.minBirthDate ... Date(),
+                    in: Self.minBirthDate ... max(profile.birthDate, BodyCalculations.latestBirthDate()),
                     displayedComponents: .date
                 ) {
                     EmptyView()

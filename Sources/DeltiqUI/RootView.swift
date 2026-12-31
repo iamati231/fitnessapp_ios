@@ -58,7 +58,12 @@ public struct RootView: View {
     /// Rad-Workouts aus Fremd-Apps via Apple Health.
     @AppStorage("pref_healthkit_workout_import") private var externalWorkoutImportEnabled: Bool = false
 
-    public init() {}
+    /// Das Start-Bild (`LaunchIntroView`) liegt noch ueber der App.
+    private let isLaunchIntroShowing: Bool
+
+    public init(isLaunchIntroShowing: Bool = false) {
+        self.isLaunchIntroShowing = isLaunchIntroShowing
+    }
 
     public var body: some View {
         Group {
@@ -68,7 +73,7 @@ public struct RootView: View {
                 // Beim Ersetzen gibt es kurz kein Profil; das darf die Tabs nicht gegen das Onboarding tauschen.
                 OnboardingView()
             } else {
-                MainTabView()
+                MainTabView(isLaunchIntroShowing: isLaunchIntroShowing)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: profiles.isEmpty)
@@ -364,7 +369,10 @@ struct MainTabView: View {
 
     @AppStorage("hasHandledInitialAppTour") private var hasHandledInitialAppTour: Bool = false
 
-    init() {
+    private let isLaunchIntroShowing: Bool
+
+    init(isLaunchIntroShowing: Bool = false) {
+        self.isLaunchIntroShowing = isLaunchIntroShowing
         // Vor dem ersten Render konfigurieren — sonst wechselt iOS von
         // Default-Appearance zu Custom beim onAppear und triggert ein
         // Re-Layout, das den Content sichtbar nach oben springen lässt.
@@ -523,11 +531,10 @@ struct MainTabView: View {
         // Path (Router-Set waehrend App schon laeuft) sauber gehandelt.
         .onAppear {
             applyPendingRouteIfAny()
-            if !hasHandledInitialAppTour {
-                navigation.tourStartsFromInvitation = true
-                navigation.showingTour = true
-            }
+            offerInitialTourIfDue()
         }
+        // Bei Bestandsnutzern stehen die Tabs schon unter dem Start-Bild; die Tour wartet, bis es weg ist (OB-19).
+        .onChange(of: isLaunchIntroShowing) { _, _ in offerInitialTourIfDue() }
         .onChange(of: notificationRouter.pendingRoute) { _, _ in
             applyPendingRouteIfAny()
         }
@@ -546,6 +553,12 @@ struct MainTabView: View {
                 navigation.showingTour = false
             }
         }
+    }
+
+    private func offerInitialTourIfDue() {
+        guard !isLaunchIntroShowing, !hasHandledInitialAppTour else { return }
+        navigation.tourStartsFromInvitation = true
+        navigation.showingTour = true
     }
 
     private func applyPendingRouteIfAny() {
