@@ -19,18 +19,23 @@ public enum ActiveRecoveryDay {
         spec.type == .custom && spec.localizationKey == localizationKey
     }
 
-    /// Leichte Koerpergewichts-Einheit: dieselben drei Uebungen wie Tag 7 von `push_pull_legs_7x`. Alle drei sind
+    /// Leichte Koerpergewichts-Einheit, Beine oder Oberkoerper und Rumpf im Wechsel (Review GE1-10: vier gleiche Tage mit
+    /// Kniebeugen und Ausfallschritten). `variant` zaehlt die Erholungstage der Woche (0 = Beine, wie Tag 7 von
+    /// `push_pull_legs_7x`). `complaints` (im Start-Check gemeldet) laesst die Ausfallschritte weg. Alle Uebungen sind
     /// `.beginner` ohne eigenes Baseline-Band und ohne Equipment-Anforderung - sie sind fuer JEDE Baseline und jedes
-    /// Equipment ausfuehrbar, ein "sehr niedrig"-Start-Check leert den Tag also nie. Zwei Saetze mit grosser
-    /// Reserve (RIR 4): keine zweite Belastungsspitze, nur Durchblutung und Bewegung.
-    public static func spec(sequenceIndex: Int) -> DaySpec {
-        DaySpec(
+    /// Equipment ausfuehrbar, ein "sehr niedrig"-Start-Check leert den Tag also nie. Zwei Saetze mit grosser Reserve
+    /// (RIR 4): keine zweite Belastungsspitze, nur Durchblutung und Bewegung.
+    public static func spec(sequenceIndex: Int, variant: Int = 0, complaints: Bool = false) -> DaySpec {
+        func gentle(_ name: String, _ repsMin: Int, _ repsMax: Int) -> ExerciseSpec {
+            ExerciseSpec(name: name, sets: 2, repsMin: repsMin, repsMax: repsMax, restSeconds: 60, targetRir: 4)
+        }
+        let legs = [gentle("Bodyweight Squat", 15, 20)]
+            + (complaints ? [] : [gentle("Bodyweight Lunges", 10, 12)])
+            + [gentle("Glute Bridge", 15, 20)]
+        let upper = [gentle("Wall Push-Up", 12, 15), gentle("Scapula Push-Up", 10, 12), gentle("Reverse Crunch", 10, 12)]
+        return DaySpec(
             name: name, localizationKey: localizationKey, type: .custom, sequenceIndex: sequenceIndex,
-            exercises: [
-                ExerciseSpec(name: "Bodyweight Squat", sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60, targetRir: 4),
-                ExerciseSpec(name: "Bodyweight Lunges", sets: 2, repsMin: 10, repsMax: 12, restSeconds: 60, targetRir: 4),
-                ExerciseSpec(name: "Glute Bridge", sets: 2, repsMin: 15, repsMax: 20, restSeconds: 60, targetRir: 4)
-            ]
+            exercises: variant % 2 == 0 ? legs : upper
         )
     }
 

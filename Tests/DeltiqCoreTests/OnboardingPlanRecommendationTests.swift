@@ -788,6 +788,30 @@ final class OnboardingPlanRecommendationTests: XCTestCase {
         XCTAssertFalse(ActiveRecoveryDay.isRecoveryDay(sameKeyOtherType))
     }
 
+    /// Review GE1-10: die Erholungstage wechseln den Inhalt, nach gemeldeten Beschwerden ohne Ausfallschritte.
+    func testRecoveryDaysAlternateAndSkipLungesAfterComplaints() {
+        let selection = PlanGeneratorTypeSelection(
+            kind: .bodyweight, daysPerWeek: 3, sessionDurationMinutes: 45, experience: .beginner)
+        func recoveryDays(_ safety: SafetyStatus?) -> [[String]] {
+            PlanGenerator.generate(from: PlanGeneratorInput(
+                selections: [selection], equipmentPreferences: [.bodyweight], usesFixedWeekdays: false,
+                baselineSafetyStatus: safety, activeRecoveryDays: 4
+            )).days.map(\.spec).filter(ActiveRecoveryDay.isRecoveryDay).map { $0.exercises.map(\.name) }
+        }
+        let clear = recoveryDays(nil)
+        XCTAssertEqual(clear.count, 4)
+        XCTAssertEqual(Set(clear).count, 2, "\(clear)")
+        XCTAssertNotEqual(clear.first, clear.dropFirst().first, "\(clear)")
+        XCTAssertFalse(recoveryDays(.flagged).flatMap { $0 }.contains("Bodyweight Lunges"))
+        var noEquipment = UserEquipmentProfile()
+        noEquipment.confirmRemainingAsUnavailable()
+        for name in Set(clear.flatMap { $0 }) {
+            let entry = ExerciseLibraryData.byName[name]
+            XCTAssertEqual(entry?.difficultyLevel, .beginner, name)
+            XCTAssertEqual(entry?.equipmentRequirement?.evaluate(against: noEquipment).isSatisfied, true, name)
+        }
+    }
+
     // MARK: - Analyzer: Erholungstage
 
     func testAnalyzerFlagsRecoveryDayDefects() throws {

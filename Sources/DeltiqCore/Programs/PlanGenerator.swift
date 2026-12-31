@@ -195,7 +195,10 @@ public enum PlanGenerator {
             case .recovery:
                 // Die Stellen der Erholung haengen nur an den Anzahlen; ihr Inhalt nur an den gemeldeten Beschwerden.
                 return Result.GeneratedDay(
-                    spec: ActiveRecoveryDay.spec(sequenceIndex: position + 1), loadLevel: .easy, unitID: -(position + 1))
+                    spec: ActiveRecoveryDay.spec(
+                        sequenceIndex: position + 1, variant: slots[..<position].filter { $0 == .recovery }.count,
+                        complaints: input.baselineSafetyStatus == .flagged),
+                    loadLevel: .easy, unitID: -(position + 1))
             }
         }
 
