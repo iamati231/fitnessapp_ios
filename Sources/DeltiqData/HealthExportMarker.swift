@@ -53,8 +53,9 @@ public enum HealthExportMarker {
 
     /// Entfernt den Marker aller markierten Sessions und speichert.
     /// - Returns: Anzahl der zurueckgesetzten Sessions.
+    /// - Throws: den Speicherfehler; die Marker stehen dann wieder wie vorher.
     @discardableResult
-    public static func reset(in context: ModelContext) -> Int {
+    public static func reset(in context: ModelContext) throws -> Int {
         let sessions = markedSessions(in: context)
         guard !sessions.isEmpty else { return 0 }
         let previousValues = sessions.map(\.healthKitExportedAt)
@@ -64,15 +65,12 @@ public enum HealthExportMarker {
         do {
             try save(context)
         } catch {
-            // Ein fehlgeschlagenes Save meldete bisher die volle
-            // Anzahl als Erfolg (try?) UND liess die Marker in-memory auf nil
-            // stehen - der naechste Health-Abgleich haette sie faelschlich
-            // als "schon erledigt" angezeigt, bis ein Kaltstart das wieder
-            // zuruecksetzte. Jetzt: ehrlicher Fehlschlag (0) plus Rollback.
+            // Sonst stuenden die Marker im Speicher auf nil und der naechste,
+            // unabhaengige Save schriebe sie doch noch.
             for (session, previous) in zip(sessions, previousValues) {
                 session.healthKitExportedAt = previous
             }
-            return 0
+            throw error
         }
         return sessions.count
     }

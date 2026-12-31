@@ -67934,6 +67934,29 @@
         }
       }
     },
+    "settings.healthWrite.errorResetFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zurücksetzen ließ sich nicht speichern. Alles bleibt, wie es war."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reset could not be saved. Nothing has changed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıfırlama kaydedilemedi. Hiçbir şey değişmedi."
+          }
+        }
+      }
+    },
     "settings.healthWrite.errorStoreFallback": {
       "extractionState": "manual",
       "localizations": {

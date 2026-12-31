@@ -67,13 +67,13 @@ final class HealthExportMarkerTests: XCTestCase {
         XCTAssertEqual(HealthExportMarker.markedCount(in: context), 2)
     }
 
-    func testResetClearsTheMarkerAndReturnsTheCount() {
+    func testResetClearsTheMarkerAndReturnsTheCount() throws {
         let first = makeSession(offsetDays: 0, marked: true)
         let second = makeSession(offsetDays: 1, marked: true)
         let unmarked = makeSession(offsetDays: 2, marked: false)
         try? context.save()
 
-        XCTAssertEqual(HealthExportMarker.reset(in: context), 2)
+        XCTAssertEqual(try HealthExportMarker.reset(in: context), 2)
 
         XCTAssertNil(first.healthKitExportedAt)
         XCTAssertNil(second.healthKitExportedAt)
@@ -84,7 +84,7 @@ final class HealthExportMarkerTests: XCTestCase {
     /// Importierte Sessions, Ruhetage und nicht abgeschlossene Trainings behalten
     /// ihren Marker: der Export fasst sie nie an, ein Zuruecksetzen aendert dort
     /// nichts.
-    func testResetLeavesImportedRestDayAndIncompleteSessionsAlone() {
+    func testResetLeavesImportedRestDayAndIncompleteSessionsAlone() throws {
         let imported = makeSession(offsetDays: 0, importSource: "Strava", marked: true)
         let withUUID = makeSession(offsetDays: 1, sampleUUID: "XYZ", marked: true)
         let rest = makeSession(offsetDays: 2, restDay: true, marked: true)
@@ -92,7 +92,7 @@ final class HealthExportMarkerTests: XCTestCase {
         let native = makeSession(offsetDays: 4, marked: true)
         try? context.save()
 
-        XCTAssertEqual(HealthExportMarker.reset(in: context), 1)
+        XCTAssertEqual(try HealthExportMarker.reset(in: context), 1)
 
         XCTAssertNil(native.healthKitExportedAt)
         XCTAssertEqual(imported.healthKitExportedAt, stamp)
@@ -101,17 +101,17 @@ final class HealthExportMarkerTests: XCTestCase {
         XCTAssertEqual(open.healthKitExportedAt, stamp)
     }
 
-    func testResetWithNothingMarkedIsANoOp() {
+    func testResetWithNothingMarkedIsANoOp() throws {
         makeSession(marked: false)
         try? context.save()
 
-        XCTAssertEqual(HealthExportMarker.reset(in: context), 0)
+        XCTAssertEqual(try HealthExportMarker.reset(in: context), 0)
         XCTAssertEqual(HealthExportMarker.markedCount(in: context), 0)
     }
 
-    func testEmptyStoreHasNothingMarked() {
+    func testEmptyStoreHasNothingMarked() throws {
         XCTAssertEqual(HealthExportMarker.markedCount(in: context), 0)
-        XCTAssertEqual(HealthExportMarker.reset(in: context), 0)
+        XCTAssertEqual(try HealthExportMarker.reset(in: context), 0)
     }
 
     // MARK: - Audit-Fix: Save-Fehlschlag darf nie als Erfolg gemeldet werden
@@ -123,18 +123,17 @@ final class HealthExportMarkerTests: XCTestCase {
         super.tearDown()
     }
 
-    func testResetRollsBackAndReturnsZeroWhenSaveFails() {
+    func testResetRollsBackAndThrowsWhenSaveFails() throws {
         let session = makeSession(marked: true)
         try? context.save()
 
         HealthExportMarker.saveOverrideForTesting = { _ in throw TestSaveError() }
-        let resetCount = HealthExportMarker.reset(in: context)
 
-        XCTAssertEqual(resetCount, 0)
+        XCTAssertThrowsError(try HealthExportMarker.reset(in: context))
         XCTAssertEqual(session.healthKitExportedAt, stamp, "darf bei fehlgeschlagenem Save nicht in-memory auf nil haengen bleiben")
 
         HealthExportMarker.saveOverrideForTesting = nil
-        XCTAssertEqual(HealthExportMarker.reset(in: context), 1)
+        XCTAssertEqual(try HealthExportMarker.reset(in: context), 1)
         XCTAssertNil(session.healthKitExportedAt)
     }
 }
