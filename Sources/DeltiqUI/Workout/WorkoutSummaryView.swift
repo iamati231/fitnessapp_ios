@@ -110,6 +110,13 @@ public struct WorkoutSummaryView: View {
         isReadOnly && isEditingHistory
     }
 
+    /// Spoken name of the pencil/checkmark in the header (Review UI2-13).
+    private var editToggleLabel: String {
+        isEditingHistory
+            ? String(localized: "common.done", bundle: .module)
+            : String(localized: "common.edit", bundle: .module)
+    }
+
     /// Gleiche Loeschungs-Race wie PlanEditorView/DayEditorView
     /// - zusaetzlich zum vorhandenen `isDeleted`-Flag (das nur
     /// die In-View-Delete-Aktion dieses Screens selbst abdeckt, siehe
@@ -149,9 +156,7 @@ public struct WorkoutSummaryView: View {
                     DeltiqHeaderAction(
                         systemImage: isEditingHistory ? "checkmark" : "pencil",
                         isHighlighted: isEditingHistory,
-                        accessibilityLabel: isEditingHistory
-                            ? String(localized: "common.done", bundle: .module)
-                            : String(localized: "common.edit", bundle: .module)
+                        accessibilityLabel: editToggleLabel
                     ) {
                         if isEditingHistory {
                             sweepEmptyPlaceholderLogs()
