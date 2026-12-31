@@ -730,9 +730,9 @@ public enum PlanGeneratorInstantiator {
         // `ExerciseLog` hat zwar Snapshot-Felder (`exerciseNameSnapshot` u.a.,
         // siehe dortige Typ-Doku), die Name/Cardio/TimeBased-Identitaet auch
         // nach einem Exercise-Delete korrekt wiederherstellen — ABER
-        // `ExerciseLog.cnsFatigueScore`/`.localMuscleDamageScore` fallen auf
-        // `0.0` zurueck, sobald `exercise == nil` ist (`guard let exercise
-        // else { return 0.0 }`, verifiziert durch Lesen). Ein Tag, der auch
+        // `ExerciseLog.localMuscleDamageScore` faellt auf `0.0` zurueck, sobald
+        // `exercise == nil` ist, und `.cnsFatigueScore` nur noch auf eine
+        // Schaetzung aus Katalog bzw. Standardfaktor. Ein Tag, der auch
         // nur EINMAL trainiert wurde (abgeschlossen ODER laufend), verliert
         // durch "neu rechnen" also echte Auswertungs-Faehigkeit (Recovery-/
         // Fatigue-Scoring), nicht nur eine Code-Ebene-Zeile. Bis es eine

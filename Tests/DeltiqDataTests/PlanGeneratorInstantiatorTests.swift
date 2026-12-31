@@ -503,8 +503,8 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
     /// ABGESCHLOSSENE Session "neu rechnen" nicht blockieren und bewies nur
     /// "der ExerciseLog wird nicht geloescht" — das ist KEIN Nachweis
     /// unveraenderter Historie, siehe `testExerciseLogDegradesScoringButKeepsIdentityOnceOrphaned`
-    /// unten: `cnsFatigueScore`/`localMuscleDamageScore` fallen auf 0.0
-    /// zurueck, sobald `exercise == nil` ist. Konservativ bis zur Inhalts-/
+    /// unten: `localMuscleDamageScore` faellt auf 0.0 zurueck (die CNS-Last
+    /// auf eine Schaetzung), sobald `exercise == nil` ist. Konservativ bis zur Inhalts-/
     /// Versionsabsicherung: JEDE Session (auch abgeschlossen) blockiert jetzt
     /// — der Tag bleibt komplett unangetastet, die Log-Referenz bleibt
     /// vollstaendig intakt (nicht nur "ueberlebt orphan").
@@ -533,9 +533,9 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
     /// statt nur zu pruefen, ob der `ExerciseLog` die Loeschung ueberlebt:
     /// Name/Cardio/TimeBased-Identitaet ueberleben einen Exercise-Delete
     /// ueber die Snapshot-Felder (`resolvedExerciseName` etc., siehe
-    /// `ExerciseLog`-Typ-Doku) — aber `cnsFatigueScore`/
-    /// `localMuscleDamageScore` (reine `Auswertung`, keine reinen
-    /// Snapshot-Werte) fallen auf `0.0` zurueck. "Der Log existiert noch"
+    /// `ExerciseLog`-Typ-Doku) — aber `localMuscleDamageScore` (reine
+    /// `Auswertung`, kein Snapshot-Wert) faellt auf `0.0` zurueck und
+    /// `cnsFatigueScore` nur noch auf eine Schaetzung. "Der Log existiert noch"
     /// ist deshalb ausdruecklich KEIN Beweis fuer unveraenderte Historie.
     func testExerciseLogDegradesScoringButKeepsIdentityOnceOrphaned() throws {
         let plan = try XCTUnwrap(buildPlan(from: input([selection(.barbell, days: 1)])))
@@ -557,7 +557,9 @@ final class PlanGeneratorInstantiatorTests: XCTestCase {
         log.exercise = nil
 
         XCTAssertEqual(log.resolvedExerciseName, nameBefore, "Identitaet bleibt ueber den Snapshot erhalten")
-        XCTAssertEqual(log.cnsFatigueScore, 0.0, "Auswertung degradiert MESSBAR, sobald die Live-Referenz fehlt - genau der Befund, der Punkt 2 rechtfertigt")
+        XCTAssertEqual(log.localMuscleDamageScore, 0.0, "Auswertung degradiert MESSBAR, sobald die Live-Referenz fehlt - genau der Befund, der Punkt 2 rechtfertigt")
+        // Review GE2-14: die CNS-Last faellt nicht mehr auf 0, sonst saenke die Last vergangener Wochen nachtraeglich.
+        XCTAssertGreaterThan(log.cnsFatigueScore, 0)
     }
 
     // MARK: - Task #197: Commit-/Speicherfehler-Behandlung

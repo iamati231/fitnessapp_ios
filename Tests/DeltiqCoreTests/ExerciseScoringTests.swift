@@ -196,4 +196,11 @@ final class ExerciseScoringTests: XCTestCase {
             "Recovery-Bucket-Grenze sitzt exakt bei 300, nicht 299.99"
         )
     }
+
+    // MARK: - Review GE2-14
+
+    func testADeletedExerciseKeepsItsCatalogFactor() {
+        XCTAssertEqual(ExerciseScoring.cnsDemandFactor(ofDeletedExercise: "Conventional Deadlift"), 0.95)
+        XCTAssertEqual(ExerciseScoring.cnsDemandFactor(ofDeletedExercise: "Meine eigene Uebung"), 0.25)
+    }
 }

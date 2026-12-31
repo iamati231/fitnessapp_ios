@@ -47,6 +47,13 @@ public enum ExerciseScoring {
         1.0 + Double(reps) * 0.02
     }
 
+    /// Review GE2-14: CNS-Faktor eines Satzes, dessen Uebung geloescht wurde - aus dem Katalog nach dem gemerkten Namen,
+    /// sonst der Standardfaktor einer Uebung. Mit 0 saenke die Last vergangener Wochen nachtraeglich und koennte einen
+    /// Anstieg vortaeuschen, den es nicht gab.
+    public static func cnsDemandFactor(ofDeletedExercise name: String) -> Double {
+        ExerciseLibraryData.byName[name]?.cnsDemandFactor ?? 0.25
+    }
+
     // MARK: - Set-Level-Scores
 
     private static let baseSetLoad: Double = 10.0
