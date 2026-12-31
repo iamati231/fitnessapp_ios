@@ -167,6 +167,59 @@ final class OnlineFoodSearchClientTests: XCTestCase {
         }
     }
 
+    // MARK: Review AN1-15 — numbers as text, one broken hit, 429
+
+    func test_search_withNumbersAsText_readsThem() async throws {
+        let json = """
+        {"hits":[{"code":"1","product_name":"Text Numbers","nutriments":{"energy-kcal_100g":"539",
+        "proteins_100g":" 6.3","carbohydrates_100g":"n/a","fat_100g":30.9}}],"page_count":"1"}
+        """
+        stub(status: 200, body: Data(json.utf8))
+
+        let result = try await makeClient().search(query: "x", locale: Locale(identifier: "de_DE"), page: 1)
+
+        let candidate = try XCTUnwrap(result.candidates.first)
+        XCTAssertEqual(candidate.kcalPer100g, 539)
+        XCTAssertEqual(candidate.proteinPer100g, 6.3)
+        XCTAssertNil(candidate.carbsPer100g, "unlesbar ist unbekannt, nicht 0")
+        XCTAssertEqual(candidate.fatPer100g, 30.9)
+        XCTAssertFalse(result.hasMore)
+    }
+
+    func test_search_withOneUnreadableHit_keepsTheOthers() async throws {
+        let json = """
+        {"hits":[{"code":"1","product_name":42},{"code":"2","product_name":"Good","nutriments":[]},
+        {"code":"3","product_name":"Also Good","nutriments":{"energy-kcal_100g":100}}]}
+        """
+        stub(status: 200, body: Data(json.utf8))
+
+        let result = try await makeClient().search(query: "x", locale: Locale(identifier: "de_DE"), page: 1)
+
+        XCTAssertEqual(result.candidates.map(\.name), ["Good", "Also Good"])
+    }
+
+    func test_search_withOnlyUnreadableHits_throwsInvalidResponse() async throws {
+        stub(status: 200, body: Data(#"{"hits":[{"product_name":42}]}"#.utf8))
+
+        do {
+            _ = try await makeClient().search(query: "x", locale: Locale(identifier: "de_DE"), page: 1)
+            XCTFail("expected invalidResponse")
+        } catch let error as OnlineFoodSearchError {
+            XCTAssertEqual(error, .invalidResponse)
+        }
+    }
+
+    func test_search_withHTTP429_throwsRateLimited() async throws {
+        stub(status: 429, body: Data())
+
+        do {
+            _ = try await makeClient().search(query: "x", locale: Locale(identifier: "de_DE"), page: 1)
+            XCTFail("expected rateLimited")
+        } catch let error as OnlineFoodSearchError {
+            XCTAssertEqual(error, .rateLimited)
+        }
+    }
+
     // MARK: HTTP 503 -> rateLimited
 
     func test_search_withHTTP503_throwsRateLimited() async throws {
