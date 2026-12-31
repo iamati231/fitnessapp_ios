@@ -235,6 +235,7 @@ public struct PlanBuilderView: View {
         if let preseededExperience {
             _experience = State(initialValue: preseededExperience)
         }
+        _hasAppliedExperienceDefault = State(initialValue: preseededExperience != nil || initialInput != nil)
     }
 
     enum BuilderStep: Int, CaseIterable {
@@ -338,6 +339,7 @@ public struct PlanBuilderView: View {
     @State private var totalDaysPerWeek = 3
     @State private var sessionDurationMinutes = 45
     @State private var experience: DifficultyLevel = .intermediate
+    @State private var hasAppliedExperienceDefault: Bool
     @State private var showEquipmentOverrideOptions = false
 
     // Schritt 2
@@ -670,6 +672,7 @@ public struct PlanBuilderView: View {
         // `.onAppear` aus.
         .onAppear {
             applyEquipmentDefaultIfNeeded()
+            applyExperienceDefaultIfNeeded()
         }
     }
 
@@ -686,6 +689,13 @@ public struct PlanBuilderView: View {
         else { return }
         equipmentPreferences = defaults
         hasAppliedEquipmentDefault = true
+    }
+
+    /// Ohne Vorgabe (Einstieg ueber "+") zaehlt die gespeicherte Erfahrung, nicht "Fortgeschritten" (Review PL1-14).
+    private func applyExperienceDefaultIfNeeded() {
+        guard !hasAppliedExperienceDefault, let track = profiles.first?.experienceTrack else { return }
+        experience = track.asExperienceLevel.asDifficultyLevel
+        hasAppliedExperienceDefault = true
     }
 
     @ViewBuilder
