@@ -300,8 +300,14 @@ public struct AddMealView: View {
             .sheet(isPresented: $showingDataConnectionsSettings) {
                 SettingsDataConnectionsView()
             }
-            .onChange(of: searchText) { _, _ in
+            .onChange(of: searchText) { _, text in
                 localResultsDisplayLimit = Self.localResultsPageSize
+                // Review AN1-19: die Online-Treffer gehoeren zum gesuchten Begriff, nicht zum neuen Text.
+                if onlineSearchOrigin == .manual,
+                   text.trimmingCharacters(in: .whitespacesAndNewlines) != onlineSearch.lastQuery {
+                    onlineSearch.reset()
+                    onlineSearchOrigin = nil
+                }
             }
             .onChange(of: selectedCategory) { _, _ in
                 localResultsDisplayLimit = Self.localResultsPageSize

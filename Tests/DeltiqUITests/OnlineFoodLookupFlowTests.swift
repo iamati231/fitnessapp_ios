@@ -691,6 +691,29 @@ final class OnlineFoodSearchControllerPaginationTests: XCTestCase {
         }
     }
 
+    /// Review AN1-19: the search text changed while the request was still running.
+    private final class ResetDuringSearchSearcher: OnlineFoodSearching, @unchecked Sendable {
+        var duringSearch: (@MainActor () -> Void)?
+
+        func search(query: String, locale: Locale, page: Int) async throws -> OnlineFoodSearchPage {
+            await duringSearch?()
+            return OnlineFoodSearchPage(candidates: [OnlineFoodSearchControllerPaginationTests.candidateA], page: 1, hasMore: true)
+        }
+    }
+
+    func testResetDuringASearchDiscardsTheLateResult() async {
+        let searcher = ResetDuringSearchSearcher()
+        let controller = OnlineFoodSearchController(searcher: searcher)
+        searcher.duringSearch = { controller.reset() }
+
+        await controller.search(query: "joghurt", locale: Locale(identifier: "de_DE")) { _ in "" }
+
+        XCTAssertTrue(controller.candidates.isEmpty)
+        XCTAssertFalse(controller.hasMoreResults)
+        XCTAssertFalse(controller.isSearching)
+        XCTAssertEqual(controller.lastQuery, "")
+    }
+
     // Pagination test: starting a NEW search on the SAME controller resets
     // its previous page/hasMore state, never carries it into the new search.
     func testNewSearchOnSameControllerResetsPaginationState() async {
