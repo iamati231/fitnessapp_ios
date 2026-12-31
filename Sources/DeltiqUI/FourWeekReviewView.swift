@@ -35,6 +35,7 @@ public struct FourWeekReviewView: View {
     @State private var comebackAssessment: AbsenceDeload.Assessment?
     @State private var showingDeloadConfirm = false
     @State private var showsNothingToReduce = false
+    @State private var saveErrorMessage: String?
 
     /// P9 (Mehrplan-Bedienablauf): expliziter Plan, falls dieser Screen über
     /// `FourWeekReviewEntryView`s Planauswahl erreicht wurde. `nil` behält
@@ -42,14 +43,16 @@ public struct FourWeekReviewView: View {
     /// `FourWeekReviewAssembler`s "erster aktiver Plan nach Name"-
     /// Vereinfachung zurück (unverändertes Verhalten für den
     /// Ein-Plan-Fall, der bei weitem häufigste Fall).
-    private let explicitPlan: TrainingPlan?
+    /// Review UI1-32: nur die ID - der Plan kann geloescht werden, waehrend diese Seite im Stapel liegt.
+    private let explicitPlanID: PersistentIdentifier?
+    @State private var explicitPlanName: String?
 
     /// Der Plan, dessen Fälligkeit/Abschluss dieser Screen anzeigt und
-    /// speichert — bei explizitem `explicitPlan` exakt dieser, sonst
+    /// speichert — bei expliziter Auswahl exakt dieser, sonst
     /// derselbe, den `FourWeekReviewAssembler` für den Review-INHALT
     /// bewertet (`primaryPlanForReview`) — nie eine zweite, abweichende
     /// Auswahl.
-    @State private var reviewedPlan: TrainingPlan?
+    @State private var reviewedPlanID: PersistentIdentifier?
     @State private var dueState: FourWeekReviewDueCalculator.State?
     /// P8 Stufe 3: Beginn des AKTUELL offenen Blocks, zum Ladezeitpunkt
     /// ermittelt — wird beim Abschluss unverändert zurückgereicht
@@ -68,7 +71,7 @@ public struct FourWeekReviewView: View {
     @State private var actionTakenThisSession = false
 
     public init(plan: TrainingPlan? = nil) {
-        self.explicitPlan = plan
+        self.explicitPlanID = plan?.persistentModelID
     }
 
     public var body: some View {
@@ -121,17 +124,30 @@ public struct FourWeekReviewView: View {
         } message: {
             Text("deload.nothing.message", bundle: .module)
         }
+        .overlay(alignment: .bottom) {
+            timedWorkoutSaveErrorOverlay(saveErrorMessage)
+        }
     }
 
     // MARK: - Laden (kein @Query, siehe Typ-Dokumentation)
 
     private func reload() {
+        let explicitPlan = explicitPlanID.flatMap { fetchPlan($0) }
+        if explicitPlanID != nil && explicitPlan == nil {
+            dismiss()
+            return
+        }
         review = FourWeekReviewAssembler.assemble(in: modelContext, for: explicitPlan)
         let plan = explicitPlan ?? FourWeekReviewAssembler.primaryPlanForReview(in: modelContext)
-        reviewedPlan = plan
+        reviewedPlanID = plan?.persistentModelID
+        explicitPlanName = explicitPlan?.displayName
         dueState = plan.map { FourWeekReviewDueStatus.state(for: $0, in: modelContext) }
         currentBlockStart = plan.flatMap { FourWeekReviewDueStatus.currentBlockStart(for: $0) }
         blockHistory = plan.map { FourWeekReviewDueStatus.history(for: $0) } ?? []
+    }
+
+    private func fetchPlan(_ id: PersistentIdentifier) -> TrainingPlan? {
+        (try? modelContext.fetch(FetchDescriptor<TrainingPlan>()))?.first { $0.persistentModelID == id }
     }
 
     // MARK: - P7.3/P8 Stufe 3: Fälligkeit/Abschluss
@@ -154,7 +170,7 @@ public struct FourWeekReviewView: View {
     /// Doppeltippen liegt jetzt in `completeCurrentBlock` selbst
     /// (`expectedBlockStart`), nicht mehr im Ausblenden dieses Buttons.
     private var completeAction: DeltiqHeaderAction? {
-        guard reviewedPlan != nil, blockHasStarted else { return nil }
+        guard reviewedPlanID != nil, blockHasStarted else { return nil }
         return DeltiqHeaderAction(
             systemImage: "checkmark",
             accessibilityLabel: loc("fourWeekReview.complete.action")
@@ -196,8 +212,8 @@ public struct FourWeekReviewView: View {
     /// Verwechslungsgefahr besteht.
     private var contextItems: [DeltiqContextItem] {
         var items: [DeltiqContextItem] = []
-        if let explicitPlan {
-            items.append(DeltiqContextItem(explicitPlan.displayName.uppercased(), style: .accent))
+        if let explicitPlanName {
+            items.append(DeltiqContextItem(explicitPlanName.uppercased(), style: .accent))
         }
         if let dueBadgeText {
             items.append(DeltiqContextItem(dueBadgeText, style: .neutral))
@@ -214,15 +230,24 @@ public struct FourWeekReviewView: View {
     /// Block ist damit sofort sichtbar fällig/nicht-fällig, kein separater
     /// Schritt nötig.
     private func completeReview() {
-        guard let reviewedPlan, let review else { return }
-        FourWeekReviewDueStatus.completeCurrentBlock(
+        guard let reviewedPlanID, let review else { return }
+        guard let reviewedPlan = fetchPlan(reviewedPlanID) else {
+            dismiss()
+            return
+        }
+        let completed = FourWeekReviewDueStatus.completeCurrentBlock(
             for: reviewedPlan,
             expectedBlockStart: currentBlockStart,
             decision: actionTakenThisSession ? .actionTaken : .keptAsIs,
             shownReview: review,
             in: modelContext
         )
-        actionTakenThisSession = false
+        // Review UI1-22: nach einem Fehlschlag bleibt der Block offen und die angewendete Aktion gemerkt.
+        if completed {
+            actionTakenThisSession = false
+        } else {
+            showTimedWorkoutSaveErrorToast($saveErrorMessage)
+        }
         reload()
     }
 
@@ -415,7 +440,14 @@ public struct FourWeekReviewView: View {
     // MARK: - Aktionen (jeweils eigene, bewusste Bestätigung)
 
     private func applyDeload() {
-        guard let adjusted = try? DeloadManager.startDeload(in: modelContext) else { return }
+        let adjusted: Int
+        do {
+            adjusted = try DeloadManager.startDeload(in: modelContext)
+        } catch {
+            // Review UI1-21: nicht stumm verschlucken.
+            showTimedWorkoutSaveErrorToast($saveErrorMessage)
+            return
+        }
         guard adjusted > 0 else {
             showsNothingToReduce = true
             return
