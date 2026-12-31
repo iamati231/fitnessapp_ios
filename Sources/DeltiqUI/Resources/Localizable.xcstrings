@@ -48887,6 +48887,29 @@
         }
       }
     },
+    "picker.plan.baselineConflict.removed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ removed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kaldırıldı"
+          }
+        }
+      }
+    },
     "picker.plan.baselineConflict.titleCritical": {
       "extractionState": "manual",
       "localizations": {
