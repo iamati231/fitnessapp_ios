@@ -23,6 +23,11 @@ public struct WorkoutSummaryView: View {
 
     @Query private var userProfiles: [UserBodyProfile]
 
+    /// The unit set in the settings; weights are stored in kg (Review TR3-09).
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
+
+    private var weightUnit: WeightUnit { WeightUnit(rawSetting: weightUnitRaw) }
+
     /// PR #309-Review: ersetzt `owningPlanEquipmentProfile`
     /// (eingefrorener `generatorInput`-Snapshot des Besitzer-Plans). Das
     /// aktuelle Equipment-Profil ist user-, nicht planbezogen — die Plan-
@@ -1386,7 +1391,8 @@ public struct WorkoutSummaryView: View {
             return HeroStat(value: "\(session.durationMinutes)",
                             unit: String(localized: "summary.hero.unit.minutes", bundle: .module))
         case .mixed, .pureStrength:
-            return HeroStat(value: formattedVolume, unit: String(localized: "summary.hero.unit.volumeKg", bundle: .module))
+            let unit = String(format: String(localized: "summary.hero.unit.volume", bundle: .module), weightUnit.weightLabel)
+            return HeroStat(value: formattedVolume, unit: unit)
         }
     }
 
@@ -1914,6 +1920,7 @@ public struct WorkoutSummaryView: View {
         return raw
             .replacingOccurrences(of: "%1$lld", with: "\(setsCount)")
             .replacingOccurrences(of: "%2$@",   with: volume)
+            .replacingOccurrences(of: "%3$@",   with: weightUnit.weightLabel)
     }
 
     private var finishSection: some View {
@@ -1985,7 +1992,7 @@ public struct WorkoutSummaryView: View {
     }
 
     private var formattedVolume: String {
-        session.totalVolumeKg.truncated(to: 0).formattedTwoDecimals
+        weightUnit.fromKgForDisplay(session.totalVolumeKg).truncated(to: 0).formattedTwoDecimals
     }
 
     private var statDivider: some View {
@@ -2008,7 +2015,7 @@ public struct WorkoutSummaryView: View {
                                               weightKg: $0.weight,
                                               reps: $0.reps,
                                               date: $0.date) }
-        return WorkoutAnalytics.totalVolume(in: attempts)
+        return weightUnit.fromKgForDisplay(WorkoutAnalytics.totalVolume(in: attempts))
             .truncated(to: 0)
             .formattedTwoDecimals
     }
@@ -2027,7 +2034,8 @@ public struct WorkoutSummaryView: View {
         if log.resolvedIsTimeBased {
             return "\(log.reps) \(secUnit)"
         }
-        return "\(log.weight.formattedWholeOrTwoDecimals) kg × \(log.reps)"
+        let weight = weightUnit.fromKgForDisplay(log.weight).formattedWholeOrTwoDecimals
+        return "\(weight) \(weightUnit.weightLabel) × \(log.reps)"
     }
 
     // MARK: Delete + re-index
@@ -2111,6 +2119,7 @@ extension View {
 @available(iOS 17.0, macOS 14.0, *)
 private struct PRBadge: View {
     let record: PersonalRecord
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     var body: some View {
         HStack(spacing: 12) {
@@ -2189,7 +2198,6 @@ private struct PRBadge: View {
     ///   - maxHoldSeconds: "Y Sek → Y Sek (vorher V Sek)"
     private var detailLine: String {
         let prev = String(localized: "pr.previousShort", bundle: .module)
-        let volSfx = String(localized: "pr.volumeSuffix", bundle: .module)
         let secUnit = String(localized: "unit.seconds.short", bundle: .module)
         let repUnit = String(localized: "unit.reps.short", bundle: .module)
         let roundsUnit = String(localized: "unit.rounds.short", bundle: .module)
@@ -2203,20 +2211,15 @@ private struct PRBadge: View {
             return "\(record.reps) \(secUnit) (\(prev) \(prevSec) \(secUnit))"
 
         case .estimated1RM, .heaviestWeight, .bestSet:
-            let weightStr = record.weightKg.formattedWholeOrTwoDecimals
-            let prevStr: String = {
-                switch record.kind {
-                case .bestSet:        return "\(record.previousValue.formattedWholeOrTwoDecimals) \(volSfx)"
-                default:              return "\(record.previousValue.formattedWholeOrTwoDecimals) kg"
-                }
-            }()
-            let nowStr: String = {
-                switch record.kind {
-                case .bestSet:        return "\(record.newValue.formattedWholeOrTwoDecimals) \(volSfx)"
-                default:              return "\(record.newValue.formattedWholeOrTwoDecimals) kg"
-                }
-            }()
-            return "\(weightStr) kg × \(record.reps) → \(nowStr) (\(prev) \(prevStr))"
+            let unit = WeightUnit(rawSetting: weightUnitRaw)
+            let label = unit.weightLabel
+            let suffix = record.kind == .bestSet
+                ? "\(label)-\(String(localized: "pr.volume", bundle: .module))"
+                : label
+            let weight = unit.fromKgForDisplay(record.weightKg).formattedWholeOrTwoDecimals
+            let now = unit.fromKgForDisplay(record.newValue).formattedWholeOrTwoDecimals
+            let before = unit.fromKgForDisplay(record.previousValue).formattedWholeOrTwoDecimals
+            return "\(weight) \(label) × \(record.reps) → \(now) \(suffix) (\(prev) \(before) \(suffix))"
 
         case .longestDistance:
             return "\(record.newValue.formattedWholeOrTwoDecimals) km (\(prev) \(record.previousValue.formattedWholeOrTwoDecimals) km)"
@@ -2314,6 +2317,7 @@ private struct AchievementBadge: View {
 @available(iOS 17.0, macOS 14.0, *)
 private struct ProgressionBadge: View {
     let outcome: ProgressionApplicator.ProgressionOutcome
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
 
     var body: some View {
         HStack(spacing: 12) {
@@ -2364,8 +2368,9 @@ private struct ProgressionBadge: View {
             // raus.
             return deltaString
         }
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
         return String(format: String(localized: "progression.detail.newTargetFormat", bundle: .module),
-                      newWeight.formattedWholeOrTwoDecimals)
+                      unit.fromKgForDisplay(newWeight).formattedWholeOrTwoDecimals, unit.weightLabel)
     }
 
     private var deltaPill: some View {
@@ -2378,7 +2383,8 @@ private struct ProgressionBadge: View {
     private var deltaString: String {
         let delta = outcome.action.weightDelta
         let sign = delta > 0 ? "+" : (delta < 0 ? "−" : "")
-        return "\(sign)\(abs(delta).formattedWholeOrTwoDecimals) kg"
+        let unit = WeightUnit(rawSetting: weightUnitRaw)
+        return "\(sign)\(unit.fromKgForDisplay(abs(delta)).formattedWholeOrTwoDecimals) \(unit.weightLabel)"
     }
 }
 
@@ -2448,6 +2454,9 @@ private struct SetSummaryRow: View {
     /// `rowText` duerfen `log` NICHT lesen, siehe `SetSummaryRowContent`-Doc.
     let content: SetSummaryRowContent
     let isEditable: Bool
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
+
+    private var weightUnit: WeightUnit { WeightUnit(rawSetting: weightUnitRaw) }
 
     var body: some View {
         if isEditable {
@@ -2591,15 +2600,24 @@ private struct SetSummaryRow: View {
         }
     }
 
+    /// Typed in the unit of the settings, stored in kg like in the running workout (Review TR3-09).
+    private var weightInput: Binding<Double> {
+        Binding(
+            get: { weightUnit.fromKgForInput(log.weight) },
+            set: { log.weight = weightUnit.toKgFromInput($0, keeping: log.weight) }
+        )
+    }
+
     private var weightField: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            TextField(String(localized: "unit.kg.lower", bundle: .module), value: $log.weight, format: .number)
+        let unitText = String(localized: weightUnit == .lbs ? "unit.lbs.lower" : "unit.kg.lower", bundle: .module)
+        return VStack(alignment: .leading, spacing: 2) {
+            TextField(unitText, value: weightInput, format: .number)
                 .frame(width: 56)
                 .multilineTextAlignment(.leading)
                 .font(.system(size: 18, weight: .semibold))
                 .fitnessNumberStyle()
                 .decimalKeyboard()
-            Text(String(localized: "unit.kg.lower", bundle: .module)).font(.system(size: 11)).foregroundStyle(Color.Deltiq.textSecondary)
+            Text(unitText).font(.system(size: 11)).foregroundStyle(Color.Deltiq.textSecondary)
         }
     }
 
@@ -2652,7 +2670,8 @@ private struct SetSummaryRow: View {
             let secUnit = String(localized: "unit.seconds.short", bundle: .module)
             return "\(content.reps) \(secUnit) (RIR \(content.rir.formattedRIR))"
         }
-        return "\(content.weight.formattedWholeOrTwoDecimals) kg × \(content.reps) (RIR \(content.rir.formattedRIR))"
+        let weight = weightUnit.fromKgForDisplay(content.weight).formattedWholeOrTwoDecimals
+        return "\(weight) \(weightUnit.weightLabel) × \(content.reps) (RIR \(content.rir.formattedRIR))"
     }
 }
 

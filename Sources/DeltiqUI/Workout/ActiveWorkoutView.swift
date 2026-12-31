@@ -47,6 +47,9 @@ public struct ActiveWorkoutView: View {
     /// PR-Detection selbst (Trophy-Room) bleibt unangetastet.
     @AppStorage("pref_pr_celebrations") private var prCelebrationsEnabled: Bool = true
 
+    /// Unit of the weights in the record notification (Review TR3-09).
+    @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
+
     /// Globaler Opt-out fuer Warmup-/Cooldown-Uebungen. Wenn `false`,
     /// werden alle Uebungen mit `role == .warmup` oder `.cooldown` in der
     /// Active-Workout-Ansicht versteckt — der Paginator springt direkt zur
@@ -1268,7 +1271,8 @@ public struct ActiveWorkoutView: View {
         restTimerEnd = nil
         cancelRestTimerNotification()
         let celebration = prCelebrationsEnabled
-            ? PRCelebration.make(from: detectedPRs, tone: profiles.first?.coachingTone ?? .analytical)
+            ? PRCelebration.make(from: detectedPRs, tone: profiles.first?.coachingTone ?? .analytical,
+                                 unit: WeightUnit(rawSetting: weightUnitRaw), texts: .localized)
             : nil
         if let celebration {
             restTimerActivity.endRestTimerWithPR(prMessage: celebration.activityLine)

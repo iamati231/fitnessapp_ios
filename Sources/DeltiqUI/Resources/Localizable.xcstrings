@@ -58041,6 +58041,305 @@
         }
       }
     },
+    "pr.volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vol"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vol"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hac"
+          }
+        }
+      }
+    },
+    "pr.celebration.estimated": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geschätzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "estimated"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tahmini"
+          }
+        }
+      }
+    },
+    "pr.celebration.moreOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 weiterer Rekord"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 more record"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 rekor daha"
+          }
+        }
+      }
+    },
+    "pr.celebration.moreOther": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld weitere Rekorde"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld more records"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld rekor daha"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.estimated1RM": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer 1RM-Rekord!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New 1RM record!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni 1RM rekoru!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.heaviestWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Maximalgewicht!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New max weight!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni maksimum ağırlık!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.bestSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Bestsatz!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New best set!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni en iyi set!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.maxReps": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Reps-Rekord!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New rep record!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni tekrar rekoru!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.maxHoldSeconds": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Bestzeit!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New best hold!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni en iyi süre!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.longestDistance": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Längste Distanz!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest distance!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En uzun mesafe!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.fastestPace": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Best-Pace!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New best pace!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni en iyi tempo!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.mostRounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Bestrunde!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New round record!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni tur rekoru!"
+          }
+        }
+      }
+    },
+    "pr.celebration.title.fastestTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue WOD-Bestzeit!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New WOD best time!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni WOD süre rekoru!"
+          }
+        }
+      }
+    },
     "prHistory.allRecords": {
       "extractionState": "manual",
       "localizations": {
@@ -61891,19 +62190,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neues Ziel: %@ kg"
+            "value": "Neues Ziel: %1$@ %2$@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New target: %@ kg"
+            "value": "New target: %1$@ %2$@"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni hedef: %@ kg"
+            "value": "Yeni hedef: %1$@ %2$@"
           }
         }
       }
@@ -72286,19 +72585,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld Satz • %2$@ kg Volumen"
+            "value": "%1$lld Satz • %2$@ %3$@ Volumen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld set • %2$@ kg volume"
+            "value": "%1$lld set • %2$@ %3$@ volume"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld set • %2$@ kg hacim"
+            "value": "%1$lld set • %2$@ %3$@ hacim"
           }
         }
       }
@@ -72309,19 +72608,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld Sätze • %2$@ kg Volumen"
+            "value": "%1$lld Sätze • %2$@ %3$@ Volumen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld sets • %2$@ kg volume"
+            "value": "%1$lld sets • %2$@ %3$@ volume"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld set • %2$@ kg hacim"
+            "value": "%1$lld set • %2$@ %3$@ hacim"
           }
         }
       }
@@ -72625,25 +72924,25 @@
         }
       }
     },
-    "summary.hero.unit.volumeKg": {
+    "summary.hero.unit.volume": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg Volumen"
+            "value": "%@ Volumen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg volume"
+            "value": "%@ volume"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kg hacim"
+            "value": "%@ hacim"
           }
         }
       }

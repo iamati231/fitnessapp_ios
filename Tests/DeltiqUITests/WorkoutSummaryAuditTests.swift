@@ -30,6 +30,20 @@ final class WorkoutSummaryAuditTests: XCTestCase {
         XCTAssertTrue(code.contains("session.moveStart(to: $0)"))
     }
 
+    /// Review TR3-09: history weights are typed and shown in the unit of the settings.
+    func testSummaryShowsAndStoresWeightsInTheChosenUnit() throws {
+        let code = try UISourceScan.code(of: "Workout/WorkoutSummaryView.swift")
+        XCTAssertFalse(code.contains(" kg ×"))
+        XCTAssertFalse(code.contains("\\(sign)\\(abs(delta).formattedWholeOrTwoDecimals) kg"))
+        XCTAssertFalse(code.contains("value: $log.weight"))
+        for call in ["PRCelebration.make(from: detectedPRs", "PRCelebration.make(from: detectedPR.map"] {
+            let file = call.contains("detectedPR.map") ? "Workout/TimedWorkoutPlayerView.swift" : "Workout/ActiveWorkoutView.swift"
+            let source = try UISourceScan.code(of: file)
+            let start = try XCTUnwrap(source.range(of: call), call)
+            XCTAssertTrue(source[start.lowerBound...].prefix(250).contains("texts: .localized"), call)
+        }
+    }
+
     /// Review TR3-10: the badges are the stored records, as in the record collection. Warm-up and cool-down sets are
     /// already left out when those are written (`PersonalRecordSync`, tested in DeltiqData).
     func testBadgesShowTheStoredRecordsInsteadOfDetectingAgain() throws {

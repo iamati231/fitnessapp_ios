@@ -135,7 +135,7 @@ func finishTimedSession(
     // - hier ohne @Query, da finishTimedSession eine freie Funktion ist.
     let tone = (try? modelContext.fetch(FetchDescriptor<UserBodyProfile>()))?.first?.coachingTone ?? .analytical
     let celebration = prCelebrationsEnabled
-        ? PRCelebration.make(from: detectedPR.map { [$0] } ?? [], tone: tone)
+        ? PRCelebration.make(from: detectedPR.map { [$0] } ?? [], tone: tone, texts: .localized)
         : nil
 
     // TestingBot-Regressionscheck (Block B, Deltiq-Abnahme): dieselbe
