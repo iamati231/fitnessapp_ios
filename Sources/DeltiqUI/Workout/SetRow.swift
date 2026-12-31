@@ -623,6 +623,10 @@ struct SetRow: View {
                     weight = 0
                 }
             }
+            .accessibilityLabel(Text(String(
+                format: String(localized: "activeSet.field.weight.a11y", bundle: .module),
+                weightUnitRaw == "lbs" ? "lbs" : "kg", setIndex + 1
+            )))
     }
 
     /// `weight` bleibt die kanonische kg-Groesse (Cap/History/Logging oben
@@ -670,6 +674,7 @@ struct SetRow: View {
                     reps = 0
                 }
             }
+            .accessibilityLabel(fieldLabel("activeSet.field.reps.a11y"))
     }
 
     /// Geteilte Log-Aktion fuer Checkmark-Tap UND die Rechts-Wisch-Geste
@@ -716,10 +721,10 @@ struct SetRow: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(checkmarkColor)
                 .scaleEffect((isCompleted && !reduceMotion) ? 1.06 : 1.0)
-                .accessibilityLabel(isCompleted ? "Satz fertig" : "Satz speichern")
-                .accessibilityHint(isCompleted
-                    ? "Doppeltippe, um den Satz zur Bearbeitung zurueckzuholen"
-                    : "Doppeltippe, um den Satz zu speichern")
+                .accessibilityLabel(Text(isCompleted ? "activeSet.checkmark.done" : "activeSet.checkmark.save",
+                                         bundle: .module))
+                .accessibilityHint(Text(isCompleted ? "activeSet.checkmark.undoHint" : "activeSet.checkmark.saveHint",
+                                        bundle: .module))
         }
         .buttonStyle(.plain)
         .disabled(!canLog && !isCompleted)
@@ -818,6 +823,8 @@ struct SetRow: View {
             )
             .tint(Color.deltiqOrange)
             .frame(minHeight: 24)
+            .accessibilityLabel(fieldLabel("activeSet.rirSlider.a11y"))
+            .accessibilityValue(Text(rir.formattedRIR))
             .background(alignment: .center) {
                 HStack(spacing: 0) {
                     ForEach(0..<11) { index in
@@ -920,7 +927,8 @@ struct SetRow: View {
                 Button {
                     withAnimation { onUnlog() }
                 } label: {
-                    Label("Korrigieren", systemImage: "arrow.uturn.backward.circle")
+                    Label(String(localized: "activeSet.correct", bundle: .module),
+                          systemImage: "arrow.uturn.backward.circle")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -1000,13 +1008,13 @@ struct SetRow: View {
             // UX-203: Mono-Digits, damit der 3/2/1-Countdown visuell stabil
             // bleibt (Proportional-Glyphen liessen die Zahl pro Sekunde
             // leicht "wackeln", weil die Glyph-Breite je Ziffer variiert).
-            Text(secondsLeft == 0 ? "GO!" : "\(secondsLeft)")
+            Text(secondsLeft == 0 ? String(localized: "activeSet.hold.go", bundle: .module) : "\(secondsLeft)")
                 .font(.system(size: 80, weight: .black, design: .rounded).monospacedDigit())
                 .foregroundStyle(Color.deltiqOrange)
                 .frame(maxWidth: .infinity)
                 .contentTransition(.numericText())
                 .animation(.easeOut(duration: 0.2), value: secondsLeft)
-            Text(secondsLeft == 0 ? "Los geht's!" : "Mach dich bereit ...")
+            Text(secondsLeft == 0 ? "activeSet.hold.start" : "activeSet.hold.getReady", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -1053,7 +1061,7 @@ struct SetRow: View {
                 HStack {
                     Spacer()
                     Image(systemName: "stop.fill")
-                    Text(reached ? "Satz speichern" : "Stoppen & speichern")
+                    Text(reached ? "activeSet.checkmark.save" : "activeSet.hold.stopAndSave", bundle: .module)
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                 }
@@ -1486,6 +1494,7 @@ struct SetRow: View {
                 .multilineTextAlignment(.center)
                 .disabled(isCompleted)
                 .opacity(isCompleted ? 0.6 : 1.0)
+                .accessibilityLabel(fieldLabel("activeSet.field.distance.a11y"))
             Text(String(localized: "unit.km.upper", bundle: .module))
                 .deltiqLabel()
                 .frame(width: 22, alignment: .leading)
@@ -1507,6 +1516,12 @@ struct SetRow: View {
             .multilineTextAlignment(.center)
             .disabled(isCompleted)
             .opacity(isCompleted ? 0.6 : 1.0)
+            .accessibilityLabel(fieldLabel("activeSet.field.duration.a11y"))
+    }
+
+    /// Name eines Satzfelds fuer VoiceOver: was es ist und welcher Satz. Ohne ihn liest es nur "BW", "-" oder "0.0".
+    private func fieldLabel(_ key: String.LocalizationValue) -> Text {
+        Text(String(format: String(localized: key, bundle: .module), setIndex + 1))
     }
 
     /// Live-Pace-Anzeige in Neon-Orange. Recomputed pro Tastenanschlag
@@ -1759,7 +1774,8 @@ private struct PlatePopoverContent: View {
         let parts = plates
             .sorted { $0.weight > $1.weight }
             .map { p in "\(p.count)× \(p.weight.formattedWholeOrTwoDecimals)" }
-        return "Pro Seite: " + parts.joined(separator: " · ") + " \(unit.rawValue)"
+        return String(localized: "calc.plate.perSide", bundle: .module) + ": " + parts.joined(separator: " · ")
+            + " \(unit.rawValue)"
     }
 }
 
