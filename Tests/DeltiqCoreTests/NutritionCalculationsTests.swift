@@ -124,6 +124,13 @@ final class NutritionCalculationsTests: XCTestCase {
         XCTAssertEqual(progress.fraction, 40.0 / 150.0, accuracy: 0.0001)
     }
 
+    /// Review AN1-24: Riesensummen liessen die Umrechnung in `Int` und damit die Tagesansicht abstuerzen.
+    func testGoalProgress_hugeTotalsDoNotTrap() {
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: 1e30, goal: 2000)?.percent, 1_000_000)
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: .infinity, goal: 2000)?.percent, 1_000_000)
+        XCTAssertEqual(NutritionCalculations.goalProgress(current: .nan, goal: 2000)?.percent, 0)
+    }
+
     func testGoalProgress_goalExceeded_remainingFlooredAtZero_percentNotCappedAt100() throws {
         let progress = try XCTUnwrap(NutritionCalculations.goalProgress(current: 160, goal: 150))
         XCTAssertEqual(progress.percent, 107) // 106.66...% rounded, stated plainly past 100

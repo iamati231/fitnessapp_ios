@@ -874,6 +874,13 @@ public struct AddMealView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
 
+            if (quantity ?? 0) > Self.maximumQuantity {
+                Text(String(format: String(localized: "nutrition.addMeal.quantityTooLarge", bundle: .module),
+                            Self.maximumQuantity.formattedNoDecimals))
+                    .font(.caption)
+                    .foregroundStyle(Color.Deltiq.textSecondary)
+            }
+
             DeltiqSegmentedPicker(
                 options: allowedUnits.map { DeltiqSegmentedOption($0, label: unitLabel($0)) },
                 selection: $selectedUnit
@@ -908,7 +915,7 @@ public struct AddMealView: View {
             // vollbreit tappbar (siehe vorheriger Commit a90939c) — kein Fine-Tuning
             // um des Fine-Tunings willen.
             .buttonStyle(.borderedProminent)
-            .disabled((quantity ?? 0) <= 0)
+            .disabled((quantity ?? 0) <= 0 || (quantity ?? 0) > Self.maximumQuantity)
         }
         .deltiqCardStyle()
         .padding(.horizontal, 16)
@@ -1131,6 +1138,8 @@ public struct AddMealView: View {
     ]
 
     private static let localResultsPageSize = 30
+    /// Gramm, Milliliter oder Stueck je Eintrag; schuetzt vor Tippfehlern und Riesensummen (Review AN1-24).
+    private static let maximumQuantity = 10_000.0
 
     private var popularEntries: [FoodCatalogEntry] {
         Self.popularCatalogIDs.compactMap { id in catalogEntries.first { $0.catalogID == id } }
@@ -1167,7 +1176,7 @@ public struct AddMealView: View {
 
     private func addSelectedEntry() {
         guard let entry = selectedEntry,
-              let quantity, quantity > 0,
+              let quantity, quantity > 0, quantity <= Self.maximumQuantity,
               let nutrients = NutritionCalculations.nutrients(for: entry.asCatalogItem, quantity: quantity, unit: selectedUnit)
         else { return }
 

@@ -38101,6 +38101,29 @@
         }
       }
     },
+    "nutrition.addMeal.quantityTooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstens %@ je Eintrag."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most %@ per entry."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her kayıt için en fazla %@."
+          }
+        }
+      }
+    },
     "nutrition.addMeal.save": {
       "extractionState": "manual",
       "localizations": {
