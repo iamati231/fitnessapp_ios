@@ -55,6 +55,8 @@ final class TimedWorkoutBackground {
     private(set) var activeToken: Int?
     private var run: Run?
     private var lastSent: TimedLiveContent?
+    /// Review TR1-09: stoppt das stille Audio nach einer langen Pause.
+    private var pauseStop: Task<Void, Never>?
     /// Darf fuer den laufenden Lauf Hintergrund-Audio laufen (Schalter + Ton an)?
     private var audioWanted = false
 
@@ -136,7 +138,8 @@ final class TimedWorkoutBackground {
     /// hat: beim Zurueckkehren in den Vordergrund, wo eine Live Activity, deren
     /// Anlegen im Hintergrund scheiterte (ActivityKit startet nur im Vordergrund),
     /// nachgeholt werden kann - ohne das schluckt der Vergleich unten den Inhalt.
-    func sync(_ content: TimedLiveContent, token: Int, resend: Bool = false) {
+    /// `pausedSince`: Beginn der laufenden manuellen Pause, `nil` = laeuft (Review TR1-09).
+    func sync(_ content: TimedLiveContent, token: Int, resend: Bool = false, pausedSince: Date? = nil) {
         guard token == activeToken, let run else {
             #if DEBUG
             TimedWorkoutBackgroundDiagnostics.recordSync(
@@ -147,7 +150,9 @@ final class TimedWorkoutBackground {
             return
         }
         if audioWanted {
-            if content.needsAudioInBackground {
+            // Review TR1-09: nach langer Pause bleibt das Audio aus, bis es weitergeht - auch beim Tab-Wechsel.
+            let pauseExpired = pausedSince.map { PlayerTiming.pausedAudioSecondsLeft(pausedSince: $0) <= 0 } ?? false
+            if content.needsAudioInBackground, !pauseExpired {
                 // Billig: haelt den Player am Laufen und stellt ihn nach einer
                 // Unterbrechung wieder her.
                 let wasRunning = audio.isRunning
@@ -170,6 +175,7 @@ final class TimedWorkoutBackground {
                 audio.stop()
             }
         }
+        planPauseStop(pausedSince: pausedSince, token: token)
         let changed = content != lastSent
         #if DEBUG
         TimedWorkoutBackgroundDiagnostics.recordSync(
@@ -187,6 +193,20 @@ final class TimedWorkoutBackground {
             content: content,
             texts: Self.texts(for: run.format, content: content)
         )
+    }
+
+    /// Die Player takten waehrend einer Pause nicht, deshalb ein eigener Zeitgeber (Review TR1-09). Er laeuft,
+    /// solange das stille Audio die App am Leben haelt.
+    private func planPauseStop(pausedSince: Date?, token: Int) {
+        pauseStop?.cancel()
+        pauseStop = nil
+        guard let pausedSince, audio.isRunning else { return }
+        let secondsLeft = PlayerTiming.pausedAudioSecondsLeft(pausedSince: pausedSince)
+        pauseStop = Task { [self] in
+            try? await Task.sleep(for: .seconds(secondsLeft))
+            guard !Task.isCancelled, activeToken == token else { return }
+            audio.stop()
+        }
     }
 
     /// Review TR1-04: Zirkel-Pause und Intervall-Abschnitte brauchen ohne laufendes Audio Mitteilungen.
@@ -220,6 +240,8 @@ final class TimedWorkoutBackground {
         run = nil
         lastSent = nil
         audioWanted = false
+        pauseStop?.cancel()
+        pauseStop = nil
         audio.stop()
         activities.end()
         if wasEMOM {
@@ -352,9 +374,9 @@ final class TimedWorkoutBackgroundRun {
     }
 
     @MainActor
-    func sync(_ content: TimedLiveContent, resend: Bool = false) {
+    func sync(_ content: TimedLiveContent, resend: Bool = false, pausedSince: Date? = nil) {
         guard let token else { return }
-        TimedWorkoutBackground.shared.sync(content, token: token, resend: resend)
+        TimedWorkoutBackground.shared.sync(content, token: token, resend: resend, pausedSince: pausedSince)
     }
 
     @MainActor

@@ -702,7 +702,8 @@ struct EnduranceIntervalPlayerView: View {
                 isFinished: isFinished,
                 now: Date()
             ),
-            resend: resend
+            resend: resend,
+            pausedSince: pauseStart
         )
     }
 

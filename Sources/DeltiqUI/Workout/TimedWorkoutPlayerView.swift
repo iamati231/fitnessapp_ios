@@ -1179,7 +1179,8 @@ private struct AMRAPPlayerView: View {
                     runEnd: effectiveStart.addingTimeInterval(TimeInterval(capSeconds)),
                     counter: roundsCompleted
                 ),
-                resend: resend
+                resend: resend,
+                pausedSince: pauseStart
             )
             return
         }
@@ -2021,7 +2022,8 @@ private struct EMOMPlayerView: View {
                     // Review TR1-14: auch pausiert steht da, welche Uebung dran ist.
                     currentExercise: currentExercise?.displayName
                 ),
-                resend: resend
+                resend: resend,
+                pausedSince: pauseStart
             )
             return
         }
@@ -2806,7 +2808,8 @@ private struct ForTimePlayerView: View {
                     counter: checkedBoxes,
                     counterTotal: totalBoxes
                 ),
-                resend: resend
+                resend: resend,
+                pausedSince: pauseStart
             )
             return
         }
