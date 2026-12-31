@@ -723,7 +723,7 @@ public struct OnboardingView: View {
 
                 DatePicker(
                     selection: $birthDate,
-                    in: Self.minBirthDate ... Date(),
+                    in: Self.minBirthDate ... BodyCalculations.latestBirthDate(),
                     displayedComponents: .date
                 ) {
                     Text("onboarding.field.birthdate", bundle: .module)
@@ -735,6 +735,13 @@ public struct OnboardingView: View {
                 }
             } header: {
                 Text("onboarding.section.profile", bundle: .module)
+            } footer: {
+                // Solange "Weiter" deshalb gesperrt ist, steht hier der Grund (OB-11).
+                if !birthDateWasEdited || !BodyCalculations.meetsMinimumAge(birthDate: birthDate) {
+                    Text(String(format: String(localized: "onboarding.birthdate.required", bundle: .module),
+                                BodyCalculations.minimumAgeYears))
+                        .font(.footnote)
+                }
             }
 
             Section {
@@ -746,8 +753,17 @@ public struct OnboardingView: View {
                 if let weight = currentWeightKg, weight <= 0 {
                     Text("onboarding.body.weightZero", bundle: .module)
                         .foregroundStyle(.red)
+                } else if let weight = currentWeightKg, !Self.weightRange.contains(weight) {
+                    Text(WeightUnit.kg.weightRangeHint)
+                        .foregroundStyle(.red)
+                } else if let height = heightCm, !Self.heightRange.contains(height) {
+                    Text(heightRangeHint)
+                        .foregroundStyle(.red)
                 } else if currentWeightKg == nil {
                     Text("onboarding.body.weightRequired", bundle: .module)
+                        .font(.footnote)
+                } else if heightCm == nil {
+                    Text(heightRangeHint)
                         .font(.footnote)
                 } else {
                     Text("onboarding.body.weightInitial", bundle: .module)
@@ -759,6 +775,11 @@ public struct OnboardingView: View {
                 decimalField(String(localized: "onboarding.field.goalWeightKg", bundle: .module), value: $goalWeightKg, roundsToWeightPrecision: true)
             } header: {
                 Text("onboarding.section.goals", bundle: .module)
+            } footer: {
+                if let goal = goalWeightKg, !Self.weightRange.contains(goal) {
+                    Text(WeightUnit.kg.weightRangeHint)
+                        .foregroundStyle(.red)
+                }
             }
 
             Section {
@@ -2390,6 +2411,8 @@ public struct OnboardingView: View {
     // MARK: - Validation
 
     private func validatePersonalInfo() -> Bool {
+        // Kein still uebernommenes Vorgabe-Datum (OB-11).
+        guard birthDateWasEdited, BodyCalculations.meetsMinimumAge(birthDate: birthDate) else { return false }
         guard let heightCm, Self.heightRange.contains(heightCm) else { return false }
         guard let currentWeightKg, Self.weightRange.contains(currentWeightKg) else { return false }
         if let goalWeightKg, !Self.weightRange.contains(goalWeightKg) { return false }
@@ -2410,6 +2433,7 @@ public struct OnboardingView: View {
         // keeps the code safe if this is called multiple times.
         if let dob = snapshot.dateOfBirth, !birthDateWasEdited {
             birthDate = dob
+            birthDateWasEdited = true
         }
         switch snapshot.sex {
         case .male:    profileSex = .male
@@ -2726,6 +2750,10 @@ public struct OnboardingView: View {
     }
 
     private static let heightRange: ClosedRange<Double> = 100...250
+    private var heightRangeHint: String {
+        String(format: String(localized: "onboarding.body.heightRange", bundle: .module),
+               Int(Self.heightRange.lowerBound), Int(Self.heightRange.upperBound))
+    }
     private static let weightRange = BodyCalculations.plausibleWeightKg
 
     /// Default to "30 years ago today" — sensibler Mid-point für unbekannten User.

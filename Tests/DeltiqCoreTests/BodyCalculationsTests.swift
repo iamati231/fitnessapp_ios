@@ -8,6 +8,23 @@ private struct StubSample: WeightSample {
 
 final class BodyCalculationsTests: XCTestCase {
 
+    // MARK: Mindestalter (Review OB-11)
+
+    func testMinimumAgeCountsWholeBirthdays() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)))
+        }
+        let now = try date(2026, 6, 15, 8)
+
+        // Am Geburtstag erreicht, auch wenn die Uhrzeit der Auswahl spaeter liegt; einen Tag davor noch nicht.
+        XCTAssertTrue(BodyCalculations.meetsMinimumAge(birthDate: try date(2013, 6, 15, 20), now: now, calendar: calendar))
+        XCTAssertFalse(BodyCalculations.meetsMinimumAge(birthDate: try date(2013, 6, 16), now: now, calendar: calendar))
+        XCTAssertFalse(BodyCalculations.meetsMinimumAge(birthDate: now, now: now, calendar: calendar))
+        XCTAssertEqual(BodyCalculations.latestBirthDate(now: now, calendar: calendar), try date(2013, 6, 15, 8))
+    }
+
     // MARK: BMI
 
     func testBmiExactForRoundInputs() {

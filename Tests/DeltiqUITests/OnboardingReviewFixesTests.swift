@@ -31,6 +31,25 @@ final class OnboardingReviewFixesTests: XCTestCase {
             "healthKitSnapshotWasEmpty = !snapshot.hasApplicableProfileFields && snapshot.weightKg == nil"))
     }
 
+    /// OB-11: ohne gewaehltes (oder aus Health uebernommenes) Geburtsdatum ab dem Mindestalter geht es nicht weiter,
+    /// und das Profil bietet spaeter kein juengeres Datum an.
+    func testBirthDateMustBeChosenAndReachTheMinimumAge() throws {
+        XCTAssertTrue(try body(of: "private func validatePersonalInfo() -> Bool {")
+            .contains("guard birthDateWasEdited, BodyCalculations.meetsMinimumAge(birthDate: birthDate)"))
+        XCTAssertTrue(try code().contains("in: Self.minBirthDate ... BodyCalculations.latestBirthDate()"))
+        XCTAssertTrue(try body(of: "private func pullHealthKitSnapshot() async {").contains("birthDateWasEdited = true"))
+        let editor = try UISourceScan.code(of: "Settings/ProfileEditorView.swift")
+        XCTAssertTrue(editor.contains("max(profile.birthDate, BodyCalculations.latestBirthDate())"))
+    }
+
+    /// OB-11: ein gesperrtes "Weiter" hat unter dem Feld eine Begruendung.
+    func testEveryReasonForABlockedFirstStepIsShownAtItsField() throws {
+        let step = try body(of: "private var personalInfoStep: some View {")
+        for key in ["onboarding.birthdate.required", "heightRangeHint", "weightRangeHint"] {
+            XCTAssertTrue(step.contains(key), "\(key) fehlt")
+        }
+    }
+
     /// OB-14: der Modus beider Sheets reist als Item mit; ein zweites, im selben Tipp gesetztes Flag las der
     /// erste Aufbau noch alt.
     func testStartCheckAndBuilderSheetsCarryTheirModeAsTheSheetItem() throws {

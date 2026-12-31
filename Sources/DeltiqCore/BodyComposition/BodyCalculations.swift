@@ -12,6 +12,21 @@ public enum BodyCalculations {
     /// Body weights the forms accept (onboarding and measurement form).
     public static let plausibleWeightKg: ClosedRange<Double> = 20...400
 
+    // MARK: Age
+
+    /// Youngest age onboarding and the profile editor accept (review OB-11).
+    public static let minimumAgeYears = 13
+
+    /// The latest birthday that reaches `minimumAgeYears` at `now`.
+    public static func latestBirthDate(now: Date = .init(), calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .year, value: -minimumAgeYears, to: now) ?? now
+    }
+
+    /// Whole birthdays count: the time of day of either date does not.
+    public static func meetsMinimumAge(birthDate: Date, now: Date = .init(), calendar: Calendar = .current) -> Bool {
+        calendar.startOfDay(for: birthDate) <= calendar.startOfDay(for: latestBirthDate(now: now, calendar: calendar))
+    }
+
     // MARK: BMI
 
     public static func bmi(weightKg: Double, heightCm: Double) -> Double {

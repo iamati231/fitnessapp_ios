@@ -46311,6 +46311,52 @@
         }
       }
     },
+    "onboarding.birthdate.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte wähle dein Geburtsdatum. Deltiq ist ab %lld Jahren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your date of birth. Deltiq is for ages %lld and up."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğum tarihini seç. Deltiq %lld yaş ve üzeri içindir."
+          }
+        }
+      }
+    },
+    "onboarding.body.heightRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte eine Größe zwischen %lld und %lld cm eingeben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a height between %lld and %lld cm."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ile %lld cm arasında bir boy gir."
+          }
+        }
+      }
+    },
     "onboarding.body.weightInitial": {
       "extractionState": "manual",
       "localizations": {

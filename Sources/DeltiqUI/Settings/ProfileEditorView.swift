@@ -354,7 +354,7 @@ public struct ProfileEditorView: View {
             DeltiqControlRow(label: String(localized: "onboarding.field.birthdate", bundle: .module), showsDivider: false) {
                 DatePicker(
                     selection: $profile.birthDate,
-                    in: Self.minBirthDate ... Date(),
+                    in: Self.minBirthDate ... max(profile.birthDate, BodyCalculations.latestBirthDate()),
                     displayedComponents: .date
                 ) {
                     EmptyView()
