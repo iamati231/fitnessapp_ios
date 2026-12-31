@@ -527,6 +527,8 @@ public enum PlanGenerator {
         // einzelne Geräteart nennen, die den Tag gar nicht exklusiv traegt.
         let isMixedEquipment = equipmentSet.count > 1
 
+        // Sanfter Einstieg ueber den ganzen Plan: eine Entscheidung fuer EMOM und Baseline-Dosierung.
+        let dosesWholePlan = ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity)
         var result: [Candidate] = []
         // F4: Soft-Wochenpenalty — Uebungen, die an Tag N gewaehlt wurden,
         // werden an Tag N+1 niedriger gerankt (nicht verboten).
@@ -543,8 +545,7 @@ public enum PlanGenerator {
                     pool: regular, muscleOrder: muscleOrder, goal: goal, experience: selection.experience,
                     weeklyNames: weeklyNames, shuffle: shuffle)
                 if rotation.count >= 3 {
-                    let isGentle = selection.experience == .beginner
-                        || ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity)
+                    let isGentle = selection.experience == .beginner || dosesWholePlan
                     result.append(kettlebellEmomCandidate(
                         rotation: rotation, kindLabel: kindLabel, kindKey: kindKey,
                         isMixedEquipment: isMixedEquipment,
@@ -700,7 +701,7 @@ public enum PlanGenerator {
         // nur vorsichtiger" - wie bei Vorlagen, deren Uebungen die Dosierung auch nie aendert); Einstiegspunkt fuer
         // `generate`, `targetedAlternatives` und damit Vorschau, Speichern, Neu rechnen und Alternativen. Wer schon
         // im ganzen Plan dosiert wird (`strengthVolume`), bekommt die Regel nie ein zweites Mal.
-        if !ReturnerDosing.applies(track: experienceTrack, firstWeekIntensity: firstWeekIntensity) {
+        if !dosesWholePlan {
             // Lueckenfueller auch ohne "sehr niedrig" vorsichtig: eine Wiederholung mehr Reserve. Die Saetze bleiben,
             // sonst bekaemen die Grunduebungen weniger Volumen als die Curls daneben. Nie doppelt.
             let gapFillers = Set(fillers.map(\.name))
