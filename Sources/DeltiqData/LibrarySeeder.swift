@@ -191,6 +191,46 @@ public enum LibrarySeeder {
         return updated
     }
 
+    /// Zieht Korrekturen an Katalogeintraegen auf bestehende System-Vorlagen nach (Review PL2-08). Wie
+    /// `syncDeactivationFlagsIfNeeded` bei jedem Start, geschrieben wird nur bei Abweichung. Eigene Uebungen bleiben.
+    @discardableResult
+    public static func syncCatalogMetadataIfNeeded(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<ExerciseTemplate>(
+            predicate: #Predicate { $0.isCustom == false }
+        )
+        let templates = (try? context.fetch(descriptor)) ?? []
+        var updated = 0
+        for template in templates {
+            guard let spec = ExerciseLibraryData.byName[template.name] else { continue }
+            let changes: [Bool] = [
+                sync(template, \.equipment, spec.equipment),
+                sync(template, \.primaryMuscle, spec.primaryMuscle),
+                sync(template, \.difficultyLevel, spec.difficultyLevel),
+                sync(template, \.isSystemCompound, spec.isSystemCompound),
+                sync(template, \.isTimeBased, spec.isTimeBased),
+                sync(template, \.isCardio, spec.isCardio),
+                sync(template, \.enduranceSportKind, spec.enduranceSportKind),
+                sync(template, \.systemicFatigueFactor, spec.systemicFatigueFactor),
+                sync(template, \.localMuscleDamageFactor, spec.localMuscleDamageFactor),
+                sync(template, \.cnsDemandFactor, spec.cnsDemandFactor),
+                sync(template, \.axialLoadFactor, spec.axialLoadFactor),
+                sync(template, \.technicalComplexityFactor, spec.technicalComplexityFactor),
+                sync(template, \.recoveryClass, spec.recoveryClass),
+                sync(template, \.localizationKey, spec.localizationKey)
+            ]
+            if changes.contains(true) { updated += 1 }
+        }
+        return updated
+    }
+
+    private static func sync<Value: Equatable>(
+        _ template: ExerciseTemplate, _ keyPath: ReferenceWritableKeyPath<ExerciseTemplate, Value>, _ value: Value
+    ) -> Bool {
+        guard template[keyPath: keyPath] != value else { return false }
+        template[keyPath: keyPath] = value
+        return true
+    }
+
     /// Backfill `enduranceSportKind` onto existing system templates.
     ///
     /// `seedIfNeeded`/`backfillNewLibraryEntriesIfNeeded` insert new templates

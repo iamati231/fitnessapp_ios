@@ -286,6 +286,22 @@ final class LibrarySeederTests: XCTestCase {
         XCTAssertEqual(exercise.enduranceSportKind, .running)
     }
 
+    /// Review PL2-08: Korrekturen am Katalog erreichen auch bestehende Installationen; eigene Uebungen bleiben.
+    func testSyncCatalogMetadataUpdatesSystemTemplatesOnly() throws {
+        let spec = try XCTUnwrap(ExerciseLibraryData.byName["Easy Run"])
+        let stale = ExerciseTemplate(name: spec.name, equipment: .barbell, primaryMuscle: .chest)
+        let own = ExerciseTemplate(name: spec.name, equipment: .barbell, primaryMuscle: .chest, isCustom: true)
+        context.insert(stale)
+        context.insert(own)
+
+        XCTAssertEqual(LibrarySeeder.syncCatalogMetadataIfNeeded(in: context), 1)
+        XCTAssertEqual(stale.equipment, spec.equipment)
+        XCTAssertEqual(stale.primaryMuscle, spec.primaryMuscle)
+        XCTAssertEqual(stale.localizationKey, spec.localizationKey)
+        XCTAssertEqual(own.equipment, .barbell)
+        XCTAssertEqual(LibrarySeeder.syncCatalogMetadataIfNeeded(in: context), 0)
+    }
+
     // MARK: - backfillCustomNamesIfNeeded (Plaene)
 
     /// Der frisch angelegte Leer-Plan ("Neuer Plan" + Katalog-Schluessel) ist
