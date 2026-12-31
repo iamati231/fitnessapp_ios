@@ -42,6 +42,22 @@ final class OnboardingReviewFixesTests: XCTestCase {
         XCTAssertTrue(editor.contains("max(profile.birthDate, BodyCalculations.latestBirthDate())"))
     }
 
+    /// OB-11: auch der Health-Abruf im Profil bietet kein Datum unter dem Mindestalter an.
+    func testTheProfileHealthPullDropsAnUnderageBirthDate() throws {
+        let editor = try UISourceScan.code(of: "Settings/ProfileEditorView.swift")
+        let pull = try XCTUnwrap(UISourceScan.functionBody(
+            startingAt: "private func requestHealthPull() async {", in: editor))
+        XCTAssertTrue(pull.contains("BodyCalculations.meetsMinimumAge(birthDate: dob)"))
+    }
+
+    /// OB-03 im Profil: auch ohne Schreibfreigabe fuer das Gewicht wird gelesen.
+    func testTheProfileHealthPullDoesNotDependOnTheWriteStatus() throws {
+        let editor = try UISourceScan.code(of: "Settings/ProfileEditorView.swift")
+        XCTAssertTrue(editor.contains("case .sharingAuthorized, .sharingDenied:"))
+        XCTAssertFalse(editor.contains("healthKit.authorizationStatus == .sharingAuthorized"),
+                       "nach der Anfrage wird immer gelesen")
+    }
+
     /// OB-11: ein gesperrtes "Weiter" hat unter dem Feld eine Begruendung.
     func testEveryReasonForABlockedFirstStepIsShownAtItsField() throws {
         let step = try body(of: "private var personalInfoStep: some View {")
