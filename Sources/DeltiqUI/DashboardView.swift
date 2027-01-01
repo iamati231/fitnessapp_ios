@@ -689,7 +689,7 @@ public struct DashboardView: View {
                         Spacer()
                     }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .buttonStyle(.plain)
             }
@@ -722,7 +722,7 @@ public struct DashboardView: View {
                         Spacer()
                     }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .buttonStyle(.plain)
             }
@@ -1064,7 +1064,7 @@ public struct DashboardView: View {
                 .overlay(alignment: .topTrailing) {
                     Image(systemName: "lock.fill")
                         .font(.caption2.weight(.bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .padding(8)
                 }
             }
@@ -1250,7 +1250,7 @@ public struct DashboardView: View {
                         Image(systemName: "exclamationmark.triangle")
                     }
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 } else if forecastPoints.isEmpty && measurements.count >= 3 {
                     Label {
                         Text("dashboard.trend.needMore", bundle: .module)
@@ -1367,7 +1367,7 @@ public struct DashboardView: View {
                         ? "play.circle.fill"
                         : (isRestDay ? "bed.double.fill" : "calendar.badge.clock"))
                         .font(.title2)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .frame(width: 38, height: 38)
                         .background(Color.deltiqOrange.gradient)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -1417,7 +1417,7 @@ public struct DashboardView: View {
                             Text("dashboard.plan.checkoffRestDay.button", bundle: .module)
                         }
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("dashboard.plan.checkoffRestDay.a11y", bundle: .module))
@@ -1585,7 +1585,7 @@ public struct DashboardView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "arrow.down.heart.fill")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(deloadBannerText)
@@ -1599,7 +1599,7 @@ public struct DashboardView: View {
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.bordered)
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                 }
                 Spacer(minLength: 0)
             }
@@ -1633,7 +1633,7 @@ public struct DashboardView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "calendar.badge.checkmark")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("dashboard.checkIn.title", bundle: .module)
@@ -1648,7 +1648,7 @@ public struct DashboardView: View {
                                 .font(.caption.weight(.semibold))
                         }
                         .buttonStyle(.bordered)
-                        .tint(Color.deltiqOrange)
+                        .tint(Color.deltiqOrangeText)
                         Button {
                             checkInCardSkipUntil = Date.now.timeIntervalSince1970 + 7 * 86400
                         } label: {
@@ -1670,7 +1670,7 @@ public struct DashboardView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "calendar.badge.clock")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("dashboard.fourWeekReview.title", bundle: .module)
@@ -1684,7 +1684,7 @@ public struct DashboardView: View {
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.bordered)
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                 }
                 Spacer(minLength: 0)
             }
@@ -2059,7 +2059,7 @@ public struct DashboardView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "sparkles")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(message)
@@ -2077,8 +2077,7 @@ public struct DashboardView: View {
                             }
                             .font(.caption.weight(.semibold))
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Color.deltiqOrange)
+                        .buttonStyle(.deltiqProminent)
                     }
                 }
                 Spacer(minLength: 0)
@@ -2093,7 +2092,7 @@ public struct DashboardView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "checkmark.seal.fill")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange.opacity(0.7))
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("coaching.empty.title", bundle: .module)
@@ -2260,7 +2259,7 @@ public struct DashboardView: View {
                             .font(.system(size: 11, weight: .semibold))
                     }
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .frame(minHeight: 44, alignment: .leading)
                 }
                 .buttonStyle(.plain)
@@ -2372,7 +2371,7 @@ public struct DashboardView: View {
                 }
                 .padding(.vertical, 10)
                 .background(Color.deltiqOrange.gradient)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             } else {
                 HStack(spacing: 4) {
@@ -2380,7 +2379,7 @@ public struct DashboardView: View {
                     Text("dashboard.action.adHoc.secondary", bundle: .module)
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
             }
         }
         .buttonStyle(.plain)
@@ -2492,22 +2491,22 @@ public struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("dashboard.resume.caption", bundle: .module)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .textCase(.uppercase)
                     Text(session.displayDayName)
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(elapsedTimeString(since: session.startTime, now: context.date))
                         .font(.title3.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                 }
                 Image(systemName: "chevron.right")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(Color.deltiqOnOrange)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -3278,7 +3277,7 @@ public struct DashboardView: View {
                     Text(String(localized: "dashboard.weeklySummary.title", bundle: .module).uppercased(with: .current))
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                     HStack(spacing: 12) {
                         if volumeKg > 0 {
                             weeklyStatTile(
@@ -3286,7 +3285,7 @@ public struct DashboardView: View {
                                 value: formatVolume(dashboardWeightUnit.fromKgForDisplay(volumeKg)),
                                 unit: dashboardWeightUnit.weightLabel,
                                 icon: "scalemass.fill",
-                                tint: Color.deltiqOrange
+                                tint: Color.deltiqOrangeText
                             )
                         }
                         if distanceKm > 0 {
@@ -3295,7 +3294,7 @@ public struct DashboardView: View {
                                 value: formatDistance(distanceKm),
                                 unit: "km",
                                 icon: "figure.run",
-                                tint: Color.deltiqOrange
+                                tint: Color.deltiqOrangeText
                             )
                         }
                     }
@@ -4095,7 +4094,7 @@ private struct MetricCard: View {
                 Text(label.uppercased(with: .current))
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(1.5)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
@@ -4204,7 +4203,7 @@ private struct PulsingLiveDot: View {
 
     var body: some View {
         Circle()
-            .fill(.white)
+            .fill(Color.deltiqOnOrange)
             .frame(width: 10, height: 10)
             .opacity(pulsing ? 0.35 : 1.0)
             .scaleEffect(pulsing ? 0.8 : 1.0)

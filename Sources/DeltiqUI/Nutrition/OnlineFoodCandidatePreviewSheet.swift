@@ -168,7 +168,7 @@ struct OnlineFoodCandidatePreviewSheet: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 }
             }
             .scrollContentBackground(.hidden)

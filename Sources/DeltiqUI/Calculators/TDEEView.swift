@@ -147,7 +147,7 @@ public struct TDEEView: View {
                     Text(String(localized: "calc.tdee.tdee", bundle: .module).uppercased(with: .current))
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                     Text("\(tdee.truncated(to: 0).formattedTwoDecimals) kcal")
                         .font(.system(size: 26, weight: .heavy))
                         .fitnessNumberStyle()

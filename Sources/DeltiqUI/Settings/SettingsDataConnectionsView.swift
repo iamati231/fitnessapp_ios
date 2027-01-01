@@ -220,7 +220,7 @@ public struct SettingsDataConnectionsView: View {
                     Text("settings.health.connect", bundle: .module)
                 }
                 .font(.system(size: 14, weight: .semibold))
-                .tint(Color.deltiqOrange)
+                .tint(Color.deltiqOrangeText)
                 .disabled(!healthKit.isAvailable)
             }
         case .sharingDenied:

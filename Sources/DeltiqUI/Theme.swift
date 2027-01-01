@@ -1,4 +1,5 @@
 #if canImport(SwiftUI) && canImport(UIKit)
+import DeltiqCore
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -54,7 +55,7 @@ public extension Color {
         /// "deep amber" — gibt CTAs Tiefe ohne Disco-Effekt.
         public static let primaryGradient = LinearGradient(
             colors: [Color.deltiqOrange,
-                     Color(red: 1.0, green: 0.45, blue: 0.0)],
+                     Color(deltiqHex: BrandPalette.orangeDeep)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -219,7 +220,7 @@ public struct DeltiqPrimaryButtonModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(.headline.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.deltiqOnOrange)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(Color.Deltiq.primaryGradient)
@@ -248,7 +249,7 @@ public struct DeltiqSecondaryButtonModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(.headline.weight(.semibold))
-            .foregroundStyle(Color.deltiqOrange)
+            .foregroundStyle(Color.deltiqOrangeText)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(Color.Deltiq.fill)
@@ -260,6 +261,32 @@ public extension View {
     func deltiqSecondaryButtonStyle() -> some View {
         modifier(DeltiqSecondaryButtonModifier())
     }
+}
+
+/// `.borderedProminent` in satter Markenfarbe mit schwarzer Schrift: Weiss auf Orange
+/// erreicht nur 2,05:1.
+public struct DeltiqProminentButtonStyle: PrimitiveButtonStyle {
+    public func makeBody(configuration: Configuration) -> some View {
+        DeltiqProminentButton(configuration: configuration)
+    }
+}
+
+private struct DeltiqProminentButton: View {
+    @Environment(\.isEnabled) private var isEnabled
+    let configuration: PrimitiveButtonStyleConfiguration
+
+    var body: some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label
+                .foregroundStyle(isEnabled ? Color.deltiqOnOrange : Color.secondary)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Color.deltiqOrange)
+    }
+}
+
+public extension PrimitiveButtonStyle where Self == DeltiqProminentButtonStyle {
+    static var deltiqProminent: DeltiqProminentButtonStyle { DeltiqProminentButtonStyle() }
 }
 
 // MARK: - 5. UX-205 Icon-Badge Modifier
@@ -279,11 +306,15 @@ public struct DeltiqIconBadgeModifier: ViewModifier {
         self.size = size
     }
 
+    private var glyphColor: Color {
+        tint == .deltiqOrange ? .deltiqOnOrange : .white
+    }
+
     public func body(content: Content) -> some View {
         content
             .font(.title3)
             .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(.white)
+            .foregroundStyle(glyphColor)
             .frame(width: size, height: size)
             .background(tint.gradient)
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input))
@@ -383,7 +414,7 @@ public struct DeltiqAccentIconModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(.system(size: glyphSize, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.deltiqOnOrange)
             .frame(width: size, height: size)
             .background(Color.Deltiq.primaryGradient)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -555,7 +586,7 @@ public struct DeltiqHeader: View {
                 Button(action: onBack) {
                     Image(systemName: isModal ? "xmark" : "chevron.left")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -574,7 +605,7 @@ public struct DeltiqHeader: View {
                     Text(eyebrow)
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
                 Text(title)
                     .font(.system(size: 24, weight: .heavy, design: .rounded))
@@ -616,7 +647,7 @@ public struct DeltiqHeader: View {
     private func headerActionIcon(_ headerAction: DeltiqHeaderAction) -> some View {
         Image(systemName: headerAction.systemImage)
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(headerAction.isDisabled ? Color.secondary.opacity(0.4) : Color.deltiqOrange)
+            .foregroundStyle(headerAction.isDisabled ? Color.secondary.opacity(0.4) : Color.deltiqOrangeText)
             .frame(width: 32, height: 32)
             .background(headerAction.isHighlighted ? Color.deltiqOrange.opacity(0.16) : Color.Deltiq.fill)
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -675,7 +706,7 @@ public struct DeltiqPill: View {
         Text(text)
             .font(.system(size: 11, weight: .bold))
             .tracking(0.6)
-            .foregroundStyle(style == .accent ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+            .foregroundStyle(style == .accent ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
             .background(style == .accent ? Color.deltiqOrange.opacity(0.15) : Color.Deltiq.fill)
@@ -797,7 +828,7 @@ public struct DeltiqSection<Content: View>: View {
                     Text(title)
         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .padding(.horizontal, 14)
                         .padding(.top, 14)
                         .padding(.bottom, 8)
@@ -1323,7 +1354,7 @@ func sectionHeader(_ text: String) -> some View {
     Text(text.uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .textCase(nil)
 }
 
@@ -1331,7 +1362,7 @@ func sectionHeaderForKey(_ key: String) -> some View {
     Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .textCase(nil)
 }
 #endif

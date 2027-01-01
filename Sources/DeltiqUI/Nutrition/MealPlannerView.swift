@@ -214,7 +214,7 @@ public struct MealPlannerView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -235,7 +235,7 @@ public struct MealPlannerView: View {
                 } label: {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -253,7 +253,7 @@ public struct MealPlannerView: View {
         } label: {
             HStack {
                 Image(systemName: "calendar")
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 Text("mealPlanner.week.button", bundle: .module)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Color.Deltiq.textSecondary)
@@ -276,7 +276,7 @@ public struct MealPlannerView: View {
         } label: {
             HStack {
                 Image(systemName: "slider.horizontal.3")
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 Text("mealPlanner.preferences.button", bundle: .module)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Color.Deltiq.textSecondary)
@@ -533,7 +533,7 @@ public struct MealPlannerView: View {
                             } label: {
                                 Label(String(localized: "mealPlanner.action.swap", bundle: .module), systemImage: "arrow.triangle.2.circlepath")
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Color.deltiqOrange)
+                                    .foregroundStyle(Color.deltiqOrangeText)
                                     .frame(minHeight: 44)
                             }
                             .buttonStyle(.plain)
@@ -625,7 +625,7 @@ public struct MealPlannerView: View {
                     .frame(width: 28, height: 28)
                     .background(Color.Deltiq.fill)
                     .clipShape(Circle())
-                    .foregroundStyle(assignment.portionMultiplier <= 0.5 ? Color.Deltiq.textSecondary : Color.deltiqOrange)
+                    .foregroundStyle(assignment.portionMultiplier <= 0.5 ? Color.Deltiq.textSecondary : Color.deltiqOrangeText)
             }
             .buttonStyle(.plain)
             .disabled(assignment.portionMultiplier <= 0.5)
@@ -644,7 +644,7 @@ public struct MealPlannerView: View {
                     .frame(width: 28, height: 28)
                     .background(Color.Deltiq.fill)
                     .clipShape(Circle())
-                    .foregroundStyle(assignment.portionMultiplier >= 5.0 ? Color.Deltiq.textSecondary : Color.deltiqOrange)
+                    .foregroundStyle(assignment.portionMultiplier >= 5.0 ? Color.Deltiq.textSecondary : Color.deltiqOrangeText)
             }
             .buttonStyle(.plain)
             .disabled(assignment.portionMultiplier >= 5.0)
@@ -755,7 +755,7 @@ public struct MealPlannerView: View {
                 } label: {
                     Text("nutrition.mealPlanner.generate.button", bundle: .module)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .background(Color.deltiqOrange)
@@ -827,7 +827,7 @@ public struct MealPlannerView: View {
                 } else {
                     Text("mealPlanner.optimize.button", bundle: .module)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .background(Color.deltiqOrange)
@@ -940,7 +940,7 @@ public struct MealPlannerView: View {
                                         Spacer()
                                         Text("mealPlanner.optimize.swap.label", bundle: .module)
                                             .font(.caption2)
-                                            .foregroundStyle(Color.deltiqOrange)
+                                            .foregroundStyle(Color.deltiqOrangeText)
                                     }
                                 }
                                 .font(.system(size: 14))

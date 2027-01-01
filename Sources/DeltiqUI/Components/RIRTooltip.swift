@@ -33,7 +33,7 @@ public struct RIRTooltipBloop: View {
                 Image(systemName: "info.circle.fill")
                     .font(.caption2)
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 Text(LocalizedStringKey(Self.tooltipKey(for: rir)), bundle: .module)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.primary)

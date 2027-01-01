@@ -160,7 +160,7 @@ public struct WaterTrackerView: View {
                 Text(String(localized: "water.quickAdd.section", bundle: .module).uppercased(with: .current))
                     .font(.system(size: 11, weight: .heavy))
                     .tracking(1.5)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 VStack(spacing: 8) {
                     HStack(spacing: 8) {
                         quickAddButton(amount: 125,  label: "+125 ml", systemImage: "drop")
@@ -189,7 +189,7 @@ public struct WaterTrackerView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(Color.deltiqOrange.opacity(0.15))
-            .foregroundStyle(Color.deltiqOrange)
+            .foregroundStyle(Color.deltiqOrangeText)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)

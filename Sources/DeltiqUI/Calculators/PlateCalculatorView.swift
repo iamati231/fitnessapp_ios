@@ -195,7 +195,7 @@ public struct PlateCalculatorView: View {
                 .foregroundStyle(Color.Deltiq.textTertiary)
             Text(value)
                 .font(.system(size: highlight ? 20 : 17, weight: highlight ? .heavy : .semibold))
-                .foregroundStyle(highlight ? Color.deltiqOrange : Color.primary)
+                .foregroundStyle(highlight ? Color.deltiqOrangeText : Color.primary)
                 .fitnessNumberStyle()
         }
     }
@@ -211,7 +211,7 @@ public struct PlateCalculatorView: View {
             Image(systemName: "exclamationmark.triangle")
         }
         .font(.caption)
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
     }
 
     // MARK: Derived

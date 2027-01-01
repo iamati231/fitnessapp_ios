@@ -56,7 +56,7 @@ struct DeltiqApp: App {
                     // SwiftUI-Komponenten (Buttons, Toggles, Slider, NavigationLink-
                     // Chevrons, TabView-Selection, Progress-Indikatoren) erben den
                     // Tint automatisch — kein Per-View-Tinting mehr noetig.
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                     .onOpenURL { url in
                         handleDeepLink(url)
                     }

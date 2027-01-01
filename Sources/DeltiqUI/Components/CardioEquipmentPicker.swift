@@ -27,7 +27,7 @@ struct CardioEquipmentPicker: View {
                 Text("cardioEquipment.fieldLabel", bundle: .module)
             } icon: {
                 Image(systemName: selection.iconName)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
             }
         }
         .pickerStyle(.menu)
@@ -50,7 +50,7 @@ struct CardioEquipmentDisplayRow: View {
             Text(equipment.localizedName)
         } icon: {
             Image(systemName: equipment.iconName)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
         }
         .font(.callout)
         .foregroundStyle(Color.Deltiq.textSecondary)

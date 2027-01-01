@@ -102,7 +102,7 @@ public struct GearListView: View {
                     if let undo = undoAction {
                         Button(String(localized: "common.undo", bundle: .module)) { undo() }
                             .bold()
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -167,7 +167,7 @@ public struct GearListView: View {
                             Image(systemName: gear.type == .shoe ? "shoe" : "bicycle")
                                 .symbolRenderingMode(.hierarchical)
                                 .font(.title3)
-                                .foregroundStyle(gear.needsReplacement ? Color.Deltiq.error : Color.deltiqOrange)
+                                .foregroundStyle(gear.needsReplacement ? Color.Deltiq.error : Color.deltiqOrangeText)
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(gear.name)

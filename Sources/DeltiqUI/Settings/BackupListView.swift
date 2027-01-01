@@ -223,7 +223,7 @@ public struct BackupListView: View {
                     Text("backups.loadError.retry", bundle: .module)
                 }
                 .font(.caption.weight(.semibold))
-                .tint(Color.deltiqOrange)
+                .tint(Color.deltiqOrangeText)
                 .padding(.top, 2)
             }
             .padding(.horizontal, 14)
@@ -363,7 +363,7 @@ public struct BackupListView: View {
                         }
                     }
                     .font(.caption.weight(.semibold))
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                 }

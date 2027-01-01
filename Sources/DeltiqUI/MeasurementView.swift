@@ -203,7 +203,7 @@ public struct MeasurementView: View {
                     if let undo = undoAction {
                         Button(String(localized: "common.undo", bundle: .module)) { undo() }
                             .bold()
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -269,7 +269,7 @@ public struct MeasurementView: View {
                     Text("measurement.action.done", bundle: .module)
                 }
                 .fontWeight(.semibold)
-                .tint(Color.deltiqOrange)
+                .tint(Color.deltiqOrangeText)
             }
             #endif
         }
@@ -529,7 +529,7 @@ public struct MeasurementView: View {
                     Text("measurement.field.required", bundle: .module)
                 }
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .padding(.horizontal, 14)
                 .padding(.bottom, 6)
             }

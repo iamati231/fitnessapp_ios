@@ -49,7 +49,7 @@ public struct DayAnalysisCard: View {
             Image(systemName: "chart.bar.doc.horizontal.fill")
                 .font(.title3)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
             Text("day.analysis.title", bundle: .module)
                 .font(.headline)
             Spacer()
@@ -63,7 +63,7 @@ public struct DayAnalysisCard: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.deltiqOrange.opacity(0.15))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .clipShape(Capsule())
             } else if case .analysis(let a) = mode, a.isEstimated {
                 // "Estimated"-Pill — visualisiert grobe Schaetzung wenn die
@@ -73,7 +73,7 @@ public struct DayAnalysisCard: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.deltiqOrange.opacity(0.15))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .clipShape(Capsule())
             }
         }
@@ -98,7 +98,7 @@ public struct DayAnalysisCard: View {
         HStack(spacing: 8) {
             Image(systemName: "bed.double.fill")
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
             Text("day.analysis.restDay", bundle: .module)
                 .font(.callout)
                 .foregroundStyle(Color.Deltiq.textSecondary)
@@ -152,7 +152,7 @@ public struct DayAnalysisCard: View {
             Image(systemName: "quote.bubble.fill")
                 .font(.callout)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
             Group {
                 if a.coachNote == .metabolicDensity, let format = a.timeFormat {
                     Text(metabolicDensityText(format: format, durationText: durationText))
@@ -233,7 +233,7 @@ public struct DayAnalysisCard: View {
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.callout)
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 Text("day.analysis.muscleFocusLabel", bundle: .module)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.Deltiq.textSecondary)
@@ -274,7 +274,7 @@ public struct DayAnalysisCard: View {
             Image(systemName: icon)
                 .font(.callout)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .frame(width: 20)
             Text(labelKey, bundle: .module)
                 .font(.callout)

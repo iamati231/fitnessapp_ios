@@ -175,7 +175,7 @@ struct ExerciseCard: View {
                     Text("active.set.add", bundle: .module)
                 } icon: {
                     Image(systemName: "plus.circle.fill")
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .font(.callout.weight(.medium))
             }
@@ -393,7 +393,7 @@ struct ExerciseCard: View {
             } label: {
                 Image(systemName: "play.rectangle.fill")
                     .font(.title3)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
@@ -405,7 +405,7 @@ struct ExerciseCard: View {
                 Image(systemName: "play.circle.fill")
                     .font(.title3)
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
@@ -571,7 +571,7 @@ struct ExerciseCard: View {
                 HStack(spacing: 6) {
                     Image(systemName: "flame")
                         .font(.caption)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                     Text("warmup.ramp.title", bundle: .module)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)

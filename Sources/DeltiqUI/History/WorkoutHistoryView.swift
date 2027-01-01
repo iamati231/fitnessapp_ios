@@ -204,10 +204,10 @@ struct HistorySessionRow: View {
             VStack {
                 Text(dayNumber)
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.deltiqOnOrange)
                 Text(monthShort)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.deltiqOnOrange)
             }
             .frame(width: 44, height: 44)
             .background(Color.deltiqOrange.gradient)
@@ -220,10 +220,10 @@ struct HistorySessionRow: View {
         VStack {
             Image(systemName: systemName)
                 .font(.title2)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
             Text(dayMonthCompact)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Color.deltiqOnOrange)
         }
         .frame(width: 44, height: 44)
         .background(Color.deltiqOrange.gradient)

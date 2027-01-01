@@ -63,7 +63,7 @@ struct TrainingCalendarCard: View {
             Text(String(localized: "dashboard.calendar.title", bundle: .module).uppercased(with: .current))
                 .font(.system(size: 11, weight: .heavy))
                 .tracking(1.5)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .accessibilityLabel(a11ySummary)
             Spacer()
             if streak > 0 {

@@ -308,7 +308,7 @@ public struct RootView: View {
                 // Doc-Kommentar und `retryFailedReset()`.
                 Image(systemName: "exclamationmark.triangle")
                     .font(.largeTitle)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 Text("root.resetting.failed.title", bundle: .module)
                     .font(.headline)
                 Text(resetSaveFailureMessage)
@@ -321,7 +321,7 @@ public struct RootView: View {
                 } label: {
                     Text("root.resetting.failed.retry", bundle: .module)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.deltiqProminent)
                 .padding(.top, 8)
             }
         }
@@ -613,7 +613,7 @@ struct MainTabView: View {
         // (Theme.swift) — der Tab-Bar-Hintergrund ist adaptiv, die
         // Icon-Farbe muss es also ebenfalls sein.
         let normalColor = UIColor(Color(deltiqLight: .black.opacity(0.6), deltiqDark: .white.opacity(0.6)))
-        let selectedColor = UIColor(Color.deltiqOrange)
+        let selectedColor = UIColor(Color.deltiqOrangeText)
         appearance.stackedLayoutAppearance.normal.iconColor = normalColor
         appearance.stackedLayoutAppearance.normal.titleTextAttributes = [
             .foregroundColor: normalColor,

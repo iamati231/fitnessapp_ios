@@ -890,7 +890,7 @@ struct CircuitPlayerView: View {
         } label: {
             Text("timedWorkout.circuit.finishRound", bundle: .module)
                 .font(.headline.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
                 .frame(maxWidth: .infinity, minHeight: 64)
         }
         .buttonStyle(.plain)

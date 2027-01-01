@@ -266,7 +266,7 @@ public struct NutritionGoalsView: View {
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
             }
         }
     }

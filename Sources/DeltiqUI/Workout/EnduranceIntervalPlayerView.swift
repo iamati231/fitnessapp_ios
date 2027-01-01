@@ -377,7 +377,7 @@ struct EnduranceIntervalPlayerView: View {
         } label: {
             Text("timedWorkout.enduranceIntervals.workDone", bundle: .module)
                 .font(.headline.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
                 .frame(maxWidth: .infinity, minHeight: 64)
         }
         .buttonStyle(.plain)

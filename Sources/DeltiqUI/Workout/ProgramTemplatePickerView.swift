@@ -141,7 +141,7 @@ public struct ProgramTemplatePickerView: View {
         Button(action: action) {
             Text(label)
                 .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .foregroundStyle(isSelected ? Color.deltiqOnOrange : Color.primary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(isSelected ? Color.deltiqOrange : Color.Deltiq.surface)
@@ -238,7 +238,7 @@ private struct ProgramRow: View {
         HStack(spacing: 12) {
             Image(systemName: template.iconSystemName)
                 .font(.title2)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
                 .frame(width: 48, height: 48)
                 .background(Color.deltiqOrange.gradient)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -432,7 +432,7 @@ public struct TemplatePreviewView: View {
                     )
                 case let .unknown(gaps):
                     equipmentStatusRow(
-                        icon: "questionmark.circle.fill", tint: .orange,
+                        icon: "questionmark.circle.fill", tint: .deltiqOrangeText,
                         title: String(localized: "picker.plan.equipment.unknown.title", bundle: .module),
                         detail: unknownGapDetail(gaps)
                     )
@@ -496,7 +496,7 @@ public struct TemplatePreviewView: View {
                         : "exclamationmark.triangle.fill"
                 )
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(hasCritical ? Color.red : Color.orange)
+                .foregroundStyle(hasCritical ? Color.red : Color.deltiqOrangeText)
                 ForEach(Array(conflicts.enumerated()), id: \.offset) { _, conflict in
                     // Ein kritischer Konflikt traegt in `exerciseName` keinen Uebungsnamen, sondern einen
                     // deutschen Hinweissatz; den sagt schon der Titel, hier genuegt der Tag (Review PL2-09).
@@ -647,7 +647,7 @@ public struct TemplatePreviewView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(template.displayFocus)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                         Text(template.displayTagline)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color.primary)
@@ -695,7 +695,7 @@ public struct TemplatePreviewView: View {
             if day.exercises.isEmpty {
                 HStack(spacing: 10) {
                     Image(systemName: "bed.double.fill")
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                     Text("picker.plan.restDay", bundle: .module)
                         .foregroundStyle(Color.Deltiq.textSecondary)
                 }
