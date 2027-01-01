@@ -27,3 +27,17 @@ public struct CardioLineKey: Hashable, Sendable {
         }
     }
 }
+
+extension CardioEquipment {
+    /// Das Geraet, nach dem Chart und Rekorde trennen: auf der Uebung "Laufband" zaehlt ein Lauf auch ohne
+    /// gewaehltes Geraet als Laufband.
+    public func effective(forExerciseNamed name: String?) -> CardioEquipment {
+        guard self == .none, let name, HealthWorkoutPlanner.isTreadmill(exerciseName: name) else { return self }
+        return .treadmill
+    }
+
+    /// Ob das Geraet neben dem Uebungsnamen stehen soll ("Laufband · Laufband" sagt nichts).
+    public func addsInformation(toExerciseNamed name: String) -> Bool {
+        self != .none && !(self == .treadmill && HealthWorkoutPlanner.isTreadmill(exerciseName: name))
+    }
+}

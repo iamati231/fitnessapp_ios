@@ -228,11 +228,13 @@ public final class ExerciseLog {
     /// editiert das Equipment nachtraeglich im Verlauf auf der Exercise, und
     /// diese Aenderung soll sich sofort in PR-/Trend-Gruppierung
     /// niederschlagen. Nur wenn die Live-Referenz weg ist (orphan-Log),
-    /// faellt es auf den Snapshot zurueck. Default `.none`.
+    /// faellt es auf den Snapshot zurueck. Default `.none`, auf der Uebung
+    /// "Laufband" `.treadmill` (`effective(forExerciseNamed:)`).
     public var resolvedCardioEquipment: CardioEquipment {
-        if let exercise { return exercise.cardioEquipment }
-        return exerciseCardioEquipmentSnapshot
-            .flatMap(CardioEquipment.init(rawValue:)) ?? .none
+        let stored = exercise?.cardioEquipment
+            ?? exerciseCardioEquipmentSnapshot.flatMap(CardioEquipment.init(rawValue:))
+            ?? CardioEquipment.none
+        return stored.effective(forExerciseNamed: exercise?.name ?? resolvedExerciseName)
     }
 
     /// Rolle (Working-Set/Warmup/Cooldown), LIVE-first wie

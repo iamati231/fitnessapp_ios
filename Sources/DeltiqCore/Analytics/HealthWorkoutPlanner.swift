@@ -511,6 +511,13 @@ public enum HealthWorkoutPlanner {
         return modalityByKey[key] != nil
     }
 
+    /// Laufen oder Gehen drinnen: die Laufband-Uebungen der Bibliothek, auch unter aelteren oder deutschen Namen.
+    public static func isTreadmill(exerciseName: String) -> Bool {
+        let name = ExerciseLegacyNames.canonicalName(for: exerciseName)
+        guard let modality = keyByName[name].flatMap({ modalityByKey[$0] }) else { return false }
+        return modality.indoor == true && (modality.group == .running || modality.group == .walking)
+    }
+
     /// Ist dieser System-Name eine Geh-Uebung (Aufwaermen, Auslaufen, Laufband-Gehen)?
     public static func isWalking(exerciseName: String) -> Bool {
         keyByName[exerciseName].flatMap { modalityByKey[$0] }?.group == .walking

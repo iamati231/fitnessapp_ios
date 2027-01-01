@@ -333,7 +333,7 @@ private struct ExerciseTrophySection: View {
                 HStack(spacing: 6) {
                     Text(group.displayName)
                         .font(.body.weight(.semibold))
-                    if group.cardioEquipment != .none {
+                    if group.cardioEquipment.addsInformation(toExerciseNamed: group.exerciseName) {
                         Label {
                             Text(group.cardioEquipment.localizedName)
                         } icon: {
