@@ -277,7 +277,8 @@ public struct PlansListView: View {
             .buttonStyle(.plain)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+            // Ohne Plaene steht die Karte oben und braucht den Abstand unter der Ausblendung selbst.
+            .listRowInsets(EdgeInsets(top: plans.isEmpty ? 12 : 4, leading: 16, bottom: 4, trailing: 16))
 
             Text("plans.active.hint", bundle: .module)
                 .font(.system(size: 12))
