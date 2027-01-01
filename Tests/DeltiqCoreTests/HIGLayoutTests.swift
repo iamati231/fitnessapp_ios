@@ -53,6 +53,9 @@ final class HIGLayoutTests: XCTestCase {
         // Die Planliste hat keinen Innenabstand oben; die erste Zeile braucht ihn selbst.
         XCTAssertTrue(try source("Workout/PlansListView.swift")
             .contains("EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16)"))
+        // Ohne Plaene steht die laufende Trainingskarte oben.
+        XCTAssertTrue(try source("Workout/PlansListView.swift")
+            .contains("EdgeInsets(top: plans.isEmpty ? 12 : 4, leading: 16, bottom: 4, trailing: 16)"))
     }
 
     func testScrollToTopIncludesTheTopSpacing() throws {
