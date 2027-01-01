@@ -70,12 +70,13 @@ public struct SettingsView: View {
                     groupNavigationSection
                     dangerZoneSection
                 }
-                .id("settings-top")
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 100)
+                .id("settings-top")
             }
             .scrollContentBackground(.hidden)
+            .deltiqScrollEdgeFade()
             #if os(iOS)
             .scrollDismissesKeyboard(.interactively)
             #endif

@@ -678,7 +678,8 @@ private struct DeltiqHeaderTitles: View {
                 .font(.system(size: titleSize, weight: .heavy, design: .rounded))
                 .foregroundStyle(Color.primary)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                .minimumScaleFactor(0.8)
+                // Untergrenze bleibt 19,2 pt, auch wenn die Systemschrift den Titel vergroessert.
+                .minimumScaleFactor(min(0.8, 19.2 / titleSize))
                 .fixedSize(horizontal: false, vertical: true)
                 // Ersetzt `.navigationTitle` auf allen Screens, die
                 // dieses Geruest nutzen — ohne eigenes Heading-Trait

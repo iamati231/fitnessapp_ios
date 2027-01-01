@@ -125,6 +125,7 @@ public struct PlansListView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .deltiqScrollEdgeFade()
                 .contentMargins(.top, 0, for: .scrollContent)
                 // Unterer Einzug entspricht dem Dashboard-Standard (100pt), damit
                 // der scrollbare Inhalt nicht bündig an der Tab-Bar endet.
@@ -233,7 +234,7 @@ public struct PlansListView: View {
             ].compactMap { $0 })
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
+            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
         }
     }
 

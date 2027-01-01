@@ -344,7 +344,6 @@ public struct DashboardView: View {
                         }
                     }
                 }
-                .id("dashboard-top")
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 100)
@@ -355,6 +354,8 @@ public struct DashboardView: View {
                 // proposed dem Content exakt die Container-Breite; zu breite
                 // Children werden damit eingebremst statt den Canvas zu dehnen.
                 .containerRelativeFrame(.horizontal)
+                // Nach dem Innenabstand, sonst liegt die erste Zeile unter der Ausblendung.
+                .id("dashboard-top")
             }
             .scrollContentBackground(.hidden)
             .deltiqScrollEdgeFade()

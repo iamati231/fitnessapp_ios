@@ -44,9 +44,30 @@ final class HIGLayoutTests: XCTestCase {
         XCTAssertTrue(records.contains(".accessibilityLabel(Text(PRKindStyle.shortLabel(kind)))"))
     }
 
-    func testScrollingContentFadesUnderTheHeader() throws {
+    func testEveryTabFadesUnderTheHeader() throws {
         XCTAssertTrue(try source("Theme.swift").contains("func deltiqScrollEdgeFade() -> some View"))
-        XCTAssertTrue(try source("DashboardView.swift").contains(".deltiqScrollEdgeFade()"))
+        for file in ["DashboardView.swift", "Workout/PlansListView.swift", "Progress/ProgressHomeView.swift",
+                     "Settings/SettingsView.swift"] {
+            XCTAssertTrue(try source(file).contains(".deltiqScrollEdgeFade()"), file)
+        }
+        // Die Planliste hat keinen Innenabstand oben; die erste Zeile braucht ihn selbst.
+        XCTAssertTrue(try source("Workout/PlansListView.swift")
+            .contains("EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16)"))
+    }
+
+    func testScrollToTopIncludesTheTopSpacing() throws {
+        // Sonst bleibt nach dem Antippen des Tabs die erste Zeile unter der Ausblendung.
+        for (file, id) in [("DashboardView.swift", "dashboard-top"), ("Settings/SettingsView.swift", "settings-top")] {
+            let code = try source(file)
+            let spacing = try XCTUnwrap(code.range(of: ".padding(.bottom, 100)"), file)
+            let anchor = try XCTUnwrap(code.range(of: ".id(\"\(id)\")"), file)
+            XCTAssertTrue(spacing.upperBound < anchor.lowerBound, "\(file): anchor sits inside the top spacing")
+        }
+    }
+
+    func testLargerTextNeverRaisesTheSmallestTitleSize() throws {
+        // Mit festem Faktor 0,8 stieg die Untergrenze mit der Systemschrift; lange Titel wurden abgeschnitten.
+        XCTAssertTrue(try source("Theme.swift").contains(".minimumScaleFactor(min(0.8, 19.2 / titleSize))"))
     }
 
     func testModalsCloseWithTheStandardSymbol() throws {
