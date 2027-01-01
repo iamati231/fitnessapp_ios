@@ -379,7 +379,7 @@ public struct OnboardingView: View {
                             Button {
                                 previewingTemplate = nil
                             } label: {
-                                Text("common.close", bundle: .module)
+                                DeltiqCloseLabel()
                             }
                         }
                     }
@@ -1247,8 +1247,10 @@ public struct OnboardingView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "common.close", bundle: .module)) {
+                    Button {
                         showingGymEquipmentSheet = false
+                    } label: {
+                        DeltiqCloseLabel()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {

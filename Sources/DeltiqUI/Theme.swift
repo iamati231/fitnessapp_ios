@@ -461,10 +461,25 @@ public struct DeltiqScreenModifier: ViewModifier {
         }
         .scrollContentBackground(.hidden)
         .background(Color.Deltiq.background.ignoresSafeArea())
+        .deltiqScrollEdgeFade()
         .scrollPosition(id: $scrollID, anchor: .top)
         .onChange(of: scrollToTopTrigger) { _, _ in
             scrollID = nil
             Task { @MainActor in withAnimation(.smooth(duration: 0.5)) { scrollID = "deltiq-screen-top" } }
+        }
+    }
+}
+
+extension View {
+    /// Scroll-Kante (layout.md): Inhalt blendet unter der Kopfzeile aus, statt hart abzubrechen.
+    /// In Ruhe liegt der Verlauf nur ueber dem 12-pt-Innenabstand.
+    func deltiqScrollEdgeFade() -> some View {
+        overlay(alignment: .top) {
+            LinearGradient(colors: [Color.Deltiq.background, Color.Deltiq.background.opacity(0)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 12)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }
@@ -600,24 +615,10 @@ public struct DeltiqHeader: View {
                     : Text("common.back", bundle: .module))
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                if !eyebrow.isEmpty {
-                    Text(eyebrow)
-                        .font(.system(size: 11, weight: .heavy))
-                        .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrangeText)
-                }
-                Text(title)
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Color.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    // Ersetzt `.navigationTitle` auf allen Screens, die
-                    // dieses Geruest nutzen — ohne eigenes Heading-Trait
-                    // waere der Screen-Titel fuer VoiceOver nicht mehr als
-                    // Ueberschrift erkennbar.
-                    .accessibilityAddTraits(.isHeader)
-            }
+            // Waechst mit der Systemschrift, aber nur bis AX2: daneben brauchen
+            // Zurueck und Aktionen ihren Platz.
+            DeltiqHeaderTitles(eyebrow: eyebrow, title: title)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
 
             Spacer(minLength: 8)
 
@@ -641,7 +642,8 @@ public struct DeltiqHeader: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .padding(.vertical, 4)
+        .frame(minHeight: 52)
     }
 
     private func headerActionIcon(_ headerAction: DeltiqHeaderAction) -> some View {
@@ -653,6 +655,50 @@ public struct DeltiqHeader: View {
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
+    }
+}
+
+/// Eigene View, damit `.dynamicTypeSize(...)` auch ihre `@ScaledMetric` begrenzt.
+private struct DeltiqHeaderTitles: View {
+    let eyebrow: String
+    let title: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11
+    @ScaledMetric(relativeTo: .title2) private var titleSize: CGFloat = 24
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if !eyebrow.isEmpty {
+                Text(eyebrow)
+                    .font(.system(size: eyebrowSize, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(Color.deltiqOrangeText)
+            }
+            Text(title)
+                .font(.system(size: titleSize, weight: .heavy, design: .rounded))
+                .foregroundStyle(Color.primary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                // Untergrenze bleibt 19,2 pt, auch wenn die Systemschrift den Titel vergroessert.
+                .minimumScaleFactor(min(0.8, 19.2 / titleSize))
+                .fixedSize(horizontal: false, vertical: true)
+                // Ersetzt `.navigationTitle` auf allen Screens, die
+                // dieses Geruest nutzen — ohne eigenes Heading-Trait
+                // waere der Screen-Titel fuer VoiceOver nicht mehr als
+                // Ueberschrift erkennbar.
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// Standard-Schliessen-Symbol (toolbars.md): X statt Wort, mit gesprochenem Namen.
+struct DeltiqCloseLabel: View {
+    var body: some View {
+        Label {
+            Text("common.close", bundle: .module)
+        } icon: {
+            Image(systemName: "xmark")
+        }
+        .labelStyle(.iconOnly)
     }
 }
 

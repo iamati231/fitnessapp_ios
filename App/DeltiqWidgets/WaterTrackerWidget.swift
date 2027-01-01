@@ -12,6 +12,15 @@ import DeltiqData
 // (siehe Design-Audit).
 private let deltiqOrange = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
 
+// Als Schrift oder Symbol braucht Orange auf hellem Grund den dunklen Markenton (wie
+// `Color.deltiqOrangeText` in der App). Die Live-Aktivitaeten sind schwarz und bleiben hell.
+func deltiqOrangeInk(_ scheme: ColorScheme) -> Color {
+    let hex = scheme == .dark ? BrandPalette.orange : BrandPalette.orangeText
+    return Color(
+        red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+        blue: Double(hex & 0xFF) / 255)
+}
+
 // DEL-216: Interaktives Wasser-Widget (iOS 17 AppIntent-Buttons).
 //
 // Datenfluss:
@@ -126,6 +135,7 @@ struct WaterTrackerProvider: TimelineProvider {
 // MARK: - Views
 
 struct WaterTrackerWidgetView: View {
+    @Environment(\.colorScheme) private var colorScheme
     var entry: WaterWidgetEntry
 
     @Environment(\.widgetFamily) private var family
@@ -150,7 +160,7 @@ struct WaterTrackerWidgetView: View {
         VStack(spacing: 6) {
             Image(systemName: "drop.fill")
                 .font(.title2)
-                .foregroundStyle(deltiqOrange)
+                .foregroundStyle(deltiqOrangeInk(colorScheme))
             Text("App einmal öffnen, um das Widget zu aktivieren.")
                 .font(.caption2)
                 .multilineTextAlignment(.center)
@@ -217,7 +227,7 @@ struct WaterTrackerWidgetView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 5)
         }
-        .tint(deltiqOrange)
+        .tint(deltiqOrangeInk(colorScheme))
         .buttonStyle(.bordered)
     }
 }

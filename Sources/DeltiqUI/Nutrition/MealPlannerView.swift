@@ -626,8 +626,11 @@ public struct MealPlannerView: View {
                     .background(Color.Deltiq.fill)
                     .clipShape(Circle())
                     .foregroundStyle(assignment.portionMultiplier <= 0.5 ? Color.Deltiq.textSecondary : Color.deltiqOrangeText)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(-8)
             .disabled(assignment.portionMultiplier <= 0.5)
             .accessibilityLabel(Text("mealPlanner.portion.decrease", bundle: .module))
 
@@ -645,8 +648,11 @@ public struct MealPlannerView: View {
                     .background(Color.Deltiq.fill)
                     .clipShape(Circle())
                     .foregroundStyle(assignment.portionMultiplier >= 5.0 ? Color.Deltiq.textSecondary : Color.deltiqOrangeText)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(-8)
             .disabled(assignment.portionMultiplier >= 5.0)
             .accessibilityLabel(Text("mealPlanner.portion.increase", bundle: .module))
         }

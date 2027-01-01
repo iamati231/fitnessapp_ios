@@ -133,6 +133,17 @@ final class BrandContrastTests: XCTestCase {
         XCTAssertFalse(recipe.lines.contains { $0.contains("Color.deltiqOrange.opacity(isSaving") })
     }
 
+    /// Home-Bildschirm-Widgets haben hellen Grund; die Live-Aktivitaeten sind schwarz und bleiben hell-orange.
+    func testHomeScreenWidgetsWriteInTheReadableOrange() throws {
+        for name in ["WaterTrackerWidget.swift", "MacroProgressWidget.swift"] {
+            let code = try String(
+                contentsOf: Self.root.appendingPathComponent("App/DeltiqWidgets/\(name)"), encoding: .utf8)
+            for bright in [".foregroundStyle(.orange)", ".foregroundStyle(deltiqOrange)", ".tint(deltiqOrange)"] {
+                XCTAssertFalse(code.contains(bright), "\(name): \(bright)")
+            }
+        }
+    }
+
     /// Auf satter Orangeflaeche steht keine weisse Schrift.
     func testNoWhiteTextOnSolidOrange() throws {
         let surface = #"(background|fill)\(([A-Za-z]+ \? )?(Color\.deltiqOrange(\.gradient)?(?![.\w])|Color\.Deltiq\.primaryGradient|Color\.accentColor)|^\s*Color\.deltiqOrange\.gradient,"#
