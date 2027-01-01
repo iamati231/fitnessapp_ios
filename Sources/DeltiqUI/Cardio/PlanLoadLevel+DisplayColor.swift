@@ -11,7 +11,7 @@ public extension PlanLoadLevel {
     var displayColor: Color {
         switch self {
         case .easy:   return .green
-        case .medium: return Color.deltiqOrange
+        case .medium: return Color.deltiqOrangeText
         case .hard:   return Color(red: 0.80, green: 0.35, blue: 0.05)
         case .tough:  return .red
         }

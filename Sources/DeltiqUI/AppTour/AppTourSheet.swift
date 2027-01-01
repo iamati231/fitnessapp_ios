@@ -77,7 +77,7 @@ public struct AppTourSheet: View {
             VStack(spacing: 24) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 64))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
 
                 VStack(spacing: 10) {
                     Text("tour.invitation.title", bundle: .module)
@@ -105,8 +105,7 @@ public struct AppTourSheet: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.deltiqOrange)
+                .buttonStyle(.deltiqProminent)
 
                 Button {
                     handleDismiss()
@@ -151,7 +150,7 @@ public struct AppTourSheet: View {
                     Image(systemName: step.systemImage)
                         .font(.system(size: 30))
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 36)
 
                     VStack(alignment: .leading, spacing: 4) {
@@ -191,8 +190,7 @@ public struct AppTourSheet: View {
                         Text("tour.step.next", bundle: .module)
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.deltiqOrange)
+                    .buttonStyle(.deltiqProminent)
                 } else {
                     Button {
                         handleDismiss()
@@ -200,8 +198,7 @@ public struct AppTourSheet: View {
                         Text("tour.step.finish", bundle: .module)
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.deltiqOrange)
+                    .buttonStyle(.deltiqProminent)
                 }
             }
             .padding(.horizontal, 20)

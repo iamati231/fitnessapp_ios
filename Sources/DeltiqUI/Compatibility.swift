@@ -1,4 +1,5 @@
 #if canImport(SwiftUI) && canImport(UIKit)
+import DeltiqCore
 import SwiftUI
 
 // MARK: - Branding
@@ -10,9 +11,23 @@ public extension Color {
     /// Asset-Catalog, damit der Wert ohne Bundle-Path-Magic ueberall in
     /// der Library + Widget-Target verfuegbar ist.
     ///
-    /// Light- + Dark-Mode identisch — Apple's HIG-Standard "vibrant"-
-    /// Akzent, der auf beiden Hintergrund-Tones funktioniert.
-    static let deltiqOrange = Color(red: 1.0, green: 0.624, blue: 0.039)
+    /// Nur fuer Flaechen, Linien und Diagramme: als Schrift auf Weiss hat er 2,05:1.
+    static let deltiqOrange = Color(deltiqHex: BrandPalette.orange)
+
+    /// Orange als Schrift- und Symbolfarbe. Im hellen Modus dunkler, damit 4,5:1 erreicht wird.
+    static let deltiqOrangeText = Color(
+        deltiqLight: Color(deltiqHex: BrandPalette.orangeText), deltiqDark: deltiqOrange)
+
+    /// Schrift und Symbole auf einer satten Orangeflaeche.
+    static let deltiqOnOrange = Color(deltiqHex: BrandPalette.onOrange)
+
+    /// Flaeche fuer Wisch-Aktionen: deren Beschriftung zeichnet iOS immer weiss.
+    static let deltiqOrangeSwipe = Color(deltiqHex: BrandPalette.orangeText)
+
+    init(deltiqHex hex: Int) {
+        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255)
+    }
 }
 
 // MARK: - DEL-059 Premium Polish Modifier

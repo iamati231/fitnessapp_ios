@@ -255,7 +255,7 @@ public struct NutritionDayView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -281,7 +281,7 @@ public struct NutritionDayView: View {
                 } label: {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -302,7 +302,7 @@ public struct NutritionDayView: View {
                     // Apples iOS-Minimum von 11pt (typography.md).
                     .font(.system(size: 11, weight: .heavy))
                     .tracking(1.5)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 nutrientRow(String(localized: "nutrition.goals.calorie.label", bundle: .module), value: total.kcal, unit: "kcal")
                 nutrientRow(String(localized: "nutrition.goals.protein.label", bundle: .module), value: total.proteinG, unit: "g")
                 nutrientRow(String(localized: "nutrition.goals.carbs.label", bundle: .module), value: total.carbsG, unit: "g")

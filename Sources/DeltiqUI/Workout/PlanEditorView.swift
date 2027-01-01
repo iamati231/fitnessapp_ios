@@ -831,7 +831,7 @@ public struct PlanEditorView: View {
             HStack(spacing: 12) {
                 Image(systemName: "lock.shield.fill")
                     .font(.title3)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.deltiqOnOrange)
                     .frame(width: 32, height: 32)
                     .background(Color.deltiqOrange.gradient)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -914,7 +914,7 @@ public struct PlanEditorView: View {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.title3)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("planEditor.equipmentGap.title", bundle: .module)
@@ -1085,7 +1085,7 @@ public struct PlanEditorView: View {
                         }
                     } label: {
                         Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                             .font(.system(size: 18))
                     }
                     .accessibilityLabel(Text("common.add", bundle: .module))
@@ -1288,7 +1288,7 @@ private struct DayRow: View {
             VStack {
                 Text(weekdayShort(day.weekday))
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
             }
             .frame(width: 36, height: 36)
             .background(Color.deltiqOrange.opacity(0.18))

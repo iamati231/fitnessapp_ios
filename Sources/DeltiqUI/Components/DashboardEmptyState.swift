@@ -54,7 +54,7 @@ public struct DashboardEmptyState: View {
             Image(systemName: icon)
                 .font(.system(size: 44, weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.deltiqOrange.opacity(0.85))
+                .foregroundStyle(Color.deltiqOrangeText)
                 .padding(.top, 4)
                 .accessibilityHidden(true)
 
@@ -77,7 +77,7 @@ public struct DashboardEmptyState: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
                         .background(Color.deltiqOrange.gradient)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.deltiqOnOrange)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)

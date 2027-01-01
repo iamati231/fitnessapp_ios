@@ -622,7 +622,7 @@ public struct ExerciseEditorView: View {
                 Spacer()
                 Text(exercise.targetRir.formattedRIR)
                     .font(.callout.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .frame(minWidth: 28, alignment: .trailing)
             }
             Slider(
@@ -722,7 +722,7 @@ public struct ExerciseEditorView: View {
                 HStack(alignment: .top, spacing: 10) {
                     Text("\(index + 1).")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(minWidth: 20, alignment: .leading)
                     Text(step)
                         .font(.subheadline)

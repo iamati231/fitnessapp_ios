@@ -162,6 +162,7 @@ struct MacroWidgetProvider: TimelineProvider {
 // MARK: - Views
 
 struct MacroWidgetEntryView: View {
+    @Environment(\.colorScheme) private var colorScheme
     var entry: MacroWidgetEntry
 
     @Environment(\.widgetFamily) private var family
@@ -198,7 +199,7 @@ struct MacroWidgetEntryView: View {
         VStack(spacing: 6) {
             Image(systemName: "fork.knife")
                 .font(.title2)
-                .foregroundStyle(.orange)
+                .foregroundStyle(deltiqOrangeInk(colorScheme))
             Text("App einmal öffnen, um das Widget zu aktivieren.")
                 .font(.caption2)
                 .multilineTextAlignment(.center)

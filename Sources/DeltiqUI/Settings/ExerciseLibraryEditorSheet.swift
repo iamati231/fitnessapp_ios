@@ -301,7 +301,7 @@ struct ExerciseLibraryEditorSheet: View {
                 Image(systemName: "video.badge.plus")
             }
         }
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .listRowBackground(Color.Deltiq.surface)
 
         Button {
@@ -314,7 +314,7 @@ struct ExerciseLibraryEditorSheet: View {
                 Image(systemName: "photo.on.rectangle.angled")
             }
         }
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .listRowBackground(Color.Deltiq.surface)
 
         Button {
@@ -327,7 +327,7 @@ struct ExerciseLibraryEditorSheet: View {
                 Image(systemName: "photo.badge.plus")
             }
         }
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .listRowBackground(Color.Deltiq.surface)
 
         Button {
@@ -341,7 +341,7 @@ struct ExerciseLibraryEditorSheet: View {
                 Image(systemName: "play.rectangle.badge.plus")
             }
         }
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .listRowBackground(Color.Deltiq.surface)
     }
 
@@ -425,7 +425,7 @@ struct ExerciseLibraryEditorSheet: View {
         HStack(spacing: 12) {
             Image(systemName: "play.rectangle.fill")
                 .font(.title2)
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .frame(width: 60, height: 60)
                 .background(Color.Deltiq.fill)
                 .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -446,7 +446,7 @@ struct ExerciseLibraryEditorSheet: View {
                             .font(.caption.weight(.medium))
                     }
                     .buttonStyle(.bordered)
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                     Button(role: .destructive) {
                         youtubeURL = nil
                         mediaError = nil
@@ -497,7 +497,7 @@ struct ExerciseLibraryEditorSheet: View {
                         }
                     }
                     .buttonStyle(.bordered)
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeText)
                     .padding(.vertical, 8)
                 } else if existing?.isCustom != true {
                     Button { showGifSheet = true } label: {
@@ -575,7 +575,7 @@ struct ExerciseLibraryEditorSheet: View {
                         HStack(alignment: .top, spacing: 10) {
                             Text("\(index + 1).")
                                 .font(.subheadline.weight(.medium))
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                                 .frame(minWidth: 20, alignment: .leading)
                             Text(step)
                                 .font(.subheadline)
@@ -841,7 +841,7 @@ private struct CustomMediaFullscreenSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
-                        Text("common.close", bundle: .module)
+                        DeltiqCloseLabel()
                     }
                 }
             }

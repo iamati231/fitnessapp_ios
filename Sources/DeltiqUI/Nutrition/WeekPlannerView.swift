@@ -116,7 +116,7 @@ public struct WeekPlannerView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -136,7 +136,7 @@ public struct WeekPlannerView: View {
                         } label: {
                             Text("mealPlanner.week.thisWeek", bundle: .module)
                                 .font(.caption)
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                         .buttonStyle(.plain)
                     }
@@ -149,7 +149,7 @@ public struct WeekPlannerView: View {
                 } label: {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -183,11 +183,11 @@ public struct WeekPlannerView: View {
                     VStack(spacing: 2) {
                         Text(day.formatted(.dateTime.weekday(.abbreviated)))
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(isToday ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+                            .foregroundStyle(isToday ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
                             .textCase(.uppercase)
                         Text(day.formatted(.dateTime.day()))
                             .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(isToday ? Color.deltiqOrange : Color.primary)
+                            .foregroundStyle(isToday ? Color.deltiqOrangeText : Color.primary)
                     }
                     .frame(width: 40)
 

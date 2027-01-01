@@ -60,8 +60,8 @@ public struct SettingsView: View {
     public var body: some View {
         VStack(spacing: 0) {
             DeltiqHeader(
-                eyebrow: String(localized: "tab.more", bundle: .module).uppercased(with: .current),
-                title: String(localized: "settings.title", bundle: .module)
+                eyebrow: String(localized: "settings.title", bundle: .module).uppercased(with: .current),
+                title: String(localized: "tab.more", bundle: .module)
             )
 
             ScrollView {
@@ -70,12 +70,13 @@ public struct SettingsView: View {
                     groupNavigationSection
                     dangerZoneSection
                 }
-                .id("settings-top")
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 100)
+                .id("settings-top")
             }
             .scrollContentBackground(.hidden)
+            .deltiqScrollEdgeFade()
             #if os(iOS)
             .scrollDismissesKeyboard(.interactively)
             #endif
@@ -208,7 +209,7 @@ public struct SettingsView: View {
     // vorher manuell navigiert hat — kein Mix aus wert- und view-basierten
     // Pushes mehr zwischen SettingsView und WaterTrackerView.
     private var toolsSection: some View {
-        DeltiqSection(String(localized: "settings.group.tools", bundle: .module).uppercased(with: .current)) {
+        DeltiqSection {
             NavigationLink(value: CalculatorsRoute.calculators) {
                 DeltiqRow(
                     icon: "wrench.and.screwdriver",
@@ -221,7 +222,7 @@ public struct SettingsView: View {
     }
 
     private var libraryEquipmentSection: some View {
-        DeltiqSection(String(localized: "settings.group.libraryEquipment", bundle: .module).uppercased(with: .current)) {
+        DeltiqSection {
             NavigationLink(value: SettingsRoute.libraryEquipment) {
                 DeltiqRow(
                     icon: "figure.strengthtraining.traditional",
@@ -234,7 +235,7 @@ public struct SettingsView: View {
     }
 
     private var nutritionPreferencesSection: some View {
-        DeltiqSection(String(localized: "settings.group.nutritionPreferences", bundle: .module).uppercased(with: .current)) {
+        DeltiqSection {
             NavigationLink(value: SettingsRoute.nutritionPreferences) {
                 DeltiqRow(
                     icon: "fork.knife.circle",
@@ -247,7 +248,7 @@ public struct SettingsView: View {
     }
 
     private var appExperienceSection: some View {
-        DeltiqSection(String(localized: "settings.group.appExperience", bundle: .module).uppercased(with: .current)) {
+        DeltiqSection {
             NavigationLink(value: SettingsRoute.appExperience) {
                 DeltiqRow(
                     icon: "slider.horizontal.3",
@@ -260,7 +261,7 @@ public struct SettingsView: View {
     }
 
     private var appTourSection: some View {
-        DeltiqSection(String(localized: "settings.group.appTour", bundle: .module).uppercased(with: .current)) {
+        DeltiqSection {
             Button {
                 navigation.tourStartsFromInvitation = false
                 navigation.showingTour = true
@@ -277,7 +278,7 @@ public struct SettingsView: View {
     }
 
     private var dataConnectionsSection: some View {
-        DeltiqSection(String(localized: "settings.group.dataConnections", bundle: .module).uppercased(with: .current)) {
+        DeltiqSection {
             NavigationLink(value: SettingsRoute.dataConnections) {
                 DeltiqRow(
                     icon: "icloud",
@@ -290,7 +291,7 @@ public struct SettingsView: View {
     }
 
     private var helpInfoSection: some View {
-        DeltiqSection(String(localized: "settings.group.helpInfo", bundle: .module).uppercased(with: .current)) {
+        DeltiqSection {
             NavigationLink(value: SettingsRoute.helpInfo) {
                 DeltiqRow(
                     icon: "questionmark.circle",

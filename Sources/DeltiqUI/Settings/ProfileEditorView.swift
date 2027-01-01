@@ -192,7 +192,7 @@ public struct ProfileEditorView: View {
                         .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .disabled(healthKitFetchInProgress)
 
                     if healthPullFoundNothing {
@@ -237,7 +237,7 @@ public struct ProfileEditorView: View {
                         .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 case .unavailable:
                     EmptyView()
                 }

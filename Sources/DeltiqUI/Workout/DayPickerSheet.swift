@@ -92,7 +92,7 @@ public struct DayPickerSheet: View {
                 .foregroundStyle(Color.Deltiq.textSecondary)
             Text(String(format: String(localized: "dayPicker.selectedCount", bundle: .module), selected.count, requiredDayCount))
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(selected.count == requiredDayCount ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+                .foregroundStyle(selected.count == requiredDayCount ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
         }
     }
 
@@ -127,7 +127,7 @@ public struct DayPickerSheet: View {
                         Circle()
                             .fill(isSelected ? Color.deltiqOrange : Color.Deltiq.fill)
                     )
-                    .foregroundStyle(isSelected ? .white : .primary)
+                    .foregroundStyle(isSelected ? Color.deltiqOnOrange : .primary)
                 Text(label)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
@@ -135,7 +135,7 @@ public struct DayPickerSheet: View {
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .accessibilityHidden(true)
                 }
             }
@@ -184,7 +184,7 @@ public struct DayPickerSheet: View {
                 (selected.count == requiredDayCount ? Color.deltiqOrange : Color.Deltiq.fill)
                     .gradient
             )
-            .foregroundStyle(.white)
+            .foregroundStyle(selected.count == requiredDayCount ? Color.deltiqOnOrange : Color.Deltiq.textSecondary)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)

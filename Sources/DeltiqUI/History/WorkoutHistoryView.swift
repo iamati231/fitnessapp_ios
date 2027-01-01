@@ -134,6 +134,9 @@ struct HistorySessionRow: View {
     let session: WorkoutSession
     var showsDivider: Bool = true
     @AppStorage("weight_unit") private var weightUnitRaw: String = "kg"
+    /// Die Datumskachel waechst mit der Schrift, aber nur bis 80 pt; darueber verkleinert sich der Text.
+    @ScaledMetric(relativeTo: .caption2) private var scaledBadgeSide: CGFloat = 52
+    private var badgeSide: CGFloat { min(scaledBadgeSide, 80) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -149,7 +152,7 @@ struct HistorySessionRow: View {
                     HStack(spacing: 6) {
                         Text(session.displayDayName)
                             .font(.body.weight(.semibold))
-                            .lineLimit(1)
+                            .lineLimit(2)
                         // README 2.11: unterscheidet einen vorzeitig gespeicherten
                         // Zeitformat-Lauf von einem vollstaendigen beim Durch-
                         // blaettern - sonst liest sich die Kennzahl in `statsLine`
@@ -204,12 +207,15 @@ struct HistorySessionRow: View {
             VStack {
                 Text(dayNumber)
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.deltiqOnOrange)
                 Text(monthShort)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.deltiqOnOrange)
             }
-            .frame(width: 44, height: 44)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 2)
+            .frame(width: badgeSide, height: badgeSide)
             .background(Color.deltiqOrange.gradient)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
@@ -220,12 +226,15 @@ struct HistorySessionRow: View {
         VStack {
             Image(systemName: systemName)
                 .font(.title2)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
             Text(dayMonthCompact)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Color.deltiqOnOrange)
         }
-        .frame(width: 44, height: 44)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .padding(.horizontal, 2)
+        .frame(width: badgeSide, height: badgeSide)
         .background(Color.deltiqOrange.gradient)
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
@@ -303,9 +312,11 @@ struct HistorySessionRow: View {
                 Image(systemName: "clock").accessibilityHidden(true)
                 Text(durationText)
                 Text("•").accessibilityHidden(true)
-                Image(systemName: "scalemass").accessibilityHidden(true)
-                Text(volumeText)
-                Text("•").accessibilityHidden(true)
+                if hasVolume {
+                    Image(systemName: "scalemass").accessibilityHidden(true)
+                    Text(volumeText)
+                    Text("•").accessibilityHidden(true)
+                }
                 Image(systemName: "figure.run").accessibilityHidden(true)
                 Text(totalDistanceText)
             }
@@ -313,7 +324,7 @@ struct HistorySessionRow: View {
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(durationText), \(spokenVolume), \(totalDistanceText)"))
+            .accessibilityLabel(Text(verbatim: spokenLine(durationText, hasVolume ? spokenVolume : nil, totalDistanceText)))
 
         case .pureStrength:
             HStack(spacing: 6) {
@@ -322,16 +333,25 @@ struct HistorySessionRow: View {
                 Text("•").accessibilityHidden(true)
                 Image(systemName: "list.number").accessibilityHidden(true)
                 Text("\(session.totalSets)")
-                Text("•").accessibilityHidden(true)
-                Image(systemName: "scalemass").accessibilityHidden(true)
-                Text(volumeText)
+                if hasVolume {
+                    Text("•").accessibilityHidden(true)
+                    Image(systemName: "scalemass").accessibilityHidden(true)
+                    Text(volumeText)
+                }
             }
             .font(.caption)
             .foregroundStyle(Color.Deltiq.textSecondary)
             .monospacedDigit()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(durationText), \(spokenSets), \(spokenVolume)"))
+            .accessibilityLabel(Text(verbatim: spokenLine(durationText, spokenSets, hasVolume ? spokenVolume : nil)))
         }
+    }
+
+    /// Ohne Gewicht (Koerpergewicht, als Kraft erfasster Lauf) steht keine "0 kg" da.
+    private var hasVolume: Bool { session.totalVolumeKg > 0 }
+
+    private func spokenLine(_ parts: String?...) -> String {
+        parts.compactMap { $0 }.joined(separator: ", ")
     }
 
     private var volumeText: String {

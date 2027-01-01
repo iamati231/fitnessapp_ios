@@ -102,7 +102,7 @@ public struct DashboardSettingsView: View {
                     Text("dashboardSettings.empty", bundle: .module)
                 } icon: {
                     Image(systemName: "square.grid.2x2")
-                        .foregroundStyle(Color.deltiqOrange.opacity(0.85))
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .font(.system(size: 13))
                 .foregroundStyle(Color.Deltiq.textSecondary)
@@ -232,7 +232,7 @@ public struct DashboardSettingsView: View {
                     Text("dashboardSettings.section.hero.empty", bundle: .module)
                 } icon: {
                     Image(systemName: "star")
-                        .foregroundStyle(Color.deltiqOrange.opacity(0.85))
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .font(.system(size: 13))
                 .foregroundStyle(Color.Deltiq.textSecondary)
@@ -321,7 +321,7 @@ public struct DashboardSettingsView: View {
                             }
                         } label: {
                             Image(systemName: "plus.circle.fill")
-                                .foregroundStyle(atMax ? Color.Deltiq.textTertiary : Color.deltiqOrange)
+                                .foregroundStyle(atMax ? Color.Deltiq.textTertiary : Color.deltiqOrangeText)
                                 .font(.title3)
                         }
                         .buttonStyle(.plain)
@@ -368,7 +368,7 @@ public struct DashboardSettingsView: View {
                             profile.activeDashboardWidgets = arr
                         } label: {
                             Image(systemName: "plus.circle.fill")
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                                 .font(.title3)
                         }
                         .buttonStyle(.plain)

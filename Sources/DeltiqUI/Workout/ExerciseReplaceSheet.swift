@@ -167,7 +167,7 @@ struct ExerciseReplaceSheet: View {
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
             }
             .contentShape(Rectangle())

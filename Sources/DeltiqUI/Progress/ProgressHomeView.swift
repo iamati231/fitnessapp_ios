@@ -72,6 +72,7 @@ public struct ProgressHomeView: View {
                 .padding(.bottom, 100)
             }
             .scrollContentBackground(.hidden)
+            .deltiqScrollEdgeFade()
         }
         .background(Color.Deltiq.background.ignoresSafeArea())
         #if os(iOS)
@@ -171,7 +172,7 @@ public struct ProgressHomeView: View {
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(Color.deltiqOrange.opacity(0.15))
-                                    .foregroundStyle(Color.deltiqOrange)
+                                    .foregroundStyle(Color.deltiqOrangeText)
                                     .clipShape(Capsule())
                             }
                         }

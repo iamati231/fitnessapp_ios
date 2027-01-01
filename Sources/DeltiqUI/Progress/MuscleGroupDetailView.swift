@@ -149,8 +149,8 @@ public struct MuscleGroupDetailView: View {
     private func bucketColor(for bucket: MuscleVolumeBucket) -> Color {
         switch bucket {
         case .untrained:    return .secondary
-        case .maintenance:  return Color.orange.opacity(0.8)
-        case .optimal:      return Color.deltiqOrange
+        case .maintenance:  return Color.deltiqOrangeText
+        case .optimal:      return Color.deltiqOrangeText
         case .overreaching: return .red
         }
     }

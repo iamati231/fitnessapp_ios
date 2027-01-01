@@ -77,7 +77,7 @@ public struct OneRepMaxView: View {
                     Text(String(localized: "calc.oneRm.row.average", bundle: .module).uppercased(with: .current))
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                     Text("\(average.truncated(to: 2).formattedTwoDecimals) \(unit)")
                         .font(.system(size: 26, weight: .heavy))
                         .fitnessNumberStyle()

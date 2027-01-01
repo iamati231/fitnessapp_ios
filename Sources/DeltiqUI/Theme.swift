@@ -1,4 +1,5 @@
 #if canImport(SwiftUI) && canImport(UIKit)
+import DeltiqCore
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -54,7 +55,7 @@ public extension Color {
         /// "deep amber" — gibt CTAs Tiefe ohne Disco-Effekt.
         public static let primaryGradient = LinearGradient(
             colors: [Color.deltiqOrange,
-                     Color(red: 1.0, green: 0.45, blue: 0.0)],
+                     Color(deltiqHex: BrandPalette.orangeDeep)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -219,7 +220,7 @@ public struct DeltiqPrimaryButtonModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(.headline.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.deltiqOnOrange)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(Color.Deltiq.primaryGradient)
@@ -248,7 +249,7 @@ public struct DeltiqSecondaryButtonModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(.headline.weight(.semibold))
-            .foregroundStyle(Color.deltiqOrange)
+            .foregroundStyle(Color.deltiqOrangeText)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(Color.Deltiq.fill)
@@ -260,6 +261,32 @@ public extension View {
     func deltiqSecondaryButtonStyle() -> some View {
         modifier(DeltiqSecondaryButtonModifier())
     }
+}
+
+/// `.borderedProminent` in satter Markenfarbe mit schwarzer Schrift: Weiss auf Orange
+/// erreicht nur 2,05:1.
+public struct DeltiqProminentButtonStyle: PrimitiveButtonStyle {
+    public func makeBody(configuration: Configuration) -> some View {
+        DeltiqProminentButton(configuration: configuration)
+    }
+}
+
+private struct DeltiqProminentButton: View {
+    @Environment(\.isEnabled) private var isEnabled
+    let configuration: PrimitiveButtonStyleConfiguration
+
+    var body: some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label
+                .foregroundStyle(isEnabled ? Color.deltiqOnOrange : Color.secondary)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Color.deltiqOrange)
+    }
+}
+
+public extension PrimitiveButtonStyle where Self == DeltiqProminentButtonStyle {
+    static var deltiqProminent: DeltiqProminentButtonStyle { DeltiqProminentButtonStyle() }
 }
 
 // MARK: - 5. UX-205 Icon-Badge Modifier
@@ -279,11 +306,15 @@ public struct DeltiqIconBadgeModifier: ViewModifier {
         self.size = size
     }
 
+    private var glyphColor: Color {
+        tint == .deltiqOrange ? .deltiqOnOrange : .white
+    }
+
     public func body(content: Content) -> some View {
         content
             .font(.title3)
             .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(.white)
+            .foregroundStyle(glyphColor)
             .frame(width: size, height: size)
             .background(tint.gradient)
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input))
@@ -383,7 +414,7 @@ public struct DeltiqAccentIconModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(.system(size: glyphSize, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.deltiqOnOrange)
             .frame(width: size, height: size)
             .background(Color.Deltiq.primaryGradient)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -430,10 +461,25 @@ public struct DeltiqScreenModifier: ViewModifier {
         }
         .scrollContentBackground(.hidden)
         .background(Color.Deltiq.background.ignoresSafeArea())
+        .deltiqScrollEdgeFade()
         .scrollPosition(id: $scrollID, anchor: .top)
         .onChange(of: scrollToTopTrigger) { _, _ in
             scrollID = nil
             Task { @MainActor in withAnimation(.smooth(duration: 0.5)) { scrollID = "deltiq-screen-top" } }
+        }
+    }
+}
+
+extension View {
+    /// Scroll-Kante (layout.md): Inhalt blendet unter der Kopfzeile aus, statt hart abzubrechen.
+    /// In Ruhe liegt der Verlauf nur ueber dem 12-pt-Innenabstand.
+    func deltiqScrollEdgeFade() -> some View {
+        overlay(alignment: .top) {
+            LinearGradient(colors: [Color.Deltiq.background, Color.Deltiq.background.opacity(0)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 12)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }
@@ -555,7 +601,7 @@ public struct DeltiqHeader: View {
                 Button(action: onBack) {
                     Image(systemName: isModal ? "xmark" : "chevron.left")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Color.Deltiq.fill)
                         .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
@@ -569,24 +615,10 @@ public struct DeltiqHeader: View {
                     : Text("common.back", bundle: .module))
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                if !eyebrow.isEmpty {
-                    Text(eyebrow)
-                        .font(.system(size: 11, weight: .heavy))
-                        .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrange)
-                }
-                Text(title)
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Color.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    // Ersetzt `.navigationTitle` auf allen Screens, die
-                    // dieses Geruest nutzen — ohne eigenes Heading-Trait
-                    // waere der Screen-Titel fuer VoiceOver nicht mehr als
-                    // Ueberschrift erkennbar.
-                    .accessibilityAddTraits(.isHeader)
-            }
+            // Waechst mit der Systemschrift, aber nur bis AX2: daneben brauchen
+            // Zurueck und Aktionen ihren Platz.
+            DeltiqHeaderTitles(eyebrow: eyebrow, title: title)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
 
             Spacer(minLength: 8)
 
@@ -610,18 +642,63 @@ public struct DeltiqHeader: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .padding(.vertical, 4)
+        .frame(minHeight: 52)
     }
 
     private func headerActionIcon(_ headerAction: DeltiqHeaderAction) -> some View {
         Image(systemName: headerAction.systemImage)
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(headerAction.isDisabled ? Color.secondary.opacity(0.4) : Color.deltiqOrange)
+            .foregroundStyle(headerAction.isDisabled ? Color.secondary.opacity(0.4) : Color.deltiqOrangeText)
             .frame(width: 32, height: 32)
             .background(headerAction.isHighlighted ? Color.deltiqOrange.opacity(0.16) : Color.Deltiq.fill)
             .clipShape(RoundedRectangle(cornerRadius: Deltiq.Radius.input, style: .continuous))
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
+    }
+}
+
+/// Eigene View, damit `.dynamicTypeSize(...)` auch ihre `@ScaledMetric` begrenzt.
+private struct DeltiqHeaderTitles: View {
+    let eyebrow: String
+    let title: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11
+    @ScaledMetric(relativeTo: .title2) private var titleSize: CGFloat = 24
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if !eyebrow.isEmpty {
+                Text(eyebrow)
+                    .font(.system(size: eyebrowSize, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(Color.deltiqOrangeText)
+            }
+            Text(title)
+                .font(.system(size: titleSize, weight: .heavy, design: .rounded))
+                .foregroundStyle(Color.primary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                // Untergrenze bleibt 19,2 pt, auch wenn die Systemschrift den Titel vergroessert.
+                .minimumScaleFactor(min(0.8, 19.2 / titleSize))
+                .fixedSize(horizontal: false, vertical: true)
+                // Ersetzt `.navigationTitle` auf allen Screens, die
+                // dieses Geruest nutzen — ohne eigenes Heading-Trait
+                // waere der Screen-Titel fuer VoiceOver nicht mehr als
+                // Ueberschrift erkennbar.
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// Standard-Schliessen-Symbol (toolbars.md): X statt Wort, mit gesprochenem Namen.
+struct DeltiqCloseLabel: View {
+    var body: some View {
+        Label {
+            Text("common.close", bundle: .module)
+        } icon: {
+            Image(systemName: "xmark")
+        }
+        .labelStyle(.iconOnly)
     }
 }
 
@@ -675,7 +752,7 @@ public struct DeltiqPill: View {
         Text(text)
             .font(.system(size: 11, weight: .bold))
             .tracking(0.6)
-            .foregroundStyle(style == .accent ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+            .foregroundStyle(style == .accent ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
             .background(style == .accent ? Color.deltiqOrange.opacity(0.15) : Color.Deltiq.fill)
@@ -797,7 +874,7 @@ public struct DeltiqSection<Content: View>: View {
                     Text(title)
         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .padding(.horizontal, 14)
                         .padding(.top, 14)
                         .padding(.bottom, 8)
@@ -1323,7 +1400,7 @@ func sectionHeader(_ text: String) -> some View {
     Text(text.uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .textCase(nil)
 }
 
@@ -1331,7 +1408,7 @@ func sectionHeaderForKey(_ key: String) -> some View {
     Text(String(localized: String.LocalizationValue(stringLiteral: key), bundle: .module).uppercased(with: .current))
         .font(.system(size: 11, weight: .heavy))
         .tracking(1.5)
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .textCase(nil)
 }
 #endif

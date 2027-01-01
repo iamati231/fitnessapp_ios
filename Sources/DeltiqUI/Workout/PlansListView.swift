@@ -125,6 +125,7 @@ public struct PlansListView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .deltiqScrollEdgeFade()
                 .contentMargins(.top, 0, for: .scrollContent)
                 // Unterer Einzug entspricht dem Dashboard-Standard (100pt), damit
                 // der scrollbare Inhalt nicht bündig an der Tab-Bar endet.
@@ -203,7 +204,7 @@ public struct PlansListView: View {
                     if let undo = undoAction {
                         Button(String(localized: "common.undo", bundle: .module)) { undo() }
                             .bold()
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -233,7 +234,7 @@ public struct PlansListView: View {
             ].compactMap { $0 })
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
+            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
         }
     }
 
@@ -276,7 +277,8 @@ public struct PlansListView: View {
             .buttonStyle(.plain)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+            // Ohne Plaene steht die Karte oben und braucht den Abstand unter der Ausblendung selbst.
+            .listRowInsets(EdgeInsets(top: plans.isEmpty ? 12 : 4, leading: 16, bottom: 4, trailing: 16))
 
             Text("plans.active.hint", bundle: .module)
                 .font(.system(size: 12))
@@ -350,7 +352,7 @@ public struct PlansListView: View {
                             Image(systemName: "plus.square.on.square")
                         }
                     }
-                    .tint(Color.deltiqOrange)
+                    .tint(Color.deltiqOrangeSwipe)
                 }
             }
             .onDelete { pendingDeletePlanOffsets = $0 }
@@ -389,7 +391,7 @@ public struct PlansListView: View {
                 } label: {
                     Text("plans.create.emptyShort", bundle: .module)
                         .font(.system(size: 15))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .buttonStyle(.plain)
             }

@@ -343,11 +343,13 @@ private struct ExerciseTrophySection: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.deltiqOrange.opacity(0.15))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .clipShape(Capsule())
                     }
                 }
-                Text(String(format: String(localized: "trophy.exercise.summary", bundle: .module),
+                Text(String(format: group.entries.count == 1
+                                ? String(localized: "trophy.exercise.summary.one", bundle: .module)
+                                : String(localized: "trophy.exercise.summary", bundle: .module),
                             group.entries.count,
                             group.latestDate.formatted(date: .abbreviated, time: .omitted)))
                     .font(.caption)
@@ -357,10 +359,11 @@ private struct ExerciseTrophySection: View {
             ForEach(uniqueKinds.prefix(3), id: \.self) { kind in
                 Image(systemName: PRKindStyle.icon(kind))
                     .font(.caption)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.deltiqOnOrange)
                     .frame(width: 22, height: 22)
                     .background(Color.deltiqOrange.gradient)
                     .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .accessibilityLabel(Text(PRKindStyle.shortLabel(kind)))
             }
         }
     }
@@ -545,7 +548,7 @@ private struct PRHistoryRow: View {
         HStack(spacing: 10) {
             Image(systemName: PRKindStyle.icon(entry.kind ?? .heaviestWeight))
                 .font(.footnote)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.deltiqOnOrange)
                 .frame(width: 26, height: 26)
                 .background(Color.deltiqOrange.gradient)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -662,7 +665,7 @@ private struct KindChip: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(background)
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .foregroundStyle(isSelected ? Color.deltiqOnOrange : Color.primary)
             .clipShape(Capsule())
             .overlay(
                 Capsule()

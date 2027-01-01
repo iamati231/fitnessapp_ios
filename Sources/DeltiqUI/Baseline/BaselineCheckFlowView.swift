@@ -164,7 +164,7 @@ struct BaselineCheckFlowView: View {
                                 dismiss()
                             }
                         } label: {
-                            Text("common.close", bundle: .module)
+                            DeltiqCloseLabel()
                         }
                     }
                 }
@@ -283,7 +283,7 @@ struct BaselineCheckFlowView: View {
                             .font(.headline)
                     } icon: {
                         Image(systemName: "cross.case.fill")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                     Text("baseline.safety.question", bundle: .module)
                         .font(.callout)
@@ -345,7 +345,7 @@ struct BaselineCheckFlowView: View {
                 .frame(maxWidth: .infinity)
         }
         if status == .clear {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.deltiqProminent)
         } else {
             button.buttonStyle(.bordered)
         }
@@ -364,7 +364,7 @@ struct BaselineCheckFlowView: View {
                         Image(systemName: "info.circle")
                     }
                     .font(.footnote)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.orange.opacity(0.10))
@@ -420,7 +420,7 @@ struct BaselineCheckFlowView: View {
                 Image(systemName: familyIcon(route))
                     .font(.title3)
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                     .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(familyOverviewTitle(route))
@@ -760,7 +760,7 @@ struct BaselineCheckFlowView: View {
                 } label: {
                     Text("common.yes", bundle: .module)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.deltiqProminent)
                 Button {
                     hasPullUpBar = false
                 } label: {
@@ -936,7 +936,7 @@ struct BaselineCheckFlowView: View {
                     }
                 }
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 20)
@@ -980,7 +980,7 @@ struct BaselineCheckFlowView: View {
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                    .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(option.localizedName)
@@ -1113,7 +1113,7 @@ struct BaselineCheckFlowView: View {
     private var resultHeader: some View {
         Image(systemName: "checkmark.seal.fill")
             .font(.system(size: 48))
-            .foregroundStyle(Color.deltiqOrange)
+            .foregroundStyle(Color.deltiqOrangeText)
             .frame(maxWidth: .infinity)
 
         Text("baseline.result.title", bundle: .module)
@@ -1128,7 +1128,7 @@ struct BaselineCheckFlowView: View {
             Image(systemName: "cross.case.fill")
         }
         .font(.footnote)
-        .foregroundStyle(.orange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.orange.opacity(0.10))
@@ -1258,7 +1258,7 @@ struct BaselineCheckFlowView: View {
             footerLink("baseline.action.skipExercise", action: onSkip)
         }
         .font(.footnote.weight(.medium))
-        .foregroundStyle(Color.deltiqOrange)
+        .foregroundStyle(Color.deltiqOrangeText)
         .buttonStyle(.plain)
     }
 
@@ -1285,7 +1285,7 @@ struct BaselineCheckFlowView: View {
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.deltiqProminent)
             .controlSize(.large)
             .padding()
         }
@@ -1329,7 +1329,7 @@ struct BaselineCheckFlowView: View {
                     .foregroundStyle(.primary)
                 Spacer()
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.deltiqOrange : .secondary)
+                    .foregroundStyle(isSelected ? Color.deltiqOrangeText : .secondary)
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(isSelected ? 0.10 : 0.06)))
@@ -1359,7 +1359,7 @@ struct BaselineCheckFlowView: View {
                 } label: {
                     Label { Text("baseline.timer.start", bundle: .module) } icon: { Image(systemName: "play.fill") }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.deltiqProminent)
             case .running:
                 Button {
                     timer.wrappedValue.pause(now: now)
@@ -1379,7 +1379,7 @@ struct BaselineCheckFlowView: View {
                 } label: {
                     Label { Text("baseline.timer.resume", bundle: .module) } icon: { Image(systemName: "play.fill") }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.deltiqProminent)
                 Button(role: .destructive) {
                     timer.wrappedValue.cancel()
                 } label: {

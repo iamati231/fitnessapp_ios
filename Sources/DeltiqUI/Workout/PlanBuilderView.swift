@@ -811,7 +811,7 @@ public struct PlanBuilderView: View {
                 HStack(spacing: 12) {
                     Image(systemName: trainingTypeIcon(kind))
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Circle().fill(Color.deltiqOrange.opacity(0.12)))
                     VStack(alignment: .leading, spacing: 2) {
@@ -1087,7 +1087,7 @@ public struct PlanBuilderView: View {
                 HStack(spacing: 12) {
                     Image(systemName: card.symbol)
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                         .frame(width: 32, height: 32)
                         .background(Circle().fill(Color.deltiqOrange.opacity(0.12)))
                     VStack(alignment: .leading, spacing: 2) {
@@ -1103,7 +1103,7 @@ public struct PlanBuilderView: View {
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "chevron.down")
                         .font(isSelected ? .body : .caption.weight(.bold))
-                        .foregroundStyle(isSelected ? Color.deltiqOrange : Color.secondary.opacity(0.6))
+                        .foregroundStyle(isSelected ? Color.deltiqOrangeText : Color.secondary.opacity(0.6))
                 }
             }
             .buttonStyle(.plain)
@@ -1171,7 +1171,7 @@ public struct PlanBuilderView: View {
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
             }
             .padding(.horizontal, 12)
@@ -1384,7 +1384,7 @@ public struct PlanBuilderView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text(String(format: String(localized: "dayPicker.prompt", bundle: .module), totalSelectedDays))
                 .font(.caption)
-                .foregroundStyle(fixedWeekdays.count == totalSelectedDays ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+                .foregroundStyle(fixedWeekdays.count == totalSelectedDays ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
             ForEach(weekdayLabels, id: \.weekday) { entry in
                 weekdayRow(weekday: entry.weekday, label: entry.label, short: entry.short)
             }
@@ -1402,7 +1402,7 @@ public struct PlanBuilderView: View {
                     .font(.caption.weight(.bold).monospacedDigit())
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(isSelected ? Color.deltiqOrange : Color.Deltiq.fill))
-                    .foregroundStyle(isSelected ? .white : .primary)
+                    .foregroundStyle(isSelected ? Color.deltiqOnOrange : .primary)
                 Text(label)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
@@ -1410,7 +1410,7 @@ public struct PlanBuilderView: View {
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                 }
             }
             .padding(.horizontal, 12)
@@ -1600,7 +1600,7 @@ public struct PlanBuilderView: View {
     private func builderEquipmentStatusRow(_ status: PlanEquipmentStatus) -> some View {
         let (icon, tint, titleKey): (String, Color, String) = switch status {
         case .available:    ("checkmark.circle.fill", .green, "picker.plan.equipment.available.title")
-        case .unknown:      ("questionmark.circle.fill", .orange, "picker.plan.equipment.unknown.title")
+        case .unknown:      ("questionmark.circle.fill", .deltiqOrangeText, "picker.plan.equipment.unknown.title")
         case .unavailable:  ("exclamationmark.triangle.fill", .red, "picker.plan.equipment.unavailable.title")
         }
         Label {
@@ -1692,8 +1692,7 @@ public struct PlanBuilderView: View {
                                 } label: {
                                     Text("planBuilder.result.freshProposal.action", bundle: .module)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Color.deltiqOrange)
+                                .buttonStyle(.deltiqProminent)
                             }
                         }
                         .listRowBackground(Color.red.opacity(0.1))
@@ -2200,7 +2199,7 @@ public struct PlanBuilderView: View {
                     if day.isPositionFixed {
                         Image(systemName: "pin.fill")
                             .font(.caption2)
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                     if day.isContentFixed {
                         Image(systemName: "lock.fill")
@@ -2347,7 +2346,7 @@ public struct PlanBuilderView: View {
     private func loadLevelColor(_ level: PlanLoadLevel) -> Color {
         switch level {
         case .easy:   return .green
-        case .medium: return Color.deltiqOrange
+        case .medium: return Color.deltiqOrangeText
         // README 2.21: System-`.orange` (#FF9500) lag fast auf `deltiqOrange`
         // (#FF9F0A) - vier Stufen, aber nur drei unterscheidbare Farben.
         // Eigener, deutlich dunklerer Brand-Ton statt System-Orange.
@@ -2418,7 +2417,7 @@ public struct PlanBuilderView: View {
                         Image(systemName: "arrow.right")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.deltiqProminent)
                 .disabled(
                     (step == .types && (isPreSeededFlow ? selectedKinds.isEmpty : !canAdvanceFromGoalStep))
                         || (step == .equipment && !hasCompleteWeekdayChoice)

@@ -384,7 +384,7 @@ public struct WorkoutSummaryView: View {
                     if let undo = undoAction {
                         Button(String(localized: "common.undo", bundle: .module)) { undo() }
                             .bold()
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -809,7 +809,7 @@ public struct WorkoutSummaryView: View {
                                     .font(.system(size: 15))
                             } icon: {
                                 Image(systemName: gearIcon(session.gear))
-                                    .foregroundStyle(Color.deltiqOrange)
+                                    .foregroundStyle(Color.deltiqOrangeText)
                             }
                         }
                     }
@@ -825,7 +825,7 @@ public struct WorkoutSummaryView: View {
                                 .font(.system(size: 15))
                         } icon: {
                             Image(systemName: gearIcon(gear))
-                                .foregroundStyle(Color.deltiqOrange)
+                                .foregroundStyle(Color.deltiqOrangeText)
                         }
                     }
                     .listRowBackground(Color.Deltiq.surface)
@@ -1385,7 +1385,7 @@ public struct WorkoutSummaryView: View {
                 // README 2.11: bei einem vorzeitig gespeicherten Zeitformat-
                 // Lauf traegt die Zahl nicht die Akzentfarbe - "4 Runden"
                 // liest sich sonst als Ergebnis statt als Zwischenstand.
-                .foregroundStyle(isEarlySaveTimedFormat ? Color.Deltiq.textSecondary : Color.deltiqOrange)
+                .foregroundStyle(isEarlySaveTimedFormat ? Color.Deltiq.textSecondary : Color.deltiqOrangeText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(hero.unit)
@@ -1591,10 +1591,10 @@ public struct WorkoutSummaryView: View {
                         Text("summary.addExercise.button", bundle: .module)
                     } icon: {
                         Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                     .font(.system(size: 15))
-                    .foregroundStyle(Color.deltiqOrange)
+                    .foregroundStyle(Color.deltiqOrangeText)
                 }
                 .listRowBackground(Color.Deltiq.surface)
             } footer: {
@@ -1838,7 +1838,7 @@ public struct WorkoutSummaryView: View {
                             Image(systemName: "plus.circle.fill")
                         }
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.deltiqOrange)
+                        .foregroundStyle(Color.deltiqOrangeText)
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(Color.Deltiq.surface)
@@ -1903,7 +1903,7 @@ public struct WorkoutSummaryView: View {
                         }
                     } label: {
                         Image(systemName: "ellipsis")
-                            .foregroundStyle(Color.deltiqOrange)
+                            .foregroundStyle(Color.deltiqOrangeText)
                     }
                     .textCase(nil)
                 } else if let best = bestSet(in: logs) {
@@ -2428,7 +2428,7 @@ private struct ProgressionBadge: View {
     private var deltaPill: some View {
         Text(deltaString)
             .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(outcome.action.weightDelta >= 0 ? Color.deltiqOrange : Color.Deltiq.textSecondary)
+            .foregroundStyle(outcome.action.weightDelta >= 0 ? Color.deltiqOrangeText : Color.Deltiq.textSecondary)
             .fitnessNumberStyle()
     }
 

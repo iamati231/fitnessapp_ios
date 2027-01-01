@@ -122,7 +122,7 @@ public struct DataExportView: View {
     private func bullet(_ key: String.LocalizationValue) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(Color.deltiqOrange)
+                .foregroundStyle(Color.deltiqOrangeText)
                 .font(.caption.weight(.bold))
             Text(String(localized: key, bundle: .module))
                 .font(.subheadline)
