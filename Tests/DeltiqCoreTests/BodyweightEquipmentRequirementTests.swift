@@ -30,6 +30,18 @@ final class BodyweightEquipmentRequirementTests: XCTestCase {
         }
     }
 
+    /// Box Squat braucht eine Bank oder Box, der Split Squat legt den hinteren Fuß auf eine Bank.
+    func testBarbellBoxSquatAndSplitSquatNeedABench() throws {
+        var noBench = profile(.available)
+        noBench.availability[.flatBench] = .unavailable
+        noBench.availability[.adjustableBench] = .unavailable
+        for name in ["Barbell Box Squat", "Barbell Single-Leg Split Squat"] {
+            let requirement = try XCTUnwrap(ExerciseLibraryData.byName[name]?.equipmentRequirement, name)
+            XCTAssertFalse(requirement.evaluate(against: noBench).isSatisfied, name)
+            XCTAssertTrue(requirement.evaluate(against: profile(.available)).isSatisfied, name)
+        }
+    }
+
     /// Damit neue Einträge nicht wieder als gerätefrei durchrutschen.
     func testNothingNamedAfterGearIsFree() {
         let nothing = profile(.unavailable)
