@@ -5,12 +5,6 @@ import DeltiqActivities
 import DeltiqCore
 import DeltiqData
 
-// Gleicher Marken-Ton wie RestTimerLiveActivity.deltiqOrange — DeltiqWidgets
-// kann DeltiqUI/Theme.swift nicht importieren, daher lokale Konstante statt
-// Color.deltiqOrange. War vorher System-.orange: sah neben jedem anderen
-// Fitness-Tracker-Widget gleich aus (siehe Design-Audit).
-private let deltiqOrange = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-
 // P1: Makro-Fortschritts-Widget (Home Screen, systemSmall/systemMedium).
 //
 // Gleiches Daten-/Lese-Prinzip wie WaterTrackerWidget (siehe dortige Doku):
@@ -50,6 +44,7 @@ struct MacroWidgetEntry: TimelineEntry {
     let fat: Double
     let targetFat: Double
     let storeAvailable: Bool
+    var appearance = AppearancePreference.fromApp
 }
 
 struct MacroWidgetProvider: TimelineProvider {
@@ -200,6 +195,7 @@ struct MacroWidgetEntryView: View {
             Image(systemName: "fork.knife")
                 .font(.title2)
                 .foregroundStyle(deltiqOrangeInk(colorScheme))
+                .accessibilityHidden(true)
             Text("App einmal öffnen, um das Widget zu aktivieren.")
                 .font(.caption2)
                 .multilineTextAlignment(.center)
@@ -213,10 +209,12 @@ struct MacroWidgetEntryView: View {
 
     private var mediumLayout: some View {
         HStack(alignment: .top, spacing: 10) {
-            macroColumn(value: entry.kcal, target: entry.targetKcal, label: "Kalorien", color: deltiqOrange)
+            macroColumn(
+                value: entry.kcal, target: entry.targetKcal, label: "Kalorien",
+                color: deltiqOrangeInk(colorScheme), isEnergy: true)
             macroColumn(value: entry.protein, target: entry.targetProtein, label: "Protein", color: .red)
             macroColumn(value: entry.carbs, target: entry.targetCarbs, label: "Kohlenhydrate", color: .blue)
-            macroColumn(value: entry.fat, target: entry.targetFat, label: "Fett", color: .yellow)
+            macroColumn(value: entry.fat, target: entry.targetFat, label: "Fett", color: WidgetInk.yellow(colorScheme))
         }
         .padding(.vertical, 4)
     }
@@ -232,13 +230,19 @@ struct MacroWidgetEntryView: View {
         return ZStack {
             Circle()
                 .stroke(lineWidth: lineWidth)
-                .foregroundStyle(.gray.opacity(0.18))
+                .foregroundStyle(.gray.opacity(0.3))
             Circle()
                 .trim(from: 0, to: CGFloat(progress))
                 .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .foregroundStyle(progress >= 1.0 ? Color.green : deltiqOrange)
+                .foregroundStyle(progress >= 1.0 ? WidgetInk.green(colorScheme) : deltiqOrangeInk(colorScheme))
+                .widgetAccentable()
             VStack(spacing: 0) {
+                // Auf getöntem Home-Bildschirm fällt der Farbwechsel weg.
+                if progress >= 1.0 {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: size * 0.13, weight: .bold))
+                }
                 Text("\(safeInt(entry.kcal))")
                     .font(.system(size: size * 0.22, weight: .bold).monospacedDigit())
                     .minimumScaleFactor(0.7)
@@ -251,6 +255,9 @@ struct MacroWidgetEntryView: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Kalorien"))
+        .accessibilityValue(spokenProgress(entry.kcal, entry.targetKcal, isEnergy: true))
     }
 
     /// `label` ist bewusst `LocalizedStringKey`, nicht `String`: `Text(_:)`
@@ -262,7 +269,9 @@ struct MacroWidgetEntryView: View {
     /// lokalisierende Ueberladung, und die Aufrufer-Literale
     /// ("Kalorien"/"Protein"/...) werden ganz normal als Catalog-Keys
     /// inferiert — exakt die vier neuen Eintraege in Localizable.xcstrings.
-    private func macroColumn(value: Double, target: Double, label: LocalizedStringKey, color: Color) -> some View {
+    private func macroColumn(
+        value: Double, target: Double, label: LocalizedStringKey, color: Color, isEnergy: Bool = false
+    ) -> some View {
         VStack(spacing: 4) {
             Text("\(safeInt(value))")
                 .font(.system(size: 12, weight: .semibold).monospacedDigit())
@@ -271,13 +280,24 @@ struct MacroWidgetEntryView: View {
             ProgressView(value: fraction(value, target))
                 .progressViewStyle(.linear)
                 .tint(color)
+                .widgetAccentable()
             Text(label)
-                .font(.system(size: 9))
+                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(spokenProgress(value, target, isEnergy: isEnergy))
+    }
+
+    /// Für VoiceOver „Protein, 90 von 150 Gramm“ statt zweier Zahlen ohne Einheit und Ziel.
+    private func spokenProgress(_ value: Double, _ target: Double, isEnergy: Bool) -> Text {
+        isEnergy
+            ? Text("\(safeInt(value)) von \(safeInt(target)) Kilokalorien")
+            : Text("\(safeInt(value)) von \(safeInt(target)) Gramm")
     }
 }
 
@@ -289,12 +309,13 @@ struct MacroProgressWidget: Widget {
             kind: SharedStore.macroWidgetKind,
             provider: MacroWidgetProvider()
         ) { entry in
-            MacroWidgetEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
-                // Tap -> fitnessapp://nutrition (Scheme in der App-Info.plist,
-                // siehe DeepLink.swift). Ohne das oeffnet ein Tap die App nur
-                // auf ihrem aktuellen Tab, nicht gezielt auf Ernaehrung.
-                .widgetURL(DeltiqDeepLink.nutrition)
+            HomeWidgetAppearance(preference: entry.appearance) {
+                MacroWidgetEntryView(entry: entry)
+            }
+            // Tap -> fitnessapp://nutrition (Scheme in der App-Info.plist,
+            // siehe DeepLink.swift). Ohne das oeffnet ein Tap die App nur
+            // auf ihrem aktuellen Tab, nicht gezielt auf Ernaehrung.
+            .widgetURL(DeltiqDeepLink.nutrition)
         }
         .configurationDisplayName("Makro-Fortschritt")
         .description("Tägliche Kalorien- und Makro-Bilanz — direkt vom Homescreen im Blick.")

@@ -88,7 +88,7 @@ struct TimedWorkoutLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    TimedFormatLabel(context: context)
+                    TimedFormatLabel(context: context, scheme: .dark)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if !TimedLook.isOutdated(context) {
@@ -103,16 +103,18 @@ struct TimedWorkoutLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: TimedLook.icon(context.attributes.format))
-                    .foregroundStyle(TimedLook.accent(context))
+                    .foregroundStyle(TimedLook.accent(context, .dark))
+                    .accessibilityLabel(Text(verbatim: TimedLook.spokenState(context)))
             } compactTrailing: {
                 TimedCompactClock(context: context)
             } minimal: {
                 Image(systemName: TimedLook.icon(context.attributes.format))
-                    .foregroundStyle(TimedLook.accent(context))
+                    .foregroundStyle(TimedLook.accent(context, .dark))
+                    .accessibilityLabel(Text(verbatim: TimedLook.spokenState(context)))
             }
             // Tap -> fitnessapp://workout/active (URL-Schema steht in der Info.plist der App).
             .widgetURL(DeltiqDeepLink.activeWorkout)
-            .keylineTint(TimedLook.accent(context))
+            .keylineTint(TimedLook.accent(context, .dark))
         }
     }
 }
@@ -137,16 +139,24 @@ private enum TimedLook {
         context.isStale && context.state.content.phase != .finished
     }
 
-    static func accent(_ context: ActivityViewContext<TimedWorkoutAttributes>) -> Color {
-        if isOutdated(context) { return .orange }
+    /// `scheme`: die der Fläche. Auf heller Karte die dunklen Töne; die Insel ist immer dunkel.
+    static func accent(_ context: ActivityViewContext<TimedWorkoutAttributes>, _ scheme: ColorScheme) -> Color {
+        let orange: Color = scheme == .dark ? .orange : deltiqOrangeInk(scheme)
+        if isOutdated(context) { return orange }
         switch context.state.content.phase {
         // .paused teilt sich die Farbe mit .running: ein eigener Pausen-Akzent waere
         // rein kosmetisch - der Pause-/Weiter-Knopf selbst (TimedControlButtons)
         // zeigt den Zustand schon eindeutig (Bild wechselt zwischen Pause/Play).
-        case .running, .paused: return .orange
-        case .rest:             return .cyan
-        case .finished:         return .green
+        case .running, .paused: return orange
+        case .rest:             return WidgetInk.cyan(scheme)
+        case .finished:         return WidgetInk.green(scheme)
         }
+    }
+
+    /// Für VoiceOver an den Symbolen der Insel, sonst liest es den Namen des Symbols.
+    static func spokenState(_ context: ActivityViewContext<TimedWorkoutAttributes>) -> String {
+        let format = context.attributes.formatName
+        return isOutdated(context) ? format : "\(format), \(context.state.texts.phase)"
     }
 
     /// Ob ueberhaupt ein Pause-/Weiter-/Ueberspringen-Knopf infrage kommt - UND ob
@@ -217,6 +227,7 @@ private struct TimedClockText: View {
 /// nur dort, wo das System ihn selbst fuehren kann.
 private struct TimedProgressBar: View {
     let context: ActivityViewContext<TimedWorkoutAttributes>
+    let scheme: ColorScheme
 
     var body: some View {
         if !TimedLook.isOutdated(context),
@@ -227,7 +238,7 @@ private struct TimedProgressBar: View {
             } currentValueLabel: {
                 EmptyView()
             }
-            .tint(TimedLook.accent(context))
+            .tint(TimedLook.accent(context, scheme))
         }
     }
 }
@@ -238,8 +249,13 @@ private struct TimedLockScreenView: View {
     let context: ActivityViewContext<TimedWorkoutAttributes>
 
     var body: some View {
+        ActivityCard { scheme in card(scheme) }
+    }
+
+    @ViewBuilder
+    private func card(_ scheme: ColorScheme) -> some View {
         let texts = context.state.texts
-        let accent = TimedLook.accent(context)
+        let accent = TimedLook.accent(context, scheme)
         let outdated = TimedLook.isOutdated(context)
         VStack(alignment: .leading, spacing: 4) {
             // Kopfzeile: Format, Tagesname, Zustand, Knopf - in einer Zeile spart es
@@ -257,7 +273,7 @@ private struct TimedLockScreenView: View {
             // dem (simulierten) Sperrbildschirm, nicht Teil dieser Aufgabe - siehe
             // Task-4-Bericht, Abschnitt "Offene Beobachtung".
             HStack(spacing: 8) {
-                TimedFormatLabel(context: context)
+                TimedFormatLabel(context: context, scheme: scheme)
                     .layoutPriority(1)
                 Text(context.attributes.dayName)
                     .font(.caption)
@@ -271,7 +287,7 @@ private struct TimedLockScreenView: View {
                         .layoutPriority(1)
                 }
                 if TimedLook.controlsEligible(context) {
-                    TimedControlButtons(context: context)
+                    TimedControlButtons(context: context, scheme: scheme)
                 }
             }
 
@@ -291,7 +307,7 @@ private struct TimedLockScreenView: View {
                 }
             }
 
-            TimedProgressBar(context: context)
+            TimedProgressBar(context: context, scheme: scheme)
 
             if !outdated {
                 TimedExerciseLines(context: context)
@@ -300,19 +316,18 @@ private struct TimedLockScreenView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .activityBackgroundTint(Color.black.opacity(0.85))
-        .activitySystemActionForegroundColor(.white)
     }
 }
 
 /// Symbol + Name des Formats ("AMRAP", "Auf Zeit", ...).
 private struct TimedFormatLabel: View {
     let context: ActivityViewContext<TimedWorkoutAttributes>
+    let scheme: ColorScheme
 
     var body: some View {
         Label(context.attributes.formatName, systemImage: TimedLook.icon(context.attributes.format))
             .font(.headline)
-            .foregroundStyle(TimedLook.accent(context))
+            .foregroundStyle(TimedLook.accent(context, scheme))
             .lineLimit(1)
     }
 }
@@ -376,6 +391,7 @@ private struct TimedExerciseLines: View {
 /// aber nicht "durch Glueck" verlassen, siehe Task-2-Bericht.
 private struct TimedControlButtons: View {
     let context: ActivityViewContext<TimedWorkoutAttributes>
+    let scheme: ColorScheme
 
     var body: some View {
         if #available(iOS 17.0, *) {
@@ -416,7 +432,9 @@ private struct TimedControlButtons: View {
                 }
             }
             .buttonStyle(.bordered)
-            .tint(TimedLook.accent(context))
+            .tint(TimedLook.accent(context, scheme))
+            // Sonst koennte die Schriftfarbe der Karte die Symbole faerben.
+            .foregroundStyle(TimedLook.accent(context, scheme))
         }
     }
 }
@@ -433,14 +451,14 @@ private struct TimedIslandBottom: View {
         VStack(spacing: 2) {
             TimedClockText(context: context)
                 .font(.system(size: 36, weight: .bold, design: .monospaced))
-                .foregroundStyle(TimedLook.accent(context))
+                .foregroundStyle(TimedLook.accent(context, .dark))
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
             if !TimedLook.isOutdated(context) {
                 TimedExerciseLines(context: context, showNext: false)
             }
             if TimedLook.controlsEligible(context) {
-                TimedControlButtons(context: context)
+                TimedControlButtons(context: context, scheme: .dark)
             }
         }
         // Review-Fix 5: derselbe Deckel wie `TimedLockScreenView` oben (Zeile
@@ -459,6 +477,7 @@ private struct TimedCompactClock: View {
         if context.state.content.phase == .finished {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
+                .accessibilityLabel(Text(verbatim: context.state.texts.phase))
         } else {
             TimedClockText(context: context)
                 .monospacedDigit()
