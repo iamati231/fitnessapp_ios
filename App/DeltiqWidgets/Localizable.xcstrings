@@ -385,6 +385,102 @@
           }
         }
       }
+    },
+    "%lld von %lld Gramm": {
+      "comment": "VoiceOver: Makro-Balken, Ist und Ziel",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Gramm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld grams"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld gram, hedef %2$lld"
+          }
+        }
+      }
+    },
+    "%lld von %lld Kilokalorien": {
+      "comment": "VoiceOver: Kalorienring und -balken, Ist und Ziel",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Kilokalorien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld kilocalories"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kilokalori, hedef %2$lld"
+          }
+        }
+      }
+    },
+    "%lld von %lld Millilitern": {
+      "comment": "VoiceOver: Wasserring, Ist und Ziel",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Millilitern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld milliliters"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld mililitre, hedef %2$lld"
+          }
+        }
+      }
+    },
+    "%lld Milliliter Wasser hinzufügen": {
+      "comment": "VoiceOver: Knopf im Wasser-Widget",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Milliliter Wasser hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %lld milliliters of water"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mililitre su ekle"
+          }
+        }
+      }
     }
   }
 }

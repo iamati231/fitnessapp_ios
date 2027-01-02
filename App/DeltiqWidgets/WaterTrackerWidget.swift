@@ -6,21 +6,6 @@ import DeltiqActivities
 import DeltiqCore
 import DeltiqData
 
-// Gleicher Marken-Ton wie RestTimerLiveActivity.deltiqOrange — DeltiqWidgets
-// kann DeltiqUI/Theme.swift nicht importieren, daher lokale Konstante statt
-// Color.deltiqOrange. War vorher System-.cyan: ohne jeden Bezug zur Marke
-// (siehe Design-Audit).
-private let deltiqOrange = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-
-// Als Schrift oder Symbol braucht Orange auf hellem Grund den dunklen Markenton (wie
-// `Color.deltiqOrangeText` in der App). Die Live-Aktivitaeten sind schwarz und bleiben hell.
-func deltiqOrangeInk(_ scheme: ColorScheme) -> Color {
-    let hex = scheme == .dark ? BrandPalette.orange : BrandPalette.orangeText
-    return Color(
-        red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
-        blue: Double(hex & 0xFF) / 255)
-}
-
 // DEL-216: Interaktives Wasser-Widget (iOS 17 AppIntent-Buttons).
 //
 // Datenfluss:
@@ -73,6 +58,7 @@ struct WaterWidgetEntry: TimelineEntry {
     let todayMl: Int
     let targetMl: Int
     let storeAvailable: Bool
+    var appearance: AppearancePreference = .fromApp
 }
 
 struct WaterTrackerProvider: TimelineProvider {
@@ -161,6 +147,7 @@ struct WaterTrackerWidgetView: View {
             Image(systemName: "drop.fill")
                 .font(.title2)
                 .foregroundStyle(deltiqOrangeInk(colorScheme))
+                .accessibilityHidden(true)
             Text("App einmal öffnen, um das Widget zu aktivieren.")
                 .font(.caption2)
                 .multilineTextAlignment(.center)
@@ -173,6 +160,7 @@ struct WaterTrackerWidgetView: View {
             progressRing(size: 72, lineWidth: 8)
             logButton(amountMl: 250, label: "+250 ml")
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private var mediumLayout: some View {
@@ -187,6 +175,8 @@ struct WaterTrackerWidgetView: View {
                 logButton(amountMl: 1000, label: "+1 L")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Titel und drei Knöpfe passen bei größerer Schrift nicht mehr in die Höhe.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
     }
 
@@ -194,13 +184,19 @@ struct WaterTrackerWidgetView: View {
         ZStack {
             Circle()
                 .stroke(lineWidth: lineWidth)
-                .foregroundStyle(.gray.opacity(0.18))
+                .foregroundStyle(.gray.opacity(0.3))
             Circle()
                 .trim(from: 0, to: CGFloat(progress))
                 .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .foregroundStyle(progress >= 1.0 ? Color.green : deltiqOrange)
+                .foregroundStyle(progress >= 1.0 ? WidgetInk.green(colorScheme) : deltiqOrangeInk(colorScheme))
+                .widgetAccentable()
             VStack(spacing: 0) {
+                // Auf getöntem Home-Bildschirm fällt der Farbwechsel weg.
+                if progress >= 1.0 {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: size * 0.13, weight: .bold))
+                }
                 Text("\(entry.todayMl)")
                     .font(.system(size: size * 0.22, weight: .bold).monospacedDigit())
                     .minimumScaleFactor(0.7)
@@ -213,6 +209,9 @@ struct WaterTrackerWidgetView: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Wasser heute"))
+        .accessibilityValue(Text("\(entry.todayMl) von \(entry.targetMl) Millilitern"))
     }
 
     private func logButton(amountMl: Int, label: String) -> some View {
@@ -229,6 +228,7 @@ struct WaterTrackerWidgetView: View {
         }
         .tint(deltiqOrangeInk(colorScheme))
         .buttonStyle(.bordered)
+        .accessibilityLabel(Text("\(amountMl) Milliliter Wasser hinzufügen"))
     }
 }
 
@@ -240,10 +240,11 @@ struct WaterTrackerWidget: Widget {
             kind: SharedStore.waterWidgetKind,
             provider: WaterTrackerProvider()
         ) { entry in
-            WaterTrackerWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
-                // Ein Tipp neben die Knoepfe oeffnet den Wassertracker.
-                .widgetURL(DeltiqDeepLink.water)
+            HomeWidgetAppearance(preference: entry.appearance) {
+                WaterTrackerWidgetView(entry: entry)
+            }
+            // Ein Tipp neben die Knoepfe oeffnet den Wassertracker.
+            .widgetURL(DeltiqDeepLink.water)
         }
         .configurationDisplayName("Wasser-Tracker")
         .description("Heutige Wasseraufnahme — direkt vom Homescreen loggen.")

@@ -12,6 +12,14 @@ private func isRestOver(_ context: ActivityViewContext<RestTimerAttributes>) -> 
         || (context.state.phase == .resting && (context.isStale || context.state.endDate <= Date()))
 }
 
+/// Was das Symbol in der Insel zeigt; VoiceOver läse sonst den Namen des Symbols.
+private func islandStateName(_ context: ActivityViewContext<RestTimerAttributes>) -> String {
+    let state = context.state
+    if state.prMessage != nil { return state.texts.personalRecordTitle }
+    if isRestOver(context) { return state.texts.pauseOver }
+    return state.phase == .logging && !state.isFinished ? state.texts.sessionRunning : state.texts.pauseRunning
+}
+
 /// Live Activity for the active workout session — the rest timer, AND
 /// (since the session-wide activity) the "logging" phase in between rests.
 ///
@@ -102,6 +110,7 @@ struct RestTimerLiveActivity: Widget {
                 let isPR = context.state.prMessage != nil
                 Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (isOver ? "checkmark.circle.fill" : "timer")))
                     .foregroundStyle(isPR ? .yellow : (isOver ? Color.green : deltiqOrange))
+                    .accessibilityLabel(Text(verbatim: islandStateName(context)))
             } compactTrailing: {
                 if let prMessage = context.state.prMessage {
                     Text(prMessage)
@@ -117,6 +126,7 @@ struct RestTimerLiveActivity: Widget {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.green)
                         .frame(width: 44)
+                        .accessibilityLabel(Text(verbatim: context.state.texts.pauseOver))
                 } else {
                     let now = Date()
                     Text(timerInterval: now...max(now, context.state.endDate), countsDown: true)
@@ -127,6 +137,7 @@ struct RestTimerLiveActivity: Widget {
                 let isPR = context.state.prMessage != nil
                 Image(systemName: isPR ? "trophy.fill" : (isLogging ? "figure.strengthtraining.traditional" : (isOver ? "checkmark.circle.fill" : "timer")))
                     .foregroundStyle(isPR ? .yellow : (isOver ? Color.green : deltiqOrange))
+                    .accessibilityLabel(Text(verbatim: islandStateName(context)))
             }
             // Tap → opens the app at fitnessapp://workout/active.
             // Custom URL scheme is registered in App/Deltiq/Info.plist.
@@ -142,37 +153,39 @@ private struct LockScreenTimerView: View {
     let context: ActivityViewContext<RestTimerAttributes>
 
     var body: some View {
-        Group {
+        ActivityCard { scheme in
             if let prMessage = context.state.prMessage {
-                celebrationLayout(prMessage: prMessage)
+                celebrationLayout(prMessage: prMessage, scheme: scheme)
             } else if context.state.phase == .logging && !context.state.isFinished {
-                loggingLayout
+                loggingLayout(scheme)
             } else {
-                timerLayout
+                timerLayout(scheme)
             }
         }
+        // Sonst wird die Karte bei großer Schrift höher als 160 pt und abgeschnitten.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         // Tap → opens the app at fitnessapp://workout/active, same as the Dynamic Island.
         .widgetURL(DeltiqDeepLink.activeWorkout)
     }
 
     // MARK: PR-celebration variant — replaces the timer ring with a trophy card.
 
-    private func celebrationLayout(prMessage: String) -> some View {
+    private func celebrationLayout(prMessage: String, scheme: ColorScheme) -> some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "trophy.fill")
                     .font(.title2)
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(WidgetInk.yellow(scheme))
+                    .accessibilityHidden(true)
                 Text(context.state.texts.personalRecordTitle)
                     .font(.headline.weight(.bold))
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(WidgetInk.yellow(scheme))
                 Spacer()
             }
 
             HStack {
                 Text(prMessage)
                     .font(.title2.weight(.bold))
-                    .foregroundStyle(.white)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
                 Spacer()
@@ -186,16 +199,15 @@ private struct LockScreenTimerView: View {
                 Image(systemName: "arrow.up.forward.app")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
         }
         .padding()
-        .activityBackgroundTint(Color.black.opacity(0.85))
-        .activitySystemActionForegroundColor(.white)
     }
 
     // MARK: Logging variant — session running, no rest in progress.
 
-    private var loggingLayout: some View {
+    private func loggingLayout(_ scheme: ColorScheme) -> some View {
         VStack(spacing: 8) {
             HStack {
                 Text(context.state.exerciseName)
@@ -213,19 +225,17 @@ private struct LockScreenTimerView: View {
                 Spacer()
                 Text(context.attributes.workoutStartDate, style: .timer)
                     .font(.system(.title, design: .monospaced, weight: .bold))
-                    .foregroundStyle(deltiqOrange)
+                    .foregroundStyle(deltiqOrangeInk(scheme))
             }
         }
         .padding()
-        .activityBackgroundTint(Color.black.opacity(0.85))
-        .activitySystemActionForegroundColor(.white)
     }
 
     // MARK: Default rest-timer variant.
 
     private var isOver: Bool { isRestOver(context) }
 
-    private var timerLayout: some View {
+    private func timerLayout(_ scheme: ColorScheme) -> some View {
         VStack(spacing: 8) {
             HStack {
                 Text(context.state.exerciseName)
@@ -245,18 +255,18 @@ private struct LockScreenTimerView: View {
                 if isOver {
                     Text("0:00")
                         .font(.system(.title, design: .monospaced, weight: .bold))
-                        .foregroundStyle(Color.green)
+                        .foregroundStyle(WidgetInk.green(scheme))
                 } else {
                     let now = Date()
                     Text(timerInterval: now...max(now, context.state.endDate), countsDown: true)
                         .font(.system(.title, design: .monospaced, weight: .bold))
-                        .foregroundStyle(deltiqOrange)
+                        .foregroundStyle(deltiqOrangeInk(scheme))
                 }
             }
 
             if isOver {
                 ProgressView(value: 1.0)
-                    .tint(Color.green)
+                    .tint(WidgetInk.green(scheme))
             } else {
                 // Review TR1-13: ab dem Pausenbeginn, sonst stand der Balken nach jedem Update wieder voll.
                 let original = context.state.originalSeconds
@@ -265,11 +275,9 @@ private struct LockScreenTimerView: View {
                     timerInterval: start...max(start, context.state.endDate),
                     countsDown: true
                 )
-                .tint(deltiqOrange)
+                .tint(deltiqOrangeInk(scheme))
             }
         }
         .padding()
-        .activityBackgroundTint(Color.black.opacity(0.85))
-        .activitySystemActionForegroundColor(.white)
     }
 }
