@@ -4,7 +4,7 @@ import XCTest
 final class ChunkedWalkTests: XCTestCase {
 
     func testAccumulatesAcrossChunkBoundaryAndPartialLastChunk() async throws {
-        let items = Array(1...250) // 3 chunks of 100/100/50 at the default chunk size
+        let items = Array(1...250) // several chunks, the last one partial
         let result = await ChunkedWalk.run(items, into: [Int]()) { acc, chunk in
             acc += chunk
         }
@@ -27,5 +27,15 @@ final class ChunkedWalkTests: XCTestCase {
         task.cancel()
         let result = await task.value
         XCTAssertNil(result)
+    }
+
+    // Swift-5-Modus: eine nicht isolierte async-Funktion verlaesst den Actor des Aufrufers (SE-0338).
+    // Die Aufrufer lesen in der Closure SwiftData-Objekte des Haupt-Kontexts.
+    @MainActor
+    func testAccumulateStaysOnTheMainActorOfItsCallers() async {
+        let onMain = await ChunkedWalk.run(Array(1...250), chunkSize: 100, into: [Bool]()) { acc, _ in
+            acc.append(Thread.isMainThread)
+        }
+        XCTAssertEqual(onMain, [true, true, true])
     }
 }

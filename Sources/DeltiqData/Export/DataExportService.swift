@@ -79,6 +79,7 @@ public enum DataExportService {
     /// Vorgabe) laeuft auf den bereits fertigen, Sendable CSV-/JSON-Bytes in
     /// einem `Task.detached` — dort steckt kein `ModelContext` und kein
     /// lebendes SwiftData-Objekt mehr drin.
+    @MainActor
     public static func makeExportAsync(context: ModelContext, appVersion: String = "—") async throws -> DataExportBundle {
         let snapshot = try makeFilesSnapshot(context: context)
         return try await Task.detached {
