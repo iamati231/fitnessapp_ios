@@ -41,6 +41,30 @@ final class BrandContrastTests: XCTestCase {
         assertReadable(0xFFFFFF, on: BrandPalette.orangeText)
     }
 
+    // MARK: - Widgets und Live-Aktivitäten (AC-03)
+
+    /// Helle Gründe der Widgets: Karte, App-Grund und der Systemgrund `.fill.tertiary` (ungefähr #EFEFF0).
+    private static let lightWidgetGrounds = [
+        BrandPalette.lightSurface, BrandPalette.lightBackground,
+        BrandPalette.blend(0x767680, 0.12, over: 0xFFFFFF),
+    ]
+
+    func testWidgetInksAreReadableOnLightGrounds() {
+        for surface in Self.lightWidgetGrounds {
+            for ink in [BrandPalette.greenText, BrandPalette.yellowText, BrandPalette.cyanText, BrandPalette.orangeText] {
+                assertReadable(ink, on: surface)
+            }
+        }
+    }
+
+    /// Die `.bordered`-Knöpfe der Zeit-Karte tönen ihre Fläche mit der Symbolfarbe; ein Symbol braucht 3:1.
+    func testWidgetInksStayVisibleOnTheirOwnTint() {
+        for ink in [BrandPalette.greenText, BrandPalette.cyanText, BrandPalette.orangeText] {
+            let tinted = BrandPalette.blend(ink, 0.15, over: BrandPalette.lightSurface)
+            XCTAssertGreaterThanOrEqual(BrandPalette.contrast(ink, tinted), 3, String(ink, radix: 16))
+        }
+    }
+
     // MARK: - Verdrahtung
 
     private static let root = URL(fileURLWithPath: #filePath)
@@ -133,7 +157,8 @@ final class BrandContrastTests: XCTestCase {
         XCTAssertFalse(recipe.lines.contains { $0.contains("Color.deltiqOrange.opacity(isSaving") })
     }
 
-    /// Home-Bildschirm-Widgets haben hellen Grund; die Live-Aktivitaeten sind schwarz und bleiben hell-orange.
+    /// Home-Bildschirm-Widgets haben hellen Grund. Die dunkle Insel bleibt hell-orange; die Karten der
+    /// Live-Aktivitaeten waehlen den Ton nach ihrem Grund (WidgetAppearanceWiringTests).
     func testHomeScreenWidgetsWriteInTheReadableOrange() throws {
         for name in ["WaterTrackerWidget.swift", "MacroProgressWidget.swift"] {
             let code = try String(

@@ -83,6 +83,12 @@ public struct RootView: View {
         .environment(restTimerActivity)
         .environment(prNotifications)
         .preferredColorScheme(preferredColorScheme)
+        // Widgets und Live-Aktivitaeten lesen „Darstellung“ aus der App-Gruppe. `initial` holt beim Start nach,
+        // was vorher schon eingestellt war; spaeter greifen Auswahl und Import.
+        .onChange(of: appearanceRaw, initial: true) {
+            let group = UserDefaults(suiteName: SharedStore.appGroupIdentifier)
+            if AppearancePreference.mirror(from: .standard, to: group) { HomeWidgets.reload() }
+        }
         // Deep-Link-Bridge. App-Layer-Handler posted Notifications,
         // wir routen hier auf AppNavigation. `.onReceive` mit
         // `NotificationCenter.default.publisher(for:)` ist die kanonische

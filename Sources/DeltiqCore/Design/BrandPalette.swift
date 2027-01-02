@@ -11,6 +11,12 @@ public enum BrandPalette {
     /// Schrift und Symbole auf satter Orangeflaeche.
     public static let onOrange = 0x000000
 
+    /// Grün, Gelb und Cyan der Widgets und Live-Aktivitäten auf hellem Grund; die Systemfarben sind dort kaum zu
+    /// sehen. Im Dunkeln bleiben die Systemfarben.
+    public static let greenText = 0x1E7A32
+    public static let yellowText = 0x806600
+    public static let cyanText = 0x0A6685
+
     public static let lightSurface = 0xFFFFFF
     public static let lightBackground = 0xF2F2F7
     public static let darkSurface = 0x1C1C1E
