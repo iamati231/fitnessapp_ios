@@ -199,7 +199,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
     /// echten generierten Tabellen, nicht nur gegen injizierte Test-Dicts.
     func testForceExcludedExercisesResolveToNilAgainstRealGeneratedTables() {
         let names = [
-            "Lying Leg Raise", "Kettlebell Clean to Front Squat",
+            "Kettlebell Clean to Front Squat",
             "Kettlebell Overhead Press", "Kettlebell Push Press", "Kettlebell Thruster einarmig",
             "Latzug (weit)", "Liegestütze auf Kettlebell",
             "Trizepsstrecker über Kopf (KH)", "Turkish Get-Up",
@@ -302,23 +302,27 @@ final class ExerciseMediaProviderTests: XCTestCase {
         }
     }
 
-    /// PR-#316-Review (Punkt 1): die Overrides fuer "Leg Press" (0760,
-    /// Smith- statt generischer Maschine), "Standing Leg Curl" (0795,
-    /// Bodyweight- statt Maschinen-Equipment) und "Assisted Dip" (0009,
-    /// Brust- statt Trizeps-Ziel) zeigten je eine fachlich andere
-    /// Ausfuehrungsvariante als die App-Uebung — entfernt statt einer
-    /// anderen Uebung zugeordnet zu bleiben. "Leg Press" hat mit "Smith
-    /// Machine Leg Press" einen eigenstaendigen (vorbereiteten, noch
-    /// pending_license) Nachfolger (siehe exercise_remediation_decisions.json,
-    /// new_exercise_identity_required_full_library_rule; Review-Nachbesserung
-    /// Issue #314: "Leg Press" selbst bleibt bis zur GIF-Verfuegbarkeit aktiv);
-    /// "Standing Leg Curl"
-    /// und "Assisted Dip" bleiben offene Blocker ohne Ersatz im Datensatz
-    /// (open_blocker_no_suitable_replacement) und damit bis auf Weiteres ohne GIF.
-    func testFormerlyMismatchedOverridesNoLongerResolve() {
-        for name in ["Leg Press", "Standing Leg Curl", "Assisted Dip"] {
-            XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: name),
-                         "'\(name)' hatte ein fachlich falsches Override, das entfernt wurde")
+    /// PR-#316-Review (Punkt 1): "Leg Press" (0760, Smith-Maschine), "Standing Leg Curl" (0795, ohne
+    /// Maschine) und "Assisted Dip" (0009, Brust-Dip) zeigten je eine andere Ausfuehrung als die App-Uebung.
+    /// Diese Dateien duerfen nicht zurueckkommen. Leg Press und Assisted Dip haben seit 2027-01-02 die
+    /// passende Animation, Standing Leg Curl hat keine.
+    func testFormerlyMismatchedOverridesDoNotComeBack() {
+        XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: "Leg Press"), "0739.gif")
+        XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: "Assisted Dip"), "0019.gif")
+        XCTAssertNil(ExerciseMediaProvider.gifFileName(forExerciseName: "Standing Leg Curl"))
+    }
+
+    /// Animationen fuer bis dahin bildlose Uebungen; jede Datei wurde vor der Zuordnung angesehen.
+    func testAnimationsAddedIn2027ResolveViaRealOverrides() {
+        let expectations: [(name: String, gifFile: String)] = [
+            ("Bodyweight Squat", "3119.gif"), ("Nordic Curls", "1766.gif"), ("Lying Leg Raise", "0620.gif"),
+            ("Sled Leg Press Calf Raise", "1391.gif"), ("Standing Cable Calf Raise", "1375.gif"),
+            ("Single-Leg Cable Calf Raise", "1376.gif"), ("Band Calf Raise", "1369.gif"),
+            ("Single-Leg Band Calf Raise", "0999.gif"), ("Band Overhead Press", "0997.gif"),
+            ("Band Romanian Deadlift", "1023.gif"),
+        ]
+        for (name, gifFile) in expectations {
+            XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile, name)
         }
     }
 
