@@ -141,6 +141,7 @@ public enum BackupService {
     /// bleibt fuer den automatischen Hintergrund-Lauf
     /// (`runAutomaticBackupIfDue`) unveraendert synchron — dort ist das
     /// gewollt (siehe dortiger Kommentar).
+    @MainActor
     @discardableResult
     public static func createBackupAsync(
         context: ModelContext,

@@ -71,6 +71,7 @@ public struct MuscleVolumeProgressView: View {
         refreshTask = Task { await refreshCachedSets() }
     }
 
+    @MainActor
     private func refreshCachedSets() async {
         // Snapshot both @Query arrays once up front - @Query vends a whole
         // new array on every refire, so re-reading `sessions`/`templates`
