@@ -58,7 +58,7 @@ struct WaterWidgetEntry: TimelineEntry {
     let todayMl: Int
     let targetMl: Int
     let storeAvailable: Bool
-    var appearance = AppearancePreference.fromApp
+    var appearance: AppearancePreference = .fromApp
 }
 
 struct WaterTrackerProvider: TimelineProvider {

@@ -44,7 +44,7 @@ struct MacroWidgetEntry: TimelineEntry {
     let fat: Double
     let targetFat: Double
     let storeAvailable: Bool
-    var appearance = AppearancePreference.fromApp
+    var appearance: AppearancePreference = .fromApp
 }
 
 struct MacroWidgetProvider: TimelineProvider {
