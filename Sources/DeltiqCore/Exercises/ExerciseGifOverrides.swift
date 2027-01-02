@@ -375,7 +375,6 @@ public enum ExerciseGifOverrides {
             ("jump rope", "2612.gif"),
             ("kabelzug rudern stehend", "0234.gif"),
             ("kabelzug schulterdrucken", "0219.gif"),
-            ("kettlebell clean jerk einarmig", "0537.gif"),
             ("kettlebell schulterdrucken sitzend beide arme", "1438.gif"),
             ("kneeling lat stretch", "1346.gif"),
             ("lever alternate leg press", "2287.gif"),
@@ -409,7 +408,19 @@ public enum ExerciseGifOverrides {
             ("weighted plank", "2135.gif"),
             ("weighted russian twist", "0846.gif"),
             ("wide grip chest dip", "2363.gif"),
-            ("wrist roller", "0859.gif")
+            ("wrist roller", "0859.gif"),
+            ("bodyweight squat", "3119.gif"),
+            ("nordic curls", "1766.gif"),
+            ("lying leg raise", "0620.gif"),
+            ("leg press", "0739.gif"),
+            ("sled leg press calf raise", "1391.gif"),
+            ("standing cable calf raise", "1375.gif"),
+            ("single leg cable calf raise", "1376.gif"),
+            ("band calf raise", "1369.gif"),
+            ("single leg band calf raise", "0999.gif"),
+            ("band overhead press", "0997.gif"),
+            ("band romanian deadlift", "1023.gif"),
+            ("assisted dip", "0019.gif")
         ]
     )
 }
