@@ -319,7 +319,7 @@ final class ExerciseMediaProviderTests: XCTestCase {
             ("Sled Leg Press Calf Raise", "1391.gif"), ("Standing Cable Calf Raise", "1375.gif"),
             ("Single-Leg Cable Calf Raise", "1376.gif"), ("Band Calf Raise", "1369.gif"),
             ("Single-Leg Band Calf Raise", "0999.gif"), ("Band Overhead Press", "0997.gif"),
-            ("Band Romanian Deadlift", "1023.gif"),
+            ("Band Romanian Deadlift", "1023.gif"), ("Glute Bridge (on Bench)", "3523.gif"),
         ]
         for (name, gifFile) in expectations {
             XCTAssertEqual(ExerciseMediaProvider.gifFileName(forExerciseName: name), gifFile, name)
